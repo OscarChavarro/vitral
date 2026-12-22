@@ -119,7 +119,8 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellate(
         return tessellatePrism((Prism*)geometry, withTangentFrames);
     }
     if ( geometry != NULL && geometry->instanceOf(TriangleMesh::CLASS) ) {
-        return tessellateTriangleMesh((TriangleMesh*)geometry, FALSE, withTangentFrames);
+        return tessellateTriangleMesh((TriangleMesh*)geometry,
+            ((TriangleMesh*)geometry)->isDoubleSided(), withTangentFrames);
     }
     if ( geometry != NULL && geometry->instanceOf(QuadMesh::CLASS) ) {
         return tessellateQuadMesh((QuadMesh*)geometry, withTangentFrames);
@@ -644,7 +645,7 @@ GeometryTessellator::tessellateSolidBoundary(Geometry* geometry,
         return NULL;
     }
     TriangleArrayBuilder::TriangleArrays* arrays =
-        tessellateTriangleMesh(mesh, FALSE, withTangentFrames);
+        tessellateTriangleMesh(mesh, mesh->isDoubleSided(), withTangentFrames);
     delete mesh;
     return arrays;
 }

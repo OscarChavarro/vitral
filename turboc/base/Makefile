@@ -396,6 +396,10 @@ SOURCES = \
     src/main/vsdk/toolkit/render/shaders/ConstantTextureShader.cpp \
     src/main/vsdk/toolkit/render/shaders/CookTorranceShader.cpp \
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp \
+    src/main/vsdk/toolkit/render/illumination/ConstantAmbientProvider.cpp \
+    src/main/vsdk/toolkit/render/illumination/IndirectIlluminationComposition.cpp \
+    src/main/vsdk/toolkit/render/illumination/IndirectIlluminationSelector.cpp \
+    src/main/vsdk/toolkit/render/illumination/NoIndirectIlluminationProvider.cpp \
     src/main/vsdk/toolkit/io/FilePersistenceElement.cpp \
     src/main/vsdk/toolkit/io/PersistenceElement.cpp \
     src/main/vsdk/toolkit/io/PersistenceLabel.cpp \
@@ -506,6 +510,7 @@ SOURCES = \
     src/main/vsdk/toolkit/environment/material/SimpleMaterial.cpp \
     src/main/vsdk/toolkit/environment/material/MicroFacetedMaterial.cpp \
     src/main/vsdk/toolkit/environment/material/ShadingType.cpp \
+    src/main/vsdk/toolkit/environment/material/IndirectIlluminationModel.cpp \
     src/main/vsdk/toolkit/environment/material/RendererConfiguration.cpp \
     src/main/vsdk/toolkit/environment/material/PhongLobe.cpp \
     src/main/vsdk/toolkit/environment/material/PhongMaterial.cpp \

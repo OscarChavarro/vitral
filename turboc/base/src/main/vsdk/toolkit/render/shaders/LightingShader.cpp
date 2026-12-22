@@ -10,6 +10,9 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationQuery.h"
+#include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.h"
 #include "vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.h"
 #include "vsdk/toolkit/render/shaders/LightingShader.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
@@ -63,7 +66,17 @@ static Vector3Dd computeBlinnPerturbedNormal(const RayHit* info, const Vector3Dd
 }
 
 LightingShader::LightingShader(BOOLEAN specularEnabledIn, BOOLEAN textureEnabledIn, BOOLEAN bumpMapEnabledIn)
-    : specularEnabled(specularEnabledIn), textureEnabled(textureEnabledIn), bumpMapEnabled(bumpMapEnabledIn)
+    : specularEnabled(specularEnabledIn), textureEnabled(textureEnabledIn), bumpMapEnabled(bumpMapEnabledIn),
+      indirectIllumination(IndirectIlluminationSelector::select((int)IndirectIlluminationModelUtil::DEFAULT_MODELS)),
+      directDiffuseEnabled(TRUE)
+{
+}
+
+LightingShader::LightingShader(BOOLEAN specularEnabledIn, BOOLEAN textureEnabledIn, BOOLEAN bumpMapEnabledIn,
+    const IndirectIlluminationComposition& indirectIlluminationIn)
+    : specularEnabled(specularEnabledIn), textureEnabled(textureEnabledIn), bumpMapEnabled(bumpMapEnabledIn),
+      indirectIllumination(indirectIlluminationIn),
+      directDiffuseEnabled(!indirectIlluminationIn.includesDirectDiffuse())
 {
 }
 
@@ -80,20 +93,16 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
     double nx = surfaceNormal.x();
     double ny = surfaceNormal.y();
     double nz = surfaceNormal.z();
-    double outR = 0.0, outG = 0.0, outB = 0.0;
+
+    // The ambient lights are the data of the indirect illumination schemes
+    ColorRgb indirect = indirectIllumination.evaluateContribution(
+        IndirectIlluminationQuery(lights, info, surfaceNormal, material));
+    double outR = indirect.r(), outG = indirect.g(), outB = indirect.b();
 
     for ( long int i = 0; i < lights.size(); i++ ) {
         Light* light = lights.get(i);
-        if ( light == 0 ) continue;
+        if ( light == 0 || light->isAmbient() ) continue;
         const ColorRgb& lightEmission = light->getEmission();
-
-        if ( light->isAmbient() ) {
-            const ColorRgb& ambient = material->getAmbientReference();
-            outR += ambient.r() * lightEmission.r();
-            outG += ambient.g() * lightEmission.g();
-            outB += ambient.b() * lightEmission.b();
-            continue;
-        }
 
         Vector3Dd direction;
         double maxShadowDistance;
@@ -120,16 +129,18 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
         double lambert = nx*lx + ny*ly + nz*lz;
         if ( lambert <= 0 ) continue;
 
-        ColorRgb diffuse = material->getDiffuseReference();
-        double dr = diffuse.r(), dg = diffuse.g(), db = diffuse.b();
-        if ( textureEnabled && info->texture != 0 ) {
-            ColorRgb tc = CpuTextureSamplingConfig::sample(info->texture, info->u, 1 - info->v);
-            dr *= tc.r(); dg *= tc.g(); db *= tc.b();
-        }
+        if ( directDiffuseEnabled ) {
+            ColorRgb diffuse = material->getDiffuseReference();
+            double dr = diffuse.r(), dg = diffuse.g(), db = diffuse.b();
+            if ( textureEnabled && info->texture != 0 ) {
+                ColorRgb tc = CpuTextureSamplingConfig::sample(info->texture, info->u, 1 - info->v);
+                dr *= tc.r(); dg *= tc.g(); db *= tc.b();
+            }
 
-        outR += attenuation * lambert * dr * lightEmission.r();
-        outG += attenuation * lambert * dg * lightEmission.g();
-        outB += attenuation * lambert * db * lightEmission.b();
+            outR += attenuation * lambert * dr * lightEmission.r();
+            outG += attenuation * lambert * dg * lightEmission.g();
+            outB += attenuation * lambert * db * lightEmission.b();
+        }
 
         if ( specularEnabled ) {
             const ColorRgb& specular = material->getSpecularReference();

@@ -2,7 +2,7 @@
 if not exist BUILD\NUL md BUILD
 if not exist BUILDTC\NUL md BUILDTC
 
-echo [1/880] Compiling SRC\MAIN\V\T\COMMON\VSDK.CPP
+echo [1/885] Compiling SRC\MAIN\V\T\COMMON\VSDK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -24,7 +24,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VSDK.OBJ goto error
 
-echo [2/880] Compiling SRC\MAIN\V\T\COMMON\CPP98SUP.CPP
+echo [2/885] Compiling SRC\MAIN\V\T\COMMON\CPP98SUP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -46,7 +46,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CPP98SUP.OBJ goto error
 
-echo [3/880] Compiling SRC\MAIN\V\T\COMMON\SYSTPROP.CPP
+echo [3/885] Compiling SRC\MAIN\V\T\COMMON\SYSTPROP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -68,7 +68,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SYSTPROP.OBJ goto error
 
-echo [4/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLDIAGNO.CPP
+echo [4/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLDIAGNO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -90,7 +90,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLDIAGNO.OBJ goto error
 
-echo [5/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLVALPAR.CPP
+echo [5/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLVALPAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -112,7 +112,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLVALPAR.OBJ goto error
 
-echo [6/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLOPTION.CPP
+echo [6/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLOPTION.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -134,7 +134,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLOPTION.OBJ goto error
 
-echo [7/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\FLAGOPT.CPP
+echo [7/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\FLAGOPT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -156,7 +156,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FLAGOPT.OBJ goto error
 
-echo [8/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\INTEGEOP.CPP
+echo [8/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\INTEGEOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -178,7 +178,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INTEGEOP.OBJ goto error
 
-echo [9/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\LONGOPT.CPP
+echo [9/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\LONGOPT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -200,7 +200,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LONGOPT.OBJ goto error
 
-echo [10/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\DOUBLEOP.CPP
+echo [10/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\DOUBLEOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -222,7 +222,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOUBLEOP.OBJ goto error
 
-echo [11/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\STRINGOP.CPP
+echo [11/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\STRINGOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -244,7 +244,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STRINGOP.OBJ goto error
 
-echo [12/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\FILLISOP.CPP
+echo [12/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\FILLISOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -266,7 +266,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILLISOP.OBJ goto error
 
-echo [13/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\FILEOPT.CPP
+echo [13/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\FILEOPT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -288,7 +288,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILEOPT.OBJ goto error
 
-echo [14/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CHOICEOP.CPP
+echo [14/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CHOICEOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -310,7 +310,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CHOICEOP.OBJ goto error
 
-echo [15/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CHOLISOP.CPP
+echo [15/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CHOLISOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -332,7 +332,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CHOLISOP.OBJ goto error
 
-echo [16/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLCHOTAB.CPP
+echo [16/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLCHOTAB.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -354,7 +354,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLCHOTAB.OBJ goto error
 
-echo [17/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\VEC2DDOP.CPP
+echo [17/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\VEC2DDOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -376,7 +376,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VEC2DDOP.OBJ goto error
 
-echo [18/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\VEC3DDOP.CPP
+echo [18/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\VEC3DDOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -398,7 +398,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VEC3DDOP.OBJ goto error
 
-echo [19/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\COLRGBOP.CPP
+echo [19/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\COLRGBOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -420,7 +420,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COLRGBOP.OBJ goto error
 
-echo [20/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLOPTGRP.CPP
+echo [20/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLOPTGRP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -442,7 +442,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLOPTGRP.OBJ goto error
 
-echo [21/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLPARRES.CPP
+echo [21/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLPARRES.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -464,7 +464,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLPARRES.OBJ goto error
 
-echo [22/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLSTDOPT.CPP
+echo [22/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLSTDOPT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -486,7 +486,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLSTDOPT.OBJ goto error
 
-echo [23/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLPARSER.CPP
+echo [23/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLPARSER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -508,7 +508,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLPARSER.OBJ goto error
 
-echo [24/880] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLHELPFO.CPP
+echo [24/885] Compiling SRC\MAIN\V\T\COMMON\CMDLNOPT\CLHELPFO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -530,7 +530,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLHELPFO.OBJ goto error
 
-echo [25/880] Compiling SRC\MAIN\V\T\GUI\WINGEOM.CPP
+echo [25/885] Compiling SRC\MAIN\V\T\GUI\WINGEOM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -552,7 +552,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WINGEOM.OBJ goto error
 
-echo [26/880] Compiling SRC\MAIN\V\T\GUI\WINGEOOP.CPP
+echo [26/885] Compiling SRC\MAIN\V\T\GUI\WINGEOOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -574,7 +574,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WINGEOOP.OBJ goto error
 
-echo [27/880] Compiling SRC\MAIN\V\T\GUI\WINSYSOP.CPP
+echo [27/885] Compiling SRC\MAIN\V\T\GUI\WINSYSOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -596,7 +596,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WINSYSOP.OBJ goto error
 
-echo [28/880] Compiling SRC\MAIN\V\T\COMMON\ENTITY.CPP
+echo [28/885] Compiling SRC\MAIN\V\T\COMMON\ENTITY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -618,7 +618,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ENTITY.OBJ goto error
 
-echo [29/880] Compiling SRC\MAIN\V\T\COMMON\ENTCONAC.CPP
+echo [29/885] Compiling SRC\MAIN\V\T\COMMON\ENTCONAC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -640,7 +640,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ENTCONAC.OBJ goto error
 
-echo [30/880] Compiling SRC\MAIN\V\T\GUI\EDITOR\CONTSPEC.CPP
+echo [30/885] Compiling SRC\MAIN\V\T\GUI\EDITOR\CONTSPEC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -662,7 +662,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CONTSPEC.OBJ goto error
 
-echo [31/880] Compiling SRC\MAIN\V\T\GUI\EDITOR\GENEEDIT.CPP
+echo [31/885] Compiling SRC\MAIN\V\T\GUI\EDITOR\GENEEDIT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -684,7 +684,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GENEEDIT.OBJ goto error
 
-echo [32/880] Compiling SRC\MAIN\V\T\COMMON\LOGGING\LOGFILE.CPP
+echo [32/885] Compiling SRC\MAIN\V\T\COMMON\LOGGING\LOGFILE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -706,7 +706,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LOGFILE.OBJ goto error
 
-echo [33/880] Compiling SRC\MAIN\V\T\COMMON\LOGGING\LOGGER.CPP
+echo [33/885] Compiling SRC\MAIN\V\T\COMMON\LOGGING\LOGGER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -728,7 +728,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LOGGER.OBJ goto error
 
-echo [34/880] Compiling SRC\MAIN\V\T\COMMON\STATISTI\RAYTSTAT.CPP
+echo [34/885] Compiling SRC\MAIN\V\T\COMMON\STATISTI\RAYTSTAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -750,7 +750,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYTSTAT.OBJ goto error
 
-echo [35/880] Compiling SRC\MAIN\V\T\COMMON\STATISTI\RAYTCNTR.CPP
+echo [35/885] Compiling SRC\MAIN\V\T\COMMON\STATISTI\RAYTCNTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -772,7 +772,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYTCNTR.OBJ goto error
 
-echo [36/880] Compiling SRC\MAIN\V\T\COMMON\STATISTI\RENRAYST.CPP
+echo [36/885] Compiling SRC\MAIN\V\T\COMMON\STATISTI\RENRAYST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -794,7 +794,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RENRAYST.OBJ goto error
 
-echo [37/880] Compiling SRC\MAIN\V\T\COMMON\MEMOMANA\ARRAALLO.CPP
+echo [37/885] Compiling SRC\MAIN\V\T\COMMON\MEMOMANA\ARRAALLO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -816,7 +816,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ARRAALLO.OBJ goto error
 
-echo [38/880] Compiling SRC\MAIN\V\T\COMMON\MEMOMANA\HEAPARAL.CPP
+echo [38/885] Compiling SRC\MAIN\V\T\COMMON\MEMOMANA\HEAPARAL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -838,7 +838,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HEAPARAL.OBJ goto error
 
-echo [39/880] Compiling SRC\MAIN\V\T\COMMON\STATISTI\SOLTEXST.CPP
+echo [39/885] Compiling SRC\MAIN\V\T\COMMON\STATISTI\SOLTEXST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -860,7 +860,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOLTEXST.OBJ goto error
 
-echo [40/880] Compiling SRC\MAIN\V\T\COMMON\STATISTI\GEOMSTAT.CPP
+echo [40/885] Compiling SRC\MAIN\V\T\COMMON\STATISTI\GEOMSTAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -882,7 +882,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOMSTAT.OBJ goto error
 
-echo [41/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\COLORRGB.CPP
+echo [41/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\COLORRGB.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -904,7 +904,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COLORRGB.OBJ goto error
 
-echo [42/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\CIE.CPP
+echo [42/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\CIE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -926,7 +926,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CIE.OBJ goto error
 
-echo [43/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\PASTCOLO.CPP
+echo [43/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\PASTCOLO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -948,7 +948,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PASTCOLO.OBJ goto error
 
-echo [44/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\TONEMAP.CPP
+echo [44/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\TONEMAP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -970,7 +970,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TONEMAP.OBJ goto error
 
-echo [45/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\TMCONTXT.CPP
+echo [45/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\TMCONTXT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -992,7 +992,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TMCONTXT.OBJ goto error
 
-echo [46/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\WARDTM.CPP
+echo [46/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\WARDTM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1014,7 +1014,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WARDTM.OBJ goto error
 
-echo [47/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\TUMRUSTM.CPP
+echo [47/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\TUMRUSTM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1036,7 +1036,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TUMRUSTM.OBJ goto error
 
-echo [48/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\RTUMRUTM.CPP
+echo [48/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\RTUMRUTM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1058,7 +1058,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RTUMRUTM.OBJ goto error
 
-echo [49/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\FERWERTM.CPP
+echo [49/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\FERWERTM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1080,7 +1080,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FERWERTM.OBJ goto error
 
-echo [50/880] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\LIGHTNTM.CPP
+echo [50/885] Compiling SRC\MAIN\V\T\COMMON\COLOR\TONEMAPP\LIGHTNTM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1102,7 +1102,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LIGHTNTM.OBJ goto error
 
-echo [51/880] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\COMPLEX.CPP
+echo [51/885] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\COMPLEX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1124,7 +1124,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COMPLEX.OBJ goto error
 
-echo [52/880] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\MATRINXM.CPP
+echo [52/885] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\MATRINXM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1146,7 +1146,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MATRINXM.OBJ goto error
 
-echo [53/880] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\MATR4X4D.CPP
+echo [53/885] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\MATR4X4D.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1168,7 +1168,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MATR4X4D.OBJ goto error
 
-echo [54/880] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\MATR4X4F.CPP
+echo [54/885] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\MATR4X4F.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1190,7 +1190,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MATR4X4F.OBJ goto error
 
-echo [55/880] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\ALGEPRIM.CPP
+echo [55/885] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\ALGEPRIM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1212,7 +1212,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ALGEPRIM.OBJ goto error
 
-echo [56/880] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\COORSYST.CPP
+echo [56/885] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\COORSYST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1234,7 +1234,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COORSYST.OBJ goto error
 
-echo [57/880] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\PROCESSI\LINALGEN.CPP
+echo [57/885] Compiling SRC\MAIN\V\T\COMMON\LINEALGE\PROCESSI\LINALGEN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1256,7 +1256,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LINALGEN.OBJ goto error
 
-echo [58/880] Compiling SRC\MAIN\V\T\PROCESSI\COMPGEOM.CPP
+echo [58/885] Compiling SRC\MAIN\V\T\PROCESSI\COMPGEOM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1278,7 +1278,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COMPGEOM.OBJ goto error
 
-echo [59/880] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\CUBARULE.CPP
+echo [59/885] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\CUBARULE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1300,7 +1300,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CUBARULE.OBJ goto error
 
-echo [60/880] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\BOXCUBRU.CPP
+echo [60/885] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\BOXCUBRU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1322,7 +1322,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BOXCUBRU.OBJ goto error
 
-echo [61/880] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\QUACUBRU.CPP
+echo [61/885] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\QUACUBRU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1344,7 +1344,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\QUACUBRU.OBJ goto error
 
-echo [62/880] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\TRICUBRU.CPP
+echo [62/885] Compiling SRC\MAIN\V\T\NUMEANAL\CUBARULE\TRICUBRU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1366,7 +1366,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRICUBRU.OBJ goto error
 
-echo [63/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\FAURE.CPP
+echo [63/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\FAURE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1388,7 +1388,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FAURE.OBJ goto error
 
-echo [64/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\HALTON.CPP
+echo [64/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\HALTON.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1410,7 +1410,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HALTON.OBJ goto error
 
-echo [65/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\NIEDER31.CPP
+echo [65/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\NIEDER31.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1432,7 +1432,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\NIEDER31.OBJ goto error
 
-echo [66/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\SCRAHALT.CPP
+echo [66/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\SCRAHALT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1454,7 +1454,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCRAHALT.OBJ goto error
 
-echo [67/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\SOBOL.CPP
+echo [67/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOWDISEQ\SOBOL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1476,7 +1476,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOBOL.OBJ goto error
 
-echo [68/880] Compiling SRC\MAIN\V\T\NUMEANAL\MONTCARL\STRSAM2D.CPP
+echo [68/885] Compiling SRC\MAIN\V\T\NUMEANAL\MONTCARL\STRSAM2D.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1498,7 +1498,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STRSAM2D.OBJ goto error
 
-echo [69/880] Compiling SRC\MAIN\V\T\NUMEANAL\PSRANUGE\RAND48.CPP
+echo [69/885] Compiling SRC\MAIN\V\T\NUMEANAL\PSRANUGE\RAND48.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1520,7 +1520,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAND48.OBJ goto error
 
-echo [70/880] Compiling SRC\MAIN\V\T\NUMEANAL\PSRANUGE\SPMI64SE.CPP
+echo [70/885] Compiling SRC\MAIN\V\T\NUMEANAL\PSRANUGE\SPMI64SE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1542,7 +1542,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SPMI64SE.OBJ goto error
 
-echo [71/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOOUPTAB\LOUPTAC1.CPP
+echo [71/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOOUPTAB\LOUPTAC1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1564,7 +1564,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LOUPTAC1.OBJ goto error
 
-echo [72/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOOUPTAB\LOUPTASI.CPP
+echo [72/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOOUPTAB\LOUPTASI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1586,7 +1586,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LOUPTASI.OBJ goto error
 
-echo [73/880] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\POLYSOLV.CPP
+echo [73/885] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\POLYSOLV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1608,7 +1608,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLYSOLV.OBJ goto error
 
-echo [74/880] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\CUBISOLV.CPP
+echo [74/885] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\CUBISOLV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1630,7 +1630,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CUBISOLV.OBJ goto error
 
-echo [75/880] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\QUADSOLV.CPP
+echo [75/885] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\QUADSOLV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1652,7 +1652,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\QUADSOLV.OBJ goto error
 
-echo [76/880] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\QUARSOLV.CPP
+echo [76/885] Compiling SRC\MAIN\V\T\NUMEANAL\POLYNOMI\QUARSOLV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1674,7 +1674,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\QUARSOLV.OBJ goto error
 
-echo [77/880] Compiling SRC\MAIN\JACKSON\DATABIND\JSONNODE.CPP
+echo [77/885] Compiling SRC\MAIN\JACKSON\DATABIND\JSONNODE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1696,7 +1696,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\JSONNODE.OBJ goto error
 
-echo [78/880] Compiling SRC\MAIN\JACKSON\DATABIND\OBJEMAPP.CPP
+echo [78/885] Compiling SRC\MAIN\JACKSON\DATABIND\OBJEMAPP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1718,7 +1718,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OBJEMAPP.OBJ goto error
 
-echo [79/880] Compiling SRC\MAIN\JAVA\LANG\OBJECT.CPP
+echo [79/885] Compiling SRC\MAIN\JAVA\LANG\OBJECT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1740,7 +1740,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OBJECT.OBJ goto error
 
-echo [80/880] Compiling SRC\MAIN\JAVA\LANG\MATH.CPP
+echo [80/885] Compiling SRC\MAIN\JAVA\LANG\MATH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1762,7 +1762,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MATH.OBJ goto error
 
-echo [81/880] Compiling SRC\MAIN\JAVA\LANG\INTECONS.CPP
+echo [81/885] Compiling SRC\MAIN\JAVA\LANG\INTECONS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1784,7 +1784,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INTECONS.OBJ goto error
 
-echo [82/880] Compiling SRC\MAIN\JAVA\LANG\STRING.CPP
+echo [82/885] Compiling SRC\MAIN\JAVA\LANG\STRING.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1806,7 +1806,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STRING.OBJ goto error
 
-echo [83/880] Compiling SRC\MAIN\JAVA\LANG\SYSTEM.CPP
+echo [83/885] Compiling SRC\MAIN\JAVA\LANG\SYSTEM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1828,7 +1828,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SYSTEM.OBJ goto error
 
-echo [84/880] Compiling SRC\MAIN\JAVA\LANG\CHARACTE.CPP
+echo [84/885] Compiling SRC\MAIN\JAVA\LANG\CHARACTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1850,7 +1850,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CHARACTE.OBJ goto error
 
-echo [85/880] Compiling SRC\MAIN\JAVA\LANG\FLOAT.CPP
+echo [85/885] Compiling SRC\MAIN\JAVA\LANG\FLOAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1872,7 +1872,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FLOAT.OBJ goto error
 
-echo [86/880] Compiling SRC\MAIN\JAVA\LANG\DOUBLE.CPP
+echo [86/885] Compiling SRC\MAIN\JAVA\LANG\DOUBLE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1894,7 +1894,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOUBLE.OBJ goto error
 
-echo [87/880] Compiling SRC\MAIN\JAVA\LANG\STRIBUIL.CPP
+echo [87/885] Compiling SRC\MAIN\JAVA\LANG\STRIBUIL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1916,7 +1916,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STRIBUIL.OBJ goto error
 
-echo [88/880] Compiling SRC\MAIN\JAVA\LANG\PROCBUIL.CPP
+echo [88/885] Compiling SRC\MAIN\JAVA\LANG\PROCBUIL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1938,7 +1938,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PROCBUIL.OBJ goto error
 
-echo [89/880] Compiling SRC\MAIN\JAVA\LANG\THREAD.CPP
+echo [89/885] Compiling SRC\MAIN\JAVA\LANG\THREAD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1960,7 +1960,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\THREAD.OBJ goto error
 
-echo [90/880] Compiling SRC\MAIN\JAVA\IO\INPUSTRE.CPP
+echo [90/885] Compiling SRC\MAIN\JAVA\IO\INPUSTRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -1982,7 +1982,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INPUSTRE.OBJ goto error
 
-echo [91/880] Compiling SRC\MAIN\JAVA\IO\OUTPSTRE.CPP
+echo [91/885] Compiling SRC\MAIN\JAVA\IO\OUTPSTRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2004,7 +2004,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OUTPSTRE.OBJ goto error
 
-echo [92/880] Compiling SRC\MAIN\JAVA\IO\FILE.CPP
+echo [92/885] Compiling SRC\MAIN\JAVA\IO\FILE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2026,7 +2026,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILE.OBJ goto error
 
-echo [93/880] Compiling SRC\MAIN\JAVA\IO\FILINPST.CPP
+echo [93/885] Compiling SRC\MAIN\JAVA\IO\FILINPST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2048,7 +2048,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILINPST.OBJ goto error
 
-echo [94/880] Compiling SRC\MAIN\JAVA\IO\FILOUTST.CPP
+echo [94/885] Compiling SRC\MAIN\JAVA\IO\FILOUTST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2070,7 +2070,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILOUTST.OBJ goto error
 
-echo [95/880] Compiling SRC\MAIN\JAVA\IO\RANACCFI.CPP
+echo [95/885] Compiling SRC\MAIN\JAVA\IO\RANACCFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2092,7 +2092,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RANACCFI.OBJ goto error
 
-echo [96/880] Compiling SRC\MAIN\JAVA\IO\BYARINST.CPP
+echo [96/885] Compiling SRC\MAIN\JAVA\IO\BYARINST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2114,7 +2114,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BYARINST.OBJ goto error
 
-echo [97/880] Compiling SRC\MAIN\JAVA\IO\BYAROUST.CPP
+echo [97/885] Compiling SRC\MAIN\JAVA\IO\BYAROUST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2136,7 +2136,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BYAROUST.OBJ goto error
 
-echo [98/880] Compiling SRC\MAIN\JAVA\IO\BUFINPST.CPP
+echo [98/885] Compiling SRC\MAIN\JAVA\IO\BUFINPST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2158,7 +2158,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BUFINPST.OBJ goto error
 
-echo [99/880] Compiling SRC\MAIN\JAVA\IO\BUFOUTST.CPP
+echo [99/885] Compiling SRC\MAIN\JAVA\IO\BUFOUTST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2180,7 +2180,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BUFOUTST.OBJ goto error
 
-echo [100/880] Compiling SRC\MAIN\JAVA\IO\PRINSTRE.CPP
+echo [100/885] Compiling SRC\MAIN\JAVA\IO\PRINSTRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2202,7 +2202,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRINSTRE.OBJ goto error
 
-echo [101/880] Compiling SRC\MAIN\JAVA\IO\BUFFREAD.CPP
+echo [101/885] Compiling SRC\MAIN\JAVA\IO\BUFFREAD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2224,7 +2224,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BUFFREAD.OBJ goto error
 
-echo [102/880] Compiling SRC\MAIN\JAVA\IO\PRINWRIT.CPP
+echo [102/885] Compiling SRC\MAIN\JAVA\IO\PRINWRIT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2246,7 +2246,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRINWRIT.OBJ goto error
 
-echo [103/880] Compiling SRC\MAIN\JAVA\IO\READER.CPP
+echo [103/885] Compiling SRC\MAIN\JAVA\IO\READER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2268,7 +2268,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\READER.OBJ goto error
 
-echo [104/880] Compiling SRC\MAIN\JAVA\IO\INPSTRRE.CPP
+echo [104/885] Compiling SRC\MAIN\JAVA\IO\INPSTRRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2290,7 +2290,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INPSTRRE.OBJ goto error
 
-echo [105/880] Compiling SRC\MAIN\JAVA\IO\FILEREAD.CPP
+echo [105/885] Compiling SRC\MAIN\JAVA\IO\FILEREAD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2312,7 +2312,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILEREAD.OBJ goto error
 
-echo [106/880] Compiling SRC\MAIN\JAVA\IO\STRETOKE.CPP
+echo [106/885] Compiling SRC\MAIN\JAVA\IO\STRETOKE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2334,7 +2334,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STRETOKE.OBJ goto error
 
-echo [107/880] Compiling SRC\MAIN\JAVA\NIO\FILE\FILES.CPP
+echo [107/885] Compiling SRC\MAIN\JAVA\NIO\FILE\FILES.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2356,7 +2356,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILES.OBJ goto error
 
-echo [108/880] Compiling SRC\MAIN\JAVA\NIO\FILE\PATH.CPP
+echo [108/885] Compiling SRC\MAIN\JAVA\NIO\FILE\PATH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2378,7 +2378,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PATH.OBJ goto error
 
-echo [109/880] Compiling SRC\MAIN\JAVA\NIO\BUFFER.CPP
+echo [109/885] Compiling SRC\MAIN\JAVA\NIO\BUFFER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2400,7 +2400,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BUFFER.OBJ goto error
 
-echo [110/880] Compiling SRC\MAIN\JAVA\NIO\BYTEBUFF.CPP
+echo [110/885] Compiling SRC\MAIN\JAVA\NIO\BYTEBUFF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2422,7 +2422,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BYTEBUFF.OBJ goto error
 
-echo [111/880] Compiling SRC\MAIN\JAVA\NIO\CHANNELS\FILECHAN.CPP
+echo [111/885] Compiling SRC\MAIN\JAVA\NIO\CHANNELS\FILECHAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2444,7 +2444,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILECHAN.OBJ goto error
 
-echo [112/880] Compiling SRC\MAIN\JAVA\SECURITY\MESSDIGE.CPP
+echo [112/885] Compiling SRC\MAIN\JAVA\SECURITY\MESSDIGE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2466,7 +2466,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MESSDIGE.OBJ goto error
 
-echo [113/880] Compiling SRC\MAIN\JAVA\SECURITY\SHA1MEDI.CPP
+echo [113/885] Compiling SRC\MAIN\JAVA\SECURITY\SHA1MEDI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2488,7 +2488,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SHA1MEDI.OBJ goto error
 
-echo [114/880] Compiling SRC\MAIN\JAVA\UTIL\FORMATTE.CPP
+echo [114/885] Compiling SRC\MAIN\JAVA\UTIL\FORMATTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2510,7 +2510,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FORMATTE.OBJ goto error
 
-echo [115/880] Compiling SRC\MAIN\JAVA\UTIL\_CFORMAT.CPP
+echo [115/885] Compiling SRC\MAIN\JAVA\UTIL\_CFORMAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2532,7 +2532,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CFORMAT.OBJ goto error
 
-echo [116/880] Compiling SRC\MAIN\JAVA\UTIL\STRITOKE.CPP
+echo [116/885] Compiling SRC\MAIN\JAVA\UTIL\STRITOKE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2554,7 +2554,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STRITOKE.OBJ goto error
 
-echo [117/880] Compiling SRC\MAIN\JAVA\UTIL\CONCURRE\EXECUTOR.CPP
+echo [117/885] Compiling SRC\MAIN\JAVA\UTIL\CONCURRE\EXECUTOR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2576,7 +2576,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\EXECUTOR.OBJ goto error
 
-echo [118/880] Compiling SRC\MAIN\V\T\GUI\KEYEVENT.CPP
+echo [118/885] Compiling SRC\MAIN\V\T\GUI\KEYEVENT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2598,7 +2598,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\KEYEVENT.OBJ goto error
 
-echo [119/880] Compiling SRC\MAIN\V\T\GUI\MOUSEVEN.CPP
+echo [119/885] Compiling SRC\MAIN\V\T\GUI\MOUSEVEN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2620,7 +2620,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MOUSEVEN.OBJ goto error
 
-echo [120/880] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FRAMEBUF.CPP
+echo [120/885] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FRAMEBUF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2642,7 +2642,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FRAMEBUF.OBJ goto error
 
-echo [121/880] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBTHEME.CPP
+echo [121/885] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBTHEME.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2664,7 +2664,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FBTHEME.OBJ goto error
 
-echo [122/880] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBPAINT.CPP
+echo [122/885] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBPAINT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2686,7 +2686,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FBPAINT.OBJ goto error
 
-echo [123/880] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBSNAP.CPP
+echo [123/885] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBSNAP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2708,7 +2708,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FBSNAP.OBJ goto error
 
-echo [124/880] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBMENBAR.CPP
+echo [124/885] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBMENBAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2730,7 +2730,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FBMENBAR.OBJ goto error
 
-echo [125/880] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBMENRD.CPP
+echo [125/885] Compiling SRC\MAIN\V\T\GUI\FRAMEBUF\FBMENRD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2752,7 +2752,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FBMENRD.OBJ goto error
 
-echo [126/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\LIGIOMBI.CPP
+echo [126/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\LIGIOMBI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2774,7 +2774,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LIGIOMBI.OBJ goto error
 
-echo [127/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\INFPLAGI.CPP
+echo [127/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\INFPLAGI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2796,7 +2796,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INFPLAGI.OBJ goto error
 
-echo [128/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\RAYGIZMO.CPP
+echo [128/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\RAYGIZMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2818,7 +2818,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYGIZMO.OBJ goto error
 
-echo [129/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\RAGIINTE.CPP
+echo [129/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\RAGIINTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2840,7 +2840,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAGIINTE.OBJ goto error
 
-echo [130/880] Compiling SRC\MAIN\V\T\GUI\TANGINTE\TANINTEV.CPP
+echo [130/885] Compiling SRC\MAIN\V\T\GUI\TANGINTE\TANINTEV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2862,7 +2862,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TANINTEV.OBJ goto error
 
-echo [131/880] Compiling SRC\MAIN\V\T\GUI\TANGINTE\TIE2IPGM.CPP
+echo [131/885] Compiling SRC\MAIN\V\T\GUI\TANGINTE\TIE2IPGM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2884,7 +2884,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TIE2IPGM.OBJ goto error
 
-echo [132/880] Compiling SRC\MAIN\V\T\GUI\TANGINTE\TAIE2RGM.CPP
+echo [132/885] Compiling SRC\MAIN\V\T\GUI\TANGINTE\TAIE2RGM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2906,7 +2906,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TAIE2RGM.OBJ goto error
 
-echo [133/880] Compiling SRC\MAIN\V\T\GUI\RENCONCO.CPP
+echo [133/885] Compiling SRC\MAIN\V\T\GUI\RENCONCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2928,7 +2928,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RENCONCO.OBJ goto error
 
-echo [134/880] Compiling SRC\MAIN\V\T\GUI\HUDICON.CPP
+echo [134/885] Compiling SRC\MAIN\V\T\GUI\HUDICON.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2950,7 +2950,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HUDICON.OBJ goto error
 
-echo [135/880] Compiling SRC\MAIN\V\T\GUI\TEVICONF.CPP
+echo [135/885] Compiling SRC\MAIN\V\T\GUI\TEVICONF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2972,7 +2972,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TEVICONF.OBJ goto error
 
-echo [136/880] Compiling SRC\MAIN\V\T\GUI\VIEWWIND.CPP
+echo [136/885] Compiling SRC\MAIN\V\T\GUI\VIEWWIND.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -2994,7 +2994,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIEWWIND.OBJ goto error
 
-echo [137/880] Compiling SRC\MAIN\V\T\GUI\VIWISEMA.CPP
+echo [137/885] Compiling SRC\MAIN\V\T\GUI\VIWISEMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3016,7 +3016,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIWISEMA.OBJ goto error
 
-echo [138/880] Compiling SRC\MAIN\V\T\GUI\VISUANAL\PEWHWIDG.CPP
+echo [138/885] Compiling SRC\MAIN\V\T\GUI\VISUANAL\PEWHWIDG.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3038,7 +3038,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PEWHWIDG.OBJ goto error
 
-echo [139/880] Compiling SRC\MAIN\V\T\GUI\VISUANAL\PEWHWICO.CPP
+echo [139/885] Compiling SRC\MAIN\V\T\GUI\VISUANAL\PEWHWICO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3060,7 +3060,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PEWHWICO.OBJ goto error
 
-echo [140/880] Compiling SRC\MAIN\V\T\GUI\VISUANAL\VIDOVARI.CPP
+echo [140/885] Compiling SRC\MAIN\V\T\GUI\VISUANAL\VIDOVARI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3082,7 +3082,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIDOVARI.OBJ goto error
 
-echo [141/880] Compiling SRC\MAIN\V\T\GUI\VISUANAL\VIVARSET.CPP
+echo [141/885] Compiling SRC\MAIN\V\T\GUI\VISUANAL\VIVARSET.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3104,7 +3104,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIVARSET.OBJ goto error
 
-echo [142/880] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PROMONCO.CPP
+echo [142/885] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PROMONCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3126,7 +3126,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PROMONCO.OBJ goto error
 
-echo [143/880] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PRMOCOLF.CPP
+echo [143/885] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PRMOCOLF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3148,7 +3148,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRMOCOLF.OBJ goto error
 
-echo [144/880] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PRMOINRA.CPP
+echo [144/885] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PRMOINRA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3170,7 +3170,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRMOINRA.OBJ goto error
 
-echo [145/880] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PARALLEL\PAPRMOPR.CPP
+echo [145/885] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PARALLEL\PAPRMOPR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3192,7 +3192,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PAPRMOPR.OBJ goto error
 
-echo [146/880] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PARALLEL\PAPRMOC1.CPP
+echo [146/885] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PARALLEL\PAPRMOC1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3214,7 +3214,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PAPRMOC1.OBJ goto error
 
-echo [147/880] Compiling SRC\MAIN\V\T\ENVI\CAMERA\CAMERA.CPP
+echo [147/885] Compiling SRC\MAIN\V\T\ENVI\CAMERA\CAMERA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3236,7 +3236,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAMERA.OBJ goto error
 
-echo [148/880] Compiling SRC\MAIN\V\T\ENVI\CAMERA\CAMRAYSA.CPP
+echo [148/885] Compiling SRC\MAIN\V\T\ENVI\CAMERA\CAMRAYSA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3258,7 +3258,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAMRAYSA.OBJ goto error
 
-echo [149/880] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\SIMPBACK.CPP
+echo [149/885] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\SIMPBACK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3280,7 +3280,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIMPBACK.OBJ goto error
 
-echo [150/880] Compiling SRC\MAIN\V\T\ENVI\LIGHT\LIGHT.CPP
+echo [150/885] Compiling SRC\MAIN\V\T\ENVI\LIGHT\LIGHT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3302,7 +3302,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LIGHT.OBJ goto error
 
-echo [151/880] Compiling SRC\MAIN\V\T\ENVI\LIGHT\AMBILIGH.CPP
+echo [151/885] Compiling SRC\MAIN\V\T\ENVI\LIGHT\AMBILIGH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3324,7 +3324,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AMBILIGH.OBJ goto error
 
-echo [152/880] Compiling SRC\MAIN\V\T\ENVI\LIGHT\DIRELIGH.CPP
+echo [152/885] Compiling SRC\MAIN\V\T\ENVI\LIGHT\DIRELIGH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3346,7 +3346,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DIRELIGH.OBJ goto error
 
-echo [153/880] Compiling SRC\MAIN\V\T\ENVI\LIGHT\POINLIGH.CPP
+echo [153/885] Compiling SRC\MAIN\V\T\ENVI\LIGHT\POINLIGH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3368,7 +3368,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POINLIGH.OBJ goto error
 
-echo [154/880] Compiling SRC\MAIN\V\T\ENVI\LIGHT\SPOTLIGH.CPP
+echo [154/885] Compiling SRC\MAIN\V\T\ENVI\LIGHT\SPOTLIGH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3390,7 +3390,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SPOTLIGH.OBJ goto error
 
-echo [155/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMPSCEN.CPP
+echo [155/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMPSCEN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3412,7 +3412,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIMPSCEN.OBJ goto error
 
-echo [156/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMSCESN.CPP
+echo [156/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMSCESN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3434,7 +3434,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIMSCESN.OBJ goto error
 
-echo [157/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMBODGR.CPP
+echo [157/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMBODGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3456,7 +3456,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIMBODGR.OBJ goto error
 
-echo [158/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMPBODY.CPP
+echo [158/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\SIMPBODY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3478,7 +3478,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIMPBODY.OBJ goto error
 
-echo [159/880] Compiling SRC\MAIN\V\T\PROCESSI\STOPWATC.CPP
+echo [159/885] Compiling SRC\MAIN\V\T\PROCESSI\STOPWATC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3500,7 +3500,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STOPWATC.OBJ goto error
 
-echo [160/880] Compiling SRC\MAIN\V\T\COMMON\SYMBALGE\ALGEEXPR.CPP
+echo [160/885] Compiling SRC\MAIN\V\T\COMMON\SYMBALGE\ALGEEXPR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3522,7 +3522,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ALGEEXPR.OBJ goto error
 
-echo [161/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYPICIN.CPP
+echo [161/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYPICIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3544,7 +3544,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYPICIN.OBJ goto error
 
-echo [162/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYPICVO.CPP
+echo [162/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYPICVO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3566,7 +3566,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYPICVO.OBJ goto error
 
-echo [163/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAY.CPP
+echo [163/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3588,7 +3588,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAY.OBJ goto error
 
-echo [164/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYHIT.CPP
+echo [164/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYHIT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3610,7 +3610,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYHIT.OBJ goto error
 
-echo [165/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\PLANFACE.CPP
+echo [165/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\PLANFACE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3632,7 +3632,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PLANFACE.OBJ goto error
 
-echo [166/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\PRIRAYTE.CPP
+echo [166/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\PRIRAYTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3654,7 +3654,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRIRAYTE.OBJ goto error
 
-echo [167/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\SPATINDE.CPP
+echo [167/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\SPATINDE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3676,7 +3676,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SPATINDE.OBJ goto error
 
-echo [168/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\SPINWORK.CPP
+echo [168/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\SPINWORK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3698,7 +3698,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SPINWORK.OBJ goto error
 
-echo [169/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\LINSPAIN.CPP
+echo [169/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\LINSPAIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3720,7 +3720,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LINSPAIN.OBJ goto error
 
-echo [170/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\BISASPIN.CPP
+echo [170/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\BISASPIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3742,7 +3742,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BISASPIN.OBJ goto error
 
-echo [171/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\SPAGRTRE.CPP
+echo [171/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\SPAGRTRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3764,7 +3764,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SPAGRTRE.OBJ goto error
 
-echo [172/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\GRSPAIND.CPP
+echo [172/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SPATINDX\GRSPAIND.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3786,7 +3786,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GRSPAIND.OBJ goto error
 
-echo [173/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\TRIANGLE.CPP
+echo [173/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\TRIANGLE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3808,7 +3808,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRIANGLE.OBJ goto error
 
-echo [174/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\VERTEX.CPP
+echo [174/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\VERTEX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3830,7 +3830,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VERTEX.OBJ goto error
 
-echo [175/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\VERTEX2D.CPP
+echo [175/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\VERTEX2D.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3852,7 +3852,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VERTEX2D.OBJ goto error
 
-echo [176/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\CURVE\CURVE.CPP
+echo [176/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\CURVE\CURVE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3874,7 +3874,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CURVE.OBJ goto error
 
-echo [177/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\CURVE\PARACURV.CPP
+echo [177/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\CURVE\PARACURV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3896,7 +3896,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PARACURV.OBJ goto error
 
-echo [178/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\CURVE\POLYSET.CPP
+echo [178/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\CURVE\POLYSET.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3918,7 +3918,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLYSET.OBJ goto error
 
-echo [179/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEOMETRY.CPP
+echo [179/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEOMETRY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3940,7 +3940,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOMETRY.OBJ goto error
 
-echo [180/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\SURFACE.CPP
+echo [180/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\SURFACE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3962,7 +3962,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SURFACE.OBJ goto error
 
-echo [181/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\HALFSPAC.CPP
+echo [181/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\HALFSPAC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -3984,7 +3984,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HALFSPAC.OBJ goto error
 
-echo [182/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\INFIPLAN.CPP
+echo [182/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\INFIPLAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4006,7 +4006,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INFIPLAN.OBJ goto error
 
-echo [183/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\FUNEXPSU.CPP
+echo [183/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\FUNEXPSU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4028,7 +4028,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FUNEXPSU.OBJ goto error
 
-echo [184/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\MD2MESH.CPP
+echo [184/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\MD2MESH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4050,7 +4050,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MD2MESH.OBJ goto error
 
-echo [185/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\PABICUPA.CPP
+echo [185/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\PABICUPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4072,7 +4072,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PABICUPA.OBJ goto error
 
-echo [186/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\_PABICPI.CPP
+echo [186/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\_PABICPI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4094,7 +4094,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PABICPI.OBJ goto error
 
-echo [187/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\ELEGRISU.CPP
+echo [187/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\ELEGRISU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4116,7 +4116,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ELEGRISU.OBJ goto error
 
-echo [188/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\EXTRSURF.CPP
+echo [188/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\EXTRSURF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4138,7 +4138,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\EXTRSURF.OBJ goto error
 
-echo [189/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLGSURF.CPP
+echo [189/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLGSURF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4160,7 +4160,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLGSURF.OBJ goto error
 
-echo [190/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLYMESH.CPP
+echo [190/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLYMESH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4182,7 +4182,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLYMESH.OBJ goto error
 
-echo [191/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\TRISTRME.CPP
+echo [191/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\TRISTRME.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4204,7 +4204,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRISTRME.OBJ goto error
 
-echo [192/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\TRIAMESH.CPP
+echo [192/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\TRIAMESH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4226,7 +4226,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRIAMESH.OBJ goto error
 
-echo [193/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\QUADMESH.CPP
+echo [193/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\QUADMESH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4248,7 +4248,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\QUADMESH.OBJ goto error
 
-echo [194/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\TRIMESGR.CPP
+echo [194/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\TRIMESGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4270,7 +4270,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRIMESGR.OBJ goto error
 
-echo [195/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\VOXELIZA.CPP
+echo [195/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\VOXELIZA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4292,7 +4292,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VOXELIZA.OBJ goto error
 
-echo [196/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\TRIMESVO.CPP
+echo [196/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\TRIMESVO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4314,7 +4314,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRIMESVO.OBJ goto error
 
-echo [197/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\TRMEGRVO.CPP
+echo [197/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\TRMEGRVO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4336,7 +4336,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRMEGRVO.OBJ goto error
 
-echo [198/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\FUEXSUVO.CPP
+echo [198/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\FUEXSUVO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4358,7 +4358,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FUEXSUVO.OBJ goto error
 
-echo [199/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\SURRAYIN.CPP
+echo [199/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\SURRAYIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4380,7 +4380,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SURRAYIN.OBJ goto error
 
-echo [200/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\CONPOLCL\CONWINCL.CPP
+echo [200/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\CONPOLCL\CONWINCL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4402,7 +4402,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CONWINCL.OBJ goto error
 
-echo [201/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\GEOMTRIA.CPP
+echo [201/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\GEOMTRIA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4424,7 +4424,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOMTRIA.OBJ goto error
 
-echo [202/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\GEOCALEX.CPP
+echo [202/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\GEOCALEX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4446,7 +4446,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOCALEX.OBJ goto error
 
-echo [203/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\POLTRIAN.CPP
+echo [203/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\POLTRIAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4468,7 +4468,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLTRIAN.OBJ goto error
 
-echo [204/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\TRICONST.CPP
+echo [204/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\TRICONST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4490,7 +4490,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRICONST.OBJ goto error
 
-echo [205/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CH\_FILREFI.CPP
+echo [205/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CH\_FILREFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4512,7 +4512,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_FILREFI.OBJ goto error
 
-echo [206/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_BOUEXTR.CPP
+echo [206/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_BOUEXTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4534,7 +4534,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_BOUEXTR.OBJ goto error
 
-echo [207/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONMESH.CPP
+echo [207/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONMESH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4556,7 +4556,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CONMESH.OBJ goto error
 
-echo [208/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONMETR.CPP
+echo [208/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONMETR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4578,7 +4578,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CONMETR.OBJ goto error
 
-echo [209/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONARRA.CPP
+echo [209/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONARRA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4600,7 +4600,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CONARRA.OBJ goto error
 
-echo [210/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONFATR.CPP
+echo [210/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_CONFATR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4622,7 +4622,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CONFATR.OBJ goto error
 
-echo [211/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_TRIBUIL.CPP
+echo [211/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\_TRIBUIL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4644,7 +4644,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRIBUIL.OBJ goto error
 
-echo [212/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_CODETR2.CPP
+echo [212/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_CODETR2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4666,7 +4666,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CODETR2.OBJ goto error
 
-echo [213/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_CONTRI2.CPP
+echo [213/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_CONTRI2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4688,7 +4688,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CONTRI2.OBJ goto error
 
-echo [214/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_COTRPL2.CPP
+echo [214/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_COTRPL2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4710,7 +4710,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_COTRPL2.OBJ goto error
 
-echo [215/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_MARDOTR.CPP
+echo [215/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_MARDOTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4732,7 +4732,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_MARDOTR.OBJ goto error
 
-echo [216/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_TRIANG2.CPP
+echo [216/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\_TRIANG2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4754,7 +4754,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRIANG2.OBJ goto error
 
-echo [217/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\I\_TRLIFC2.CPP
+echo [217/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\CD\I\_TRLIFC2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4776,7 +4776,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRLIFC2.OBJ goto error
 
-echo [218/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_ENSULBA.CPP
+echo [218/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_ENSULBA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4798,7 +4798,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_ENSULBA.OBJ goto error
 
-echo [219/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_ENSULCL.CPP
+echo [219/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_ENSULCL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4820,7 +4820,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_ENSULCL.OBJ goto error
 
-echo [220/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_SUBCLUS.CPP
+echo [220/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_SUBCLUS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4842,7 +4842,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_SUBCLUS.OBJ goto error
 
-echo [221/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_TRICON2.CPP
+echo [221/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\ES\_TRICON2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4864,7 +4864,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRICON2.OBJ goto error
 
-echo [222/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\HF\_DELHOFI.CPP
+echo [222/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\HF\_DELHOFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4886,7 +4886,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_DELHOFI.OBJ goto error
 
-echo [223/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANBOX.CPP
+echo [223/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANBOX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4908,7 +4908,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PLANBOX.OBJ goto error
 
-echo [224/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANCON.CPP
+echo [224/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANCON.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4930,7 +4930,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PLANCON.OBJ goto error
 
-echo [225/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANLIN.CPP
+echo [225/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANLIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4952,7 +4952,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PLANLIN.OBJ goto error
 
-echo [226/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANPRE.CPP
+echo [226/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANPRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4974,7 +4974,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PLANPRE.OBJ goto error
 
-echo [227/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANSEG.CPP
+echo [227/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANSEG.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -4996,7 +4996,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PLANSEG.OBJ goto error
 
-echo [228/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANTRI.CPP
+echo [228/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\PL\_PLANTRI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5018,7 +5018,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PLANTRI.OBJ goto error
 
-echo [229/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\LOC\_POINLOC.CPP
+echo [229/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\LOC\_POINLOC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5040,7 +5040,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POINLOC.OBJ goto error
 
-echo [230/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRIDAS2.CPP
+echo [230/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRIDAS2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5062,7 +5062,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRIDAS2.OBJ goto error
 
-echo [231/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRDSCI2.CPP
+echo [231/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRDSCI2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5084,7 +5084,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRDSCI2.OBJ goto error
 
-echo [232/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRDSFB2.CPP
+echo [232/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRDSFB2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5106,7 +5106,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRDSFB2.OBJ goto error
 
-echo [233/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRDSIT2.CPP
+echo [233/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRDSIT2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5128,7 +5128,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRDSIT2.OBJ goto error
 
-echo [234/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRIUTI2.CPP
+echo [234/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\BT\DS\_TRIUTI2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5150,7 +5150,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRIUTI2.OBJ goto error
 
-echo [235/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\OPTTRIAN.CPP
+echo [235/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\OPTTRIAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5172,7 +5172,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPTTRIAN.OBJ goto error
 
-echo [236/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_BOUVODI.CPP
+echo [236/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_BOUVODI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5194,7 +5194,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_BOUVODI.OBJ goto error
 
-echo [237/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_CENRELO.CPP
+echo [237/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_CENRELO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5216,7 +5216,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CENRELO.OBJ goto error
 
-echo [238/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_LLOYITE.CPP
+echo [238/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_LLOYITE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5238,7 +5238,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_LLOYITE.OBJ goto error
 
-echo [239/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_LLOYMET.CPP
+echo [239/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_LLOYMET.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5260,7 +5260,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_LLOYMET.OBJ goto error
 
-echo [240/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_MESSIFI.CPP
+echo [240/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CENVO\_MESSIFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5282,7 +5282,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_MESSIFI.OBJ goto error
 
-echo [241/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CONFO\CONTRIAN.CPP
+echo [241/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CONFO\CONTRIAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5304,7 +5304,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CONTRIAN.OBJ goto error
 
-echo [242/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CONFO\_CIRTECR.CPP
+echo [242/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\CONFO\_CIRTECR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5326,7 +5326,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CIRTECR.OBJ goto error
 
-echo [243/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELAU\DELTRIAN.CPP
+echo [243/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELAU\DELTRIAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5348,7 +5348,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DELTRIAN.OBJ goto error
 
-echo [244/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\REFTRIAN.CPP
+echo [244/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\REFTRIAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5370,7 +5370,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\REFTRIAN.OBJ goto error
 
-echo [245/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_BADTRQU.CPP
+echo [245/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_BADTRQU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5392,7 +5392,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_BADTRQU.OBJ goto error
 
-echo [246/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_BADTRLE.CPP
+echo [246/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_BADTRLE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5414,7 +5414,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_BADTRLE.OBJ goto error
 
-echo [247/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_DEMSCR2.CPP
+echo [247/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_DEMSCR2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5436,7 +5436,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_DEMSCR2.OBJ goto error
 
-echo [248/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_DELTERM.CPP
+echo [248/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_DELTERM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5458,7 +5458,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_DELTERM.OBJ goto error
 
-echo [249/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_ENSULVI.CPP
+echo [249/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\DELRE\_ENSULVI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5480,7 +5480,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_ENSULVI.OBJ goto error
 
-echo [250/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\EARCL\EARCLTRI.CPP
+echo [250/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\EARCL\EARCLTRI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5502,7 +5502,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\EARCLTRI.OBJ goto error
 
-echo [251/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\GABRI\GABTRIAN.CPP
+echo [251/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\GABRI\GABTRIAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5524,7 +5524,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GABTRIAN.OBJ goto error
 
-echo [252/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\MONDECTR.CPP
+echo [252/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\MONDECTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5546,7 +5546,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MONDECTR.OBJ goto error
 
-echo [253/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_CONSTRU.CPP
+echo [253/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_CONSTRU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5568,7 +5568,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_CONSTRU.OBJ goto error
 
-echo [254/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_INCSEIN.CPP
+echo [254/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_INCSEIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5590,7 +5590,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_INCSEIN.OBJ goto error
 
-echo [255/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_INSBASC.CPP
+echo [255/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_INSBASC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5612,7 +5612,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_INSBASC.OBJ goto error
 
-echo [256/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_MONOTON.CPP
+echo [256/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_MONOTON.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5634,7 +5634,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_MONOTON.OBJ goto error
 
-echo [257/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_RANSEOR.CPP
+echo [257/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_RANSEOR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5656,7 +5656,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_RANSEOR.OBJ goto error
 
-echo [258/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_SEGTABU.CPP
+echo [258/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_SEGTABU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5678,7 +5678,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_SEGTABU.OBJ goto error
 
-echo [259/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_TRIATRA.CPP
+echo [259/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_TRIATRA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5700,7 +5700,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRIATRA.OBJ goto error
 
-echo [260/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_TRTRQUN.CPP
+echo [260/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLTR\MONDE\_TRTRQUN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5722,7 +5722,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_TRTRQUN.OBJ goto error
 
-echo [261/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLYCLIP\_POL2DWA.CPP
+echo [261/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLYCLIP\_POL2DWA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5744,7 +5744,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POL2DWA.OBJ goto error
 
-echo [262/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLYCLIP\POLTOPME.CPP
+echo [262/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLYCLIP\POLTOPME.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5766,7 +5766,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLTOPME.OBJ goto error
 
-echo [263/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLYCLIP\WEATPOCL.CPP
+echo [263/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\POLYCLIP\WEATPOCL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5788,7 +5788,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WEATPOCL.OBJ goto error
 
-echo [264/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLYGON\_POL2DCO.CPP
+echo [264/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLYGON\_POL2DCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5810,7 +5810,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POL2DCO.OBJ goto error
 
-echo [265/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLYGON\POLYGO2D.CPP
+echo [265/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\POLYGON\POLYGO2D.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5832,7 +5832,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLYGO2D.OBJ goto error
 
-echo [266/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\VOLUME.CPP
+echo [266/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\VOLUME.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5854,7 +5854,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VOLUME.OBJ goto error
 
-echo [267/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\SOLID.CPP
+echo [267/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\SOLID.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5876,7 +5876,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOLID.OBJ goto error
 
-echo [268/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\SPHERE.CPP
+echo [268/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\SPHERE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5898,7 +5898,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SPHERE.OBJ goto error
 
-echo [269/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\BOX.CPP
+echo [269/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\BOX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5920,7 +5920,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BOX.OBJ goto error
 
-echo [270/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\CONE.CPP
+echo [270/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\CONE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5942,7 +5942,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CONE.OBJ goto error
 
-echo [271/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\ARROW.CPP
+echo [271/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\ARROW.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5964,7 +5964,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ARROW.OBJ goto error
 
-echo [272/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\TORUS.CPP
+echo [272/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\TORUS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -5986,7 +5986,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TORUS.OBJ goto error
 
-echo [273/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\TUBE.CPP
+echo [273/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\TUBE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6008,7 +6008,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TUBE.OBJ goto error
 
-echo [274/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\PRISM.CPP
+echo [274/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\PRISM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6030,7 +6030,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRISM.OBJ goto error
 
-echo [275/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\VOXEVOLU.CPP
+echo [275/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\VOXEVOLU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6052,7 +6052,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VOXEVOLU.OBJ goto error
 
-echo [276/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POLBOUSO.CPP
+echo [276/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POLBOUSO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6074,7 +6074,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLBOUSO.OBJ goto error
 
-echo [277/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOEO.CPP
+echo [277/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOEO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6096,7 +6096,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOEO.OBJ goto error
 
-echo [278/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSONP.CPP
+echo [278/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSONP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6118,7 +6118,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSONP.OBJ goto error
 
-echo [279/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOPR.CPP
+echo [279/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOPR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6140,7 +6140,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOPR.OBJ goto error
 
-echo [280/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOGV.CPP
+echo [280/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOGV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6162,7 +6162,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOGV.OBJ goto error
 
-echo [281/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOVE.CPP
+echo [281/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOVE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6184,7 +6184,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOVE.OBJ goto error
 
-echo [282/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOTE.CPP
+echo [282/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6206,7 +6206,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOTE.OBJ goto error
 
-echo [283/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOFG.CPP
+echo [283/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOFG.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6228,7 +6228,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOFG.OBJ goto error
 
-echo [284/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSORE.CPP
+echo [284/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSORE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6250,7 +6250,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSORE.OBJ goto error
 
-echo [285/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\_POBOSTV.CPP
+echo [285/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\_POBOSTV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6272,7 +6272,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSTV.OBJ goto error
 
-echo [286/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\_POBSBTP.CPP
+echo [286/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\_POBSBTP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6294,7 +6294,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBSBTP.OBJ goto error
 
-echo [287/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\_POBOSVS.CPP
+echo [287/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\_POBOSVS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6316,7 +6316,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSVS.OBJ goto error
 
-echo [288/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOTS.CPP
+echo [288/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOTS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6338,7 +6338,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOTS.OBJ goto error
 
-echo [289/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSOE.CPP
+echo [289/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSOE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6360,7 +6360,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSOE.OBJ goto error
 
-echo [290/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSHE.CPP
+echo [290/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSHE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6382,7 +6382,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSHE.OBJ goto error
 
-echo [291/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSOL.CPP
+echo [291/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSOL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6404,7 +6404,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSOL.OBJ goto error
 
-echo [292/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSOF.CPP
+echo [292/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBOSOF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6426,7 +6426,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSOF.OBJ goto error
 
-echo [293/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBSNTS.CPP
+echo [293/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\NODE\_POBSNTS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6448,7 +6448,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBSNTS.OBJ goto error
 
-echo [294/880] Compiling SRC\MAIN\V\T\GUI\CAMCONAQ.CPP
+echo [294/885] Compiling SRC\MAIN\V\T\GUI\CAMCONAQ.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6470,7 +6470,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAMCONAQ.OBJ goto error
 
-echo [295/880] Compiling SRC\MAIN\V\T\GUI\CAMCONOR.CPP
+echo [295/885] Compiling SRC\MAIN\V\T\GUI\CAMCONOR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6492,7 +6492,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAMCONOR.OBJ goto error
 
-echo [296/880] Compiling SRC\MAIN\V\T\GUI\CAMCONBL.CPP
+echo [296/885] Compiling SRC\MAIN\V\T\GUI\CAMCONBL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6514,7 +6514,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAMCONBL.OBJ goto error
 
-echo [297/880] Compiling SRC\MAIN\V\T\GUI\CACOGOEA.CPP
+echo [297/885] Compiling SRC\MAIN\V\T\GUI\CACOGOEA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6536,7 +6536,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CACOGOEA.OBJ goto error
 
-echo [298/880] Compiling SRC\MAIN\V\T\RENDER\TRACWORK.CPP
+echo [298/885] Compiling SRC\MAIN\V\T\RENDER\TRACWORK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6558,7 +6558,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRACWORK.OBJ goto error
 
-echo [299/880] Compiling SRC\MAIN\V\T\RENDER\SPHPOLCA.CPP
+echo [299/885] Compiling SRC\MAIN\V\T\RENDER\SPHPOLCA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6580,7 +6580,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SPHPOLCA.OBJ goto error
 
-echo [300/880] Compiling SRC\MAIN\V\T\RENDER\FRAMEBUF\FRGI2DDR.CPP
+echo [300/885] Compiling SRC\MAIN\V\T\RENDER\FRAMEBUF\FRGI2DDR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6602,7 +6602,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FRGI2DDR.OBJ goto error
 
-echo [301/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\GIZ2DDRL.CPP
+echo [301/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\GIZ2DDRL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6624,7 +6624,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GIZ2DDRL.OBJ goto error
 
-echo [302/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\GIZ2DPRO.CPP
+echo [302/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\GIZ2DPRO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6646,7 +6646,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GIZ2DPRO.OBJ goto error
 
-echo [303/880] Compiling SRC\MAIN\V\T\RENDER\HOMCLIPP.CPP
+echo [303/885] Compiling SRC\MAIN\V\T\RENDER\HOMCLIPP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6668,7 +6668,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HOMCLIPP.OBJ goto error
 
-echo [304/880] Compiling SRC\MAIN\V\T\RENDER\THLINTES.CPP
+echo [304/885] Compiling SRC\MAIN\V\T\RENDER\THLINTES.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6690,7 +6690,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\THLINTES.OBJ goto error
 
-echo [305/880] Compiling SRC\MAIN\V\T\RENDER\CLSPLIPR.CPP
+echo [305/885] Compiling SRC\MAIN\V\T\RENDER\CLSPLIPR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6712,7 +6712,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CLSPLIPR.OBJ goto error
 
-echo [306/880] Compiling SRC\MAIN\V\T\RENDER\CUAROPBU.CPP
+echo [306/885] Compiling SRC\MAIN\V\T\RENDER\CUAROPBU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6734,7 +6734,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CUAROPBU.OBJ goto error
 
-echo [307/880] Compiling SRC\MAIN\V\T\RENDER\LABIMCAC.CPP
+echo [307/885] Compiling SRC\MAIN\V\T\RENDER\LABIMCAC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6756,7 +6756,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LABIMCAC.OBJ goto error
 
-echo [308/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\GIZ3DDRL.CPP
+echo [308/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\GIZ3DDRL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6778,7 +6778,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GIZ3DDRL.OBJ goto error
 
-echo [309/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\TRGI3DPA.CPP
+echo [309/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\TRGI3DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6800,7 +6800,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRGI3DPA.OBJ goto error
 
-echo [310/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\LIGI3DPA.CPP
+echo [310/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\LIGI3DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6822,7 +6822,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LIGI3DPA.OBJ goto error
 
-echo [311/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\ROGI3DPA.CPP
+echo [311/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\ROGI3DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6844,7 +6844,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ROGI3DPA.OBJ goto error
 
-echo [312/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\SCGI3DPA.CPP
+echo [312/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\SCGI3DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6866,7 +6866,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCGI3DPA.OBJ goto error
 
-echo [313/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\RFGI3DPA.CPP
+echo [313/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\RFGI3DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6888,7 +6888,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RFGI3DPA.OBJ goto error
 
-echo [314/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\IPGI3DPA.CPP
+echo [314/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\IPGI3DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6910,7 +6910,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IPGI3DPA.OBJ goto error
 
-echo [315/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\CCGI3DPA.CPP
+echo [315/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\CCGI3DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6932,7 +6932,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CCGI3DPA.OBJ goto error
 
-echo [316/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\RFGI2DPA.CPP
+echo [316/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\RFGI2DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6954,7 +6954,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RFGI2DPA.OBJ goto error
 
-echo [317/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\INGI2DPA.CPP
+echo [317/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\INGI2DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6976,7 +6976,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INGI2DPA.OBJ goto error
 
-echo [318/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\ROGI2DPA.CPP
+echo [318/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\ROGI2DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -6998,7 +6998,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ROGI2DPA.OBJ goto error
 
-echo [319/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\CCGI2DPA.CPP
+echo [319/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\CCGI2DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7020,7 +7020,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CCGI2DPA.OBJ goto error
 
-echo [320/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\SCGI2DPA.CPP
+echo [320/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\SCGI2DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7042,7 +7042,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCGI2DPA.OBJ goto error
 
-echo [321/880] Compiling SRC\MAIN\V\T\RENDER\GIZMO\TRGI2DPA.CPP
+echo [321/885] Compiling SRC\MAIN\V\T\RENDER\GIZMO\TRGI2DPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7064,7 +7064,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRGI2DPA.OBJ goto error
 
-echo [322/880] Compiling SRC\MAIN\V\T\RENDER\VIEWPORT\VIDECPAI.CPP
+echo [322/885] Compiling SRC\MAIN\V\T\RENDER\VIEWPORT\VIDECPAI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7086,7 +7086,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIDECPAI.OBJ goto error
 
-echo [323/880] Compiling SRC\MAIN\V\T\RENDER\FEEDBACK\PRMOPAIN.CPP
+echo [323/885] Compiling SRC\MAIN\V\T\RENDER\FEEDBACK\PRMOPAIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7108,7 +7108,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRMOPAIN.OBJ goto error
 
-echo [324/880] Compiling SRC\MAIN\V\T\RENDER\TRARBUIL.CPP
+echo [324/885] Compiling SRC\MAIN\V\T\RENDER\TRARBUIL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7130,7 +7130,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRARBUIL.OBJ goto error
 
-echo [325/880] Compiling SRC\MAIN\V\T\RENDER\CAVOPAIN.CPP
+echo [325/885] Compiling SRC\MAIN\V\T\RENDER\CAVOPAIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7152,7 +7152,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAVOPAIN.OBJ goto error
 
-echo [326/880] Compiling SRC\MAIN\V\T\RENDER\BOBOPAIN.CPP
+echo [326/885] Compiling SRC\MAIN\V\T\RENDER\BOBOPAIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7174,7 +7174,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BOBOPAIN.OBJ goto error
 
-echo [327/880] Compiling SRC\MAIN\V\T\RENDER\MAAXPAIN.CPP
+echo [327/885] Compiling SRC\MAIN\V\T\RENDER\MAAXPAIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7196,7 +7196,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MAAXPAIN.OBJ goto error
 
-echo [328/880] Compiling SRC\MAIN\V\T\RENDER\SELECORN.CPP
+echo [328/885] Compiling SRC\MAIN\V\T\RENDER\SELECORN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7218,7 +7218,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SELECORN.OBJ goto error
 
-echo [329/880] Compiling SRC\MAIN\V\T\RENDER\VISUANAL\PEWHWIPA.CPP
+echo [329/885] Compiling SRC\MAIN\V\T\RENDER\VISUANAL\PEWHWIPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7240,7 +7240,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PEWHWIPA.OBJ goto error
 
-echo [330/880] Compiling SRC\MAIN\V\T\RENDER\POBSDHPA.CPP
+echo [330/885] Compiling SRC\MAIN\V\T\RENDER\POBSDHPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7262,7 +7262,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBSDHPA.OBJ goto error
 
-echo [331/880] Compiling SRC\MAIN\V\T\RENDER\MESHNOLI.CPP
+echo [331/885] Compiling SRC\MAIN\V\T\RENDER\MESHNOLI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7284,7 +7284,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MESHNOLI.OBJ goto error
 
-echo [332/880] Compiling SRC\MAIN\V\T\RENDER\TORUSPAI.CPP
+echo [332/885] Compiling SRC\MAIN\V\T\RENDER\TORUSPAI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7306,7 +7306,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TORUSPAI.OBJ goto error
 
-echo [333/880] Compiling SRC\MAIN\V\T\RENDER\PACUPAIN.CPP
+echo [333/885] Compiling SRC\MAIN\V\T\RENDER\PACUPAIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7328,7 +7328,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PACUPAIN.OBJ goto error
 
-echo [334/880] Compiling SRC\MAIN\V\T\RENDER\POBSSHAD.CPP
+echo [334/885] Compiling SRC\MAIN\V\T\RENDER\POBSSHAD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7350,7 +7350,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBSSHAD.OBJ goto error
 
-echo [335/880] Compiling SRC\MAIN\V\T\RENDER\LAIMCOMP.CPP
+echo [335/885] Compiling SRC\MAIN\V\T\RENDER\LAIMCOMP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7372,7 +7372,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LAIMCOMP.OBJ goto error
 
-echo [336/880] Compiling SRC\MAIN\V\T\RENDER\STEREO\STERCHAN.CPP
+echo [336/885] Compiling SRC\MAIN\V\T\RENDER\STEREO\STERCHAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7394,7 +7394,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STERCHAN.OBJ goto error
 
-echo [337/880] Compiling SRC\MAIN\V\T\RENDER\STEREO\STEANAMO.CPP
+echo [337/885] Compiling SRC\MAIN\V\T\RENDER\STEREO\STEANAMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7416,7 +7416,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STEANAMO.OBJ goto error
 
-echo [338/880] Compiling SRC\MAIN\V\T\RENDER\STEREO\STWISCHE.CPP
+echo [338/885] Compiling SRC\MAIN\V\T\RENDER\STEREO\STWISCHE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7438,7 +7438,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\STWISCHE.OBJ goto error
 
-echo [339/880] Compiling SRC\MAIN\V\T\RENDER\STEREO\AUSTPARA.CPP
+echo [339/885] Compiling SRC\MAIN\V\T\RENDER\STEREO\AUSTPARA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7460,7 +7460,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AUSTPARA.OBJ goto error
 
-echo [340/880] Compiling SRC\MAIN\V\T\RENDER\GEOTESSE.CPP
+echo [340/885] Compiling SRC\MAIN\V\T\RENDER\GEOTESSE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7482,7 +7482,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOTESSE.OBJ goto error
 
-echo [341/880] Compiling SRC\MAIN\V\T\RENDER\POBSDPAI.CPP
+echo [341/885] Compiling SRC\MAIN\V\T\RENDER\POBSDPAI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7504,7 +7504,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBSDPAI.OBJ goto error
 
-echo [342/880] Compiling SRC\MAIN\V\T\RENDER\PO2DPAIN.CPP
+echo [342/885] Compiling SRC\MAIN\V\T\RENDER\PO2DPAIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7526,7 +7526,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PO2DPAIN.OBJ goto error
 
-echo [343/880] Compiling SRC\MAIN\V\T\RENDER\RGBCPPAI.CPP
+echo [343/885] Compiling SRC\MAIN\V\T\RENDER\RGBCPPAI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7548,7 +7548,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBCPPAI.OBJ goto error
 
-echo [344/880] Compiling SRC\MAIN\V\T\RENDER\MEPLBAPA.CPP
+echo [344/885] Compiling SRC\MAIN\V\T\RENDER\MEPLBAPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7570,7 +7570,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MEPLBAPA.OBJ goto error
 
-echo [345/880] Compiling SRC\MAIN\V\T\RENDER\MD2FRBUI.CPP
+echo [345/885] Compiling SRC\MAIN\V\T\RENDER\MD2FRBUI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7592,7 +7592,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MD2FRBUI.OBJ goto error
 
-echo [346/880] Compiling SRC\MAIN\V\T\FIXTURES\SICOSAMP.CPP
+echo [346/885] Compiling SRC\MAIN\V\T\FIXTURES\SICOSAMP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7614,7 +7614,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SICOSAMP.OBJ goto error
 
-echo [347/880] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\DEPBUFEN.CPP
+echo [347/885] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\DEPBUFEN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7636,7 +7636,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DEPBUFEN.OBJ goto error
 
-echo [348/880] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\PARARAYT.CPP
+echo [348/885] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\PARARAYT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7658,7 +7658,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PARARAYT.OBJ goto error
 
-echo [349/880] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\RASTILAR.CPP
+echo [349/885] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\RASTILAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7680,7 +7680,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RASTILAR.OBJ goto error
 
-echo [350/880] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\RASTILGE.CPP
+echo [350/885] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\RASTILGE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7702,7 +7702,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RASTILGE.OBJ goto error
 
-echo [351/880] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\SIMPRAYT.CPP
+echo [351/885] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\SIMPRAYT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7724,7 +7724,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIMPRAYT.OBJ goto error
 
-echo [352/880] Compiling SRC\MAIN\V\T\RENDER\AUTSTEGE.CPP
+echo [352/885] Compiling SRC\MAIN\V\T\RENDER\AUTSTEGE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7746,7 +7746,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AUTSTEGE.OBJ goto error
 
-echo [353/880] Compiling SRC\MAIN\V\T\RENDER\HIDDLINE\HIDLINRE.CPP
+echo [353/885] Compiling SRC\MAIN\V\T\RENDER\HIDDLINE\HIDLINRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7768,7 +7768,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HIDLINRE.OBJ goto error
 
-echo [354/880] Compiling SRC\MAIN\V\T\RENDER\HIDDSURF\HIDSURRE.CPP
+echo [354/885] Compiling SRC\MAIN\V\T\RENDER\HIDDSURF\HIDSURRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7790,7 +7790,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HIDSURRE.OBJ goto error
 
-echo [355/880] Compiling SRC\MAIN\V\T\RENDER\DITHERIN\COLRCUBE.CPP
+echo [355/885] Compiling SRC\MAIN\V\T\RENDER\DITHERIN\COLRCUBE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7812,7 +7812,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COLRCUBE.OBJ goto error
 
-echo [356/880] Compiling SRC\MAIN\V\T\RENDER\DITHERIN\DITHERIN.CPP
+echo [356/885] Compiling SRC\MAIN\V\T\RENDER\DITHERIN\DITHERIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7834,7 +7834,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DITHERIN.OBJ goto error
 
-echo [357/880] Compiling SRC\MAIN\V\T\RENDER\RASTER\RASTER2D.CPP
+echo [357/885] Compiling SRC\MAIN\V\T\RENDER\RASTER\RASTER2D.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7856,7 +7856,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RASTER2D.OBJ goto error
 
-echo [358/880] Compiling SRC\MAIN\V\T\RENDER\RASTER\VGATSDMP.CPP
+echo [358/885] Compiling SRC\MAIN\V\T\RENDER\RASTER\VGATSDMP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7878,7 +7878,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VGATSDMP.OBJ goto error
 
-echo [359/880] Compiling SRC\MAIN\V\T\RENDER\RASTER\POLSCACO\POLBOXCL.CPP
+echo [359/885] Compiling SRC\MAIN\V\T\RENDER\RASTER\POLSCACO\POLBOXCL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7900,7 +7900,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLBOXCL.OBJ goto error
 
-echo [360/880] Compiling SRC\MAIN\V\T\RENDER\RASTER\POLSCACO\POLRASCO.CPP
+echo [360/885] Compiling SRC\MAIN\V\T\RENDER\RASTER\POLSCACO\POLRASCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7922,7 +7922,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLRASCO.OBJ goto error
 
-echo [361/880] Compiling SRC\MAIN\V\T\RENDER\RASTER\POLSCACO\POLSCACO.CPP
+echo [361/885] Compiling SRC\MAIN\V\T\RENDER\RASTER\POLSCACO\POLSCACO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7944,7 +7944,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLSCACO.OBJ goto error
 
-echo [362/880] Compiling SRC\MAIN\V\T\RENDER\HIDDLINE\WIREREND.CPP
+echo [362/885] Compiling SRC\MAIN\V\T\RENDER\HIDDLINE\WIREREND.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7966,7 +7966,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIREREND.OBJ goto error
 
-echo [363/880] Compiling SRC\MAIN\V\T\RENDER\POBOSODE.CPP
+echo [363/885] Compiling SRC\MAIN\V\T\RENDER\POBOSODE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -7988,7 +7988,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSODE.OBJ goto error
 
-echo [364/880] Compiling SRC\MAIN\V\T\RENDER\SHADERS\CPTESACO.CPP
+echo [364/885] Compiling SRC\MAIN\V\T\RENDER\SHADERS\CPTESACO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8010,7 +8010,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CPTESACO.OBJ goto error
 
-echo [365/880] Compiling SRC\MAIN\V\T\RENDER\SHADERS\LIGHSHAD.CPP
+echo [365/885] Compiling SRC\MAIN\V\T\RENDER\SHADERS\LIGHSHAD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8032,7 +8032,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LIGHSHAD.OBJ goto error
 
-echo [366/880] Compiling SRC\MAIN\V\T\RENDER\SHADERS\CONSSHAD.CPP
+echo [366/885] Compiling SRC\MAIN\V\T\RENDER\SHADERS\CONSSHAD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8054,7 +8054,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CONSSHAD.OBJ goto error
 
-echo [367/880] Compiling SRC\MAIN\V\T\RENDER\SHADERS\CONTEXSH.CPP
+echo [367/885] Compiling SRC\MAIN\V\T\RENDER\SHADERS\CONTEXSH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8076,7 +8076,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CONTEXSH.OBJ goto error
 
-echo [368/880] Compiling SRC\MAIN\V\T\RENDER\SHADERS\COOTORSH.CPP
+echo [368/885] Compiling SRC\MAIN\V\T\RENDER\SHADERS\COOTORSH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8098,7 +8098,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COOTORSH.OBJ goto error
 
-echo [369/880] Compiling SRC\MAIN\V\T\RENDER\SHADERS\SHADSELE.CPP
+echo [369/885] Compiling SRC\MAIN\V\T\RENDER\SHADERS\SHADSELE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8120,7 +8120,95 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SHADSELE.OBJ goto error
 
-echo [370/880] Compiling SRC\MAIN\V\T\IO\FPERSELM.CPP
+echo [370/885] Compiling SRC\MAIN\V\T\RENDER\ILLUMINA\CONAMBPR.CPP
+echo -c > TC.RSP
+echo -ml >> TC.RSP
+echo -f87 >> TC.RSP
+echo -O1 >> TC.RSP
+echo -d >> TC.RSP
+echo -v- >> TC.RSP
+echo -vi- >> TC.RSP
+echo -w-inl >> TC.RSP
+echo -DVITRAL_WITHOUT_PTHREADS >> TC.RSP
+echo -DTURBO_C_286_ENABLED >> TC.RSP
+echo -IC:\TURBOC\INCLUDE >> TC.RSP
+echo -I..\DOS\SRC\MAIN >> TC.RSP
+echo -I..\DOS\SRC\MAIN\V\KERNEL\286 >> TC.RSP
+echo -ISRC;SRC\MAIN >> TC.RSP
+echo -oBUILDTC\CONAMBPR.OBJ >> TC.RSP
+echo SRC\MAIN\V\T\RENDER\ILLUMINA\CONAMBPR.CPP >> TC.RSP
+if exist BUILDTC\CONAMBPR.OBJ del BUILDTC\CONAMBPR.OBJ
+tcc @TC.RSP > TC.LOG
+if errorlevel 1 goto error
+if not exist BUILDTC\CONAMBPR.OBJ goto error
+
+echo [371/885] Compiling SRC\MAIN\V\T\RENDER\ILLUMINA\INDILLCO.CPP
+echo -c > TC.RSP
+echo -ml >> TC.RSP
+echo -f87 >> TC.RSP
+echo -O1 >> TC.RSP
+echo -d >> TC.RSP
+echo -v- >> TC.RSP
+echo -vi- >> TC.RSP
+echo -w-inl >> TC.RSP
+echo -DVITRAL_WITHOUT_PTHREADS >> TC.RSP
+echo -DTURBO_C_286_ENABLED >> TC.RSP
+echo -IC:\TURBOC\INCLUDE >> TC.RSP
+echo -I..\DOS\SRC\MAIN >> TC.RSP
+echo -I..\DOS\SRC\MAIN\V\KERNEL\286 >> TC.RSP
+echo -ISRC;SRC\MAIN >> TC.RSP
+echo -oBUILDTC\INDILLCO.OBJ >> TC.RSP
+echo SRC\MAIN\V\T\RENDER\ILLUMINA\INDILLCO.CPP >> TC.RSP
+if exist BUILDTC\INDILLCO.OBJ del BUILDTC\INDILLCO.OBJ
+tcc @TC.RSP > TC.LOG
+if errorlevel 1 goto error
+if not exist BUILDTC\INDILLCO.OBJ goto error
+
+echo [372/885] Compiling SRC\MAIN\V\T\RENDER\ILLUMINA\INDILLSE.CPP
+echo -c > TC.RSP
+echo -ml >> TC.RSP
+echo -f87 >> TC.RSP
+echo -O1 >> TC.RSP
+echo -d >> TC.RSP
+echo -v- >> TC.RSP
+echo -vi- >> TC.RSP
+echo -w-inl >> TC.RSP
+echo -DVITRAL_WITHOUT_PTHREADS >> TC.RSP
+echo -DTURBO_C_286_ENABLED >> TC.RSP
+echo -IC:\TURBOC\INCLUDE >> TC.RSP
+echo -I..\DOS\SRC\MAIN >> TC.RSP
+echo -I..\DOS\SRC\MAIN\V\KERNEL\286 >> TC.RSP
+echo -ISRC;SRC\MAIN >> TC.RSP
+echo -oBUILDTC\INDILLSE.OBJ >> TC.RSP
+echo SRC\MAIN\V\T\RENDER\ILLUMINA\INDILLSE.CPP >> TC.RSP
+if exist BUILDTC\INDILLSE.OBJ del BUILDTC\INDILLSE.OBJ
+tcc @TC.RSP > TC.LOG
+if errorlevel 1 goto error
+if not exist BUILDTC\INDILLSE.OBJ goto error
+
+echo [373/885] Compiling SRC\MAIN\V\T\RENDER\ILLUMINA\NOINILPR.CPP
+echo -c > TC.RSP
+echo -ml >> TC.RSP
+echo -f87 >> TC.RSP
+echo -O1 >> TC.RSP
+echo -d >> TC.RSP
+echo -v- >> TC.RSP
+echo -vi- >> TC.RSP
+echo -w-inl >> TC.RSP
+echo -DVITRAL_WITHOUT_PTHREADS >> TC.RSP
+echo -DTURBO_C_286_ENABLED >> TC.RSP
+echo -IC:\TURBOC\INCLUDE >> TC.RSP
+echo -I..\DOS\SRC\MAIN >> TC.RSP
+echo -I..\DOS\SRC\MAIN\V\KERNEL\286 >> TC.RSP
+echo -ISRC;SRC\MAIN >> TC.RSP
+echo -oBUILDTC\NOINILPR.OBJ >> TC.RSP
+echo SRC\MAIN\V\T\RENDER\ILLUMINA\NOINILPR.CPP >> TC.RSP
+if exist BUILDTC\NOINILPR.OBJ del BUILDTC\NOINILPR.OBJ
+tcc @TC.RSP > TC.LOG
+if errorlevel 1 goto error
+if not exist BUILDTC\NOINILPR.OBJ goto error
+
+echo [374/885] Compiling SRC\MAIN\V\T\IO\FPERSELM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8142,7 +8230,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FPERSELM.OBJ goto error
 
-echo [371/880] Compiling SRC\MAIN\V\T\IO\PERSELEM.CPP
+echo [375/885] Compiling SRC\MAIN\V\T\IO\PERSELEM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8164,7 +8252,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PERSELEM.OBJ goto error
 
-echo [372/880] Compiling SRC\MAIN\V\T\IO\PERSLABL.CPP
+echo [376/885] Compiling SRC\MAIN\V\T\IO\PERSLABL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8186,7 +8274,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PERSLABL.OBJ goto error
 
-echo [373/880] Compiling SRC\MAIN\V\T\IO\PEREVENT.CPP
+echo [377/885] Compiling SRC\MAIN\V\T\IO\PEREVENT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8208,7 +8296,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PEREVENT.OBJ goto error
 
-echo [374/880] Compiling SRC\MAIN\V\T\IO\PEREVSNK.CPP
+echo [378/885] Compiling SRC\MAIN\V\T\IO\PEREVSNK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8230,7 +8318,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PEREVSNK.OBJ goto error
 
-echo [375/880] Compiling SRC\MAIN\V\T\IO\MONPEREL.CPP
+echo [379/885] Compiling SRC\MAIN\V\T\IO\MONPEREL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8252,7 +8340,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MONPEREL.OBJ goto error
 
-echo [376/880] Compiling SRC\MAIN\V\T\IO\RBPEVSNK.CPP
+echo [380/885] Compiling SRC\MAIN\V\T\IO\RBPEVSNK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8274,7 +8362,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RBPEVSNK.OBJ goto error
 
-echo [377/880] Compiling SRC\MAIN\V\T\IO\FILELOCA.CPP
+echo [381/885] Compiling SRC\MAIN\V\T\IO\FILELOCA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8296,7 +8384,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILELOCA.OBJ goto error
 
-echo [378/880] Compiling SRC\MAIN\V\T\IO\GZIPEREL.CPP
+echo [382/885] Compiling SRC\MAIN\V\T\IO\GZIPEREL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8318,7 +8406,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GZIPEREL.OBJ goto error
 
-echo [379/880] Compiling SRC\MAIN\V\T\IO\WRAPPER\FILUNCWR.CPP
+echo [383/885] Compiling SRC\MAIN\V\T\IO\WRAPPER\FILUNCWR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8340,7 +8428,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FILUNCWR.OBJ goto error
 
-echo [380/880] Compiling SRC\MAIN\V\T\IO\WRAPPER\PIPINPST.CPP
+echo [384/885] Compiling SRC\MAIN\V\T\IO\WRAPPER\PIPINPST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8362,7 +8450,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIPINPST.OBJ goto error
 
-echo [381/880] Compiling SRC\MAIN\V\T\IO\WRAPPER\PIPOUTST.CPP
+echo [385/885] Compiling SRC\MAIN\V\T\IO\WRAPPER\PIPOUTST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8384,7 +8472,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIPOUTST.OBJ goto error
 
-echo [382/880] Compiling SRC\MAIN\V\T\IO\WRAPPER\MAT2X2PR.CPP
+echo [386/885] Compiling SRC\MAIN\V\T\IO\WRAPPER\MAT2X2PR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8406,7 +8494,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MAT2X2PR.OBJ goto error
 
-echo [383/880] Compiling SRC\MAIN\V\T\IO\WRAPPER\VEC3DPRI.CPP
+echo [387/885] Compiling SRC\MAIN\V\T\IO\WRAPPER\VEC3DPRI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8428,7 +8516,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VEC3DPRI.OBJ goto error
 
-echo [384/880] Compiling SRC\MAIN\V\T\IO\GUI\DIALPERS.CPP
+echo [388/885] Compiling SRC\MAIN\V\T\IO\GUI\DIALPERS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8450,7 +8538,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DIALPERS.OBJ goto error
 
-echo [385/880] Compiling SRC\MAIN\V\T\IO\GUI\GUIPERS.CPP
+echo [389/885] Compiling SRC\MAIN\V\T\IO\GUI\GUIPERS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8472,7 +8560,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIPERS.OBJ goto error
 
-echo [386/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\ENVIPERS.CPP
+echo [390/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\ENVIPERS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8494,7 +8582,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ENVIPERS.OBJ goto error
 
-echo [387/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\WRITEOBJ.CPP
+echo [391/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\WRITEOBJ.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8516,7 +8604,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRITEOBJ.OBJ goto error
 
-echo [388/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\GTS\WRITEGTS.CPP
+echo [392/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\GTS\WRITEGTS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8538,7 +8626,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRITEGTS.OBJ goto error
 
-echo [389/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VTK\WRITEVTK.CPP
+echo [393/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VTK\WRITEVTK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8560,7 +8648,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRITEVTK.OBJ goto error
 
-echo [390/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\READEOBJ.CPP
+echo [394/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\READEOBJ.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8582,7 +8670,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\READEOBJ.OBJ goto error
 
-echo [391/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\READEPLY.CPP
+echo [395/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\READEPLY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8604,7 +8692,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\READEPLY.OBJ goto error
 
-echo [392/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\REAPLYRE.CPP
+echo [396/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\REAPLYRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8626,7 +8714,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\REAPLYRE.OBJ goto error
 
-echo [393/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJLIN.CPP
+echo [397/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJLIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8648,7 +8736,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_ROBJLIN.OBJ goto error
 
-echo [394/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJMAT.CPP
+echo [398/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJMAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8670,7 +8758,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_ROBJMAT.OBJ goto error
 
-echo [395/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJMES.CPP
+echo [399/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJMES.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8692,7 +8780,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_ROBJMES.OBJ goto error
 
-echo [396/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJVER.CPP
+echo [400/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\OBJ\_ROBJVER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8714,7 +8802,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_ROBJVER.OBJ goto error
 
-echo [397/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\_RPLYHEA.CPP
+echo [401/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\_RPLYHEA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8736,7 +8824,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_RPLYHEA.OBJ goto error
 
-echo [398/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\_RPLYREC.CPP
+echo [402/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PLY\_RPLYREC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8758,7 +8846,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_RPLYREC.OBJ goto error
 
-echo [399/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MD2PERSI.CPP
+echo [403/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MD2PERSI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8780,7 +8868,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MD2PERSI.OBJ goto error
 
-echo [400/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\READ3DS.CPP
+echo [404/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\READ3DS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8802,7 +8890,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\READ3DS.OBJ goto error
 
-echo [401/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSCHK.CPP
+echo [405/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSCHK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8824,7 +8912,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_R3DSCHK.OBJ goto error
 
-echo [402/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSMAT.CPP
+echo [406/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSMAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8846,7 +8934,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_R3DSMAT.OBJ goto error
 
-echo [403/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSMAP.CPP
+echo [407/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSMAP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8868,7 +8956,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_R3DSMAP.OBJ goto error
 
-echo [404/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSMSH.CPP
+echo [408/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MAX3DS\_R3DSMSH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8890,7 +8978,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_R3DSMSH.OBJ goto error
 
-echo [405/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MIT\REAMITSC.CPP
+echo [409/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MIT\REAMITSC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8912,7 +9000,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\REAMITSC.OBJ goto error
 
-echo [406/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFCOLOR.CPP
+echo [410/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFCOLOR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8934,7 +9022,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFCOLOR.OBJ goto error
 
-echo [407/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFERROR.CPP
+echo [411/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFERROR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8956,7 +9044,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFERROR.OBJ goto error
 
-echo [408/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFIINRE.CPP
+echo [412/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFIINRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -8978,7 +9066,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFIINRE.OBJ goto error
 
-echo [409/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFINCRE.CPP
+echo [413/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFINCRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9000,7 +9088,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFINCRE.OBJ goto error
 
-echo [410/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATER.CPP
+echo [414/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9022,7 +9110,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFMATER.OBJ goto error
 
-echo [411/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATCO.CPP
+echo [415/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9044,7 +9132,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFMATCO.OBJ goto error
 
-echo [412/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATC1.CPP
+echo [416/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATC1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9066,7 +9154,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFMATC1.OBJ goto error
 
-echo [413/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATDE.CPP
+echo [417/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATDE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9088,7 +9176,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFMATDE.OBJ goto error
 
-echo [414/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFREADE.CPP
+echo [418/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFREADE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9110,7 +9198,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFREADE.OBJ goto error
 
-echo [415/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFREACO.CPP
+echo [419/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFREACO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9132,7 +9220,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFREACO.OBJ goto error
 
-echo [416/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGBOFAEM.CPP
+echo [420/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGBOFAEM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9154,7 +9242,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGBOFAEM.OBJ goto error
 
-echo [417/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGCOENSU.CPP
+echo [421/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGCOENSU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9176,7 +9264,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGCOENSU.OBJ goto error
 
-echo [418/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFCOLRE.CPP
+echo [422/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFCOLRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9198,7 +9286,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFCOLRE.OBJ goto error
 
-echo [419/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFENTIT.CPP
+echo [423/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFENTIT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9220,7 +9308,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFENTIT.OBJ goto error
 
-echo [420/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFENTCO.CPP
+echo [424/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFENTCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9242,7 +9330,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFENTCO.OBJ goto error
 
-echo [421/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFGEOAS.CPP
+echo [425/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFGEOAS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9264,7 +9352,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFGEOAS.OBJ goto error
 
-echo [422/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFINPUT.CPP
+echo [426/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFINPUT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9286,7 +9374,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFINPUT.OBJ goto error
 
-echo [423/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFINPST.CPP
+echo [427/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFINPST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9308,7 +9396,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFINPST.OBJ goto error
 
-echo [424/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATC2.CPP
+echo [428/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATC2.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9330,7 +9418,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFMATC2.OBJ goto error
 
-echo [425/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGMAENSU.CPP
+echo [429/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGMAENSU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9352,7 +9440,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGMAENSU.OBJ goto error
 
-echo [426/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATRE.CPP
+echo [430/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9374,7 +9462,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFMATRE.OBJ goto error
 
-echo [427/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATSE.CPP
+echo [431/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFMATSE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9396,7 +9484,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFMATSE.OBJ goto error
 
-echo [428/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFOBJCO.CPP
+echo [432/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFOBJCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9418,7 +9506,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFOBJCO.OBJ goto error
 
-echo [429/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGOBNASU.CPP
+echo [433/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGOBNASU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9440,7 +9528,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGOBNASU.OBJ goto error
 
-echo [430/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFREAST.CPP
+echo [434/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFREAST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9462,7 +9550,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFREAST.OBJ goto error
 
-echo [431/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGSUNOMO.CPP
+echo [435/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGSUNOMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9484,7 +9572,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGSUNOMO.OBJ goto error
 
-echo [432/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTESMA.CPP
+echo [436/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTESMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9506,7 +9594,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFTESMA.OBJ goto error
 
-echo [433/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTOKVA.CPP
+echo [437/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTOKVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9528,7 +9616,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFTOKVA.OBJ goto error
 
-echo [434/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRANS.CPP
+echo [438/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRANS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9550,7 +9638,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFTRANS.OBJ goto error
 
-echo [435/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRAAR.CPP
+echo [439/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRAAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9572,7 +9660,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFTRAAR.OBJ goto error
 
-echo [436/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGTRARDI.CPP
+echo [440/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGTRARDI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9594,7 +9682,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGTRARDI.OBJ goto error
 
-echo [437/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRACO.CPP
+echo [441/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRACO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9616,7 +9704,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFTRACO.OBJ goto error
 
-echo [438/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRAST.CPP
+echo [442/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRAST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9638,7 +9726,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFTRAST.OBJ goto error
 
-echo [439/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRASU.CPP
+echo [443/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFTRASU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9660,7 +9748,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFTRASU.OBJ goto error
 
-echo [440/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFVERCO.CPP
+echo [444/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFVERCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9682,7 +9770,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFVERCO.OBJ goto error
 
-echo [441/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGVEFAES.CPP
+echo [445/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGVEFAES.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9704,7 +9792,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGVEFAES.OBJ goto error
 
-echo [442/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFVERRE.CPP
+echo [446/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGFVERRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9726,7 +9814,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGFVERRE.OBJ goto error
 
-echo [443/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGVIPRTE.CPP
+echo [447/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MGF\MGVIPRTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9748,7 +9836,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MGVIPRTE.OBJ goto error
 
-echo [444/880] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAGPERS.CPP
+echo [448/885] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAGPERS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9770,7 +9858,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMAGPERS.OBJ goto error
 
-echo [445/880] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAGPRGB.CPP
+echo [449/885] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAGPRGB.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9792,7 +9880,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMAGPRGB.OBJ goto error
 
-echo [446/880] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAGPTAR.CPP
+echo [450/885] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAGPTAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9814,7 +9902,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMAGPTAR.OBJ goto error
 
-echo [447/880] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\TEXTUTIL.CPP
+echo [451/885] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\TEXTUTIL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9836,7 +9924,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TEXTUTIL.OBJ goto error
 
-echo [448/880] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\FROM2D\CORGIMHU.CPP
+echo [452/885] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\FROM2D\CORGIMHU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9858,7 +9946,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CORGIMHU.OBJ goto error
 
-echo [449/880] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\FROM2D\IMAGTEXT.CPP
+echo [453/885] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\FROM2D\IMAGTEXT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9880,7 +9968,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMAGTEXT.OBJ goto error
 
-echo [450/880] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\FROM2D\SOTECOMA.CPP
+echo [454/885] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\FROM2D\SOTECOMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9902,7 +9990,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOTECOMA.OBJ goto error
 
-echo [451/880] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\PROCEDUR\BUMTEXFI.CPP
+echo [455/885] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\PROCEDUR\BUMTEXFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9924,7 +10012,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BUMTEXFI.OBJ goto error
 
-echo [452/880] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\PROCEDUR\COLTEXFI.CPP
+echo [456/885] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\PROCEDUR\COLTEXFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9946,7 +10034,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COLTEXFI.OBJ goto error
 
-echo [453/880] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\PROCEDUR\PROCNOIS.CPP
+echo [457/885] Compiling SRC\MAIN\V\T\MEDIA\SOLITEXT\PROCEDUR\PROCNOIS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9968,7 +10056,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PROCNOIS.OBJ goto error
 
-echo [454/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBPIXEL.CPP
+echo [458/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBPIXEL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -9990,7 +10078,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBPIXEL.OBJ goto error
 
-echo [455/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBAPIXE.CPP
+echo [459/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBAPIXE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10012,7 +10100,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBAPIXE.OBJ goto error
 
-echo [456/880] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\SHAPDESC.CPP
+echo [460/885] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\SHAPDESC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10034,7 +10122,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SHAPDESC.OBJ goto error
 
-echo [457/880] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\RGBCOLP1.CPP
+echo [461/885] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\RGBCOLP1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10056,7 +10144,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBCOLP1.OBJ goto error
 
-echo [458/880] Compiling SRC\MAIN\V\T\MEDIA\FONT\VGAFONT.CPP
+echo [462/885] Compiling SRC\MAIN\V\T\MEDIA\FONT\VGAFONT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10078,7 +10166,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VGAFONT.OBJ goto error
 
-echo [459/880] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\RGBCOLPA.CPP
+echo [463/885] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\RGBCOLPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10100,7 +10188,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBCOLPA.OBJ goto error
 
-echo [460/880] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\RGPRCOPA.CPP
+echo [464/885] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\RGPRCOPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10122,7 +10210,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGPRCOPA.OBJ goto error
 
-echo [461/880] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\GRASCAPA.CPP
+echo [465/885] Compiling SRC\MAIN\V\T\MEDIA\PALETTE\GRASCAPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10144,7 +10232,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GRASCAPA.OBJ goto error
 
-echo [462/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\IMAGE.CPP
+echo [466/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\IMAGE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10166,7 +10254,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMAGE.OBJ goto error
 
-echo [463/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMAU1.CPP
+echo [467/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMAU1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10188,7 +10276,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBIMAU1.OBJ goto error
 
-echo [464/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMFLU.CPP
+echo [468/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMFLU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10210,7 +10298,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBIMFLU.OBJ goto error
 
-echo [465/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMAUN.CPP
+echo [469/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMAUN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10232,7 +10320,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBIMAUN.OBJ goto error
 
-echo [466/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGIMHDUN.CPP
+echo [470/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGIMHDUN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10254,7 +10342,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGIMHDUN.OBJ goto error
 
-echo [467/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\INCOIMUN.CPP
+echo [471/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\INCOIMUN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10276,7 +10364,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INCOIMUN.OBJ goto error
 
-echo [468/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\INCOIMHU.CPP
+echo [472/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\INCOIMHU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10298,7 +10386,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INCOIMHU.OBJ goto error
 
-echo [469/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMACO.CPP
+echo [473/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\RGBIMACO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10320,7 +10408,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGBIMACO.OBJ goto error
 
-echo [470/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\ZBUFFER.CPP
+echo [474/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\ZBUFFER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10342,7 +10430,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ZBUFFER.OBJ goto error
 
-echo [471/880] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\NORMAMAP.CPP
+echo [475/885] Compiling SRC\MAIN\V\T\MEDIA\IMAGE\NORMAMAP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10364,7 +10452,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\NORMAMAP.OBJ goto error
 
-echo [472/880] Compiling SRC\MAIN\V\T\MEDIA\CALLIGRA\CAL2DBUF.CPP
+echo [476/885] Compiling SRC\MAIN\V\T\MEDIA\CALLIGRA\CAL2DBUF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10386,7 +10474,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAL2DBUF.OBJ goto error
 
-echo [473/880] Compiling SRC\MAIN\V\T\MEDIA\CALLIGRA\CAL3DBUF.CPP
+echo [477/885] Compiling SRC\MAIN\V\T\MEDIA\CALLIGRA\CAL3DBUF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10408,7 +10496,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAL3DBUF.OBJ goto error
 
-echo [474/880] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\PRCOSHDE.CPP
+echo [478/885] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\PRCOSHDE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10430,7 +10518,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRCOSHDE.OBJ goto error
 
-echo [475/880] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\FOUSHADE.CPP
+echo [479/885] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\FOUSHADE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10452,7 +10540,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FOUSHADE.OBJ goto error
 
-echo [476/880] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\GEOMMETA.CPP
+echo [480/885] Compiling SRC\MAIN\V\T\MEDIA\SHAPDESC\GEOMMETA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10474,7 +10562,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOMMETA.OBJ goto error
 
-echo [477/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\SIMPMATE.CPP
+echo [481/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\SIMPMATE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10496,7 +10584,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIMPMATE.OBJ goto error
 
-echo [478/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\MICFACMA.CPP
+echo [482/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\MICFACMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10518,7 +10606,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MICFACMA.OBJ goto error
 
-echo [479/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\SHADTYPE.CPP
+echo [483/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\SHADTYPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10540,7 +10628,29 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SHADTYPE.OBJ goto error
 
-echo [480/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\RENDCONF.CPP
+echo [484/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\INDILLMO.CPP
+echo -c > TC.RSP
+echo -ml >> TC.RSP
+echo -f87 >> TC.RSP
+echo -O1 >> TC.RSP
+echo -d >> TC.RSP
+echo -v- >> TC.RSP
+echo -vi- >> TC.RSP
+echo -w-inl >> TC.RSP
+echo -DVITRAL_WITHOUT_PTHREADS >> TC.RSP
+echo -DTURBO_C_286_ENABLED >> TC.RSP
+echo -IC:\TURBOC\INCLUDE >> TC.RSP
+echo -I..\DOS\SRC\MAIN >> TC.RSP
+echo -I..\DOS\SRC\MAIN\V\KERNEL\286 >> TC.RSP
+echo -ISRC;SRC\MAIN >> TC.RSP
+echo -oBUILDTC\INDILLMO.OBJ >> TC.RSP
+echo SRC\MAIN\V\T\ENVI\MATERIAL\INDILLMO.CPP >> TC.RSP
+if exist BUILDTC\INDILLMO.OBJ del BUILDTC\INDILLMO.OBJ
+tcc @TC.RSP > TC.LOG
+if errorlevel 1 goto error
+if not exist BUILDTC\INDILLMO.OBJ goto error
+
+echo [485/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\RENDCONF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10562,7 +10672,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RENDCONF.OBJ goto error
 
-echo [481/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\PHONLOBE.CPP
+echo [486/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\PHONLOBE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10584,7 +10694,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PHONLOBE.OBJ goto error
 
-echo [482/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\PHONMATE.CPP
+echo [487/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\PHONMATE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10606,7 +10716,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PHONMATE.OBJ goto error
 
-echo [483/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\SCATFRAM.CPP
+echo [488/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\SCATFRAM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10628,7 +10738,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCATFRAM.OBJ goto error
 
-echo [484/880] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\TEXTURE.CPP
+echo [489/885] Compiling SRC\MAIN\V\T\ENVI\MATERIAL\TEXTURE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10650,7 +10760,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TEXTURE.OBJ goto error
 
-echo [485/880] Compiling SRC\MAIN\V\T\PROCESSI\CURVMODE.CPP
+echo [490/885] Compiling SRC\MAIN\V\T\PROCESSI\CURVMODE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10672,7 +10782,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CURVMODE.OBJ goto error
 
-echo [486/880] Compiling SRC\MAIN\V\T\PROCESSI\IMAGPROC.CPP
+echo [491/885] Compiling SRC\MAIN\V\T\PROCESSI\IMAGPROC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10694,7 +10804,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMAGPROC.OBJ goto error
 
-echo [487/880] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\CUBEBACK.CPP
+echo [492/885] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\CUBEBACK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10716,7 +10826,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CUBEBACK.OBJ goto error
 
-echo [488/880] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\FIXEBACK.CPP
+echo [493/885] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\FIXEBACK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10738,7 +10848,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FIXEBACK.OBJ goto error
 
-echo [489/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\POBOSOMO.CPP
+echo [494/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\POBOSOMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10760,7 +10870,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOMO.OBJ goto error
 
-echo [490/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\_POBOSOO.CPP
+echo [495/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\_POBOSOO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10782,7 +10892,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSOO.OBJ goto error
 
-echo [491/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\FALLBA\_POBOSIN.CPP
+echo [496/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\FALLBA\_POBOSIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10804,7 +10914,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSIN.OBJ goto error
 
-echo [492/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOSC.CPP
+echo [497/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOSC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10826,7 +10936,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOSC.OBJ goto error
 
-echo [493/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\_POBOSVN.CPP
+echo [498/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\_POBOSVN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10848,7 +10958,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSVN.OBJ goto error
 
-echo [494/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_PBSSOA.CPP
+echo [499/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_PBSSOA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10870,7 +10980,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PBSSOA.OBJ goto error
 
-echo [495/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_POBOSIO.CPP
+echo [500/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_POBOSIO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10892,7 +11002,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSIO.OBJ goto error
 
-echo [496/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\SLICIN\_POBOSOS.CPP
+echo [501/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\SLICIN\_POBOSOS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10914,7 +11024,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSOS.OBJ goto error
 
-echo [497/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_SETOPTR.CPP
+echo [502/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_SETOPTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10936,7 +11046,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_SETOPTR.OBJ goto error
 
-echo [498/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_SETOPCO.CPP
+echo [503/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_SETOPCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10958,7 +11068,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_SETOPCO.OBJ goto error
 
-echo [499/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSSOVF.CPP
+echo [504/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSSOVF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -10980,7 +11090,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PBSSOVF.OBJ goto error
 
-echo [500/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSSOVV.CPP
+echo [505/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSSOVV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11002,7 +11112,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PBSSOVV.OBJ goto error
 
-echo [501/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_SEOPCUR.CPP
+echo [506/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_SEOPCUR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11024,7 +11134,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_SEOPCUR.OBJ goto error
 
-echo [502/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_SETOPNE.CPP
+echo [507/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_SETOPNE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11046,7 +11156,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_SETOPNE.OBJ goto error
 
-echo [503/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSNEIC.CPP
+echo [508/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSNEIC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11068,7 +11178,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PBSNEIC.OBJ goto error
 
-echo [504/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\TOP\_POBOSFT.CPP
+echo [509/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\TOP\_POBOSFT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11090,7 +11200,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSFT.OBJ goto error
 
-echo [505/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\TOP\_PBSSNEC.CPP
+echo [510/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\TOP\_PBSSNEC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11112,7 +11222,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PBSSNEC.OBJ goto error
 
-echo [506/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\TOP\_POBOSSF.CPP
+echo [511/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\TOP\_POBOSSF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11134,7 +11244,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSSF.OBJ goto error
 
-echo [507/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\INT\_POBOSSI.CPP
+echo [512/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\INT\_POBOSSI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11156,7 +11266,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSSI.OBJ goto error
 
-echo [508/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_POBOSSO.CPP
+echo [513/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\_POBOSSO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11178,7 +11288,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSSO.OBJ goto error
 
-echo [509/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSSNIC.CPP
+echo [514/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\BOO\CLA\_PBSSNIC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11200,7 +11310,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_PBSSNIC.OBJ goto error
 
-echo [510/880] Compiling SRC\MAIN\V\T\COMMON\STATISTI\POBOSOST.CPP
+echo [515/885] Compiling SRC\MAIN\V\T\COMMON\STATISTI\POBOSOST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11222,7 +11332,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOST.OBJ goto error
 
-echo [511/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\FIXTUR\SITEGELI.CPP
+echo [516/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\FIXTUR\SITEGELI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11244,7 +11354,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SITEGELI.OBJ goto error
 
-echo [512/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\FIXTUR\CSKUBOFI.CPP
+echo [517/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\FIXTUR\CSKUBOFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11266,7 +11376,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSKUBOFI.OBJ goto error
 
-echo [513/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\VALIDA\_POBOSFV.CPP
+echo [518/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\GEP\PSO\VALIDA\_POBOSFV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11288,7 +11398,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\_POBOSFV.OBJ goto error
 
-echo [514/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PARCURPE.CPP
+echo [519/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PARCURPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11310,7 +11420,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PARCURPE.OBJ goto error
 
-echo [515/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PABICUPP.CPP
+echo [520/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\PABICUPP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11332,7 +11442,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PABICUPP.OBJ goto error
 
-echo [516/880] Compiling SRC\MAIN\V\T\IO\IMAGE\RGCOPAPE.CPP
+echo [521/885] Compiling SRC\MAIN\V\T\IO\IMAGE\RGCOPAPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11354,7 +11464,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RGCOPAPE.OBJ goto error
 
-echo [517/880] Compiling SRC\MAIN\V\T\IO\IMAGE\VGAFOPER.CPP
+echo [522/885] Compiling SRC\MAIN\V\T\IO\IMAGE\VGAFOPER.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11376,7 +11486,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VGAFOPER.OBJ goto error
 
-echo [518/880] Compiling SRC\MAIN\ORG\W3C\DOM\NODE.CPP
+echo [523/885] Compiling SRC\MAIN\ORG\W3C\DOM\NODE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11398,7 +11508,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\NODE.OBJ goto error
 
-echo [519/880] Compiling SRC\MAIN\JAVAX\XML\PARSERS\DOCUBUIL.CPP
+echo [524/885] Compiling SRC\MAIN\JAVAX\XML\PARSERS\DOCUBUIL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11420,7 +11530,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOCUBUIL.OBJ goto error
 
-echo [520/880] Compiling SRC\MAIN\JAVAX\XML\TRANSFOR\TRANSFOR.CPP
+echo [525/885] Compiling SRC\MAIN\JAVAX\XML\TRANSFOR\TRANSFOR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11442,7 +11552,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRANSFOR.OBJ goto error
 
-echo [521/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGET.CPP
+echo [526/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGET.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11464,7 +11574,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGET.OBJ goto error
 
-echo [522/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDBUTGR.CPP
+echo [527/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDBUTGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11486,7 +11596,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDBUTGR.OBJ goto error
 
-echo [523/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGCOMM.CPP
+echo [528/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGCOMM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11508,7 +11618,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGCOMM.OBJ goto error
 
-echo [524/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGDIAL.CPP
+echo [529/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGDIAL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11530,7 +11640,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGDIAL.OBJ goto error
 
-echo [525/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDDIAEL.CPP
+echo [530/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDDIAEL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11552,7 +11662,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDDIAEL.OBJ goto error
 
-echo [526/880] Compiling SRC\MAIN\V\T\GUI\DIALOG\COMPONEN\DIAFILFI.CPP
+echo [531/885] Compiling SRC\MAIN\V\T\GUI\DIALOG\COMPONEN\DIAFILFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11574,7 +11684,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DIAFILFI.OBJ goto error
 
-echo [527/880] Compiling SRC\MAIN\V\T\GUI\DIALOG\COMPONEN\DIATRENO.CPP
+echo [532/885] Compiling SRC\MAIN\V\T\GUI\DIALOG\COMPONEN\DIATRENO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11596,7 +11706,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DIATRENO.OBJ goto error
 
-echo [528/880] Compiling SRC\MAIN\V\T\GUI\DIALOG\RUNTIME\DIALSESS.CPP
+echo [533/885] Compiling SRC\MAIN\V\T\GUI\DIALOG\RUNTIME\DIALSESS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11618,7 +11728,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DIALSESS.OBJ goto error
 
-echo [529/880] Compiling SRC\MAIN\V\T\GUI\DIALOG\COMPONEN\DIATRERO.CPP
+echo [534/885] Compiling SRC\MAIN\V\T\GUI\DIALOG\COMPONEN\DIATRERO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11640,7 +11750,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DIATRERO.OBJ goto error
 
-echo [530/880] Compiling SRC\MAIN\V\T\GUI\DIALOG\RUNTIME\DIAFOLAY.CPP
+echo [535/885] Compiling SRC\MAIN\V\T\GUI\DIALOG\RUNTIME\DIAFOLAY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11662,7 +11772,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DIAFOLAY.OBJ goto error
 
-echo [531/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGMENU.CPP
+echo [536/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGMENU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11684,7 +11794,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGMENU.OBJ goto error
 
-echo [532/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDMENEL.CPP
+echo [537/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDMENEL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11706,7 +11816,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDMENEL.OBJ goto error
 
-echo [533/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDMENIT.CPP
+echo [538/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDMENIT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11728,7 +11838,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDMENIT.OBJ goto error
 
-echo [534/880] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEWPORT.CPP
+echo [539/885] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEWPORT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11750,7 +11860,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIEWPORT.OBJ goto error
 
-echo [535/880] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEELESC.CPP
+echo [540/885] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEELESC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11772,7 +11882,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIEELESC.OBJ goto error
 
-echo [536/880] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEWPSET.CPP
+echo [541/885] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEWPSET.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11794,7 +11904,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIEWPSET.OBJ goto error
 
-echo [537/880] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VISEINTE.CPP
+echo [542/885] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VISEINTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11816,7 +11926,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VISEINTE.OBJ goto error
 
-echo [538/880] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEINTTE.CPP
+echo [543/885] Compiling SRC\MAIN\V\T\GUI\VIEWPORT\VIEINTTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11838,7 +11948,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIEINTTE.OBJ goto error
 
-echo [539/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\GIZSOLTE.CPP
+echo [544/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\GIZSOLTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11860,7 +11970,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GIZSOLTE.OBJ goto error
 
-echo [540/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\GIVEARBU.CPP
+echo [545/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\GIVEARBU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11882,7 +11992,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GIVEARBU.OBJ goto error
 
-echo [541/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\INPUGIZM.CPP
+echo [546/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\INPUGIZM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11904,7 +12014,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INPUGIZM.OBJ goto error
 
-echo [542/880] Compiling SRC\MAIN\V\T\GUI\MEDIA\MEDPLBAR.CPP
+echo [547/885] Compiling SRC\MAIN\V\T\GUI\MEDIA\MEDPLBAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11926,7 +12036,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MEDPLBAR.OBJ goto error
 
-echo [543/880] Compiling SRC\MAIN\V\T\GUI\MEDIA\MEPLBACO.CPP
+echo [548/885] Compiling SRC\MAIN\V\T\GUI\MEDIA\MEPLBACO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11948,7 +12058,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MEPLBACO.OBJ goto error
 
-echo [544/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\INGIVACR.CPP
+echo [549/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\INGIVACR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11970,7 +12080,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INGIVACR.OBJ goto error
 
-echo [545/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\REFFRAGI.CPP
+echo [550/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\REFFRAGI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -11992,7 +12102,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\REFFRAGI.OBJ goto error
 
-echo [546/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\TRANGIZM.CPP
+echo [551/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\TRANGIZM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12014,7 +12124,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRANGIZM.OBJ goto error
 
-echo [547/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\TRGIINTE.CPP
+echo [552/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\TRGIINTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12036,7 +12146,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRGIINTE.OBJ goto error
 
-echo [548/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\ROTAGIZM.CPP
+echo [553/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\ROTAGIZM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12058,7 +12168,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ROTAGIZM.OBJ goto error
 
-echo [549/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\ROGIINTE.CPP
+echo [554/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\ROGIINTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12080,7 +12190,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ROGIINTE.OBJ goto error
 
-echo [550/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\CACOGIZM.CPP
+echo [555/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\CACOGIZM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12102,7 +12212,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CACOGIZM.OBJ goto error
 
-echo [551/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\CACOGIAN.CPP
+echo [556/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\CACOGIAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12124,7 +12234,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CACOGIAN.OBJ goto error
 
-echo [552/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\CCGIINTE.CPP
+echo [557/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\CCGIINTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12146,7 +12256,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CCGIINTE.OBJ goto error
 
-echo [553/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\SCALGIZM.CPP
+echo [558/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\SCALGIZM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12168,7 +12278,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCALGIZM.OBJ goto error
 
-echo [554/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\SCGIINTE.CPP
+echo [559/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\SCGIINTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12190,7 +12300,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCGIINTE.OBJ goto error
 
-echo [555/880] Compiling SRC\MAIN\V\T\GUI\PRESELEM.CPP
+echo [560/885] Compiling SRC\MAIN\V\T\GUI\PRESELEM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12212,7 +12322,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRESELEM.OBJ goto error
 
-echo [556/880] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\BACKGROU.CPP
+echo [561/885] Compiling SRC\MAIN\V\T\ENVI\BACKGROU\BACKGROU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12234,7 +12344,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BACKGROU.OBJ goto error
 
-echo [557/880] Compiling SRC\MAIN\V\T\MEDIA\MEDIENTI.CPP
+echo [562/885] Compiling SRC\MAIN\V\T\MEDIA\MEDIENTI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12256,7 +12366,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MEDIENTI.OBJ goto error
 
-echo [558/880] Compiling SRC\MAIN\V\T\GUI\CAMECONT.CPP
+echo [563/885] Compiling SRC\MAIN\V\T\GUI\CAMECONT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12278,7 +12388,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAMECONT.OBJ goto error
 
-echo [559/880] Compiling SRC\MAIN\V\T\GUI\COMMLIST.CPP
+echo [564/885] Compiling SRC\MAIN\V\T\GUI\COMMLIST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12300,7 +12410,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\COMMLIST.OBJ goto error
 
-echo [560/880] Compiling SRC\MAIN\V\T\GUI\CONTROLL.CPP
+echo [565/885] Compiling SRC\MAIN\V\T\GUI\CONTROLL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12322,7 +12432,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CONTROLL.OBJ goto error
 
-echo [561/880] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICON.CPP
+echo [566/885] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICON.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12344,7 +12454,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIVICON.OBJ goto error
 
-echo [562/880] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICMD.CPP
+echo [567/885] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICMD.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12366,7 +12476,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIVICMD.OBJ goto error
 
-echo [563/880] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICMQ.CPP
+echo [568/885] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICMQ.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12388,7 +12498,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIVICMQ.OBJ goto error
 
-echo [564/880] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICFP.CPP
+echo [569/885] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVICFP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12410,7 +12520,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIVICFP.OBJ goto error
 
-echo [565/880] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVILIS.CPP
+echo [570/885] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVILIS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12432,7 +12542,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIVILIS.OBJ goto error
 
-echo [566/880] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVIREQ.CPP
+echo [571/885] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVIREQ.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12454,7 +12564,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIVIREQ.OBJ goto error
 
-echo [567/880] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVIRFW.CPP
+echo [572/885] Compiling SRC\MAIN\V\T\GUI\CONTROLS\GUIVIRFW.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12476,7 +12586,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUIVIRFW.OBJ goto error
 
-echo [568/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VICLA.CPP
+echo [573/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VICLA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12498,7 +12608,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MD2VICLA.OBJ goto error
 
-echo [569/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VIELP.CPP
+echo [574/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VIELP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12520,7 +12630,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MD2VIELP.OBJ goto error
 
-echo [570/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOVIELPA.CPP
+echo [575/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOVIELPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12542,7 +12652,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOVIELPA.OBJ goto error
 
-echo [571/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\GUS\GUPAELPA.CPP
+echo [576/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\GUS\GUPAELPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12564,7 +12674,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUPAELPA.OBJ goto error
 
-echo [572/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMALIPI.CPP
+echo [577/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMALIPI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12586,7 +12696,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMALIPI.OBJ goto error
 
-echo [573/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMALIP1.CPP
+echo [578/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMALIP1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12608,7 +12718,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMALIP1.OBJ goto error
 
-echo [574/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMAVEPI.CPP
+echo [579/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMAVEPI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12630,7 +12740,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMAVEPI.OBJ goto error
 
-echo [575/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMAVEP1.CPP
+echo [580/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMAVEP1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12652,7 +12762,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMAVEP1.OBJ goto error
 
-echo [576/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMAWAPI.CPP
+echo [581/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOMAWAPI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12674,7 +12784,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMAWAPI.OBJ goto error
 
-echo [577/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOVIPLVI.CPP
+echo [582/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\DOOM\DOVIPLVI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12696,7 +12806,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOVIPLVI.OBJ goto error
 
-echo [578/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANKEYB.CPP
+echo [583/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANKEYB.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12718,7 +12828,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIANKEYB.OBJ goto error
 
-echo [579/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIATYPKE.CPP
+echo [584/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIATYPKE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12740,7 +12850,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIATYPKE.OBJ goto error
 
-echo [580/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\INSTRVIE.CPP
+echo [585/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\INSTRVIE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12762,7 +12872,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INSTRVIE.OBJ goto error
 
-echo [581/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\INSVIECO.CPP
+echo [586/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\INSVIECO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12784,7 +12894,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INSVIECO.OBJ goto error
 
-echo [582/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\INSVIEPA.CPP
+echo [587/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\INSVIEPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12806,7 +12916,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INSVIEPA.OBJ goto error
 
-echo [583/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\FMSYNTHE\FMINSVIE.CPP
+echo [588/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\FMSYNTHE\FMINSVIE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12828,7 +12938,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMINSVIE.OBJ goto error
 
-echo [584/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\SAMPLEDS\SAMINSVI.CPP
+echo [589/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\SAMPLEDS\SAMINSVI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12850,7 +12960,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMINSVI.OBJ goto error
 
-echo [585/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\MIPIROTR.CPP
+echo [590/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\MIPIROTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12872,7 +12982,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIPIROTR.OBJ goto error
 
-echo [586/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIANROLL.CPP
+echo [591/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIANROLL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12894,7 +13004,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIANROLL.OBJ goto error
 
-echo [587/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLBO.CPP
+echo [592/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12916,7 +13026,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROLBO.OBJ goto error
 
-echo [588/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLCO.CPP
+echo [593/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12938,7 +13048,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROLCO.OBJ goto error
 
-echo [589/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLMA.CPP
+echo [594/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12960,7 +13070,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROLMA.OBJ goto error
 
-echo [590/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLNO.CPP
+echo [595/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLNO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -12982,7 +13092,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROLNO.OBJ goto error
 
-echo [591/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLPA.CPP
+echo [596/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13004,7 +13114,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROLPA.OBJ goto error
 
-echo [592/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLTR.CPP
+echo [597/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13026,7 +13136,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROLTR.OBJ goto error
 
-echo [593/880] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLVA.CPP
+echo [598/885] Compiling SRC\MAIN\V\T\GUI\MUSIC\PIANOROL\PIAROLVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13048,7 +13158,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROLVA.OBJ goto error
 
-echo [594/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VISEL.CPP
+echo [599/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VISEL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13070,7 +13180,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MD2VISEL.OBJ goto error
 
-echo [595/880] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VISGE.CPP
+echo [600/885] Compiling SRC\MAIN\V\T\GUI\VIEWER\MD2\MD2VISGE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13092,7 +13202,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MD2VISGE.OBJ goto error
 
-echo [596/880] Compiling SRC\MAIN\V\T\GUI\GIZMO\GIZMO.CPP
+echo [601/885] Compiling SRC\MAIN\V\T\GUI\GIZMO\GIZMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13114,7 +13224,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GIZMO.OBJ goto error
 
-echo [597/880] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PROGMONI.CPP
+echo [602/885] Compiling SRC\MAIN\V\T\GUI\FEEDBACK\PROGMONI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13136,7 +13246,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PROGMONI.OBJ goto error
 
-echo [598/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGELEM.CPP
+echo [603/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\WIDGELEM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13158,7 +13268,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGELEM.OBJ goto error
 
-echo [599/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGVARI.CPP
+echo [604/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGVARI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13180,7 +13290,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGVARI.OBJ goto error
 
-echo [600/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGBOVA.CPP
+echo [605/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGBOVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13202,7 +13312,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGBOVA.OBJ goto error
 
-echo [601/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGCOVA.CPP
+echo [606/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGCOVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13224,7 +13334,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGCOVA.OBJ goto error
 
-echo [602/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGDOVA.CPP
+echo [607/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGDOVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13246,7 +13356,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGDOVA.OBJ goto error
 
-echo [603/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGINVA.CPP
+echo [608/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGINVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13268,7 +13378,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGINVA.OBJ goto error
 
-echo [604/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGSTVA.CPP
+echo [609/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGSTVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13290,7 +13400,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGSTVA.OBJ goto error
 
-echo [605/880] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGVEVA.CPP
+echo [610/885] Compiling SRC\MAIN\V\T\GUI\WIDGET\VARIABLE\WIDGVEVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13312,7 +13422,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WIDGVEVA.OBJ goto error
 
-echo [606/880] Compiling SRC\MAIN\V\T\COMMON\NUMERICS\FLOAINTE.CPP
+echo [611/885] Compiling SRC\MAIN\V\T\COMMON\NUMERICS\FLOAINTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13334,7 +13444,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FLOAINTE.OBJ goto error
 
-echo [607/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYCROSS.CPP
+echo [612/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYCROSS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13356,7 +13466,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYCROSS.OBJ goto error
 
-echo [608/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYCROQU.CPP
+echo [613/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYCROQU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13378,7 +13488,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYCROQU.OBJ goto error
 
-echo [609/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYCROSI.CPP
+echo [614/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYCROSI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13400,7 +13510,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYCROSI.OBJ goto error
 
-echo [610/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYBOUND.CPP
+echo [615/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYBOUND.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13422,7 +13532,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYBOUND.OBJ goto error
 
-echo [611/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYSOLBO.CPP
+echo [616/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYSOLBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13444,7 +13554,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYSOLBO.OBJ goto error
 
-echo [612/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYSOLCL.CPP
+echo [617/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYSOLCL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13466,7 +13576,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYSOLCL.OBJ goto error
 
-echo [613/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYINSPA.CPP
+echo [618/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYINSPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13488,7 +13598,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYINSPA.OBJ goto error
 
-echo [614/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYINSST.CPP
+echo [619/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\RAYINSST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13510,7 +13620,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYINSST.OBJ goto error
 
-echo [615/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\GEOMBOUN.CPP
+echo [620/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\GEOMBOUN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13532,7 +13642,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOMBOUN.OBJ goto error
 
-echo [616/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\GEOQUEWO.CPP
+echo [621/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\ELEMENT\GEOQUEWO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13554,7 +13664,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GEOQUEWO.OBJ goto error
 
-echo [617/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFFELLDI.CPP
+echo [622/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFFELLDI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13576,7 +13686,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AFFELLDI.OBJ goto error
 
-echo [618/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFELDIBO.CPP
+echo [623/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFELDIBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13598,7 +13708,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AFELDIBO.OBJ goto error
 
-echo [619/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFELDUBO.CPP
+echo [624/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFELDUBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13620,7 +13730,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AFELDUBO.OBJ goto error
 
-echo [620/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFELMIDI.CPP
+echo [625/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\AFELMIDI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13642,7 +13752,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AFELMIDI.OBJ goto error
 
-echo [621/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\ORTELLDI.CPP
+echo [626/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\ORTELLDI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13664,7 +13774,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\ORTELLDI.OBJ goto error
 
-echo [622/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\QUAINTBO.CPP
+echo [627/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\QUAINTBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13686,7 +13796,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\QUAINTBO.OBJ goto error
 
-echo [623/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOEU.CPP
+echo [628/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOEU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13708,7 +13818,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOEU.OBJ goto error
 
-echo [624/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOFC.CPP
+echo [629/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOFC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13730,7 +13840,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOFC.OBJ goto error
 
-echo [625/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOMC.CPP
+echo [630/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POBS\POBOSOMC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13752,7 +13862,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POBOSOMC.OBJ goto error
 
-echo [626/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\AFFIPLAC.CPP
+echo [631/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\AFFIPLAC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13774,7 +13884,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AFFIPLAC.OBJ goto error
 
-echo [627/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\AFFTOLMA.CPP
+echo [632/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\AFFTOLMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13796,7 +13906,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AFFTOLMA.OBJ goto error
 
-echo [628/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\INRACRBU.CPP
+echo [633/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\INRACRBU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13818,7 +13928,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INRACRBU.OBJ goto error
 
-echo [629/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\SCENSOLI.CPP
+echo [634/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\SCENSOLI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13840,7 +13950,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCENSOLI.OBJ goto error
 
-echo [630/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\AABBINHI.CPP
+echo [635/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\AABBINHI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13862,7 +13972,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AABBINHI.OBJ goto error
 
-echo [631/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\TRIACCST.CPP
+echo [636/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\TRIACCST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13884,7 +13994,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\TRIACCST.OBJ goto error
 
-echo [632/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BINSAHHI.CPP
+echo [637/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BINSAHHI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13906,7 +14016,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BINSAHHI.OBJ goto error
 
-echo [633/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BISATRHI.CPP
+echo [638/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BISATRHI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13928,7 +14038,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BISATRHI.OBJ goto error
 
-echo [634/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BISAINHI.CPP
+echo [639/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BISAINHI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13950,7 +14060,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BISAINHI.OBJ goto error
 
-echo [635/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\GRTRIHIE.CPP
+echo [640/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\GRTRIHIE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13972,7 +14082,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GRTRIHIE.OBJ goto error
 
-echo [636/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BINSAHTW.CPP
+echo [641/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BINSAHTW.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -13994,7 +14104,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BINSAHTW.OBJ goto error
 
-echo [637/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\GRTRAVWO.CPP
+echo [642/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\GRTRAVWO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14016,7 +14126,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GRTRAVWO.OBJ goto error
 
-echo [638/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\RAYQUEWO.CPP
+echo [643/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\RAYQUEWO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14038,7 +14148,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYQUEWO.OBJ goto error
 
-echo [639/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\AABBOUVO.CPP
+echo [644/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\AABBOUVO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14060,7 +14170,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AABBOUVO.OBJ goto error
 
-echo [640/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\AXALBOBO.CPP
+echo [645/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\AXALBOBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14082,7 +14192,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AXALBOBO.OBJ goto error
 
-echo [641/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BOUVOLHI.CPP
+echo [646/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\BOUVOLHI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14104,7 +14214,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BOUVOLHI.OBJ goto error
 
-echo [642/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\PRRAHIEL.CPP
+echo [647/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\PRRAHIEL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14126,7 +14236,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PRRAHIEL.OBJ goto error
 
-echo [643/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\RAYSLARE.CPP
+echo [648/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\BVH\RAYSLARE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14148,7 +14258,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\RAYSLARE.OBJ goto error
 
-echo [644/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\POINT\POINCLOU.CPP
+echo [649/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\POINT\POINCLOU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14170,7 +14280,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POINCLOU.OBJ goto error
 
-echo [645/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\SUBBEZPA.CPP
+echo [650/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\SURFACE\SUBBEZPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14192,7 +14302,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SUBBEZPA.OBJ goto error
 
-echo [646/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\BLOBCOMP.CPP
+echo [651/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\BLOBCOMP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14214,7 +14324,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BLOBCOMP.OBJ goto error
 
-echo [647/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\BLOBSOLI.CPP
+echo [652/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\BLOBSOLI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14236,7 +14346,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BLOBSOLI.OBJ goto error
 
-echo [648/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\HEIFIESO.CPP
+echo [653/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\HEIFIESO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14258,7 +14368,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\HEIFIESO.OBJ goto error
 
-echo [649/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\IMPLSOLI.CPP
+echo [654/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\IMPLSOLI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14280,7 +14390,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMPLSOLI.OBJ goto error
 
-echo [650/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\PLAHALSP.CPP
+echo [655/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\PLAHALSP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14302,7 +14412,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PLAHALSP.OBJ goto error
 
-echo [651/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POLYSURF.CPP
+echo [656/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\POLYSURF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14324,7 +14434,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\POLYSURF.OBJ goto error
 
-echo [652/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\QUADSURF.CPP
+echo [657/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\VOLUM\QUADSURF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14346,7 +14456,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\QUADSURF.OBJ goto error
 
-echo [653/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\READALTI.CPP
+echo [658/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\READALTI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14368,7 +14478,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\READALTI.OBJ goto error
 
-echo [654/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MIT\REMIQUGR.CPP
+echo [659/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MIT\REMIQUGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14390,7 +14500,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\REMIQUGR.OBJ goto error
 
-echo [655/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MIT\REMITRGR.CPP
+echo [660/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\MIT\REMITRGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14412,7 +14522,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\REMITRGR.OBJ goto error
 
-echo [656/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRGENOEX.CPP
+echo [661/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRGENOEX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14434,7 +14544,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRGENOEX.OBJ goto error
 
-echo [657/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRGENOIM.CPP
+echo [662/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRGENOIM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14456,7 +14566,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRGENOIM.OBJ goto error
 
-echo [658/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODBU.CPP
+echo [663/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODBU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14478,7 +14588,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLNODBU.OBJ goto error
 
-echo [659/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLPARS.CPP
+echo [664/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLPARS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14500,7 +14610,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLPARS.OBJ goto error
 
-echo [660/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLTOKE.CPP
+echo [665/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLTOKE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14522,7 +14632,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLTOKE.OBJ goto error
 
-echo [661/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\PERSWRL.CPP
+echo [666/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\PERSWRL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14544,7 +14654,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PERSWRL.OBJ goto error
 
-echo [662/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\READWRL.CPP
+echo [667/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\READWRL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14566,7 +14676,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\READWRL.OBJ goto error
 
-echo [663/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRITWRL.CPP
+echo [668/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRITWRL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14588,7 +14698,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRITWRL.OBJ goto error
 
-echo [664/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRBUINNT.CPP
+echo [669/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRBUINNT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14610,7 +14720,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRBUINNT.OBJ goto error
 
-echo [665/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLCAMMA.CPP
+echo [670/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLCAMMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14632,7 +14742,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLCAMMA.OBJ goto error
 
-echo [666/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLDIAG.CPP
+echo [671/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLDIAG.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14654,7 +14764,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLDIAG.OBJ goto error
 
-echo [667/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLDOCU.CPP
+echo [672/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLDOCU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14676,7 +14786,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLDOCU.OBJ goto error
 
-echo [668/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLEXPCO.CPP
+echo [673/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLEXPCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14698,7 +14808,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLEXPCO.OBJ goto error
 
-echo [669/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLFIEDE.CPP
+echo [674/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLFIEDE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14720,7 +14830,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLFIEDE.OBJ goto error
 
-echo [670/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLFIETY.CPP
+echo [675/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLFIETY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14742,7 +14852,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLFIETY.OBJ goto error
 
-echo [671/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLFIEVA.CPP
+echo [676/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLFIEVA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14764,7 +14874,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLFIEVA.OBJ goto error
 
-echo [672/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODE.CPP
+echo [677/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14786,7 +14896,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLNODE.OBJ goto error
 
-echo [673/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODFI.CPP
+echo [678/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14808,7 +14918,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLNODFI.OBJ goto error
 
-echo [674/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODTY.CPP
+echo [679/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLNODTY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14830,7 +14940,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLNODTY.OBJ goto error
 
-echo [675/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLPROT.CPP
+echo [680/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLPROT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14852,7 +14962,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLPROT.OBJ goto error
 
-echo [676/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLPROEX.CPP
+echo [681/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLPROEX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14874,7 +14984,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLPROEX.OBJ goto error
 
-echo [677/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLRESPR.CPP
+echo [682/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLRESPR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14896,7 +15006,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLRESPR.OBJ goto error
 
-echo [678/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLROUTE.CPP
+echo [683/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLROUTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14918,7 +15028,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLROUTE.OBJ goto error
 
-echo [679/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLSCEEX.CPP
+echo [684/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLSCEEX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14940,7 +15050,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLSCEEX.OBJ goto error
 
-echo [680/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLSCEIM.CPP
+echo [685/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLSCEIM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14962,7 +15072,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLSCEIM.OBJ goto error
 
-echo [681/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLSTAT.CPP
+echo [686/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLSTAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -14984,7 +15094,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLSTAT.OBJ goto error
 
-echo [682/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLTRADE.CPP
+echo [687/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRLTRADE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15006,7 +15116,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRLTRADE.OBJ goto error
 
-echo [683/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRFIREPR.CPP
+echo [688/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\VRML\WRFIREPR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15028,7 +15138,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WRFIREPR.OBJ goto error
 
-echo [684/880] Compiling SRC\MAIN\V\T\PROCESSI\BEZPATTE.CPP
+echo [689/885] Compiling SRC\MAIN\V\T\PROCESSI\BEZPATTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15050,7 +15160,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\BEZPATTE.OBJ goto error
 
-echo [685/880] Compiling SRC\MAIN\V\T\PROCESSI\SOBOTERE.CPP
+echo [690/885] Compiling SRC\MAIN\V\T\PROCESSI\SOBOTERE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15072,7 +15182,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOBOTERE.OBJ goto error
 
-echo [686/880] Compiling SRC\MAIN\V\T\PROCESSI\SOLBOUTE.CPP
+echo [691/885] Compiling SRC\MAIN\V\T\PROCESSI\SOLBOUTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15094,7 +15204,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOLBOUTE.OBJ goto error
 
-echo [687/880] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\SNELREFR.CPP
+echo [692/885] Compiling SRC\MAIN\V\T\RENDER\RAYTRACI\SNELREFR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15116,7 +15226,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SNELREFR.OBJ goto error
 
-echo [688/880] Compiling SRC\MAIN\V\T\RENDER\SHADERS\SHADTRAN.CPP
+echo [693/885] Compiling SRC\MAIN\V\T\RENDER\SHADERS\SHADTRAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15138,7 +15248,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SHADTRAN.OBJ goto error
 
-echo [689/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGBODY.CPP
+echo [694/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGBODY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15160,7 +15270,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGBODY.OBJ goto error
 
-echo [690/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGBODOP.CPP
+echo [695/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGBODOP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15182,7 +15292,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGBODOP.OBJ goto error
 
-echo [691/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSCRMEFI.CPP
+echo [696/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSCRMEFI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15204,7 +15314,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSCRMEFI.OBJ goto error
 
-echo [692/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGDYADI.CPP
+echo [697/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGDYADI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15226,7 +15336,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGDYADI.OBJ goto error
 
-echo [693/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGDYASO.CPP
+echo [698/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGDYASO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15248,7 +15358,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGDYASO.OBJ goto error
 
-echo [694/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGDYATR.CPP
+echo [699/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGDYATR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15270,7 +15380,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGDYATR.OBJ goto error
 
-echo [695/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXAAR.CPP
+echo [700/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXAAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15292,7 +15402,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGEXAAR.OBJ goto error
 
-echo [696/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXAPL.CPP
+echo [701/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXAPL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15314,7 +15424,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGEXAPL.OBJ goto error
 
-echo [697/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXAQU.CPP
+echo [702/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXAQU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15336,7 +15446,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGEXAQU.OBJ goto error
 
-echo [698/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXATR.CPP
+echo [703/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXATR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15358,7 +15468,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGEXATR.OBJ goto error
 
-echo [699/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXPRE.CPP
+echo [704/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXPRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15380,7 +15490,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGEXPRE.OBJ goto error
 
-echo [700/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXPEQ.CPP
+echo [705/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGEXPEQ.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15402,7 +15512,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGEXPEQ.OBJ goto error
 
-echo [701/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGOPEVI.CPP
+echo [706/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGOPEVI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15424,7 +15534,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGOPEVI.OBJ goto error
 
-echo [702/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPLAEX.CPP
+echo [707/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPLAEX.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15446,7 +15556,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPLAEX.OBJ goto error
 
-echo [703/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIAT.CPP
+echo [708/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15468,7 +15578,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPOIAT.OBJ goto error
 
-echo [704/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOICA.CPP
+echo [709/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOICA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15490,7 +15600,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPOICA.OBJ goto error
 
-echo [705/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOICL.CPP
+echo [710/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOICL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15512,7 +15622,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPOICL.OBJ goto error
 
-echo [706/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIEV.CPP
+echo [711/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIEV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15534,7 +15644,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPOIEV.OBJ goto error
 
-echo [707/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIPR.CPP
+echo [712/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIPR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15556,7 +15666,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPOIPR.OBJ goto error
 
-echo [708/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIWI.CPP
+echo [713/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIWI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15578,7 +15688,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPOIWI.OBJ goto error
 
-echo [709/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIWO.CPP
+echo [714/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGPOIWO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15600,7 +15710,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGPOIWO.OBJ goto error
 
-echo [710/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYCL.CPP
+echo [715/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYCL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15622,7 +15732,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGRAYCL.OBJ goto error
 
-echo [711/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVBA.CPP
+echo [716/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVBA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15644,7 +15754,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRAEVBA.OBJ goto error
 
-echo [712/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVCU.CPP
+echo [717/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVCU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15666,7 +15776,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRAEVCU.OBJ goto error
 
-echo [713/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVGR.CPP
+echo [718/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15688,7 +15798,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRAEVGR.OBJ goto error
 
-echo [714/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVQU.CPP
+echo [719/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVQU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15710,7 +15820,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRAEVQU.OBJ goto error
 
-echo [715/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVRE.CPP
+echo [720/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRAEVRE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15732,7 +15842,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRAEVRE.OBJ goto error
 
-echo [716/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYLE.CPP
+echo [721/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYLE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15754,7 +15864,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGRAYLE.OBJ goto error
 
-echo [717/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRALEBA.CPP
+echo [722/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRALEBA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15776,7 +15886,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRALEBA.OBJ goto error
 
-echo [718/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRALEQU.CPP
+echo [723/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRALEQU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15798,7 +15908,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRALEQU.OBJ goto error
 
-echo [719/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYPL.CPP
+echo [724/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYPL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15820,7 +15930,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGRAYPL.OBJ goto error
 
-echo [720/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRASUEV.CPP
+echo [725/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRASUEV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15842,7 +15952,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRASUEV.OBJ goto error
 
-echo [721/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYWO.CPP
+echo [726/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGRAYWO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15864,7 +15974,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGRAYWO.OBJ goto error
 
-echo [722/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRORACL.CPP
+echo [727/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSRORACL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15886,7 +15996,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSRORACL.OBJ goto error
 
-echo [723/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGSOLBO.CPP
+echo [728/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGSOLBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15908,7 +16018,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGSOLBO.OBJ goto error
 
-echo [724/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGSOLEQ.CPP
+echo [729/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGSOLEQ.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15930,7 +16040,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGSOLEQ.OBJ goto error
 
-echo [725/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGTREE.CPP
+echo [730/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGTREE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15952,7 +16062,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGTREE.OBJ goto error
 
-echo [726/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGVERST.CPP
+echo [731/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\CSG\CSGVERST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15974,7 +16084,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CSGVERST.OBJ goto error
 
-echo [727/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOBSLEBO.CPP
+echo [732/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOBSLEBO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -15996,7 +16106,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBSLEBO.OBJ goto error
 
-echo [728/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOBSLEPO.CPP
+echo [733/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOBSLEPO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16018,7 +16128,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBSLEPO.OBJ goto error
 
-echo [729/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOBSPNO.CPP
+echo [734/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOBSPNO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16040,7 +16150,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOBSPNO.OBJ goto error
 
-echo [730/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOBSPALI.CPP
+echo [735/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOBSPALI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16062,7 +16172,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBSPALI.OBJ goto error
 
-echo [731/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOBSPTR.CPP
+echo [736/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOBSPTR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16084,7 +16194,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOBSPTR.OBJ goto error
 
-echo [732/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOLIBLGR.CPP
+echo [737/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOLIBLGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16106,7 +16216,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOLIBLGR.OBJ goto error
 
-echo [733/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOMMAP.CPP
+echo [738/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOMMAP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16128,7 +16238,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMMAP.OBJ goto error
 
-echo [734/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMADYST.CPP
+echo [739/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMADYST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16150,7 +16260,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMADYST.OBJ goto error
 
-echo [735/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMALIFR.CPP
+echo [740/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMALIFR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16172,7 +16282,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMALIFR.OBJ goto error
 
-echo [736/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMALISF.CPP
+echo [741/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMALISF.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16194,7 +16304,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMALISF.OBJ goto error
 
-echo [737/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMATHCA.CPP
+echo [742/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMATHCA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16216,7 +16326,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMATHCA.OBJ goto error
 
-echo [738/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMATHTY.CPP
+echo [743/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMATHTY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16238,7 +16348,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMATHTY.OBJ goto error
 
-echo [739/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMAVECO.CPP
+echo [744/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOMAVECO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16260,7 +16370,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMAVECO.OBJ goto error
 
-echo [740/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOPLAGE.CPP
+echo [745/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOOPLAGE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16282,7 +16392,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOPLAGE.OBJ goto error
 
-echo [741/880] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOSEREPA.CPP
+echo [746/885] Compiling SRC\MAIN\V\T\ENVI\GEOM\DOOM\DOSEREPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16304,7 +16414,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOSEREPA.OBJ goto error
 
-echo [742/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\SCENWALK.CPP
+echo [747/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\SCENWALK.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16326,7 +16436,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SCENWALK.OBJ goto error
 
-echo [743/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\WALKCOMM.CPP
+echo [748/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\WALKCOMM.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16348,7 +16458,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WALKCOMM.OBJ goto error
 
-echo [744/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\WALCOMSO.CPP
+echo [749/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\WALCOMSO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16370,7 +16480,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WALCOMSO.OBJ goto error
 
-echo [745/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOBLSEEL.CPP
+echo [750/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOBLSEEL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16392,7 +16502,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBLSEEL.OBJ goto error
 
-echo [746/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOLISIEL.CPP
+echo [751/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOLISIEL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16414,7 +16524,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOLISIEL.OBJ goto error
 
-echo [747/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOLISIEP.CPP
+echo [752/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOLISIEP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16436,7 +16546,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOLISIEP.OBJ goto error
 
-echo [748/880] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOOMAPSU.CPP
+echo [753/885] Compiling SRC\MAIN\V\T\ENVI\SCENE\DOOM\DOOMAPSU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16458,7 +16568,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMAPSU.OBJ goto error
 
-echo [749/880] Compiling SRC\MAIN\V\T\GUI\CAMCONWA.CPP
+echo [754/885] Compiling SRC\MAIN\V\T\GUI\CAMCONWA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16480,7 +16590,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\CAMCONWA.OBJ goto error
 
-echo [750/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\DOODEMPE.CPP
+echo [755/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\DOODEMPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16502,7 +16612,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOODEMPE.OBJ goto error
 
-echo [751/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\DOOMAPPE.CPP
+echo [756/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\DOOMAPPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16524,7 +16634,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMAPPE.OBJ goto error
 
-echo [752/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\DOOWADPE.CPP
+echo [757/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\DOOWADPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16546,7 +16656,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOWADPE.OBJ goto error
 
-echo [753/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\WAD\DOOLUMKI.CPP
+echo [758/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\WAD\DOOLUMKI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16568,7 +16678,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOLUMKI.OBJ goto error
 
-echo [754/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\WAD\WADARCPE.CPP
+echo [759/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\WAD\WADARCPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16590,7 +16700,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WADARCPE.OBJ goto error
 
-echo [755/880] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\WAD\WADDIREC.CPP
+echo [760/885] Compiling SRC\MAIN\V\T\IO\GEOMETRY\DOOM\WAD\WADDIREC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16612,7 +16722,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\WADDIREC.OBJ goto error
 
-echo [756/880] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAPERPC.CPP
+echo [761/885] Compiling SRC\MAIN\V\T\IO\IMAGE\IMAPERPC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16634,7 +16744,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\IMAPERPC.OBJ goto error
 
-echo [757/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOCOMAPE.CPP
+echo [762/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOCOMAPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16656,7 +16766,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOCOMAPE.OBJ goto error
 
-echo [758/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOOLUMBY.CPP
+echo [763/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOOLUMBY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16678,7 +16788,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOLUMBY.OBJ goto error
 
-echo [759/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOMAMEPE.CPP
+echo [764/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOMAMEPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16700,7 +16810,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMAMEPE.OBJ goto error
 
-echo [760/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOOPALPE.CPP
+echo [765/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOOPALPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16722,7 +16832,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOPALPE.OBJ goto error
 
-echo [761/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOOPICPE.CPP
+echo [766/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOOPICPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16744,7 +16854,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOPICPE.OBJ goto error
 
-echo [762/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOSPFRPE.CPP
+echo [767/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOSPFRPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16766,7 +16876,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOSPFRPE.OBJ goto error
 
-echo [763/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTESCPE.CPP
+echo [768/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTESCPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16788,7 +16898,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOTESCPE.OBJ goto error
 
-echo [764/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTECOPE.CPP
+echo [769/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTECOPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16810,7 +16920,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOTECOPE.OBJ goto error
 
-echo [765/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTEDEPE.CPP
+echo [770/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTEDEPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16832,7 +16942,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOTEDEPE.OBJ goto error
 
-echo [766/880] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTELUPE.CPP
+echo [771/885] Compiling SRC\MAIN\V\T\IO\IMAGE\DOOM\DOTELUPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16854,7 +16964,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOTELUPE.OBJ goto error
 
-echo [767/880] Compiling SRC\MAIN\V\T\IO\MUSIC\GUSPATPE.CPP
+echo [772/885] Compiling SRC\MAIN\V\T\IO\MUSIC\GUSPATPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16876,7 +16986,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GUSPATPE.OBJ goto error
 
-echo [768/880] Compiling SRC\MAIN\V\T\IO\MUSIC\MIDIPERS.CPP
+echo [773/885] Compiling SRC\MAIN\V\T\IO\MUSIC\MIDIPERS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16898,7 +17008,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDIPERS.OBJ goto error
 
-echo [769/880] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\DMGUPAMP.CPP
+echo [774/885] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\DMGUPAMP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16920,7 +17030,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DMGUPAMP.OBJ goto error
 
-echo [770/880] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\DMINBAPE.CPP
+echo [775/885] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\DMINBAPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16942,7 +17052,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DMINBAPE.OBJ goto error
 
-echo [771/880] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\MUSHEADE.CPP
+echo [776/885] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\MUSHEADE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16964,7 +17074,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MUSHEADE.OBJ goto error
 
-echo [772/880] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\MUSPERSI.CPP
+echo [777/885] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\MUSPERSI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -16986,7 +17096,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MUSPERSI.OBJ goto error
 
-echo [773/880] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\MUSSCORE.CPP
+echo [778/885] Compiling SRC\MAIN\V\T\IO\MUSIC\DOOM\MUSSCORE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17008,7 +17118,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MUSSCORE.OBJ goto error
 
-echo [774/880] Compiling SRC\MAIN\V\T\IO\SOUND\DMPCSPPE.CPP
+echo [779/885] Compiling SRC\MAIN\V\T\IO\SOUND\DMPCSPPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17030,7 +17140,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DMPCSPPE.OBJ goto error
 
-echo [775/880] Compiling SRC\MAIN\V\T\IO\SOUND\DMXSOUPE.CPP
+echo [780/885] Compiling SRC\MAIN\V\T\IO\SOUND\DMXSOUPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17052,7 +17162,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DMXSOUPE.OBJ goto error
 
-echo [776/880] Compiling SRC\MAIN\V\T\IO\SOUND\DOOM\DOSOLUPE.CPP
+echo [781/885] Compiling SRC\MAIN\V\T\IO\SOUND\DOOM\DOSOLUPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17074,7 +17184,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOSOLUPE.OBJ goto error
 
-echo [777/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOCOLMA.CPP
+echo [782/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOCOLMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17096,7 +17206,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOCOLMA.OBJ goto error
 
-echo [778/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOCOLM1.CPP
+echo [783/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOCOLM1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17118,7 +17228,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOCOLM1.OBJ goto error
 
-echo [779/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOMAPME.CPP
+echo [784/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOMAPME.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17140,7 +17250,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMAPME.OBJ goto error
 
-echo [780/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOMPICT.CPP
+echo [785/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOMPICT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17162,7 +17272,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMPICT.OBJ goto error
 
-echo [781/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOPICAN.CPP
+echo [786/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOPICAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17184,7 +17294,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOPICAN.OBJ goto error
 
-echo [782/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOPIANRA.CPP
+echo [787/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOPIANRA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17206,7 +17316,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOPIANRA.OBJ goto error
 
-echo [783/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOSKYFA.CPP
+echo [788/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOSKYFA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17228,7 +17338,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOSKYFA.OBJ goto error
 
-echo [784/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOSPRFR.CPP
+echo [789/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOSPRFR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17250,7 +17360,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOSPRFR.OBJ goto error
 
-echo [785/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOTEXSC.CPP
+echo [790/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOTEXSC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17272,7 +17382,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOTEXSC.OBJ goto error
 
-echo [786/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOTEXDE.CPP
+echo [791/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOTEXDE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17294,7 +17404,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOTEXDE.OBJ goto error
 
-echo [787/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOTEXLU.CPP
+echo [792/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOTEXLU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17316,7 +17426,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOTEXLU.OBJ goto error
 
-echo [788/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOSOULU.CPP
+echo [793/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOSOULU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17338,7 +17448,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOSOULU.OBJ goto error
 
-echo [789/880] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOMAPSO.CPP
+echo [794/885] Compiling SRC\MAIN\V\T\MEDIA\DOOM\DOOMAPSO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17360,7 +17470,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMAPSO.OBJ goto error
 
-echo [790/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDISEQU.CPP
+echo [795/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDISEQU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17382,7 +17492,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDISEQU.OBJ goto error
 
-echo [791/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\GENEMIDI.CPP
+echo [796/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\GENEMIDI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17404,7 +17514,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\GENEMIDI.OBJ goto error
 
-echo [792/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDIACCO.CPP
+echo [797/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDIACCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17426,7 +17536,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDIACCO.OBJ goto error
 
-echo [793/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDDEVOU.CPP
+echo [798/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDDEVOU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17448,7 +17558,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDDEVOU.OBJ goto error
 
-echo [794/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDIEVEN.CPP
+echo [799/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDIEVEN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17470,7 +17580,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDIEVEN.OBJ goto error
 
-echo [795/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDEVECO.CPP
+echo [800/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDEVECO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17492,7 +17602,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDEVECO.OBJ goto error
 
-echo [796/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDEVECT.CPP
+echo [801/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDEVECT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17514,7 +17624,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDEVECT.OBJ goto error
 
-echo [797/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIEVMETY.CPP
+echo [802/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIEVMETY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17536,7 +17646,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIEVMETY.OBJ goto error
 
-echo [798/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDLIVSY.CPP
+echo [803/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDLIVSY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17558,7 +17668,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDLIVSY.OBJ goto error
 
-echo [799/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDINOTE.CPP
+echo [804/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDINOTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17580,7 +17690,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDINOTE.OBJ goto error
 
-echo [800/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDIPLAY.CPP
+echo [805/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDIPLAY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17602,7 +17712,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDIPLAY.OBJ goto error
 
-echo [801/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDPORSY.CPP
+echo [806/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDPORSY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17624,7 +17734,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDPORSY.OBJ goto error
 
-echo [802/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDISEQR.CPP
+echo [807/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDISEQR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17646,7 +17756,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDISEQR.OBJ goto error
 
-echo [803/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDTEMMA.CPP
+echo [808/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDTEMMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17668,7 +17778,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDTEMMA.OBJ goto error
 
-echo [804/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDITRAC.CPP
+echo [809/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\MIDITRAC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17690,7 +17800,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDITRAC.OBJ goto error
 
-echo [805/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMENVELO.CPP
+echo [810/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMENVELO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17712,7 +17822,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMENVELO.OBJ goto error
 
-echo [806/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMENVCUR.CPP
+echo [811/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMENVCUR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17734,7 +17844,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMENVCUR.OBJ goto error
 
-echo [807/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMINSTRU.CPP
+echo [812/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMINSTRU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17756,7 +17866,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMINSTRU.OBJ goto error
 
-echo [808/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMINSBAN.CPP
+echo [813/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMINSBAN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17778,7 +17888,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMINSBAN.OBJ goto error
 
-echo [809/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMINSPAR.CPP
+echo [814/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMINSPAR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17800,7 +17910,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMINSPAR.OBJ goto error
 
-echo [810/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMNOTES.CPP
+echo [815/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMNOTES.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17822,7 +17932,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMNOTES.OBJ goto error
 
-echo [811/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMOPERAT.CPP
+echo [816/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMOPERAT.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17844,7 +17954,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMOPERAT.OBJ goto error
 
-echo [812/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMPLAVOI.CPP
+echo [817/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMPLAVOI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17866,7 +17976,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMPLAVOI.OBJ goto error
 
-echo [813/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMSYNTHE.CPP
+echo [818/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMSYNTHE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17888,7 +17998,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMSYNTHE.OBJ goto error
 
-echo [814/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMSYNOPE.CPP
+echo [819/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMSYNOPE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17910,7 +18020,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMSYNOPE.OBJ goto error
 
-echo [815/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMSYNVOI.CPP
+echo [820/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMSYNVOI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17932,7 +18042,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMSYNVOI.OBJ goto error
 
-echo [816/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMVOICE.CPP
+echo [821/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMVOICE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17954,7 +18064,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMVOICE.OBJ goto error
 
-echo [817/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMVOIMON.CPP
+echo [822/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMVOIMON.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17976,7 +18086,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMVOIMON.OBJ goto error
 
-echo [818/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMVOIWAV.CPP
+echo [823/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\FMVOIWAV.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -17998,7 +18108,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMVOIWAV.OBJ goto error
 
-echo [819/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\MIDINOT1.CPP
+echo [824/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\MIDINOT1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18020,7 +18130,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\MIDINOT1.OBJ goto error
 
-echo [820/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLCHIP.CPP
+echo [825/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLCHIP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18042,7 +18152,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPLCHIP.OBJ goto error
 
-echo [821/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLOPERA.CPP
+echo [826/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLOPERA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18064,7 +18174,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPLOPERA.OBJ goto error
 
-echo [822/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLREGTE.CPP
+echo [827/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLREGTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18086,7 +18196,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPLREGTE.OBJ goto error
 
-echo [823/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLREGIS.CPP
+echo [828/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLREGIS.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18108,7 +18218,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPLREGIS.OBJ goto error
 
-echo [824/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLSYNTH.CPP
+echo [829/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLSYNTH.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18130,7 +18240,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPLSYNTH.OBJ goto error
 
-echo [825/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLSYNVO.CPP
+echo [830/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLSYNVO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18152,7 +18262,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPLSYNVO.OBJ goto error
 
-echo [826/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLWAVTA.CPP
+echo [831/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\OPLWAVTA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18174,7 +18284,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\OPLWAVTA.OBJ goto error
 
-echo [827/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\PLAYVOIC.CPP
+echo [832/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\PLAYVOIC.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18196,7 +18306,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PLAYVOIC.OBJ goto error
 
-echo [828/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPENVE.CPP
+echo [833/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPENVE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18218,7 +18328,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMPENVE.OBJ goto error
 
-echo [829/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMENVCU.CPP
+echo [834/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMENVCU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18240,7 +18350,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMENVCU.OBJ goto error
 
-echo [830/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMENVST.CPP
+echo [835/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMENVST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18262,7 +18372,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMENVST.OBJ goto error
 
-echo [831/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPINST.CPP
+echo [836/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPINST.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18284,7 +18394,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMPINST.OBJ goto error
 
-echo [832/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMINSBA.CPP
+echo [837/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMINSBA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18306,7 +18416,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMINSBA.OBJ goto error
 
-echo [833/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMINSMA.CPP
+echo [838/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMINSMA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18328,7 +18438,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMINSMA.OBJ goto error
 
-echo [834/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMINSPA.CPP
+echo [839/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMINSPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18350,7 +18460,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMINSPA.OBJ goto error
 
-echo [835/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPOSCI.CPP
+echo [840/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPOSCI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18372,7 +18482,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMPOSCI.OBJ goto error
 
-echo [836/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPREGI.CPP
+echo [841/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMPREGI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18394,7 +18504,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMPREGI.OBJ goto error
 
-echo [837/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMREGTE.CPP
+echo [842/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMREGTE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18416,7 +18526,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMREGTE.OBJ goto error
 
-echo [838/880] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMVOIMO.CPP
+echo [843/885] Compiling SRC\MAIN\V\T\MEDIA\MUSIC\SYNTHESI\SAMVOIMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18438,7 +18548,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAMVOIMO.OBJ goto error
 
-echo [839/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCSPESOU.CPP
+echo [844/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCSPESOU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18460,7 +18570,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PCSPESOU.OBJ goto error
 
-echo [840/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCSPSOSY.CPP
+echo [845/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCSPSOSY.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18482,7 +18592,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PCSPSOSY.OBJ goto error
 
-echo [841/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUND.CPP
+echo [846/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUND.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18504,7 +18614,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PCMSOUND.OBJ goto error
 
-echo [842/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUCO.CPP
+echo [847/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18526,7 +18636,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PCMSOUCO.OBJ goto error
 
-echo [843/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUOU.CPP
+echo [848/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUOU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18548,7 +18658,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PCMSOUOU.OBJ goto error
 
-echo [844/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUPL.CPP
+echo [849/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\PCMSOUPL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18570,7 +18680,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PCMSOUPL.OBJ goto error
 
-echo [845/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SIPCSOOU.CPP
+echo [850/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SIPCSOOU.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18592,7 +18702,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SIPCSOOU.OBJ goto error
 
-echo [846/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SOUNDEVI.CPP
+echo [851/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SOUNDEVI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18614,7 +18724,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOUNDEVI.OBJ goto error
 
-echo [847/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SOUNMIXE.CPP
+echo [852/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SOUNMIXE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18636,7 +18746,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOUNMIXE.OBJ goto error
 
-echo [848/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\VIRSOUDE.CPP
+echo [853/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\VIRSOUDE.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18658,7 +18768,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\VIRSOUDE.OBJ goto error
 
-echo [849/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SOUNSOUR.CPP
+echo [854/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\SOUNSOUR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18680,7 +18790,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SOUNSOUR.OBJ goto error
 
-echo [850/880] Compiling SRC\MAIN\V\T\MEDIA\SOUND\AUDIO.CPP
+echo [855/885] Compiling SRC\MAIN\V\T\MEDIA\SOUND\AUDIO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18702,7 +18812,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\AUDIO.OBJ goto error
 
-echo [851/880] Compiling SRC\MAIN\V\T\NUMEANAL\FIXPOIAR\FIXEPOIN.CPP
+echo [856/885] Compiling SRC\MAIN\V\T\NUMEANAL\FIXPOIAR\FIXEPOIN.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18724,7 +18834,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FIXEPOIN.OBJ goto error
 
-echo [852/880] Compiling SRC\MAIN\V\T\NUMEANAL\LOOUPTAB\LOUPTATR.CPP
+echo [857/885] Compiling SRC\MAIN\V\T\NUMEANAL\LOOUPTAB\LOUPTATR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18746,7 +18856,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\LOUPTATR.OBJ goto error
 
-echo [853/880] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOMDEMO.CPP
+echo [858/885] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOMDEMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18768,7 +18878,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMDEMO.OBJ goto error
 
-echo [854/880] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOODEMPL.CPP
+echo [859/885] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOODEMPL.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18790,7 +18900,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOODEMPL.OBJ goto error
 
-echo [855/880] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOMAPCO.CPP
+echo [860/885] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOMAPCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18812,7 +18922,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOMAPCO.OBJ goto error
 
-echo [856/880] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOPLAMO.CPP
+echo [861/885] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOPLAMO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18834,7 +18944,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOPLAMO.OBJ goto error
 
-echo [857/880] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOSCEWA.CPP
+echo [862/885] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOSCEWA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18856,7 +18966,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOSCEWA.OBJ goto error
 
-echo [858/880] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOTICCO.CPP
+echo [863/885] Compiling SRC\MAIN\V\T\PHYSICS\DOOM\DOOTICCO.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18878,7 +18988,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOOTICCO.OBJ goto error
 
-echo [859/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSLEPA.CPP
+echo [864/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSLEPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18900,7 +19010,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBSLEPA.OBJ goto error
 
-echo [860/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBLSEPA.CPP
+echo [865/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBLSEPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18922,7 +19032,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBLSEPA.OBJ goto error
 
-echo [861/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSNOPA.CPP
+echo [866/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSNOPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18944,7 +19054,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBSNOPA.OBJ goto error
 
-echo [862/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSTRLA.CPP
+echo [867/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSTRLA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18966,7 +19076,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBSTRLA.OBJ goto error
 
-echo [863/880] Compiling SRC\MAIN\V\T\RENDER\MUSIC\FMINVIP1.CPP
+echo [868/885] Compiling SRC\MAIN\V\T\RENDER\MUSIC\FMINVIP1.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -18988,7 +19098,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\FMINVIP1.OBJ goto error
 
-echo [864/880] Compiling SRC\MAIN\V\T\RENDER\MUSIC\INVIEPAI.CPP
+echo [869/885] Compiling SRC\MAIN\V\T\RENDER\MUSIC\INVIEPAI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19010,7 +19120,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\INVIEPAI.OBJ goto error
 
-echo [865/880] Compiling SRC\MAIN\V\T\RENDER\MUSIC\SAINVIPA.CPP
+echo [870/885] Compiling SRC\MAIN\V\T\RENDER\MUSIC\SAINVIPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19032,7 +19142,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\SAINVIPA.OBJ goto error
 
-echo [866/880] Compiling SRC\MAIN\V\T\RENDER\MUSIC\PIAROPAI.CPP
+echo [871/885] Compiling SRC\MAIN\V\T\RENDER\MUSIC\PIAROPAI.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19054,7 +19164,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\PIAROPAI.OBJ goto error
 
-echo [867/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSTRPA.CPP
+echo [872/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOBSTRPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19076,7 +19186,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOBSTRPA.OBJ goto error
 
-echo [868/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOCOMAPA.CPP
+echo [873/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOCOMAPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19098,7 +19208,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOCOMAPA.OBJ goto error
 
-echo [869/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOLIBLGP.CPP
+echo [874/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOLIBLGP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19120,7 +19230,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOLIBLGP.OBJ goto error
 
-echo [870/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOLISEPA.CPP
+echo [875/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOLISEPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19142,7 +19252,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOLISEPA.OBJ goto error
 
-echo [871/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOMALIPA.CPP
+echo [876/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOMALIPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19164,7 +19274,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMALIPA.OBJ goto error
 
-echo [872/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOMATHPA.CPP
+echo [877/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOMATHPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19186,7 +19296,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMATHPA.OBJ goto error
 
-echo [873/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOMAVEPA.CPP
+echo [878/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOMAVEPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19208,7 +19318,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOMAVEPA.OBJ goto error
 
-echo [874/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSEFLPA.CPP
+echo [879/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSEFLPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19230,7 +19340,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOSEFLPA.OBJ goto error
 
-echo [875/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSEMEGR.CPP
+echo [880/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSEMEGR.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19252,7 +19362,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOSEMEGR.OBJ goto error
 
-echo [876/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSEREPP.CPP
+echo [881/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSEREPP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19274,7 +19384,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOSEREPP.OBJ goto error
 
-echo [877/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSERRTP.CPP
+echo [882/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOSERRTP.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19296,7 +19406,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOSERRTP.OBJ goto error
 
-echo [878/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOTECOLA.CPP
+echo [883/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOTECOLA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19318,7 +19428,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOTECOLA.OBJ goto error
 
-echo [879/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOTECOPA.CPP
+echo [884/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOTECOPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP
@@ -19340,7 +19450,7 @@ tcc @TC.RSP > TC.LOG
 if errorlevel 1 goto error
 if not exist BUILDTC\DOTECOPA.OBJ goto error
 
-echo [880/880] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOTELUPA.CPP
+echo [885/885] Compiling SRC\MAIN\V\T\RENDER\DOOM\DOTELUPA.CPP
 echo -c > TC.RSP
 echo -ml >> TC.RSP
 echo -f87 >> TC.RSP

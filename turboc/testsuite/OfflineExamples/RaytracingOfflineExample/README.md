@@ -41,6 +41,25 @@ Raytracing options:
   --statistics
       Count the rays and the work of the acceleration structures, and print a
       summary.
+  --indirect-illumination SCHEME
+      Indirect illumination added to the direct lights. Default:
+      constantAmbient.
+        constantAmbient  Ambient coefficient of the material times the ambient
+                         lights
+        none             No indirect illumination: only the direct lights
+  --reference FILE
+      Image to compare the result with, pixel by pixel; the program ends with
+      code 2 when they differ.
 ```
 
 <!-- End of the generated part -->
+
+## Golden images
+
+`checkGoldenImages.sh` renders every MIT scene of `etc/geometry/mitscenes` with each indirect
+illumination scheme (`--indirect-illumination constantAmbient` and `none`), serially and in parallel,
+at the viewport of each scene (`--width 0 --height 0`), and compares each image pixel by pixel
+(`--reference`) with the golden image of the cpp port,
+`cpp/testsuite/OfflineExamples/RaytracingOfflineExample/goldenImages/<scheme>/<scene>.png`, read in
+place: this port keeps no golden images of its own, its images must be those of the cpp port. Reading
+them needs a build with PNG (`WITH_PNG`, on by default in `scripts/compile.sh`).

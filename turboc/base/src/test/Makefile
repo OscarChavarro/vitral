@@ -207,6 +207,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidStructuralCopyTest \
     vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/ValidationDoesNotModifyTest \
     vsdk/toolkit/environment/geometry/volume/VoxelVolumePositionTest \
+    vsdk/toolkit/environment/material/IndirectIlluminationModelTest \
     vsdk/toolkit/environment/material/MicroFacetedMaterialTest \
     vsdk/toolkit/environment/material/PhongLobeTest \
     vsdk/toolkit/environment/material/PhongMaterialTest \
@@ -467,10 +468,15 @@ TESTS = \
     vsdk/toolkit/render/visualAnalytics/PercentageWheelWidgetPainterTest \
     vsdk/toolkit/render/hiddenLine/WireframeRendererTest \
     vsdk/toolkit/render/hiddenSurface/HiddenSurfaceRendererTest \
+    vsdk/toolkit/render/illumination/ConstantAmbientProviderTest \
+    vsdk/toolkit/render/illumination/IndirectIlluminationCompositionTest \
+    vsdk/toolkit/render/illumination/IndirectIlluminationSelectorTest \
+    vsdk/toolkit/render/illumination/NoIndirectIlluminationProviderTest \
     vsdk/toolkit/render/raytracing/ParallelRaytracerStressTest \
     vsdk/toolkit/render/raytracing/ParallelRaytracerTest \
     vsdk/toolkit/render/raytracing/RefractionRenderTest \
     vsdk/toolkit/render/raytracing/SnellRefractionTest \
+    vsdk/toolkit/render/shaders/LightingShaderIndirectIlluminationTest \
     vsdk/toolkit/render/shaders/ShadowTransmittanceTest
 
 HELPER_OBJECTS = $(patsubst %.cpp,buildmk/%.o,$(HELPER_SOURCES))

@@ -46,6 +46,9 @@ SimpleBody* ReaderMitTriangleGroup::flush(SimpleScene* scene, const SimpleMateri
         positions.get(i*3+2) = vertices.get(i).z();
     }
     mesh->setTriangles(triangles);
+    // MIT raytracing scenes intersect triangle surfaces from both sides;
+    // keep that behavior when the same scene is rasterized.
+    mesh->setDoubleSided(TRUE);
     // Prepare shared read-only normals before parallel ray tracing starts.
     mesh->calculateNormals();
     SimpleBody* body = new SimpleBody();

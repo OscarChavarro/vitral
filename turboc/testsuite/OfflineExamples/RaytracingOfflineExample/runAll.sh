@@ -12,8 +12,8 @@ OUTPUT_DIR="."
 cd "$SCRIPT_DIR"
 
 # A scene (the operand), an output file or --help asks for a single run; the
-# other options (--parallel, --no-save, --mesh-acceleration...) are passed to
-# every scene of the batch
+# other options (--parallel, --no-save, --mesh-acceleration,
+# --indirect-illumination...) are passed to every scene of the batch
 single_run=false
 expects_value=false
 for arg in "$@"; do
@@ -23,7 +23,7 @@ for arg in "$@"; do
     fi
     case "$arg" in
         --output|-o|--output=*|--help|-h|--print-configuration) single_run=true ;;
-        --mesh-acceleration|--width|--height) expects_value=true ;;
+        --mesh-acceleration|--indirect-illumination|--reference|--width|--height) expects_value=true ;;
         -*) ;;
         *) single_run=true ;;
     esac

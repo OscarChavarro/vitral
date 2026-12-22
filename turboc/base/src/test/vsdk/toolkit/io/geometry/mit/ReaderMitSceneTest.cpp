@@ -788,4 +788,25 @@ TEST(ReaderMitSceneTest, given_cubeCylinderAndSmoothPatch_when_reading_then_buil
     EXPECT_EQ(5, patch->getVSteps());
 }
 
+TEST(ReaderMitSceneTest, givenMitTriangleScene_whenImported_thenMeshesAreDoubleSidedForRasterRendering) {
+    // 1. Arrange
+    SimpleScene scene;
+    TriangleMesh* mesh;
+
+    // Action
+    readLines("reader_mit_double_sided.ray",
+        "triangles\n"
+        "v 0 0 0\n"
+        "v 1 0 0\n"
+        "v 0 1 0\n"
+        "f 0 1 2\n"
+        "end\n", &scene);
+
+    // Assert
+    ASSERT_EQ(1, scene.getSimpleBodies().size());
+    mesh = vitralTestCast(scene.getSimpleBodies().get(0)->getGeometry(), TriangleMesh::CLASS, (TriangleMesh*)0);
+    ASSERT_TRUE(mesh != NULL);
+    EXPECT_TRUE(mesh->isDoubleSided());
+}
+
 VITRAL_TEST_MAIN()

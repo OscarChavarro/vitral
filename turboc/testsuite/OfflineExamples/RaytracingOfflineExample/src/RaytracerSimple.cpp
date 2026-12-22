@@ -12,7 +12,10 @@
 #ifndef __TURBOC__
 #include "vsdk/toolkit/gui/feedback/ProgressMonitorConsole.h"
 #endif
+#include "java/io/File.h"
+#include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/processing/StopWatch.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
@@ -33,6 +36,7 @@ static const char* SCENE_SAMPLES_PATH = "../../../../etc/geometry/mitscenes/";
 static const int ELAPSED_TIME_DECIMALS = 3;
 static const int EXIT_CODE_READ_ERROR = -1;
 static const int EXIT_CODE_IMAGE_ERROR = 1;
+static const int EXIT_CODE_REFERENCE_MISMATCH = 2;
 
 #ifdef __TURBOC__
 // C0L's implicit stack in the manually linked DOS executable is only 272
@@ -40,6 +44,58 @@ static const int EXIT_CODE_IMAGE_ERROR = 1;
 // make the runtime reserve enough conventional memory for this program.
 unsigned _stklen = 32768U;
 #endif
+
+/**
+Compares `image` with the image of `referenceFileName`, pixel by pixel.
+@return true when both have the same size and the same pixels
+
+Turbo C++ port note: `ImagePersistence::importRGB` throws no exception here,
+it gives an empty image when the file cannot be read (i.e. a .png without
+WITH_PNG), which is reported as a read error.
+*/
+static BOOLEAN matchesReference(RGBImageUncompressed* image, const String& referenceFileName)
+{
+    File referenceFile(referenceFileName);
+    RGBImageUncompressed* reference = ImagePersistence::importRGB(referenceFile);
+    if ( reference == 0 || reference->getXSize() <= 0 || reference->getYSize() <= 0 ) {
+        fprintf(stderr, "Error reading the reference %s\n", referenceFileName.c_str());
+        exit(EXIT_CODE_IMAGE_ERROR);
+    }
+    if ( reference->getXSize() != image->getXSize() || reference->getYSize() != image->getYSize() ) {
+        printf("Reference %s: size %dx%d, the image is %dx%d\n", referenceFileName.c_str(),
+            reference->getXSize(), reference->getYSize(), image->getXSize(), image->getYSize());
+        delete reference;
+        return FALSE;
+    }
+    // A long, not the long long of the cpp port: Turbo C++ 3.0 has no 64-bit
+    // integer, and the 32 bits of its long hold the pixels of any image
+    long differentPixels = 0;
+    int maximumDifference = 0;
+    RGBPixel expected;
+    RGBPixel actual;
+    for ( int y = 0; y < image->getYSize(); y++ ) {
+        for ( int x = 0; x < image->getXSize(); x++ ) {
+            reference->getPixelRgb(x, y, &expected);
+            image->getPixelRgb(x, y, &actual);
+            int differences[3];
+            differences[0] = (int)(unsigned char)expected.r - (int)(unsigned char)actual.r;
+            differences[1] = (int)(unsigned char)expected.g - (int)(unsigned char)actual.g;
+            differences[2] = (int)(unsigned char)expected.b - (int)(unsigned char)actual.b;
+            BOOLEAN different = FALSE;
+            for ( int i = 0; i < 3; i++ ) {
+                int difference = differences[i] < 0 ? -differences[i] : differences[i];
+                if ( difference > 0 ) different = TRUE;
+                if ( difference > maximumDifference ) maximumDifference = difference;
+            }
+            if ( different ) differentPixels++;
+        }
+    }
+    delete reference;
+    printf("Reference %s: %ld of %ld pixels differ (maximum channel difference %d)\n",
+        referenceFileName.c_str(), differentPixels, (long)image->getXSize() * (long)image->getYSize(),
+        maximumDifference);
+    return differentPixels == 0;
+}
 
 static void printRayStatistics(const RenderRayStatistics& statistics)
 {
@@ -92,7 +148,9 @@ static void offlineExecution(const String& fileName,
                              BOOLEAN parallel,
                              int xResolution,
                              int yResolution,
-                             TriangleMeshAccelerationMethod::Value meshAccelerationMethod)
+                             TriangleMeshAccelerationMethod::Value meshAccelerationMethod,
+                             int indirectIlluminationModels,
+                             const String& referenceFileName)
 {
     SimpleScene scene;
 
@@ -126,6 +184,7 @@ static void offlineExecution(const String& fileName,
     RendererConfiguration rendererConfiguration;
     optimizeRendererConfigurationForScene(&scene, &rendererConfiguration);
     rendererConfiguration.setMeshAccelerationMethod(meshAccelerationMethod);
+    rendererConfiguration.setIndirectIlluminationModels(indirectIlluminationModels);
 
     SimpleRaytracer visualizationEngine;
     CameraSnapshot* cameraSnapshot =
@@ -205,6 +264,10 @@ static void offlineExecution(const String& fileName,
 
     delete sceneSnapshot;
     printRayStatistics(rayStatistics);
+
+    if ( !referenceFileName.isEmpty() && !matchesReference(&resultingImage, referenceFileName) ) {
+        exit(EXIT_CODE_REFERENCE_MISMATCH);
+    }
 }
 
 int main(int argc, char** argv)
@@ -233,6 +296,8 @@ int main(int argc, char** argv)
                      options.shouldUseParallelExecutor(),
                      options.shouldUseSceneResolution() ? 0 : options.getXResolution(),
                      options.shouldUseSceneResolution() ? 0 : options.getYResolution(),
-                     options.getMeshAccelerationMethod());
+                     options.getMeshAccelerationMethod(),
+                     options.getIndirectIlluminationModels(),
+                     options.getReferenceFile());
     return 0;
 }
