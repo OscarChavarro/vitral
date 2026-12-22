@@ -17,6 +17,10 @@ import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.material.MicroFacetedMaterial;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.material.IndirectIlluminationModelUtil;
+import vsdk.toolkit.render.illumination.IndirectIlluminationComposition;
+import vsdk.toolkit.render.illumination.IndirectIlluminationQuery;
+import vsdk.toolkit.render.illumination.IndirectIlluminationSelector;
 
 public final class CookTorranceShader extends Shader {
     private static final double DEFAULT_ROUGHNESS = 0.35;
@@ -25,11 +29,28 @@ public final class CookTorranceShader extends Shader {
 
     private final boolean textureEnabled;
     private final boolean bumpMapEnabled;
+    private final IndirectIlluminationComposition indirectIllumination;
+    // False when the indirect illumination already carries the direct diffuse transport
+    private final boolean directDiffuseEnabled;
 
     public CookTorranceShader(boolean textureEnabled, boolean bumpMapEnabled)
     {
         this.textureEnabled = textureEnabled;
         this.bumpMapEnabled = bumpMapEnabled;
+        this.indirectIllumination =
+            IndirectIlluminationSelector.select(IndirectIlluminationModelUtil.DEFAULT_MODELS);
+        this.directDiffuseEnabled = true;
+    }
+
+    public CookTorranceShader(
+        boolean textureEnabled,
+        boolean bumpMapEnabled,
+        IndirectIlluminationComposition indirectIllumination)
+    {
+        this.textureEnabled = textureEnabled;
+        this.bumpMapEnabled = bumpMapEnabled;
+        this.indirectIllumination = new IndirectIlluminationComposition(indirectIllumination);
+        this.directDiffuseEnabled = !indirectIllumination.includesDirectDiffuse();
     }
 
     @Override
@@ -61,20 +82,18 @@ public final class CookTorranceShader extends Shader {
         double viewDirY = viewY * invViewLength;
         double viewDirZ = viewZ * invViewLength;
 
-        ColorRgb ambient = material.getAmbientReference();
-        double outR = 0.0;
-        double outG = 0.0;
-        double outB = 0.0;
+        // The ambient lights are the data of the indirect illumination schemes
+        ColorRgb indirect = indirectIllumination.evaluateContribution(
+            new IndirectIlluminationQuery(lights, info, surfaceNormal, material));
+        double outR = indirect.r();
+        double outG = indirect.g();
+        double outB = indirect.b();
         for ( int i = 0; i < lights.size(); i++ ) {
             Light light = lights.get(i);
-            ColorRgb lightEmission = light.getEmission();
-
             if ( light.isAmbient() ) {
-                outR += ambient.r() * lightEmission.r();
-                outG += ambient.g() * lightEmission.g();
-                outB += ambient.b() * lightEmission.b();
                 continue;
             }
+            ColorRgb lightEmission = light.getEmission();
 
             LightDirection lightDirection = light.getDirectionAndDistance(info.point);
             if ( lightDirection.maxShadowDistance() <= VSDK.EPSILON ) {
@@ -158,9 +177,12 @@ public final class CookTorranceShader extends Shader {
             double specG = params.ks * distribution * geometry * fresnelG / denominator;
             double specB = params.ks * distribution * geometry * fresnelB / denominator;
 
-            outR += attenuation * lightEmission.r() * (params.kd * diffuseR * ndotL + specR);
-            outG += attenuation * lightEmission.g() * (params.kd * diffuseG * ndotL + specG);
-            outB += attenuation * lightEmission.b() * (params.kd * diffuseB * ndotL + specB);
+            double directDiffuseR = directDiffuseEnabled ? params.kd * diffuseR * ndotL : 0.0;
+            double directDiffuseG = directDiffuseEnabled ? params.kd * diffuseG * ndotL : 0.0;
+            double directDiffuseB = directDiffuseEnabled ? params.kd * diffuseB * ndotL : 0.0;
+            outR += attenuation * lightEmission.r() * (directDiffuseR + specR);
+            outG += attenuation * lightEmission.g() * (directDiffuseG + specG);
+            outB += attenuation * lightEmission.b() * (directDiffuseB + specB);
         }
 
         return new LocalShadingResult(surfaceNormal, new ColorRgb(outR, outG, outB));

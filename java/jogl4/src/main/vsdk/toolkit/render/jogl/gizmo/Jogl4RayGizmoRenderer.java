@@ -26,6 +26,7 @@ import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
 import vsdk.toolkit.render.jogl.volume.Jogl4SphereRenderer;
+import vsdk.toolkit.render.jogl.Jogl4IlluminationUniforms;
 
 /**
 Renders a {@link RayGizmo} as a lit arrow (cylinder shaft + cone head) using
@@ -218,18 +219,7 @@ public class Jogl4RayGizmoRenderer extends Jogl4Renderer {
         setMatrix(gl, programId, "modelViewITLocal", modelViewITLocal);
         setVector3(gl, programId, "cameraPositionGlobal", camera.getPosition());
 
-        int lightCount = 0;
-        for ( Light light : lights ) {
-            if ( light == null ) {
-                continue;
-            }
-            setVector3(gl, programId, "lightPositionsGlobal[" + lightCount + "]",
-                    light.getPosition());
-            setVector3(gl, programId, "lightColorsGlobal[" + lightCount + "]",
-                    light.getEmission());
-            lightCount++;
-        }
-        setInt(gl, programId, "numberOfLights", lightCount);
+        Jogl4IlluminationUniforms.setSceneLights(gl, programId, lights);
         setVector3(gl, programId, "ambientColor", material.getAmbient());
         setVector3(gl, programId, "diffuseColor", material.getDiffuse());
         setVector3(gl, programId, "specularColor", material.getSpecular());

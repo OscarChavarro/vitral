@@ -1,0 +1,18 @@
+// Gradle module descriptor of the offline JOGL 4 rasterizer.
+
+tasks.named('runMain', JavaExec) {
+    jvmArgs(
+        '--add-exports=java.desktop/sun.awt=ALL-UNNAMED',
+        '--add-opens=java.desktop/sun.awt=ALL-UNNAMED')
+}
+
+tasks.register('printRuntimeClasspath') {
+    group = 'application'
+    description = 'Builds the program and prints its class path, so checkGoldenImages.sh can start it many ' +
+        'times without Gradle.'
+    def runtimeClasspath = sourceSets.main.runtimeClasspath
+    inputs.files(runtimeClasspath)
+    doLast {
+        println runtimeClasspath.asPath
+    }
+}

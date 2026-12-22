@@ -23,14 +23,15 @@ public class Jogl2SphereRenderer extends Jogl2Renderer {
     /**
     The sphere is converted into a polyhedral bounded solid, shared with the
     renderers of the other technologies (see `SpherePolyhedralCache`), whose
-    triangles carry the attributes of the parametric surface. `stacks` rings
-    of vertices, poles included, are `stacks - 1` parallels of the solid.
+    triangles carry the attributes of the parametric surface. `slices` and
+    `stacks` are the meridians and the parallels of the solid, as in the
+    sphere renderers of the other technologies.
     */
     private static SpherePolyhedralCache.Entry obtainTessellation(Sphere s,
         int slices, int stacks)
     {
         return SpherePolyhedralCache.obtain(s, Math.max(3, slices),
-            Math.max(2, stacks - 1));
+            Math.max(2, stacks));
     }
 
     /**

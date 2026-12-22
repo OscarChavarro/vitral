@@ -29,6 +29,7 @@ import vsdk.toolkit.gui.gizmo.RayGizmo;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.gui.viewport.ViewportSet;
 import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.render.jogl.Jogl4IlluminationUniforms;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo3DDrawListRenderer;
@@ -372,17 +373,7 @@ public class Jogl4DebuggerRenderer implements GLEventListener {
         setMatrix(gl, programId, "modelViewLocal", model);
         setMatrix(gl, programId, "modelViewITLocal", modelIt);
         setVector3(gl, programId, "cameraPositionGlobal", camera.getPosition());
-        int lightCount = 0;
-        for ( int i = 0; i < lights.size(); i++ ) {
-            Light light = lights.get(i);
-            if ( light == null ) {
-                continue;
-            }
-            setVector3(gl, programId, "lightPositionsGlobal[" + lightCount + "]", light.getPosition());
-            setVector3(gl, programId, "lightColorsGlobal[" + lightCount + "]", light.getEmission());
-            lightCount++;
-        }
-        setInt(gl, programId, "numberOfLights", lightCount);
+        Jogl4IlluminationUniforms.setSceneLights(gl, programId, lights);
         setVector3(gl, programId, "ambientColor", material.getAmbient());
         setVector3(gl, programId, "diffuseColor", material.getDiffuse());
         setVector3(gl, programId, "specularColor", material.getSpecular());

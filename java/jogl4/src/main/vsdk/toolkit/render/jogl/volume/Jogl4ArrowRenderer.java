@@ -24,6 +24,7 @@ import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.render.jogl.Jogl4MeshBuilder;
 import vsdk.toolkit.render.jogl.Jogl4MeshRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
+import vsdk.toolkit.render.jogl.Jogl4IlluminationUniforms;
 
 /**
 Renders an `Arrow` with the GL4 pipeline, in two ways: `draw` with its own
@@ -186,18 +187,7 @@ public class Jogl4ArrowRenderer extends Jogl4Renderer {
         setMatrix(gl, programId, "modelViewITLocal", modelViewITLocal);
         setVector3(gl, programId, "cameraPositionGlobal", camera.getPosition());
 
-        int lightCount = 0;
-        for ( Light light : lights ) {
-            if ( light == null ) {
-                continue;
-            }
-            setVector3(gl, programId, "lightPositionsGlobal[" + lightCount + "]",
-                    light.getPosition());
-            setVector3(gl, programId, "lightColorsGlobal[" + lightCount + "]",
-                    light.getEmission());
-            lightCount++;
-        }
-        setInt(gl, programId, "numberOfLights", lightCount);
+        Jogl4IlluminationUniforms.setSceneLights(gl, programId, lights);
         setVector3(gl, programId, "ambientColor", material.getAmbient());
         setVector3(gl, programId, "diffuseColor", material.getDiffuse());
         setVector3(gl, programId, "specularColor", material.getSpecular());

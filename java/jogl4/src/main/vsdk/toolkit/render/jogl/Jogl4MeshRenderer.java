@@ -74,7 +74,7 @@ public class Jogl4MeshRenderer extends Jogl4Renderer {
         }
         tooManyLightsReported = true;
         Logger.reportMessage(null, VSDK.WARNING, "Jogl4MeshRenderer",
-            "Scene has " + count + " lights, but shaders use only the first " + MAX_LIGHTS);
+            "Scene has " + count + " direct lights, but shaders use only the first " + MAX_LIGHTS);
     }
 
     /**
@@ -486,22 +486,10 @@ public class Jogl4MeshRenderer extends Jogl4Renderer {
         setMatrix(gl, programId, "modelViewITLocal", modelViewITLocal);
 
         setVector3(gl, programId, "cameraPositionGlobal", camera.getPosition());
-        int lightCount = 0;
-        for ( Light light : lights ) {
-            if ( light == null ) {
-                continue;
-            }
-            if ( lightCount >= MAX_LIGHTS ) {
-                reportTooManyLights(lights.size());
-                break;
-            }
-            setVector3(gl, programId, "lightPositionsGlobal[" + lightCount + "]",
-                light.getPosition());
-            setVector3(gl, programId, "lightColorsGlobal[" + lightCount + "]",
-                light.getEmission());
-            lightCount++;
+        int directLights = Jogl4IlluminationUniforms.setSceneLights(gl, programId, lights);
+        if ( directLights > MAX_LIGHTS ) {
+            reportTooManyLights(directLights);
         }
-        setInt(gl, programId, "numberOfLights", lightCount);
 
         setVector3(gl, programId, "ambientColor", material.getAmbient());
         setVector3(gl, programId, "diffuseColor", material.getDiffuse());

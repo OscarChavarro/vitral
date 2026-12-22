@@ -14,6 +14,8 @@ import com.jogamp.opengl.GLProfile;
 
 import model.ShadersModel;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.environment.light.AmbientLight;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4GeometryRenderer;
@@ -80,8 +82,10 @@ public class OpenGlOfflineSphereRenderer
             gl.glClear(GL4.GL_COLOR_BUFFER_BIT | GL4.GL_DEPTH_BUFFER_BIT);
 
             if ( model.getGeometryFixture() != null ) {
-                // The drawable mesh of the same geometry the software path traces
+                // The drawable mesh of the same geometry the software path traces,
+                // under its lights: a white ambient light and the point light
                 ArrayList<Light> lights = new ArrayList<Light>();
+                lights.add(new AmbientLight(new ColorRgb(1, 1, 1)));
                 lights.add(model.getLight());
                 Jogl4GeometryRenderer.draw(
                     gl,
@@ -95,11 +99,15 @@ public class OpenGlOfflineSphereRenderer
                     modelRotation);
             }
             else {
+                // The lights of the software path: a white ambient light and the point light
+                ArrayList<Light> lights = new ArrayList<Light>();
+                lights.add(new AmbientLight(new ColorRgb(1, 1, 1)));
+                lights.add(model.getLight());
                 Jogl4SphereRenderer.draw(
                     gl,
                     model.getSphere(),
                     model.getCamera(),
-                    model.getLight(),
+                    lights,
                     model.getActiveMaterialForCurrentShading(),
                     model.getQuality(),
                     model.getTextureMap(),

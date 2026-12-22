@@ -1,67 +1,121 @@
 package vsdk.toolkit.render.jogl;
 
+import java.util.ArrayList;
+
 import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
+import vsdk.toolkit.render.glsl.GlslProgramComposition;
+import vsdk.toolkit.render.illumination.IndirectIlluminationComposition;
+import vsdk.toolkit.render.illumination.IndirectIlluminationSelector;
 
+/**
+Selects the GLSL program (from the files of `etc/glslShaders`) that presents
+the shading type of a `RendererConfiguration`: constant (no light), flat,
+Gouraud, Phong or Cook-Torrance, with texture and bump map variants, and
+with the modules of its indirect illumination schemes in the
+`indirectIllumination` slot. Each program is built the first time it is
+needed, and kept by the key of its `GlslProgramComposition`: only the
+combinations that are used are compiled.
+*/
 public class Jogl4RendererConfigurationShaderSelector extends Jogl4Renderer {
-    private static int constantProgramId;
-    private static int texturedProgramId;
-    private static int flatProgramId;
-    private static int flatTexturedProgramId;
-    private static int gouraudProgramId;
-    private static int phongProgramId;
-    private static int phongBumpProgramId;
-    private static int cookProgramId;
-    private static int cookBumpProgramId;
+    // The programs built, by the keys of their compositions
+    private static final ArrayList<String> programKeys = new ArrayList<>();
+    private static final ArrayList<Integer> programIds = new ArrayList<>();
 
+    /**
+    @param gl the OpenGL 4 context
+    @param quality configuration to present, or null for a constant color
+    @return the constant program, textured when `quality` sets the texture
+    */
     public static int selectShaderProgram(GL4 gl, RendererConfiguration quality)
     {
-        ensurePrograms(gl);
         if ( quality != null && quality.isTextureSet() ) {
-            return texturedProgramId;
+            return obtainProgram(gl, compose(
+                "constantTextureVertexShader.glsl", "constantTexturePixelShader.glsl", quality));
         }
-        return constantProgramId;
+        return obtainProgram(gl, compose("constantVertexShader.glsl", "constantPixelShader.glsl", quality));
     }
 
+    /**
+    @param gl the OpenGL 4 context
+    @param quality configuration to present, or null for a constant color
+    @param hasTexture true if a diffuse texture is available
+    @param hasNormalMap true if a normal (bump) map is available
+    @return the program
+    */
     public static int selectSurfaceShaderProgram(
         GL4 gl,
         RendererConfiguration quality,
         boolean hasTexture,
         boolean hasNormalMap)
     {
-        ensurePrograms(gl);
-
-        if ( quality == null ) {
-            return hasTexture ? texturedProgramId : constantProgramId;
-        }
-
-        int shadingType = quality.getShadingType();
+        String vertexFile = "gouraudTextureVertexShader.glsl";
+        String pixelFile = "gouraudTexturePixelShader.glsl";
+        int shadingType = quality != null ?
+            quality.getShadingType() : RendererConfiguration.SHADING_TYPE_NOLIGHT;
+        boolean texture = quality != null ? quality.isTextureSet() && hasTexture : hasTexture;
+        boolean bumpMap = quality != null && quality.isBumpMapSet() && hasNormalMap;
 
         if ( shadingType == RendererConfiguration.SHADING_TYPE_NOLIGHT ) {
-            return (quality.isTextureSet() && hasTexture) ? texturedProgramId : constantProgramId;
+            vertexFile = texture ? "constantTextureVertexShader.glsl" : "constantVertexShader.glsl";
+            pixelFile = texture ? "constantTexturePixelShader.glsl" : "constantPixelShader.glsl";
         }
-
-        if ( shadingType == RendererConfiguration.SHADING_TYPE_FLAT ) {
-            return (quality.isTextureSet() && hasTexture) ? flatTexturedProgramId : flatProgramId;
+        else if ( shadingType == RendererConfiguration.SHADING_TYPE_FLAT ) {
+            vertexFile = texture ? "flatTexturedVertexShader.glsl" : "flatVertexShader.glsl";
+            pixelFile = texture ? "flatTexturedPixelShader.glsl" : "flatPixelShader.glsl";
         }
+        else if ( shadingType == RendererConfiguration.SHADING_TYPE_PHONG ) {
+            vertexFile = bumpMap ? "phongTextureBumpVertexShader.glsl" : "phongTextureVertexShader.glsl";
+            pixelFile = bumpMap ? "phongTextureBumpPixelShader.glsl" : "phongTexturePixelShader.glsl";
+        }
+        else if ( shadingType == RendererConfiguration.SHADING_TYPE_COOK_TERRANCE ) {
+            vertexFile = bumpMap ? "phongTextureBumpVertexShader.glsl" : "phongTextureVertexShader.glsl";
+            pixelFile = bumpMap ? "cookTextureBumpPixelShader.glsl" : "cookTexturePixelShader.glsl";
+        }
+        return obtainProgram(gl, compose(vertexFile, pixelFile, quality));
+    }
 
-        if ( shadingType == RendererConfiguration.SHADING_TYPE_PHONG ) {
-            if ( quality.isBumpMapSet() && hasNormalMap ) {
-                return phongBumpProgramId;
+    /**
+    @param vertexFile name of the vertex shader file
+    @param pixelFile name of the fragment (pixel) shader file
+    @param quality configuration to present, or null
+    @return the composition of the two files with the modules of the
+    indirect illumination schemes of `quality` (the constant ambient term
+    when `quality` is null)
+    */
+    public static GlslProgramComposition compose(
+        String vertexFile,
+        String pixelFile,
+        RendererConfiguration quality)
+    {
+        GlslProgramComposition composition = new GlslProgramComposition(vertexFile, pixelFile);
+        IndirectIlluminationComposition indirect = IndirectIlluminationSelector.select(quality);
+        for ( int i = 0; i < indirect.size(); i++ ) {
+            composition.addModule("indirectIllumination", indirect.get(i).getName());
+        }
+        return composition;
+    }
+
+    /**
+    @param gl the OpenGL 4 context
+    @param composition the files and the modules of the program
+    @return the program of `composition`, built the first time it is asked for
+    @throws IllegalStateException when its shader files cannot be built
+    */
+    public static int obtainProgram(GL4 gl, GlslProgramComposition composition)
+    {
+        String key = composition.getKey();
+        for ( int i = 0; i < programKeys.size(); i++ ) {
+            if ( programKeys.get(i).equals(key) ) {
+                return programIds.get(i);
             }
-            return phongProgramId;
         }
-
-        if ( shadingType == RendererConfiguration.SHADING_TYPE_COOK_TERRANCE ) {
-            if ( quality.isBumpMapSet() && hasNormalMap ) {
-                return cookBumpProgramId;
-            }
-            return cookProgramId;
-        }
-
-        return gouraudProgramId;
+        int programId = Jogl4ShaderProgramUtil.createProgram(gl, composition);
+        programKeys.add(key);
+        programIds.add(programId);
+        return programId;
     }
 
     public static void activateShader(
@@ -118,109 +172,18 @@ public class Jogl4RendererConfigurationShaderSelector extends Jogl4Renderer {
         gl.glUseProgram(0);
     }
 
+    /**
+    Releases the programs. PRE: the context that built them is current.
+    @param gl the OpenGL 4 context
+    */
     public static void dispose(GL4 gl)
     {
-        if ( constantProgramId != 0 ) {
-            gl.glDeleteProgram(constantProgramId);
-            constantProgramId = 0;
+        for ( int i = 0; i < programIds.size(); i++ ) {
+            if ( programIds.get(i) != 0 ) {
+                gl.glDeleteProgram(programIds.get(i));
+            }
         }
-        if ( texturedProgramId != 0 ) {
-            gl.glDeleteProgram(texturedProgramId);
-            texturedProgramId = 0;
-        }
-        if ( flatProgramId != 0 ) {
-            gl.glDeleteProgram(flatProgramId);
-            flatProgramId = 0;
-        }
-        if ( flatTexturedProgramId != 0 ) {
-            gl.glDeleteProgram(flatTexturedProgramId);
-            flatTexturedProgramId = 0;
-        }
-        if ( gouraudProgramId != 0 ) {
-            gl.glDeleteProgram(gouraudProgramId);
-            gouraudProgramId = 0;
-        }
-        if ( phongProgramId != 0 ) {
-            gl.glDeleteProgram(phongProgramId);
-            phongProgramId = 0;
-        }
-        if ( phongBumpProgramId != 0 ) {
-            gl.glDeleteProgram(phongBumpProgramId);
-            phongBumpProgramId = 0;
-        }
-        if ( cookProgramId != 0 ) {
-            gl.glDeleteProgram(cookProgramId);
-            cookProgramId = 0;
-        }
-        if ( cookBumpProgramId != 0 ) {
-            gl.glDeleteProgram(cookBumpProgramId);
-            cookBumpProgramId = 0;
-        }
-    }
-
-    private static void ensurePrograms(GL4 gl)
-    {
-        if ( constantProgramId == 0 ) {
-            constantProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "constantVertexShader.glsl",
-                "constantPixelShader.glsl");
-        }
-
-        if ( texturedProgramId == 0 ) {
-            texturedProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "constantTextureVertexShader.glsl",
-                "constantTexturePixelShader.glsl");
-        }
-
-        if ( gouraudProgramId == 0 ) {
-            gouraudProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "gouraudTextureVertexShader.glsl",
-                "gouraudTexturePixelShader.glsl");
-        }
-
-        if ( flatProgramId == 0 ) {
-            flatProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "flatVertexShader.glsl",
-                "flatPixelShader.glsl");
-        }
-
-        if ( flatTexturedProgramId == 0 ) {
-            flatTexturedProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "flatTexturedVertexShader.glsl",
-                "flatTexturedPixelShader.glsl");
-        }
-
-        if ( phongProgramId == 0 ) {
-            phongProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "phongTextureVertexShader.glsl",
-                "phongTexturePixelShader.glsl");
-        }
-
-        if ( phongBumpProgramId == 0 ) {
-            phongBumpProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "phongTextureBumpVertexShader.glsl",
-                "phongTextureBumpPixelShader.glsl");
-        }
-
-        if ( cookProgramId == 0 ) {
-            cookProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "phongTextureVertexShader.glsl",
-                "cookTexturePixelShader.glsl");
-        }
-
-        if ( cookBumpProgramId == 0 ) {
-            cookBumpProgramId = Jogl4ShaderProgramUtil.createProgramFromFiles(
-                gl,
-                "phongTextureBumpVertexShader.glsl",
-                "cookTextureBumpPixelShader.glsl");
-        }
+        programKeys.clear();
+        programIds.clear();
     }
 }

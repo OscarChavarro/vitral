@@ -2,6 +2,8 @@ package vsdk.toolkit.render.jogl.surface;
 
 import static vsdk.toolkit.render.jogl.Jogl4ShaderUniforms.*;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.jogamp.common.nio.Buffers;
 import com.jogamp.opengl.GL4;
@@ -20,6 +22,7 @@ import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MatrixRenderer;
+import vsdk.toolkit.render.jogl.Jogl4IlluminationUniforms;
 
 /**
 Draws the current pose of an animated `Md2Mesh` (built by
@@ -223,9 +226,9 @@ public class Jogl4Md2MeshRenderer extends Jogl4Renderer
         setMatrix(gl, program, "modelViewLocal", model);
         setMatrix(gl, program, "modelViewITLocal", modelIT);
         setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
-        setVector3(gl, program, "lightPositionsGlobal[0]", light.getPosition());
-        setVector3(gl, program, "lightColorsGlobal[0]", light.getEmission());
-        setInt(gl, program, "numberOfLights", 1);
+        List<Light> lights = new ArrayList<>();
+        lights.add(light);
+        Jogl4IlluminationUniforms.setSceneLights(gl, program, lights);
         setVector3(gl, program, "ambientColor", material.getAmbient());
         setVector3(gl, program, "diffuseColor", material.getDiffuse());
         setVector3(gl, program, "specularColor", material.getSpecular());

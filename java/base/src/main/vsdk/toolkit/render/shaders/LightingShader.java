@@ -19,11 +19,24 @@ import vsdk.toolkit.environment.light.Light.LightDirection;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.material.IndirectIlluminationModelUtil;
+import vsdk.toolkit.render.illumination.IndirectIlluminationComposition;
+import vsdk.toolkit.render.illumination.IndirectIlluminationQuery;
+import vsdk.toolkit.render.illumination.IndirectIlluminationSelector;
 
+/**
+Heuristic Whitted model [WHIT1980] over the direct lights of the scene
+(diffuse and, optionally, specular, with shadow rays), plus the indirect
+illumination of an `IndirectIlluminationComposition` (by default, the
+constant ambient term).
+*/
 public abstract class LightingShader extends Shader {
     private final boolean specularEnabled;
     private final boolean textureEnabled;
     private final boolean bumpMapEnabled;
+    private final IndirectIlluminationComposition indirectIllumination;
+    // False when the indirect illumination already carries the direct diffuse transport
+    private final boolean directDiffuseEnabled;
 
     protected LightingShader(
         boolean specularEnabled,
@@ -33,6 +46,22 @@ public abstract class LightingShader extends Shader {
         this.specularEnabled = specularEnabled;
         this.textureEnabled = textureEnabled;
         this.bumpMapEnabled = bumpMapEnabled;
+        this.indirectIllumination =
+            IndirectIlluminationSelector.select(IndirectIlluminationModelUtil.DEFAULT_MODELS);
+        this.directDiffuseEnabled = true;
+    }
+
+    protected LightingShader(
+        boolean specularEnabled,
+        boolean textureEnabled,
+        boolean bumpMapEnabled,
+        IndirectIlluminationComposition indirectIllumination)
+    {
+        this.specularEnabled = specularEnabled;
+        this.textureEnabled = textureEnabled;
+        this.bumpMapEnabled = bumpMapEnabled;
+        this.indirectIllumination = new IndirectIlluminationComposition(indirectIllumination);
+        this.directDiffuseEnabled = !indirectIllumination.includesDirectDiffuse();
     }
 
     @Override
@@ -55,21 +84,20 @@ public abstract class LightingShader extends Shader {
         double normalX = surfaceNormal.x();
         double normalY = surfaceNormal.y();
         double normalZ = surfaceNormal.z();
-        double outR = 0.0;
-        double outG = 0.0;
-        double outB = 0.0;
+
+        // The ambient lights are the data of the indirect illumination schemes
+        ColorRgb indirect = indirectIllumination.evaluateContribution(
+            new IndirectIlluminationQuery(lights, info, surfaceNormal, material));
+        double outR = indirect.r();
+        double outG = indirect.g();
+        double outB = indirect.b();
 
         for ( int i = 0; i < lights.size(); i++ ) {
             Light light = lights.get(i);
-            ColorRgb lightEmission = light.getEmission();
-
             if ( light.isAmbient() ) {
-                ColorRgb ambient = material.getAmbientReference();
-                outR += ambient.r()*lightEmission.r();
-                outG += ambient.g()*lightEmission.g();
-                outB += ambient.b()*lightEmission.b();
                 continue;
             }
+            ColorRgb lightEmission = light.getEmission();
 
             LightDirection lightDirection = light.getDirectionAndDistance(info.point);
             double maxShadowDistance = lightDirection.maxShadowDistance();
@@ -105,23 +133,25 @@ public abstract class LightingShader extends Shader {
                 continue;
             }
 
-            ColorRgb diffuse = material.getDiffuseReference();
-            double diffuseR = diffuse.r();
-            double diffuseG = diffuse.g();
-            double diffuseB = diffuse.b();
+            if ( directDiffuseEnabled ) {
+                ColorRgb diffuse = material.getDiffuseReference();
+                double diffuseR = diffuse.r();
+                double diffuseG = diffuse.g();
+                double diffuseB = diffuse.b();
 
-            if ( textureEnabled && info.texture != null ) {
-                ColorRgb textureColor =
-                    CpuTextureSamplingConfig.sample(info.texture, info.u, 1-info.v);
-                diffuseR *= textureColor.r();
-                diffuseG *= textureColor.g();
-                diffuseB *= textureColor.b();
-            }
+                if ( textureEnabled && info.texture != null ) {
+                    ColorRgb textureColor =
+                        CpuTextureSamplingConfig.sample(info.texture, info.u, 1-info.v);
+                    diffuseR *= textureColor.r();
+                    diffuseG *= textureColor.g();
+                    diffuseB *= textureColor.b();
+                }
 
-            if ( (diffuseR + diffuseG + diffuseB) > 0 ) {
-                outR += attenuation*lambert*diffuseR*lightEmission.r();
-                outG += attenuation*lambert*diffuseG*lightEmission.g();
-                outB += attenuation*lambert*diffuseB*lightEmission.b();
+                if ( (diffuseR + diffuseG + diffuseB) > 0 ) {
+                    outR += attenuation*lambert*diffuseR*lightEmission.r();
+                    outG += attenuation*lambert*diffuseG*lightEmission.g();
+                    outB += attenuation*lambert*diffuseB*lightEmission.b();
+                }
             }
             if ( !specularEnabled ) {
                 continue;

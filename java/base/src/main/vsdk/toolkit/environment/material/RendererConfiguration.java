@@ -46,6 +46,8 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
     private ColorRgb wireColor;
     private ColorRgb boundingVolumeColor;
     private TriangleMeshAccelerationMethod meshAccelerationMethod;
+    // Bits of the IndirectIlluminationModel schemes that the renderers add
+    private int indirectIlluminationModels;
 
     public int compareTo(RendererConfiguration other)
     {
@@ -66,6 +68,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         if ( this.useVertexColors ) valThis += 0x0400;
         valThis += this.shadingType * 0x1000;
         valThis += Math.round(this.vertexNormalSmoothingThresholdDegrees) * 0x100000;
+        valThis += (long)this.indirectIlluminationModels * 0x1000000000L;
 
         valOther = 0x00;
         if ( other.surfaces ) valOther += 0x0001;
@@ -81,6 +84,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         if ( other.useVertexColors ) valOther += 0x0400;
         valOther += other.shadingType * 0x1000;
         valOther += Math.round(other.vertexNormalSmoothingThresholdDegrees) * 0x100000;
+        valOther += (long)other.indirectIlluminationModels * 0x1000000000L;
 
         if ( valThis > valOther ) {
             return 1;
@@ -111,6 +115,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         this.vertexNormalSmoothingThresholdDegrees =
             other.vertexNormalSmoothingThresholdDegrees;
         this.meshAccelerationMethod = other.meshAccelerationMethod;
+        this.indirectIlluminationModels = other.indirectIlluminationModels;
     }
 
     // To be used in future: depending of the rendering implementation for
@@ -150,6 +155,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         useVertexColors = false;
         vertexNormalSmoothingThresholdDegrees = 15.0;
         meshAccelerationMethod = TriangleMeshAccelerationMethod.WALD2007_BINNED_SAH;
+        indirectIlluminationModels = IndirectIlluminationModelUtil.DEFAULT_MODELS;
     }
 
     public void setWireColor(ColorRgb c)
@@ -419,6 +425,17 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
             vertexNormalSmoothingThresholdDegrees + " deg\n";
         msg = msg + "  - Mesh acceleration method: " +
             TriangleMeshAccelerationMethodUtil.name(meshAccelerationMethod) + "\n";
+        msg = msg + "  - Indirect illumination:";
+        if ( indirectIlluminationModels == IndirectIlluminationModelUtil.NONE ) {
+            msg = msg + " none";
+        }
+        for ( int i = 0; i < IndirectIlluminationModelUtil.COUNT; i++ ) {
+            IndirectIlluminationModel model = IndirectIlluminationModelUtil.fromCode(i);
+            if ( isIndirectIlluminationModelSet(model) ) {
+                msg = msg + " " + IndirectIlluminationModelUtil.name(model);
+            }
+        }
+        msg = msg + "\n";
 
         return msg;
     }
@@ -457,6 +474,7 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
         copy.vertexNormalSmoothingThresholdDegrees =
             vertexNormalSmoothingThresholdDegrees;
         copy.meshAccelerationMethod = meshAccelerationMethod;
+        copy.indirectIlluminationModels = indirectIlluminationModels;
         return copy;
     }
 
@@ -502,5 +520,28 @@ public class RendererConfiguration extends FundamentalEntity /*implements Compar
     */
     public void setBoundingVolumeColor(ColorRgb boundingVolumeColor) {
         this.boundingVolumeColor = boundingVolumeColor;
+    }
+
+    /**
+    Schemes of indirect illumination that the renderers (raytracers and
+    GLSL programs) combine, as bits of `IndirectIlluminationModelUtil.bit`.
+    The default is the constant ambient term alone;
+    `IndirectIlluminationModelUtil.NONE` disables the indirect
+    illumination.
+    @param models bits of the schemes
+    */
+    public void setIndirectIlluminationModels(int models)
+    {
+        indirectIlluminationModels = models;
+    }
+
+    public int getIndirectIlluminationModels()
+    {
+        return indirectIlluminationModels;
+    }
+
+    public boolean isIndirectIlluminationModelSet(IndirectIlluminationModel model)
+    {
+        return (indirectIlluminationModels & IndirectIlluminationModelUtil.bit(model)) != 0;
     }
 }

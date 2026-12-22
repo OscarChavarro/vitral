@@ -1,6 +1,8 @@
 package vsdk.toolkit.render.shaders;
 
 import vsdk.toolkit.environment.material.RendererConfiguration;
+import vsdk.toolkit.render.illumination.IndirectIlluminationComposition;
+import vsdk.toolkit.render.illumination.IndirectIlluminationSelector;
 
 public final class ShaderSelector {
     private ShaderSelector()
@@ -20,34 +22,35 @@ public final class ShaderSelector {
             return new ConstantShader();
         }
 
+        IndirectIlluminationComposition indirect = IndirectIlluminationSelector.select(qualitySelection);
         if ( shadingType == RendererConfiguration.SHADING_TYPE_FLAT ) {
             if ( textureEnabled ) {
-                return new FlatTexturedShader();
+                return new FlatTexturedShader(indirect);
             }
-            return new FlatShader();
+            return new FlatShader(indirect);
         }
 
         if ( shadingType == RendererConfiguration.SHADING_TYPE_GOURAUD ) {
-            return new GouraudTextureShader(textureEnabled);
+            return new GouraudTextureShader(textureEnabled, indirect);
         }
 
         if ( shadingType == RendererConfiguration.SHADING_TYPE_PHONG ) {
             if ( bumpMapEnabled ) {
                 if ( textureEnabled ) {
-                    return new PhongTextureBumpShader();
+                    return new PhongTextureBumpShader(indirect);
                 }
-                return new PhongBumpShader();
+                return new PhongBumpShader(indirect);
             }
             if ( textureEnabled ) {
-                return new PhongTextureShader();
+                return new PhongTextureShader(indirect);
             }
-            return new PhongShader();
+            return new PhongShader(indirect);
         }
 
         if ( shadingType == RendererConfiguration.SHADING_TYPE_COOK_TERRANCE ) {
-            return new CookTorranceShader(textureEnabled, bumpMapEnabled);
+            return new CookTorranceShader(textureEnabled, bumpMapEnabled, indirect);
         }
 
-        return new GouraudTextureShader(textureEnabled);
+        return new GouraudTextureShader(textureEnabled, indirect);
     }
 }

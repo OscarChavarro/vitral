@@ -34,6 +34,7 @@ import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
 import vsdk.toolkit.render.jogl.Jogl4SelectionCornersRenderer;
 import vsdk.toolkit.render.jogl.Jogl4ShaderProgramUtil;
 import vsdk.toolkit.render.jogl.Jogl4SimpleMaterialRenderer;
+import vsdk.toolkit.render.jogl.Jogl4IlluminationUniforms;
 
 public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
 {
@@ -322,18 +323,7 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         setInt(gl, programId, "withTexture", 0);
         setInt(gl, programId, "withBumpMap", 0);
 
-        int lightCount = 0;
-        if ( lights != null ) {
-            lightCount = Math.min(lights.size(), 8);
-            for ( int i = 0; i < lightCount; i++ ) {
-                Light light = lights.get(i);
-                setVector3(gl, programId, "lightPositionsGlobal[" + i + "]",
-                    light.getPosition());
-                setVector3(gl, programId, "lightColorsGlobal[" + i + "]",
-                    light.getEmission());
-            }
-        }
-        setInt(gl, programId, "numberOfLights", lightCount);
+        Jogl4IlluminationUniforms.setSceneLights(gl, programId, lights);
     }
 
     static void renderMesh(GL4 gl, MeshData mesh, int mode)

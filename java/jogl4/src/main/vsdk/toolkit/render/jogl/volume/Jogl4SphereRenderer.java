@@ -22,15 +22,18 @@ import vsdk.toolkit.render.jogl.Jogl4MeshRenderer;
 Renders a `Sphere` as a tessellated mesh (see `Jogl4MeshRenderer`). The sphere
 is converted into a polyhedral bounded solid by `SpherePolyhedralCache`, shared
 with the renderers of the other technologies, and its triangles (with the
-attributes of the parametric surface) are uploaded once. The meshes are cached
-by radius and resolution, so many spheres can be drawn per frame.
+attributes of the parametric surface) are uploaded once: a unit sphere per
+resolution, scaled by the radius of each sphere drawn, so many spheres can be
+drawn per frame.
 */
 public class Jogl4SphereRenderer extends Jogl4Renderer {
     /// Divisions around the axis of a sphere drawn with the default tessellation
     public static final int SLICES = 32;
-    private static final int DEFAULT_STACKS = 16;
+    private static final int DEFAULT_PARALLELS = 16;
 
     private static final Map<String, Jogl4MeshRenderer.Mesh> MESHES = new HashMap<>();
+    /// Sphere of the meshes (and of their bounding volume), scaled by the radius of each sphere drawn
+    private static final Sphere UNIT_SPHERE = new Sphere(1.0);
 
     public static void draw(
         GL4 gl,
@@ -52,7 +55,7 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
             textureMap,
             normalMap,
             SLICES,
-            DEFAULT_STACKS);
+            DEFAULT_PARALLELS);
     }
 
     public static void draw(
@@ -64,8 +67,8 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
         RendererConfiguration quality,
         RGBImageUncompressed textureMap,
         RGBImageUncompressed normalMap,
-        int slices,
-        int stacks)
+        int meridians,
+        int parallels)
     {
         draw(
             gl,
@@ -77,8 +80,8 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
             textureMap,
             normalMap,
             Matrix4x4d.identityMatrix(),
-            slices,
-            stacks);
+            meridians,
+            parallels);
     }
 
     public static void draw(
@@ -91,8 +94,8 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
         RGBImageUncompressed textureMap,
         RGBImageUncompressed normalMap,
         Matrix4x4d modelViewLocal,
-        int slices,
-        int stacks)
+        int meridians,
+        int parallels)
     {
         if ( sphere == null || camera == null || material == null || quality == null ) {
             return;
@@ -114,8 +117,8 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
             textureMap,
             normalMap,
             modelViewLocal,
-            slices,
-            stacks);
+            meridians,
+            parallels);
     }
 
     public static void draw(
@@ -128,8 +131,8 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
         RGBImageUncompressed textureMap,
         RGBImageUncompressed normalMap,
         Matrix4x4d modelViewLocal,
-        int slices,
-        int stacks)
+        int meridians,
+        int parallels)
     {
         if ( sphere == null || camera == null || material == null || quality == null ) {
             return;
@@ -137,15 +140,16 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
 
         Jogl4MeshRenderer.draw(
             gl,
-            obtainMesh(sphere, slices, stacks),
-            sphere,
+            obtainMesh(meridians, parallels),
+            UNIT_SPHERE,
             camera,
             lights,
             material,
             quality,
             textureMap,
             normalMap,
-            modelViewLocal);
+            modelViewLocal.multiply(new Matrix4x4d().scale(sphere.getRadius(),
+                sphere.getRadius(), sphere.getRadius())));
     }
 
     public static void dispose(GL4 gl)
@@ -158,25 +162,25 @@ public class Jogl4SphereRenderer extends Jogl4Renderer {
     }
 
     /**
-    @return the mesh of the sphere for the rasterizer, built once from the
+    @return the mesh of a unit sphere for the rasterizer, built once from the
     tessellation shared by every sphere renderer (see
-    `SpherePolyhedralCache`): `stacks` rings of vertices, poles included,
-    are `stacks - 1` parallels of the polyhedral bounded solid
+    `SpherePolyhedralCache`), with `meridians` and `parallels` as the
+    polyhedral bounded solid
     */
-    private static Jogl4MeshRenderer.Mesh obtainMesh(Sphere sphere, int requestedSlices, int requestedStacks)
+    private static Jogl4MeshRenderer.Mesh obtainMesh(int requestedMeridians, int requestedParallels)
     {
-        int slices = Math.max(12, requestedSlices);
-        int stacks = Math.max(8, requestedStacks);
-        String key = sphere.getRadius() + "/" + slices + "/" + stacks;
+        int meridians = Math.max(12, requestedMeridians);
+        int parallels = Math.max(8, requestedParallels);
+        String key = meridians + "/" + parallels;
         Jogl4MeshRenderer.Mesh mesh = MESHES.get(key);
 
         if ( mesh == null ) {
             SpherePolyhedralCache.Entry entry =
-                SpherePolyhedralCache.obtain(sphere, slices, stacks - 1);
+                SpherePolyhedralCache.obtain(UNIT_SPHERE, meridians, parallels);
 
             mesh = new Jogl4MeshRenderer.Mesh(entry.getPositions(),
                 entry.getNormals(), entry.getUvs(), entry.getTangents(),
-                entry.getBiNormals(), sphere.getRadius());
+                entry.getBiNormals(), UNIT_SPHERE.getRadius());
             MESHES.put(key, mesh);
         }
         return mesh;

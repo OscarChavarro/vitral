@@ -1,4 +1,5 @@
 // Java classes
+import java.io.File;
 import java.util.ArrayList;
 
 // Vitral classes
@@ -9,7 +10,9 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
+import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethodUtil;
@@ -27,12 +30,70 @@ public class RaytracerSimple {
     private static final int ELAPSED_TIME_DECIMALS = 3;
     private static final int EXIT_CODE_READ_ERROR = -1;
     private static final int EXIT_CODE_IMAGE_ERROR = 1;
+    private static final int EXIT_CODE_REFERENCE_MISMATCH = 2;
 
     private final SimpleScene scene;
 
     public RaytracerSimple()
     {
         scene = new SimpleScene();
+    }
+
+    /**
+    Compares `image` with the image of `referenceFileName`, pixel by pixel.
+    @return true when both have the same size and the same pixels
+    */
+    private static boolean matchesReference(RGBImageUncompressed image, String referenceFileName)
+    {
+        RGBImageUncompressed reference = null;
+        try {
+            reference = ImagePersistence.importRGB(new File(referenceFileName));
+        }
+        catch ( Exception e ) {
+            System.err.println("Error reading the reference " + referenceFileName + ": " + e.getMessage());
+            System.exit(EXIT_CODE_IMAGE_ERROR);
+        }
+        if ( reference == null ) {
+            System.err.println("Error reading the reference " + referenceFileName);
+            System.exit(EXIT_CODE_IMAGE_ERROR);
+        }
+        if ( reference.getXSize() != image.getXSize() || reference.getYSize() != image.getYSize() ) {
+            System.out.println("Reference " + referenceFileName + ": size " + reference.getXSize() + "x" +
+                reference.getYSize() + ", the image is " + image.getXSize() + "x" + image.getYSize());
+            return false;
+        }
+        long differentPixels = 0;
+        int maximumDifference = 0;
+        RGBPixel expected = new RGBPixel();
+        RGBPixel actual = new RGBPixel();
+        for ( int y = 0; y < image.getYSize(); y++ ) {
+            for ( int x = 0; x < image.getXSize(); x++ ) {
+                reference.getPixelRgb(x, y, expected);
+                image.getPixelRgb(x, y, actual);
+                int[] differences = {
+                    Byte.toUnsignedInt(expected.r) - Byte.toUnsignedInt(actual.r),
+                    Byte.toUnsignedInt(expected.g) - Byte.toUnsignedInt(actual.g),
+                    Byte.toUnsignedInt(expected.b) - Byte.toUnsignedInt(actual.b)
+                };
+                boolean different = false;
+                for ( int i = 0; i < 3; i++ ) {
+                    int difference = differences[i] < 0 ? -differences[i] : differences[i];
+                    if ( difference > 0 ) {
+                        different = true;
+                    }
+                    if ( difference > maximumDifference ) {
+                        maximumDifference = difference;
+                    }
+                }
+                if ( different ) {
+                    differentPixels++;
+                }
+            }
+        }
+        System.out.println("Reference " + referenceFileName + ": " + differentPixels + " of " +
+            ((long)image.getXSize() * image.getYSize()) + " pixels differ (maximum channel difference " +
+            maximumDifference + ")");
+        return differentPixels == 0;
     }
 
     private static void printRayStatistics(RenderRayStatistics statistics)
@@ -78,7 +139,9 @@ public class RaytracerSimple {
         boolean save,
         String outputFileName,
         boolean parallel,
-        TriangleMeshAccelerationMethod meshAccelerationMethod)
+        TriangleMeshAccelerationMethod meshAccelerationMethod,
+        int indirectIlluminationModels,
+        String referenceFileName)
     {
         RGBImageUncompressed resultingImage;
 
@@ -110,6 +173,7 @@ public class RaytracerSimple {
         RendererConfiguration rendererConfiguration = new RendererConfiguration();
         optimizeRendererConfigurationForScene(rendererConfiguration);
         rendererConfiguration.setMeshAccelerationMethod(meshAccelerationMethod);
+        rendererConfiguration.setIndirectIlluminationModels(indirectIlluminationModels);
 
         SimpleRaytracer visualizationEngine = new SimpleRaytracer();
         CameraSnapshot cameraSnapshot = activeCamera.exportToCameraSnapshot(
@@ -175,6 +239,10 @@ public class RaytracerSimple {
             }
         }
         printRayStatistics(rayStatistics);
+
+        if ( !referenceFileName.isEmpty() && !matchesReference(resultingImage, referenceFileName) ) {
+            System.exit(EXIT_CODE_REFERENCE_MISMATCH);
+        }
     }
 
     public static void
@@ -198,6 +266,8 @@ public class RaytracerSimple {
             options.shouldSave(),
             options.getOutputFile(),
             options.shouldUseParallelExecutor(),
-            options.getMeshAccelerationMethod());
+            options.getMeshAccelerationMethod(),
+            options.getIndirectIlluminationModels(),
+            options.getReferenceFile());
     }
 }

@@ -21,7 +21,7 @@ public final class CpuTextureSamplingConfig {
         textureOffsetVTexels = vTexels;
     }
 
-    static ColorRgb sample(Image texture, double u, double v)
+    public static ColorRgb sample(Image texture, double u, double v)
     {
         if ( texture == null ) {
             return null;

@@ -1,30 +1,39 @@
 package vsdk.toolkit.render.jogl;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import vsdk.toolkit.render.glsl.GlslFolderSourceReader;
+import vsdk.toolkit.render.glsl.GlslSourceReader;
+
+/**
+Finds the shader root `etc/glslShaders` from the working directory of the
+examples and applications.
+*/
 final class Jogl4ShaderLoader {
     private Jogl4ShaderLoader() {
     }
 
-    static String readShaderSource(String shaderFileName)
+    /**
+    @return a reader of the first `etc/glslShaders` folder found from the
+    working directory (relative to it, then above it), or the reader of the
+    usual working directories (`GlslFolderSourceReader()`) when there is none
+    */
+    static GlslSourceReader createSourceReader()
     {
         List<Path> candidates = new ArrayList<>();
         Path cwd = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
 
-        candidates.add(Paths.get("../../../../etc/glslShaders", shaderFileName));
-        candidates.add(Paths.get("../../etc/glslShaders", shaderFileName));
+        candidates.add(Paths.get("../../../../etc/glslShaders"));
+        candidates.add(Paths.get("../../etc/glslShaders"));
 
         Path cursor = cwd;
         for ( int i = 0; i < 6; i++ ) {
             if ( cursor.getParent() != null ) {
-                candidates.add(cursor.getParent().resolve("etc")
-                    .resolve("glslShaders").resolve(shaderFileName));
+                candidates.add(cursor.getParent().resolve("etc").resolve("glslShaders"));
             }
             if ( cursor.getParent() == null ) {
                 break;
@@ -33,17 +42,10 @@ final class Jogl4ShaderLoader {
         }
 
         for ( Path path : candidates ) {
-            if ( Files.exists(path) ) {
-                try {
-                    return Files.readString(path, StandardCharsets.UTF_8);
-                }
-                catch (IOException e) {
-                    throw new IllegalStateException("Failed to read shader: " + path, e);
-                }
+            if ( Files.isDirectory(path) ) {
+                return new GlslFolderSourceReader(path.toString());
             }
         }
-
-        throw new IllegalStateException(
-            "Shader not found: " + shaderFileName + " (searched " + candidates + ")");
+        return new GlslFolderSourceReader();
     }
 }

@@ -37,6 +37,8 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.WindowSystemOptions;
+import vsdk.toolkit.common.color.ColorRgb;
+import vsdk.toolkit.environment.light.AmbientLight;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
@@ -233,8 +235,10 @@ public class ShadersExample extends JFrame implements
         lastRenderingMode = ShaderOperationMode.OPENGL_4_1;
 
         if ( model.getGeometryFixture() != null ) {
-            // The drawable mesh of the geometry the software path traces
+            // The drawable mesh of the geometry the software path traces,
+            // under its lights: a white ambient light and the point light
             ArrayList<Light> lights = new ArrayList<Light>();
+            lights.add(new AmbientLight(new ColorRgb(1, 1, 1)));
             lights.add(model.getLight());
             Jogl4GeometryRenderer.draw(
                 gl,
@@ -248,11 +252,15 @@ public class ShadersExample extends JFrame implements
                 modelRotation);
         }
         else {
+            // The lights of the software path: a white ambient light and the point light
+            ArrayList<Light> lights = new ArrayList<Light>();
+            lights.add(new AmbientLight(new ColorRgb(1, 1, 1)));
+            lights.add(model.getLight());
             Jogl4SphereRenderer.draw(
                 gl,
                 model.getSphere(),
                 model.getCamera(),
-                model.getLight(),
+                lights,
                 model.getActiveMaterialForCurrentShading(),
                 model.getQuality(),
                 model.getTextureMap(),

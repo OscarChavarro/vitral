@@ -261,8 +261,10 @@ public final class GeometryTessellator
 
     public static String boxMeshKey(Box box)
     {
-        Vector3Dd s = box.getSize();
-        return "box/" + s.x() + "/" + s.y() + "/" + s.z();
+        Vector3Dd[] bounds = box.getRawBounds();
+        return "box/" + bounds[0].x() + "/" + bounds[0].y() + "/" +
+            bounds[0].z() + "/" + bounds[1].x() + "/" + bounds[1].y() + "/" +
+            bounds[1].z();
     }
 
     /**
@@ -272,31 +274,31 @@ public final class GeometryTessellator
         Box box, boolean withTangentFrames)
     {
         Vector3Dd size = box.getSize();
-        double hx = size.x() / 2;
-        double hy = size.y() / 2;
-        double hz = size.z() / 2;
+        Vector3Dd[] bounds = box.getRawBounds();
+        double x0 = bounds[0].x(), y0 = bounds[0].y(), z0 = bounds[0].z();
+        double x1 = bounds[1].x(), y1 = bounds[1].y(), z1 = bounds[1].z();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
-            Math.max(hx, Math.max(hy, hz)) * 2, withTangentFrames);
+            Math.max(size.x(), Math.max(size.y(), size.z())), withTangentFrames);
 
         // Each face is given counterclockwise seen from outside
         addBoxFace(builder, new Vector3Dd(0, 0, -1),
-            new Vector3Dd(-hx, -hy, -hz), new Vector3Dd(-hx, hy, -hz),
-            new Vector3Dd(hx, hy, -hz), new Vector3Dd(hx, -hy, -hz));
+            new Vector3Dd(x0, y0, z0), new Vector3Dd(x0, y1, z0),
+            new Vector3Dd(x1, y1, z0), new Vector3Dd(x1, y0, z0));
         addBoxFace(builder, new Vector3Dd(0, 0, 1),
-            new Vector3Dd(-hx, -hy, hz), new Vector3Dd(hx, -hy, hz),
-            new Vector3Dd(hx, hy, hz), new Vector3Dd(-hx, hy, hz));
+            new Vector3Dd(x0, y0, z1), new Vector3Dd(x1, y0, z1),
+            new Vector3Dd(x1, y1, z1), new Vector3Dd(x0, y1, z1));
         addBoxFace(builder, new Vector3Dd(0, -1, 0),
-            new Vector3Dd(-hx, -hy, hz), new Vector3Dd(-hx, -hy, -hz),
-            new Vector3Dd(hx, -hy, -hz), new Vector3Dd(hx, -hy, hz));
+            new Vector3Dd(x0, y0, z1), new Vector3Dd(x0, y0, z0),
+            new Vector3Dd(x1, y0, z0), new Vector3Dd(x1, y0, z1));
         addBoxFace(builder, new Vector3Dd(-1, 0, 0),
-            new Vector3Dd(-hx, hy, hz), new Vector3Dd(-hx, hy, -hz),
-            new Vector3Dd(-hx, -hy, -hz), new Vector3Dd(-hx, -hy, hz));
+            new Vector3Dd(x0, y1, z1), new Vector3Dd(x0, y1, z0),
+            new Vector3Dd(x0, y0, z0), new Vector3Dd(x0, y0, z1));
         addBoxFace(builder, new Vector3Dd(0, 1, 0),
-            new Vector3Dd(hx, hy, hz), new Vector3Dd(hx, hy, -hz),
-            new Vector3Dd(-hx, hy, -hz), new Vector3Dd(-hx, hy, hz));
+            new Vector3Dd(x1, y1, z1), new Vector3Dd(x1, y1, z0),
+            new Vector3Dd(x0, y1, z0), new Vector3Dd(x0, y1, z1));
         addBoxFace(builder, new Vector3Dd(1, 0, 0),
-            new Vector3Dd(hx, -hy, hz), new Vector3Dd(hx, -hy, -hz),
-            new Vector3Dd(hx, hy, -hz), new Vector3Dd(hx, hy, hz));
+            new Vector3Dd(x1, y0, z1), new Vector3Dd(x1, y0, z0),
+            new Vector3Dd(x1, y1, z0), new Vector3Dd(x1, y1, z1));
         return builder.buildArrays();
     }
 

@@ -24,11 +24,19 @@ final class RaytracingOfflineOptions extends CommandLineOptionGroup
         new CommandLineChoice("voxel", 2, "Uniform grid (RenderPark's voxel grid)")
     };
 
+    // Values are the bits of IndirectIlluminationModelUtil, names those of its name()
+    private static final CommandLineChoice[] INDIRECT_ILLUMINATION_MODELS = {
+        new CommandLineChoice("constantAmbient", 1, "Ambient coefficient of the material times the ambient lights"),
+        new CommandLineChoice("none", 0, "No indirect illumination: only the direct lights")
+    };
+
     private final FileOption output;
     private final FlagOption save;
     private final FlagOption parallel;
     private final ChoiceOption meshAcceleration;
     private final FlagOption statistics;
+    private final ChoiceOption indirectIllumination;
+    private final FileOption reference;
     private String sceneFile;
 
     RaytracingOfflineOptions()
@@ -42,6 +50,10 @@ final class RaytracingOfflineOptions extends CommandLineOptionGroup
             "Ray acceleration of the triangle meshes.", MESH_ACCELERATION_METHODS, 1);
         statistics = new FlagOption("statistics",
             "Count the rays and the work of the acceleration structures, and print a summary.", false, false);
+        indirectIllumination = new ChoiceOption("indirect-illumination", "SCHEME",
+            "Indirect illumination added to the direct lights.", INDIRECT_ILLUMINATION_MODELS, 1);
+        reference = new FileOption("reference", "Image to compare the result with, pixel by pixel; the program "
+            + "ends with code 2 when they differ.", "");
         sceneFile = DEFAULT_SCENE_FILE;
         output.setShortName('o');
         addOption(output);
@@ -49,6 +61,8 @@ final class RaytracingOfflineOptions extends CommandLineOptionGroup
         addOption(parallel);
         addOption(meshAcceleration);
         addOption(statistics);
+        addOption(indirectIllumination);
+        addOption(reference);
     }
 
     /**
@@ -102,5 +116,21 @@ final class RaytracingOfflineOptions extends CommandLineOptionGroup
     TriangleMeshAccelerationMethod getMeshAccelerationMethod()
     {
         return TriangleMeshAccelerationMethodUtil.fromCode(meshAcceleration.getValue());
+    }
+
+    /**
+    @return the bits of the indirect illumination schemes (see `IndirectIlluminationModelUtil`)
+    */
+    int getIndirectIlluminationModels()
+    {
+        return indirectIllumination.getValue();
+    }
+
+    /**
+    @return the image to compare the result with, or an empty string
+    */
+    String getReferenceFile()
+    {
+        return reference.getValue();
     }
 }

@@ -66,7 +66,7 @@ public class ReaderMitTriangleGroup {
             positions[i*3+2] = vertices.get(i).z();
         }
         mesh.setTriangles(triangles.toArray(new Triangle[0]));
-        // Java only: MIT raytracing scenes intersect triangle surfaces from
+        // MIT raytracing scenes intersect triangle surfaces from
         // both sides; keep that behavior when the same scene is rasterized.
         mesh.setDoubleSided(true);
         // Prepare shared read-only normals before parallel ray tracing starts.

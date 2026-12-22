@@ -238,6 +238,8 @@ public class Jogl4SolidTexturePlanesRenderer {
         setVector3(gl, programId, "lightPositionsGlobal[0]", new Vector3Dd(0.0, 0.0, 5.0));
         setVector3(gl, programId, "lightColorsGlobal[0]", new Vector3Dd(1.0, 1.0, 1.0));
         setVector3(gl, programId, "ambientColor", new Vector3Dd(1.0, 1.0, 1.0));
+        // The planes are lit by a white ambient light of their own besides the point light
+        setVector3(gl, programId, "ambientLightsEmission", new Vector3Dd(1.0, 1.0, 1.0));
         setVector3(gl, programId, "diffuseColor", new Vector3Dd(1.0, 1.0, 1.0));
         setVector3(gl, programId, "specularColor", new Vector3Dd(0.0, 0.0, 0.0));
         setInt(gl, programId, "numberOfLights", 1);
