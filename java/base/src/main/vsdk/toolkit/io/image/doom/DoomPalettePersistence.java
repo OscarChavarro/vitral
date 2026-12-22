@@ -5,7 +5,7 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 /**
 Reads the palettes of the Doom engine (PLAYPAL): palettes of 256 colors of 3
@@ -17,9 +17,9 @@ public final class DoomPalettePersistence
     public static final int COLORS = 256;
     public static final int PALETTE_SIZE = 3 * COLORS;
 
-    private static final String PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
-    private static final String PALETTE_TYPE = "vsdk.toolkit.media.RGBColorPalette";
-    private static final String COLOR_TYPE = "vsdk.toolkit.media.RGBPixel";
+    private static final String PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
+    private static final String PALETTE_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette";
+    private static final String COLOR_TYPE = "vsdk.toolkit.media.image.RGBPixel";
 
     private DoomPalettePersistence()
     {

@@ -1,6 +1,6 @@
 import java.nio.FloatBuffer;
-import vsdk.toolkit.media.NormalMap;
-import vsdk.toolkit.media.NormalMapTexture;
+import vsdk.toolkit.media.image.NormalMap;
+import vsdk.toolkit.media.image.NormalMapTexture;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 /** Run with -PrunMainClass=NormalMapTextureRegression. */

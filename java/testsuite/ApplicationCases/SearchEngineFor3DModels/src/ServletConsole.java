@@ -20,13 +20,13 @@ import javax.servlet.http.HttpServletResponse;
 
 // VSDK classes
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
-import vsdk.toolkit.media.GeometryMetadata;
-import vsdk.toolkit.media.ShapeDescriptor;
-import vsdk.toolkit.media.FourierShapeDescriptor;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
+import vsdk.toolkit.media.shapeDescriptor.GeometryMetadata;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.processing.ImageProcessing;
 import vsdk.framework.shapeMatching.ShapeDescriptor2DGenerator;

@@ -28,8 +28,8 @@ import vsdk.toolkit.environment.light.SpotLight;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBPixel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;

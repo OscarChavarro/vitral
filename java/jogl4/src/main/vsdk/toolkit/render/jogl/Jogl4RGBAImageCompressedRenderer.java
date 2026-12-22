@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageCompressed;
 
 public class Jogl4RGBAImageCompressedRenderer extends Jogl4Renderer {
     private static final IdentityHashMap<RGBAImageCompressed, Integer> COMPILED_IMAGES =

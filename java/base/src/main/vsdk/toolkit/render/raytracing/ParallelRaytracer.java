@@ -20,8 +20,8 @@ import vsdk.toolkit.gui.feedback.ProgressMonitor;
 import vsdk.toolkit.gui.feedback.parallel.ParallelProgressMonitorConsumer;
 import vsdk.toolkit.gui.feedback.parallel.ParallelProgressMonitorEvent;
 import vsdk.toolkit.gui.feedback.parallel.ParallelProgressMonitorProducer;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.ZBuffer;
 
 /**
 Raytraces an image with as many threads as processors are available to the

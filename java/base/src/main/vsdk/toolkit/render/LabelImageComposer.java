@@ -5,7 +5,7 @@ import java.util.ArrayList;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 /**
 Technology independent steps of the `LabelImageProvider`s:

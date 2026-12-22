@@ -2,8 +2,8 @@ package vsdk.toolkit.gui.widget;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

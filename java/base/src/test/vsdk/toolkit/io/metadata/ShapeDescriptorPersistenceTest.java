@@ -6,10 +6,10 @@ import java.io.EOFException;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.media.FourierShapeDescriptor;
-import vsdk.toolkit.media.GeometryMetadata;
-import vsdk.toolkit.media.PrimitiveCountShapeDescriptor;
-import vsdk.toolkit.media.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.GeometryMetadata;
+import vsdk.toolkit.media.shapeDescriptor.PrimitiveCountShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

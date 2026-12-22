@@ -30,7 +30,7 @@ import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.GLAutoDrawable;
 
 // VSDK Classes
-import vsdk.toolkit.media.GeometryMetadata;
+import vsdk.toolkit.media.shapeDescriptor.GeometryMetadata;
 import vsdk.framework.shapeMatching.Jogl2ShapeMatchingOfflineRenderer;
 import vsdk.framework.shapeMatching.JoglShapeMatchingOfflineRenderable;
 import vsdk.framework.shapeMatching.Jogl2ProjectedViewRenderer;

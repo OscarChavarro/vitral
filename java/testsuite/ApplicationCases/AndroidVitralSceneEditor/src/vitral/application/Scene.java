@@ -23,7 +23,7 @@ import vsdk.toolkit.render.raytracing.SimpleRaytracer;
 import vsdk.toolkit.gui.feedback.ProgressMonitorConsole;
 import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.background.Background;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 /**
 This should evolve to the point of being equivalent to "Scene" class used at

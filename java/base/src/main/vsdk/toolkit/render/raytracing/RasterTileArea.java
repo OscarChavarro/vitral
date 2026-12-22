@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.raytracing;
 
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 /**
 Represents an absolute sub-region of a target output image.

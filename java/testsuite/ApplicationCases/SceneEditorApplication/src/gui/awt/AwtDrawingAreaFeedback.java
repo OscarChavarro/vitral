@@ -19,7 +19,7 @@ import javax.swing.Timer;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.scene.SimpleBody;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 // Application classes
 import model.DrawingArea;

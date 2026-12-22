@@ -5,7 +5,7 @@ import java.io.IOException;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.VgaFont;
+import vsdk.toolkit.media.font.VgaFont;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

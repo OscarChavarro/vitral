@@ -8,7 +8,7 @@ package vsdk.toolkit.environment.geometry.surface;
 
 // Java basic classes
 import java.util.ArrayList;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 // VitralSDK classes
 

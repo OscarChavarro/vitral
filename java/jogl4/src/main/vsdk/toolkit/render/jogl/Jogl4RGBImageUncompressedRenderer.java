@@ -4,7 +4,7 @@ import java.util.IdentityHashMap;
 
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 public class Jogl4RGBImageUncompressedRenderer extends Jogl4Renderer {
     private static final IdentityHashMap<RGBImageUncompressed, Integer> COMPILED_IMAGES =
@@ -82,13 +82,13 @@ public class Jogl4RGBImageUncompressedRenderer extends Jogl4Renderer {
         gl.glTexImage2D(
             GL4.GL_TEXTURE_2D,
             0,
-            img instanceof vsdk.toolkit.media.NormalMapTexture ? GL4.GL_RGB32F : GL4.GL_RGB8,
+            img instanceof vsdk.toolkit.media.image.NormalMapTexture ? GL4.GL_RGB32F : GL4.GL_RGB8,
             img.getXSize(),
             img.getYSize(),
             0,
             GL4.GL_RGB,
-            img instanceof vsdk.toolkit.media.NormalMapTexture ? GL4.GL_FLOAT : GL4.GL_UNSIGNED_BYTE,
-            img instanceof vsdk.toolkit.media.NormalMapTexture normalTexture
+            img instanceof vsdk.toolkit.media.image.NormalMapTexture ? GL4.GL_FLOAT : GL4.GL_UNSIGNED_BYTE,
+            img instanceof vsdk.toolkit.media.image.NormalMapTexture normalTexture
                 ? normalTexture.getFloatSamples() : img.getRawImageDirectBuffer());
         gl.glGenerateMipmap(GL4.GL_TEXTURE_2D);
 

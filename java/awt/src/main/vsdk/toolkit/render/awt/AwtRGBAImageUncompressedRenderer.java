@@ -5,8 +5,8 @@ import java.awt.Graphics;
 import java.awt.image.BufferedImage;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBAPixel;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
 
 public class AwtRGBAImageUncompressedRenderer extends AwtRenderer
 {

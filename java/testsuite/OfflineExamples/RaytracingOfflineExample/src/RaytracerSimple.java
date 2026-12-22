@@ -9,7 +9,7 @@ import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
 import vsdk.toolkit.common.statistics.RenderRayStatistics;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethodUtil;

@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.RGBImageFloatUncompressed;
+import vsdk.toolkit.media.image.RGBImageFloatUncompressed;
 
 /**
 Persistence of high dynamic range images in the RGBE format of Greg Ward's

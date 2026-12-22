@@ -19,7 +19,7 @@ import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.io.geometry._ImportedBody;
 
 /**

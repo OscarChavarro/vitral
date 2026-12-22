@@ -70,7 +70,7 @@ public final class DoomWadPersistence
 {
     private static final String CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
     private static final String DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
-    private static final String PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
+    private static final String PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
     private static final String COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
     private static final String TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
     private static final String GEOMETRY_TYPE = "mapGeometry";

@@ -1,7 +1,7 @@
 package render;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 /**
 A set of 2D lines (or points) sharing one drawing style, already projected

@@ -6,7 +6,7 @@ import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.GzipPersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 /**
 The resources of a VRML document from local files: a URL is a path, with

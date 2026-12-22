@@ -7,8 +7,8 @@ import java.awt.image.DataBuffer;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 
 public class AwtRGBImageUncompressedRenderer extends AwtRenderer
 {

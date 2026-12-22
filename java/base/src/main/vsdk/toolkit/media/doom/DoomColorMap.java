@@ -2,7 +2,7 @@ package vsdk.toolkit.media.doom;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 /**
 One light map of the Doom engine: the index of the palette that each of the 256 indexes of the palette becomes

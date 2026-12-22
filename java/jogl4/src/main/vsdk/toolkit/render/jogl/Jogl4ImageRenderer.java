@@ -5,10 +5,10 @@ import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBAImageCompressed;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class Jogl4ImageRenderer extends Jogl4Renderer {
     public enum TextureFilterMode {

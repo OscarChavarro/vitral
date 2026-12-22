@@ -32,8 +32,8 @@ import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleBodyGroup;
 import vsdk.toolkit.gui.viewport.Viewport;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
-import vsdk.toolkit.media.Calligraphic3DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
 import vsdk.toolkit.render.SelectionCorners;
 import vsdk.toolkit.render.hiddenLine.ParallelHiddenLineRenderer;
 

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import android.opengl.GLES20;
 
 // VSDK classes
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class AndroidGLES20RGBAImageUncompressedRenderer extends AndroidGLES20Renderer
 {

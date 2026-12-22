@@ -13,8 +13,8 @@ import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.volume.Sphere;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.light.PointLight;
-import vsdk.toolkit.media.NormalMap;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.NormalMap;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

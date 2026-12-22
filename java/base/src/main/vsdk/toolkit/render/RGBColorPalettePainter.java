@@ -2,7 +2,7 @@ package vsdk.toolkit.render;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;
 import vsdk.toolkit.render.gizmo.InputGizmo2DPainter;
 

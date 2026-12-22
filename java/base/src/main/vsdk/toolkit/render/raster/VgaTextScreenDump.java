@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.raster;
 
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.VgaFont;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.font.VgaFont;
 
 /**
 A dump of the memory of the text mode of the VGA in its mode of 80 x 25

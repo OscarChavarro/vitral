@@ -7,7 +7,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
 import vsdk.toolkit.gui.AwtSystem;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.io.image.ImagePersistence;
 
 /**

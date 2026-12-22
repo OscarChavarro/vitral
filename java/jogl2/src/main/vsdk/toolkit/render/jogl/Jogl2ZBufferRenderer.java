@@ -8,7 +8,7 @@ import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GL2ES2;
 import com.jogamp.opengl.GL2GL3;
 
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.ZBuffer;
 
 public class Jogl2ZBufferRenderer extends Jogl2Renderer 
 {

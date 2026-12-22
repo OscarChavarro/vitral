@@ -11,9 +11,9 @@ import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBAPixel;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
 
 /**
 Reader of the car geometry files (.bin) of Need for Speed Underground, a

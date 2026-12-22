@@ -31,7 +31,7 @@ import javax.swing.border.Border;
 
 
 // VSDK classes
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.render.awt.AwtRGBAImageUncompressedRenderer;
 import vsdk.toolkit.gui.PresentationElement;
 import vsdk.toolkit.gui.widget.variable.WidgetBooleanVariable;

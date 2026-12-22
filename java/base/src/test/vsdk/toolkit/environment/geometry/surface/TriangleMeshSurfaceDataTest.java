@@ -10,8 +10,8 @@ import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.element.Triangle;
 import vsdk.toolkit.environment.geometry.element.Vertex;
 import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;

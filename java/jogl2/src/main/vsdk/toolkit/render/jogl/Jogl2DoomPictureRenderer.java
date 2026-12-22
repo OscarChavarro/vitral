@@ -9,8 +9,8 @@ import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 
 // VSDK classes
-import vsdk.toolkit.media.RGBColorPalette;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.palette.RGBColorPalette;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.doom.DoomPicture;
 
 /**

@@ -3,8 +3,8 @@ package render;
 import model.PolygonModel;
 import model.RenderTransform;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulation.PolygonTriangulation;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 
 public class TriangulationImageRenderer
 {

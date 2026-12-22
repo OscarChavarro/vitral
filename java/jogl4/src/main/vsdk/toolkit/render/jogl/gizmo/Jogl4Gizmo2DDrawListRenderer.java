@@ -4,7 +4,7 @@ import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.render.LabelImageCache;
 import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;

@@ -37,8 +37,8 @@ import vsdk.toolkit.gui.viewer.md2.Md2ViewerSelectionGeometry;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.geometry.Md2Persistence;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.processing.ImageProcessing;
 
 // Application

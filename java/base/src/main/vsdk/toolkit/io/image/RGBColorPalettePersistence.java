@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.io.StreamTokenizer;
 
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.io.FilePersistenceElement;
 
 /**

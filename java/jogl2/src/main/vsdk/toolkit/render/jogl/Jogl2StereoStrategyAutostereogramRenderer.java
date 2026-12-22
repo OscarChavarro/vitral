@@ -6,8 +6,8 @@ import java.util.Random;
 import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 
-import vsdk.toolkit.media.ZBuffer;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.ZBuffer;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.AutoStereogramGenerator;
 import vsdk.toolkit.render.stereo.AutoStereogramParameters;
 

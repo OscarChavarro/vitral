@@ -7,9 +7,9 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.media.NormalMap;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.NormalMap;
 
 /**
 Debugging toggles of the maps of a body: a sample texture and a sample bump

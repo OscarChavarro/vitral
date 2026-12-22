@@ -23,7 +23,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.gui.gizmo.CameraControlGizmo;
 import vsdk.toolkit.gui.viewport.ViewportElementScaler;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 import vsdk.toolkit.render.hiddenLine.HiddenLineRenderer;
 
 /**

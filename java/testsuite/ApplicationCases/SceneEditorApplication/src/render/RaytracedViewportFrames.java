@@ -2,8 +2,8 @@ package render;
 
 // VSDK classes
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.ZBuffer;
 import vsdk.toolkit.processing.ImageProcessing;
 
 // Application classes

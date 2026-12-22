@@ -15,9 +15,9 @@ import android.graphics.Color;
 // VitralSDK classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 import vsdk.toolkit.render.android.AndroidRGBImageUncompressedRenderer;
 import vsdk.toolkit.render.android.AndroidRGBAImageUncompressedRenderer;
 

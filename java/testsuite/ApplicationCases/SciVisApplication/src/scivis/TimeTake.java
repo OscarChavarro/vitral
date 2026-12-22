@@ -2,8 +2,8 @@ package scivis;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 
 /**
 A `TimeTake` is a set of slices for a current study in a given moment of time.

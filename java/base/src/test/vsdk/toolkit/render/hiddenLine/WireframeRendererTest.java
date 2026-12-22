@@ -11,7 +11,7 @@ import vsdk.toolkit.environment.camera.CameraRaySampler;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.scene.SimpleBody;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;

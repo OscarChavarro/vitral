@@ -4,7 +4,7 @@ package vsdk.toolkit.render.jogl;
 import com.jogamp.opengl.GL4;
 
 // VSDK classes
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.render.RGBColorPalettePainter;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;

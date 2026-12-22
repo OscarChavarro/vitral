@@ -10,9 +10,9 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.framework.shapeMatching.ShapeDescriptor2DGenerator;
 import vsdk.toolkit.common.VSDKFatalException;
-import vsdk.toolkit.media.FourierShapeDescriptor;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.media.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

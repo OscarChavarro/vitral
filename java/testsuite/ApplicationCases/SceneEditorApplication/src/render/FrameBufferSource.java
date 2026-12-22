@@ -1,7 +1,7 @@
 package render;
 
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.ZBuffer;
 
 /**
 Access to the frame buffers of the rendering technology in use, so the

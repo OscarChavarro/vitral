@@ -10,8 +10,8 @@ import com.jogamp.opengl.GL4;
 // VSDK classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.ZBuffer;
 
 /**
 Draws an image computed outside OpenGL (i.e. by

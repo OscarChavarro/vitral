@@ -24,8 +24,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.scene.SimpleBody;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
-import vsdk.toolkit.media.Calligraphic3DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
 
 /**
 Hidden line rendering by the algorithm of [APPE1967], as

@@ -31,8 +31,8 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidEdge;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidLoop;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidHalfEdge;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
-import vsdk.toolkit.media.Calligraphic3DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
 import vsdk.toolkit.render.ClipSpaceLineProjector;
 import vsdk.toolkit.render.RenderingElement;
 

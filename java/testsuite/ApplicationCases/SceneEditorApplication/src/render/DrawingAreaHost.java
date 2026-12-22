@@ -1,6 +1,6 @@
 package render;
 
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 /**
 Services that the drawing area renderers need from the GUI technology

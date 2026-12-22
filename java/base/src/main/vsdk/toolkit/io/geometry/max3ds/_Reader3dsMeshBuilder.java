@@ -9,7 +9,7 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 /**
 Builds the triangle mesh of a `_Reader3dsChunk.ID_TRIANGLE_MESH` chunk: its

@@ -7,7 +7,7 @@ import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.volume.Box;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class CubemapBackground extends Background {
     @Serial private static final long serialVersionUID = 20060502L;

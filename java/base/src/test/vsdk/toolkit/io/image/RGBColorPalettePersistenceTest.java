@@ -7,7 +7,7 @@ import java.io.StringReader;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

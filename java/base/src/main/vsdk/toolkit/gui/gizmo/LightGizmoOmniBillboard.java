@@ -2,7 +2,7 @@ package vsdk.toolkit.gui.gizmo;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 public final class LightGizmoOmniBillboard {
     private static final int NUMBER_OF_SIDES = 32;

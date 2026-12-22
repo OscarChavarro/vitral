@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.environment.geometry.doom.DoomBspLeafTestFixtures;
 import vsdk.toolkit.environment.scene.doom.DoomBspLineSegmentElevation;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomPicture;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;

@@ -7,7 +7,7 @@ import java.awt.Graphics;
 // VitralSDK classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 public class AwtCalligraphic2DBufferRenderer extends AwtRenderer
 {

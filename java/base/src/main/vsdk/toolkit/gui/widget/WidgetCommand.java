@@ -1,10 +1,10 @@
 package vsdk.toolkit.gui.widget;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
-import vsdk.toolkit.media.RGBAPixel;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
+import vsdk.toolkit.media.image.RGBAPixel;
 
 /**
 This class plays a role of leaf on an n-ary tree in the composite design

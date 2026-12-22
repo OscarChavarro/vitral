@@ -14,7 +14,7 @@ import com.jogamp.opengl.GLException;
 
 // VSDK classes
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 

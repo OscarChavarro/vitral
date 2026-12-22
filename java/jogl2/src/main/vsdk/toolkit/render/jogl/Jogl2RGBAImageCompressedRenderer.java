@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL2;
 
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageCompressed;
 
 public class Jogl2RGBAImageCompressedRenderer extends Jogl2Renderer
 {

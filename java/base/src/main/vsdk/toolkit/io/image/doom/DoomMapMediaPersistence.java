@@ -9,7 +9,7 @@ import vsdk.toolkit.environment.geometry.doom.DoomMap;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.geometry.doom.wad.WadLump;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomPatchNames;
 import vsdk.toolkit.media.doom.DoomPicture;

@@ -12,7 +12,7 @@ import model.PolygonClippingModelingTools;
 import model.PolygonClippingOperation;
 import model.PolygonClippingTestCase;
 import vsdk.toolkit.environment.geometry.surface.polygon.Polygon2D;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 
 public class JoglPolygonClippingHudRenderer

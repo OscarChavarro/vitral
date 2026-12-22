@@ -28,7 +28,7 @@ import vsdk.toolkit.gui.gizmo.LightGizmoStyle;
 import vsdk.toolkit.gui.gizmo.RayGizmo;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.gui.viewport.ViewportSet;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 import vsdk.toolkit.render.jogl.gizmo.Jogl4Gizmo3DDrawListRenderer;

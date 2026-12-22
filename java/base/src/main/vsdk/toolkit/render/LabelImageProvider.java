@@ -1,7 +1,7 @@
 package vsdk.toolkit.render;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 /**
 Creates the images used by the renderers that draw text labels as textures

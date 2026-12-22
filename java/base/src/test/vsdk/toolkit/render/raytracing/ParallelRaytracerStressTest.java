@@ -13,8 +13,8 @@ import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
 import vsdk.toolkit.io.geometry.mit.ReaderMitScene;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;

@@ -4,10 +4,10 @@ import java.io.OutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.GeometryMetadata;
-import vsdk.toolkit.media.ShapeDescriptor;
-import vsdk.toolkit.media.FourierShapeDescriptor;
-import vsdk.toolkit.media.PrimitiveCountShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.GeometryMetadata;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.PrimitiveCountShapeDescriptor;
 
 /**
 Binary persistence of the `GeometryMetadata` of a model: its id (4 bytes, big

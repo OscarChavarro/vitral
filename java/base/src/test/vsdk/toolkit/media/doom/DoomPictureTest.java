@@ -4,11 +4,11 @@ import java.util.ArrayList;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBAPixel;
-import vsdk.toolkit.media.RGBColorPalette;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
+import vsdk.toolkit.media.palette.RGBColorPalette;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectFalse;

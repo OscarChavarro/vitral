@@ -17,11 +17,11 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleBodyGroup;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.media.NormalMap;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.NormalMap;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.ZBuffer;
 import vsdk.toolkit.processing.ImageProcessing;
 
 import model.Scene;

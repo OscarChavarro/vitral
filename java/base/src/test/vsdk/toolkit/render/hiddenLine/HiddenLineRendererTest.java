@@ -20,7 +20,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidLoop;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.io.geometry.stepCad.reader.StepReader;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static vsdk.toolkit.GTestAssertions.vitralRepositoryRoot;

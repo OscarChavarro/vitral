@@ -6,8 +6,8 @@ import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 /**
 PNG (RFC 2083) writer for images with 8 bits per pixel and a palette, for `ImagePersistence.exportPNG_8bitIndexed`.

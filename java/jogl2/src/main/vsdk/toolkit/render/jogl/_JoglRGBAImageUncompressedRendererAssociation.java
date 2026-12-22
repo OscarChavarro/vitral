@@ -4,7 +4,7 @@ package vsdk.toolkit.render.jogl;
 import com.jogamp.opengl.util.texture.Texture;
 
 // VitralSDK classes
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class _JoglRGBAImageUncompressedRendererAssociation extends Jogl2Renderer
 {

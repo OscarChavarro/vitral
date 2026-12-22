@@ -16,7 +16,7 @@ import javax.swing.JMenuBar;
 import javax.swing.JPanel;
 
 // VSDK classes
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.awt.AwtRGBImageUncompressedRenderer;
 
 // Application classes

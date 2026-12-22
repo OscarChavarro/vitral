@@ -12,7 +12,7 @@ import com.jogamp.opengl.GLOffscreenAutoDrawable;
 import com.jogamp.opengl.GLDrawableFactory;
 
 import vsdk.toolkit.common.VSDKFatalException;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 public class Jogl2StereoStrategyPBufferRenderer extends Jogl2StereoStrategyRenderer
 {

@@ -32,8 +32,8 @@ import vsdk.toolkit.render.jogl.Jogl4RendererConfigurationShaderSelector;
 import vsdk.toolkit.gui.gizmo.LightGizmoStyle;
 import vsdk.toolkit.render.jogl.volume.polyhedralBoundedSolid.Jogl4PolyhedralBoundedSolidRenderer;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 public class Jogl4DebuggerRenderer implements GLEventListener
 {

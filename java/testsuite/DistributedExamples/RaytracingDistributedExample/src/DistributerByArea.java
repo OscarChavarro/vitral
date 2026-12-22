@@ -14,8 +14,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 // VitralSDK classes
 import vsdk.toolkit.gui.feedback.ProgressMonitor;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.io.FilePersistenceElement;
 

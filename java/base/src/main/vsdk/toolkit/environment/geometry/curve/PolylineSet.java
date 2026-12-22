@@ -17,7 +17,7 @@ import vsdk.toolkit.environment.geometry.element._RayPickIntervals;
 import vsdk.toolkit.environment.geometry.element._RayPickVolumes;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolid;
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.PolyhedralBoundedSolidEulerOperators;
-import vsdk.toolkit.media.Calligraphic3DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic3DBuffer;
 
 /**
 A set of polylines over shared points, as the VRML 97 `IndexedLineSet`

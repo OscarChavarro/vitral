@@ -21,9 +21,9 @@ import com.jogamp.opengl.GLDrawable;
 import com.jogamp.opengl.util.Animator;
 
 // VSDK classes
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl2RGBImageUncompressedRenderer;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.io.image.RGBColorPalettePersistence;
 import vsdk.toolkit.io.image.ImagePersistence;
 

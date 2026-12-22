@@ -19,7 +19,7 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.geometry.geometricProcessing.polyhedralBoundedSolidOperators.CsgKurlanderBowlFixture;
 import vsdk.toolkit.gui.WindowSystemOptions;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 import vsdk.toolkit.render.hiddenLine.HiddenLineRenderer;
 
 import java.io.File;

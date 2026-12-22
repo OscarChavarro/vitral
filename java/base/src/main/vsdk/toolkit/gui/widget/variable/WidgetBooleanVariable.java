@@ -1,6 +1,6 @@
 package vsdk.toolkit.gui.widget.variable;
 
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 public class WidgetBooleanVariable extends WidgetVariable {
 

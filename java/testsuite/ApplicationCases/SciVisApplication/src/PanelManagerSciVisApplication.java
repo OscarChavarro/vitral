@@ -3,7 +3,7 @@
 import java.awt.event.ActionEvent;
 
 // VSDK classes
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 // Internal classes
 import vsdk.transition.gui.GuiCache;

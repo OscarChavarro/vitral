@@ -5,7 +5,7 @@ import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.io.PersistenceElement;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 /**
 Writes an image of 256 indexed colors as a PCX file (version 5, one plane of 8 bits, run length encoded), as the

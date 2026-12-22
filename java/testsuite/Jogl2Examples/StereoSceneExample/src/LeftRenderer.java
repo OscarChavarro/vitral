@@ -2,7 +2,7 @@ import com.jogamp.opengl.GLEventListener;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GLAutoDrawable;
 
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl2RGBImageUncompressedRenderer;
 
 public class LeftRenderer implements GLEventListener {

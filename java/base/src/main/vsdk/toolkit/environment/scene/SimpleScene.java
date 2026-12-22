@@ -10,8 +10,8 @@ import vsdk.toolkit.environment.background.Background;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.camera.CameraSnapshot;
 import vsdk.toolkit.environment.light.Light;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.NormalMap;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.NormalMap;
 
 public class SimpleScene extends Entity
 {

@@ -38,7 +38,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.WindowSystemOptions;
 import vsdk.toolkit.environment.light.Light;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.render.jogl.Jogl4CameraRenderer;
 import vsdk.toolkit.render.jogl.Jogl4GeometryRenderer;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;

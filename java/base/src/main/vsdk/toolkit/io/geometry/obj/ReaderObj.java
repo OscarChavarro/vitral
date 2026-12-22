@@ -15,7 +15,7 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.io.geometry._ImportedBody;
 
 /**

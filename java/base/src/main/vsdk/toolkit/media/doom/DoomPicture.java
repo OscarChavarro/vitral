@@ -3,9 +3,9 @@ package vsdk.toolkit.media.doom;
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBColorPalette;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.palette.RGBColorPalette;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 /**
 An image of the Doom engine: a patch, a flat, a sprite or a texture made of

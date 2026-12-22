@@ -2,8 +2,8 @@ package scivis;
 
 import java.io.File;
 
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.io.image.ImagePersistence;
 
 public class CachedImage extends CachedInformation {

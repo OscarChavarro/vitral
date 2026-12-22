@@ -2,9 +2,9 @@ package vsdk.toolkit.render.raster;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
-import vsdk.toolkit.media.VgaFont;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
+import vsdk.toolkit.media.font.VgaFont;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

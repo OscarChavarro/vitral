@@ -20,7 +20,7 @@ import com.jogamp.opengl.GLEventListener;
 // VitralSDK classes
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerAquynza;

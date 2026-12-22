@@ -10,7 +10,7 @@ import com.jogamp.opengl.GL4;
 
 import model.SolidTextureModel;
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 
 public class Jogl4SolidTextureHudRenderer {

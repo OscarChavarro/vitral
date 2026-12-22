@@ -13,7 +13,7 @@ import vsdk.toolkit.io.geometry.doom.wad.DoomTestWads;
 import vsdk.toolkit.io.geometry.doom.wad.WadArchivePersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.geometry.doom.wad.WadLump;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 import static vsdk.toolkit.GTestAssertions.expectEq;
 import static vsdk.toolkit.GTestAssertions.expectNe;

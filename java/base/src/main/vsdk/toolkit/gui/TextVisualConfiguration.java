@@ -2,7 +2,7 @@ package vsdk.toolkit.gui;
 
 import java.util.HashMap;
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 /**
 Visual characteristics for text rendering: font, colors, border and the

@@ -3,7 +3,7 @@ package vsdk.toolkit.media.solidTexture.from2d;
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.IndexedColorImageHDRUncompressed;
+import vsdk.toolkit.media.image.IndexedColorImageHDRUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

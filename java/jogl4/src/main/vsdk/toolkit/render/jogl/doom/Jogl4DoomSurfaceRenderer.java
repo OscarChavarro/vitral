@@ -18,7 +18,7 @@ import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.doom.DoomMapSurfaces;
 import vsdk.toolkit.environment.scene.doom.DoomSurface;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.render.GeometryTessellator;
 import vsdk.toolkit.render.TriangleArrayBuilder;

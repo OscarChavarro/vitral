@@ -10,9 +10,9 @@ import java.nio.file.StandardCopyOption;
 // VSDK Classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
 import vsdk.framework.shapeMatching.ShapeDescriptor2DGenerator;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.io.image.ImagePersistence;
 
 /**

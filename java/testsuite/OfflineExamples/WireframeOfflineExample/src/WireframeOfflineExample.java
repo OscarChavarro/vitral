@@ -11,8 +11,8 @@ import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.volume.Arrow;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.media.Calligraphic2DBuffer;         // I/O artifacts
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;         // I/O artifacts
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.io.geometry.EnvironmentPersistence; // Persistence elements
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.render.hiddenLine.WireframeRenderer;           // Processing elements

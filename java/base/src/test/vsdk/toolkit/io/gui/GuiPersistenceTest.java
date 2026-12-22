@@ -19,7 +19,7 @@ import vsdk.toolkit.gui.widget.WidgetDialog;
 import vsdk.toolkit.gui.widget.WidgetMenu;
 import vsdk.toolkit.gui.widget.WidgetMenuItem;
 import vsdk.toolkit.gui.widget.variable.WidgetVariable;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

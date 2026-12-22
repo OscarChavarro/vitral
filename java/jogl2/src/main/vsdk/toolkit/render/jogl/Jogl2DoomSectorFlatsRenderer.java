@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL2;
 // VSDK classes
 import vsdk.toolkit.environment.geometry.doom.DoomSector;
 import vsdk.toolkit.environment.geometry.doom.DoomSkyBackground;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomPicture;
 import vsdk.toolkit.render.LabelImageProvider;

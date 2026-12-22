@@ -24,10 +24,10 @@ import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.AffinePlacementStatus;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleScene;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBAPixel;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
+import vsdk.toolkit.media.image.RGBPixel;
 
 /**
 `SimpleScene` to `WrlDocument`, the inverse of `WrlSceneImporter`

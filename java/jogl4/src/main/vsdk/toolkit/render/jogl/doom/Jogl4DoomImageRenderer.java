@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import com.jogamp.opengl.GL4;
 
 import vsdk.toolkit.environment.scene.doom.DoomSurface;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomPicture;
 import vsdk.toolkit.media.doom.DoomPictureAnimation;

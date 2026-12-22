@@ -1,8 +1,8 @@
 package vsdk.toolkit.render;
 
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
+import vsdk.toolkit.media.image.ZBuffer;
 import vsdk.toolkit.processing.ImageProcessing;
 
 /**

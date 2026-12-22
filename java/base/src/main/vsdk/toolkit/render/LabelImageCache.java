@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.render.gizmo.InputGizmo2DPainter;
 
 /**

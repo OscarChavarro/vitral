@@ -9,8 +9,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import vsdk.toolkit.common.color.ColorRgba;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.IndexedColorImageHDRUncompressed;
-import vsdk.toolkit.media.RGBAPixelHDR;
+import vsdk.toolkit.media.image.IndexedColorImageHDRUncompressed;
+import vsdk.toolkit.media.image.RGBAPixelHDR;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;

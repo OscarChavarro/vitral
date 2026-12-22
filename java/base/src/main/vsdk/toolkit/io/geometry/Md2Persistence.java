@@ -13,8 +13,8 @@ import vsdk.toolkit.io.FilePersistenceElement;
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.processing.ImageProcessing;
 
 /**

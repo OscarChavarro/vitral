@@ -7,10 +7,10 @@ import com.jogamp.opengl.GL2;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBAImageCompressed;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class Jogl2ImageRenderer extends Jogl2Renderer
 {

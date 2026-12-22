@@ -20,7 +20,7 @@ import java.awt.event.MouseListener;
 import java.awt.event.MouseWheelListener;
 import java.awt.event.MouseMotionListener;
 
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.io.image.RGBColorPalettePersistence;
 import vsdk.toolkit.render.awt.AwtRGBColorPaletteRenderer;
 

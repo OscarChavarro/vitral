@@ -33,8 +33,8 @@ import vsdk.toolkit.environment.Light;
 import vsdk.toolkit.gui.AndroidSystem;
 import vsdk.toolkit.gui.TextVisualConfiguration;
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.render.RenderingElement;
 
 public class AndroidGLES20Renderer extends RenderingElement

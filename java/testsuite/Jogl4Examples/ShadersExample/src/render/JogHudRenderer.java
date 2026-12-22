@@ -13,7 +13,7 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import model.ShaderOperationMode;
 import model.ShadersModel;
 import vsdk.toolkit.environment.material.RendererConfiguration;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 
 public class JogHudRenderer

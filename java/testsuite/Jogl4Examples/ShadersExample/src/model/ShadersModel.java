@@ -21,9 +21,9 @@ import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerOrbiter;
 import vsdk.toolkit.gui.RendererConfigurationController;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.media.NormalMap;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.NormalMap;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 public class ShadersModel
 {
@@ -108,7 +108,7 @@ public class ShadersModel
             bumpNormalMap.importBumpMap(bump, DEFAULT_BUMP_SCALE);
             // Keep GLSL and CPU raytracer aligned: both consume the same
             // precomputed normal field extracted from the bump map.
-            bumpMapHeightRgb = new vsdk.toolkit.media.NormalMapTexture(bumpNormalMap);
+            bumpMapHeightRgb = new vsdk.toolkit.media.image.NormalMapTexture(bumpNormalMap);
         }
         catch (Exception e) {
             throw new IllegalStateException("Failed loading textures for ShadersExample", e);

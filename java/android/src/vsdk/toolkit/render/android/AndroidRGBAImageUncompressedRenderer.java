@@ -7,8 +7,8 @@ import android.graphics.Color;
 // VitralSDK classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.render.RenderingElement;
-import vsdk.toolkit.media.RGBAPixel;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class AndroidRGBAImageUncompressedRenderer extends AndroidRenderer {
     public static boolean

@@ -6,7 +6,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.scene.SimpleBody;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 /**
 Reader of a part of a car in a Need for Speed geometry file: its name, its

@@ -2,7 +2,7 @@ package vsdk.toolkit.render.doom;
 
 // VSDK classes
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.media.doom.DoomColorMap;
 import vsdk.toolkit.render.RGBColorPalettePainter;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;

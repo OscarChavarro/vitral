@@ -7,7 +7,7 @@ import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.gui.gizmo.LightGizmoOmniBillboard;
 import vsdk.toolkit.gui.gizmo.LightGizmoStyle;
-import vsdk.toolkit.media.Calligraphic2DBuffer;
+import vsdk.toolkit.media.calligraphic.Calligraphic2DBuffer;
 
 /**
 Presentation of the gizmo of a light, shared by every adapter that draws it,

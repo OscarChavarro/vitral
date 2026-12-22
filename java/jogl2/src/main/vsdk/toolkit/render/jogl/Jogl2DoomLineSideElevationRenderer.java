@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL2;
 // VSDK classes
 import vsdk.toolkit.environment.scene.doom.DoomLineSideElevation;
 import vsdk.toolkit.environment.scene.doom.DoomLineSideElevationPart;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.render.doom.DoomLineSideElevationPainter;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;

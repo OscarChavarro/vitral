@@ -7,10 +7,10 @@ import java.io.InputStream;
 
 // VitralSDK classes
 import vsdk.toolkit.io.FilePersistenceElement;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 
 /**
 An ImagePersistenceHelper is any class that implements an specific functionality

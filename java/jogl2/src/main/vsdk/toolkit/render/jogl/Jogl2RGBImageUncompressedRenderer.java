@@ -17,7 +17,7 @@ import com.jogamp.opengl.util.texture.TextureData;
 // VitralSDK classes
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 
 public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer

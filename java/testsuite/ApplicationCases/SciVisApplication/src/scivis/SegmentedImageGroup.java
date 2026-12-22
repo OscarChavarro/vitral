@@ -2,7 +2,7 @@ package scivis;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 
 /**
 A `SegmentedImageGroup` is the segmented image set equivalent to the normal

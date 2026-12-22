@@ -35,9 +35,9 @@ import javax.swing.JPanel;
 
 // VSDK classes
 import vsdk.toolkit.common.VSDK;                      // Utilities
-import vsdk.toolkit.media.Image;                      // Model elements
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBPixel;
+import vsdk.toolkit.media.image.Image;                      // Model elements
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBPixel;
 import vsdk.toolkit.io.image.ImagePersistence;        // Persistence elements
 import vsdk.toolkit.render.awt.AwtRGBImageUncompressedRenderer;   // View elements
 

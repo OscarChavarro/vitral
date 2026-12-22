@@ -12,7 +12,7 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.Camera;
 import vsdk.toolkit.environment.scene.SimpleBody;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 public class AndroidGLES20SimpleBodyRenderer extends AndroidGLES20Renderer
 {

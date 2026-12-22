@@ -3,7 +3,7 @@ package render;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.SimpleBodyGroup;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.ZBuffer;
 
 /**
 Renders the projected views used by `ProjectedViewsDebugger`, with the

@@ -10,7 +10,7 @@ import vsdk.toolkit.environment.geometry.volume.HeightFieldSolid;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4GeometryRenderer;
 import vsdk.toolkit.render.jogl.Jogl4MeshRenderer;
 import vsdk.toolkit.render.jogl.Jogl4Renderer;

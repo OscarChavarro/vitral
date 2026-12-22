@@ -11,8 +11,8 @@ import android.graphics.Typeface;
 // VSDK Classes
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
-import vsdk.toolkit.media.RGBAImageUncompressed;
-import vsdk.toolkit.media.RGBAPixel;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAPixel;
 import vsdk.toolkit.render.android.AndroidRGBAImageUncompressedRenderer;
 
 public class AndroidSystem extends PresentationElement

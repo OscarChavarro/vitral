@@ -17,9 +17,9 @@ import vsdk.toolkit.environment.background.SimpleBackground;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
-import vsdk.toolkit.media.NormalMap;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.image.NormalMap;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.raytracing.ParallelRaytracer;
 
 public class SoftwareRaycaster

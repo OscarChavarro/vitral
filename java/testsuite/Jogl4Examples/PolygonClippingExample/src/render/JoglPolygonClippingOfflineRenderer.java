@@ -14,7 +14,7 @@ import com.jogamp.opengl.GLProfile;
 
 import model.PolygonClippingDebuggerModel;
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 public class JoglPolygonClippingOfflineRenderer implements GLEventListener
 {

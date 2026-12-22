@@ -5,8 +5,8 @@ import java.util.HashMap;
 
 import org.junit.jupiter.api.Test;
 
-import vsdk.toolkit.media.FourierShapeDescriptor;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;

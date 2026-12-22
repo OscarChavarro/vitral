@@ -2,8 +2,8 @@
 import java.util.ArrayList;
 
 // VSDK Classes
-import vsdk.toolkit.media.ShapeDescriptor;
-import vsdk.toolkit.media.GeometryMetadata;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.GeometryMetadata;
 
 public interface ShapeDatabase
 {

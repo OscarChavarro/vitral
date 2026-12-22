@@ -29,7 +29,7 @@ import javax.swing.event.ChangeListener;
 import javax.swing.event.ChangeEvent;
 
 // VSDK classes
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 // Internal classes
 import vsdk.transition.gui.GuiCache;

@@ -17,8 +17,8 @@ import java.io.BufferedOutputStream;
 
 // VSDK Classes
 import vsdk.toolkit.io.metadata.ShapeDescriptorPersistence;
-import vsdk.toolkit.media.GeometryMetadata;
-import vsdk.toolkit.media.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.GeometryMetadata;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
 
 public class ShapeDatabaseFile implements ShapeDatabase
 {

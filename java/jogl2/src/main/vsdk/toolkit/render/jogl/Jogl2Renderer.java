@@ -9,7 +9,7 @@ import com.jogamp.opengl.GL;
 import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.util.GLBuffers;
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 // VitralSDK classes
 import vsdk.toolkit.render.RenderingElement;

@@ -12,7 +12,7 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.gui.AwtSystem;
 import vsdk.toolkit.gui.viewport.Viewport;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.render.LabelImageProvider;
 
 import gui.awt.AwtDrawingAreaController;

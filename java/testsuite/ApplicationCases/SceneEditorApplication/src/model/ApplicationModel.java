@@ -18,9 +18,9 @@ import vsdk.toolkit.environment.light.PointLight;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.gui.gizmo.CameraControlGizmo;
 import vsdk.toolkit.gui.gizmo.RayGizmo;
-import vsdk.toolkit.media.RGBColorPalette;
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.palette.RGBColorPalette;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.ZBuffer;
 
 import model.history.EditHistory;
 

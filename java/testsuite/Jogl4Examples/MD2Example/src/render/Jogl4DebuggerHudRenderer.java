@@ -17,7 +17,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.Md2Mesh;
 import vsdk.toolkit.gui.viewer.md2.Md2ViewerCornerLabel;
 import vsdk.toolkit.gui.viewer.md2.Md2ViewerSelectionGeometry;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.jogl.Jogl4ImageRenderer;
 
 /**

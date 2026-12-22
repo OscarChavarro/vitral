@@ -2,7 +2,7 @@
 import java.util.ArrayList;
 
 // VSDK classes
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 /**
 Each web user own an associated `ServletSessionInformation`. This class

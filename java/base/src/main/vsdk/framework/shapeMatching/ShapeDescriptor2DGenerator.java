@@ -7,11 +7,11 @@ import java.io.InputStream;
 // VSDK Classes
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Complex;
-import vsdk.toolkit.media.FourierShapeDescriptor;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
+import vsdk.toolkit.media.image.Image;
 import vsdk.toolkit.processing.SignalProcessing;
 import vsdk.framework.Component;
-import vsdk.toolkit.media.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
 
 /**
 This class constitutes a Singleton design pattern: code is not re-entrant!

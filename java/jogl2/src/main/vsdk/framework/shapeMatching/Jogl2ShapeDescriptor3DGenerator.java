@@ -14,9 +14,9 @@ import java.util.ArrayList;
 import com.jogamp.opengl.GL2;
 
 // VSDK Classes
-import vsdk.toolkit.media.ShapeDescriptor;
-import vsdk.toolkit.media.FourierShapeDescriptor;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.shapeDescriptor.ShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 import vsdk.toolkit.environment.scene.SimpleBodyGroup;
 import vsdk.toolkit.processing.ImageProcessing;
 

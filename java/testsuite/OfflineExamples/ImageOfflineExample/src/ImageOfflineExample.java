@@ -7,7 +7,7 @@ import java.io.File;
 import vsdk.toolkit.common.VSDK;                      // Utilities
 import vsdk.toolkit.common.commandLineOptions.CommandLineParseResult;
 import vsdk.toolkit.common.commandLineOptions.CommandLineParser;
-import vsdk.toolkit.media.RGBImageUncompressed;                   // Model elements
+import vsdk.toolkit.media.image.RGBImageUncompressed;                   // Model elements
 import vsdk.toolkit.io.image.ImagePersistence;        // Persistence elements
 
 public class ImageOfflineExample 

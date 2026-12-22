@@ -1,7 +1,7 @@
 package vsdk.toolkit.io.geometry.vrml;
 
 import vsdk.toolkit.io.PersistenceElement;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 /**
 Where the VRML package gets the files that a document names by URL

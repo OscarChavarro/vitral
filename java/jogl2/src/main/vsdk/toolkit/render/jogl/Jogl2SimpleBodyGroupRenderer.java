@@ -12,7 +12,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleBodyGroup;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 public class Jogl2SimpleBodyGroupRenderer extends Jogl2Renderer {
     public static void draw(GL2 gl, SimpleBodyGroup b,

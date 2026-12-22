@@ -26,7 +26,7 @@ import vsdk.toolkit.io.geometry.doom.wad.DoomTestWads;
 import vsdk.toolkit.io.geometry.doom.wad.WadArchivePersistence;
 import vsdk.toolkit.io.geometry.doom.wad.WadDirectory;
 import vsdk.toolkit.io.image.doom.DoomMapMediaPersistence;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 import vsdk.toolkit.media.doom.DoomMapMedia;
 import vsdk.toolkit.media.doom.DoomPicture;
 
@@ -40,7 +40,7 @@ import static vsdk.toolkit.GTestAssertions.expectTrue;
 /**
 The tests of DoomMapSurfaces, with their helpers.
 */
-class DoomMapSurfacesTest
+public class DoomMapSurfacesTest
 {
     /**
     A picture of width x height texels, all opaque but the rows from hideFrom
@@ -70,7 +70,7 @@ class DoomMapSurfacesTest
     transparent, and its column 2 has a hole in the rows 2 and 3), and the
     flats FLOOR and CEIL
     */
-    static DoomMapMedia media()
+    public static DoomMapMedia media()
     {
         ArrayList<String> textureNames = new ArrayList<String>();
         ArrayList<DoomPicture> textures = new ArrayList<DoomPicture>();
@@ -105,7 +105,7 @@ class DoomMapSurfacesTest
     its textures are UP, LOW and the middle texture given, with an offset
     (8, rowOffset). The ceiling of sector 1 may be the sky.
     */
-    static DoomMap rooms(int flags, String middle, int rowOffset, boolean skyAbove)
+    public static DoomMap rooms(int flags, String middle, int rowOffset, boolean skyAbove)
     {
         ArrayList<Vector2Di> vertices = new ArrayList<Vector2Di>();
         vertices.add(new Vector2Di(0, 0));

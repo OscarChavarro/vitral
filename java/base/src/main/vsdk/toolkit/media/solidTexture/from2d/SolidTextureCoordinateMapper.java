@@ -1,6 +1,6 @@
 package vsdk.toolkit.media.solidTexture.from2d;
 
-import vsdk.toolkit.media.RGBAImageHDRUncompressed;
+import vsdk.toolkit.media.image.RGBAImageHDRUncompressed;
 
 public final class SolidTextureCoordinateMapper
 {

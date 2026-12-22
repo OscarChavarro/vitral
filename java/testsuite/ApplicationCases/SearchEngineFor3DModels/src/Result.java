@@ -1,7 +1,7 @@
 import java.util.ArrayList;
 
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.media.GeometryMetadata;
+import vsdk.toolkit.media.shapeDescriptor.GeometryMetadata;
 
 public class Result implements Comparable <Result>
 {

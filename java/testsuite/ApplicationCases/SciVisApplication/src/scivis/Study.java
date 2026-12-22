@@ -5,7 +5,7 @@ import java.util.ArrayList;
 
 // VitralSDK classes
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.Image;
+import vsdk.toolkit.media.image.Image;
 
 
 /**

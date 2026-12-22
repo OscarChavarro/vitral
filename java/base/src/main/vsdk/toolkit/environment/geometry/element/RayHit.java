@@ -5,8 +5,8 @@ import java.io.Serial;
 import vsdk.toolkit.common.FundamentalEntity;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.NormalMap;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.NormalMap;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 
 /**

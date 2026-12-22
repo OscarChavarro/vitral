@@ -4,7 +4,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 
 import vsdk.toolkit.common.color.ColorRgb;
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 public class AwtRGBColorPaletteRenderer extends AwtRenderer
 {

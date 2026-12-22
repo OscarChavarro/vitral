@@ -12,9 +12,9 @@ package vsdk.framework.shapeMatching;
 // VSDK Classes
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.common.VSDK;
-import vsdk.toolkit.media.FourierShapeDescriptor;
-import vsdk.toolkit.media.PrimitiveCountShapeDescriptor;
-import vsdk.toolkit.media.IndexedColorImageUncompressed;
+import vsdk.toolkit.media.shapeDescriptor.FourierShapeDescriptor;
+import vsdk.toolkit.media.shapeDescriptor.PrimitiveCountShapeDescriptor;
+import vsdk.toolkit.media.image.IndexedColorImageUncompressed;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.geometry.Geometry;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;

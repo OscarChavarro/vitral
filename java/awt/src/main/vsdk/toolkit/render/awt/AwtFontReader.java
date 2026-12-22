@@ -104,7 +104,7 @@ public class AwtFontReader extends FontReader
 // This code can be used to debug rasterization of corresponding font in
 // raster technique
 /*
-        vsdk.toolkit.media.RGBImageUncompressed img = new vsdk.toolkit.media.RGBImageUncompressed();
+        vsdk.toolkit.media.image.RGBImageUncompressed img = new vsdk.toolkit.media.image.RGBImageUncompressed();
         img.init(640, 480);
 
         java.awt.image.BufferedImage bi;

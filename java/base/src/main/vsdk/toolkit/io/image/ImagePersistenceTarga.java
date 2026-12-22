@@ -8,8 +8,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 
 // VSDK classes
-import vsdk.toolkit.media.RGBImageUncompressed;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 /**
 The ImagePersistenceTarga class reads targa images (the image files with .tga

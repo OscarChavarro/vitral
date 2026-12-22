@@ -23,8 +23,8 @@ import vsdk.toolkit.environment.Camera;
 import vsdk.toolkit.environment.Material;
 import vsdk.toolkit.gui.AndroidSystem;
 import vsdk.toolkit.gui.TextVisualConfiguration;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class AndroidGLES10Renderer extends RenderingElement {
     private static final String TAG = "AndroidGLES10Renderer";

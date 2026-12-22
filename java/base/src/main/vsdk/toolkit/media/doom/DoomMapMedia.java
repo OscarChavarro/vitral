@@ -2,7 +2,7 @@ package vsdk.toolkit.media.doom;
 
 import java.util.ArrayList;
 
-import vsdk.toolkit.media.RGBColorPalette;
+import vsdk.toolkit.media.palette.RGBColorPalette;
 
 /**
 The images a map of the Doom engine shows: the palette, the wall textures

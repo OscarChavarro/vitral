@@ -1,8 +1,8 @@
 import java.awt.Graphics;
 import javax.swing.JPanel;
 
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.awt.AwtRGBImageUncompressedRenderer;
 
 // Application classes

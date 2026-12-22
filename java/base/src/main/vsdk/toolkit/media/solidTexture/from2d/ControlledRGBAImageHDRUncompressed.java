@@ -1,8 +1,8 @@
 package vsdk.toolkit.media.solidTexture.from2d;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.IndexedColorImageHDRUncompressed;
-import vsdk.toolkit.media.RGBAImageHDRUncompressed;
+import vsdk.toolkit.media.image.IndexedColorImageHDRUncompressed;
+import vsdk.toolkit.media.image.RGBAImageHDRUncompressed;
 
 public class ControlledRGBAImageHDRUncompressed extends RGBAImageHDRUncompressed
 {

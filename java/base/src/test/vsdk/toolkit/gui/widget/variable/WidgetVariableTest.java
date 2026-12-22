@@ -80,8 +80,8 @@ class WidgetVariableTest
     {
         // 1. Arrange
         WidgetBooleanVariable flag = new WidgetBooleanVariable();
-        vsdk.toolkit.media.RGBImageUncompressed on = new vsdk.toolkit.media.RGBImageUncompressed();
-        vsdk.toolkit.media.RGBImageUncompressed off = new vsdk.toolkit.media.RGBImageUncompressed();
+        vsdk.toolkit.media.image.RGBImageUncompressed on = new vsdk.toolkit.media.image.RGBImageUncompressed();
+        vsdk.toolkit.media.image.RGBImageUncompressed off = new vsdk.toolkit.media.image.RGBImageUncompressed();
 
         // Action
         flag.setImageForTrueState(on);

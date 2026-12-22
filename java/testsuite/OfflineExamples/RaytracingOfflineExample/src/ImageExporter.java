@@ -2,7 +2,7 @@ import java.io.File;
 import java.util.Locale;
 
 import vsdk.toolkit.io.image.ImagePersistence;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 final class ImageExporter {
     boolean export(String requestedFileName, RGBImageUncompressed image)

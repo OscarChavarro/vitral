@@ -4,7 +4,7 @@ import java.util.IdentityHashMap;
 
 import com.jogamp.opengl.GL4;
 
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class Jogl4RGBAImageUncompressedRenderer extends Jogl4Renderer {
     private static final IdentityHashMap<RGBAImageUncompressed, Integer> COMPILED_IMAGES =

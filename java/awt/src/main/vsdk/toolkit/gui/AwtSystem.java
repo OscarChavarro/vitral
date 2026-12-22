@@ -18,7 +18,7 @@ import java.awt.geom.Rectangle2D;
 import vsdk.toolkit.render.LabelImageComposer;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.logging.Logger;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.render.awt.AwtRGBAImageUncompressedRenderer;
 
 /**

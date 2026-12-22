@@ -6,7 +6,7 @@ import com.jogamp.opengl.GL2;
 import com.jogamp.opengl.GL2GL3;
 import vsdk.toolkit.environment.camera.Camera;
 
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.environment.background.CubemapBackground;
 
 public class Jogl2CubemapBackgroundRenderer extends Jogl2Renderer 

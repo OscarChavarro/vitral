@@ -24,9 +24,9 @@ import javax.swing.JFrame;
 // VSDK classes
 
 import vsdk.toolkit.environment.camera.Camera;
-import vsdk.toolkit.media.Image;
-import vsdk.toolkit.media.RGBAImageCompressed;
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.Image;
+import vsdk.toolkit.media.image.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 import vsdk.toolkit.io.image.ImagePersistence;
 import vsdk.toolkit.gui.CameraController;
 import vsdk.toolkit.gui.CameraControllerAquynza;

@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL4;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.environment.scene.SimpleBodyGroup;
-import vsdk.toolkit.media.ZBuffer;
+import vsdk.toolkit.media.image.ZBuffer;
 import vsdk.toolkit.render.jogl.Jogl4FrameBufferReader;
 
 // Application classes

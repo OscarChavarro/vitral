@@ -7,7 +7,7 @@ import com.jogamp.opengl.GL4;
 import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 import vsdk.toolkit.environment.scene.doom.DoomLineSideElevation;
 import vsdk.toolkit.environment.scene.doom.DoomLineSideElevationPart;
-import vsdk.toolkit.media.RGBImageUncompressed;
+import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.render.LabelImageProvider;
 import vsdk.toolkit.render.doom.DoomLineSideElevationPainter;
 import vsdk.toolkit.render.gizmo.Gizmo2DDrawList;

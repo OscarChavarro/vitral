@@ -1,6 +1,6 @@
 package vsdk.toolkit.render.jogl;
 
-import vsdk.toolkit.media.RGBAImageCompressed;
+import vsdk.toolkit.media.image.RGBAImageCompressed;
 
 public class _JoglRGBAImageCompressedRendererAssociation extends Jogl2Renderer
 {

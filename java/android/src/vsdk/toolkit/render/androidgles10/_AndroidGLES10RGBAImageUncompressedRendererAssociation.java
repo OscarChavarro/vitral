@@ -1,7 +1,7 @@
 package vsdk.toolkit.render.androidgles10;
 
 // VitralSDK classes
-import vsdk.toolkit.media.RGBAImageUncompressed;
+import vsdk.toolkit.media.image.RGBAImageUncompressed;
 
 public class _AndroidGLES10RGBAImageUncompressedRendererAssociation
 extends AndroidGLES10Renderer

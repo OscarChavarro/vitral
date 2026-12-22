@@ -4,7 +4,7 @@ import java.io.IOException;
 
 import vsdk.toolkit.io.PersistenceElement;
 import vsdk.toolkit.io.PersistenceLabel;
-import vsdk.toolkit.media.VgaFont;
+import vsdk.toolkit.media.font.VgaFont;
 
 /**
 Reads the fonts of the text mode of the VGA in the raw format of its BIOS
@@ -15,7 +15,7 @@ length of the font over 256.
 public final class VgaFontPersistence
 {
     public static final int MAXIMUM_GLYPH_HEIGHT = 32;
-    private static final String FONT_TYPE = "vsdk.toolkit.media.VgaFont";
+    private static final String FONT_TYPE = "vsdk.toolkit.media.font.VgaFont";
 
     private VgaFontPersistence()
     {
