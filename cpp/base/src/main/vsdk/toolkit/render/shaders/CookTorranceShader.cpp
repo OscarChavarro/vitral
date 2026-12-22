@@ -14,6 +14,9 @@
 #include "vsdk/toolkit/render/shaders/CookTorranceShader.h"
 #include "vsdk/toolkit/render/shaders/ShadowTransmittance.h"
 #include "vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationQuery.h"
+#include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.h"
 const double DEFAULT_ROUGHNESS = 0.35;
 const double MIN_ROUGHNESS = 0.02;
 const double EPS = 1e-8;
@@ -126,7 +129,17 @@ static MicrofacetParams resolveMicrofacetParams(SimpleMaterial* material)
     return p;
 }
 CookTorranceShader::CookTorranceShader(bool textureEnabledIn, bool bumpMapEnabledIn)
-    : textureEnabled(textureEnabledIn), bumpMapEnabled(bumpMapEnabledIn)
+    : textureEnabled(textureEnabledIn), bumpMapEnabled(bumpMapEnabledIn),
+      indirectIllumination(IndirectIlluminationSelector::select(IndirectIlluminationModelUtil::DEFAULT_MODELS)),
+      directDiffuseEnabled(true)
+{
+}
+
+CookTorranceShader::CookTorranceShader(bool textureEnabledIn, bool bumpMapEnabledIn,
+    const IndirectIlluminationComposition& indirectIlluminationIn)
+    : textureEnabled(textureEnabledIn), bumpMapEnabled(bumpMapEnabledIn),
+      indirectIllumination(indirectIlluminationIn),
+      directDiffuseEnabled(!indirectIlluminationIn.includesDirectDiffuse())
 {
 }
 
@@ -149,21 +162,17 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
     double viewDirY = viewY * invViewLength;
     double viewDirZ = viewZ * invViewLength;
 
-    const ColorRgb& ambient = material->getAmbientReference();
-    double outR = 0.0;
-    double outG = 0.0;
-    double outB = 0.0;
+    // The ambient lights are the data of the indirect illumination schemes
+    ColorRgb indirect = indirectIllumination.evaluateContribution(
+        IndirectIlluminationQuery(lights, info, surfaceNormal, material));
+    double outR = indirect.r();
+    double outG = indirect.g();
+    double outB = indirect.b();
 
     for ( long int i = 0; i < lights.size(); i++ ) {
         Light* light = lights.get(i);
-        if ( light == 0 ) continue;
+        if ( light == 0 || light->isAmbient() ) continue;
         const ColorRgb& lightEmission = light->getEmission();
-        if ( light->isAmbient() ) {
-            outR += ambient.r() * lightEmission.r();
-            outG += ambient.g() * lightEmission.g();
-            outB += ambient.b() * lightEmission.b();
-            continue;
-        }
 
         bool ok = false;
         LightDirection ld = resolveLightDirection(light, info, &ok);
@@ -218,9 +227,12 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
         double specG = p.ks * distribution * geometry * fresnelG / denominator;
         double specB = p.ks * distribution * geometry * fresnelB / denominator;
 
-        outR += attenuation * lightEmission.r() * (p.kd * diffuseR * ndotL + specR);
-        outG += attenuation * lightEmission.g() * (p.kd * diffuseG * ndotL + specG);
-        outB += attenuation * lightEmission.b() * (p.kd * diffuseB * ndotL + specB);
+        double directDiffuseR = directDiffuseEnabled ? p.kd * diffuseR * ndotL : 0.0;
+        double directDiffuseG = directDiffuseEnabled ? p.kd * diffuseG * ndotL : 0.0;
+        double directDiffuseB = directDiffuseEnabled ? p.kd * diffuseB * ndotL : 0.0;
+        outR += attenuation * lightEmission.r() * (directDiffuseR + specR);
+        outG += attenuation * lightEmission.g() * (directDiffuseG + specG);
+        outB += attenuation * lightEmission.b() * (directDiffuseB + specB);
     }
 
     return LocalShadingResult(surfaceNormal, ColorRgb(outR, outG, outB));

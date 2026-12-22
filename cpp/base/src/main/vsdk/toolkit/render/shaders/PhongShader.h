@@ -1,5 +1,10 @@
 #ifndef __PHONG_SHADER__
 #define __PHONG_SHADER__
 #include "vsdk/toolkit/render/shaders/LightingShader.h"
-class PhongShader : public LightingShader { public: PhongShader() : LightingShader(true, false, false) {} };
+class PhongShader : public LightingShader {
+public:
+    PhongShader() : LightingShader(true, false, false) {}
+    explicit PhongShader(const IndirectIlluminationComposition& indirectIllumination) :
+        LightingShader(true, false, false, indirectIllumination) {}
+};
 #endif

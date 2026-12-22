@@ -59,6 +59,7 @@ add_library(vitral_opengl4 SHARED
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ViewportSetRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4LineRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ShaderUniforms.cpp
+    src/main/vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4CameraRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4MatrixRenderer.cpp
     src/main/vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.cpp

@@ -1,48 +1,46 @@
 #include "java/lang/String.h"
-#include "java/lang/StringBuilder.h"
+#include "java/util/ArrayList.txx"
 #include <cstdio>
 
 #include <glad/gl.h>
 
+#include "vsdk/toolkit/render/glsl/GlslFolderSourceReader.h"
+#include "vsdk/toolkit/render/glsl/GlslProgramComposition.h"
+#include "vsdk/toolkit/render/glsl/GlslSourcePreprocessor.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationComposition.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationProvider.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.h"
+#include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ShaderProgramUtil.h"
 
 namespace {
 
 /**
-@return the source of a file of `etc/glslShaders`, looked for from the usual
-working directories of the examples and applications, or an empty string
+@return the composed source of `fileName`, or an empty string (the problem
+is reported)
 */
-java::String readShaderSource(const char* fileName)
+java::String composeSource(const java::String& fileName, const GlslProgramComposition& composition,
+    java::ArrayList<java::String>* outSourceNames)
 {
-    const char* folders[] = {
-        "../../../../etc/glslShaders/",
-        "../../../etc/glslShaders/",
-        "../../etc/glslShaders/",
-        "../etc/glslShaders/",
-        "etc/glslShaders/"
-    };
-    for ( size_t i = 0; i < sizeof(folders) / sizeof(folders[0]); i++ ) {
-        java::String path = java::String(folders[i]) + fileName;
-        FILE* file = fopen(path.c_str(), "rb");
-        if ( file == nullptr ) {
-            continue;
-        }
-        java::StringBuilder text;
-        char buffer[4096];
-        size_t count;
-        while ( (count = fread(buffer, 1, sizeof(buffer), file)) > 0 ) {
-            text.append(buffer, 0, (int)count);
-        }
-        fclose(file);
-        java::String source = text.toString();
-        if ( !source.isEmpty() ) {
-            return source;
-        }
+    GlslFolderSourceReader reader;
+    GlslSourcePreprocessor preprocessor(reader);
+    java::String problem;
+    java::String source = preprocessor.preprocess(fileName, composition, &problem, outSourceNames);
+    if ( source.isEmpty() ) {
+        fprintf(stderr, "OpenGL4ShaderProgramUtil: %s\n", problem.c_str());
     }
-    return java::String();
+    return source;
 }
 
-GLuint compileShader(GLenum type, const java::String& source, const char* fileName)
+void reportSourceNames(const java::ArrayList<java::String>& sourceNames)
+{
+    for ( long int i = 0; i < sourceNames.size(); i++ ) {
+        fprintf(stderr, "    source %ld: %s\n", i, sourceNames.get(i).c_str());
+    }
+}
+
+GLuint compileShader(GLenum type, const java::String& source, const java::String& fileName,
+    const java::ArrayList<java::String>& sourceNames)
 {
     GLuint shader = glCreateShader(type);
     const char* text = source.c_str();
@@ -53,8 +51,8 @@ GLuint compileShader(GLenum type, const java::String& source, const char* fileNa
     if ( !ok ) {
         char log[4096];
         glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-        fprintf(stderr, "OpenGL4ShaderProgramUtil: %s: %s\n",
-                fileName, log);
+        fprintf(stderr, "OpenGL4ShaderProgramUtil: %s: %s\n", fileName.c_str(), log);
+        reportSourceNames(sourceNames);
         glDeleteShader(shader);
         return 0;
     }
@@ -63,18 +61,36 @@ GLuint compileShader(GLenum type, const java::String& source, const char* fileNa
 
 }
 
+GlslProgramComposition OpenGL4ShaderProgramUtil::defaultComposition(const char* vertexFile, const char* pixelFile)
+{
+    GlslProgramComposition composition(vertexFile, pixelFile);
+    IndirectIlluminationComposition indirect =
+        IndirectIlluminationSelector::select(IndirectIlluminationModelUtil::DEFAULT_MODELS);
+    for ( long int i = 0; i < indirect.size(); i++ ) {
+        composition.addModule("indirectIllumination", indirect.get(i)->getName());
+    }
+    return composition;
+}
+
 unsigned int OpenGL4ShaderProgramUtil::createProgramFromFiles(
     const char* vertexFile, const char* pixelFile)
 {
-    java::String vertexSource = readShaderSource(vertexFile);
-    java::String pixelSource = readShaderSource(pixelFile);
+    return createProgram(defaultComposition(vertexFile, pixelFile));
+}
+
+unsigned int OpenGL4ShaderProgramUtil::createProgram(const GlslProgramComposition& composition)
+{
+    const java::String& vertexFile = composition.getVertexShaderFile();
+    const java::String& pixelFile = composition.getFragmentShaderFile();
+    java::ArrayList<java::String> vertexSourceNames;
+    java::ArrayList<java::String> pixelSourceNames;
+    java::String vertexSource = composeSource(vertexFile, composition, &vertexSourceNames);
+    java::String pixelSource = composeSource(pixelFile, composition, &pixelSourceNames);
     if ( vertexSource.isEmpty() || pixelSource.isEmpty() ) {
-        fprintf(stderr, "OpenGL4ShaderProgramUtil: shader not found: %s / %s\n",
-                vertexFile, pixelFile);
         return 0;
     }
-    GLuint vertexShader = compileShader(GL_VERTEX_SHADER, vertexSource, vertexFile);
-    GLuint pixelShader = compileShader(GL_FRAGMENT_SHADER, pixelSource, pixelFile);
+    GLuint vertexShader = compileShader(GL_VERTEX_SHADER, vertexSource, vertexFile, vertexSourceNames);
+    GLuint pixelShader = compileShader(GL_FRAGMENT_SHADER, pixelSource, pixelFile, pixelSourceNames);
     if ( vertexShader == 0 || pixelShader == 0 ) {
         if ( vertexShader != 0 ) glDeleteShader(vertexShader);
         if ( pixelShader != 0 ) glDeleteShader(pixelShader);
@@ -93,8 +109,7 @@ unsigned int OpenGL4ShaderProgramUtil::createProgramFromFiles(
     if ( !ok ) {
         char log[4096];
         glGetProgramInfoLog(program, sizeof(log), nullptr, log);
-        fprintf(stderr, "OpenGL4ShaderProgramUtil: link %s / %s: %s\n",
-                vertexFile, pixelFile, log);
+        fprintf(stderr, "OpenGL4ShaderProgramUtil: link %s: %s\n", composition.getKey().c_str(), log);
         glDeleteProgram(program);
         return 0;
     }

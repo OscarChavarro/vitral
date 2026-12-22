@@ -128,6 +128,10 @@ _TriangulationBuilder::_TriangulationBuilder(const Polygon2D& polygon,
     result.setConstraintVertexCount(result.getVertexCount() - firstConstraintVertex);
 }
 
+_TriangulationBuilder::~_TriangulationBuilder()
+{
+}
+
 int
 _TriangulationBuilder::indexOf(const Vector2Dd& position)
 {

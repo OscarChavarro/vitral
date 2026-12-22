@@ -127,7 +127,7 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellate(
         return tessellatePrism(p, withTangentFrames);
     }
     if ( TriangleMesh* m = dynamic_cast<TriangleMesh*>(geometry) ) {
-        return tessellateTriangleMesh(m, false, withTangentFrames);
+        return tessellateTriangleMesh(m, m->isDoubleSided(), withTangentFrames);
     }
     if ( QuadMesh* m = dynamic_cast<QuadMesh*>(geometry) ) {
         return tessellateQuadMesh(m, withTangentFrames);
@@ -653,7 +653,7 @@ GeometryTessellator::tessellateSolidBoundary(Geometry* geometry,
         return nullptr;
     }
     TriangleArrayBuilder::TriangleArrays* arrays =
-        tessellateTriangleMesh(mesh, false, withTangentFrames);
+        tessellateTriangleMesh(mesh, mesh->isDoubleSided(), withTangentFrames);
     delete mesh;
     return arrays;
 }

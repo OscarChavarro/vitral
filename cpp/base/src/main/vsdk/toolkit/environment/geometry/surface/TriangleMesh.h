@@ -18,6 +18,10 @@ class InfinitePlane;
 class TriangleMesh : public Surface {
 private:
     java::String name;
+    // Whether raster renderers must draw both windings of this surface. MIT
+    // .ray scenes use two-sided triangle intersection, so their imported
+    // meshes set this flag to keep the GPU result consistent with raytracing.
+    bool doubleSided;
 
     java::ArrayList<double> vertexPositions;
     java::ArrayList<double> vertexNormals;
@@ -81,6 +85,8 @@ public:
 
     java::String getName() const;
     void setName(const java::String& name);
+    bool isDoubleSided() const;
+    void setDoubleSided(bool doubleSided);
 
     void getVertexAt(int i, Vertex& vertex) const;
 

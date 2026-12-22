@@ -10,6 +10,10 @@ CommandLineParseResult::CommandLineParseResult():
 {
 }
 
+CommandLineParseResult::~CommandLineParseResult()
+{
+}
+
 CommandLineParseResult::ParseStatus
 CommandLineParseResult::getStatus() const {
     return status;

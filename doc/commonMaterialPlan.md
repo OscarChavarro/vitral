@@ -32,47 +32,65 @@ that adapts the shared shader sources to GLSL ES 3.00.
 
 ## 2. Composition of GLSL shaders
 
-The shared GLSL directory could evolve toward small, reusable function modules.
+The shared GLSL directory is made of whole programs and of small function
+modules that the programs include.
 
 ```text
 etc/glslShaders/
     illumination/
+        illuminationPoint.glsl       struct IlluminationPoint (position, normal, view direction)
+        sceneLights.glsl             uniforms of the direct lights
+    indirectIllumination/            modules of the indirectIllumination slot
         constantAmbient.glsl
-        radiosity.glsl
-        lightmap.glsl
-        lambert.glsl
-        phong.glsl
-        cookTorrance.glsl
+        noIndirectIllumination.glsl
     phongTexturePixelShader.glsl
     ...
 ```
 
-A fragment shader could conceptually be composed as follows.
+The Vitral GLSL preprocessor (`GlslSourcePreprocessor`) adds two directives
+to the GLSL language. It runs before the GLSL compiler, so the same sources
+serve OpenGL, WebGL2 and a future Vulkan backend.
+
+- `#include "path"` inserts the file `path`, relative to `etc/glslShaders/`.
+  A file is inserted once per program (later inclusions are skipped), an
+  inclusion cycle is an error, and an included file has no `#version`.
+  `#line` directives keep the line numbers of the compiler's messages; the
+  preprocessor gives the table of source numbers and file names.
+- `#slot NAME TYPE FUNCTION(PARAMETERS)` declares a point of the program
+  that the composition fills. A module bound to the slot is the file
+  `NAME/MODULE.glsl`, which defines `TYPE FUNCTION_MODULE(PARAMETERS)`. The
+  preprocessor inserts the modules bound to the slot and generates
+  `FUNCTION`, which returns the sum of their results in binding order. A
+  slot without a module is an error.
+
+A lit pixel shader therefore reads as follows.
 
 ```glsl
-#include "illumination/constantAmbient.glsl"
-#include "illumination/lambert.glsl"
-#include "illumination/phong.glsl"
+#version 410 core
+
+#include "illumination/sceneLights.glsl"
+#include "illumination/illuminationPoint.glsl"
+#slot indirectIllumination vec3 evaluateIndirectIllumination(IlluminationPoint point)
 
 void main()
 {
-    vec3 color =
-        evaluateIndirectIllumination() +
-        evaluateDirectDiffuse() +
-        evaluateSpecular();
-
-    fragColor = vec4(color, 1.0);
+    ...
+    vec3 ambientTerm = evaluateIndirectIllumination(IlluminationPoint(PGlobal, normal, viewDir));
+    ...
 }
 ```
 
-A radiosity variant would select a different module for indirect illumination.
-The preprocessor would resolve these inclusions before submitting the assembled
-source to the GLSL compiler. Uniforms would supply the parameters required by
-each algorithm.
+The modules a program needs are chosen when it is built, so there is no
+combinatorial explosion of files: a program is the pair (vertex file, pixel
+file) plus its slot bindings (`GlslProgramComposition`). The renderers keep a
+lazy cache of programs by the key of that composition, and only the
+combinations that are drawn are compiled. Each module declares the uniforms
+it reads (for example `ambientLightsEmission`); a renderer sets a uniform
+only when the program has it.
 
 This approach fits the `dependencyGraphAnalyzer` strategy particularly well.
-Each inclusion defines an explicit dependency that the ribosome can analyze
-and extract when synthesizing a program.
+Each inclusion and each slot binding defines an explicit dependency that the
+ribosome can analyze and extract when synthesizing a program.
 
 ## 3. Evolution of the material model
 
@@ -134,7 +152,7 @@ account for that contribution exactly once.
 
 ## 5. Initial changes in Vitral
 
-The existing CPU and GPU implementations follow different historical ambient
+The CPU and GPU implementations followed different historical ambient
 illumination conventions.
 
 - [LightingShader.java](../java/base/src/main/vsdk/toolkit/render/shaders/LightingShader.java)
@@ -143,19 +161,39 @@ illumination conventions.
 - [CookTorranceShader.java](../java/base/src/main/vsdk/toolkit/render/shaders/CookTorranceShader.java)
   also performs that calculation.
 - [phongTexturePixelShader.glsl](../etc/glslShaders/phongTexturePixelShader.glsl)
-  and six other GLSL shaders use `ambientColor` directly as the ambient
-  contribution.
+  and six other GLSL shaders used `ambientColor` directly as the ambient
+  contribution, and the renderers sent the ambient lights to them as point
+  lights at the origin.
 
-The initial refactoring must preserve both historical conventions.
+The CPU convention is kept and the GPU adopts it: the `constantAmbient`
+module returns `ambientColor * ambientLightsEmission`, where
+`ambientLightsEmission` is the sum of the emissions of the ambient lights,
+and only the other lights reach the light loop of the shaders. The images
+of the raytracer do not change; those of OpenGL do, and get closer to the
+raytracer.
 
-The proposed implementation sequence is as follows.
+The provider contract, on the CPU:
 
-1. Extract a `ConstantAmbientProvider` from the CPU lighting shaders.
-2. Introduce a `NoIndirectIlluminationProvider` to disable the ambient heuristic.
-3. Implement GLSL source inclusion and extract the shared ambient functions.
-4. Connect provider selection to `RendererConfiguration` and the existing
-   `RenderContext`.
-5. Introduce a provider backed by a precomputed radiosity solution.
+- `IndirectIlluminationProvider::evaluateIrradiance(query)` gives the
+  indirect irradiance at a surface point, in the units of the emissions of
+  the lights. The query holds the lights, the hit, the shading normal and
+  the material.
+- `getReflectance()` says which coefficient of the material scales it:
+  the ambient coefficient (`constantAmbient`) or the diffuse reflectance
+  (the radiometric providers of the future, with the texture applied).
+- `includesDirectDiffuse()` is true for a solution that already carries the
+  direct diffuse transport, such as a complete radiosity solution: the
+  lighting shaders then leave out their own direct diffuse term, so it is
+  counted exactly once.
+- `getName()` is the name of the GLSL module of the provider, so the CPU
+  and the GPU compose the same schemes.
+
+`IndirectIlluminationComposition` holds the providers of a renderer and adds
+their contributions in order. `RendererConfiguration` selects them with a
+bit mask of `IndirectIlluminationModel` (by default `CONSTANT_AMBIENT`, the
+historical behavior; `0` is no indirect illumination), and
+`IndirectIlluminationSelector` builds the composition for the CPU shaders
+and for the GLSL slot.
 
 Two existing classes provide part of the infrastructure for this evolution.
 [SurfaceShadingPoint.java](../java/base/src/main/vsdk/toolkit/environment/material/SurfaceShadingPoint.java)
@@ -181,3 +219,40 @@ The first milestone is to reproduce all existing reference images using the
 new constant ambient provider and to render the same scenes with the ambient
 heuristic disabled. This provides a small, verifiable step toward integrating
 rpkCpp and maintaining cross-port parity.
+
+## 7. Phases
+
+The C++ port is done first and then ported to Java, TypeScript and Turbo C++.
+While the C++ port is in progress the other ports may not work with the
+shared shaders of `etc/glslShaders`.
+
+| Phase | Content |
+|---|---|
+| F0 | Audit of the CPU (serial and parallel raytracer) and GPU paths; golden images of the MIT scenes. |
+| F1 | CPU providers: `ConstantAmbientProvider`, `NoIndirectIlluminationProvider`, composition, selection from `RendererConfiguration`; `--indirect-illumination` in RaytracingOfflineExample. |
+| F2 | GLSL preprocessor (`#include`, `#slot`) and the modules of `etc/glslShaders`. |
+| F3 | OpenGL 4: programs composed by the preprocessor, lazy program cache, ambient lights as `ambientLightsEmission`. |
+| F4 | OfflineRasterizationExample and the golden images of the OpenGL 4 pipeline. |
+| F5 | Radiosity providers (Galerkin and discontinuity meshing from rpkCpp): out of the scope of this plan; the contract above leaves room for them. |
+| F6 | Documentation. |
+| F7 | Port to Java (JOGL), TypeScript (WebGL) and Turbo C++. Turbo C++ has only the fixed pipeline of OpenGL 1, so it takes the CPU part (providers, composition, selection, shaders and RaytracingOfflineExample). |
+
+## 8. Verification
+
+- `cpp/testsuite/OfflineExamples/RaytracingOfflineExample/checkGoldenImages.sh`
+  renders the 31 MIT scenes with each scheme, serially and in parallel, and
+  compares them pixel by pixel with `goldenImages/<scheme>/`. The
+  `constantAmbient` images are those of the raytracer before this plan.
+- `cpp/testsuite/OpenGL4Examples/OfflineRasterizationExample/checkGoldenImages.sh`
+  does the same with the OpenGL 4 renderers in an offscreen framebuffer
+  (under `xvfb-run` without a display), with a tolerance per channel.
+- The other ports keep no golden images: the `checkGoldenImages.sh` of their
+  RaytracingOfflineExample compare their renders, serially and in parallel,
+  with the C++ golden images above, pixel by pixel, and the one of the Java
+  OfflineRasterizationExample (JOGL 4) compares with the C++ OpenGL 4 golden
+  images, with the same tolerance per channel and up to 10 pixels over it per
+  image (`--tolerated-pixels`): the two ports round a few silhouette pixels
+  and coincident faces (the two windings of a double sided mesh) differently.
+- The unit tests of the providers, the composition and the preprocessor
+  (which composes every shared lit shader with every module), and the
+  OpenGL 4 context tests, which build each program with each scheme.

@@ -32,17 +32,17 @@ if(SCENE_EDITOR_VARIANT STREQUAL "x11_framebuffer")
     find_package(X11 REQUIRED)
     set(VITRAL_BASE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../base")
     set(VITRAL_XLIB_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../xlib")
-    if(NOT TARGET vitral_base)
-        set(VITRAL_BUILD_TESTS OFF CACHE BOOL "Build Vitral tests" FORCE)
-        set(WITH_JPEG ON CACHE BOOL "Enable JPEG image format support" FORCE)
-        set(WITH_PNG ON CACHE BOOL "Enable PNG image format support" FORCE)
-        add_subdirectory("${VITRAL_BASE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_base")
-    endif()
+    # The libraries of the shared tree cpp/build: never a copy of them
+    include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vitralSharedLibraries.cmake")
+    vitral_use_shared_libraries(base)
     if(NOT TARGET vitral_xlib)
         add_subdirectory("${VITRAL_XLIB_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_xlib")
     endif()
-    set_target_properties(vitral_base vitral_xlib PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+    # In the tree of the variant, its vitral_xlib goes next to its executable
+    if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+        set_target_properties(vitral_xlib PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+    endif()
     include("${CMAKE_CURRENT_LIST_DIR}/framebufferSources.cmake")
     list(TRANSFORM SCENE_EDITOR_FRAMEBUFFER_SOURCES PREPEND "src/")
     add_executable(SceneEditorApplication
@@ -122,6 +122,10 @@ if(APPLE AND NOT SCENE_EDITOR_IS_GTK4)
     endif()
     set(CMAKE_FIND_FRAMEWORK NEVER)
 endif()
+# The OpenGL of libglvnd, as the shared tree cpp/build uses
+if(UNIX AND NOT APPLE AND NOT DEFINED OpenGL_GL_PREFERENCE)
+    set(OpenGL_GL_PREFERENCE GLVND)
+endif()
 find_package(OpenGL REQUIRED)
 if(NOT SCENE_EDITOR_IS_GTK4)
     find_package(X11 REQUIRED)
@@ -136,12 +140,8 @@ set(VITRAL_WIDGET_SET_DIR
     "${CMAKE_CURRENT_LIST_DIR}/../../../${VITRAL_XT_WIDGET_SET}")
 set(VITRAL_GTK4_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../gtk4")
 
-if(NOT TARGET vitral_base)
-    set(VITRAL_BUILD_TESTS OFF CACHE BOOL "Build Vitral tests" FORCE)
-    set(WITH_JPEG ON CACHE BOOL "Enable JPEG image format support" FORCE)
-    set(WITH_PNG ON CACHE BOOL "Enable PNG image format support" FORCE)
-    add_subdirectory("${VITRAL_BASE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_base")
-endif()
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vitralSharedLibraries.cmake")
+vitral_use_shared_libraries(base)
 if(NOT TARGET vitral_${SCENE_EDITOR_OPENGL})
     add_subdirectory("${VITRAL_OPENGL_DIR}"
                      "${CMAKE_CURRENT_BINARY_DIR}/vitral_${SCENE_EDITOR_OPENGL}")
@@ -161,18 +161,23 @@ if(SCENE_EDITOR_IS_GTK4 AND NOT TARGET vitral_gtk4)
                      "${CMAKE_CURRENT_BINARY_DIR}/vitral_gtk4")
 endif()
 
-# The libraries of each variant go next to its executable: by default they
-# share the build folder of their module, and the last variant built would
-# replace the ones of the others, linked with another X11/OpenGL stack
-if(SCENE_EDITOR_IS_GTK4)
-    set_target_properties(
-        vitral_base vitral_gtk4 vitral_${SCENE_EDITOR_OPENGL}
-        PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
-else()
-    set_target_properties(
-        vitral_base vitral_xlib vitral_xt vitral_${VITRAL_XT_WIDGET_SET}
-        vitral_${SCENE_EDITOR_OPENGL}
-        PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+# In the tree of a variant (this folder configured as the top project), the
+# GUI and OpenGL libraries of the variant go next to its executable: by
+# default they share the build folder of their module, and the last variant
+# built would replace the ones of the others, linked with another X11/OpenGL
+# stack. vitral_base is the one of the shared tree (cmake/vitralSharedLibraries.cmake),
+# and inside the shared tree every library stays in the folder of its module.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    if(SCENE_EDITOR_IS_GTK4)
+        set_target_properties(
+            vitral_gtk4 vitral_${SCENE_EDITOR_OPENGL}
+            PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+    else()
+        set_target_properties(
+            vitral_xlib vitral_xt vitral_${VITRAL_XT_WIDGET_SET}
+            vitral_${SCENE_EDITOR_OPENGL}
+            PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+    endif()
 endif()
 
 # The GUI classes of the chosen widget set; each set defines createUiFactory

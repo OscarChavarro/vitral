@@ -1,15 +1,21 @@
 #ifndef __OPEN_GL_4_RENDERER_CONFIGURATION_SHADER_SELECTOR__
 #define __OPEN_GL_4_RENDERER_CONFIGURATION_SHADER_SELECTOR__
 
+#include "java/lang/String.h"
+#include "java/util/ArrayList.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
+#include "vsdk/toolkit/render/glsl/GlslProgramComposition.h"
 
 class RendererConfiguration;
 
 /**
 Selects the GLSL program (from the files of `etc/glslShaders`) that presents
 the shading type of a `RendererConfiguration`: constant (no light), flat,
-Gouraud, Phong or Cook-Torrance, with texture and bump map variants. The
-programs are built the first time they are needed, and are the same ones the
+Gouraud, Phong or Cook-Torrance, with texture and bump map variants, and
+with the modules of its indirect illumination schemes in the
+`indirectIllumination` slot. Each program is built the first time it is
+needed, and kept by the key of its `GlslProgramComposition`: only the
+combinations that are used are compiled. The files are the same ones the
 Java GL4 pipeline uses.
 
 C++ counterpart of Java's `Jogl4RendererConfigurationShaderSelector`.
@@ -43,20 +49,24 @@ public:
     */
     static void dispose();
 
-private:
-    static unsigned int constantProgramId;
-    static unsigned int texturedProgramId;
-    static unsigned int flatProgramId;
-    static unsigned int flatTexturedProgramId;
-    static unsigned int gouraudProgramId;
-    static unsigned int phongProgramId;
-    static unsigned int phongBumpProgramId;
-    static unsigned int cookProgramId;
-    static unsigned int cookBumpProgramId;
+    /**
+    @return the composition of the two files with the modules of the
+    indirect illumination schemes of `quality` (the constant ambient term
+    when `quality` is null)
+    */
+    static GlslProgramComposition compose(const char* vertexFile, const char* pixelFile,
+                                          const RendererConfiguration* quality);
 
-    static void ensurePrograms();
-    static unsigned int createProgramFromFiles(const char* vertexFile,
-                                               const char* pixelFile);
+    /**
+    @return the program of `composition`, built the first time it is asked
+    for, or 0 if its shader files could not be built
+    */
+    static unsigned int obtainProgram(const GlslProgramComposition& composition);
+
+private:
+    // The programs built, by the keys of their compositions
+    static java::ArrayList<java::String> programKeys;
+    static java::ArrayList<unsigned int> programIds;
 
     OpenGL4RendererConfigurationShaderSelector() {}
 };

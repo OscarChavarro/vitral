@@ -527,6 +527,13 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/render/shaders/ConstantTextureShader.cpp
     src/main/vsdk/toolkit/render/shaders/CookTorranceShader.cpp
     src/main/vsdk/toolkit/render/shaders/ShaderSelector.cpp
+    src/main/vsdk/toolkit/render/illumination/ConstantAmbientProvider.cpp
+    src/main/vsdk/toolkit/render/glsl/GlslFolderSourceReader.cpp
+    src/main/vsdk/toolkit/render/glsl/GlslProgramComposition.cpp
+    src/main/vsdk/toolkit/render/glsl/GlslSourcePreprocessor.cpp
+    src/main/vsdk/toolkit/render/illumination/IndirectIlluminationComposition.cpp
+    src/main/vsdk/toolkit/render/illumination/IndirectIlluminationSelector.cpp
+    src/main/vsdk/toolkit/render/illumination/NoIndirectIlluminationProvider.cpp
     src/main/vsdk/toolkit/io/FilePersistenceElement.cpp
     src/main/vsdk/toolkit/io/GzipPersistenceElement.cpp
     src/main/vsdk/toolkit/io/PersistenceElement.cpp
@@ -679,6 +686,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/material/SimpleMaterial.cpp
     src/main/vsdk/toolkit/environment/material/MicroFacetedMaterial.cpp
     src/main/vsdk/toolkit/environment/material/ShadingType.cpp
+    src/main/vsdk/toolkit/environment/material/IndirectIlluminationModel.cpp
     src/main/vsdk/toolkit/environment/material/RendererConfiguration.cpp
     src/main/vsdk/toolkit/environment/material/PhongLobe.cpp
     src/main/vsdk/toolkit/environment/material/PhongMaterial.cpp
@@ -1543,6 +1551,13 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/render/raytracing/RefractionRenderTest.cpp
     src/test/vsdk/toolkit/render/raytracing/SnellRefractionTest.cpp
     src/test/vsdk/toolkit/render/shaders/ShadowTransmittanceTest.cpp
+    src/test/vsdk/toolkit/render/shaders/LightingShaderIndirectIlluminationTest.cpp
+    src/test/vsdk/toolkit/render/illumination/ConstantAmbientProviderTest.cpp
+    src/test/vsdk/toolkit/render/glsl/GlslSourcePreprocessorTest.cpp
+    src/test/vsdk/toolkit/render/illumination/IndirectIlluminationCompositionTest.cpp
+    src/test/vsdk/toolkit/render/illumination/IndirectIlluminationSelectorTest.cpp
+    src/test/vsdk/toolkit/render/illumination/NoIndirectIlluminationProviderTest.cpp
+    src/test/vsdk/toolkit/environment/material/IndirectIlluminationModelTest.cpp
     # The worlds of the Doom engine; the tests of the WAD files skip without them (etc/wad)
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafBoundaryTest.cpp
     src/test/vsdk/toolkit/environment/geometry/doom/DoomBspLeafPolygonsTest.cpp

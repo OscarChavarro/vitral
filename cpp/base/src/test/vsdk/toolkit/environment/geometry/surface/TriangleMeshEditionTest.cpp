@@ -232,3 +232,25 @@ TEST(TriangleMeshEditionTest, RemovesTheTrianglesOfTheSelectedVertices) {
     EXPECT_EQ(21, (int)mesh.getVertexNormals().size());
     expectAttributesToFollowThePositions(mesh);
 }
+
+TEST(TriangleMeshEditionTest, given_aMesh_when_cloned_then_theCopyIsIndependent) {
+    // 1. Arrange
+    TriangleMesh mesh;
+    buildCube(mesh);
+    mesh.setName("cube");
+    mesh.setDoubleSided(true);
+    mesh.getVertexSelections().get(2) = true;
+    InfinitePlane plane(0, 0, 1, 0);
+
+    // Action
+    TriangleMesh* copy = mesh.clone();
+    copy->slice(plane);
+
+    // Assert
+    EXPECT_TRUE(copy->getName().equals("cube"));
+    EXPECT_TRUE(copy->isDoubleSided());
+    EXPECT_NEAR(12, areaOf(*copy), EPSILON);
+    EXPECT_NEAR(24, areaOf(mesh), EPSILON);
+    EXPECT_TRUE(mesh.getVertexSelections().get(2));
+    delete copy;
+}

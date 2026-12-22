@@ -641,8 +641,11 @@ public:
                 renderSoftwareFrame(worldTransform);
             }
             else if (geometryFixture != 0) {
-                // The drawable mesh of the geometry the software path traces
+                // The drawable mesh of the geometry the software path traces,
+                // under its lights: a white ambient light and the point light
+                AmbientLight ambientLight(ColorRgb(1, 1, 1));
                 java::ArrayList<Light*> lights;
+                lights.add(&ambientLight);
                 lights.add(light);
                 OpenGL4GeometryRenderer::draw(
                     geometryFixture->getDrawableMesh(),
@@ -655,10 +658,15 @@ public:
                     worldTransform);
             }
             else {
+                // The lights of the software path: a white ambient light and the point light
+                AmbientLight ambientLight(ColorRgb(1, 1, 1));
+                java::ArrayList<Light*> lights;
+                lights.add(&ambientLight);
+                lights.add(light);
                 OpenGL4SphereRenderer::draw(
                     sphere,
                     camera,
-                    light,
+                    &lights,
                     activeMaterial(),
                     &quality,
                     textureMap,

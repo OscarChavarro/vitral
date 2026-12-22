@@ -23,6 +23,8 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4ViewportWindow.h"
 #include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4RayGizmoRenderer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4ShaderProgramUtil.h"
 #include "model/MeshModel.h"
 #include "render/Jogl4DebuggerRenderer.h"
 
@@ -31,91 +33,13 @@ const float Jogl4DebuggerRenderer::SURFACE_POLYGON_OFFSET_UNITS = 1.0f;
 const float Jogl4DebuggerRenderer::LINE_POLYGON_OFFSET_FACTOR = -1.0f;
 const float Jogl4DebuggerRenderer::LINE_POLYGON_OFFSET_UNITS = -1.0f;
 
-static java::String readTextFile(const java::String& path)
-{
-    FILE* f = fopen(path.c_str(), "rb");
-    if ( !f ) return java::String();
-    fseek(f, 0, SEEK_END);
-    long fileSize = ftell(f);
-    if ( fileSize <= 0 ) { fclose(f); return java::String(); }
-    fseek(f, 0, SEEK_SET);
-    char* buffer = new char[(size_t)fileSize + 1]();
-    size_t readSize = fread(buffer, 1, fileSize, f);
-    fclose(f);
-    buffer[readSize] = '\0';
-    java::String result(buffer);
-    delete[] buffer;
-    return result;
-}
-
-static java::String findShaderSource(const java::String& shaderFileName)
-{
-    const char* candidates[] = {
-        "../../../../etc/glslShaders/",
-        "../../../etc/glslShaders/",
-        "../../etc/glslShaders/",
-        "../etc/glslShaders/",
-        "etc/glslShaders/"
-    };
-    for ( size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++ ) {
-        java::String path = java::String(candidates[i]) + shaderFileName;
-        java::String src = readTextFile(path);
-        if ( !src.isEmpty() ) return src;
-    }
-    return java::String();
-}
-
-static unsigned int compileShader(unsigned int type, const char* source)
-{
-    unsigned int shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, 0);
-    glCompileShader(shader);
-    int ok = 0;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-    if ( !ok ) {
-        char log[4096];
-        glGetShaderInfoLog(shader, sizeof(log), 0, log);
-        std::fprintf(stderr, "MeshExample shader compile error: %s\n", log);
-        glDeleteShader(shader);
-        return 0;
-    }
-    return shader;
-}
-
+/**
+@return the program of the two files of `etc/glslShaders`, composed with the
+default modules (see `OpenGL4ShaderProgramUtil`), or 0
+*/
 static unsigned int buildProgram(const char* vsFile, const char* fsFile)
 {
-    java::String vsSource = findShaderSource(vsFile);
-    java::String fsSource = findShaderSource(fsFile);
-    if ( vsSource.isEmpty() || fsSource.isEmpty() ) {
-        std::fprintf(stderr, "MeshExample shader not found: %s / %s\n", vsFile, fsFile);
-        return 0;
-    }
-
-    unsigned int vs = compileShader(GL_VERTEX_SHADER, vsSource.c_str());
-    unsigned int fs = compileShader(GL_FRAGMENT_SHADER, fsSource.c_str());
-    if ( vs == 0 || fs == 0 ) {
-        if ( vs != 0 ) glDeleteShader(vs);
-        if ( fs != 0 ) glDeleteShader(fs);
-        return 0;
-    }
-
-    unsigned int program = glCreateProgram();
-    glAttachShader(program, vs);
-    glAttachShader(program, fs);
-    glLinkProgram(program);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    int ok = 0;
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    if ( !ok ) {
-        char log[4096];
-        glGetProgramInfoLog(program, sizeof(log), 0, log);
-        std::fprintf(stderr, "MeshExample shader link error: %s\n", log);
-        glDeleteProgram(program);
-        return 0;
-    }
-    return program;
+    return OpenGL4ShaderProgramUtil::createProgramFromFiles(vsFile, fsFile);
 }
 
 static void setUniform3f(unsigned int program, const char* name, const Vector3Dd& v)
@@ -496,20 +420,7 @@ void Jogl4DebuggerRenderer::configureProgram(
 
     setUniform3f(programId, "cameraPositionGlobal", camera->getPosition());
 
-    int lightCount = 0;
-    for ( long i = 0; i < lights.size(); i++ ) {
-        Light* light = lights.get(i);
-        if ( light == 0 ) continue;
-        char pName[64];
-        char cName[64];
-        std::snprintf(pName, sizeof(pName), "lightPositionsGlobal[%d]", lightCount);
-        std::snprintf(cName, sizeof(cName), "lightColorsGlobal[%d]", lightCount);
-        setUniform3f(programId, pName, light->getPosition());
-        setUniform3f(programId, cName, light->getEmission());
-        lightCount++;
-    }
-
-    setUniform1i(programId, "numberOfLights", lightCount);
+    OpenGL4IlluminationUniforms::setSceneLights(programId, &lights);
     setUniform3f(programId, "ambientColor", material.getAmbient());
     setUniform3f(programId, "diffuseColor", material.getDiffuse());
     setUniform3f(programId, "specularColor", material.getSpecular());

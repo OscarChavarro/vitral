@@ -828,3 +828,23 @@ TEST(ReaderMitSceneTest, given_blocksWithCommandsOfOtherBlocks_when_reading_then
     // Action / Assert
     expectRejected("reader_mit_blocks_malformed.ray", scenes, 6);
 }
+
+TEST(ReaderMitSceneTest, givenMitTriangleScene_whenImported_thenMeshesAreDoubleSidedForRasterRendering) {
+    // 1. Arrange
+    SimpleScene scene;
+
+    // Action
+    readLines("reader_mit_double_sided.ray",
+        "triangles\n"
+        "v 0 0 0\n"
+        "v 1 0 0\n"
+        "v 0 1 0\n"
+        "f 0 1 2\n"
+        "end\n", &scene);
+
+    // Assert
+    ASSERT_EQ(1, scene.getSimpleBodies().size());
+    const TriangleMesh* mesh = dynamic_cast<const TriangleMesh*>(scene.getSimpleBodies().get(0)->getGeometry());
+    ASSERT_NE(nullptr, mesh);
+    EXPECT_TRUE(mesh->isDoubleSided());
+}

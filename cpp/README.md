@@ -49,8 +49,17 @@ From the `cpp/` directory:
 mkdir -p build
 cd build
 cmake ..
-cmake --build .
+cmake --build . -j"$(nproc)"
 ```
+
+`scripts/compile.sh` does the same with one job per CPU and runs the tests. This shared tree `cpp/build` is the
+only one that builds the libraries: each one has one file, in the build folder of its module
+(`base/build/libvitral_base.so`, `opengl4/build/libvitral_opengl4.so`, ...), and every program uses it. A program
+built in a tree of its own (the variants of the Scene Editor, the tools that need OpenCV, a program configured
+from its own folder) imports them through `cmake/vitralSharedLibraries.cmake`, so
+`scripts/buildSharedTarget.sh vitral_base ...` must have built them first; the `run*.sh` scripts of those
+programs do it. The variants of the Scene Editor build only their GUI and OpenGL libraries, next to their
+executable, since each variant may link another X11/OpenGL stack.
 
 ### Build Options
 
@@ -310,7 +319,7 @@ Once you have installed the required libraries, build with support enabled:
 mkdir build
 cd build
 cmake -DWITH_JPEG=ON -DWITH_PNG=ON ..
-cmake --build .
+cmake --build . -j"$(nproc)"
 ```
 
 ### Without Optional Dependencies
@@ -321,7 +330,7 @@ If you want to build the core library without image format support, simply use:
 mkdir build
 cd build
 cmake ..
-cmake --build .
+cmake --build . -j"$(nproc)"
 ```
 
 The build will succeed but JPEG and PNG image loading will display an error message at runtime suggesting which option to recompile with.

@@ -32,6 +32,7 @@ PROGRAMS=(
     "OpenGL4Examples/ImageExample/README.md|build/ImageExample"
     "OpenGL4Examples/MD2Example/README.md|build/MD2Example"
     "OpenGL4Examples/MeshExample/README.md|build/MeshExample"
+    "OpenGL4Examples/OfflineRasterizationExample/README.md|build/OfflineRasterizationExample"
     "OpenGL4Examples/PolygonClippingExample/README.md|build/PolygonClippingExample"
     "OpenGL4Examples/PolyhedralBoundedSolidExample/README.md|build/PolyhedralBoundedSolidExample"
     "OpenGL4Examples/ShadersExample/README.md|build/ShadersExample"

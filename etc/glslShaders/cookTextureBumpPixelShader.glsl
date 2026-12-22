@@ -1,12 +1,12 @@
 #version 410 core
 
+#include "illumination/sceneLights.glsl"
+#include "illumination/illuminationPoint.glsl"
+#slot indirectIllumination vec3 evaluateIndirectIllumination(IlluminationPoint point)
+
 uniform sampler2D sTexture;
 uniform sampler2D sNormalMap;
 uniform int withTexture;
-uniform int numberOfLights;
-uniform vec3 lightColorsGlobal[8];
-uniform vec3 lightPositionsGlobal[8];
-uniform vec3 ambientColor;
 uniform vec3 diffuseColor;
 uniform vec3 bumpScale;
 
@@ -68,7 +68,7 @@ void main()
     vec3 perturbedNormal = normalize(Nn + Dn);
 
     vec3 viewDir = normalize(V);
-    vec3 ambientTerm = ambientColor;
+    vec3 ambientTerm = evaluateIndirectIllumination(IlluminationPoint(PGlobal, perturbedNormal, viewDir));
     vec3 diffuseTerm = vec3(0.0);
     vec3 specularTerm = vec3(0.0);
 

@@ -11,7 +11,10 @@
 #include "vsdk/toolkit/common/statistics/RaytraceStatistics.h"
 #include "vsdk/toolkit/common/statistics/RenderRayStatistics.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitorConsole.h"
+#include "java/io/File.h"
+#include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/processing/StopWatch.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
@@ -26,6 +29,61 @@ static const char* SCENE_SAMPLES_PATH = "../../../../etc/geometry/mitscenes/";
 static const int ELAPSED_TIME_DECIMALS = 3;
 static const int EXIT_CODE_READ_ERROR = -1;
 static const int EXIT_CODE_IMAGE_ERROR = 1;
+static const int EXIT_CODE_REFERENCE_MISMATCH = 2;
+
+/**
+Compares `image` with the image of `referenceFileName`, pixel by pixel.
+@return true when both have the same size and the same pixels
+*/
+static bool matchesReference(RGBImageUncompressed* image, const java::String& referenceFileName)
+{
+    RGBImageUncompressed* reference = 0;
+    try {
+        reference = ImagePersistence::importRGB(java::File(referenceFileName));
+    }
+    catch (const java::Exception& e) {
+        fprintf(stderr, "Error reading the reference %s: %s\n", referenceFileName.c_str(),
+            e.getMessage().c_str());
+        std::exit(EXIT_CODE_IMAGE_ERROR);
+    }
+    if ( reference == 0 ) {
+        fprintf(stderr, "Error reading the reference %s\n", referenceFileName.c_str());
+        std::exit(EXIT_CODE_IMAGE_ERROR);
+    }
+    if ( reference->getXSize() != image->getXSize() || reference->getYSize() != image->getYSize() ) {
+        printf("Reference %s: size %dx%d, the image is %dx%d\n", referenceFileName.c_str(),
+            reference->getXSize(), reference->getYSize(), image->getXSize(), image->getYSize());
+        delete reference;
+        return false;
+    }
+    long long differentPixels = 0;
+    int maximumDifference = 0;
+    RGBPixel expected;
+    RGBPixel actual;
+    for ( int y = 0; y < image->getYSize(); y++ ) {
+        for ( int x = 0; x < image->getXSize(); x++ ) {
+            reference->getPixelRgb(x, y, &expected);
+            image->getPixelRgb(x, y, &actual);
+            int differences[3] = {
+                (int)(unsigned char)expected.r - (int)(unsigned char)actual.r,
+                (int)(unsigned char)expected.g - (int)(unsigned char)actual.g,
+                (int)(unsigned char)expected.b - (int)(unsigned char)actual.b
+            };
+            bool different = false;
+            for ( int i = 0; i < 3; i++ ) {
+                int difference = differences[i] < 0 ? -differences[i] : differences[i];
+                if ( difference > 0 ) different = true;
+                if ( difference > maximumDifference ) maximumDifference = difference;
+            }
+            if ( different ) differentPixels++;
+        }
+    }
+    delete reference;
+    printf("Reference %s: %lld of %lld pixels differ (maximum channel difference %d)\n",
+        referenceFileName.c_str(), differentPixels, (long long)image->getXSize() * image->getYSize(),
+        maximumDifference);
+    return differentPixels == 0;
+}
 
 static void printRayStatistics(const RenderRayStatistics& statistics)
 {
@@ -63,7 +121,9 @@ static void offlineExecution(const java::String& fileName,
                              bool save,
                              const java::String& outputFileName,
                              bool parallel,
-                             TriangleMeshAccelerationMethod meshAccelerationMethod)
+                             TriangleMeshAccelerationMethod meshAccelerationMethod,
+                             int indirectIlluminationModels,
+                             const java::String& referenceFileName)
 {
     SimpleScene scene;
 
@@ -93,6 +153,7 @@ static void offlineExecution(const java::String& fileName,
     RendererConfiguration rendererConfiguration;
     optimizeRendererConfigurationForScene(&scene, &rendererConfiguration);
     rendererConfiguration.setMeshAccelerationMethod(meshAccelerationMethod);
+    rendererConfiguration.setIndirectIlluminationModels(indirectIlluminationModels);
 
     SimpleRaytracer visualizationEngine;
     CameraSnapshot* cameraSnapshot =
@@ -150,6 +211,10 @@ static void offlineExecution(const java::String& fileName,
 
     delete sceneSnapshot;
     printRayStatistics(rayStatistics);
+
+    if ( !referenceFileName.isEmpty() && !matchesReference(&resultingImage, referenceFileName) ) {
+        std::exit(EXIT_CODE_REFERENCE_MISMATCH);
+    }
 }
 
 int main(int argc, char** argv)
@@ -176,6 +241,8 @@ int main(int argc, char** argv)
                      options.shouldSave(),
                      options.getOutputFile(),
                      options.shouldUseParallelExecutor(),
-                     options.getMeshAccelerationMethod());
+                     options.getMeshAccelerationMethod(),
+                     options.getIndirectIlluminationModels(),
+                     options.getReferenceFile());
     return 0;
 }

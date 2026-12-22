@@ -34,6 +34,8 @@ class CommandLineParseResult {
 
   public:
     CommandLineParseResult();
+    // Out of line: the `ArrayList` members are instantiated in the .cpp
+    ~CommandLineParseResult();
 
     ParseStatus getStatus() const;
     void setStatus(ParseStatus newStatus);

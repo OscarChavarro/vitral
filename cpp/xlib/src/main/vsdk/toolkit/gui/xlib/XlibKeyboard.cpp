@@ -1,18 +1,20 @@
 #include <cstring>
 #include <X11/XKBlib.h>
+#include <X11/Xutil.h>
 #include <X11/keysym.h>
 #include "vsdk/toolkit/gui/xlib/XlibKeyboard.h"
 
 const int XlibKeyboard::KEY_CODES;
 const int XlibKeyboard::KEYS;
 
-XlibKeyboard::XlibKeyboard(Display *inDisplay) : display(inDisplay), xkbEventType(0), keys(), characters() {
+XlibKeyboard::XlibKeyboard(Display *inDisplay) :
+    display(inDisplay), xkbEventType(0), positionsFromNames(false), keys(), characters() {
     int major = XkbMajorVersion;
     int minor = XkbMinorVersion;
     if (!XkbQueryExtension(display, nullptr, &xkbEventType, nullptr, &major, &minor)) {
         xkbEventType = 0;
     }
-    readPositions();
+    positionsFromNames = readPositionsFromNames();
     updateLayout();
 }
 
@@ -77,21 +79,127 @@ XlibKeyboard::keyOfName(const char *name) {
     return KeyEvent::KEY_NONE;
 }
 
-void
-XlibKeyboard::readPositions() {
+// The keys of the names of XKB, or false when none of them has the name of a key of a PC keyboard.
+bool
+XlibKeyboard::readPositionsFromNames() {
     XkbDescPtr description = xkbEventType != 0 ? XkbGetMap(display, 0, XkbUseCoreKbd) : nullptr;
     if (description == nullptr) {
-        return;
+        return false;
     }
+    bool named = false;
     if (XkbGetNames(display, XkbKeyNamesMask, description) == Success && description->names != nullptr &&
         description->names->keys != nullptr) {
         for (int keycode = description->min_key_code; keycode <= description->max_key_code; keycode++) {
             char name[XkbKeyNameLength + 1] = {0};
             std::memcpy(name, description->names->keys[keycode].name, XkbKeyNameLength);
             keys[keycode] = keyOfName(name);
+            named = named || keys[keycode] != KeyEvent::KEY_NONE;
         }
     }
     XkbFreeKeyboard(description, 0, True);
+    return named;
+}
+
+// The key of the keysyms of the first group of an X key code, without and with Shift.
+int
+XlibKeyboard::keyOfKeysyms(KeySym unshifted, KeySym shifted) {
+    static const struct {
+        KeySym keysym;
+        int key;
+    } KEYSYMS[] = {
+        {XK_grave, KeyEvent::KEY_GRAVE},           {XK_minus, KeyEvent::KEY_MINUS},
+        {XK_equal, KeyEvent::KEY_EQUALS},          {XK_BackSpace, KeyEvent::KEY_BACKSPACE},
+        {XK_Tab, KeyEvent::KEY_TAB},               {XK_ISO_Left_Tab, KeyEvent::KEY_TAB},
+        {XK_bracketleft, KeyEvent::KEY_LEFTBRACKET}, {XK_bracketright, KeyEvent::KEY_RIGHTBRACKET},
+        {XK_backslash, KeyEvent::KEY_BACKSLASH},   {XK_semicolon, KeyEvent::KEY_SEMICOLON},
+        {XK_apostrophe, KeyEvent::KEY_APOSTROPHE}, {XK_Return, KeyEvent::KEY_ENTER},
+        {XK_less, KeyEvent::KEY_NONUSBACKSLASH},   {XK_comma, KeyEvent::KEY_COMMA},
+        {XK_period, KeyEvent::KEY_PERIOD},         {XK_slash, KeyEvent::KEY_SLASH},
+        {XK_space, KeyEvent::KEY_SPACE},           {XK_Escape, KeyEvent::KEY_ESC},
+        {XK_Shift_L, KeyEvent::KEY_LSHIFT},        {XK_Shift_R, KeyEvent::KEY_RSHIFT},
+        {XK_Control_L, KeyEvent::KEY_LCTRL},       {XK_Control_R, KeyEvent::KEY_RCTRL},
+        {XK_Alt_L, KeyEvent::KEY_LALT},            {XK_Meta_L, KeyEvent::KEY_LALT},
+        {XK_Alt_R, KeyEvent::KEY_RALT},            {XK_Meta_R, KeyEvent::KEY_RALT},
+        {XK_ISO_Level3_Shift, KeyEvent::KEY_RALT}, {XK_Caps_Lock, KeyEvent::KEY_CAPSLOCK},
+        {XK_Num_Lock, KeyEvent::KEY_NUMLOCK},      {XK_Scroll_Lock, KeyEvent::KEY_SCROLLLOCK},
+        {XK_Print, KeyEvent::KEY_PRINTSCREEN},     {XK_Pause, KeyEvent::KEY_PAUSE},
+        {XK_Insert, KeyEvent::KEY_INSERT},         {XK_Delete, KeyEvent::KEY_DELETE},
+        {XK_Home, KeyEvent::KEY_HOME},             {XK_End, KeyEvent::KEY_END},
+        {XK_Prior, KeyEvent::KEY_PAGEUP},          {XK_Next, KeyEvent::KEY_PAGEDOWN},
+        {XK_Up, KeyEvent::KEY_UP},                 {XK_Down, KeyEvent::KEY_DOWN},
+        {XK_Left, KeyEvent::KEY_LEFT},             {XK_Right, KeyEvent::KEY_RIGHT},
+        {XK_KP_Divide, KeyEvent::KEY_NUMSLASH},    {XK_KP_Multiply, KeyEvent::KEY_NUMASTERISK},
+        {XK_KP_Subtract, KeyEvent::KEY_NUMMINUS},  {XK_KP_Add, KeyEvent::KEY_NUMPLUS},
+        {XK_KP_Enter, KeyEvent::KEY_NUMENTER},     {XK_KP_Equal, KeyEvent::KEY_NUMEQUALS},
+        {XK_KP_Delete, KeyEvent::KEY_NUMPERIOD},   {XK_KP_Decimal, KeyEvent::KEY_NUMPERIOD},
+        {XK_KP_Separator, KeyEvent::KEY_NUMPERIOD}, {XK_KP_Insert, KeyEvent::KEY_NUM0},
+        {XK_KP_End, KeyEvent::KEY_NUM1},           {XK_KP_Down, KeyEvent::KEY_NUM2},
+        {XK_KP_Next, KeyEvent::KEY_NUM3},          {XK_KP_Left, KeyEvent::KEY_NUM4},
+        {XK_KP_Begin, KeyEvent::KEY_NUM5},         {XK_KP_Right, KeyEvent::KEY_NUM6},
+        {XK_KP_Home, KeyEvent::KEY_NUM7},          {XK_KP_Up, KeyEvent::KEY_NUM8},
+        {XK_KP_Prior, KeyEvent::KEY_NUM9},
+    };
+
+    // The digits of the numeric pad may be on either level, as the ones of the layouts that write them with Shift
+    if (unshifted >= XK_KP_0 && unshifted <= XK_KP_9) {
+        return KeyEvent::KEY_NUM0 + static_cast<int>(unshifted - XK_KP_0);
+    }
+    if (shifted >= XK_KP_0 && shifted <= XK_KP_9) {
+        return KeyEvent::KEY_NUM0 + static_cast<int>(shifted - XK_KP_0);
+    }
+    // A key with only one letter has it as its capital one
+    KeySym lower = NoSymbol;
+    KeySym upper = NoSymbol;
+    XConvertCase(unshifted, &lower, &upper);
+    if (lower >= XK_a && lower <= XK_z) {
+        return KeyEvent::KEY_a + static_cast<int>(lower - XK_a);
+    }
+    if (unshifted >= XK_0 && unshifted <= XK_9) {
+        return KeyEvent::KEY_0 + static_cast<int>(unshifted - XK_0);
+    }
+    if (shifted >= XK_0 && shifted <= XK_9) {
+        return KeyEvent::KEY_0 + static_cast<int>(shifted - XK_0);
+    }
+    if (unshifted >= XK_F1 && unshifted <= XK_F12) {
+        return KeyEvent::KEY_F1 + static_cast<int>(unshifted - XK_F1);
+    }
+    for (const auto &entry : KEYSYMS) {
+        if (entry.keysym == unshifted) {
+            return entry.key;
+        }
+    }
+    return KeyEvent::KEY_NONE;
+}
+
+// The keys of the keysyms of the core protocol, which every server has. A key that writes a character is given to
+// its first X key code only, so that a layout that repeats one does not give two key codes to a position.
+void
+XlibKeyboard::readPositionsFromKeysyms() {
+    std::memset(keys, 0, sizeof(keys));
+    int minimumKeycode = 0;
+    int maximumKeycode = 0;
+    XDisplayKeycodes(display, &minimumKeycode, &maximumKeycode);
+    if (maximumKeycode >= KEY_CODES) {
+        maximumKeycode = KEY_CODES - 1;
+    }
+    int keysymsPerKeycode = 0;
+    KeySym *keysyms = minimumKeycode <= maximumKeycode
+        ? XGetKeyboardMapping(display, static_cast<KeyCode>(minimumKeycode), maximumKeycode - minimumKeycode + 1,
+                              &keysymsPerKeycode)
+        : nullptr;
+    if (keysyms == nullptr) {
+        return;
+    }
+    bool given[KEYS] = {false};
+    for (int keycode = minimumKeycode; keycode <= maximumKeycode && keysymsPerKeycode > 0; keycode++) {
+        const KeySym *keysymsOfKey = keysyms + (keycode - minimumKeycode) * keysymsPerKeycode;
+        const int key = keyOfKeysyms(keysymsOfKey[0], keysymsPerKeycode > 1 ? keysymsOfKey[1] : NoSymbol);
+        if (key != KeyEvent::KEY_NONE && (KeyEvent::getKeyCharacter(key) == 0 || !given[key])) {
+            keys[keycode] = key;
+            given[key] = true;
+        }
+    }
+    XFree(keysyms);
 }
 
 // The keysyms of Latin 1 are their characters, and the ones above 0x01000000 their Unicode code.
@@ -108,6 +216,10 @@ XlibKeyboard::characterOf(KeySym keysym) {
 
 void
 XlibKeyboard::updateLayout() {
+    // Without the names of XKB, the keysyms of the new layout give the keys
+    if (!positionsFromNames) {
+        readPositionsFromKeysyms();
+    }
     unsigned int state = 0;
     XkbStateRec xkbState;
     if (xkbEventType != 0 && XkbGetState(display, XkbUseCoreKbd, &xkbState) == Success) {

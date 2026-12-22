@@ -16,6 +16,10 @@ ChoiceListOption::ChoiceListOption(
 {
 }
 
+ChoiceListOption::~ChoiceListOption()
+{
+}
+
 int
 ChoiceListOption::findChoice(const java::String &name) const {
     for ( int i = 0; i < choiceCount; i++ ) {

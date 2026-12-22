@@ -23,7 +23,7 @@ numberText(double value, int digits)
 {
     char buffer[40];
 
-    std::sprintf(buffer, "%.*g", digits, value);
+    std::snprintf(buffer, sizeof(buffer), "%.*g", digits, value);
     return java::String(buffer);
 }
 

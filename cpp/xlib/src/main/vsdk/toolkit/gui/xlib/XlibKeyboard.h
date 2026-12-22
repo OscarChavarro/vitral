@@ -14,6 +14,15 @@ code when it goes down and when it goes up.
 The position comes from the name that XKB gives to each key (<AD01> is the first
 key of the row of the letters D), which does not depend on the layout nor on the
 X key codes of each server. The letters have the codes of the small ones.
+
+Those names are not part of the X protocol: they come from the keycodes of the
+XKB database of the server (xkeyboard-config, in Xorg, Xvfb and Xwayland). A
+server without them, such as XQuartz or one without XKB, only has the keysyms of
+the core protocol: then each key has the code of what it writes without
+modifiers (with Shift for the digits of a layout such as the French one), which
+is its position on a US layout and the character of the key on others, and the
+keys without character (Esc, F1, the arrows, the numeric pad) keep their
+position in every layout.
 */
 class XlibKeyboard {
 public:
@@ -22,7 +31,8 @@ public:
 
     explicit XlibKeyboard(Display *display);
 
-    // The layout changed (MappingNotify, or the state of XKB): reads the characters of the keys again.
+    // The layout changed (MappingNotify, or the state of XKB): reads the characters of the keys again, and their
+    // positions when they come from the keysyms.
     void updateLayout();
 
     // The key of the X key code, or KeyEvent::KEY_NONE.
@@ -37,11 +47,15 @@ public:
 private:
     Display *display;
     int xkbEventType;
+    // The keys have the positions of the names of XKB, not the ones of their keysyms
+    bool positionsFromNames;
     int keys[KEY_CODES];
     unsigned int characters[KEYS];
 
-    void readPositions();
+    bool readPositionsFromNames();
+    void readPositionsFromKeysyms();
     static int keyOfName(const char *name);
+    static int keyOfKeysyms(KeySym unshifted, KeySym shifted);
     static unsigned int characterOf(KeySym keysym);
 };
 

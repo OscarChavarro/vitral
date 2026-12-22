@@ -13,7 +13,7 @@ TEST(CubemapBackgroundTest, AxisDirectionsChooseTheCorrespondingFaces)
         ASSERT_TRUE(images[i].init(2, 2));
         for (int y = 0; y < 2; ++y)
             for (int x = 0; x < 2; ++x)
-                images[i].putPixel(x, y, colors[i][0], colors[i][1], colors[i][2], 255);
+                images[i].putPixel(x, y, colors[i][0], colors[i][1], colors[i][2], (char)255);
     }
     CubemapBackground background(nullptr, &images[0], &images[1], &images[2],
         &images[3], &images[4], &images[5]);

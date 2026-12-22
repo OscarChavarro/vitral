@@ -2,19 +2,16 @@
 
 #include <glad/gl.h>
 
+#include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationComposition.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationProvider.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ShaderProgramUtil.h"
 
-unsigned int OpenGL4RendererConfigurationShaderSelector::constantProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::texturedProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::flatProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::flatTexturedProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::gouraudProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::phongProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::phongBumpProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::cookProgramId = 0;
-unsigned int OpenGL4RendererConfigurationShaderSelector::cookBumpProgramId = 0;
+java::ArrayList<java::String> OpenGL4RendererConfigurationShaderSelector::programKeys;
+java::ArrayList<unsigned int> OpenGL4RendererConfigurationShaderSelector::programIds;
 
 namespace {
 
@@ -28,83 +25,60 @@ void setInt(unsigned int programId, const char* name, int value)
 
 }
 
-unsigned int OpenGL4RendererConfigurationShaderSelector::createProgramFromFiles(
-    const char* vertexFile, const char* pixelFile)
+GlslProgramComposition OpenGL4RendererConfigurationShaderSelector::compose(
+    const char* vertexFile, const char* pixelFile, const RendererConfiguration* quality)
 {
-    return OpenGL4ShaderProgramUtil::createProgramFromFiles(vertexFile,
-                                                            pixelFile);
+    GlslProgramComposition composition(vertexFile, pixelFile);
+    IndirectIlluminationComposition indirect = IndirectIlluminationSelector::select(quality);
+    for ( long int i = 0; i < indirect.size(); i++ ) {
+        composition.addModule("indirectIllumination", indirect.get(i)->getName());
+    }
+    return composition;
 }
 
-void OpenGL4RendererConfigurationShaderSelector::ensurePrograms()
+unsigned int OpenGL4RendererConfigurationShaderSelector::obtainProgram(
+    const GlslProgramComposition& composition)
 {
-    if ( constantProgramId == 0 ) {
-        constantProgramId = createProgramFromFiles(
-            "constantVertexShader.glsl", "constantPixelShader.glsl");
+    java::String key = composition.getKey();
+    for ( long int i = 0; i < programKeys.size(); i++ ) {
+        if ( programKeys.get(i).equals(key) ) {
+            return programIds.get(i);
+        }
     }
-    if ( texturedProgramId == 0 ) {
-        texturedProgramId = createProgramFromFiles(
-            "constantTextureVertexShader.glsl", "constantTexturePixelShader.glsl");
-    }
-    if ( gouraudProgramId == 0 ) {
-        gouraudProgramId = createProgramFromFiles(
-            "gouraudTextureVertexShader.glsl", "gouraudTexturePixelShader.glsl");
-    }
-    if ( flatProgramId == 0 ) {
-        flatProgramId = createProgramFromFiles(
-            "flatVertexShader.glsl", "flatPixelShader.glsl");
-    }
-    if ( flatTexturedProgramId == 0 ) {
-        flatTexturedProgramId = createProgramFromFiles(
-            "flatTexturedVertexShader.glsl", "flatTexturedPixelShader.glsl");
-    }
-    if ( phongProgramId == 0 ) {
-        phongProgramId = createProgramFromFiles(
-            "phongTextureVertexShader.glsl", "phongTexturePixelShader.glsl");
-    }
-    if ( phongBumpProgramId == 0 ) {
-        phongBumpProgramId = createProgramFromFiles(
-            "phongTextureBumpVertexShader.glsl", "phongTextureBumpPixelShader.glsl");
-    }
-    if ( cookProgramId == 0 ) {
-        cookProgramId = createProgramFromFiles(
-            "phongTextureVertexShader.glsl", "cookTexturePixelShader.glsl");
-    }
-    if ( cookBumpProgramId == 0 ) {
-        cookBumpProgramId = createProgramFromFiles(
-            "phongTextureBumpVertexShader.glsl", "cookTextureBumpPixelShader.glsl");
-    }
+    unsigned int programId = OpenGL4ShaderProgramUtil::createProgram(composition);
+    // A program that could not be built is kept too, so it is reported once
+    programKeys.add(key);
+    programIds.add(programId);
+    return programId;
 }
 
 unsigned int OpenGL4RendererConfigurationShaderSelector::selectSurfaceShaderProgram(
     const RendererConfiguration* quality, bool hasTexture, bool hasNormalMap)
 {
-    ensurePrograms();
-    if ( quality == nullptr ) {
-        return hasTexture ? texturedProgramId : constantProgramId;
-    }
+    const char* vertexFile = "gouraudTextureVertexShader.glsl";
+    const char* pixelFile = "gouraudTexturePixelShader.glsl";
+    int shadingType = quality != nullptr ?
+        quality->getShadingType() : RendererConfiguration::SHADING_TYPE_NOLIGHT;
+    bool texture = quality != nullptr ? quality->isTextureSet() && hasTexture : hasTexture;
+    bool bumpMap = quality != nullptr && quality->isBumpMapSet() && hasNormalMap;
 
-    int shadingType = quality->getShadingType();
     if ( shadingType == RendererConfiguration::SHADING_TYPE_NOLIGHT ) {
-        return (quality->isTextureSet() && hasTexture) ?
-            texturedProgramId : constantProgramId;
+        vertexFile = texture ? "constantTextureVertexShader.glsl" : "constantVertexShader.glsl";
+        pixelFile = texture ? "constantTexturePixelShader.glsl" : "constantPixelShader.glsl";
     }
-    if ( shadingType == RendererConfiguration::SHADING_TYPE_FLAT ) {
-        return (quality->isTextureSet() && hasTexture) ?
-            flatTexturedProgramId : flatProgramId;
+    else if ( shadingType == RendererConfiguration::SHADING_TYPE_FLAT ) {
+        vertexFile = texture ? "flatTexturedVertexShader.glsl" : "flatVertexShader.glsl";
+        pixelFile = texture ? "flatTexturedPixelShader.glsl" : "flatPixelShader.glsl";
     }
-    if ( shadingType == RendererConfiguration::SHADING_TYPE_PHONG ) {
-        if ( quality->isBumpMapSet() && hasNormalMap ) {
-            return phongBumpProgramId;
-        }
-        return phongProgramId;
+    else if ( shadingType == RendererConfiguration::SHADING_TYPE_PHONG ) {
+        vertexFile = bumpMap ? "phongTextureBumpVertexShader.glsl" : "phongTextureVertexShader.glsl";
+        pixelFile = bumpMap ? "phongTextureBumpPixelShader.glsl" : "phongTexturePixelShader.glsl";
     }
-    if ( shadingType == RendererConfiguration::SHADING_TYPE_COOK_TERRANCE ) {
-        if ( quality->isBumpMapSet() && hasNormalMap ) {
-            return cookBumpProgramId;
-        }
-        return cookProgramId;
+    else if ( shadingType == RendererConfiguration::SHADING_TYPE_COOK_TERRANCE ) {
+        vertexFile = bumpMap ? "phongTextureBumpVertexShader.glsl" : "phongTextureVertexShader.glsl";
+        pixelFile = bumpMap ? "cookTextureBumpPixelShader.glsl" : "cookTexturePixelShader.glsl";
     }
-    return gouraudProgramId;
+    return obtainProgram(compose(vertexFile, pixelFile, quality));
 }
 
 void OpenGL4RendererConfigurationShaderSelector::activateShader(
@@ -139,15 +113,11 @@ void OpenGL4RendererConfigurationShaderSelector::deactivateShader()
 
 void OpenGL4RendererConfigurationShaderSelector::dispose()
 {
-    unsigned int* programs[] = {
-        &constantProgramId, &texturedProgramId, &flatProgramId,
-        &flatTexturedProgramId, &gouraudProgramId, &phongProgramId,
-        &phongBumpProgramId, &cookProgramId, &cookBumpProgramId
-    };
-    for ( size_t i = 0; i < sizeof(programs) / sizeof(programs[0]); i++ ) {
-        if ( *programs[i] != 0 ) {
-            glDeleteProgram(*programs[i]);
-            *programs[i] = 0;
+    for ( long int i = 0; i < programIds.size(); i++ ) {
+        if ( programIds.get(i) != 0 ) {
+            glDeleteProgram(programIds.get(i));
         }
     }
+    programKeys.clear();
+    programIds.clear();
 }

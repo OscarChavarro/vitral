@@ -17,22 +17,21 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/build")
 
 find_package(glfw3 REQUIRED)
+# The OpenGL of libglvnd, as the shared tree cpp/build uses
+if(UNIX AND NOT APPLE AND NOT DEFINED OpenGL_GL_PREFERENCE)
+    set(OpenGL_GL_PREFERENCE GLVND)
+endif()
 find_package(OpenGL REQUIRED)
 
 set(VITRAL_BASE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../base")
 set(VITRAL_GLFW_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../glfw")
 set(VITRAL_OPENGL4_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../opengl4")
 
-if(NOT TARGET vitral_base)
-    set(VITRAL_BUILD_TESTS OFF CACHE BOOL "Build Vitral tests" FORCE)
-    add_subdirectory("${VITRAL_BASE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_base")
-endif()
-if(NOT TARGET vitral_glfw)
-    add_subdirectory("${VITRAL_GLFW_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_glfw")
-endif()
-if(NOT TARGET vitral_opengl4)
-    add_subdirectory("${VITRAL_OPENGL4_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_opengl4")
-endif()
+# The libraries of the shared tree cpp/build: never a copy of them
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vitralSharedLibraries.cmake")
+vitral_use_shared_libraries(base)
+vitral_use_shared_libraries(glfw)
+vitral_use_shared_libraries(opengl4)
 
 # vitral_audio is the sound library of the platform (ALSA, Core Audio or OSS).
 # Without one the sounds of the WAD are played in silence.

@@ -29,6 +29,8 @@ class ChoiceListOption : public CommandLineOption {
         const char *description,
         const CommandLineChoice *choices,
         int choiceCount);
+    // Out of line: the `ArrayList` member is instantiated in the .cpp
+    ~ChoiceListOption() override;
 
     int getValueListSize() const;
     int getValueAt(int index) const;

@@ -22,6 +22,8 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4CameraRenderer.h"
 #include "vsdk/toolkit/render/opengl4/gizmo/OpenGL4RayGizmoRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4ShaderProgramUtil.h"
 
 unsigned int OpenGL4RayGizmoRenderer::indicatorVao = 0;
 unsigned int OpenGL4RayGizmoRenderer::indicatorPositionVbo = 0;
@@ -62,7 +64,7 @@ void OpenGL4RayGizmoRenderer::draw(RayGizmo* gizmo, Camera* camera, const java::
         Sphere* sphere = dynamic_cast<Sphere*>(geom);
         if ( sphere != 0 ) {
             OpenGL4SphereRenderer::draw(
-                sphere, camera, activeLights.get(0), material, &quality,
+                sphere, camera, &activeLights, material, &quality,
                 0, 0, modelMatrix, 16, 12);
         }
     }
@@ -106,7 +108,8 @@ bool OpenGL4RayGizmoRenderer::ensureIndicatorProgram()
     if ( indicatorProgram != 0 ) {
         return true;
     }
-    indicatorProgram = buildProgram("gouraudTextureVertexShader.glsl", "gouraudTexturePixelShader.glsl");
+    indicatorProgram = OpenGL4ShaderProgramUtil::createProgramFromFiles("gouraudTextureVertexShader.glsl",
+        "gouraudTexturePixelShader.glsl");
     return indicatorProgram != 0;
 }
 
@@ -143,20 +146,7 @@ void OpenGL4RayGizmoRenderer::drawIndicator(
     OpenGL4ShaderUniforms::setMatrix(indicatorProgram, "modelViewITLocal", indicatorModelIt);
     OpenGL4ShaderUniforms::setVector3(indicatorProgram, "cameraPositionGlobal", camera->getPosition());
 
-    int lightCount = 0;
-    for ( long i = 0; i < lights.size(); i++ ) {
-        Light* light = lights.get(i);
-        if ( light == 0 ) {
-            continue;
-        }
-        char name[64];
-        std::snprintf(name, sizeof(name), "lightPositionsGlobal[%d]", lightCount);
-        OpenGL4ShaderUniforms::setVector3(indicatorProgram, name, light->getPosition());
-        std::snprintf(name, sizeof(name), "lightColorsGlobal[%d]", lightCount);
-        OpenGL4ShaderUniforms::setVector3(indicatorProgram, name, light->getEmission());
-        lightCount++;
-    }
-    OpenGL4ShaderUniforms::setInt(indicatorProgram, "numberOfLights", lightCount);
+    OpenGL4IlluminationUniforms::setSceneLights(indicatorProgram, &lights);
     OpenGL4ShaderUniforms::setVector3(indicatorProgram, "ambientColor", material.getAmbient());
     OpenGL4ShaderUniforms::setVector3(indicatorProgram, "diffuseColor", material.getDiffuse());
     OpenGL4ShaderUniforms::setVector3(indicatorProgram, "specularColor", material.getSpecular());
@@ -182,91 +172,5 @@ void OpenGL4RayGizmoRenderer::uploadBuffer(unsigned int bufferId, int attrib, in
     glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(count * sizeof(float)), data, GL_STATIC_DRAW);
     glEnableVertexAttribArray((GLuint)attrib);
     glVertexAttribPointer((GLuint)attrib, size, GL_FLOAT, GL_FALSE, 0, 0);
-}
-
-unsigned int OpenGL4RayGizmoRenderer::buildProgram(const char* vsFile, const char* fsFile)
-{
-    java::String vsSource = findShaderSource(vsFile);
-    java::String fsSource = findShaderSource(fsFile);
-    if ( vsSource.isEmpty() || fsSource.isEmpty() ) {
-        std::fprintf(stderr, "OpenGL4RayGizmoRenderer shader not found: %s / %s\n", vsFile, fsFile);
-        return 0;
-    }
-
-    unsigned int vs = compileShader(GL_VERTEX_SHADER, vsSource.c_str());
-    unsigned int fs = compileShader(GL_FRAGMENT_SHADER, fsSource.c_str());
-    if ( vs == 0 || fs == 0 ) {
-        if ( vs != 0 ) glDeleteShader(vs);
-        if ( fs != 0 ) glDeleteShader(fs);
-        return 0;
-    }
-
-    unsigned int program = glCreateProgram();
-    glAttachShader(program, vs);
-    glAttachShader(program, fs);
-    glLinkProgram(program);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    int ok = 0;
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    if ( !ok ) {
-        char log[4096];
-        glGetProgramInfoLog(program, sizeof(log), 0, log);
-        std::fprintf(stderr, "OpenGL4RayGizmoRenderer link error: %s\n", log);
-        glDeleteProgram(program);
-        return 0;
-    }
-    return program;
-}
-
-unsigned int OpenGL4RayGizmoRenderer::compileShader(unsigned int type, const char* source)
-{
-    unsigned int shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, 0);
-    glCompileShader(shader);
-    int ok = 0;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-    if ( !ok ) {
-        char log[4096];
-        glGetShaderInfoLog(shader, sizeof(log), 0, log);
-        std::fprintf(stderr, "OpenGL4RayGizmoRenderer shader compile error: %s\n", log);
-        glDeleteShader(shader);
-        return 0;
-    }
-    return shader;
-}
-
-java::String OpenGL4RayGizmoRenderer::readTextFile(const java::String& path)
-{
-    FILE* f = std::fopen(path.c_str(), "rb");
-    if ( f == 0 ) return java::String();
-    std::fseek(f, 0, SEEK_END);
-    long size = std::ftell(f);
-    if ( size <= 0 ) { std::fclose(f); return java::String(); }
-    std::fseek(f, 0, SEEK_SET);
-    char* buffer = new char[(size_t)size + 1u]();
-    size_t readSize = std::fread(buffer, 1, (size_t)size, f);
-    std::fclose(f);
-    buffer[readSize] = '\0';
-    java::String result(buffer);
-    delete[] buffer;
-    return result;
-}
-
-java::String OpenGL4RayGizmoRenderer::findShaderSource(const java::String& shaderFileName)
-{
-    const char* candidates[] = {
-        "../../../../etc/glslShaders/",
-        "../../../etc/glslShaders/",
-        "../../etc/glslShaders/",
-        "../etc/glslShaders/",
-        "etc/glslShaders/"
-    };
-    for ( size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++ ) {
-        java::String src = readTextFile(java::String(candidates[i]) + shaderFileName);
-        if ( !src.isEmpty() ) return src;
-    }
-    return java::String();
 }
 

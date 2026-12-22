@@ -20,6 +20,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4MinMaxRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4SelectionCornersRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.h"
 
 unsigned int OpenGL4MeshRenderer::dummyTextureId = 0;
 bool OpenGL4MeshRenderer::tooManyLightsReported = false;
@@ -328,25 +329,12 @@ void OpenGL4MeshRenderer::configureProgram(
     setMatrix(programId, "modelViewITLocal", modelViewITLocal);
     setVector3(programId, "cameraPositionGlobal", camera->getPosition());
 
-    int lightCount = 0;
-    char name[64];
-    for ( long i = 0; i < lights.size(); i++ ) {
-        if ( lightCount >= MAX_LIGHTS ) {
-            if ( !tooManyLightsReported ) {
-                tooManyLightsReported = true;
-                fprintf(stderr, "OpenGL4MeshRenderer: scene has %ld lights, "
-                        "but shaders use only the first %d\n",
-                        (long)lights.size(), MAX_LIGHTS);
-            }
-            break;
-        }
-        snprintf(name, sizeof(name), "lightPositionsGlobal[%d]", lightCount);
-        setVector3(programId, name, lights.get(i)->getPosition());
-        snprintf(name, sizeof(name), "lightColorsGlobal[%d]", lightCount);
-        setVector3(programId, name, lights.get(i)->getEmission());
-        lightCount++;
+    int directLights = OpenGL4IlluminationUniforms::setSceneLights(programId, &lights);
+    if ( directLights > MAX_LIGHTS && !tooManyLightsReported ) {
+        tooManyLightsReported = true;
+        fprintf(stderr, "OpenGL4MeshRenderer: scene has %d direct lights, "
+                "but shaders use only the first %d\n", directLights, MAX_LIGHTS);
     }
-    setInt(programId, "numberOfLights", lightCount);
     setVector3(programId, "ambientColor", material.getAmbient());
     setVector3(programId, "diffuseColor", material.getDiffuse());
     setVector3(programId, "specularColor", material.getSpecular());

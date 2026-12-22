@@ -14,6 +14,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ShaderUniforms.h"
 #include "vsdk/toolkit/render/opengl4/surface/OpenGL4Md2MeshRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.h"
 
 const float OpenGL4Md2MeshRenderer::SURFACE_POLYGON_OFFSET_FACTOR = 1.0f;
 const float OpenGL4Md2MeshRenderer::SURFACE_POLYGON_OFFSET_UNITS = 1.0f;
@@ -206,11 +207,9 @@ void OpenGL4Md2MeshRenderer::configureProgram(unsigned int program,
     OpenGL4ShaderUniforms::setMatrix(program, "modelViewITLocal", modelIT);
     OpenGL4ShaderUniforms::setVector3(program, "cameraPositionGlobal",
         camera->getPosition());
-    OpenGL4ShaderUniforms::setVector3(program, "lightPositionsGlobal[0]",
-        light->getPosition());
-    OpenGL4ShaderUniforms::setVector3(program, "lightColorsGlobal[0]",
-        light->getEmission());
-    OpenGL4ShaderUniforms::setInt(program, "numberOfLights", 1);
+    java::ArrayList<Light*> lights;
+    lights.add(const_cast<Light*>(light));
+    OpenGL4IlluminationUniforms::setSceneLights(program, &lights);
     OpenGL4ShaderUniforms::setVector3(program, "ambientColor",
         material.getAmbient());
     OpenGL4ShaderUniforms::setVector3(program, "diffuseColor",

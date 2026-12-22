@@ -21,12 +21,16 @@ class RaytracingOfflineOptions : public CommandLineOptionGroup {
     static const char *const DEFAULT_OUTPUT_FILE_NAME;
     static const CommandLineChoice MESH_ACCELERATION_METHODS[];
     static const int MESH_ACCELERATION_METHOD_COUNT = TriangleMeshAccelerationMethodUtil::COUNT;
+    static const CommandLineChoice INDIRECT_ILLUMINATION_MODELS[];
+    static const int INDIRECT_ILLUMINATION_MODEL_CHOICE_COUNT = 2;
 
     FileOption output;
     FlagOption save;
     FlagOption parallel;
     ChoiceOption meshAcceleration;
     FlagOption statistics;
+    ChoiceOption indirectIllumination;
+    FileOption reference;
     java::String sceneFile;
 
   public:
@@ -49,6 +53,10 @@ class RaytracingOfflineOptions : public CommandLineOptionGroup {
     bool shouldUseParallelExecutor() const;
     bool shouldPrintStatistics() const;
     TriangleMeshAccelerationMethod getMeshAccelerationMethod() const;
+    /** @return the bits of the indirect illumination schemes (see `IndirectIlluminationModelUtil`) */
+    int getIndirectIlluminationModels() const;
+    /** @return the image to compare the result with, or an empty string */
+    const java::String &getReferenceFile() const;
 };
 
 #endif

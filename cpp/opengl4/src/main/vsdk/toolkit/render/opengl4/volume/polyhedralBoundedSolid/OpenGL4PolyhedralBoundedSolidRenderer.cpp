@@ -32,6 +32,7 @@
 #include "vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidDebugRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/polyhedralBoundedSolid/OpenGL4PolyhedralBoundedSolidRenderer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.h"
 
 #ifdef __APPLE__
 #define VITRAL_GLU_CALLBACK(f) reinterpret_cast<GLvoid (*)()>(f)
@@ -552,21 +553,7 @@ void OpenGL4PolyhedralBoundedSolidRenderer::configureSurfaceProgram(
     setInt(programId, "withTexture", 0);
     setInt(programId, "withBumpMap", 0);
 
-    int lightCount = 0;
-    if ( lights != nullptr ) {
-        lightCount = (int)java::Math::min(lights->size(), 8L);
-        for ( int i = 0; i < lightCount; i++ ) {
-            Light* light = lights->get(i);
-            java::String index = java::String::valueOf(i);
-            setVector3(programId,
-                ("lightPositionsGlobal[" + index + "]").c_str(),
-                light->getPosition());
-            setVector3(programId,
-                ("lightColorsGlobal[" + index + "]").c_str(),
-                light->getEmission());
-        }
-    }
-    setInt(programId, "numberOfLights", lightCount);
+    OpenGL4IlluminationUniforms::setSceneLights(programId, lights);
 }
 
 void OpenGL4PolyhedralBoundedSolidRenderer::renderMesh(const MeshData& mesh,

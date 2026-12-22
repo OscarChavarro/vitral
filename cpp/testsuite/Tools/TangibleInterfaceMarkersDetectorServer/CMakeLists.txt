@@ -76,10 +76,9 @@ if(WITH_OPENCV)
   endif()
 endif()
 
-if(NOT TARGET vitral_base)
-  set(VITRAL_BUILD_TESTS OFF CACHE BOOL "Build Vitral tests" FORCE)
-  add_subdirectory(../../../base base)
-endif()
+# The libraries of the shared tree cpp/build: never a copy of them
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vitralSharedLibraries.cmake")
+vitral_use_shared_libraries(base)
 
 set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)

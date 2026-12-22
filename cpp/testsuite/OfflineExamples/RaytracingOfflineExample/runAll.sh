@@ -4,10 +4,8 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 cd "${script_dir}"
 
-if [[ ! -x "./build/RaytracingOfflineExample" ]]; then
-  cmake -S . -B build
-  cmake --build build --target RaytracingOfflineExample
-fi
+# Built (incrementally) in the shared tree cpp/build, with the one vitral_base
+"${script_dir}/../../../scripts/buildSharedTarget.sh" --quiet RaytracingOfflineExample
 
 # A scene (the operand), an output file or --help asks for a single run; the
 # other options (--parallel, --no-save, --mesh-acceleration...) are passed to
@@ -21,7 +19,7 @@ for arg in "$@"; do
   fi
   case "${arg}" in
     --output|-o|--output=*|--help|-h|--print-configuration) single_run=true ;;
-    --mesh-acceleration) expects_value=true ;;
+    --mesh-acceleration|--indirect-illumination|--reference) expects_value=true ;;
     -*) ;;
     *) single_run=true ;;
   esac

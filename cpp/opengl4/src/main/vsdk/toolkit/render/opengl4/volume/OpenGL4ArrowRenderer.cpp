@@ -16,6 +16,8 @@
 #include "vsdk/toolkit/render/GeometryTessellator.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4ArrowRenderer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4ShaderProgramUtil.h"
 
 const int OpenGL4ArrowRenderer::SLICES = 16;
 unsigned int OpenGL4ArrowRenderer::vao = 0;
@@ -51,21 +53,7 @@ void OpenGL4ArrowRenderer::draw(
     OpenGL4ShaderUniforms::setMatrix(program, "modelViewITLocal", modelIt);
     OpenGL4ShaderUniforms::setVector3(program, "cameraPositionGlobal", camera->getPosition());
 
-    int lightCount = 0;
-    for ( long i = 0; i < lights.size(); i++ ) {
-        Light* light = lights.get(i);
-        if ( light == 0 ) {
-            continue;
-        }
-        char name[64];
-        std::snprintf(name, sizeof(name), "lightPositionsGlobal[%d]", lightCount);
-        OpenGL4ShaderUniforms::setVector3(program, name, light->getPosition());
-        std::snprintf(name, sizeof(name), "lightColorsGlobal[%d]", lightCount);
-        OpenGL4ShaderUniforms::setVector3(program, name, light->getEmission());
-        lightCount++;
-    }
-
-    OpenGL4ShaderUniforms::setInt(program, "numberOfLights", lightCount);
+    OpenGL4IlluminationUniforms::setSceneLights(program, &lights);
     OpenGL4ShaderUniforms::setVector3(program, "ambientColor", material->getAmbient());
     OpenGL4ShaderUniforms::setVector3(program, "diffuseColor", material->getDiffuse());
     OpenGL4ShaderUniforms::setVector3(program, "specularColor", material->getSpecular());
@@ -108,7 +96,8 @@ bool OpenGL4ArrowRenderer::ensureProgram()
     if ( program != 0 ) {
         return true;
     }
-    program = buildProgram("gouraudTextureVertexShader.glsl", "gouraudTexturePixelShader.glsl");
+    program = OpenGL4ShaderProgramUtil::createProgramFromFiles("gouraudTextureVertexShader.glsl",
+        "gouraudTexturePixelShader.glsl");
     return program != 0;
 }
 
@@ -141,92 +130,6 @@ void OpenGL4ArrowRenderer::uploadMesh(
     glBindVertexArray(0);
 
     vertexCount = mesh.getVertexCount();
-}
-
-unsigned int OpenGL4ArrowRenderer::buildProgram(const char* vsFile, const char* fsFile)
-{
-    java::String vsSource = findShaderSource(vsFile);
-    java::String fsSource = findShaderSource(fsFile);
-    if ( vsSource.isEmpty() || fsSource.isEmpty() ) {
-        std::fprintf(stderr, "OpenGL4ArrowRenderer shader not found: %s / %s\n", vsFile, fsFile);
-        return 0;
-    }
-
-    unsigned int vs = compileShader(GL_VERTEX_SHADER, vsSource.c_str());
-    unsigned int fs = compileShader(GL_FRAGMENT_SHADER, fsSource.c_str());
-    if ( vs == 0 || fs == 0 ) {
-        if ( vs != 0 ) glDeleteShader(vs);
-        if ( fs != 0 ) glDeleteShader(fs);
-        return 0;
-    }
-
-    unsigned int linkedProgram = glCreateProgram();
-    glAttachShader(linkedProgram, vs);
-    glAttachShader(linkedProgram, fs);
-    glLinkProgram(linkedProgram);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    int ok = 0;
-    glGetProgramiv(linkedProgram, GL_LINK_STATUS, &ok);
-    if ( !ok ) {
-        char log[4096];
-        glGetProgramInfoLog(linkedProgram, sizeof(log), 0, log);
-        std::fprintf(stderr, "OpenGL4ArrowRenderer link error: %s\n", log);
-        glDeleteProgram(linkedProgram);
-        return 0;
-    }
-    return linkedProgram;
-}
-
-unsigned int OpenGL4ArrowRenderer::compileShader(unsigned int type, const char* source)
-{
-    unsigned int shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, 0);
-    glCompileShader(shader);
-    int ok = 0;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-    if ( !ok ) {
-        char log[4096];
-        glGetShaderInfoLog(shader, sizeof(log), 0, log);
-        std::fprintf(stderr, "OpenGL4ArrowRenderer shader compile error: %s\n", log);
-        glDeleteShader(shader);
-        return 0;
-    }
-    return shader;
-}
-
-java::String OpenGL4ArrowRenderer::readTextFile(const java::String& path)
-{
-    FILE* f = std::fopen(path.c_str(), "rb");
-    if ( f == 0 ) return java::String();
-    std::fseek(f, 0, SEEK_END);
-    long size = std::ftell(f);
-    if ( size <= 0 ) { std::fclose(f); return java::String(); }
-    std::fseek(f, 0, SEEK_SET);
-    char* buffer = new char[(size_t)size + 1u]();
-    size_t readSize = std::fread(buffer, 1, (size_t)size, f);
-    std::fclose(f);
-    buffer[readSize] = '\0';
-    java::String result(buffer);
-    delete[] buffer;
-    return result;
-}
-
-java::String OpenGL4ArrowRenderer::findShaderSource(const java::String& shaderFileName)
-{
-    const char* candidates[] = {
-        "../../../../etc/glslShaders/",
-        "../../../etc/glslShaders/",
-        "../../etc/glslShaders/",
-        "../etc/glslShaders/",
-        "etc/glslShaders/"
-    };
-    for ( size_t i = 0; i < sizeof(candidates) / sizeof(candidates[0]); i++ ) {
-        java::String src = readTextFile(java::String(candidates[i]) + shaderFileName);
-        if ( !src.isEmpty() ) return src;
-    }
-    return java::String();
 }
 
 void OpenGL4ArrowRenderer::uploadBuffer(unsigned int bufferId, int attrib, int size, const java::ArrayList<float>& data)

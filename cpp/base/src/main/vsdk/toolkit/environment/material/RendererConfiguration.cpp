@@ -8,13 +8,14 @@ RendererConfiguration::RendererConfiguration()
       useVertexColors(false),
       vertexNormalSmoothingThresholdDegrees(15.0),
       wireColor(1, 1, 1), boundingVolumeColor(1, 1, 0), lodHint(0),
-      meshAccelerationMethod(TriangleMeshAccelerationMethod::WALD2007_BINNED_SAH)
+      meshAccelerationMethod(TriangleMeshAccelerationMethod::WALD2007_BINNED_SAH),
+      indirectIlluminationModels(IndirectIlluminationModelUtil::DEFAULT_MODELS)
 {
 }
 
 int RendererConfiguration::compareTo(const RendererConfiguration& other) const
 {
-    long valThis = 0x00;
+    long long valThis = 0x00;
     if ( surfaces ) valThis += 0x0001;
     if ( wires ) valThis += 0x0002;
     if ( boundingVolume ) valThis += 0x0004;
@@ -28,8 +29,9 @@ int RendererConfiguration::compareTo(const RendererConfiguration& other) const
     if ( useVertexColors ) valThis += 0x0400;
     valThis += shadingType * 0x1000;
     valThis += std::lround(vertexNormalSmoothingThresholdDegrees) * 0x100000;
+    valThis += (long long)indirectIlluminationModels * 0x1000000000LL;
 
-    long valOther = 0x00;
+    long long valOther = 0x00;
     if ( other.surfaces ) valOther += 0x0001;
     if ( other.wires ) valOther += 0x0002;
     if ( other.boundingVolume ) valOther += 0x0004;
@@ -43,6 +45,7 @@ int RendererConfiguration::compareTo(const RendererConfiguration& other) const
     if ( other.useVertexColors ) valOther += 0x0400;
     valOther += other.shadingType * 0x1000;
     valOther += std::lround(other.vertexNormalSmoothingThresholdDegrees) * 0x100000;
+    valOther += (long long)other.indirectIlluminationModels * 0x1000000000LL;
 
     if ( valThis > valOther ) return 1;
     if ( valThis < valOther ) return -1;
@@ -68,6 +71,7 @@ void RendererConfiguration::cloneFrom(const RendererConfiguration& other)
     vertexNormalSmoothingThresholdDegrees = other.vertexNormalSmoothingThresholdDegrees;
     lodHint = other.lodHint;
     meshAccelerationMethod = other.meshAccelerationMethod;
+    indirectIlluminationModels = other.indirectIlluminationModels;
 }
 
 RendererConfiguration RendererConfiguration::clone() const
@@ -184,5 +188,31 @@ java::String RendererConfiguration::toString() const
         java::String::valueOf(vertexNormalSmoothingThresholdDegrees) + " deg\n";
     msg += "  - Mesh acceleration method: " +
         java::String(TriangleMeshAccelerationMethodUtil::name(meshAccelerationMethod)) + "\n";
+    msg += "  - Indirect illumination:";
+    if ( indirectIlluminationModels == IndirectIlluminationModelUtil::NONE ) {
+        msg += " none";
+    }
+    for ( int i = 0; i < IndirectIlluminationModelUtil::COUNT; i++ ) {
+        IndirectIlluminationModel model = IndirectIlluminationModelUtil::fromCode(i);
+        if ( isIndirectIlluminationModelSet(model) ) {
+            msg += java::String(" ") + IndirectIlluminationModelUtil::name(model);
+        }
+    }
+    msg += "\n";
     return msg;
+}
+
+void RendererConfiguration::setIndirectIlluminationModels(int models)
+{
+    indirectIlluminationModels = models;
+}
+
+int RendererConfiguration::getIndirectIlluminationModels() const
+{
+    return indirectIlluminationModels;
+}
+
+bool RendererConfiguration::isIndirectIlluminationModelSet(IndirectIlluminationModel model) const
+{
+    return (indirectIlluminationModels & IndirectIlluminationModelUtil::bit(model)) != 0;
 }

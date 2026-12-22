@@ -844,7 +844,12 @@ TEST(FilePersistenceElementTest, given_libraryPath_when_verifyingLibraries_then_
     ASSERT_NE('\0', temporary.name()[0]);
     const std::string directory = temporary.child("lib");
     ASSERT_TRUE(FilePersistenceElement::checkDirectory(directory.c_str()));
-    std::FILE *fd = std::fopen((directory + "/libvtest.so").c_str(), "w");
+#if defined(__APPLE__)
+    const char *libraryFile = "/libvtest.dylib";
+#else
+    const char *libraryFile = "/libvtest.so";
+#endif
+    std::FILE *fd = std::fopen((directory + libraryFile).c_str(), "w");
     ASSERT_NE(nullptr, fd);
     std::fputs("x", fd);
     std::fclose(fd);

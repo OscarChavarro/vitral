@@ -4,9 +4,7 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 cd "${script_dir}"
 
-if [[ ! -x "./build/Rasterizer2DExample" ]]; then
-  cmake -S . -B build
-  cmake --build build --target Rasterizer2DExample
-fi
+# Built (incrementally) in the shared tree cpp/build, with the one vitral_base
+"${script_dir}/../../../scripts/buildSharedTarget.sh" --quiet Rasterizer2DExample
 
 ./build/Rasterizer2DExample --mode polygon --output output2.png

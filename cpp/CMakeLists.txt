@@ -139,6 +139,32 @@ elseif(UNIX)
     add_subdirectory(oss)
   endif()
 endif()
+# The programs built in other trees (the variants of the Scene Editor, the
+# tools that need OpenCV, a program configured from its own folder, and the
+# projects built on Vitral) import the libraries of this tree, so every
+# program uses the one file of each library, in the build folder of its
+# module (cmake/vitralSharedLibraries.cmake). The Xt libraries are left out:
+# the variants of the Scene Editor build theirs.
+set(VITRAL_EXPORTS_DIR "${CMAKE_BINARY_DIR}/vitralExports")
+foreach(_module base glfw glut opengl1 opengl4 xlib cocoa alsa oss coreaudio)
+  if(TARGET vitral_${_module})
+    export(TARGETS vitral_${_module} FILE "${VITRAL_EXPORTS_DIR}/vitral_${_module}.cmake")
+  endif()
+endforeach()
+# vitral_audio and vitral_window: the sound and the window libraries of the
+# platform, aliases of one of the libraries above
+foreach(_alias audio window)
+  if(TARGET vitral_${_alias})
+    get_target_property(_VITRAL_ALIASED vitral_${_alias} ALIASED_TARGET)
+    file(WRITE "${VITRAL_EXPORTS_DIR}/vitral_${_alias}.cmake"
+      "include(\"\${CMAKE_CURRENT_LIST_DIR}/${_VITRAL_ALIASED}.cmake\")\n"
+      "set_target_properties(${_VITRAL_ALIASED} PROPERTIES IMPORTED_GLOBAL TRUE)\n"
+      "if(NOT TARGET vitral_${_alias})\n"
+      "    add_library(vitral_${_alias} ALIAS ${_VITRAL_ALIASED})\n"
+      "endif()\n")
+  endif()
+endforeach()
+
 add_subdirectory(testsuite)
 
 # Build the libraries and unit tests without compiling the interactive demos.

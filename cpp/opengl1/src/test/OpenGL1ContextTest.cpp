@@ -68,7 +68,7 @@ TEST_F(OpenGL1ContextTest, TextureUploadCachingFiltersAndRelease)
     RGBImageUncompressed image;
     ASSERT_TRUE(image.init(2, 2)); // RGB rows still require unpack alignment 1.
     for (int y = 0; y < 2; ++y)
-        for (int x = 0; x < 2; ++x) image.putPixel(x, y, 255, 0, 0);
+        for (int x = 0; x < 2; ++x) image.putPixel(x, y, (char)255, 0, 0);
     EXPECT_EQ(-1, OpenGL1ImageRenderer::activate(nullptr));
     RGBImageUncompressed empty;
     EXPECT_EQ(-1, OpenGL1ImageRenderer::activate(&empty));
@@ -106,7 +106,7 @@ TEST_F(OpenGL1ContextTest, RgbaTextureDrawProducesExpectedPixels)
     RGBAImageUncompressed image;
     ASSERT_TRUE(image.init(2, 2));
     for (int y = 0; y < 2; ++y)
-        for (int x = 0; x < 2; ++x) image.putPixel(x, y, 0, 255, 0, 255);
+        for (int x = 0; x < 2; ++x) image.putPixel(x, y, 0, (char)255, 0, (char)255);
     RGBAImageUncompressed empty;
     EXPECT_EQ(-1, OpenGL1RGBAImageUncompressedRenderer::activate(nullptr));
     EXPECT_EQ(-1, OpenGL1RGBAImageUncompressedRenderer::activate(&empty));

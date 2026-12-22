@@ -13,19 +13,11 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/build")
 
-# When building standalone from this folder's build directory,
-# bring vitral_base as subproject.
 set(BUILD_RAYTRACING_EXAMPLE TRUE)
 
-if(NOT TARGET vitral_base)
-  get_filename_component(VITRAL_BASE_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../base" ABSOLUTE)
-  if(EXISTS "${VITRAL_BASE_DIR}/CMakeLists.txt")
-    add_subdirectory("${VITRAL_BASE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_base")
-  else()
-    message(WARNING "vitral_base not found at ${VITRAL_BASE_DIR}. RaytracingOfflineExample will be skipped.")
-    set(BUILD_RAYTRACING_EXAMPLE FALSE)
-  endif()
-endif()
+# The libraries of the shared tree cpp/build: never a copy of them
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vitralSharedLibraries.cmake")
+vitral_use_shared_libraries(base)
 
 if(BUILD_RAYTRACING_EXAMPLE)
   add_executable(RaytracingOfflineExample

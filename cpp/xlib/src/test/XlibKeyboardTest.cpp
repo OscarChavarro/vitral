@@ -33,7 +33,10 @@ TEST_F(XlibKeyboardTest, KeysWithoutCharacterKeepTheirPositionInEveryLayout)
     };
     for (const auto& entry : keys) {
         SCOPED_TRACE(XKeysymToString(entry.keysym));
-        EXPECT_EQ(entry.key, keyboard.getKey(XKeysymToKeycode(display, entry.keysym)));
+        const KeyCode keycode = XKeysymToKeycode(display, entry.keysym);
+        // A keyboard without the key, such as the one of a Mac without Pause nor Scroll Lock in XQuartz
+        if (keycode == 0) continue;
+        EXPECT_EQ(entry.key, keyboard.getKey(keycode));
     }
 }
 

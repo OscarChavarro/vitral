@@ -1,10 +1,10 @@
 #version 410 core
 
-uniform int numberOfLights;
-uniform vec3 lightColorsGlobal[8];
-uniform vec3 lightPositionsGlobal[8];
+#include "illumination/sceneLights.glsl"
+#include "illumination/illuminationPoint.glsl"
+#slot indirectIllumination vec3 evaluateIndirectIllumination(IlluminationPoint point)
+
 uniform vec3 cameraPositionGlobal;
-uniform vec3 ambientColor;
 uniform vec3 diffuseColor;
 uniform vec3 specularColor;
 uniform float phongExponent;
@@ -23,7 +23,7 @@ void main()
         normal = -normal;
     }
 
-    vec3 ambientTerm = ambientColor;
+    vec3 ambientTerm = evaluateIndirectIllumination(IlluminationPoint(PGlobal, normal, viewDir));
     vec3 diffuseTerm = vec3(0.0);
     vec3 specularTerm = vec3(0.0);
 

@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="$ROOT_DIR/build"
-JOBS="$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)"
+source "$ROOT_DIR/scripts/buildJobs.sh"
 
 CMAKE_ARGS=(-S "$ROOT_DIR" -B "$BUILD_DIR" -DWITH_JPEG=ON)
 

@@ -165,13 +165,14 @@ void OpenGL4GeometryRenderer::draw(Geometry* geometry, Camera* camera,
         return;
     }
     if ( Sphere* sphere = dynamic_cast<Sphere*>(geometry) ) {
-        // C++ port note: `OpenGL4SphereRenderer` takes a single light; as in
-        // Java, without lights the scene is lit from the camera
+        // As in Java, without lights the scene is lit from the camera
         PointLight cameraLight(camera->getPosition(), ColorRgb(1, 1, 1));
-        const Light* light = lights != nullptr && lights->size() > 0 ?
-            (*lights).get(0) : &cameraLight;
+        java::ArrayList<Light*> cameraLights;
+        cameraLights.add(&cameraLight);
+        const java::ArrayList<Light*>* sphereLights =
+            lights != nullptr && lights->size() > 0 ? lights : &cameraLights;
         const SimpleMaterial defaultMaterial;
-        OpenGL4SphereRenderer::draw(sphere, camera, light,
+        OpenGL4SphereRenderer::draw(sphere, camera, sphereLights,
             material != nullptr ? material : &defaultMaterial, quality,
             textureMap, normalMap, localTransform,
             OpenGL4SphereRenderer::SLICES, OpenGL4SphereRenderer::SLICES / 2);

@@ -1,0 +1,81 @@
+#include <gtest/gtest.h>
+#include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/common/color/ColorRgb.h"
+#include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
+#include "vsdk/toolkit/environment/geometry/element/RayHit.h"
+#include "vsdk/toolkit/environment/light/AmbientLight.h"
+#include "vsdk/toolkit/environment/light/PointLight.h"
+#include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
+#include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/render/TraceWorkspace.h"
+#include "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.h"
+#include "vsdk/toolkit/render/shaders/CookTorranceShader.h"
+#include "vsdk/toolkit/render/shaders/PhongShader.h"
+
+namespace {
+
+class Fixture {
+  public:
+    AmbientLight ambient;
+    PointLight point;
+    java::ArrayList<Light*> lights;
+    java::ArrayList<SimpleBody*> noBodies;
+    RayHit hit;
+    SimpleMaterial material;
+    TraceWorkspace workspace;
+
+    Fixture() :
+        ambient(ColorRgb(0.25, 0.5, 1.0)),
+        point(Vector3Dd(0, 0, 10), ColorRgb(1, 1, 1)),
+        hit(RayHit::DETAIL_POINT | RayHit::DETAIL_NORMAL, false)
+    {
+        lights.add(&ambient);
+        lights.add(&point);
+        hit.point = Vector3Dd(0, 0, 0);
+        hit.normal = Vector3Dd(0, 0, 1);
+        material = material.withAmbient(ColorRgb(0.2, 0.4, 0.6)).withDiffuse(ColorRgb(0.5, 0.5, 0.5));
+    }
+
+    ColorRgb shade(Shader& shader)
+    {
+        return shader.shadeLocal(&hit, 0, 0, 1, lights, noBodies, &material, &workspace).color;
+    }
+};
+
+}
+
+TEST(LightingShaderIndirectIlluminationTest, given_noIndirectIllumination_when_shading_then_ambientTermIsRemoved) {
+    // 1. Arrange
+    Fixture fixture;
+    PhongShader withAmbient;
+    PhongShader withoutAmbient(IndirectIlluminationSelector::select(IndirectIlluminationModelUtil::NONE));
+
+    // Action
+    ColorRgb lit = fixture.shade(withAmbient);
+    ColorRgb unlit = fixture.shade(withoutAmbient);
+
+    // Assert
+    // The constant ambient term is the ambient coefficient times the ambient emission
+    EXPECT_NEAR(0.2 * 0.25, lit.r() - unlit.r(), 1e-12);
+    EXPECT_NEAR(0.4 * 0.5, lit.g() - unlit.g(), 1e-12);
+    EXPECT_NEAR(0.6 * 1.0, lit.b() - unlit.b(), 1e-12);
+    EXPECT_GT(unlit.r(), 0.0);
+}
+
+TEST(LightingShaderIndirectIlluminationTest, given_cookTorranceWithoutIndirect_when_shading_then_ambientTermIsRemoved) {
+    // 1. Arrange
+    Fixture fixture;
+    CookTorranceShader withAmbient(false, false);
+    CookTorranceShader withoutAmbient(false, false,
+        IndirectIlluminationSelector::select(IndirectIlluminationModelUtil::NONE));
+
+    // Action
+    ColorRgb lit = fixture.shade(withAmbient);
+    ColorRgb unlit = fixture.shade(withoutAmbient);
+
+    // Assert
+    EXPECT_NEAR(0.2 * 0.25, lit.r() - unlit.r(), 1e-12);
+    EXPECT_NEAR(0.4 * 0.5, lit.g() - unlit.g(), 1e-12);
+    EXPECT_NEAR(0.6 * 1.0, lit.b() - unlit.b(), 1e-12);
+}

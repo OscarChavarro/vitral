@@ -49,14 +49,9 @@ foreach(VITRAL_REQUIRED SVGALIB_INCLUDE_DIR SVGALIB_MOUSE_INCLUDE_DIR SVGALIB_GL
     endif()
 endforeach()
 
-# ---- The base library, its file next to the executable (cpp/base writes into cpp/base/build otherwise) ----
-if(NOT TARGET vitral_base)
-    set(VITRAL_BUILD_TESTS OFF CACHE BOOL "Build Vitral tests" FORCE)
-    set(WITH_JPEG ON CACHE BOOL "Enable JPEG image format support" FORCE)
-    set(WITH_PNG ON CACHE BOOL "Enable PNG image format support" FORCE)
-    add_subdirectory("${VITRAL_BASE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/vitral_base")
-endif()
-set_target_properties(vitral_base PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
+# ---- The base library: the one of the shared tree cpp/build (cpp/base/build/libvitral_base.so) ----
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/vitralSharedLibraries.cmake")
+vitral_use_shared_libraries(base)
 
 # ---- The application classes of the x11_framebuffer variant, without its Xlib main ----
 # The application's own list, shared with its x11_framebuffer variant and the minimal kernel, so that they do not

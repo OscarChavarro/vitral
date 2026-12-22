@@ -349,11 +349,11 @@ if(EXISTS "${VITRAL_BASE_DIR}/src/main")
   # Every source of the base library, not the list of Vitral's own CMakeLists.txt, which may lag behind.
   file(GLOB_RECURSE SOURCES_BASE CONFIGURE_DEPENDS "${VITRAL_BASE_DIR}/src/main/*.cpp")
   # Left out: the io/wrapper leftovers, what needs a library the kernel
-  # does not have (FreeType), java.util.regex (POSIX <regex.h> is not in vitralLibC; nothing else in the base uses it),
+  # does not have (FreeType), java.util.regex (POSIX <regex.h> is not in vitralLibC) and Md2ViewerElementPath, its only user in the base,
   # ProcessBuilder (no child processes; only the wrappers left out use it), RandomAccessFile (no ftruncate; nothing
   # else in the base uses it), DatagramSocket and DatagramChannel (no sendto, recvfrom nor getsockname; nothing else in
   # the base uses them).
-  list(FILTER SOURCES_BASE EXCLUDE REGEX "/src/main/(vsdk/toolkit/io/wrapper/(FileUncompressWrapper|Matrix2x2Printer|PipeInputStream|PipeOutputStream|Vector3DPrinter)\\.cpp|vsdk/toolkit/io/geometry/Freetype2FontReader\\.cpp|java/lang/ProcessBuilder\\.cpp|java/io/RandomAccessFile\\.cpp|java/net/DatagramSocket\\.cpp|java/nio/channels/DatagramChannel\\.cpp|java/util/regex/)")
+  list(FILTER SOURCES_BASE EXCLUDE REGEX "/src/main/(vsdk/toolkit/io/wrapper/(FileUncompressWrapper|Matrix2x2Printer|PipeInputStream|PipeOutputStream|Vector3DPrinter)\\.cpp|vsdk/toolkit/io/geometry/Freetype2FontReader\\.cpp|java/lang/ProcessBuilder\\.cpp|java/io/RandomAccessFile\\.cpp|java/net/DatagramSocket\\.cpp|java/nio/channels/DatagramChannel\\.cpp|java/util/regex/|vsdk/toolkit/gui/viewer/md2/Md2ViewerElementPath\\.cpp)")
   add_library(objsBase OBJECT ${SOURCES_BASE})
   target_compile_options(objsBase PRIVATE ${LIB_FLAGS} -w)
   target_compile_definitions(objsBase PRIVATE VITRAL_WITH_POSIX_THREADS VITRAL_WITH_ZLIB VITRAL_WITH_PNG VITRAL_WITH_JPEG

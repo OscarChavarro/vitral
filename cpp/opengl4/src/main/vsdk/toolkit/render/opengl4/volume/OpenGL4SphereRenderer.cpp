@@ -15,7 +15,9 @@
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/light/Light.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4IlluminationUniforms.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
+#include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
 #include "vsdk/toolkit/render/SpherePolyhedralCache.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
@@ -25,15 +27,6 @@ unsigned int OpenGL4SphereRenderer::vboNormals = 0;
 unsigned int OpenGL4SphereRenderer::vboUvs = 0;
 unsigned int OpenGL4SphereRenderer::vboTangents = 0;
 unsigned int OpenGL4SphereRenderer::vboBinormals = 0;
-unsigned int OpenGL4SphereRenderer::constantProgram = 0;
-unsigned int OpenGL4SphereRenderer::texturedProgram = 0;
-unsigned int OpenGL4SphereRenderer::flatProgram = 0;
-unsigned int OpenGL4SphereRenderer::flatTexturedProgram = 0;
-unsigned int OpenGL4SphereRenderer::gouraudProgram = 0;
-unsigned int OpenGL4SphereRenderer::phongProgram = 0;
-unsigned int OpenGL4SphereRenderer::phongBumpProgram = 0;
-unsigned int OpenGL4SphereRenderer::cookProgram = 0;
-unsigned int OpenGL4SphereRenderer::cookBumpProgram = 0;
 
 int OpenGL4SphereRenderer::cachedMeridians = -1;
 int OpenGL4SphereRenderer::cachedParallels = -1;
@@ -41,127 +34,9 @@ unsigned int OpenGL4SphereRenderer::vertexCount = 0;
 
 static const Vector3Dd DEFAULT_BUMP_SCALE(1.0, 1.0, 1.0);
 
-java::String OpenGL4SphereRenderer::readTextFile(const java::String& path)
-{
-    FILE* f = fopen(path.c_str(), "rb");
-    if (!f) return java::String();
-    fseek(f, 0, SEEK_END);
-    long size = ftell(f);
-    if (size <= 0) { fclose(f); return java::String(); }
-    fseek(f, 0, SEEK_SET);
-    char* buffer = new char[static_cast<size_t>(size) + 1u]();
-    size_t readSize = fread(buffer, 1, size, f);
-    fclose(f);
-    buffer[readSize] = '\0';
-    java::String result(buffer);
-    delete[] buffer;
-    return result;
-}
-
-java::String OpenGL4SphereRenderer::findShaderSource(const java::String& shaderFileName)
-{
-    const char* candidates[] = {
-        "../../../../etc/glslShaders/", // from testsuite/OpenGL4Examples/ShadersExample/build
-        "../../../etc/glslShaders/",
-        "../../etc/glslShaders/",
-        "../etc/glslShaders/",
-        "etc/glslShaders/"
-    };
-    for (size_t i = 0; i < sizeof(candidates)/sizeof(candidates[0]); i++) {
-        java::String path = java::String(candidates[i]) + shaderFileName;
-        java::String src = readTextFile(path);
-        if (!src.isEmpty()) return src;
-    }
-    return java::String();
-}
-
-unsigned int OpenGL4SphereRenderer::compileShader(unsigned int type, const char* source)
-{
-    unsigned int shader = glCreateShader(type);
-    glShaderSource(shader, 1, &source, nullptr);
-    glCompileShader(shader);
-    int ok = 0;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-    if (!ok) {
-        char log[4096];
-        glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-        std::fprintf(stderr, "OpenGL4SphereRenderer shader compile error: %s\n", log);
-        glDeleteShader(shader);
-        return 0;
-    }
-    return shader;
-}
-
-unsigned int OpenGL4SphereRenderer::buildProgram(const char* vsFile, const char* fsFile)
-{
-    java::String vsSource = findShaderSource(vsFile);
-    java::String fsSource = findShaderSource(fsFile);
-    if (vsSource.isEmpty() || fsSource.isEmpty()) {
-        std::fprintf(stderr, "OpenGL4SphereRenderer shader not found: %s / %s\n", vsFile, fsFile);
-        return 0;
-    }
-
-    auto compileLocal = [](unsigned int type, const char* source) -> unsigned int {
-        unsigned int shader = glCreateShader(type);
-        glShaderSource(shader, 1, &source, nullptr);
-        glCompileShader(shader);
-        int ok = 0;
-        glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-        if (!ok) {
-            char log[4096];
-            glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-            std::fprintf(stderr, "OpenGL4SphereRenderer shader compile error: %s\n", log);
-            glDeleteShader(shader);
-            return 0;
-        }
-        return shader;
-    };
-
-    unsigned int vs = compileLocal(GL_VERTEX_SHADER, vsSource.c_str());
-    unsigned int fs = compileLocal(GL_FRAGMENT_SHADER, fsSource.c_str());
-    if (vs == 0 || fs == 0) {
-        if (vs) glDeleteShader(vs);
-        if (fs) glDeleteShader(fs);
-        return 0;
-    }
-
-    unsigned int program = glCreateProgram();
-    glAttachShader(program, vs);
-    glAttachShader(program, fs);
-    glLinkProgram(program);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-
-    int ok = 0;
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    if (!ok) {
-        char log[4096];
-        glGetProgramInfoLog(program, sizeof(log), nullptr, log);
-        std::fprintf(stderr, "OpenGL4SphereRenderer link error: %s\n", log);
-        glDeleteProgram(program);
-        return 0;
-    }
-    return program;
-}
-
 bool OpenGL4SphereRenderer::initProgramIfNeeded()
 {
-    if (constantProgram != 0) return true;
-
-    constantProgram = buildProgram("constantVertexShader.glsl", "constantPixelShader.glsl");
-    texturedProgram = buildProgram("constantTextureVertexShader.glsl", "constantTexturePixelShader.glsl");
-    flatProgram = buildProgram("flatVertexShader.glsl", "flatPixelShader.glsl");
-    flatTexturedProgram = buildProgram("flatTexturedVertexShader.glsl", "flatTexturedPixelShader.glsl");
-    gouraudProgram = buildProgram("gouraudTextureVertexShader.glsl", "gouraudTexturePixelShader.glsl");
-    phongProgram = buildProgram("phongTextureVertexShader.glsl", "phongTexturePixelShader.glsl");
-    phongBumpProgram = buildProgram("phongTextureBumpVertexShader.glsl", "phongTextureBumpPixelShader.glsl");
-    cookProgram = buildProgram("phongTextureVertexShader.glsl", "cookTexturePixelShader.glsl");
-    cookBumpProgram = buildProgram("phongTextureBumpVertexShader.glsl", "cookTextureBumpPixelShader.glsl");
-
-    if (!constantProgram || !texturedProgram || !flatProgram || !flatTexturedProgram ||
-        !gouraudProgram || !phongProgram || !phongBumpProgram || !cookProgram || !cookBumpProgram) {
-        return false;
-    }
+    if (vao != 0) return true;
 
     glGenVertexArrays(1, &vao);
     glGenBuffers(1, &vboPositions);
@@ -170,32 +45,6 @@ bool OpenGL4SphereRenderer::initProgramIfNeeded()
     glGenBuffers(1, &vboTangents);
     glGenBuffers(1, &vboBinormals);
     return true;
-}
-
-unsigned int OpenGL4SphereRenderer::selectProgram(const RendererConfiguration* quality, bool hasTexture, bool hasNormalMap)
-{
-    if (quality == nullptr) {
-        return hasTexture ? OpenGL4SphereRenderer::texturedProgram : OpenGL4SphereRenderer::constantProgram;
-    }
-
-    int shadingType = quality->getShadingType();
-    if (shadingType == RendererConfiguration::SHADING_TYPE_NOLIGHT) {
-        return (quality->isTextureSet() && hasTexture)
-            ? OpenGL4SphereRenderer::texturedProgram : OpenGL4SphereRenderer::constantProgram;
-    }
-    if (shadingType == RendererConfiguration::SHADING_TYPE_FLAT) {
-        return (quality->isTextureSet() && hasTexture)
-            ? OpenGL4SphereRenderer::flatTexturedProgram : OpenGL4SphereRenderer::flatProgram;
-    }
-    if (shadingType == RendererConfiguration::SHADING_TYPE_PHONG) {
-        if (quality->isBumpMapSet() && hasNormalMap) return OpenGL4SphereRenderer::phongBumpProgram;
-        return OpenGL4SphereRenderer::phongProgram;
-    }
-    if (shadingType == RendererConfiguration::SHADING_TYPE_COOK_TERRANCE) {
-        if (quality->isBumpMapSet() && hasNormalMap) return OpenGL4SphereRenderer::cookBumpProgram;
-        return OpenGL4SphereRenderer::cookProgram;
-    }
-    return OpenGL4SphereRenderer::gouraudProgram;
 }
 
 bool OpenGL4SphereRenderer::buildSphereMeshIfNeeded(int meridians, int parallels)
@@ -322,7 +171,7 @@ void OpenGL4SphereRenderer::configureMicrofacetUniforms(unsigned int programId, 
 void OpenGL4SphereRenderer::draw(
     const Sphere* sphere,
     const Camera* camera,
-    const Light* light,
+    const java::ArrayList<Light*>* lights,
     const SimpleMaterial* material,
     const RendererConfiguration* quality,
     RGBImageUncompressed* textureMap,
@@ -331,7 +180,7 @@ void OpenGL4SphereRenderer::draw(
     int meridians,
     int parallels)
 {
-    if (sphere == nullptr || camera == nullptr || light == nullptr || material == nullptr || quality == nullptr) {
+    if (sphere == nullptr || camera == nullptr || lights == nullptr || material == nullptr || quality == nullptr) {
         return;
     }
     if (!initProgramIfNeeded() || !buildSphereMeshIfNeeded(meridians, parallels)) {
@@ -343,7 +192,8 @@ void OpenGL4SphereRenderer::draw(
     int textureId = hasTexture ? OpenGL4ImageRenderer::activate(textureMap) : 0;
     int normalMapId = (hasNormalMap && quality->isBumpMapSet()) ? OpenGL4ImageRenderer::activate(bumpMapHeightRgb) : 0;
 
-    unsigned int programId = OpenGL4SphereRenderer::selectProgram(quality, hasTexture, normalMapId > 0);
+    unsigned int programId = OpenGL4RendererConfigurationShaderSelector::selectSurfaceShaderProgram(
+        quality, hasTexture, normalMapId > 0);
     if (programId == 0) return;
 
     Matrix4x4d localTransform = modelRotation.multiply(
@@ -365,9 +215,7 @@ void OpenGL4SphereRenderer::draw(
     if (modelItLoc >= 0) glUniformMatrix4fv(modelItLoc, 1, GL_FALSE, modelItFloat);
 
     setUniform3f(programId, "cameraPositionGlobal", camera->getPosition());
-    setUniform3f(programId, "lightPositionsGlobal[0]", light->getPosition());
-    setUniform3f(programId, "lightColorsGlobal[0]", light->getEmission());
-    setUniform1i(programId, "numberOfLights", 1);
+    OpenGL4IlluminationUniforms::setSceneLights(programId, lights);
 
     setUniform3f(programId, "ambientColor", material->getAmbient());
     setUniform3f(programId, "diffuseColor", material->getDiffuse());
@@ -410,7 +258,8 @@ void OpenGL4SphereRenderer::draw(
     }
 
     if (quality->isWiresSet()) {
-        unsigned int wireProgram = OpenGL4SphereRenderer::selectProgram(nullptr, false, false);
+        unsigned int wireProgram =
+            OpenGL4RendererConfigurationShaderSelector::selectSurfaceShaderProgram(nullptr, false, false);
         glUseProgram(wireProgram);
         GLint wireMvp = glGetUniformLocation(wireProgram, "modelViewProjectionLocal");
         if (wireMvp >= 0) glUniformMatrix4fv(wireMvp, 1, GL_FALSE, mvpFloat);
@@ -432,7 +281,8 @@ void OpenGL4SphereRenderer::draw(
     }
 
     if (quality->isPointsSet()) {
-        unsigned int pointsProgram = OpenGL4SphereRenderer::selectProgram(nullptr, false, false);
+        unsigned int pointsProgram =
+            OpenGL4RendererConfigurationShaderSelector::selectSurfaceShaderProgram(nullptr, false, false);
         glUseProgram(pointsProgram);
         GLint pointsMvp = glGetUniformLocation(pointsProgram, "modelViewProjectionLocal");
         if (pointsMvp >= 0) glUniformMatrix4fv(pointsMvp, 1, GL_FALSE, mvpFloat);
@@ -471,14 +321,7 @@ void OpenGL4SphereRenderer::dispose()
     if (vboTangents != 0) { glDeleteBuffers(1, &vboTangents); vboTangents = 0; }
     if (vboBinormals != 0) { glDeleteBuffers(1, &vboBinormals); vboBinormals = 0; }
 
-    unsigned int programs[] = {
-        constantProgram, texturedProgram, flatProgram, flatTexturedProgram, gouraudProgram,
-        phongProgram, phongBumpProgram, cookProgram, cookBumpProgram };
-    for (size_t i = 0; i < sizeof(programs)/sizeof(programs[0]); i++) {
-        if (programs[i] != 0) glDeleteProgram(programs[i]);
-    }
-    constantProgram = texturedProgram = flatProgram = flatTexturedProgram = gouraudProgram = 0;
-    phongProgram = phongBumpProgram = cookProgram = cookBumpProgram = 0;
+    // The programs belong to OpenGL4RendererConfigurationShaderSelector
 
     cachedMeridians = -1;
     cachedParallels = -1;

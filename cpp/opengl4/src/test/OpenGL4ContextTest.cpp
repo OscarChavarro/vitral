@@ -8,6 +8,7 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4ShaderUniforms.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4RendererConfigurationShaderSelector.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4FrameBufferReader.h"
+#include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
@@ -212,6 +213,36 @@ TEST_F(OpenGL4ContextTest, FramebufferReadsViewportAndFlipsColorAndDepthRows)
     EXPECT_EQ(GL_NO_ERROR, glGetError());
 }
 
+TEST_F(OpenGL4ContextTest, IndirectIlluminationSchemesComposeEveryLitProgram)
+{
+    using Selector = OpenGL4RendererConfigurationShaderSelector;
+    RendererConfiguration constant;
+    RendererConfiguration none;
+    none.setIndirectIlluminationModels(IndirectIlluminationModelUtil::NONE);
+    for (int shading = 1; shading <= 4; ++shading) {
+        for (int variant = 0; variant < 2; ++variant) {
+            RendererConfiguration* configurations[] = {&constant, &none};
+            for (RendererConfiguration* configuration : configurations) {
+                configuration->setShadingType(shading);
+                configuration->setTexture(variant == 1);
+                configuration->setBumpMap(variant == 1);
+            }
+            GLuint withAmbient = Selector::selectSurfaceShaderProgram(&constant, true, true);
+            GLuint withoutAmbient = Selector::selectSurfaceShaderProgram(&none, true, true);
+            ASSERT_NE(0u, withAmbient);
+            ASSERT_NE(0u, withoutAmbient);
+            EXPECT_NE(withAmbient, withoutAmbient);
+            // Each composition is built once
+            EXPECT_EQ(withoutAmbient, Selector::selectSurfaceShaderProgram(&none, true, true));
+            // Only the constant ambient module reads the emission of the ambient lights
+            EXPECT_GE(glGetUniformLocation(withAmbient, "ambientLightsEmission"), 0);
+            EXPECT_EQ(-1, glGetUniformLocation(withoutAmbient, "ambientLightsEmission"));
+        }
+    }
+    Selector::dispose();
+    EXPECT_EQ(GL_NO_ERROR, glGetError());
+}
+
 TEST_F(OpenGL4ContextTest, ExtensionLookupMatchesTheCurrentDriver)
 {
     EXPECT_FALSE(OpenGL4Loader::load(nullptr));
@@ -231,7 +262,7 @@ TEST_F(OpenGL4ContextTest, TextureUploadCachingFiltersAndRelease)
     RGBImageUncompressed image;
     ASSERT_TRUE(image.init(3, 2)); // Odd RGB row width exercises unpack alignment.
     for (int y = 0; y < 2; ++y)
-        for (int x = 0; x < 3; ++x) image.putPixel(x, y, 255, 0, 0);
+        for (int x = 0; x < 3; ++x) image.putPixel(x, y, (char)255, 0, 0);
     EXPECT_EQ(-1, OpenGL4ImageRenderer::activate(nullptr));
     RGBImageUncompressed empty;
     EXPECT_EQ(-1, OpenGL4ImageRenderer::activate(&empty));
@@ -269,7 +300,7 @@ TEST_F(OpenGL4ContextTest, RgbaTextureDrawProducesExpectedPixels)
     RGBAImageUncompressed image;
     ASSERT_TRUE(image.init(2, 2));
     for (int y = 0; y < 2; ++y)
-        for (int x = 0; x < 2; ++x) image.putPixel(x, y, 0, 255, 0, 255);
+        for (int x = 0; x < 2; ++x) image.putPixel(x, y, 0, (char)255, 0, (char)255);
     RGBAImageUncompressed empty;
     EXPECT_EQ(-1, OpenGL4RGBAImageUncompressedRenderer::activate(nullptr));
     EXPECT_EQ(-1, OpenGL4RGBAImageUncompressedRenderer::activate(&empty));

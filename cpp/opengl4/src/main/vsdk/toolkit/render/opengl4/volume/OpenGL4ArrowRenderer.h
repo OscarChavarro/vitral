@@ -49,10 +49,6 @@ private:
     static bool ensureProgram();
     static bool ensureMesh(const Arrow* arrow);
     static void uploadMesh(const TriangleArrayBuilder::TriangleArrays& mesh);
-    static unsigned int buildProgram(const char* vsFile, const char* fsFile);
-    static unsigned int compileShader(unsigned int type, const char* source);
-    static java::String readTextFile(const java::String& path);
-    static java::String findShaderSource(const java::String& shaderFileName);
     static void uploadBuffer(unsigned int bufferId, int attrib, int size, const java::ArrayList<float>& data);
 };
 

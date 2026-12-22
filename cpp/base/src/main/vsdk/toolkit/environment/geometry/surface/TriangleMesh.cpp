@@ -37,11 +37,12 @@ This class does not ensure nor impose data integrity, and this will be the
 sole responsability of the cooperating utilities and applications.
 */
 
-TriangleMesh::TriangleMesh() : name("default"), ownsMaterials(false),
+TriangleMesh::TriangleMesh() : name("default"), doubleSided(false), ownsMaterials(false),
     arrayAllocator(HeapArrayAllocator::getInstance()) {}
 
 TriangleMesh::TriangleMesh(const TriangleMesh& o)
-    : name(o.name), vertexPositions(o.vertexPositions), vertexNormals(o.vertexNormals),
+    : name(o.name), doubleSided(o.doubleSided), vertexPositions(o.vertexPositions),
+      vertexNormals(o.vertexNormals),
       vertexBinormals(o.vertexBinormals), vertexTangents(o.vertexTangents),
       vertexColors(o.vertexColors), vertexSelections(o.vertexSelections),
       vertexUvs(o.vertexUvs), incidentTrianglesPerVertexArray(o.incidentTrianglesPerVertexArray),
@@ -78,6 +79,8 @@ Geometry* TriangleMesh::copyGeometry() const
 
 java::String TriangleMesh::getName() const { return name; }
 void TriangleMesh::setName(const java::String& n) { name = n; }
+bool TriangleMesh::isDoubleSided() const { return doubleSided; }
+void TriangleMesh::setDoubleSided(bool inDoubleSided) { doubleSided = inDoubleSided; }
 
 void TriangleMesh::getVertexAt(int i, Vertex& vertex) const
 {

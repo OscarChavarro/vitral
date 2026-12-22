@@ -66,7 +66,7 @@ appendText(java::String &json, const java::String &text)
             json += "\\t";
         }
         else if ( (unsigned char)c < 0x20 ) {
-            std::sprintf(escape, "\\u%04x", (unsigned int)(unsigned char)c);
+            std::snprintf(escape, sizeof(escape), "\\u%04x", (unsigned int)(unsigned char)c);
             json += escape;
         }
         else {

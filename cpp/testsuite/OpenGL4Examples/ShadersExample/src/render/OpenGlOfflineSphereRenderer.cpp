@@ -7,6 +7,7 @@
 
 #include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "java/util/ArrayList.txx"
+#include "vsdk/toolkit/environment/light/AmbientLight.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4GeometryRenderer.h"
 #include "vsdk/toolkit/render/opengl4/volume/OpenGL4SphereRenderer.h"
@@ -40,8 +41,11 @@ RGBImageUncompressed* OpenGlOfflineSphereRenderer::render(
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     if ( model->geometryFixture != 0 ) {
-        // The drawable mesh of the same geometry the software path traces
+        // The drawable mesh of the same geometry the software path traces,
+        // under its lights: a white ambient light and the point light
+        AmbientLight ambientLight(ColorRgb(1, 1, 1));
         java::ArrayList<Light*> lights;
+        lights.add(&ambientLight);
         lights.add(model->light);
         OpenGL4GeometryRenderer::draw(
             model->geometryFixture->getDrawableMesh(),
@@ -54,10 +58,15 @@ RGBImageUncompressed* OpenGlOfflineSphereRenderer::render(
             modelRotation);
     }
     else {
+        // The lights of the software path: a white ambient light and the point light
+        AmbientLight ambientLight(ColorRgb(1, 1, 1));
+        java::ArrayList<Light*> lights;
+        lights.add(&ambientLight);
+        lights.add(model->light);
         OpenGL4SphereRenderer::draw(
             model->sphere,
             model->camera,
-            model->light,
+            &lights,
             &model->getActiveMaterialForCurrentShading(),
             &model->quality,
             model->textureMap,

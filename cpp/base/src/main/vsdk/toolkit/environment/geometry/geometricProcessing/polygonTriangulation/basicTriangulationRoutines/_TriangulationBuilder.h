@@ -33,6 +33,8 @@ private:
 public:
     _TriangulationBuilder(const Polygon2D& polygon, const TriangulationConstraints& constraints,
         const _ConstraintArrangement& arrangement);
+    // Out of line: the `TreeMap` member is instantiated in the .cpp
+    ~_TriangulationBuilder();
 
     // Index of the vertex at the position, which is added if there is not one yet.
     int indexOf(const Vector2Dd& position);
