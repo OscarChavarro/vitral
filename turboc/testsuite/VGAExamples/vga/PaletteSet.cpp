@@ -11,7 +11,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/io/image/RGBColorPalettePersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "programs/vga/PaletteSet.h"
 #include "programs/vga/PaletteStop.h"
 

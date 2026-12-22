@@ -5,7 +5,7 @@
 #error Use Protected286ModeRgbImage in protected 286 mode
 #endif
 
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/media/XmsMemory.h"
 
 class RGBPixel;

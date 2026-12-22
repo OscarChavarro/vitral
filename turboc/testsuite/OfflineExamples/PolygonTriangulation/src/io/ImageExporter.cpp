@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/File.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "ErrorReporter.h"
 #include "io/ImageExporter.h"
 

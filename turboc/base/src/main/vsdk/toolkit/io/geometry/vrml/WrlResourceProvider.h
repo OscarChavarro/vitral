@@ -5,7 +5,7 @@
 
 #include "java/lang/String.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 
 /**
 Where the VRML package gets the files that a document names by URL

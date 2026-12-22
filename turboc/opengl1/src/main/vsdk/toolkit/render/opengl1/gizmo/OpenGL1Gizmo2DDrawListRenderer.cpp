@@ -5,7 +5,7 @@
 
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ColoredPrimitiveRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1LineRenderer.h"

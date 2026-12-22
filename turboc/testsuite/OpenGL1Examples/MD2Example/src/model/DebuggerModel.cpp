@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/gui/viewer/md2/Md2ViewerSelection.h"
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 #include "model/DebuggerModel.h"
 
 static void

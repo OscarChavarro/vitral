@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomMapSurfaces.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomSurface.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/doom/DoomPictureAnimationRange.h"
 #include "vsdk/toolkit/render/GeometryTessellator.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1MeshBuilder.h"

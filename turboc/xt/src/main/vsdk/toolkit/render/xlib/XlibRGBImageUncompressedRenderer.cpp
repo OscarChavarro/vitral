@@ -4,8 +4,8 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/render/xlib/XlibColorPalette.h"
 #include "vsdk/toolkit/render/xlib/XlibRGBImageUncompressedRenderer.h"
 

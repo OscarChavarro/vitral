@@ -7,7 +7,7 @@
 #include "vsdk/toolkit/common/Cpp98Support.h"
 #include "vsdk/toolkit/gui/CommandListener.h"
 #include "vsdk/toolkit/gui/XtWidgetSupport.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/xlib/XlibRGBAImageUncompressedRenderer.h"
 
 

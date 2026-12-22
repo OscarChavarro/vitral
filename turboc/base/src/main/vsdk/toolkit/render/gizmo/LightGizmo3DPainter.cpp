@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/gui/gizmo/LightGizmoOmniBillboard.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/render/gizmo/GizmoPrimitiveSink.h"
 
 const ColorRgb LightGizmo3DPainter::SELECTED_COLOR(1, 1, 0);

@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/processing/ImageProcessing.h"
 
 static void expectConstantAfterResize(int width, int height, int newWidth, int newHeight) {

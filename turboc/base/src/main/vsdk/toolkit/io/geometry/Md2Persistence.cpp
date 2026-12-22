@@ -10,8 +10,8 @@
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/PersistenceLabel.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/Image.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/Image.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/processing/ImageProcessing.h"
 
 /// "IDP2" as a little endian integer

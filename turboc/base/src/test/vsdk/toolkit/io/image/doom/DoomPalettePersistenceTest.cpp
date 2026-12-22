@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomTestWads.h"
 
 /**

@@ -245,7 +245,7 @@ TESTS = \
     vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevationTest \
     vsdk/toolkit/environment/scene/doom/DoomLineSideElevationTest \
     vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest \
-    vsdk/toolkit/environment/scene/doom/DoomMapWallPickerTest \
+    vsdk/toolkit/gui/viewer/doom/DoomMapWallPickerTest \
     vsdk/toolkit/gui/gizmo/RayGizmoPresentationTest \
     vsdk/toolkit/gui/gizmo/RayGizmoRollIndicatorTest \
     vsdk/toolkit/gui/gizmo/RayGizmoViewThicknessTest \
@@ -302,19 +302,19 @@ TESTS = \
     vsdk/toolkit/io/MonitoredPersistenceElementTest \
     vsdk/toolkit/io/geometry/Md2PersistenceTest \
     vsdk/toolkit/io/geometry/mgf/MgfReaderSpecificationTest \
-    vsdk/toolkit/io/geometry/Reader3dsTest \
+    vsdk/toolkit/io/geometry/max3ds/Reader3dsTest \
     vsdk/toolkit/io/geometry/ReaderAltimetryTest \
     vsdk/toolkit/io/image/ImagePersistenceTest \
     vsdk/toolkit/io/image/RGBColorPalettePersistenceTest \
     vsdk/toolkit/io/geometry/EnvironmentPersistenceTest \
     vsdk/toolkit/io/gui/DialogPersistenceTest \
     vsdk/toolkit/io/gui/GuiPersistenceTest \
-    vsdk/toolkit/io/geometry/ReaderMitSceneTest \
-    vsdk/toolkit/io/geometry/ReaderObjTest \
-    vsdk/toolkit/io/geometry/WriterObjTest \
+    vsdk/toolkit/io/geometry/mit/ReaderMitSceneTest \
+    vsdk/toolkit/io/geometry/obj/ReaderObjTest \
+    vsdk/toolkit/io/geometry/obj/WriterObjTest \
     vsdk/toolkit/io/geometry/ParametricCurvePersistenceTest \
     vsdk/toolkit/io/geometry/ParametricBiCubicPatchPersistenceTest \
-    vsdk/toolkit/io/geometry/ReaderPlyTest \
+    vsdk/toolkit/io/geometry/ply/ReaderPlyTest \
     vsdk/toolkit/io/geometry/vrml/PersistenceWrlTest \
     vsdk/toolkit/io/geometry/vrml/ReaderWrlTest \
     vsdk/toolkit/io/geometry/vrml/WrlCameraMappingTest \
@@ -324,13 +324,13 @@ TESTS = \
     vsdk/toolkit/io/geometry/vrml/WrlTransformDecompositionTest \
     vsdk/toolkit/io/wrapper/FileUncompressWrapperTest \
     vsdk/toolkit/io/wrapper/Matrix2x2PrinterTest \
-    vsdk/toolkit/media/GrayScalePaletteTest \
-    vsdk/toolkit/media/ImageTest \
-    vsdk/toolkit/media/IndexedColorImageUncompressedTest \
-    vsdk/toolkit/media/NormalMapTest \
-    vsdk/toolkit/media/RGBAImageCompressedTest \
-    vsdk/toolkit/media/RGBColorPaletteTest \
-    vsdk/toolkit/media/ZBufferTest \
+    vsdk/toolkit/media/palette/GrayScalePaletteTest \
+    vsdk/toolkit/media/image/ImageTest \
+    vsdk/toolkit/media/image/IndexedColorImageUncompressedTest \
+    vsdk/toolkit/media/image/NormalMapTest \
+    vsdk/toolkit/media/image/RGBAImageCompressedTest \
+    vsdk/toolkit/media/palette/RGBColorPaletteTest \
+    vsdk/toolkit/media/image/ZBufferTest \
     vsdk/toolkit/media/solidTexture/TextureUtilsTest \
     vsdk/toolkit/media/solidTexture/from2d/ImageTextureTest \
     vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapperTest \

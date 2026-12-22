@@ -1,10 +1,10 @@
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 
-const char *const DoomPalettePersistence::PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
-const char *const DoomPalettePersistence::PALETTE_TYPE = "vsdk.toolkit.media.RGBColorPalette";
-const char *const DoomPalettePersistence::COLOR_TYPE = "vsdk.toolkit.media.RGBPixel";
+const char *const DoomPalettePersistence::PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
+const char *const DoomPalettePersistence::PALETTE_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette";
+const char *const DoomPalettePersistence::COLOR_TYPE = "vsdk.toolkit.media.image.RGBPixel";
 
 /**
 C++ port note: NULL, with the message of the IOException of the cpp port in

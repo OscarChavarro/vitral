@@ -12,7 +12,7 @@
 #ifndef __TURBOC__
 #include "vsdk/toolkit/gui/feedback/ProgressMonitorConsole.h"
 #endif
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/processing/StopWatch.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"

@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/render/raytracing/RasterTileArea.h"
 #include "java/lang/IllegalArgumentException.h"
 RasterTileArea::RasterTileArea() : image(NULL), startX(0), startY(0), width(0), height(0) {}

@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/render/MeshNormalLines.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1LineRenderer.h"

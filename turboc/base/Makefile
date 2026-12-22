@@ -480,29 +480,29 @@ SOURCES = \
     src/main/vsdk/toolkit/media/solidTexture/procedural/BumpTextureFixture.cpp \
     src/main/vsdk/toolkit/media/solidTexture/procedural/ColorTextureFixture.cpp \
     src/main/vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.cpp \
-    src/main/vsdk/toolkit/media/RGBPixel.cpp \
-    src/main/vsdk/toolkit/media/RGBAPixel.cpp \
-    src/main/vsdk/toolkit/media/ShapeDescriptor.cpp \
-    src/main/vsdk/toolkit/media/RGBColorPalette.cpp \
-    src/main/vsdk/toolkit/media/VgaFont.cpp \
-    src/main/vsdk/toolkit/media/RGBAColorPalette.cpp \
-    src/main/vsdk/toolkit/media/RGBProceduralColorPalette.cpp \
-    src/main/vsdk/toolkit/media/GrayScalePalette.cpp \
-    src/main/vsdk/toolkit/media/Image.cpp \
-    src/main/vsdk/toolkit/media/RGBImageUncompressed.cpp \
-    src/main/vsdk/toolkit/media/RGBImageFloatUncompressed.cpp \
-    src/main/vsdk/toolkit/media/RGBAImageUncompressed.cpp \
-    src/main/vsdk/toolkit/media/RGBAImageHDRUncompressed.cpp \
-    src/main/vsdk/toolkit/media/IndexedColorImageUncompressed.cpp \
-    src/main/vsdk/toolkit/media/IndexedColorImageHDRUncompressed.cpp \
-    src/main/vsdk/toolkit/media/RGBAImageCompressed.cpp \
-    src/main/vsdk/toolkit/media/ZBuffer.cpp \
-    src/main/vsdk/toolkit/media/NormalMap.cpp \
-    src/main/vsdk/toolkit/media/Calligraphic2DBuffer.cpp \
-    src/main/vsdk/toolkit/media/Calligraphic3DBuffer.cpp \
-    src/main/vsdk/toolkit/media/PrimitiveCountShapeDescriptor.cpp \
-    src/main/vsdk/toolkit/media/FourierShapeDescriptor.cpp \
-    src/main/vsdk/toolkit/media/GeometryMetadata.cpp \
+    src/main/vsdk/toolkit/media/image/RGBPixel.cpp \
+    src/main/vsdk/toolkit/media/image/RGBAPixel.cpp \
+    src/main/vsdk/toolkit/media/shapeDescriptor/ShapeDescriptor.cpp \
+    src/main/vsdk/toolkit/media/palette/RGBColorPalette.cpp \
+    src/main/vsdk/toolkit/media/font/VgaFont.cpp \
+    src/main/vsdk/toolkit/media/palette/RGBAColorPalette.cpp \
+    src/main/vsdk/toolkit/media/palette/RGBProceduralColorPalette.cpp \
+    src/main/vsdk/toolkit/media/palette/GrayScalePalette.cpp \
+    src/main/vsdk/toolkit/media/image/Image.cpp \
+    src/main/vsdk/toolkit/media/image/RGBImageUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/RGBImageFloatUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/RGBAImageUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/RGBAImageHDRUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/IndexedColorImageUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/IndexedColorImageHDRUncompressed.cpp \
+    src/main/vsdk/toolkit/media/image/RGBAImageCompressed.cpp \
+    src/main/vsdk/toolkit/media/image/ZBuffer.cpp \
+    src/main/vsdk/toolkit/media/image/NormalMap.cpp \
+    src/main/vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.cpp \
+    src/main/vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.cpp \
+    src/main/vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptor.cpp \
+    src/main/vsdk/toolkit/media/shapeDescriptor/FourierShapeDescriptor.cpp \
+    src/main/vsdk/toolkit/media/shapeDescriptor/GeometryMetadata.cpp \
     src/main/vsdk/toolkit/environment/material/SimpleMaterial.cpp \
     src/main/vsdk/toolkit/environment/material/MicroFacetedMaterial.cpp \
     src/main/vsdk/toolkit/environment/material/ShadingType.cpp \

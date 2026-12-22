@@ -20,7 +20,7 @@
 #include "vsdk/toolkit/io/music/doom/MusPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxSoundPersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
 #include "vsdk/toolkit/media/doom/DoomPicture.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
@@ -34,7 +34,7 @@
 
 const char *const DoomWadPersistence::CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
 const char *const DoomWadPersistence::DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
-const char *const DoomWadPersistence::PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
+const char *const DoomWadPersistence::PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
 const char *const DoomWadPersistence::COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
 const char *const DoomWadPersistence::TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
 const char *const DoomWadPersistence::GEOMETRY_TYPE = "mapGeometry";

@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "vsdk/toolkit/gui/XFontSelection.h"
 #include "vsdk/toolkit/gui/XlibUtf8Text.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 //= Labels ================================================================
 

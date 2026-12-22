@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector4Dd.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/render/ClipSpaceLineProjector.h"
 #include "vsdk/toolkit/render/HomogeneousClipper.h"
 

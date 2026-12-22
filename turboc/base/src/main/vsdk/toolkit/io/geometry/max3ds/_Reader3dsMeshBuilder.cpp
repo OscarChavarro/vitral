@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsChunk.h"
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsMaterialLibrary.h"
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsMeshBuilder.h"
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 
 // The label types, as Java names its classes
 static const char *TRIANGLE_MESH_TYPE = "vsdk.toolkit.environment.geometry.surface.TriangleMesh";

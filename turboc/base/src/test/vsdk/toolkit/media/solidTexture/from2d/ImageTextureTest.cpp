@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/VitralTest.h"
 #include "vsdk/toolkit/common/color/ColorRgba.h"
-#include "vsdk/toolkit/media/RGBAPixelHDR.h"
+#include "vsdk/toolkit/media/image/RGBAPixelHDR.h"
 #include "vsdk/toolkit/media/solidTexture/from2d/ImageTexture.h"
 
 // Planar maps over the unit square of the plane xy, with an image of 8 x 4

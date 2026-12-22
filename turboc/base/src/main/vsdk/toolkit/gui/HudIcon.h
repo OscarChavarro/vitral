@@ -5,8 +5,8 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/gui/PresentationElement.h"
-#include "vsdk/toolkit/media/Image.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/Image.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 /**
 A button-like image of a head-up display: an image at a position of the

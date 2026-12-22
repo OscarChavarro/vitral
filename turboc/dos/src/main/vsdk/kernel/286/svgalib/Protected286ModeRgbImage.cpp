@@ -1,6 +1,6 @@
 #include <dos.h>
 #include "svgalib/Protected286ModeRgbImage.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 Protected286ModeRgbImage::Protected286ModeRgbImage()
     : count(0), width(0), height(0), bytes(0) {}

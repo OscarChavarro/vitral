@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleBodyGroup.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1BackgroundRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1GeometryRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1LightRenderer.h"

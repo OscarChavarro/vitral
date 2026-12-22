@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/environment/scene/doom/DoomMapTestScene.h"
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 
 DoomPicture DoomMapTestScene::picture(long width, long height, long hidden, long hideFrom, long hideTo)
 {

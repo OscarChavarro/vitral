@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1DoomTextureCompositionRenderer.h"
 
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomTextureComposition.h"
 #include "vsdk/toolkit/render/LabelImageCache.h"
 #include "vsdk/toolkit/render/doom/DoomTextureCompositionLayout.h"

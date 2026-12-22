@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/io/File.h"
 #include "ImageExporter.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 // PNG is used when the library was compiled with it (WITH_PNG); otherwise
 // (the DOS guests, which lack libpng) a .png name becomes a .ppm one, the

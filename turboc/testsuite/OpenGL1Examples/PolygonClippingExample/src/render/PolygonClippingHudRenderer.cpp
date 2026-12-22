@@ -3,7 +3,7 @@
 
 #include "PolygonClippingHudRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 static const int HUD_HEIGHT = 122;
 static const int CHAR_W = 12;

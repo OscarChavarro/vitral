@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/gui/widget/variable/WidgetIntegerVariable.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetStringVariable.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 /**
 Turbo C++ port of `java/base/src/test/vsdk/toolkit/gui/widget/variable/WidgetVariableTest.java`.

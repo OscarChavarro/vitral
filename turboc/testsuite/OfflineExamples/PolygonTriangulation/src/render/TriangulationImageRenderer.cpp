@@ -1,5 +1,5 @@
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "model/PolygonModel.h"
 #include "model/RenderTransform.h"
 #include "render/ConstraintRasterizer.h"

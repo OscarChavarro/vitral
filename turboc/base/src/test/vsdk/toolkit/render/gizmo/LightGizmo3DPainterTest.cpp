@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/gui/gizmo/LightGizmoOmniBillboard.h"
 #include "vsdk/toolkit/gui/gizmo/LightGizmoStyle.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo3DDrawList.h"
 #include "vsdk/toolkit/render/gizmo/LightGizmo3DPainter.h"
 

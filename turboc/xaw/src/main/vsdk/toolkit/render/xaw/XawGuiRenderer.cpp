@@ -12,7 +12,7 @@
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuElement.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/gui/XtWidgetSupport.h"
 #include "vsdk/toolkit/render/xaw/XawGuiRenderer.h"
 

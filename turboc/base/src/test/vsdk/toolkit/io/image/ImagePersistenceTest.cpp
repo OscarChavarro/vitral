@@ -10,13 +10,13 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceTarga.h"
-#include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
-#include "vsdk/toolkit/media/RGBAImageCompressed.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 // Images read from PPM, Targa and DDS files, with 8.3 names in the folder of the
 // temporary files.

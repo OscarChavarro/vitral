@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence.h"
 #include "vsdk/toolkit/io/geometry/doom/DoomMapPersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomMapMediaPersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 #include "vsdk/toolkit/io/geometry/doom/wad/DoomTestWads.h"
 

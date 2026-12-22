@@ -5,7 +5,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulator.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/TriangulationConstraints.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "ErrorReporter.h"
 #include "io/ImageExporter.h"
 #include "io/PolygonReader.h"

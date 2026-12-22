@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 
 DoomMapMedia::DoomMapMedia(RGBColorPalette *inPalette, const ArrayList<String> &inTextureNames,

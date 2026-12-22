@@ -1,5 +1,5 @@
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 #include "vsdk/toolkit/render/raster/VgaTextScreenDump.h"
 
 const long VgaTextScreenDump::COLORS[16] = {

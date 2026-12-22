@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 #include "vsdk/toolkit/io/PersistenceEventSink.h"
 #include "vsdk/toolkit/io/geometry/Md2Persistence.h"
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 
 // Port of java/base/src/test/vsdk/toolkit/io/geometry/Md2PersistenceTest.java.
 // C++ port notes: a failed read answers FALSE with its status (Java throws),

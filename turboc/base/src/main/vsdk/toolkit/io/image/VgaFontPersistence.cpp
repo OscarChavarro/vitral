@@ -1,9 +1,9 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/image/VgaFontPersistence.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 
-const char *const VgaFontPersistence::FONT_TYPE = "vsdk.toolkit.media.VgaFont";
+const char *const VgaFontPersistence::FONT_TYPE = "vsdk.toolkit.media.font.VgaFont";
 
 VgaFont *VgaFontPersistence::importFont(PersistenceElement &in, long length, String *outProblem)
 {

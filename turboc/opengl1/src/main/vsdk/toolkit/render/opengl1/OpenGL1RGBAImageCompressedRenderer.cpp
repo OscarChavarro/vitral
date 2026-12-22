@@ -5,7 +5,7 @@
 #include "java/util/ArrayList.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
-#include "vsdk/toolkit/media/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageCompressed.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBAImageCompressedRenderer.h"
 HashMap<RGBAImageCompressed*, GLuint> OpenGL1RGBAImageCompressedRenderer::compiledImages;

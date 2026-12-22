@@ -16,10 +16,10 @@
 #include "vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpander.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.h"
 #include "vsdk/toolkit/io/geometry/vrml/_WrlGeometryNodeImporter.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 WrlSceneImporter::WrlSceneImporter(
     SimpleScene *inScene, ArrayList<WrlDiagnostic> *inDiagnostics, WrlResourceProvider *inProvider,

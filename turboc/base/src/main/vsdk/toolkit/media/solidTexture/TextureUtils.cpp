@@ -12,7 +12,7 @@ MapTextureFixture.cpp respectively.
 #include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/media/RGBAColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBAColorPalette.h"
 #include "vsdk/toolkit/media/solidTexture/TextureUtils.h"
 
 static const long kWaveRandomMask = 0x7FFF;

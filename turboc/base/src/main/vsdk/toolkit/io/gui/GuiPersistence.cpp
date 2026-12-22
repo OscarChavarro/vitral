@@ -25,8 +25,8 @@
 #include "vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.h"
 #include "vsdk/toolkit/io/gui/GuiPersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 /**
 turboc port note: reports the error that Java throws, as Turbo C++ 3.0 has

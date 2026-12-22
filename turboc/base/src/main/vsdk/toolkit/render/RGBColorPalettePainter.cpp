@@ -4,7 +4,7 @@
 #include "java/lang/Math.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 
 const double RGBColorPalettePainter::HEIGHT_FRACTION = 0.8;

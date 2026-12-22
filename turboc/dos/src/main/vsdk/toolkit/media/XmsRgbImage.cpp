@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/media/XmsRgbImage.h"
 
 XmsRgbImage::XmsRgbImage()
