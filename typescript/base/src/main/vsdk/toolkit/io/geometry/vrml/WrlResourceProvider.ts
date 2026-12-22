@@ -1,4 +1,4 @@
-import type { Image } from "../../../media/Image.js";
+import type { Image } from "../../../media/image/Image.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 
 /**

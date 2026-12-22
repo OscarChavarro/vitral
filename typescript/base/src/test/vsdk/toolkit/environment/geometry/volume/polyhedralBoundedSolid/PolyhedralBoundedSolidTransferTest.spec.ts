@@ -12,7 +12,7 @@ import {
 } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTransfer.js";
 import { SimpleTestGeometryLibrary } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
-import { Calligraphic2DBuffer } from "vsdk/toolkit/media/Calligraphic2DBuffer.js";
+import { Calligraphic2DBuffer } from "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.js";
 import { HiddenLineRenderer } from "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.js";
 
 /**

@@ -256,8 +256,8 @@ export { InfinitePlaneGizmo, PlaneSnapshot } from "./vsdk/toolkit/gui/gizmo/Infi
 export { TangibleInterfaceEvent2InfinitePlaneGizmoMapper } from "./vsdk/toolkit/gui/tangibleInterfaces/TangibleInterfaceEvent2InfinitePlaneGizmoMapper.js";
 export { LookUpTableSine } from "./vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableSine.js";
 export { LookUpTableChecksum16 } from "./vsdk/toolkit/numericalAnalysis/lookUpTables/LookUpTableChecksum16.js";
-export { RGBAColorPalette } from "./vsdk/toolkit/media/RGBAColorPalette.js";
-export { IndexedColorImageHDRUncompressed } from "./vsdk/toolkit/media/IndexedColorImageHDRUncompressed.js";
+export { RGBAColorPalette } from "./vsdk/toolkit/media/palette/RGBAColorPalette.js";
+export { IndexedColorImageHDRUncompressed } from "./vsdk/toolkit/media/image/IndexedColorImageHDRUncompressed.js";
 export { TextureUtils } from "./vsdk/toolkit/media/solidTexture/TextureUtils.js";
 export { ProceduralNoise } from "./vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.js";
 export { ColorTextureFixture } from "./vsdk/toolkit/media/solidTexture/procedural/ColorTextureFixture.js";
@@ -279,28 +279,28 @@ export {
 } from "./vsdk/toolkit/media/solidTexture/from2d/SolidTextureCoordinateMapper.js";
 export { ImageTexture } from "./vsdk/toolkit/media/solidTexture/from2d/ImageTexture.js";
 export { MediaEntity } from "./vsdk/toolkit/media/MediaEntity.js";
-export { Calligraphic2DBuffer } from "./vsdk/toolkit/media/Calligraphic2DBuffer.js";
-export { Calligraphic3DBuffer } from "./vsdk/toolkit/media/Calligraphic3DBuffer.js";
-export { FourierShapeDescriptor } from "./vsdk/toolkit/media/FourierShapeDescriptor.js";
-export { GeometryMetadata } from "./vsdk/toolkit/media/GeometryMetadata.js";
-export { GrayScalePalette } from "./vsdk/toolkit/media/GrayScalePalette.js";
-export { Image } from "./vsdk/toolkit/media/Image.js";
-export { IndexedColorImageUncompressed } from "./vsdk/toolkit/media/IndexedColorImageUncompressed.js";
-export { NormalMap } from "./vsdk/toolkit/media/NormalMap.js";
-export { PrimitiveCountShapeDescriptor } from "./vsdk/toolkit/media/PrimitiveCountShapeDescriptor.js";
-export { RGBAImageCompressed } from "./vsdk/toolkit/media/RGBAImageCompressed.js";
-export { RGBAImageUncompressed } from "./vsdk/toolkit/media/RGBAImageUncompressed.js";
-export { RGBAPixel } from "./vsdk/toolkit/media/RGBAPixel.js";
-export { RGBColorPalette } from "./vsdk/toolkit/media/RGBColorPalette.js";
-export { VgaFont } from "./vsdk/toolkit/media/VgaFont.js";
-export { RGBImageFloatUncompressed } from "./vsdk/toolkit/media/RGBImageFloatUncompressed.js";
-export { RGBImageUncompressed } from "./vsdk/toolkit/media/RGBImageUncompressed.js";
-export { RGBPixel } from "./vsdk/toolkit/media/RGBPixel.js";
-export { RGBProceduralColorPalette } from "./vsdk/toolkit/media/RGBProceduralColorPalette.js";
-export { ShapeDescriptor } from "./vsdk/toolkit/media/ShapeDescriptor.js";
-export { ZBuffer } from "./vsdk/toolkit/media/ZBuffer.js";
-export { RGBAImageHDRUncompressed } from "./vsdk/toolkit/media/RGBAImageHDRUncompressed.js";
-export { RGBAPixelHDR } from "./vsdk/toolkit/media/RGBAPixelHDR.js";
+export { Calligraphic2DBuffer } from "./vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.js";
+export { Calligraphic3DBuffer } from "./vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.js";
+export { FourierShapeDescriptor } from "./vsdk/toolkit/media/shapeDescriptor/FourierShapeDescriptor.js";
+export { GeometryMetadata } from "./vsdk/toolkit/media/shapeDescriptor/GeometryMetadata.js";
+export { GrayScalePalette } from "./vsdk/toolkit/media/palette/GrayScalePalette.js";
+export { Image } from "./vsdk/toolkit/media/image/Image.js";
+export { IndexedColorImageUncompressed } from "./vsdk/toolkit/media/image/IndexedColorImageUncompressed.js";
+export { NormalMap } from "./vsdk/toolkit/media/image/NormalMap.js";
+export { PrimitiveCountShapeDescriptor } from "./vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptor.js";
+export { RGBAImageCompressed } from "./vsdk/toolkit/media/image/RGBAImageCompressed.js";
+export { RGBAImageUncompressed } from "./vsdk/toolkit/media/image/RGBAImageUncompressed.js";
+export { RGBAPixel } from "./vsdk/toolkit/media/image/RGBAPixel.js";
+export { RGBColorPalette } from "./vsdk/toolkit/media/palette/RGBColorPalette.js";
+export { VgaFont } from "./vsdk/toolkit/media/font/VgaFont.js";
+export { RGBImageFloatUncompressed } from "./vsdk/toolkit/media/image/RGBImageFloatUncompressed.js";
+export { RGBImageUncompressed } from "./vsdk/toolkit/media/image/RGBImageUncompressed.js";
+export { RGBPixel } from "./vsdk/toolkit/media/image/RGBPixel.js";
+export { RGBProceduralColorPalette } from "./vsdk/toolkit/media/palette/RGBProceduralColorPalette.js";
+export { ShapeDescriptor } from "./vsdk/toolkit/media/shapeDescriptor/ShapeDescriptor.js";
+export { ZBuffer } from "./vsdk/toolkit/media/image/ZBuffer.js";
+export { RGBAImageHDRUncompressed } from "./vsdk/toolkit/media/image/RGBAImageHDRUncompressed.js";
+export { RGBAPixelHDR } from "./vsdk/toolkit/media/image/RGBAPixelHDR.js";
 export { ProcessingElement } from "./vsdk/toolkit/processing/ProcessingElement.js";
 export { Containment, containmentValue } from "./vsdk/toolkit/processing/Containment.js";
 export { StopWatch } from "./vsdk/toolkit/processing/StopWatch.js";
@@ -962,7 +962,7 @@ export {
 
 export { Dithering, DitheringMethod, DitheringPalette } from "./vsdk/toolkit/render/dithering/Dithering.js";
 
-export { NormalMapTexture } from "./vsdk/toolkit/media/NormalMapTexture.js";
+export { NormalMapTexture } from "./vsdk/toolkit/media/image/NormalMapTexture.js";
 
 // The doom geometric model, the WAD file format and the walk of a scene
 export { Bounds2Di } from "./vsdk/toolkit/common/linealAlgebra/Bounds2Di.js";

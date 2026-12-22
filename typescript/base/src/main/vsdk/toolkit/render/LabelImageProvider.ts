@@ -1,5 +1,5 @@
 import type { ColorRgb } from "../common/color/ColorRgb.js";
-import type { RGBAImageUncompressed } from "../media/RGBAImageUncompressed.js";
+import type { RGBAImageUncompressed } from "../media/image/RGBAImageUncompressed.js";
 
 /**
 Port of `vsdk.toolkit.render.LabelImageProvider`.

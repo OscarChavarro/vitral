@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/render/doom/DoomColorMapPainterTest.java
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
+import { RGBColorPalette } from "vsdk/toolkit/media/palette/RGBColorPalette.js";
 import { DoomColorMap } from "vsdk/toolkit/media/doom/DoomColorMap.js";
 import { DoomColorMapPainter } from "vsdk/toolkit/render/doom/DoomColorMapPainter.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";

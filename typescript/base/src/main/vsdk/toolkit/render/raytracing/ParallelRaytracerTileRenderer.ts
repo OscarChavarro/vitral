@@ -6,8 +6,8 @@ import { RendererConfiguration } from "../../environment/material/RendererConfig
 import type { TriangleMeshAccelerationMethod } from "../../environment/geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.js";
 import type { SimpleSceneSnapshot } from "../../environment/scene/SimpleSceneSnapshot.js";
 import { ProgressMonitor } from "../../gui/feedback/ProgressMonitor.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { ZBuffer } from "../../media/ZBuffer.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import { ZBuffer } from "../../media/image/ZBuffer.js";
 import { DepthBufferEncoder } from "./DepthBufferEncoder.js";
 import { DepthBufferMode } from "./DepthBufferMode.js";
 import type { ParallelRaytracerTileRequest, ParallelRaytracerTileResult } from "./ParallelRaytracer.js";

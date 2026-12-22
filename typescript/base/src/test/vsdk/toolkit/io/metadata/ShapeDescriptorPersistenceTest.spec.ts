@@ -3,10 +3,10 @@ import { ByteArrayInputStream } from "java/io/ByteArrayInputStream.js";
 import { ByteArrayOutputStream } from "java/io/ByteArrayOutputStream.js";
 import { EOFException } from "java/io/EOFException.js";
 import { ShapeDescriptorPersistence } from "vsdk/toolkit/io/metadata/ShapeDescriptorPersistence.js";
-import { FourierShapeDescriptor } from "vsdk/toolkit/media/FourierShapeDescriptor.js";
-import { GeometryMetadata } from "vsdk/toolkit/media/GeometryMetadata.js";
-import { PrimitiveCountShapeDescriptor } from "vsdk/toolkit/media/PrimitiveCountShapeDescriptor.js";
-import { ShapeDescriptor } from "vsdk/toolkit/media/ShapeDescriptor.js";
+import { FourierShapeDescriptor } from "vsdk/toolkit/media/shapeDescriptor/FourierShapeDescriptor.js";
+import { GeometryMetadata } from "vsdk/toolkit/media/shapeDescriptor/GeometryMetadata.js";
+import { PrimitiveCountShapeDescriptor } from "vsdk/toolkit/media/shapeDescriptor/PrimitiveCountShapeDescriptor.js";
+import { ShapeDescriptor } from "vsdk/toolkit/media/shapeDescriptor/ShapeDescriptor.js";
 
 // Metadata of models written and read back, and streams with descriptors of
 // other types, of other formats and truncated.

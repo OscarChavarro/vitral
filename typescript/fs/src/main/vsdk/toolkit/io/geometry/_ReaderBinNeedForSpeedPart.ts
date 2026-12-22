@@ -3,7 +3,7 @@ import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import { TriangleMesh } from "@vitral/base/vsdk/toolkit/environment/geometry/surface/TriangleMesh";
 import type { SimpleMaterial } from "@vitral/base/vsdk/toolkit/environment/material/SimpleMaterial";
 import type { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBody";
-import type { Image } from "@vitral/base/vsdk/toolkit/media/Image";
+import type { Image } from "@vitral/base/vsdk/toolkit/media/image/Image";
 import { _ImportedBody } from "@vitral/base/vsdk/toolkit/io/geometry/_ImportedBody";
 import type { _ReaderBinNeedForSpeedStream } from "./_ReaderBinNeedForSpeedStream.js";
 

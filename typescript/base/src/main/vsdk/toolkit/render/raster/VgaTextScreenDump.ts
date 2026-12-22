@@ -1,6 +1,6 @@
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { VgaFont } from "../../media/VgaFont.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import { VgaFont } from "../../media/font/VgaFont.js";
 
 /**
 Port of `vsdk.toolkit.render.raster.VgaTextScreenDump`.

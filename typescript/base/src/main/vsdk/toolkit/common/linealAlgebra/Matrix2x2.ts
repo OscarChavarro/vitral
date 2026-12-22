@@ -1,7 +1,7 @@
 import { Double } from "../../../../java/lang/Double.js";
 import { FundamentalEntity } from "../FundamentalEntity.js";
 import { Vector2Dd } from "./Vector2Dd.js";
-import { checkArrayIndex } from "../../media/_pixel.js";
+import { checkArrayIndex } from "../../media/image/_pixel.js";
 /**
 Double precision affine transform of the plane: a 2x2 block M and a
 translation t, so that p' = M p + t:

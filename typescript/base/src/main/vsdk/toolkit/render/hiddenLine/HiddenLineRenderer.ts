@@ -27,8 +27,8 @@ import type { _PolyhedralBoundedSolidFace } from "../../environment/geometry/vol
 import type { _PolyhedralBoundedSolidEdge } from "../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
 import type { _PolyhedralBoundedSolidLoop } from "../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidLoop.js";
 import type { _PolyhedralBoundedSolidHalfEdge } from "../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidHalfEdge.js";
-import type { Calligraphic2DBuffer } from "../../media/Calligraphic2DBuffer.js";
-import type { Calligraphic3DBuffer } from "../../media/Calligraphic3DBuffer.js";
+import type { Calligraphic2DBuffer } from "../../media/calligraphic/Calligraphic2DBuffer.js";
+import type { Calligraphic3DBuffer } from "../../media/calligraphic/Calligraphic3DBuffer.js";
 import type { List } from "../../../../java/util/List.js";
 import { ClipSpaceLineProjector } from "../ClipSpaceLineProjector.js";
 import { RenderingElement } from "../RenderingElement.js";

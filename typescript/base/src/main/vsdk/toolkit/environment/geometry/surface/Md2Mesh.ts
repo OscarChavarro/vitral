@@ -1,4 +1,4 @@
-import type { Image } from "../../../media/Image.js";
+import type { Image } from "../../../media/image/Image.js";
 import { ArithmeticException } from "../../../../../java/lang/ArithmeticException.js";
 import { IndexOutOfBoundsException } from "../../../../../java/lang/IndexOutOfBoundsException.js";
 import { _AnimationInfo } from "./_AnimationInfo.js";

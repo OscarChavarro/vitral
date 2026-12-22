@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ArrayList } from "java/util/ArrayList.js";
 import { DoomBspLineSegmentElevation } from "vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.js";
-import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
+import { RGBColorPalette } from "vsdk/toolkit/media/palette/RGBColorPalette.js";
 import { DoomMapMedia } from "vsdk/toolkit/media/doom/DoomMapMedia.js";
 import { DoomPicture } from "vsdk/toolkit/media/doom/DoomPicture.js";
 import { DoomBspLineSegmentElevationPainter } from "vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.js";

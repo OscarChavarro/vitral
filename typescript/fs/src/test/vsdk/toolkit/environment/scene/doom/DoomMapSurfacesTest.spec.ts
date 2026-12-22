@@ -1,5 +1,5 @@
 // Translation of cpp/base/src/test/vsdk/toolkit/environment/scene/doom/DoomMapSurfacesTest.cpp
-import { describe, it, type TestContext } from "vitest";
+import { afterEach, describe, it, type TestContext } from "vitest";
 import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { DoomLineFlag } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomLineFlag";
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
@@ -24,6 +24,10 @@ The tests of DoomMapSurfaces, with their helpers. They live in `@vitral/fs`
 because some of them read the WAD files of the tests.
 */
 describe("DoomMapSurfacesTest", () => {
+    // Each case ends with a turn of the event loop. Vitest chains synchronous cases with microtasks only, so
+    // without it the worker would not read Vitest's answers until the whole file ends, and they time out.
+    afterEach(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
     /**
     The surfaces of the image, in order
     */
@@ -250,50 +254,77 @@ describe("DoomMapSurfacesTest", () => {
     });
 
     /**
-    The surfaces of every map of a WAD file of the tests have their images
+    The map markers of a WAD file of the tests, with their names; none when the file is not there. It is read
+    when the cases are collected, so that each map is a case of its own: a whole WAD in one case blocks the
+    worker for about a minute, longer than Vitest waits for its answers.
     */
-    const expectTheSurfacesHaveTheirImages = (context: TestContext, fileName: string): void => {
+    const mapsOf = (fileName: string): Array<{ name: string; marker: number }> => {
+        const input = DoomTestWads.open(DoomTestWads.pathOf(fileName));
+        if (input === null) {
+            return [];
+        }
+        const directory = WadArchivePersistence.importDirectory(input);
+        const markers = DoomMapPersistence.findMaps(directory);
+        const maps: Array<{ name: string; marker: number }> = [];
+        for (let m = 0; m < markers.size(); m++) {
+            maps.push({ name: directory.getLump(markers.get(m)).getName(), marker: markers.get(m) });
+        }
+        input.close();
+        return maps;
+    };
+
+    /**
+    The surfaces of a map of a WAD file of the tests have their images
+    */
+    const expectTheSurfacesHaveTheirImages = (context: TestContext, fileName: string, marker: number): void => {
         // Arrange
-        const path = DoomTestWads.pathOf(fileName);
-        const input = DoomTestWads.open(path);
+        const input = DoomTestWads.open(DoomTestWads.pathOf(fileName));
         if (input === null) {
             context.skip(DoomTestWads.notFound(fileName));
         }
         const directory = WadArchivePersistence.importDirectory(input);
-        const maps = DoomMapPersistence.findMaps(directory);
-        for (let m = 0; m < maps.size(); m++) {
-            // Action
-            const map = DoomMapPersistence.importMap(
-                input,
-                directory,
-                maps.get(m),
-                new DoomSkyBackground("F_SKY1", "SKY1"),
-            );
-            const images = DoomMapMediaPersistence.importMedia(input, directory, map);
-            const surfaces = new DoomMapSurfaces(map, images);
 
-            // Assert: every image named is in the media
-            expectGt(surfaces.getSurfaceCount(), 0, map.getName());
-            for (let i = 0; i < surfaces.getSurfaceCount(); i++) {
-                const surface = surfaces.getSurface(i);
-                expectEq(surface.getVertices().size(), surface.getTexels().size());
-                expectGe(surface.getVertices().size(), 3);
-                if (surface.getImage().length > 0) {
-                    const image = surface.isFlat()
-                        ? images.getFlat(surface.getImage())
-                        : images.getTexture(surface.getImage());
-                    expectFalse(image.isEmpty(), map.getName() + " " + surface.getImage());
-                }
+        // Action
+        const map = DoomMapPersistence.importMap(input, directory, marker, new DoomSkyBackground("F_SKY1", "SKY1"));
+        const images = DoomMapMediaPersistence.importMedia(input, directory, map);
+        const surfaces = new DoomMapSurfaces(map, images);
+
+        // Assert: every image named is in the media
+        expectGt(surfaces.getSurfaceCount(), 0, map.getName());
+        for (let i = 0; i < surfaces.getSurfaceCount(); i++) {
+            const surface = surfaces.getSurface(i);
+            expectEq(surface.getVertices().size(), surface.getTexels().size());
+            expectGe(surface.getVertices().size(), 3);
+            if (surface.getImage().length > 0) {
+                const image = surface.isFlat()
+                    ? images.getFlat(surface.getImage())
+                    : images.getTexture(surface.getImage());
+                expectFalse(image.isEmpty(), map.getName() + " " + surface.getImage());
             }
         }
         input.close();
     };
 
-    it("TheSurfacesOfTheMapsOfTheDoomWadHaveTheirImages", (context: TestContext) => {
-        expectTheSurfacesHaveTheirImages(context, "doom.wad");
-    }, 300000);
+    /**
+    One case per map of a WAD file of the tests, or one skipped case when the file is not there
+    */
+    const itForEveryMapOf = (caseName: string, fileName: string): void => {
+        const maps = mapsOf(fileName);
+        if (maps.length === 0) {
+            it(caseName, (context: TestContext) => {
+                context.skip(DoomTestWads.notFound(fileName));
+            });
+            return;
+        }
+        it.for(maps)(
+            caseName + " $name",
+            ({ marker }, context: TestContext) => {
+                expectTheSurfacesHaveTheirImages(context, fileName, marker);
+            },
+            60000,
+        );
+    };
 
-    it("TheSurfacesOfTheMapsOfTheSharewareWadHaveTheirImages", (context: TestContext) => {
-        expectTheSurfacesHaveTheirImages(context, "doomShareware.wad");
-    }, 300000);
+    itForEveryMapOf("TheSurfacesOfTheMapsOfTheDoomWadHaveTheirImages", "doom.wad");
+    itForEveryMapOf("TheSurfacesOfTheMapsOfTheSharewareWadHaveTheirImages", "doomShareware.wad");
 });

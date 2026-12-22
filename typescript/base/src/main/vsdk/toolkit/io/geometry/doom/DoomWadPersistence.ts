@@ -64,7 +64,7 @@ throw IOException.
 export class DoomWadPersistence {
     private static readonly CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
     private static readonly DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
-    private static readonly PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
+    private static readonly PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
     private static readonly COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
     private static readonly TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
     private static readonly GEOMETRY_TYPE = "mapGeometry";

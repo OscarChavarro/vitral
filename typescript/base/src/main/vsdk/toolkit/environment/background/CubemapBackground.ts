@@ -1,6 +1,6 @@
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
+import { RGBAImageUncompressed } from "../../media/image/RGBAImageUncompressed.js";
 import { Ray } from "../geometry/element/Ray.js";
 import { RayHit } from "../geometry/element/RayHit.js";
 import { Box } from "../geometry/volume/Box.js";

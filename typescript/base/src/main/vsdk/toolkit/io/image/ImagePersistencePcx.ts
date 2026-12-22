@@ -1,6 +1,6 @@
 import { IOException } from "../../../../java/io/IOException.js";
 import { ArrayList } from "../../../../java/util/ArrayList.js";
-import type { RGBColorPalette } from "../../media/RGBColorPalette.js";
+import type { RGBColorPalette } from "../../media/palette/RGBColorPalette.js";
 import type { PersistenceElement } from "../PersistenceElement.js";
 
 /**

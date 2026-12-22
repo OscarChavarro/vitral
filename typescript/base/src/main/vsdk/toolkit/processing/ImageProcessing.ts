@@ -1,10 +1,10 @@
 import { ProcessingElement } from "./ProcessingElement.js";
 import type { ColorRgb } from "../common/color/ColorRgb.js";
-import type { Image } from "../media/Image.js";
-import { IndexedColorImageUncompressed } from "../media/IndexedColorImageUncompressed.js";
-import type { RGBImageUncompressed } from "../media/RGBImageUncompressed.js";
-import { RGBPixel } from "../media/RGBPixel.js";
-import { javaIntCast } from "../media/_pixel.js";
+import type { Image } from "../media/image/Image.js";
+import { IndexedColorImageUncompressed } from "../media/image/IndexedColorImageUncompressed.js";
+import type { RGBImageUncompressed } from "../media/image/RGBImageUncompressed.js";
+import { RGBPixel } from "../media/image/RGBPixel.js";
+import { javaIntCast } from "../media/image/_pixel.js";
 import { VSDK } from "../common/VSDK.js";
 
 /**

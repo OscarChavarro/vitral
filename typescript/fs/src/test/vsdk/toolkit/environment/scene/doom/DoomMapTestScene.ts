@@ -16,7 +16,7 @@ import { DoomSectorReachRejectionTable } from "@vitral/base/vsdk/toolkit/environ
 import { DoomSkyBackground } from "@vitral/base/vsdk/toolkit/environment/geometry/doom/DoomSkyBackground";
 import { DoomMapMedia } from "@vitral/base/vsdk/toolkit/media/doom/DoomMapMedia";
 import { DoomPicture } from "@vitral/base/vsdk/toolkit/media/doom/DoomPicture";
-import { RGBColorPalette } from "@vitral/base/vsdk/toolkit/media/RGBColorPalette";
+import { RGBColorPalette } from "@vitral/base/vsdk/toolkit/media/palette/RGBColorPalette";
 
 /**
 A picture of width x height texels, all opaque but the rows from hideFrom

@@ -1,8 +1,8 @@
 import { VSDK } from "../../common/VSDK.js";
-import type { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
-import type { RGBAPixel } from "../../media/RGBAPixel.js";
-import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import type { RGBPixel } from "../../media/RGBPixel.js";
+import type { RGBAImageUncompressed } from "../../media/image/RGBAImageUncompressed.js";
+import type { RGBAPixel } from "../../media/image/RGBAPixel.js";
+import type { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import type { RGBPixel } from "../../media/image/RGBPixel.js";
 import { WidgetElement } from "./WidgetElement.js";
 
 /**

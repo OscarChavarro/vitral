@@ -1,4 +1,4 @@
-import { RGBColorPalette } from "../RGBColorPalette.js";
+import { RGBColorPalette } from "../palette/RGBColorPalette.js";
 
 /**
 One light map of the Doom engine: the index of the palette that each of the 256 indexes of the palette becomes

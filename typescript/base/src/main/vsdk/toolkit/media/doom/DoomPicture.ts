@@ -1,7 +1,7 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
-import type { RGBColorPalette } from "../RGBColorPalette.js";
-import { RGBAImageUncompressed } from "../RGBAImageUncompressed.js";
-import { RGBImageUncompressed } from "../RGBImageUncompressed.js";
+import type { RGBColorPalette } from "../palette/RGBColorPalette.js";
+import { RGBAImageUncompressed } from "../image/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "../image/RGBImageUncompressed.js";
 
 /**
 An image of the Doom engine: a patch, a flat, a sprite or a texture made of

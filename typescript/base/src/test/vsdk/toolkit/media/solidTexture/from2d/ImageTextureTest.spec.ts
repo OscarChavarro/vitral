@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ColorRgba } from "vsdk/toolkit/common/color/ColorRgba.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
-import { RGBAPixelHDR } from "vsdk/toolkit/media/RGBAPixelHDR.js";
+import { RGBAPixelHDR } from "vsdk/toolkit/media/image/RGBAPixelHDR.js";
 import { ControlledRGBAImageHDRUncompressed } from "vsdk/toolkit/media/solidTexture/from2d/ControlledRGBAImageHDRUncompressed.js";
 import { ImageTexture } from "vsdk/toolkit/media/solidTexture/from2d/ImageTexture.js";
 import { ImageToSolidTextureInterpolationTypes } from "vsdk/toolkit/media/solidTexture/from2d/ImageToSolidTextureInterpolationTypes.js";

@@ -7,8 +7,8 @@ import type { Background } from "../background/Background.js";
 import type { Camera } from "../camera/Camera.js";
 import type { CameraSnapshot } from "../camera/CameraSnapshot.js";
 import type { Light } from "../light/Light.js";
-import type { Image } from "../../media/Image.js";
-import type { NormalMap } from "../../media/NormalMap.js";
+import type { Image } from "../../media/image/Image.js";
+import type { NormalMap } from "../../media/image/NormalMap.js";
 import type { SimpleBody } from "./SimpleBody.js";
 import { SimpleSceneSnapshot } from "./SimpleSceneSnapshot.js";
 

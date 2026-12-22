@@ -7,7 +7,7 @@ import { WidgetIntegerVariable } from "vsdk/toolkit/gui/widget/variable/WidgetIn
 import { WidgetStringVariable } from "vsdk/toolkit/gui/widget/variable/WidgetStringVariable.js";
 import type { WidgetVariable } from "vsdk/toolkit/gui/widget/variable/WidgetVariable.js";
 import { WidgetVector3DVariable } from "vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 
 /**
 Translation of `java/base/src/test/vsdk/toolkit/gui/widget/variable/WidgetVariableTest.java`.

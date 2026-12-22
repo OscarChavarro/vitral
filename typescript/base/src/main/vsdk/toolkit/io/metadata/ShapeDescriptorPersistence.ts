@@ -1,9 +1,9 @@
 import { InputStream } from "../../../../java/io/InputStream.js";
 import { OutputStream } from "../../../../java/io/OutputStream.js";
-import { FourierShapeDescriptor } from "../../media/FourierShapeDescriptor.js";
-import { GeometryMetadata } from "../../media/GeometryMetadata.js";
-import { PrimitiveCountShapeDescriptor } from "../../media/PrimitiveCountShapeDescriptor.js";
-import { ShapeDescriptor } from "../../media/ShapeDescriptor.js";
+import { FourierShapeDescriptor } from "../../media/shapeDescriptor/FourierShapeDescriptor.js";
+import { GeometryMetadata } from "../../media/shapeDescriptor/GeometryMetadata.js";
+import { PrimitiveCountShapeDescriptor } from "../../media/shapeDescriptor/PrimitiveCountShapeDescriptor.js";
+import { ShapeDescriptor } from "../../media/shapeDescriptor/ShapeDescriptor.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**

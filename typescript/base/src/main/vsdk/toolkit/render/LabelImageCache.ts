@@ -1,5 +1,5 @@
 import { ColorRgb } from "../common/color/ColorRgb.js";
-import type { RGBAImageUncompressed } from "../media/RGBAImageUncompressed.js";
+import type { RGBAImageUncompressed } from "../media/image/RGBAImageUncompressed.js";
 import type { InputGizmo2DPainter } from "./gizmo/InputGizmo2DPainter.js";
 import type { LabelImageProvider } from "./LabelImageProvider.js";
 

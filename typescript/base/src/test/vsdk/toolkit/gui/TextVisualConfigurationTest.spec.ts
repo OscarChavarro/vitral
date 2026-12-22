@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
 import { TextVisualConfiguration } from "vsdk/toolkit/gui/TextVisualConfiguration.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
 
 /**
 Translation of

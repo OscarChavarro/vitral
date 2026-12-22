@@ -2,7 +2,7 @@ import type { Matrix4x4d } from "../common/linealAlgebra/Matrix4x4d.js";
 import type { Vector3Dd } from "../common/linealAlgebra/Vector3Dd.js";
 import { Vector4Dd } from "../common/linealAlgebra/Vector4Dd.js";
 import type { Camera } from "../environment/camera/Camera.js";
-import type { Calligraphic2DBuffer } from "../media/Calligraphic2DBuffer.js";
+import type { Calligraphic2DBuffer } from "../media/calligraphic/Calligraphic2DBuffer.js";
 import { HomogeneousClipper } from "./HomogeneousClipper.js";
 
 /**

@@ -1,5 +1,5 @@
 import { IOException } from "../../../../java/io/IOException.js";
-import { VgaFont } from "../../media/VgaFont.js";
+import { VgaFont } from "../../media/font/VgaFont.js";
 import type { PersistenceElement } from "../PersistenceElement.js";
 
 /**
@@ -12,7 +12,7 @@ length of the font over 256.
 */
 export class VgaFontPersistence {
     public static readonly MAXIMUM_GLYPH_HEIGHT = 32;
-    private static readonly FONT_TYPE = "vsdk.toolkit.media.VgaFont";
+    private static readonly FONT_TYPE = "vsdk.toolkit.media.font.VgaFont";
 
     private constructor() {}
 

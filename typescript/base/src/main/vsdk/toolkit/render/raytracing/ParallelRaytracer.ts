@@ -13,8 +13,8 @@ import { ParallelProgressMonitorEvent } from "../../gui/feedback/parallel/Parall
 import { ParallelProgressMonitorProducer } from "../../gui/feedback/parallel/ParallelProgressMonitorProducer.js";
 import { SharedArrayAllocator } from "../../common/memoryManagement/SharedArrayAllocator.js";
 import { SharedRegion } from "../../common/memoryManagement/SharedRegion.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { ZBuffer } from "../../media/ZBuffer.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import { ZBuffer } from "../../media/image/ZBuffer.js";
 import { DepthBufferMode } from "./DepthBufferMode.js";
 import type { RasterTileArea } from "./RasterTileArea.js";
 import { RasterTileGenerationStrategy } from "./RasterTileGenerationStrategy.js";

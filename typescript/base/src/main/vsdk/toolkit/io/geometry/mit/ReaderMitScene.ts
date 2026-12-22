@@ -59,11 +59,11 @@ import { _CScanf } from "../_CScanf.js";
 import { ReaderMitQuadGroup } from "./ReaderMitQuadGroup.js";
 import { ReaderMitTriangleGroup } from "./ReaderMitTriangleGroup.js";
 import { ImagePersistence } from "../../image/ImagePersistence.js";
-import type { Image } from "../../../media/Image.js";
-import type { IndexedColorImageUncompressed } from "../../../media/IndexedColorImageUncompressed.js";
-import { NormalMap } from "../../../media/NormalMap.js";
-import type { RGBAImageUncompressed } from "../../../media/RGBAImageUncompressed.js";
-import type { RGBImageUncompressed } from "../../../media/RGBImageUncompressed.js";
+import type { Image } from "../../../media/image/Image.js";
+import type { IndexedColorImageUncompressed } from "../../../media/image/IndexedColorImageUncompressed.js";
+import { NormalMap } from "../../../media/image/NormalMap.js";
+import type { RGBAImageUncompressed } from "../../../media/image/RGBAImageUncompressed.js";
+import type { RGBImageUncompressed } from "../../../media/image/RGBImageUncompressed.js";
 
 import { ByteArrayInputStream } from "../../../../../java/io/ByteArrayInputStream.js";
 import { FilePersistenceElement } from "../../FilePersistenceElement.js";

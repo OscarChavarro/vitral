@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Matrix4x4d } from "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
-import { Calligraphic2DBuffer } from "vsdk/toolkit/media/Calligraphic2DBuffer.js";
+import { Calligraphic2DBuffer } from "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.js";
 import { ClipSpaceLineProjector } from "vsdk/toolkit/render/ClipSpaceLineProjector.js";
 
 /**

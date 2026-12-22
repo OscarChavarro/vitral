@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WidgetCommand } from "vsdk/toolkit/gui/widget/WidgetCommand.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 
 /** Translation of `java/base/src/test/vsdk/toolkit/gui/widget/WidgetCommandTest.java`. */
 describe("WidgetCommandTest", () => {

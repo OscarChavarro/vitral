@@ -1,5 +1,5 @@
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
-import type { Image } from "../../media/Image.js";
+import type { Image } from "../../media/image/Image.js";
 
 /**
 Represents an absolute sub-region of a target output image.

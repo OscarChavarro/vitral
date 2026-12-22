@@ -16,8 +16,8 @@ import {
 import { File } from "../../../../java/io/File.js";
 import { FileInputStream } from "../../../../java/io/FileInputStream.js";
 import { FileOutputStream } from "../../../../java/io/FileOutputStream.js";
-import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBAImageUncompressed";
-import type { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageUncompressed";
+import type { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import { ImagePersistenceRasterImport } from "./ImagePersistenceRasterImport.js";
 import { ImagePersistenceFileHelper } from "./ImagePersistenceFileHelper.js";
 import { ImagePersistenceTarga } from "./ImagePersistenceTarga.js";
@@ -25,8 +25,11 @@ import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { FileNotFoundException } from "@vitral/base/java/io/FileNotFoundException";
 import type { InputStream } from "@vitral/base/java/io/InputStream";
 import { ImageNotRecognizedException } from "@vitral/base/vsdk/toolkit/io/image/ImageNotRecognizedException";
-import type { IndexedColorImageUncompressed } from "@vitral/base/vsdk/toolkit/media/IndexedColorImageUncompressed";
-import { RGBPixel } from "@vitral/base/vsdk/toolkit/media/RGBPixel";
+// prettier-ignore
+import type {
+    IndexedColorImageUncompressed,
+} from "@vitral/base/vsdk/toolkit/media/image/IndexedColorImageUncompressed";
+import { RGBPixel } from "@vitral/base/vsdk/toolkit/media/image/RGBPixel";
 
 // Java's initHelpers loads ImagePersistenceTarga after the AWT helper
 ImagePersistenceBase.registerHelper(new ImagePersistenceTarga());

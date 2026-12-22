@@ -1,23 +1,23 @@
 import { InputStream } from "../../../../java/io/InputStream.js";
 import { Throwable } from "../../../../java/lang/Throwable.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import { RGBAImageUncompressed } from "../../media/image/RGBAImageUncompressed.js";
 import { OutputStream } from "../../../../java/io/OutputStream.js";
 import { ByteArrayOutputStream } from "../../../../java/io/ByteArrayOutputStream.js";
 import { VSDK } from "../../common/VSDK.js";
 import { Logger } from "../../common/logging/Logger.js";
-import { Image } from "../../media/Image.js";
-import { RGBPixel } from "../../media/RGBPixel.js";
-import { RGBAImageCompressed } from "../../media/RGBAImageCompressed.js";
+import { Image } from "../../media/image/Image.js";
+import { RGBPixel } from "../../media/image/RGBPixel.js";
+import { RGBAImageCompressed } from "../../media/image/RGBAImageCompressed.js";
 import { ImageNotRecognizedException } from "./ImageNotRecognizedException.js";
 import { ImagePersistenceHelper } from "./ImagePersistenceHelper.js";
 import { ImagePersistencePng } from "./ImagePersistencePng.js";
 import { ImagePersistenceSGI } from "./ImagePersistenceSGI.js";
 import { ImagePersistenceRgbe } from "./ImagePersistenceRgbe.js";
-import { RGBImageFloatUncompressed } from "../../media/RGBImageFloatUncompressed.js";
+import { RGBImageFloatUncompressed } from "../../media/image/RGBImageFloatUncompressed.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import { JavaArray } from "../../../../java/lang/JavaArray.js";
-import { IndexedColorImageUncompressed } from "../../media/IndexedColorImageUncompressed.js";
+import { IndexedColorImageUncompressed } from "../../media/image/IndexedColorImageUncompressed.js";
 
 /**
 Platform-neutral half of `vsdk.toolkit.io.image.ImagePersistence`: the

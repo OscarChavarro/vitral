@@ -10,7 +10,7 @@ import { SubdividedBezierPatch } from "../surface/SubdividedBezierPatch.js";
 import { TriangleMesh } from "../surface/TriangleMesh.js";
 import type { TriangleMeshGroup } from "../surface/TriangleMeshGroup.js";
 import { TriangleStripMesh } from "../surface/TriangleStripMesh.js";
-import { Calligraphic3DBuffer } from "../../../media/Calligraphic3DBuffer.js";
+import { Calligraphic3DBuffer } from "../../../media/calligraphic/Calligraphic3DBuffer.js";
 import { BezierPatchTessellator } from "../../../processing/BezierPatchTessellator.js";
 import { GeometryTriangulator } from "./GeometryTriangulator.js";
 

@@ -11,7 +11,7 @@ import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersist
 import { MonitoredPersistenceElement } from "@vitral/base/vsdk/toolkit/io/MonitoredPersistenceElement";
 import { PersistenceOperation } from "@vitral/base/vsdk/toolkit/io/PersistenceOperation";
 import type { PersistenceEvent } from "@vitral/base/vsdk/toolkit/io/PersistenceEvent";
-import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import { VITRAL_REPOSITORY_ROOT } from "../../ReaderTestPaths.js";
 
 const MD2_FOLDER = VITRAL_REPOSITORY_ROOT + "/etc/md2/";

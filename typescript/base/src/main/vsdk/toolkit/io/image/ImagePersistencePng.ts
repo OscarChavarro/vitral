@@ -1,8 +1,8 @@
 import { OutputStream } from "../../../../java/io/OutputStream.js";
 import { VSDK } from "../../common/VSDK.js";
-import { Image } from "../../media/Image.js";
-import { IndexedColorImageUncompressed } from "../../media/IndexedColorImageUncompressed.js";
-import { RGBPixel } from "../../media/RGBPixel.js";
+import { Image } from "../../media/image/Image.js";
+import { IndexedColorImageUncompressed } from "../../media/image/IndexedColorImageUncompressed.js";
+import { RGBPixel } from "../../media/image/RGBPixel.js";
 import { ImagePersistenceHelper } from "./ImagePersistenceHelper.js";
 
 /**

@@ -1,8 +1,8 @@
 // Port of java/base/src/test/vsdk/toolkit/render/raster/VgaTextScreenDumpTest.java
 import { describe, expect, it } from "vitest";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
-import type { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
-import { VgaFont } from "vsdk/toolkit/media/VgaFont.js";
+import type { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
+import { VgaFont } from "vsdk/toolkit/media/font/VgaFont.js";
 import { VgaTextScreenDump } from "vsdk/toolkit/render/raster/VgaTextScreenDump.js";
 
 const A = "A".charCodeAt(0);

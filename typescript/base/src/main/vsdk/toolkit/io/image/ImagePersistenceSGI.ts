@@ -5,11 +5,11 @@
 
 import { VSDK } from "../../common/VSDK.js";
 import { Logger } from "../../common/logging/Logger.js";
-import { GrayScalePalette } from "../../media/GrayScalePalette.js";
-import type { Image } from "../../media/Image.js";
-import { IndexedColorImageUncompressed } from "../../media/IndexedColorImageUncompressed.js";
-import { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
+import { GrayScalePalette } from "../../media/palette/GrayScalePalette.js";
+import type { Image } from "../../media/image/Image.js";
+import { IndexedColorImageUncompressed } from "../../media/image/IndexedColorImageUncompressed.js";
+import { RGBAImageUncompressed } from "../../media/image/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**

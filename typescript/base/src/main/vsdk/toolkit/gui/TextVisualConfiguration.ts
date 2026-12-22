@@ -1,6 +1,6 @@
 import { HashMap } from "../../../java/util/HashMap.js";
 import { ColorRgb } from "../common/color/ColorRgb.js";
-import type { RGBAImageUncompressed } from "../media/RGBAImageUncompressed.js";
+import type { RGBAImageUncompressed } from "../media/image/RGBAImageUncompressed.js";
 import { PresentationElement } from "./PresentationElement.js";
 
 /**

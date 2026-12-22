@@ -1,4 +1,4 @@
-import { NormalMapTexture } from "../../media/NormalMapTexture.js";
+import { NormalMapTexture } from "../../media/image/NormalMapTexture.js";
 import { Double } from "../../../../java/lang/Double.js";
 import { IllegalStateException } from "../../../../java/lang/IllegalStateException.js";
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
@@ -7,9 +7,9 @@ import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { Matrix4x4d } from "../../common/linealAlgebra/Matrix4x4d.js";
 import type { Quaterniond } from "../../common/linealAlgebra/Quaterniond.js";
 import { Ray } from "../geometry/element/Ray.js";
-import type { Image } from "../../media/Image.js";
-import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import type { NormalMap } from "../../media/NormalMap.js";
+import type { Image } from "../../media/image/Image.js";
+import type { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import type { NormalMap } from "../../media/image/NormalMap.js";
 import { SimpleMaterial } from "../material/SimpleMaterial.js";
 import { RayCrossingQuery } from "../geometry/element/RayCrossingQuery.js";
 import type { RayQueryWorkspace } from "../geometry/RayQueryWorkspace.js";

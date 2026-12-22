@@ -1,5 +1,5 @@
 import { ArrayIndexOutOfBoundsException } from "../../../../java/lang/ArrayIndexOutOfBoundsException.js";
-import { javaIntCast } from "../../media/_pixel.js";
+import { javaIntCast } from "../../media/image/_pixel.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 
 /**

@@ -3,7 +3,7 @@ import { Double } from "../../../../../java/lang/Double.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { TriangleMeshGroup } from "../../../environment/geometry/surface/TriangleMeshGroup.js";
 import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
-import type { RGBAImageUncompressed } from "../../../media/RGBAImageUncompressed.js";
+import type { RGBAImageUncompressed } from "../../../media/image/RGBAImageUncompressed.js";
 import { FilePersistenceElement } from "../../FilePersistenceElement.js";
 import type { ObjResourceProvider } from "./ObjResourceProvider.js";
 import { _ImportedBody } from "../_ImportedBody.js";

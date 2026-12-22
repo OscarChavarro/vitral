@@ -2,10 +2,10 @@ import { IOException } from "../../../java/io/IOException.js";
 import { VSDK } from "../common/VSDK.js";
 import { Logger } from "../common/logging/Logger.js";
 import type { Camera } from "../environment/camera/Camera.js";
-import type { Image } from "../media/Image.js";
-import type { RGBAImageUncompressed } from "../media/RGBAImageUncompressed.js";
-import { RGBAPixel } from "../media/RGBAPixel.js";
-import { RGBPixel } from "../media/RGBPixel.js";
+import type { Image } from "../media/image/Image.js";
+import type { RGBAImageUncompressed } from "../media/image/RGBAImageUncompressed.js";
+import { RGBAPixel } from "../media/image/RGBAPixel.js";
+import { RGBPixel } from "../media/image/RGBPixel.js";
 import { KeyEvent } from "./KeyEvent.js";
 import { PresentationElement } from "./PresentationElement.js";
 

@@ -14,8 +14,8 @@ import { WidgetIntegerVariable } from "../../gui/widget/variable/WidgetIntegerVa
 import { WidgetStringVariable } from "../../gui/widget/variable/WidgetStringVariable.js";
 import type { WidgetVariable } from "../../gui/widget/variable/WidgetVariable.js";
 import { WidgetVector3DVariable } from "../../gui/widget/variable/WidgetVector3DVariable.js";
-import type { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
-import type { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
+import type { RGBAImageUncompressed } from "../../media/image/RGBAImageUncompressed.js";
+import type { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**

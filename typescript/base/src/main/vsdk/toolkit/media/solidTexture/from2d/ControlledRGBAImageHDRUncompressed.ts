@@ -1,6 +1,6 @@
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import type { IndexedColorImageHDRUncompressed } from "../../IndexedColorImageHDRUncompressed.js";
-import { RGBAImageHDRUncompressed } from "../../RGBAImageHDRUncompressed.js";
+import type { IndexedColorImageHDRUncompressed } from "../../image/IndexedColorImageHDRUncompressed.js";
+import { RGBAImageHDRUncompressed } from "../../image/RGBAImageHDRUncompressed.js";
 import {
     ImageToSolidTextureInterpolationTypes,
     imageToSolidTextureInterpolationTypeFromInt,

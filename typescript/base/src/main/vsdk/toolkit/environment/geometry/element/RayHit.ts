@@ -1,8 +1,8 @@
 import { SurfaceDetail } from "./SurfaceDetail.js";
 import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import type { Image } from "../../../media/Image.js";
-import type { NormalMap } from "../../../media/NormalMap.js";
+import type { Image } from "../../../media/image/Image.js";
+import type { NormalMap } from "../../../media/image/NormalMap.js";
 import type { SimpleMaterial } from "../../material/SimpleMaterial.js";
 import type { Ray } from "./Ray.js";
 import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";

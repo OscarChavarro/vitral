@@ -1,8 +1,8 @@
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import type { RGBColorPalette } from "../RGBColorPalette.js";
-import { RGBAImageUncompressed } from "../RGBAImageUncompressed.js";
-import type { RGBImageUncompressed } from "../RGBImageUncompressed.js";
-import { RGBPixel } from "../RGBPixel.js";
+import type { RGBColorPalette } from "../palette/RGBColorPalette.js";
+import { RGBAImageUncompressed } from "../image/RGBAImageUncompressed.js";
+import type { RGBImageUncompressed } from "../image/RGBImageUncompressed.js";
+import { RGBPixel } from "../image/RGBPixel.js";
 import type { DoomPicture } from "./DoomPicture.js";
 
 /**

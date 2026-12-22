@@ -5,7 +5,7 @@ import { ByteArrayOutputStream } from "java/io/ByteArrayOutputStream.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
 import { ImagePersistencePcx } from "vsdk/toolkit/io/image/ImagePersistencePcx.js";
-import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
+import { RGBColorPalette } from "vsdk/toolkit/media/palette/RGBColorPalette.js";
 
 /**
 The tests of ImagePersistencePcx.

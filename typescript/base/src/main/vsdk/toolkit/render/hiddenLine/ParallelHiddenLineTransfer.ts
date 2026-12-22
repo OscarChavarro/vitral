@@ -7,7 +7,7 @@ import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import { Camera } from "../../environment/camera/Camera.js";
 import { AffinePlacement } from "../../environment/scene/AffinePlacement.js";
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";
-import { Calligraphic2DBuffer } from "../../media/Calligraphic2DBuffer.js";
+import { Calligraphic2DBuffer } from "../../media/calligraphic/Calligraphic2DBuffer.js";
 import { HiddenLineRenderer } from "./HiddenLineRenderer.js";
 
 /**

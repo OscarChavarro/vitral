@@ -1,5 +1,5 @@
 import { UnsupportedOperationException } from "../../../../../java/lang/UnsupportedOperationException.js";
-import type { Image } from "../../../media/Image.js";
+import type { Image } from "../../../media/image/Image.js";
 import { WidgetVariable } from "./WidgetVariable.js";
 
 export class WidgetBooleanVariable extends WidgetVariable {

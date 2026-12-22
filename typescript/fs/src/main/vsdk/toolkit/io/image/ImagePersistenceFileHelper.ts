@@ -1,9 +1,12 @@
 import { ImagePersistenceHelper } from "@vitral/base/vsdk/toolkit/io/image/ImagePersistenceHelper";
 import { ImageNotRecognizedException } from "@vitral/base/vsdk/toolkit/io/image/ImageNotRecognizedException";
-import type { Image } from "@vitral/base/vsdk/toolkit/media/Image";
-import type { IndexedColorImageUncompressed } from "@vitral/base/vsdk/toolkit/media/IndexedColorImageUncompressed";
-import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBAImageUncompressed";
-import type { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import type { Image } from "@vitral/base/vsdk/toolkit/media/image/Image";
+// prettier-ignore
+import type {
+    IndexedColorImageUncompressed,
+} from "@vitral/base/vsdk/toolkit/media/image/IndexedColorImageUncompressed";
+import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageUncompressed";
+import type { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import type { File } from "../../../../java/io/File.js";
 
 /**

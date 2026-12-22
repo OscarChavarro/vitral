@@ -8,8 +8,8 @@ import {
     PolyhedralBoundedSolidTransfer,
 } from "../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidTransfer.js";
 import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
-import { Calligraphic2DBuffer } from "../../media/Calligraphic2DBuffer.js";
-import { Calligraphic3DBuffer } from "../../media/Calligraphic3DBuffer.js";
+import { Calligraphic2DBuffer } from "../../media/calligraphic/Calligraphic2DBuffer.js";
+import { Calligraphic3DBuffer } from "../../media/calligraphic/Calligraphic3DBuffer.js";
 import { _AppelEdgeOutput, type _AppelRenderGeneration, HiddenLineRenderer } from "./HiddenLineRenderer.js";
 import type {
     ParallelHiddenLineFrame,

@@ -11,7 +11,7 @@ import { ExtrusionSurface } from "vsdk/toolkit/environment/geometry/surface/Extr
 import { File } from "../../../../../../main/java/io/File.js";
 import { FilePersistenceElement } from "../../../../../../main/vsdk/toolkit/io/FilePersistenceElement.js";
 import { IOException } from "java/io/IOException.js";
-import type { Image } from "vsdk/toolkit/media/Image.js";
+import type { Image } from "vsdk/toolkit/media/image/Image.js";
 import type { Light } from "vsdk/toolkit/environment/light/Light.js";
 import { PointCloud } from "vsdk/toolkit/environment/geometry/point/PointCloud.js";
 import { PointLight } from "vsdk/toolkit/environment/light/PointLight.js";
@@ -19,7 +19,7 @@ import { PolygonMesh } from "vsdk/toolkit/environment/geometry/surface/PolygonMe
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { PolylineSet } from "vsdk/toolkit/environment/geometry/curve/PolylineSet.js";
 import { QuadMesh } from "vsdk/toolkit/environment/geometry/surface/QuadMesh.js";
-import type { RGBPixel } from "vsdk/toolkit/media/RGBPixel.js";
+import type { RGBPixel } from "vsdk/toolkit/media/image/RGBPixel.js";
 import { Ray } from "vsdk/toolkit/environment/geometry/element/Ray.js";
 import { RayHit } from "vsdk/toolkit/environment/geometry/element/RayHit.js";
 import { ReaderWrl } from "vsdk/toolkit/io/geometry/vrml/ReaderWrl.js";

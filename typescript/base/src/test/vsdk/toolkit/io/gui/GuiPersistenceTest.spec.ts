@@ -6,8 +6,8 @@ import { WidgetDialog } from "vsdk/toolkit/gui/widget/WidgetDialog.js";
 import type { WidgetMenu } from "vsdk/toolkit/gui/widget/WidgetMenu.js";
 import type { WidgetMenuItem } from "vsdk/toolkit/gui/widget/WidgetMenuItem.js";
 import { GuiPersistence, type GuiPersistenceImageReader } from "vsdk/toolkit/io/gui/GuiPersistence.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 
 /**
 Translation of `java/base/src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.java`.

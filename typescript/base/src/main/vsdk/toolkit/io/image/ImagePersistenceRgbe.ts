@@ -5,8 +5,8 @@ import { Integer } from "../../../../java/lang/Integer.js";
 import { JavaArray } from "../../../../java/lang/JavaArray.js";
 import { Math as JavaMath } from "../../../../java/lang/Math.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
-import { RGBImageFloatUncompressed } from "../../media/RGBImageFloatUncompressed.js";
-import { javaIntCast } from "../../media/_pixel.js";
+import { RGBImageFloatUncompressed } from "../../media/image/RGBImageFloatUncompressed.js";
+import { javaIntCast } from "../../media/image/_pixel.js";
 
 /**
 Persistence of high dynamic range images in the RGBE format of Greg Ward's

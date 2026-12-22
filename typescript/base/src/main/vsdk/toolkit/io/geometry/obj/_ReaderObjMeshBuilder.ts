@@ -5,7 +5,7 @@ import { Triangle } from "../../../environment/geometry/element/Triangle.js";
 import { Vertex } from "../../../environment/geometry/element/Vertex.js";
 import { TriangleMesh } from "../../../environment/geometry/surface/TriangleMesh.js";
 import { SimpleMaterial } from "../../../environment/material/SimpleMaterial.js";
-import type { RGBAImageUncompressed } from "../../../media/RGBAImageUncompressed.js";
+import type { RGBAImageUncompressed } from "../../../media/image/RGBAImageUncompressed.js";
 import type { _ReaderObjMaterialLibrary } from "./_ReaderObjMaterialLibrary.js";
 import { _ReaderObjVertex } from "./_ReaderObjVertex.js";
 

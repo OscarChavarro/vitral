@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { IOException } from "java/io/IOException.js";
 import { FilePersistenceElement } from "vsdk/toolkit/io/FilePersistenceElement.js";
 import { VgaFontPersistence } from "vsdk/toolkit/io/image/VgaFontPersistence.js";
-import { VgaFont } from "vsdk/toolkit/media/VgaFont.js";
+import { VgaFont } from "vsdk/toolkit/media/font/VgaFont.js";
 
 const A = "A".charCodeAt(0);
 const B = "B".charCodeAt(0);

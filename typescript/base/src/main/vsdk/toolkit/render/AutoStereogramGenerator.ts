@@ -1,6 +1,6 @@
-import { RGBImageUncompressed } from "../media/RGBImageUncompressed.js";
-import { RGBPixel } from "../media/RGBPixel.js";
-import type { ZBuffer } from "../media/ZBuffer.js";
+import { RGBImageUncompressed } from "../media/image/RGBImageUncompressed.js";
+import { RGBPixel } from "../media/image/RGBPixel.js";
+import type { ZBuffer } from "../media/image/ZBuffer.js";
 import { ImageProcessing } from "../processing/ImageProcessing.js";
 import { RenderingElement } from "./RenderingElement.js";
 

@@ -1,5 +1,5 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
-import type { RGBColorPalette } from "../RGBColorPalette.js";
+import type { RGBColorPalette } from "../palette/RGBColorPalette.js";
 import { DoomPicture } from "./DoomPicture.js";
 import type { DoomPictureAnimation } from "./DoomPictureAnimation.js";
 

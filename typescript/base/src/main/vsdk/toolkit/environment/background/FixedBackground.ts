@@ -1,7 +1,7 @@
 import { VSDK } from "../../common/VSDK.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
+import { RGBAImageUncompressed } from "../../media/image/RGBAImageUncompressed.js";
 import { Camera } from "../camera/Camera.js";
 import { Background } from "./Background.js";
 

@@ -3,8 +3,8 @@ import { IOException } from "../../../../java/io/IOException.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 import type { PersistenceElement, PersistenceLabelType } from "../PersistenceElement.js";
 import type { Md2Mesh } from "../../environment/geometry/surface/Md2Mesh.js";
-import type { Image } from "../../media/Image.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
+import type { Image } from "../../media/image/Image.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
 import { ImageProcessing } from "../../processing/ImageProcessing.js";
 
 /**

@@ -3,8 +3,8 @@ import { IOException } from "java/io/IOException.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
 import { HudIcon } from "vsdk/toolkit/gui/HudIcon.js";
 import { KeyEvent } from "vsdk/toolkit/gui/KeyEvent.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 
 /**
 Translation of `java/base/src/test/vsdk/toolkit/gui/HudIconTest.java`.

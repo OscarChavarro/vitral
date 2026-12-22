@@ -1,8 +1,8 @@
 import { ObjectGraphTransfer } from "../../../../java/concurrent/ObjectGraphTransfer.js";
 import type { WorkerTransferValue } from "../../../../java/concurrent/WorkerProtocol.js";
 import { IllegalStateException } from "../../../../java/lang/IllegalStateException.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { ZBuffer } from "../../media/ZBuffer.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import { ZBuffer } from "../../media/image/ZBuffer.js";
 
 /**
 Words of the `bandControl` of a `ParallelRaytracer` in shared memory mode, an

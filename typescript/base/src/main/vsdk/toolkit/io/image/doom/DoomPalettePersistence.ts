@@ -1,6 +1,6 @@
 import { IOException } from "../../../../../java/io/IOException.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { RGBColorPalette } from "../../../media/RGBColorPalette.js";
+import { RGBColorPalette } from "../../../media/palette/RGBColorPalette.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 
 /**
@@ -12,9 +12,9 @@ export class DoomPalettePersistence {
     public static readonly COLORS = 256;
     public static readonly PALETTE_SIZE = 3 * DoomPalettePersistence.COLORS;
 
-    private static readonly PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
-    private static readonly PALETTE_TYPE = "vsdk.toolkit.media.RGBColorPalette";
-    private static readonly COLOR_TYPE = "vsdk.toolkit.media.RGBPixel";
+    private static readonly PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
+    private static readonly PALETTE_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette";
+    private static readonly COLOR_TYPE = "vsdk.toolkit.media.image.RGBPixel";
 
     private constructor() {}
 

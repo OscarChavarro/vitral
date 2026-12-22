@@ -11,8 +11,8 @@ import { AmbientLight } from "vsdk/toolkit/environment/light/AmbientLight.js";
 import { RendererConfiguration } from "vsdk/toolkit/environment/material/RendererConfiguration.js";
 import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
-import { RGBPixel } from "vsdk/toolkit/media/RGBPixel.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
+import { RGBPixel } from "vsdk/toolkit/media/image/RGBPixel.js";
 import { SimpleRaytracer } from "vsdk/toolkit/render/raytracing/SimpleRaytracer.js";
 import { createSphere, glass } from "./RefractionTestSupport.js";
 

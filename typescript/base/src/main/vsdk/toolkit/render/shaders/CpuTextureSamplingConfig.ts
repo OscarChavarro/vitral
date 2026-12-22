@@ -1,7 +1,7 @@
 import type { ColorRgb } from "../../common/color/ColorRgb.js";
 import type { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
-import type { Image } from "../../media/Image.js";
-import type { NormalMap } from "../../media/NormalMap.js";
+import type { Image } from "../../media/image/Image.js";
+import type { NormalMap } from "../../media/image/NormalMap.js";
 
 export class CpuTextureSamplingConfig {
     private static textureOffsetUTexels = -0.5;

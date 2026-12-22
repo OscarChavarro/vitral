@@ -4,7 +4,7 @@ import { IOException } from "java/io/IOException.js";
 import { Reader } from "java/io/Reader.js";
 import { StringReader } from "java/io/StringReader.js";
 import { RGBColorPalettePersistence } from "vsdk/toolkit/io/image/RGBColorPalettePersistence.js";
-import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
+import { RGBColorPalette } from "vsdk/toolkit/media/palette/RGBColorPalette.js";
 
 // Palettes read from GIMP texts and from raw bytes, with components from 0 to 1.
 

@@ -1,6 +1,6 @@
 import { Math as JavaMath } from "../../../../../java/lang/Math.js";
 import { ArrayList } from "../../../../../java/util/ArrayList.js";
-import { Calligraphic3DBuffer } from "../../../media/Calligraphic3DBuffer.js";
+import { Calligraphic3DBuffer } from "../../../media/calligraphic/Calligraphic3DBuffer.js";
 import type { ColorRgb } from "../../../common/color/ColorRgb.js";
 import { Curve } from "./Curve.js";
 import { Double } from "../../../../../java/lang/Double.js";

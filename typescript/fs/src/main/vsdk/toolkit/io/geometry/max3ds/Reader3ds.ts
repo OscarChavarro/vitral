@@ -14,8 +14,8 @@ import { VSDK } from "@vitral/base/vsdk/toolkit/common/VSDK";
 import { Logger } from "@vitral/base/vsdk/toolkit/common/logging/Logger";
 import type { PersistenceElement } from "@vitral/base/vsdk/toolkit/io/PersistenceElement";
 import { Reader3ds as BaseReader3ds } from "@vitral/base/vsdk/toolkit/io/geometry/max3ds/Reader3ds";
-import type { Image } from "@vitral/base/vsdk/toolkit/media/Image";
-import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import type { Image } from "@vitral/base/vsdk/toolkit/media/image/Image";
+import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import { File } from "../../../../../java/io/File.js";
 import { ImagePersistence } from "../../image/ImagePersistence.js";
 

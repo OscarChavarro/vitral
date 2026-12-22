@@ -1,9 +1,9 @@
 import { OutputStream } from "../../../../java/io/OutputStream.js";
 import { InputStream } from "../../../../java/io/InputStream.js";
-import { Image } from "../../media/Image.js";
-import { RGBImageUncompressed } from "../../media/RGBImageUncompressed.js";
-import { RGBAImageUncompressed } from "../../media/RGBAImageUncompressed.js";
-import { IndexedColorImageUncompressed } from "../../media/IndexedColorImageUncompressed.js";
+import { Image } from "../../media/image/Image.js";
+import { RGBImageUncompressed } from "../../media/image/RGBImageUncompressed.js";
+import { RGBAImageUncompressed } from "../../media/image/RGBAImageUncompressed.js";
+import { IndexedColorImageUncompressed } from "../../media/image/IndexedColorImageUncompressed.js";
 import { ImageNotRecognizedException } from "./ImageNotRecognizedException.js";
 
 /**

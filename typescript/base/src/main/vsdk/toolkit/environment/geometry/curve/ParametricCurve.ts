@@ -12,7 +12,7 @@ import { Double } from "../../../../../java/lang/Double.js";
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { VSDK } from "../../../common/VSDK.js";
-import { Calligraphic3DBuffer } from "../../../media/Calligraphic3DBuffer.js";
+import { Calligraphic3DBuffer } from "../../../media/calligraphic/Calligraphic3DBuffer.js";
 import { Curve } from "./Curve.js";
 
 /**

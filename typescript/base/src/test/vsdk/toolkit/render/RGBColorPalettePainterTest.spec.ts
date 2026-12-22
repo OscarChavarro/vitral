@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/render/RGBColorPalettePainterTest.java
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
+import { RGBColorPalette } from "vsdk/toolkit/media/palette/RGBColorPalette.js";
 import { RGBColorPalettePainter } from "vsdk/toolkit/render/RGBColorPalettePainter.js";
 import { Gizmo2DDrawList } from "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.js";
 import type { InputGizmo2DPainter } from "vsdk/toolkit/render/gizmo/InputGizmo2DPainter.js";

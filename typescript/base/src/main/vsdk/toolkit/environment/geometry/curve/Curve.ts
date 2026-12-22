@@ -1,7 +1,7 @@
 import { Geometry } from "../Geometry.js";
 import type { Ray } from "../element/Ray.js";
 import type { RayHit } from "../element/RayHit.js";
-import type { Calligraphic3DBuffer } from "../../../media/Calligraphic3DBuffer.js";
+import type { Calligraphic3DBuffer } from "../../../media/calligraphic/Calligraphic3DBuffer.js";
 
 export abstract class Curve extends Geometry {
     /**

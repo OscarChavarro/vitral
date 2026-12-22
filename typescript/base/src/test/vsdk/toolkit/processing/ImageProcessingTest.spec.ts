@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 import { ImageProcessing } from "vsdk/toolkit/processing/ImageProcessing.js";
 
 describe("ImageProcessingTest", () => {

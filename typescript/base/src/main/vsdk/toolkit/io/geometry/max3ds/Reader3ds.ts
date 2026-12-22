@@ -13,7 +13,7 @@ import { IOException } from "../../../../../java/io/IOException.js";
 import type { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { SimpleBody } from "../../../environment/scene/SimpleBody.js";
 import type { SimpleScene } from "../../../environment/scene/SimpleScene.js";
-import type { Image } from "../../../media/Image.js";
+import type { Image } from "../../../media/image/Image.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 import { _ImportedBody } from "../_ImportedBody.js";
 import { _Reader3dsChunk } from "./_Reader3dsChunk.js";

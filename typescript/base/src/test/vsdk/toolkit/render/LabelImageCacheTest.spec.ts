@@ -1,7 +1,7 @@
 // Port of java/base/src/test/vsdk/toolkit/render/LabelImageCacheTest.java
 import { describe, expect, it } from "vitest";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
 import { LabelImageCache } from "vsdk/toolkit/render/LabelImageCache.js";
 import type { LabelImageProvider } from "vsdk/toolkit/render/LabelImageProvider.js";
 

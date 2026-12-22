@@ -1,6 +1,6 @@
 import { ColorRgba } from "../../../common/color/ColorRgba.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import type { RGBAColorPalette } from "../../RGBAColorPalette.js";
+import type { RGBAColorPalette } from "../../palette/RGBAColorPalette.js";
 import { TextureUtils } from "../TextureUtils.js";
 import type { ProceduralNoise } from "./ProceduralNoise.js";
 

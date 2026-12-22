@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { FixedBackground } from "vsdk/toolkit/environment/background/FixedBackground.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
 import { CameraRaySampler } from "vsdk/toolkit/environment/camera/CameraRaySampler.js";
 
 const WIDTH = 60;

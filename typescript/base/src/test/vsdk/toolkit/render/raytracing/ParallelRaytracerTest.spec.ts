@@ -16,7 +16,7 @@ import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
 import type { SimpleSceneSnapshot } from "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 import {
     ParallelRaytracer,
     type ParallelRaytracerTileRequest,

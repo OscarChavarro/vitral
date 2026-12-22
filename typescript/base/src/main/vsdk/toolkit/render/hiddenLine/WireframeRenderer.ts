@@ -22,7 +22,7 @@ import { PolyhedralBoundedSolid } from "../../environment/geometry/volume/polyhe
 import { TriangleMeshGroup } from "../../environment/geometry/surface/TriangleMeshGroup.js";
 import { _PolyhedralBoundedSolidEdge } from "../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";
-import { Calligraphic2DBuffer } from "../../media/Calligraphic2DBuffer.js";
+import { Calligraphic2DBuffer } from "../../media/calligraphic/Calligraphic2DBuffer.js";
 import { RenderingElement } from "../RenderingElement.js";
 
 export class WireframeRenderer extends RenderingElement {

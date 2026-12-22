@@ -10,8 +10,8 @@ import type { Light } from "vsdk/toolkit/environment/light/Light.js";
 import { PointLight } from "vsdk/toolkit/environment/light/PointLight.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
-import { NormalMap } from "vsdk/toolkit/media/NormalMap.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { NormalMap } from "vsdk/toolkit/media/image/NormalMap.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 
 /**
 Translation of `java/base/src/test/vsdk/toolkit/environment/scene/SimpleSceneTest.java`.

@@ -27,7 +27,7 @@ import { RendererConfiguration } from "@vitral/base/vsdk/toolkit/environment/mat
 import { SimpleBody } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleBody";
 import { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
 import type { SimpleSceneSnapshot } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleSceneSnapshot";
-import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import {
     ParallelRaytracer,
     type ParallelRaytracerTileRequest,

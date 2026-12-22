@@ -25,10 +25,10 @@ import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
 import type { SimpleSceneSnapshot } from "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.js";
-import { NormalMap } from "vsdk/toolkit/media/NormalMap.js";
-import { IndexedColorImageUncompressed } from "vsdk/toolkit/media/IndexedColorImageUncompressed.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { NormalMap } from "vsdk/toolkit/media/image/NormalMap.js";
+import { IndexedColorImageUncompressed } from "vsdk/toolkit/media/image/IndexedColorImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 import { SimpleRaytracer } from "vsdk/toolkit/render/raytracing/SimpleRaytracer.js";
 import {
     decodeSimpleSceneSnapshot,

@@ -1,5 +1,5 @@
 import { IOException } from "@vitral/base/java/io/IOException";
-import type { Image } from "@vitral/base/vsdk/toolkit/media/Image";
+import type { Image } from "@vitral/base/vsdk/toolkit/media/image/Image";
 import type { PersistenceElement } from "@vitral/base/vsdk/toolkit/io/PersistenceElement";
 import { WrlResourceProvider } from "@vitral/base/vsdk/toolkit/io/geometry/vrml/WrlResourceProvider";
 import { File } from "../../../../../java/io/File.js";

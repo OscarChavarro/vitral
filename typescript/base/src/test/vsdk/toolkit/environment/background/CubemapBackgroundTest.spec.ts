@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Vector3Dd } from "vsdk/toolkit/common/linealAlgebra/Vector3Dd.js";
 import { CubemapBackground } from "vsdk/toolkit/environment/background/CubemapBackground.js";
 import { Camera } from "vsdk/toolkit/environment/camera/Camera.js";
-import { RGBAImageUncompressed } from "vsdk/toolkit/media/RGBAImageUncompressed.js";
+import { RGBAImageUncompressed } from "vsdk/toolkit/media/image/RGBAImageUncompressed.js";
 
 function solidImage(r: number, g: number, b: number): RGBAImageUncompressed {
     const image = new RGBAImageUncompressed();

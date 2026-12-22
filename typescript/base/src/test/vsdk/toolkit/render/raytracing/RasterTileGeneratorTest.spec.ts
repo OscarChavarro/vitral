@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ArrayList } from "java/util/ArrayList.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 import type { RasterTileArea } from "vsdk/toolkit/render/raytracing/RasterTileArea.js";
 import { RasterTileGenerationStrategy } from "vsdk/toolkit/render/raytracing/RasterTileGenerationStrategy.js";
 import { RasterTileGenerator } from "vsdk/toolkit/render/raytracing/RasterTileGenerator.js";

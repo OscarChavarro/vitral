@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { Math as JavaMath } from "java/lang/Math.js";
 import { Double } from "java/lang/Double.js";
 import { IllegalStateException } from "java/lang/IllegalStateException.js";
@@ -15,7 +15,7 @@ import type { _PolyhedralBoundedSolidLoop } from "vsdk/toolkit/environment/geome
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleTestGeometryLibrary } from "vsdk/toolkit/environment/geometry/geometricProcessing/polyhedralBoundedSolidOperators/fixtures/SimpleTestGeometryLibrary.js";
 import { StepReader } from "vsdk/toolkit/io/geometry/stepCad/reader/StepReader.js";
-import { Calligraphic2DBuffer } from "vsdk/toolkit/media/Calligraphic2DBuffer.js";
+import { Calligraphic2DBuffer } from "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.js";
 import { HiddenLineRenderer } from "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.js";
 import { File } from "../../../../../main/java/io/File.js";
 import { FileInputStream } from "../../../../../main/java/io/FileInputStream.js";
@@ -37,11 +37,6 @@ and `String.format`'s `%.Nf` becomes `toFixed(N)`. The three cases that take
 several seconds here (Java runs the whole class in about 4 s) carry the
 repository's 120 s per-test timeout instead of Vitest's 5 s default.
 */
-
-/** Ends the current macrotask, so a long synchronous case does not starve the worker. */
-function yieldToEventLoop(): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, 0));
-}
 
 /** `String.format("%.Nf", value)` */
 function f(value: number, digits: number): string {
@@ -586,6 +581,10 @@ function sameSegment(a0: Vector3Dd, a1: Vector3Dd, b0: Vector3Dd, b1: Vector3Dd)
 }
 
 describe("HiddenLineRendererTest", () => {
+    // Each case ends with a turn of the event loop. Vitest chains synchronous cases with microtasks only, so
+    // without it the worker would not read Vitest's answers until the whole file ends, and they time out.
+    afterEach(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+
     it("given_appe1967FeaturedSolid_when_executingAppelAlgorithm_then_allGeneratedLinesStayFinite", () => {
         // 1. Arrange
         let solid: PolyhedralBoundedSolid | null;
@@ -926,24 +925,26 @@ describe("HiddenLineRendererTest", () => {
     compared against an orientation-free ground-truth ray-march of the rotated
     solid, skipping the measure-zero band around each true visibility transition.
     */
-    it("given_splitTestPart1_partialOcclusion_then_edgesClippedToGroundTruth", async () => {
-        // 1. Arrange
-        const rotations: number[][] = [
-            [135, 45],
-            [90, 120],
-            [105, 105],
-            [120, 75],
-            [150, 30],
-            [165, 15],
-            [75, 120],
-            [180, 0],
-        ];
-        const camera: Camera = createFeaturedCamera();
-        const eye: Vector3Dd = camera.getPosition();
-        let bad = "";
+    // Each orientation is a case of its own: all of them in one case keep the worker busy for about 45 s, which
+    // under the load of the whole suite went past the minute that Vitest waits for the worker's answers.
+    it.for([
+        [135, 45],
+        [90, 120],
+        [105, 105],
+        [120, 75],
+        [150, 30],
+        [165, 15],
+        [75, 120],
+        [180, 0],
+    ])(
+        "given_splitTestPart1_partialOcclusion_then_edgesClippedToGroundTruth rot(%i,%i)",
+        (r: number[]) => {
+            // 1. Arrange
+            const camera: Camera = createFeaturedCamera();
+            const eye: Vector3Dd = camera.getPosition();
+            let bad = "";
 
-        // Action
-        for (const r of rotations) {
+            // Action
             const rz: Matrix4x4d = new Matrix4x4d().axisRotation(JavaMath.toRadians(r[0]!), 0.0, 0.0, 1.0);
             const rx: Matrix4x4d = new Matrix4x4d().axisRotation(JavaMath.toRadians(r[1]!), 1.0, 0.0, 0.0);
             const rotation: Matrix4x4d = rz.multiply(rx);
@@ -998,14 +999,12 @@ describe("HiddenLineRendererTest", () => {
                     }
                 }
             }
-            // Lets the test runner's worker answer its RPC between the
-            // orientations; a single synchronous run takes about 30 s.
-            await yieldToEventLoop();
-        }
 
-        // Assert
-        expect(bad.length, "Partial-occlusion clipping mismatches vs ground truth:\n" + bad).toBe(0);
-    }, 120_000);
+            // Assert
+            expect(bad.length, "Partial-occlusion clipping mismatches vs ground truth:\n" + bad).toBe(0);
+        },
+        120_000,
+    );
 
     /**
     Edge-type (contour / visible / hidden) classification guard for

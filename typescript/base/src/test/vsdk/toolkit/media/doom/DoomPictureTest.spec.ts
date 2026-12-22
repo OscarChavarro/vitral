@@ -3,9 +3,9 @@ import { describe, it } from "vitest";
 import { expectEq, expectFalse, expectTrue } from "../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { DoomPicture } from "vsdk/toolkit/media/doom/DoomPicture.js";
-import { RGBAPixel } from "vsdk/toolkit/media/RGBAPixel.js";
-import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
-import { RGBPixel } from "vsdk/toolkit/media/RGBPixel.js";
+import { RGBAPixel } from "vsdk/toolkit/media/image/RGBAPixel.js";
+import { RGBColorPalette } from "vsdk/toolkit/media/palette/RGBColorPalette.js";
+import { RGBPixel } from "vsdk/toolkit/media/image/RGBPixel.js";
 
 /**
 The tests of DoomPicture, with their helpers. The C++ casts to `unsigned char` are `& 0xff`.

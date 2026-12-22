@@ -33,8 +33,8 @@ import { Sphere } from "vsdk/toolkit/environment/geometry/volume/Sphere.js";
 import { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { StepReader } from "vsdk/toolkit/io/geometry/stepCad/reader/StepReader.js";
-import { Calligraphic2DBuffer } from "vsdk/toolkit/media/Calligraphic2DBuffer.js";
-import { Calligraphic3DBuffer } from "vsdk/toolkit/media/Calligraphic3DBuffer.js";
+import { Calligraphic2DBuffer } from "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.js";
+import { Calligraphic3DBuffer } from "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.js";
 import { HiddenLineRenderer } from "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.js";
 import {
     ParallelHiddenLineRenderer,

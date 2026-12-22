@@ -1,5 +1,5 @@
 import { ColorRgb } from "../common/color/ColorRgb.js";
-import type { RGBColorPalette } from "../media/RGBColorPalette.js";
+import type { RGBColorPalette } from "../media/palette/RGBColorPalette.js";
 import { Gizmo2DDrawList } from "./gizmo/Gizmo2DDrawList.js";
 import type { InputGizmo2DPainter } from "./gizmo/InputGizmo2DPainter.js";
 

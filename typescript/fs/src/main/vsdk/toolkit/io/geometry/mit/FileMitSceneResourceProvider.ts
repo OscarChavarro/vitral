@@ -7,8 +7,8 @@ workers on a 72-core host).
 import type { MitSceneResourceProvider } from "@vitral/base/vsdk/toolkit/io/geometry/mit/MitSceneResourceProvider";
 import type { HeightFieldSolid } from "@vitral/base/vsdk/toolkit/environment/geometry/volume/HeightFieldSolid";
 import type { SimpleScene } from "@vitral/base/vsdk/toolkit/environment/scene/SimpleScene";
-import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBAImageUncompressed";
-import type { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import type { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageUncompressed";
+import type { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import { File } from "../../../../../java/io/File.js";
 import { FileInputStream } from "../../../../../java/io/FileInputStream.js";
 import { ImagePersistenceRasterImport } from "../../image/ImagePersistenceRasterImport.js";

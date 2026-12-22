@@ -3,7 +3,7 @@ import { Collections } from "../../../../java/util/Collections.js";
 import { IllegalArgumentException } from "../../../../java/lang/IllegalArgumentException.js";
 import { IllegalStateException } from "../../../../java/lang/IllegalStateException.js";
 
-import type { Image } from "../../media/Image.js";
+import type { Image } from "../../media/image/Image.js";
 import { RasterTileArea } from "./RasterTileArea.js";
 import { RasterTileGenerationStrategy } from "./RasterTileGenerationStrategy.js";
 

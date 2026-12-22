@@ -2,7 +2,7 @@ import type { InputStream } from "../../../../java/io/InputStream.js";
 import { IOException } from "../../../../java/io/IOException.js";
 import type { Reader } from "../../../../java/io/Reader.js";
 import { StreamTokenizer } from "../../../../java/io/StreamTokenizer.js";
-import { RGBColorPalette } from "../../media/RGBColorPalette.js";
+import { RGBColorPalette } from "../../media/palette/RGBColorPalette.js";
 import { FilePersistenceElement } from "../FilePersistenceElement.js";
 
 /**

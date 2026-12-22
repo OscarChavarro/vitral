@@ -10,14 +10,14 @@ import { CubemapBackground } from "../../../environment/background/CubemapBackgr
 import { DirectionalLight } from "../../../environment/light/DirectionalLight.js";
 import type { Geometry } from "../../../environment/geometry/Geometry.js";
 import { IOException } from "../../../../../java/io/IOException.js";
-import type { Image } from "../../../media/Image.js";
+import type { Image } from "../../../media/image/Image.js";
 import type { Light } from "../../../environment/light/Light.js";
 import { Matrix4x4d } from "../../../common/linealAlgebra/Matrix4x4d.js";
 import type { PersistenceElement } from "../../PersistenceElement.js";
 import { PointLight } from "../../../environment/light/PointLight.js";
-import { RGBAImageUncompressed } from "../../../media/RGBAImageUncompressed.js";
-import { RGBImageUncompressed } from "../../../media/RGBImageUncompressed.js";
-import { RGBPixel } from "../../../media/RGBPixel.js";
+import { RGBAImageUncompressed } from "../../../media/image/RGBAImageUncompressed.js";
+import { RGBImageUncompressed } from "../../../media/image/RGBImageUncompressed.js";
+import { RGBPixel } from "../../../media/image/RGBPixel.js";
 import { ReaderWrl } from "./ReaderWrl.js";
 import { SimpleBackground } from "../../../environment/background/SimpleBackground.js";
 import { SimpleBody } from "../../../environment/scene/SimpleBody.js";

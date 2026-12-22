@@ -6,7 +6,7 @@ import { Triangle } from "vsdk/toolkit/environment/geometry/element/Triangle.js"
 import { Vertex } from "vsdk/toolkit/environment/geometry/element/Vertex.js";
 import { TriangleMesh } from "vsdk/toolkit/environment/geometry/surface/TriangleMesh.js";
 import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
 
 // Row of unit triangles on the plane z = 0: the i-th has the corner (i, 0)
 function buildRow(numTriangles: number): TriangleMesh {

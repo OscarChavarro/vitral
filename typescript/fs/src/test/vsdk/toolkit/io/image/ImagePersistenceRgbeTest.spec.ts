@@ -6,9 +6,9 @@ import { ByteArrayInputStream } from "@vitral/base/java/io/ByteArrayInputStream"
 import { ByteArrayOutputStream } from "@vitral/base/java/io/ByteArrayOutputStream";
 import { ColorRgb } from "@vitral/base/vsdk/toolkit/common/color/ColorRgb";
 import { ImagePersistenceRgbe } from "@vitral/base/vsdk/toolkit/io/image/ImagePersistenceRgbe";
-import { RGBImageFloatUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageFloatUncompressed";
-import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
-import { RGBPixel } from "@vitral/base/vsdk/toolkit/media/RGBPixel";
+import { RGBImageFloatUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageFloatUncompressed";
+import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
+import { RGBPixel } from "@vitral/base/vsdk/toolkit/media/image/RGBPixel";
 import { File } from "../../../../../main/java/io/File.js";
 import { ImagePersistence } from "../../../../../main/vsdk/toolkit/io/image/ImagePersistence.js";
 

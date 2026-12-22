@@ -1,5 +1,5 @@
 import { ColorRgb } from "../../common/color/ColorRgb.js";
-import type { RGBColorPalette } from "../../media/RGBColorPalette.js";
+import type { RGBColorPalette } from "../../media/palette/RGBColorPalette.js";
 import type { DoomColorMap } from "../../media/doom/DoomColorMap.js";
 import { RGBColorPalettePainter } from "../RGBColorPalettePainter.js";
 import { Gizmo2DDrawList } from "../gizmo/Gizmo2DDrawList.js";

@@ -4,8 +4,8 @@ import { expectEq } from "../../GTestAssertions.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { DoomPicture } from "vsdk/toolkit/media/doom/DoomPicture.js";
 import { DoomSkyFaces } from "vsdk/toolkit/media/doom/DoomSkyFaces.js";
-import { RGBAPixel } from "vsdk/toolkit/media/RGBAPixel.js";
-import { RGBColorPalette } from "vsdk/toolkit/media/RGBColorPalette.js";
+import { RGBAPixel } from "vsdk/toolkit/media/image/RGBAPixel.js";
+import { RGBColorPalette } from "vsdk/toolkit/media/palette/RGBColorPalette.js";
 
 /**
 The tests of DoomSkyFaces, with their helpers. The C++ casts to `unsigned char` are `& 0xff`.

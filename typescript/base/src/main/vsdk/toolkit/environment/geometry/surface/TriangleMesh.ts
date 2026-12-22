@@ -2,7 +2,7 @@ import { CLONEABLE, type Cloneable } from "../../../../../java/lang/Cloneable.js
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import type { Image } from "../../../media/Image.js";
+import type { Image } from "../../../media/image/Image.js";
 import type { SimpleMaterial } from "../../material/SimpleMaterial.js";
 import { Ray } from "../element/Ray.js";
 import { RayHit } from "../element/RayHit.js";

@@ -5,7 +5,7 @@ import { ArrayList } from "@vitral/base/java/util/ArrayList";
 import { FilePersistenceElement } from "@vitral/base/vsdk/toolkit/io/FilePersistenceElement";
 import { WadArchivePersistence } from "@vitral/base/vsdk/toolkit/io/geometry/doom/wad/WadArchivePersistence";
 import { DoomPalettePersistence } from "@vitral/base/vsdk/toolkit/io/image/doom/DoomPalettePersistence";
-import type { RGBColorPalette } from "@vitral/base/vsdk/toolkit/media/RGBColorPalette";
+import type { RGBColorPalette } from "@vitral/base/vsdk/toolkit/media/palette/RGBColorPalette";
 import { expectEq, expectNe } from "../../../../../../../../base/src/test/vsdk/toolkit/GTestAssertions.js";
 import { DoomTestWads } from "../../geometry/doom/wad/DoomTestWads.js";
 

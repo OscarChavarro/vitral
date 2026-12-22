@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Math as JavaMath } from "java/lang/Math.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { Box } from "vsdk/toolkit/environment/geometry/volume/Box.js";
-import type { Calligraphic3DBuffer } from "vsdk/toolkit/media/Calligraphic3DBuffer.js";
+import type { Calligraphic3DBuffer } from "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.js";
 import { ColorRgb } from "vsdk/toolkit/common/color/ColorRgb.js";
 import { GeometryBounds } from "vsdk/toolkit/environment/geometry/element/GeometryBounds.js";
 import type { PolyhedralBoundedSolid } from "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";

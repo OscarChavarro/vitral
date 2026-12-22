@@ -15,8 +15,8 @@ import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial
 import { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
 import { SimpleScene } from "vsdk/toolkit/environment/scene/SimpleScene.js";
 import type { SimpleSceneSnapshot } from "vsdk/toolkit/environment/scene/SimpleSceneSnapshot.js";
-import { RGBImageUncompressed } from "vsdk/toolkit/media/RGBImageUncompressed.js";
-import { ZBuffer } from "vsdk/toolkit/media/ZBuffer.js";
+import { RGBImageUncompressed } from "vsdk/toolkit/media/image/RGBImageUncompressed.js";
+import { ZBuffer } from "vsdk/toolkit/media/image/ZBuffer.js";
 import { DepthBufferEncoder } from "vsdk/toolkit/render/raytracing/DepthBufferEncoder.js";
 import { DepthBufferMode } from "vsdk/toolkit/render/raytracing/DepthBufferMode.js";
 import {

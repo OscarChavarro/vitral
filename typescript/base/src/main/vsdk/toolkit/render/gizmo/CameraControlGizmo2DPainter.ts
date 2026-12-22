@@ -20,7 +20,7 @@ import type { _PolyhedralBoundedSolidHalfEdge } from "../../environment/geometry
 import { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import { CameraControlGizmo } from "../../gui/gizmo/CameraControlGizmo.js";
 import type { ViewportElementScaler } from "../../gui/viewport/ViewportElementScaler.js";
-import { Calligraphic2DBuffer } from "../../media/Calligraphic2DBuffer.js";
+import { Calligraphic2DBuffer } from "../../media/calligraphic/Calligraphic2DBuffer.js";
 import { HiddenLineRenderer } from "../hiddenLine/HiddenLineRenderer.js";
 import { Gizmo2DDrawList } from "./Gizmo2DDrawList.js";
 

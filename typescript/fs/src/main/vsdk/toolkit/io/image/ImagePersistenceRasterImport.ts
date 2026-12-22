@@ -3,8 +3,8 @@ Deep module specifiers rather than the `@vitral/base` barrel, as in
 `ReaderMitScene`: this module is loaded inside every worker thread of a
 parallel render.
 */
-import { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBAImageUncompressed";
-import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/RGBImageUncompressed";
+import { RGBAImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBAImageUncompressed";
+import { RGBImageUncompressed } from "@vitral/base/vsdk/toolkit/media/image/RGBImageUncompressed";
 import { FileInputStream } from "../../../../java/io/FileInputStream.js";
 import { ImagePersistenceJpegReader } from "./ImagePersistenceJpegReader.js";
 import { ImagePersistencePngReader } from "./ImagePersistencePngReader.js";
