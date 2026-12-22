@@ -21,7 +21,7 @@ for arg in "$@"; do
   fi
   case "${arg}" in
     --output|-o|--output=*|--help|-h|--print-configuration) single_run=true ;;
-    --mesh-acceleration) expects_value=true ;;
+    --mesh-acceleration|--indirect-illumination|--reference) expects_value=true ;;
     -*) ;;
     *) single_run=true ;;
   esac

@@ -7,7 +7,7 @@ import {
     type RendererConfiguration,
     type RGBImageUncompressed,
     type SimpleMaterial,
-    type Sphere,
+    Sphere,
 } from "@vitral/base";
 import { WebGLMesh, WebGLMeshRenderer } from "../WebGLMeshRenderer.js";
 
@@ -16,10 +16,11 @@ Port of `vsdk.toolkit.render.jogl.volume.Jogl4SphereRenderer`.
 
 Renders a `Sphere` as a tessellated mesh (see `WebGLMeshRenderer`). The
 tessellation comes from `SpherePolyhedralCache`: the sphere is converted, in
-code, into a `PolyhedralBoundedSolid` (with `slices` meridians and
-`stacks - 1` bands), whose triangles carry the normals, tangents, binormals and
-texture coordinates of the parametric surface. The meshes are cached by radius
-and resolution, so many spheres can be drawn per frame.
+code, into a `PolyhedralBoundedSolid` (with `meridians` meridians and
+`parallels` parallels), whose triangles carry the normals, tangents, binormals
+and texture coordinates of the parametric surface: a unit sphere per
+resolution, scaled by the radius of each sphere drawn, so many spheres can be
+drawn per frame.
 
 Java's overloads for a single light and for a list of lights are one method
 here, taken by the kind of the `light` argument (see
@@ -30,9 +31,11 @@ the camera. Drawing is asynchronous because a GLSL source arrives over
 export class WebGLSphereRenderer {
     /// Divisions around the axis of a sphere drawn with the default tessellation
     public static readonly SLICES = 32;
-    private static readonly DEFAULT_STACKS = 16;
+    private static readonly DEFAULT_PARALLELS = 16;
 
     private static readonly MESHES = new Map<string, WebGLMesh>();
+    /// Sphere of the meshes (and of their bounding volume), scaled by the radius of each sphere drawn
+    private static readonly UNIT_SPHERE: Sphere = new Sphere(1.0);
 
     private constructor() {}
 
@@ -46,8 +49,8 @@ export class WebGLSphereRenderer {
         textureMap: RGBImageUncompressed | null = null,
         normalMap: RGBImageUncompressed | null = null,
         modelViewLocal: Matrix4x4d = Matrix4x4d.identityMatrix(),
-        slices: number = WebGLSphereRenderer.SLICES,
-        stacks: number = WebGLSphereRenderer.DEFAULT_STACKS,
+        meridians: number = WebGLSphereRenderer.SLICES,
+        parallels: number = WebGLSphereRenderer.DEFAULT_PARALLELS,
     ): Promise<void> {
         if (sphere === null || camera === null || material === null || quality === null) {
             return;
@@ -55,15 +58,15 @@ export class WebGLSphereRenderer {
 
         await WebGLMeshRenderer.draw(
             gl,
-            WebGLSphereRenderer.obtainMesh(sphere, slices, stacks),
-            sphere,
+            WebGLSphereRenderer.obtainMesh(meridians, parallels),
+            WebGLSphereRenderer.UNIT_SPHERE,
             camera,
             light,
             material,
             quality,
             textureMap,
             normalMap,
-            modelViewLocal,
+            modelViewLocal.multiply(new Matrix4x4d().scale(sphere.getRadius(), sphere.getRadius(), sphere.getRadius())),
         );
     }
 
@@ -75,14 +78,24 @@ export class WebGLSphereRenderer {
         WebGLMeshRenderer.dispose(gl);
     }
 
-    private static obtainMesh(sphere: Sphere, requestedSlices: number, requestedStacks: number): WebGLMesh {
-        const slices: number = Math.max(12, requestedSlices);
-        const stacks: number = Math.max(8, requestedStacks);
-        const key: string = sphere.getRadius() + "/" + slices + "/" + stacks;
+    /**
+    @return the mesh of a unit sphere for the rasterizer, built once from the
+    tessellation shared by every sphere renderer (see
+    `SpherePolyhedralCache`), with `meridians` and `parallels` as the
+    polyhedral bounded solid
+    */
+    private static obtainMesh(requestedMeridians: number, requestedParallels: number): WebGLMesh {
+        const meridians: number = Math.max(12, requestedMeridians);
+        const parallels: number = Math.max(8, requestedParallels);
+        const key: string = meridians + "/" + parallels;
         let mesh: WebGLMesh | undefined = WebGLSphereRenderer.MESHES.get(key);
 
         if (mesh === undefined) {
-            const entry: SpherePolyhedralCacheEntry = SpherePolyhedralCache.obtain(sphere, slices, stacks - 1);
+            const entry: SpherePolyhedralCacheEntry = SpherePolyhedralCache.obtain(
+                WebGLSphereRenderer.UNIT_SPHERE,
+                meridians,
+                parallels,
+            );
 
             mesh = new WebGLMesh(
                 entry.getPositions(),
@@ -90,7 +103,7 @@ export class WebGLSphereRenderer {
                 entry.getUvs(),
                 entry.getTangents(),
                 entry.getBiNormals(),
-                sphere.getRadius(),
+                WebGLSphereRenderer.UNIT_SPHERE.getRadius(),
             );
             WebGLSphereRenderer.MESHES.set(key, mesh);
         }

@@ -263,8 +263,21 @@ export class GeometryTessellator {
     }
 
     public static boxMeshKey(box: Box): string {
-        const s = box.getSize();
-        return "box/" + d(s.x()) + "/" + d(s.y()) + "/" + d(s.z());
+        const bounds: Vector3Dd[] = box.getRawBounds();
+        return (
+            "box/" +
+            d(bounds[0]!.x()) +
+            "/" +
+            d(bounds[0]!.y()) +
+            "/" +
+            d(bounds[0]!.z()) +
+            "/" +
+            d(bounds[1]!.x()) +
+            "/" +
+            d(bounds[1]!.y()) +
+            "/" +
+            d(bounds[1]!.z())
+        );
     }
 
     /**
@@ -272,20 +285,24 @@ export class GeometryTessellator {
     */
     public static tessellateBox(box: Box, withTangentFrames: boolean): TriangleArrays {
         const size = box.getSize();
-        const hx = size.x() / 2;
-        const hy = size.y() / 2;
-        const hz = size.z() / 2;
-        const builder = new TriangleArrayBuilder(Math.max(hx, Math.max(hy, hz)) * 2, withTangentFrames);
+        const bounds: Vector3Dd[] = box.getRawBounds();
+        const x0: number = bounds[0]!.x();
+        const y0: number = bounds[0]!.y();
+        const z0: number = bounds[0]!.z();
+        const x1: number = bounds[1]!.x();
+        const y1: number = bounds[1]!.y();
+        const z1: number = bounds[1]!.z();
+        const builder = new TriangleArrayBuilder(Math.max(size.x(), Math.max(size.y(), size.z())), withTangentFrames);
         const f = GeometryTessellator.addBoxFace;
         const V = (x: number, y: number, z: number): Vector3Dd => new Vector3Dd(x, y, z);
 
         // Each face is given counterclockwise seen from outside
-        f(builder, V(0, 0, -1), V(-hx, -hy, -hz), V(-hx, hy, -hz), V(hx, hy, -hz), V(hx, -hy, -hz));
-        f(builder, V(0, 0, 1), V(-hx, -hy, hz), V(hx, -hy, hz), V(hx, hy, hz), V(-hx, hy, hz));
-        f(builder, V(0, -1, 0), V(-hx, -hy, hz), V(-hx, -hy, -hz), V(hx, -hy, -hz), V(hx, -hy, hz));
-        f(builder, V(-1, 0, 0), V(-hx, hy, hz), V(-hx, hy, -hz), V(-hx, -hy, -hz), V(-hx, -hy, hz));
-        f(builder, V(0, 1, 0), V(hx, hy, hz), V(hx, hy, -hz), V(-hx, hy, -hz), V(-hx, hy, hz));
-        f(builder, V(1, 0, 0), V(hx, -hy, hz), V(hx, -hy, -hz), V(hx, hy, -hz), V(hx, hy, hz));
+        f(builder, V(0, 0, -1), V(x0, y0, z0), V(x0, y1, z0), V(x1, y1, z0), V(x1, y0, z0));
+        f(builder, V(0, 0, 1), V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1));
+        f(builder, V(0, -1, 0), V(x0, y0, z1), V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1));
+        f(builder, V(-1, 0, 0), V(x0, y1, z1), V(x0, y1, z0), V(x0, y0, z0), V(x0, y0, z1));
+        f(builder, V(0, 1, 0), V(x1, y1, z1), V(x1, y1, z0), V(x0, y1, z0), V(x0, y1, z1));
+        f(builder, V(1, 0, 0), V(x1, y0, z1), V(x1, y0, z0), V(x1, y1, z0), V(x1, y1, z1));
         return builder.buildArrays();
     }
 

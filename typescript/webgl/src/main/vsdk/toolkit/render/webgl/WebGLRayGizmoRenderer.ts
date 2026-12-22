@@ -13,6 +13,7 @@ import {
     type RollIndicatorMesh,
 } from "@vitral/base";
 import { WebGLShaderUniforms } from "./WebGLShaderUniforms.js";
+import { WebGLIlluminationUniforms } from "./WebGLIlluminationUniforms.js";
 import { WebGLArrowRenderer } from "./volume/WebGLArrowRenderer.js";
 import { WebGLCameraRenderer } from "./WebGLCameraRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "./WebGLRendererConfigurationShaderSelector.js";
@@ -264,21 +265,7 @@ export class WebGLRayGizmoRenderer {
         WebGLShaderUniforms.setMatrix(gl, program, "modelViewITLocal", modelViewITLocal);
         WebGLShaderUniforms.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
 
-        let lightCount = 0;
-        for (const light of lights) {
-            if (light === null) {
-                continue;
-            }
-            WebGLShaderUniforms.setVector3(
-                gl,
-                program,
-                "lightPositionsGlobal[" + lightCount + "]",
-                light.getPosition(),
-            );
-            WebGLShaderUniforms.setVector3(gl, program, "lightColorsGlobal[" + lightCount + "]", light.getEmission());
-            lightCount++;
-        }
-        WebGLShaderUniforms.setInt(gl, program, "numberOfLights", lightCount);
+        WebGLIlluminationUniforms.setSceneLights(gl, program, lights);
         WebGLShaderUniforms.setVector3(gl, program, "ambientColor", material.getAmbient());
         WebGLShaderUniforms.setVector3(gl, program, "diffuseColor", material.getDiffuse());
         WebGLShaderUniforms.setVector3(gl, program, "specularColor", material.getSpecular());

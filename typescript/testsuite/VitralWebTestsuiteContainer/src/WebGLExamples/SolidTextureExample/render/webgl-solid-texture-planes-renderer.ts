@@ -268,6 +268,13 @@ export class WebGLSolidTexturePlanesRenderer {
       'ambientColor',
       new Vector3Dd(1.0, 1.0, 1.0),
     );
+    // The planes are lit by a white ambient light of their own besides the point light
+    WebGLSolidTexturePlanesRenderer.setVector3(
+      gl,
+      program,
+      'ambientLightsEmission',
+      new Vector3Dd(1.0, 1.0, 1.0),
+    );
     WebGLSolidTexturePlanesRenderer.setVector3(
       gl,
       program,

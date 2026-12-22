@@ -222,6 +222,7 @@ export class ParallelRaytracerTileRenderer {
         configuration.setTexture(request.texture);
         configuration.setBumpMap(request.bumpMap);
         configuration.setMeshAccelerationMethod(request.meshAccelerationMethod as TriangleMeshAccelerationMethod);
+        configuration.setIndirectIlluminationModels(request.indirectIlluminationModels);
         return configuration;
     }
 

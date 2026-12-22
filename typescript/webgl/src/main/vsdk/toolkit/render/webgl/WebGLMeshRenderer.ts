@@ -15,6 +15,7 @@ import {
     type RGBImageUncompressed,
 } from "@vitral/base";
 import { WebGLShaderUniforms } from "./WebGLShaderUniforms.js";
+import { WebGLIlluminationUniforms } from "./WebGLIlluminationUniforms.js";
 import { WebGLImageRenderer } from "./WebGLImageRenderer.js";
 import { WebGLLineRenderer } from "./WebGLLineRenderer.js";
 import { WebGLMinMaxRenderer } from "./WebGLMinMaxRenderer.js";
@@ -154,7 +155,7 @@ export class WebGLMeshRenderer {
             null,
             VSDK.WARNING,
             "WebGLMeshRenderer",
-            "Scene has " + count + " lights, but shaders use only the first " + WebGLMeshRenderer.MAX_LIGHTS,
+            "Scene has " + count + " direct lights, but shaders use only the first " + WebGLMeshRenderer.MAX_LIGHTS,
         );
     }
 
@@ -481,25 +482,10 @@ export class WebGLMeshRenderer {
         WebGLShaderUniforms.setMatrix(gl, program, "modelViewITLocal", modelViewITLocal);
 
         WebGLShaderUniforms.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
-        let lightCount = 0;
-        for (const light of lights) {
-            if (light === null) {
-                continue;
-            }
-            if (lightCount >= WebGLMeshRenderer.MAX_LIGHTS) {
-                WebGLMeshRenderer.reportTooManyLights(lights.length);
-                break;
-            }
-            WebGLShaderUniforms.setVector3(
-                gl,
-                program,
-                "lightPositionsGlobal[" + lightCount + "]",
-                light.getPosition(),
-            );
-            WebGLShaderUniforms.setVector3(gl, program, "lightColorsGlobal[" + lightCount + "]", light.getEmission());
-            lightCount++;
+        const directLights: number = WebGLIlluminationUniforms.setSceneLights(gl, program, lights);
+        if (directLights > WebGLMeshRenderer.MAX_LIGHTS) {
+            WebGLMeshRenderer.reportTooManyLights(directLights);
         }
-        WebGLShaderUniforms.setInt(gl, program, "numberOfLights", lightCount);
 
         WebGLShaderUniforms.setVector3(gl, program, "ambientColor", material.getAmbient());
         WebGLShaderUniforms.setVector3(gl, program, "diffuseColor", material.getDiffuse());

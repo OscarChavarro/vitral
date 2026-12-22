@@ -16,6 +16,7 @@ import {
     type _PolyhedralBoundedSolidLoop,
 } from "@vitral/base";
 import { WebGLShaderUniforms } from "../../WebGLShaderUniforms.js";
+import { WebGLIlluminationUniforms } from "../../WebGLIlluminationUniforms.js";
 import { WebGLLightRenderer } from "../../WebGLLightRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../../WebGLRendererConfigurationShaderSelector.js";
 import { WebGLSelectionCornersRenderer } from "../../WebGLSelectionCornersRenderer.js";
@@ -454,16 +455,7 @@ export class WebGLPolyhedralBoundedSolidRenderer {
         WebGLShaderUniforms.setInt(gl, programId, "withTexture", 0);
         WebGLShaderUniforms.setInt(gl, programId, "withBumpMap", 0);
 
-        let lightCount = 0;
-        if (lights !== null) {
-            lightCount = Math.min(lights.length, 8);
-            for (let i = 0; i < lightCount; i++) {
-                const light: Light = lights[i]!;
-                WebGLShaderUniforms.setVector3(gl, programId, "lightPositionsGlobal[" + i + "]", light.getPosition());
-                WebGLShaderUniforms.setVector3(gl, programId, "lightColorsGlobal[" + i + "]", light.getEmission());
-            }
-        }
-        WebGLShaderUniforms.setInt(gl, programId, "numberOfLights", lightCount);
+        WebGLIlluminationUniforms.setSceneLights(gl, programId, lights);
     }
 
     /** Package-private in Java; shared with the debug renderer. */

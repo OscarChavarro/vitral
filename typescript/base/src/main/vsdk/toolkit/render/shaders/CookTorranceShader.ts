@@ -18,6 +18,10 @@ import type { RayHit } from "../../environment/geometry/element/RayHit.js";
 import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import { Shader } from "./Shader.js";
 import { CpuTextureSamplingConfig } from "./CpuTextureSamplingConfig.js";
+import { IndirectIlluminationModelUtil } from "../../environment/material/IndirectIlluminationModelUtil.js";
+import { IndirectIlluminationComposition } from "../illumination/IndirectIlluminationComposition.js";
+import { IndirectIlluminationQuery } from "../illumination/IndirectIlluminationQuery.js";
+import { IndirectIlluminationSelector } from "../illumination/IndirectIlluminationSelector.js";
 
 /**
 Port of the Java private record `CookTorranceShader.MicrofacetParams`.
@@ -39,11 +43,38 @@ export class CookTorranceShader extends Shader {
 
     private readonly textureEnabled: boolean;
     private readonly bumpMapEnabled: boolean;
+    private readonly indirectIllumination: IndirectIlluminationComposition;
+    // False when the indirect illumination already carries the direct diffuse transport
+    private readonly directDiffuseEnabled: boolean;
 
-    public constructor(textureEnabled: boolean, bumpMapEnabled: boolean) {
+    /**
+    C++'s two constructors: without `indirectIllumination`, the default
+    schemes (`IndirectIlluminationModelUtil.DEFAULT_MODELS`). The shader
+    keeps a copy of the composition, as the C++ member does.
+    */
+    public constructor(textureEnabled: boolean, bumpMapEnabled: boolean);
+    public constructor(
+        textureEnabled: boolean,
+        bumpMapEnabled: boolean,
+        indirectIllumination: IndirectIlluminationComposition,
+    );
+    public constructor(
+        textureEnabled: boolean,
+        bumpMapEnabled: boolean,
+        indirectIllumination?: IndirectIlluminationComposition,
+    ) {
         super();
         this.textureEnabled = textureEnabled;
         this.bumpMapEnabled = bumpMapEnabled;
+        if (indirectIllumination === undefined) {
+            this.indirectIllumination = IndirectIlluminationSelector.select(
+                IndirectIlluminationModelUtil.DEFAULT_MODELS,
+            );
+            this.directDiffuseEnabled = true;
+        } else {
+            this.indirectIllumination = new IndirectIlluminationComposition(indirectIllumination);
+            this.directDiffuseEnabled = !indirectIllumination.includesDirectDiffuse();
+        }
     }
 
     public shadeLocal(
@@ -74,20 +105,19 @@ export class CookTorranceShader extends Shader {
         const viewDirY: number = viewY * invViewLength;
         const viewDirZ: number = viewZ * invViewLength;
 
-        const ambient: ColorRgb = material.getAmbientReference();
-        let outR = 0.0;
-        let outG = 0.0;
-        let outB = 0.0;
+        // The ambient lights are the data of the indirect illumination schemes
+        const indirect: ColorRgb = this.indirectIllumination.evaluateContribution(
+            new IndirectIlluminationQuery(lights, info, surfaceNormal, material),
+        );
+        let outR: number = indirect.r();
+        let outG: number = indirect.g();
+        let outB: number = indirect.b();
         for (let i = 0; i < lights.size(); i++) {
             const light: Light = lights.get(i);
-            const lightEmission: ColorRgb = light.getEmission();
-
             if (light.isAmbient()) {
-                outR += ambient.r() * lightEmission.r();
-                outG += ambient.g() * lightEmission.g();
-                outB += ambient.b() * lightEmission.b();
                 continue;
             }
+            const lightEmission: ColorRgb = light.getEmission();
 
             const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.point);
             if (lightDirection.maxShadowDistance() <= VSDK.EPSILON) {
@@ -171,9 +201,12 @@ export class CookTorranceShader extends Shader {
             const specG: number = (params.ks * distribution * geometry * fresnelG) / denominator;
             const specB: number = (params.ks * distribution * geometry * fresnelB) / denominator;
 
-            outR += attenuation * lightEmission.r() * (params.kd * diffuseR * ndotL + specR);
-            outG += attenuation * lightEmission.g() * (params.kd * diffuseG * ndotL + specG);
-            outB += attenuation * lightEmission.b() * (params.kd * diffuseB * ndotL + specB);
+            const directDiffuseR: number = this.directDiffuseEnabled ? params.kd * diffuseR * ndotL : 0.0;
+            const directDiffuseG: number = this.directDiffuseEnabled ? params.kd * diffuseG * ndotL : 0.0;
+            const directDiffuseB: number = this.directDiffuseEnabled ? params.kd * diffuseB * ndotL : 0.0;
+            outR += attenuation * lightEmission.r() * (directDiffuseR + specR);
+            outG += attenuation * lightEmission.g() * (directDiffuseG + specG);
+            outB += attenuation * lightEmission.b() * (directDiffuseB + specB);
         }
 
         return new Shader.LocalShadingResult(surfaceNormal, new ColorRgb(outR, outG, outB));

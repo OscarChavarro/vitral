@@ -3,9 +3,11 @@ export { WebSystem, type WebKeyEvent, type WebMouseEvent } from "./vsdk/toolkit/
 export { WebGLCameraRenderer } from "./vsdk/toolkit/render/webgl/WebGLCameraRenderer.js";
 export { WebGLMatrixRenderer } from "./vsdk/toolkit/render/webgl/WebGLMatrixRenderer.js";
 export { WebGLSimpleCorridorSample } from "./vsdk/toolkit/fixtures/WebGLSimpleCorridorSample.js";
-export { WebGLShaderLoader } from "./vsdk/toolkit/render/webgl/WebGLShaderLoader.js";
+export { WebGLShaderLoader, type WebGLComposedShaderSource } from "./vsdk/toolkit/render/webgl/WebGLShaderLoader.js";
 export { WebGLShaderProgramUtil } from "./vsdk/toolkit/render/webgl/WebGLShaderProgramUtil.js";
 export { WebGLRendererConfigurationShaderSelector } from "./vsdk/toolkit/render/webgl/WebGLRendererConfigurationShaderSelector.js";
+export { WebGLIlluminationUniforms } from "./vsdk/toolkit/render/webgl/WebGLIlluminationUniforms.js";
+export { WebGlslSourceReader } from "./vsdk/toolkit/render/glsl/WebGlslSourceReader.js";
 export { WebGLImageRenderer, TextureFilterMode } from "./vsdk/toolkit/render/webgl/WebGLImageRenderer.js";
 export { WebGLColorDepthImageRenderer } from "./vsdk/toolkit/render/webgl/WebGLColorDepthImageRenderer.js";
 export { WebGLRGBImageUncompressedRenderer } from "./vsdk/toolkit/render/webgl/WebGLRGBImageUncompressedRenderer.js";

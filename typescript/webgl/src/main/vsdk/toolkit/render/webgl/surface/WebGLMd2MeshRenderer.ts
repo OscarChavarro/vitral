@@ -10,6 +10,7 @@ import {
     type Image,
 } from "@vitral/base";
 import { WebGLShaderUniforms } from "../WebGLShaderUniforms.js";
+import { WebGLIlluminationUniforms } from "../WebGLIlluminationUniforms.js";
 import { WebGLImageRenderer } from "../WebGLImageRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../WebGLRendererConfigurationShaderSelector.js";
 import { _WebGLContextCache } from "../_WebGLContextCache.js";
@@ -281,9 +282,7 @@ export class WebGLMd2MeshRenderer {
         WebGLShaderUniforms.setMatrix(gl, program, "modelViewLocal", model);
         WebGLShaderUniforms.setMatrix(gl, program, "modelViewITLocal", modelIT);
         WebGLShaderUniforms.setVector3(gl, program, "cameraPositionGlobal", camera.getPosition());
-        WebGLShaderUniforms.setVector3(gl, program, "lightPositionsGlobal[0]", light.getPosition());
-        WebGLShaderUniforms.setVector3(gl, program, "lightColorsGlobal[0]", light.getEmission());
-        WebGLShaderUniforms.setInt(gl, program, "numberOfLights", 1);
+        WebGLIlluminationUniforms.setSceneLights(gl, program, [light]);
         WebGLShaderUniforms.setVector3(gl, program, "ambientColor", material.getAmbient());
         WebGLShaderUniforms.setVector3(gl, program, "diffuseColor", material.getDiffuse());
         WebGLShaderUniforms.setVector3(gl, program, "specularColor", material.getSpecular());

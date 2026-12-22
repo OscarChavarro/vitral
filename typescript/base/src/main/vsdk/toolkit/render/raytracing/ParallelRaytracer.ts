@@ -56,6 +56,11 @@ export interface ParallelRaytracerTileRequest {
     so it builds them on its first band (see `SimpleRaytracer.execute`).
     */
     readonly meshAccelerationMethod: number;
+    /**
+    `RendererConfiguration.getIndirectIlluminationModels`: the bits of the
+    indirect illumination schemes the shaders of the worker add
+    */
+    readonly indirectIlluminationModels: number;
     readonly startX: number;
     readonly startY: number;
     readonly width: number;
@@ -716,6 +721,7 @@ export class ParallelRaytracer {
             texture: rendererConfiguration.isTextureSet(),
             bumpMap: rendererConfiguration.isBumpMapSet(),
             meshAccelerationMethod: rendererConfiguration.getMeshAccelerationMethod(),
+            indirectIlluminationModels: rendererConfiguration.getIndirectIlluminationModels(),
             depthMode: depthMode,
             openGlDepthRangeNear: this.openGlDepthRangeNear,
             openGlDepthRangeFar: this.openGlDepthRangeFar,

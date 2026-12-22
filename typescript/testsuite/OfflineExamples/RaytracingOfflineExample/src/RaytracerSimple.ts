@@ -9,6 +9,7 @@ import { VSDK } from "@vitral/base";
 import { RaytraceStatistics } from "@vitral/base";
 import { RenderRayStatistics } from "@vitral/base";
 import { RGBImageUncompressed } from "@vitral/base";
+import { RGBPixel } from "@vitral/base";
 import type { Camera } from "@vitral/base";
 import type { CameraSnapshot } from "@vitral/base";
 import type { SimpleBody } from "@vitral/base";
@@ -26,6 +27,8 @@ import { SharedRegion } from "@vitral/base";
 import { allocateSimpleSceneSnapshotIn } from "@vitral/base";
 import { encodeSimpleSceneSnapshot } from "@vitral/base";
 import type { WorkerTransferValue } from "@vitral/base";
+import { File } from "@vitral/fs";
+import { ImagePersistence } from "@vitral/fs";
 import { NodeWorkerExecutor } from "@vitral/fs";
 import { ReaderMitScene } from "@vitral/fs";
 
@@ -39,6 +42,7 @@ export class RaytracerSimple {
     private static readonly ELAPSED_TIME_DECIMALS = 3;
     private static readonly EXIT_CODE_READ_ERROR = -1;
     private static readonly EXIT_CODE_IMAGE_ERROR = 1;
+    private static readonly EXIT_CODE_REFERENCE_MISMATCH = 2;
     /** Strict mode of the scene transfer: arrays from this size must be shared */
     private static readonly SHARED_ARRAYS_FROM_BYTES = 64 * 1024;
 
@@ -46,6 +50,85 @@ export class RaytracerSimple {
 
     public constructor() {
         this.scene = new SimpleScene();
+    }
+
+    /**
+    Compares `image` with the image of `referenceFileName`, pixel by pixel.
+    @return true when both have the same size and the same pixels
+    */
+    private static matchesReference(image: RGBImageUncompressed, referenceFileName: string): boolean {
+        let reference: RGBImageUncompressed | null = null;
+        try {
+            reference = ImagePersistence.importRGB<RGBImageUncompressed>(new File(referenceFileName));
+        } catch (e) {
+            console.error(
+                "Error reading the reference " +
+                    referenceFileName +
+                    ": " +
+                    (e instanceof Error ? e.message : String(e)),
+            );
+            process.exit(RaytracerSimple.EXIT_CODE_IMAGE_ERROR);
+        }
+        if (reference === null) {
+            console.error("Error reading the reference " + referenceFileName);
+            process.exit(RaytracerSimple.EXIT_CODE_IMAGE_ERROR);
+        }
+        if (reference.getXSize() !== image.getXSize() || reference.getYSize() !== image.getYSize()) {
+            platformPrintln(
+                "Reference " +
+                    referenceFileName +
+                    ": size " +
+                    reference.getXSize() +
+                    "x" +
+                    reference.getYSize() +
+                    ", the image is " +
+                    image.getXSize() +
+                    "x" +
+                    image.getYSize(),
+            );
+            return false;
+        }
+        let differentPixels = 0;
+        let maximumDifference = 0;
+        const expected: RGBPixel = new RGBPixel();
+        const actual: RGBPixel = new RGBPixel();
+        for (let y = 0; y < image.getYSize(); y++) {
+            for (let x = 0; x < image.getXSize(); x++) {
+                reference.getPixelRgb(x, y, expected);
+                image.getPixelRgb(x, y, actual);
+                // The channels are signed bytes, read as C++'s unsigned char
+                const differences: number[] = [
+                    (expected.r & 0xff) - (actual.r & 0xff),
+                    (expected.g & 0xff) - (actual.g & 0xff),
+                    (expected.b & 0xff) - (actual.b & 0xff),
+                ];
+                let different = false;
+                for (let i = 0; i < 3; i++) {
+                    const difference: number = differences[i]! < 0 ? -differences[i]! : differences[i]!;
+                    if (difference > 0) {
+                        different = true;
+                    }
+                    if (difference > maximumDifference) {
+                        maximumDifference = difference;
+                    }
+                }
+                if (different) {
+                    differentPixels++;
+                }
+            }
+        }
+        platformPrintln(
+            "Reference " +
+                referenceFileName +
+                ": " +
+                differentPixels +
+                " of " +
+                image.getXSize() * image.getYSize() +
+                " pixels differ (maximum channel difference " +
+                maximumDifference +
+                ")",
+        );
+        return differentPixels === 0;
     }
 
     private static printRayStatistics(statistics: RenderRayStatistics): void {
@@ -91,6 +174,8 @@ export class RaytracerSimple {
         outputFileName: string,
         parallel: boolean,
         meshAccelerationMethod: TriangleMeshAccelerationMethod,
+        indirectIlluminationModels: number,
+        referenceFileName: string,
     ): Promise<void> {
         let resultingImage: RGBImageUncompressed;
 
@@ -124,6 +209,7 @@ export class RaytracerSimple {
         const rendererConfiguration: RendererConfiguration = new RendererConfiguration();
         this.optimizeRendererConfigurationForScene(rendererConfiguration);
         rendererConfiguration.setMeshAccelerationMethod(meshAccelerationMethod);
+        rendererConfiguration.setIndirectIlluminationModels(indirectIlluminationModels);
 
         const visualizationEngine: SimpleRaytracer = new SimpleRaytracer();
         const cameraSnapshot: CameraSnapshot = activeCamera.exportToCameraSnapshot(
@@ -202,6 +288,10 @@ export class RaytracerSimple {
         }
 
         RaytracerSimple.printRayStatistics(rayStatistics);
+
+        if (referenceFileName.length > 0 && !RaytracerSimple.matchesReference(resultingImage, referenceFileName)) {
+            process.exit(RaytracerSimple.EXIT_CODE_REFERENCE_MISMATCH);
+        }
     }
 
     /**
@@ -238,6 +328,8 @@ export class RaytracerSimple {
             options.getOutputFile(),
             options.shouldUseParallelExecutor(),
             options.getMeshAccelerationMethod(),
+            options.getIndirectIlluminationModels(),
+            options.getReferenceFile(),
         );
     }
 }

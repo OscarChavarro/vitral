@@ -11,7 +11,9 @@ import {
   signal,
 } from '@angular/core';
 import {
+  AmbientLight,
   CameraControllerOrbiter,
+  ColorRgb,
   type Light,
   Matrix4x4d,
   type RGBImageUncompressed,
@@ -520,8 +522,10 @@ export class ShadersExample implements OnChanges, OnDestroy {
 
     const geometryFixture = this.model.getGeometryFixture();
     if (geometryFixture !== null) {
-      // The drawable mesh of the geometry the software path traces
+      // The drawable mesh of the geometry the software path traces,
+      // under its lights: a white ambient light and the point light
       const lights: Light[] = [];
+      lights.push(new AmbientLight(new ColorRgb(1, 1, 1)));
       lights.push(this.model.getLight());
       await WebGLGeometryRenderer.draw(
         gl,
@@ -535,11 +539,15 @@ export class ShadersExample implements OnChanges, OnDestroy {
         modelRotation,
       );
     } else {
+      // The lights of the software path: a white ambient light and the point light
+      const lights: Light[] = [];
+      lights.push(new AmbientLight(new ColorRgb(1, 1, 1)));
+      lights.push(this.model.getLight());
       await WebGLSphereRenderer.draw(
         gl,
         this.model.getSphere(),
         this.model.getCamera(),
-        this.model.getLight(),
+        lights,
         this.model.getActiveMaterialForCurrentShading(),
         this.model.getQuality(),
         this.model.getTextureMap(),

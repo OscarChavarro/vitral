@@ -19,6 +19,7 @@ import {
 } from '@vitral/base';
 import {
   WebGLCameraRenderer,
+  WebGLIlluminationUniforms,
   WebGLImageRenderer,
   WebGLLightRenderer,
   WebGLRayGizmoRenderer,
@@ -365,23 +366,7 @@ export class WebGLDebuggerRenderer {
     WebGLDebuggerRenderer.setMatrix(gl, program, 'modelViewLocal', model);
     WebGLDebuggerRenderer.setMatrix(gl, program, 'modelViewITLocal', modelIt);
     WebGLDebuggerRenderer.setVector3(gl, program, 'cameraPositionGlobal', camera.getPosition());
-    let lightCount = 0;
-    for (const light of lights) {
-      WebGLDebuggerRenderer.setVector3(
-        gl,
-        program,
-        'lightPositionsGlobal[' + lightCount + ']',
-        light.getPosition(),
-      );
-      WebGLDebuggerRenderer.setColor(
-        gl,
-        program,
-        'lightColorsGlobal[' + lightCount + ']',
-        light.getEmission(),
-      );
-      lightCount++;
-    }
-    WebGLDebuggerRenderer.setInt(gl, program, 'numberOfLights', lightCount);
+    WebGLIlluminationUniforms.setSceneLights(gl, program, lights);
     WebGLDebuggerRenderer.setColor(gl, program, 'ambientColor', material.getAmbient());
     WebGLDebuggerRenderer.setColor(gl, program, 'diffuseColor', material.getDiffuse());
     WebGLDebuggerRenderer.setColor(gl, program, 'specularColor', material.getSpecular());

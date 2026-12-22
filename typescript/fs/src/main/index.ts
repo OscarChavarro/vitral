@@ -20,6 +20,7 @@ export { MicrofacetCsvLoader } from "./vsdk/toolkit/environment/material/Microfa
 export { ImagePersistence } from "./vsdk/toolkit/io/image/ImagePersistence.js";
 export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement.js";
 export { FileLocator } from "./vsdk/toolkit/io/FileLocator.js";
+export { GlslFolderSourceReader } from "./vsdk/toolkit/render/glsl/GlslFolderSourceReader.js";
 export { EnvironmentPersistence } from "./vsdk/toolkit/io/geometry/EnvironmentPersistence.js";
 export { GzipPersistenceElement } from "./vsdk/toolkit/io/GzipPersistenceElement.js";
 export { MgfFileIncludeResolver } from "./vsdk/toolkit/io/geometry/mgf/MgfFileIncludeResolver.js";

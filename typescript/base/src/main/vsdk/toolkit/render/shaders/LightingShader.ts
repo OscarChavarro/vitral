@@ -20,17 +20,55 @@ import type { RayHit } from "../../environment/geometry/element/RayHit.js";
 import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
 import { Shader } from "./Shader.js";
 import { CpuTextureSamplingConfig } from "./CpuTextureSamplingConfig.js";
+import { IndirectIlluminationModelUtil } from "../../environment/material/IndirectIlluminationModelUtil.js";
+import { IndirectIlluminationComposition } from "../illumination/IndirectIlluminationComposition.js";
+import { IndirectIlluminationQuery } from "../illumination/IndirectIlluminationQuery.js";
+import { IndirectIlluminationSelector } from "../illumination/IndirectIlluminationSelector.js";
 
+/**
+Heuristic Whitted model [WHIT1980] over the direct lights of the scene
+(diffuse and, optionally, specular, with shadow rays), plus the indirect
+illumination of an `IndirectIlluminationComposition` (by default, the
+constant ambient term).
+
+C++'s two constructors are one here: without `indirectIllumination`, the
+default schemes (`IndirectIlluminationModelUtil.DEFAULT_MODELS`). The
+shader keeps a copy of the composition, as the C++ member does.
+*/
 export abstract class LightingShader extends Shader {
     private readonly specularEnabled: boolean;
     private readonly textureEnabled: boolean;
     private readonly bumpMapEnabled: boolean;
+    private readonly indirectIllumination: IndirectIlluminationComposition;
+    // False when the indirect illumination already carries the direct diffuse transport
+    private readonly directDiffuseEnabled: boolean;
 
-    protected constructor(specularEnabled: boolean, textureEnabled: boolean, bumpMapEnabled: boolean) {
+    protected constructor(specularEnabled: boolean, textureEnabled: boolean, bumpMapEnabled: boolean);
+    protected constructor(
+        specularEnabled: boolean,
+        textureEnabled: boolean,
+        bumpMapEnabled: boolean,
+        indirectIllumination: IndirectIlluminationComposition,
+    );
+    protected constructor(
+        specularEnabled: boolean,
+        textureEnabled: boolean,
+        bumpMapEnabled: boolean,
+        indirectIllumination?: IndirectIlluminationComposition,
+    ) {
         super();
         this.specularEnabled = specularEnabled;
         this.textureEnabled = textureEnabled;
         this.bumpMapEnabled = bumpMapEnabled;
+        if (indirectIllumination === undefined) {
+            this.indirectIllumination = IndirectIlluminationSelector.select(
+                IndirectIlluminationModelUtil.DEFAULT_MODELS,
+            );
+            this.directDiffuseEnabled = true;
+        } else {
+            this.indirectIllumination = new IndirectIlluminationComposition(indirectIllumination);
+            this.directDiffuseEnabled = !indirectIllumination.includesDirectDiffuse();
+        }
     }
 
     public shadeLocal(
@@ -52,21 +90,21 @@ export abstract class LightingShader extends Shader {
         const normalX: number = surfaceNormal.x();
         const normalY: number = surfaceNormal.y();
         const normalZ: number = surfaceNormal.z();
-        let outR = 0.0;
-        let outG = 0.0;
-        let outB = 0.0;
+
+        // The ambient lights are the data of the indirect illumination schemes
+        const indirect: ColorRgb = this.indirectIllumination.evaluateContribution(
+            new IndirectIlluminationQuery(lights, info, surfaceNormal, material),
+        );
+        let outR: number = indirect.r();
+        let outG: number = indirect.g();
+        let outB: number = indirect.b();
 
         for (let i = 0; i < lights.size(); i++) {
             const light: Light = lights.get(i);
-            const lightEmission: ColorRgb = light.getEmission();
-
             if (light.isAmbient()) {
-                const ambient: ColorRgb = material.getAmbientReference();
-                outR += ambient.r() * lightEmission.r();
-                outG += ambient.g() * lightEmission.g();
-                outB += ambient.b() * lightEmission.b();
                 continue;
             }
+            const lightEmission: ColorRgb = light.getEmission();
 
             const lightDirection: Light.LightDirection = light.getDirectionAndDistance(info.point);
             const maxShadowDistance: number = lightDirection.maxShadowDistance();
@@ -103,22 +141,24 @@ export abstract class LightingShader extends Shader {
                 continue;
             }
 
-            const diffuse: ColorRgb = material.getDiffuseReference();
-            let diffuseR: number = diffuse.r();
-            let diffuseG: number = diffuse.g();
-            let diffuseB: number = diffuse.b();
+            if (this.directDiffuseEnabled) {
+                const diffuse: ColorRgb = material.getDiffuseReference();
+                let diffuseR: number = diffuse.r();
+                let diffuseG: number = diffuse.g();
+                let diffuseB: number = diffuse.b();
 
-            if (this.textureEnabled && info.texture !== null) {
-                const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(info.texture, info.u, 1 - info.v)!;
-                diffuseR *= textureColor.r();
-                diffuseG *= textureColor.g();
-                diffuseB *= textureColor.b();
-            }
+                if (this.textureEnabled && info.texture !== null) {
+                    const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(info.texture, info.u, 1 - info.v)!;
+                    diffuseR *= textureColor.r();
+                    diffuseG *= textureColor.g();
+                    diffuseB *= textureColor.b();
+                }
 
-            if (diffuseR + diffuseG + diffuseB > 0) {
-                outR += attenuation * lambert * diffuseR * lightEmission.r();
-                outG += attenuation * lambert * diffuseG * lightEmission.g();
-                outB += attenuation * lambert * diffuseB * lightEmission.b();
+                if (diffuseR + diffuseG + diffuseB > 0) {
+                    outR += attenuation * lambert * diffuseR * lightEmission.r();
+                    outG += attenuation * lambert * diffuseG * lightEmission.g();
+                    outB += attenuation * lambert * diffuseB * lightEmission.b();
+                }
             }
             if (!this.specularEnabled) {
                 continue;

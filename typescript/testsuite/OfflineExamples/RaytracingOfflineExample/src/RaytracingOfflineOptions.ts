@@ -23,6 +23,12 @@ export class RaytracingOfflineOptions extends CommandLineOptionGroup {
         new CommandLineChoice("voxel", 2, "Uniform grid (RenderPark's voxel grid)"),
     ];
 
+    // Values are the bits of IndirectIlluminationModelUtil, names those of its name()
+    private static readonly INDIRECT_ILLUMINATION_MODELS: readonly CommandLineChoice[] = [
+        new CommandLineChoice("constantAmbient", 1, "Ambient coefficient of the material times the ambient lights"),
+        new CommandLineChoice("none", 0, "No indirect illumination: only the direct lights"),
+    ];
+
     private readonly output = new FileOption(
         "output",
         "Image file to write (.png, .ppm or .jpg); a .png name is written as .ppm when PNG export is " +
@@ -44,6 +50,18 @@ export class RaytracingOfflineOptions extends CommandLineOptionGroup {
         false,
         false,
     );
+    private readonly indirectIllumination = new ChoiceOption(
+        "indirect-illumination",
+        "SCHEME",
+        "Indirect illumination added to the direct lights.",
+        RaytracingOfflineOptions.INDIRECT_ILLUMINATION_MODELS,
+        1,
+    );
+    private readonly reference = new FileOption(
+        "reference",
+        "Image to compare the result with, pixel by pixel; the program ends with code 2 when they differ.",
+        "",
+    );
     private sceneFile: string = RaytracingOfflineOptions.DEFAULT_SCENE_FILE;
 
     public constructor() {
@@ -54,6 +72,8 @@ export class RaytracingOfflineOptions extends CommandLineOptionGroup {
         this.addOption(this.parallel);
         this.addOption(this.meshAcceleration);
         this.addOption(this.statistics);
+        this.addOption(this.indirectIllumination);
+        this.addOption(this.reference);
     }
 
     /**
@@ -101,5 +121,15 @@ export class RaytracingOfflineOptions extends CommandLineOptionGroup {
 
     public getMeshAccelerationMethod(): TriangleMeshAccelerationMethod {
         return TriangleMeshAccelerationMethodUtil.fromCode(this.meshAcceleration.getValue());
+    }
+
+    /** @return the bits of the indirect illumination schemes (see `IndirectIlluminationModelUtil`) */
+    public getIndirectIlluminationModels(): number {
+        return this.indirectIllumination.getValue();
+    }
+
+    /** @return the image to compare the result with, or an empty string */
+    public getReferenceFile(): string {
+        return this.reference.getValue();
     }
 }

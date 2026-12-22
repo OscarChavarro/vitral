@@ -1,6 +1,8 @@
 import { FundamentalEntity } from "../../common/FundamentalEntity.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { Double } from "../../../../java/lang/Double.js";
+import { IndirectIlluminationModel } from "./IndirectIlluminationModel.js";
+import { IndirectIlluminationModelUtil } from "./IndirectIlluminationModelUtil.js";
 import { ShadingType } from "./ShadingType.js";
 import { TriangleMeshAccelerationMethod } from "../geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethod.js";
 import { TriangleMeshAccelerationMethodUtil } from "../geometry/boundingVolumeHierarchy/TriangleMeshAccelerationMethodUtil.js";
@@ -39,6 +41,8 @@ export class RendererConfiguration extends FundamentalEntity {
     private boundingVolumeColor: ColorRgb;
     private meshAccelerationMethod: TriangleMeshAccelerationMethod;
     private lodHint = 0;
+    // Bits of the IndirectIlluminationModel schemes that the renderers add
+    private indirectIlluminationModels: number;
 
     public compareTo(other: RendererConfiguration): number {
         let valThis: number;
@@ -58,6 +62,7 @@ export class RendererConfiguration extends FundamentalEntity {
         if (this.useVertexColors) valThis += 0x0400;
         valThis += Math.imul(this.shadingType, 0x1000);
         valThis += Math.round(this.vertexNormalSmoothingThresholdDegrees) * 0x100000;
+        valThis += this.indirectIlluminationModels * 0x1000000000;
 
         valOther = 0x00;
         if (other.surfaces) valOther += 0x0001;
@@ -73,6 +78,7 @@ export class RendererConfiguration extends FundamentalEntity {
         if (other.useVertexColors) valOther += 0x0400;
         valOther += Math.imul(other.shadingType, 0x1000);
         valOther += Math.round(other.vertexNormalSmoothingThresholdDegrees) * 0x100000;
+        valOther += other.indirectIlluminationModels * 0x1000000000;
 
         if (valThis > valOther) {
             return 1;
@@ -103,6 +109,7 @@ export class RendererConfiguration extends FundamentalEntity {
         this.useVertexColors = false;
         this.vertexNormalSmoothingThresholdDegrees = 15.0;
         this.meshAccelerationMethod = TriangleMeshAccelerationMethod.WALD2007_BINNED_SAH;
+        this.indirectIlluminationModels = IndirectIlluminationModelUtil.DEFAULT_MODELS;
     }
 
     /**
@@ -131,6 +138,7 @@ export class RendererConfiguration extends FundamentalEntity {
             this.useVertexColors = other.useVertexColors;
             this.vertexNormalSmoothingThresholdDegrees = other.vertexNormalSmoothingThresholdDegrees;
             this.meshAccelerationMethod = other.meshAccelerationMethod;
+            this.indirectIlluminationModels = other.indirectIlluminationModels;
             return;
         }
 
@@ -152,6 +160,7 @@ export class RendererConfiguration extends FundamentalEntity {
         copy.useVertexColors = this.useVertexColors;
         copy.vertexNormalSmoothingThresholdDegrees = this.vertexNormalSmoothingThresholdDegrees;
         copy.meshAccelerationMethod = this.meshAccelerationMethod;
+        copy.indirectIlluminationModels = this.indirectIlluminationModels;
         return copy;
     }
 
@@ -395,6 +404,17 @@ export class RendererConfiguration extends FundamentalEntity {
             "  - Mesh acceleration method: " +
             TriangleMeshAccelerationMethodUtil.name(this.meshAccelerationMethod) +
             "\n";
+        msg = msg + "  - Indirect illumination:";
+        if (this.indirectIlluminationModels === IndirectIlluminationModelUtil.NONE) {
+            msg = msg + " none";
+        }
+        for (let i = 0; i < IndirectIlluminationModelUtil.COUNT; i++) {
+            const model: IndirectIlluminationModel = IndirectIlluminationModelUtil.fromCode(i);
+            if (this.isIndirectIlluminationModelSet(model)) {
+                msg = msg + " " + IndirectIlluminationModelUtil.name(model);
+            }
+        }
+        msg = msg + "\n";
         return msg;
     }
 
@@ -438,5 +458,24 @@ export class RendererConfiguration extends FundamentalEntity {
     */
     public setBoundingVolumeColor(boundingVolumeColor: ColorRgb): void {
         this.boundingVolumeColor = boundingVolumeColor;
+    }
+
+    /**
+    Schemes of indirect illumination that the renderers (raytracers and
+    GLSL programs) combine, as bits of `IndirectIlluminationModelUtil.bit`.
+    The default is the constant ambient term alone;
+    `IndirectIlluminationModelUtil.NONE` disables the indirect
+    illumination.
+    */
+    public setIndirectIlluminationModels(models: number): void {
+        this.indirectIlluminationModels = models;
+    }
+
+    public getIndirectIlluminationModels(): number {
+        return this.indirectIlluminationModels;
+    }
+
+    public isIndirectIlluminationModelSet(model: IndirectIlluminationModel): boolean {
+        return (this.indirectIlluminationModels & IndirectIlluminationModelUtil.bit(model)) !== 0;
     }
 }

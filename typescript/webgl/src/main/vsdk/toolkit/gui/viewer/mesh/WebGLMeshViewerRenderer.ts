@@ -18,6 +18,7 @@ import {
 import { WebGLCameraRenderer } from "../../../render/webgl/WebGLCameraRenderer.js";
 import { WebGLImageRenderer } from "../../../render/webgl/WebGLImageRenderer.js";
 import { WebGLLightRenderer } from "../../../render/webgl/WebGLLightRenderer.js";
+import { WebGLIlluminationUniforms } from "../../../render/webgl/WebGLIlluminationUniforms.js";
 import { WebGLRayGizmoRenderer } from "../../../render/webgl/WebGLRayGizmoRenderer.js";
 import { WebGLRendererConfigurationShaderSelector } from "../../../render/webgl/WebGLRendererConfigurationShaderSelector.js";
 import { WebGLViewportWindow } from "../../../render/webgl/viewport/WebGLViewportWindow.js";
@@ -353,11 +354,7 @@ export class WebGLMeshViewerRenderer {
         setMatrix("modelViewLocal", transforms.modelMatrix);
         setMatrix("modelViewITLocal", transforms.modelIt);
         setVector("cameraPositionGlobal", camera.getPosition());
-        lights.forEach((light, i) => {
-            setVector("lightPositionsGlobal[" + i + "]", light.getPosition());
-            setColor("lightColorsGlobal[" + i + "]", light.getEmission());
-        });
-        gl.uniform1i(uniform("numberOfLights"), lights.length);
+        WebGLIlluminationUniforms.setSceneLights(gl, program, lights);
         setColor("ambientColor", material.getAmbient());
         setColor("diffuseColor", material.getDiffuse());
         setColor("specularColor", material.getSpecular());

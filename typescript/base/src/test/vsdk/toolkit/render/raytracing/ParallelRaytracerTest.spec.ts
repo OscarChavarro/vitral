@@ -171,6 +171,7 @@ describe("ParallelRaytracerTest", () => {
             texture: false,
             bumpMap: false,
             meshAccelerationMethod: new RendererConfiguration().getMeshAccelerationMethod(),
+            indirectIlluminationModels: new RendererConfiguration().getIndirectIlluminationModels(),
             startX: 0,
             startY: 0,
             width: 8,

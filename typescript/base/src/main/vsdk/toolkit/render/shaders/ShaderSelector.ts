@@ -1,4 +1,6 @@
 import { RendererConfiguration } from "../../environment/material/RendererConfiguration.js";
+import type { IndirectIlluminationComposition } from "../illumination/IndirectIlluminationComposition.js";
+import { IndirectIlluminationSelector } from "../illumination/IndirectIlluminationSelector.js";
 import { ConstantShader } from "./ConstantShader.js";
 import { ConstantTextureShader } from "./ConstantTextureShader.js";
 import { CookTorranceShader } from "./CookTorranceShader.js";
@@ -26,34 +28,35 @@ export class ShaderSelector {
             return new ConstantShader();
         }
 
+        const indirect: IndirectIlluminationComposition = IndirectIlluminationSelector.select(qualitySelection);
         if (shadingType === RendererConfiguration.SHADING_TYPE_FLAT) {
             if (textureEnabled) {
-                return new FlatTexturedShader();
+                return new FlatTexturedShader(indirect);
             }
-            return new FlatShader();
+            return new FlatShader(indirect);
         }
 
         if (shadingType === RendererConfiguration.SHADING_TYPE_GOURAUD) {
-            return new GouraudTextureShader(textureEnabled);
+            return new GouraudTextureShader(textureEnabled, indirect);
         }
 
         if (shadingType === RendererConfiguration.SHADING_TYPE_PHONG) {
             if (bumpMapEnabled) {
                 if (textureEnabled) {
-                    return new PhongTextureBumpShader();
+                    return new PhongTextureBumpShader(indirect);
                 }
-                return new PhongBumpShader();
+                return new PhongBumpShader(indirect);
             }
             if (textureEnabled) {
-                return new PhongTextureShader();
+                return new PhongTextureShader(indirect);
             }
-            return new PhongShader();
+            return new PhongShader(indirect);
         }
 
         if (shadingType === RendererConfiguration.SHADING_TYPE_COOK_TERRANCE) {
-            return new CookTorranceShader(textureEnabled, bumpMapEnabled);
+            return new CookTorranceShader(textureEnabled, bumpMapEnabled, indirect);
         }
 
-        return new GouraudTextureShader(textureEnabled);
+        return new GouraudTextureShader(textureEnabled, indirect);
     }
 }
