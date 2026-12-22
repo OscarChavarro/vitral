@@ -15,7 +15,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/io/geometry/obj/ReaderObj.h"
 #include "vsdk/toolkit/io/geometry/obj/_ReaderObjLines.h"
 #include "vsdk/toolkit/io/geometry/obj/_ReaderObjMaterialLibrary.h"

@@ -5,7 +5,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomLineSideElevation.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/render/LabelImageCache.h"
 #include "vsdk/toolkit/render/doom/DoomLineSideElevationPainter.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"

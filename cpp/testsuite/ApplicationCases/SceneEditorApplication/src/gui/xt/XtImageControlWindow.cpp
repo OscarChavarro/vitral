@@ -8,7 +8,7 @@
 #include "gui/xt/XtUiFactory.h"
 #include "vsdk/toolkit/gui/XtPanelWidgets.h"
 #include "vsdk/toolkit/gui/XtWidgetSet.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 namespace {
 const int WINDOW_WIDTH = 640;

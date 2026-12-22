@@ -31,7 +31,7 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidFace.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
 #include "InteractiveDebugger.h"

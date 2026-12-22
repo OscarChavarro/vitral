@@ -1,8 +1,8 @@
 #include <glad/gl.h>
 
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4VgaTextScreenDumpRenderer.h"
 #include "vsdk/toolkit/render/raster/VgaTextScreenDump.h"

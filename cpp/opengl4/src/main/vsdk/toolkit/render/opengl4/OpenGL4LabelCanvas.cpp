@@ -1,7 +1,7 @@
 #include <cmath>
 
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LabelCanvas.h"
 #include "vsdk/toolkit/render/LabelImageProvider.h"

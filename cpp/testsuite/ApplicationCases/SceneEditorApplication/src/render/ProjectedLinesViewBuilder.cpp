@@ -27,7 +27,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBodyGroup.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
-#include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/render/SelectionCorners.h"
 #include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
 #include "model/BodyPlacement.h"

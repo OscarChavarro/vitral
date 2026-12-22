@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/background/CubemapBackground.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
 
 /**

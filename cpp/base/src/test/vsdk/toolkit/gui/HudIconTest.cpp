@@ -7,9 +7,9 @@
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/gui/HudIcon.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 /**
 C++ port of `java/base/src/test/vsdk/toolkit/gui/HudIconTest.java`.

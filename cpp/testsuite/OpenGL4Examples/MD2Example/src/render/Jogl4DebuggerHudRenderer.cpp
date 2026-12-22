@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/Md2Mesh.h"
 #include "vsdk/toolkit/gui/viewer/md2/Md2ViewerCornerLabel.h"
 #include "vsdk/toolkit/gui/viewer/md2/Md2ViewerSelectionGeometry.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LabelCanvas.h"
 #include "model/DebuggerModel.h"
 #include "render/Jogl4DebuggerHudRenderer.h"

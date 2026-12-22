@@ -9,9 +9,9 @@
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4CubemapBackgroundRenderer.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4GeometryRenderer.h"
 

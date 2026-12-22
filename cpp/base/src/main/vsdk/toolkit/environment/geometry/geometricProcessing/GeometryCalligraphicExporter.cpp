@@ -14,7 +14,7 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMesh.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.h"
-#include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/processing/BezierPatchTessellator.h"
 
 GeometryCalligraphicExporter::GeometryCalligraphicExporter()

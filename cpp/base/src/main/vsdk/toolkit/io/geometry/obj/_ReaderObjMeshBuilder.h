@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
 #include "vsdk/toolkit/io/geometry/obj/_ReaderObjMaterialLibrary.h"
 #include "vsdk/toolkit/io/geometry/obj/_ReaderObjVertex.h"
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 
 /**
 What an OBJ file gives for one object (`o` or `g`) up to the next one: the

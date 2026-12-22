@@ -18,7 +18,7 @@ class VgaFontPersistence
     static constexpr int MAXIMUM_GLYPH_HEIGHT = 32;
 
   private:
-    static constexpr const char *FONT_TYPE = "vsdk.toolkit.media.VgaFont";
+    static constexpr const char *FONT_TYPE = "vsdk.toolkit.media.font.VgaFont";
 
     VgaFontPersistence();
 

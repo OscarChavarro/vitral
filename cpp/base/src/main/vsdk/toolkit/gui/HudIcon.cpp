@@ -3,8 +3,8 @@
 #include "vsdk/toolkit/gui/HudIcon.h"
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 HudIcon::HudIcon(int x, int y, int xSize, int ySize,
     const char* imageFilename, int keyEvent) :

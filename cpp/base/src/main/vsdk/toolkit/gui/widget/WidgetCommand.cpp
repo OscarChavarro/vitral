@@ -1,8 +1,8 @@
 #include "vsdk/toolkit/gui/widget/WidgetCommand.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 WidgetCommand::WidgetCommand()
     : id(""), name(""), briefDescription(""), help(""), icon(nullptr),

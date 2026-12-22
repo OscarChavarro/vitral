@@ -2,7 +2,7 @@
 #include "java/util/TreeMap.txx"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/gui/XtSystem.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "gui/xt/XlibLabelImageProvider.h"
 
 XlibLabelImageProvider::XlibLabelImageProvider(Display* display)

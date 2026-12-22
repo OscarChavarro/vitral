@@ -61,7 +61,7 @@ class DoomWadPersistence
   private:
     static constexpr const char *CONTENTS_TYPE = "vsdk.toolkit.io.geometry.doom.wad.WadLump[]";
     static constexpr const char *DEMO_TYPE = "vsdk.toolkit.physics.doom.DoomDemo";
-    static constexpr const char *PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
+    static constexpr const char *PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
     static constexpr const char *COLOR_MAPS_TYPE = "vsdk.toolkit.media.doom.DoomColorMaps";
     static constexpr const char *TEXT_SCREEN_TYPE = "vsdk.toolkit.media.doom.DoomTextScreen";
     static constexpr const char *GEOMETRY_TYPE = "mapGeometry";

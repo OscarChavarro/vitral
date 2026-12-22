@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/io/geometry/EnvironmentPersistence.h"
 #include "vsdk/toolkit/io/image/RGBColorPalettePersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "model/ApplicationModel.h"
 #include "model/DrawingArea.h"
 #include "model/InteractionMode.h"

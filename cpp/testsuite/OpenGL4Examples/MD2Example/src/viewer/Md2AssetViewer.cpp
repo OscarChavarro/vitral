@@ -17,7 +17,7 @@
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/Md2Persistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/processing/ImageProcessing.h"
 #include "viewer/Md2AssetViewer.h"
 

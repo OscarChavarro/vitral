@@ -20,7 +20,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/gui/gizmo/CameraControlGizmo.h"
 #include "vsdk/toolkit/gui/viewport/ViewportElementScaler.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 #include "vsdk/toolkit/render/gizmo/CameraControlGizmo2DPainter.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"

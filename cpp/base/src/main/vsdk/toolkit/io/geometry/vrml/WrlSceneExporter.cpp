@@ -15,9 +15,9 @@
 #include "vsdk/toolkit/io/geometry/vrml/WrlStatement.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlTransformDecomposition.h"
 #include "vsdk/toolkit/io/geometry/vrml/_WrlNodeBuilder.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 const double WrlSceneExporter::PROPORTION_TOLERANCE = 1e-12;
 

@@ -5,7 +5,7 @@
 
 #include "render/CairoPdfCalligraphic2DBufferRenderer.h"
 #include "render/CairoPdfLabelRenderer.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 const double kIconAreaRatio = 0.34;
 
 java::ArrayList<java::String> CairoPdfLabelRenderer::splitLines(const char* text) const {

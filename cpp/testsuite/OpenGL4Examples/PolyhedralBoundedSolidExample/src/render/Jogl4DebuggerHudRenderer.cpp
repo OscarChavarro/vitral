@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/statistics/PolyhedralBoundedSolidStatistics.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4LabelCanvas.h"
 #include "vsdk/toolkit/render/PolyhedralBoundedSolidDebugHUDPainter.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"

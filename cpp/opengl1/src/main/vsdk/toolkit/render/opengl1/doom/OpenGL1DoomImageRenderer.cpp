@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 
 #include "vsdk/toolkit/environment/scene/doom/DoomSurface.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/doom/OpenGL1DoomImageRenderer.h"

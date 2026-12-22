@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsChunk.h"
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsMaterialLibrary.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 /// The size of the test pattern of a texture that cannot be read
 static const int TEST_PATTERN_SIZE = 64;
@@ -19,7 +19,7 @@ static const char* const MATERIAL_TYPE =
 static const char* const COLOR_TYPE = "vsdk.toolkit.common.color.ColorRgb";
 static const char* const INTEGER_TYPE = "java.lang.Integer";
 static const char* const STRING_TYPE = "java.lang.String";
-static const char* const IMAGE_TYPE = "vsdk.toolkit.media.Image";
+static const char* const IMAGE_TYPE = "vsdk.toolkit.media.image.Image";
 
 /// Light green, with white highlights, as the materials of imported bodies
 static SimpleMaterial defaultMaterial()

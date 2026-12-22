@@ -7,7 +7,7 @@
 #include <java/lang/Math.h>
 #include "JogHudRenderer.h"
 #include <glad/gl.h>
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/environment/material/RendererConfiguration.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 static const int HUD_HEIGHT = 64;

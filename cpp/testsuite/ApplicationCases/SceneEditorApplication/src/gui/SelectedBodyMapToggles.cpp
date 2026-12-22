@@ -3,10 +3,10 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/Image.h"
-#include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
-#include "vsdk/toolkit/media/NormalMap.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/Image.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
+#include "vsdk/toolkit/media/image/NormalMap.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "gui/SelectedBodyMapToggles.h"
 
 namespace {

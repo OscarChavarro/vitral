@@ -3,7 +3,7 @@
 #include <java/lang/Math.h>
 #include "java/util/ArrayList.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/media/RGBAImageCompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageCompressed.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBAImageCompressedRenderer.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"

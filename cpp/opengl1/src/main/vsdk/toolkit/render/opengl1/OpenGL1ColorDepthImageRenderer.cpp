@@ -1,8 +1,8 @@
 #include <cstdio>
 
 #include "vsdk/toolkit/common/logging/Logger.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/ZBuffer.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/ZBuffer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ColorDepthImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 

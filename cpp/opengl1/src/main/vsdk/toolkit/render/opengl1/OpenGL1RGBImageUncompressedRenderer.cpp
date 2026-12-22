@@ -2,7 +2,7 @@
 
 #include "java/util/ArrayList.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.h"
 java::HashMap<RGBImageUncompressed*, GLuint> OpenGL1RGBImageUncompressedRenderer::compiledImages;

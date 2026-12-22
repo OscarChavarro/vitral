@@ -1,7 +1,7 @@
 #include <glad/gl.h>
 
 #include "vsdk/toolkit/environment/scene/doom/DoomSurface.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl4/doom/OpenGL4DoomImageRenderer.h"

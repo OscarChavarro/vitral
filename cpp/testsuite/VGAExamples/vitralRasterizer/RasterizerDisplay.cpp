@@ -3,8 +3,8 @@
 #include "RasterizerPalette.h"
 #include <stdlib.h>
 #include <vga.h>
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 void
 RasterizerDisplay::drawTrueColor(const uint8_t *rgb, int width, int height) {

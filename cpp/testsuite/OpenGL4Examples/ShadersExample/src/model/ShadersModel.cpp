@@ -1,4 +1,4 @@
-#include "vsdk/toolkit/media/NormalMapTexture.h"
+#include "vsdk/toolkit/media/image/NormalMapTexture.h"
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
 #include <cmath>
@@ -11,7 +11,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/media/IndexedColorImageUncompressed.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageUncompressed.h"
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 ShadersModel ShadersModel::createDefault() { return ShadersModel(); }

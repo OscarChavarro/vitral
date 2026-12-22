@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/media/doom/DoomPicture.h"
 
 /**

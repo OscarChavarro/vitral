@@ -3,8 +3,8 @@
 #include <GLFW/glfw3.h>
 #include "vsdk/toolkit/gui/GlfwSystem.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
 
 TEST(GlfwSystemTest, EmptyLabelsHaveNoOpaquePixels)
 {

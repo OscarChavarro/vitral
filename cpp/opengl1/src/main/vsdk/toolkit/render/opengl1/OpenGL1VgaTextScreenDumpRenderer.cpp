@@ -1,8 +1,8 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
 
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1VgaTextScreenDumpRenderer.h"
 #include "vsdk/toolkit/render/raster/VgaTextScreenDump.h"

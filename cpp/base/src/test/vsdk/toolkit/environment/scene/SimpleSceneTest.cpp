@@ -8,8 +8,8 @@
 #include "vsdk/toolkit/environment/light/PointLight.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
-#include "vsdk/toolkit/media/NormalMap.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/NormalMap.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 TEST(SimpleSceneTest, TransferGivesEveryOwnedElementAndTheSharedResources) {
     // 1. Arrange

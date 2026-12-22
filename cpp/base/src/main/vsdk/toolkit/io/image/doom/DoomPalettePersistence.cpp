@@ -1,7 +1,7 @@
 #include "java/io/IOException.h"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 
 constexpr int DoomPalettePersistence::COLORS;
 constexpr int DoomPalettePersistence::PALETTE_SIZE;

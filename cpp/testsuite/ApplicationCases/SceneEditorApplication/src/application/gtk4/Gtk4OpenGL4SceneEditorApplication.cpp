@@ -47,7 +47,7 @@
 #include "vsdk/toolkit/gui/widget/WidgetDialog.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "vsdk/toolkit/render/gtk4/Gtk4DialogHost.h"
 #include "vsdk/toolkit/render/gtk4/Gtk4TreeView.h"
 #include "vsdk/toolkit/render/opengl4/OpenGL4Loader.h"

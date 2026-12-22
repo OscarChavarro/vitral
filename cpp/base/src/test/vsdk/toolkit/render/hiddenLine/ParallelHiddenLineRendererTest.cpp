@@ -26,8 +26,8 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/io/geometry/stepCad/reader/StepReader.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
-#include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 #include "vsdk/toolkit/render/hiddenLine/HiddenLineRenderer.h"
 #include "vsdk/toolkit/render/hiddenLine/ParallelHiddenLineRenderer.h"
 

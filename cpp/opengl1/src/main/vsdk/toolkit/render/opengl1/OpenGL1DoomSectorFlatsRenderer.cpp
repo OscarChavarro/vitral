@@ -6,7 +6,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSector.h"
 #include "vsdk/toolkit/environment/geometry/doom/DoomSkyBackground.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 #include "vsdk/toolkit/media/doom/DoomPicture.h"
 #include "vsdk/toolkit/render/LabelImageCache.h"

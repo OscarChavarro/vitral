@@ -7,10 +7,10 @@
 #include "vsdk/toolkit/render/opengl1/OpenGL1ImageRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBImageUncompressedRenderer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1RGBAImageUncompressedRenderer.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
-#include "vsdk/toolkit/media/ZBuffer.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
+#include "vsdk/toolkit/media/image/ZBuffer.h"
 
 namespace {
 class OpenGL1ContextTest : public ::testing::Test {

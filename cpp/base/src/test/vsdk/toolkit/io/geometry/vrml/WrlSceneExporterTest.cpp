@@ -27,8 +27,8 @@
 #include "vsdk/toolkit/io/geometry/vrml/WriterWrl.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlSceneExporter.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 namespace {
 

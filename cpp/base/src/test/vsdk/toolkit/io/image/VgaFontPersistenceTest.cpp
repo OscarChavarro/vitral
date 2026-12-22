@@ -4,7 +4,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/image/VgaFontPersistence.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 
 /*
 C++ counterpart of Java's `VgaFontPersistenceTest`: the fonts of the VGA in

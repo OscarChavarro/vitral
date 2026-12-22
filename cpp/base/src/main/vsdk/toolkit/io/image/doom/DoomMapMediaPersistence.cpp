@@ -4,7 +4,7 @@
 #include "vsdk/toolkit/io/image/doom/DoomPalettePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 #include "vsdk/toolkit/io/image/doom/DoomTextureDefinitionPersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomPictureAnimationRange.h"
 
 void DoomMapMediaPersistence::seekLump(PersistenceElement &wad, const WadLump &lump)

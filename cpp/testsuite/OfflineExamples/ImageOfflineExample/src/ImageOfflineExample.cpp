@@ -2,7 +2,7 @@
 
 #include "java/io/File.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/common/commandLineOptions/CommandLineParser.h"
 #include "ImageOfflineOptions.h"

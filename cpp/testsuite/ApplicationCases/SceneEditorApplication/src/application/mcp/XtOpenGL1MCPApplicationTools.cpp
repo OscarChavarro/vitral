@@ -16,7 +16,7 @@
 #include "vsdk/toolkit/gui/viewport/Viewport.h"
 #include "vsdk/toolkit/gui/viewport/ViewportSet.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "application/XtOpenGL1ApplicationController.h"
 #include "application/XtOpenGL1SceneEditorApplication.h"
 #include "application/mcp/MCPJson.h"

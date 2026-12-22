@@ -2,8 +2,8 @@
 #include "java/util/Collections.h"
 #include <cstddef>
 #include "vsdk/toolkit/render/opengl1/OpenGL1Api.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/ZBuffer.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/ZBuffer.h"
 #include "vsdk/toolkit/render/opengl1/OpenGL1FrameBufferReader.h"
 #include "vsdk/toolkit/common/dataStructures/ArrayListStorage.h"
 

@@ -5,7 +5,7 @@
 #include "java/util/HashMap.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/gui/PresentationElement.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 /**
 Visual characteristics for text rendering: font, colors, border and the

@@ -18,9 +18,9 @@ class DoomPalettePersistence
     static constexpr int PALETTE_SIZE = 3 * COLORS;
 
   private:
-    static constexpr const char *PALETTES_TYPE = "vsdk.toolkit.media.RGBColorPalette[]";
-    static constexpr const char *PALETTE_TYPE = "vsdk.toolkit.media.RGBColorPalette";
-    static constexpr const char *COLOR_TYPE = "vsdk.toolkit.media.RGBPixel";
+    static constexpr const char *PALETTES_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette[]";
+    static constexpr const char *PALETTE_TYPE = "vsdk.toolkit.media.palette.RGBColorPalette";
+    static constexpr const char *COLOR_TYPE = "vsdk.toolkit.media.image.RGBPixel";
 
   public:
     /**

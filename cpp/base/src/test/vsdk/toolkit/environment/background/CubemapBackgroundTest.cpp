@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include "vsdk/toolkit/environment/background/CubemapBackground.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 TEST(CubemapBackgroundTest, AxisDirectionsChooseTheCorrespondingFaces)
 {

@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
 #include "vsdk/toolkit/gui/widget/WidgetCommand.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 /**
 C++ port of `java/base/src/test/vsdk/toolkit/gui/widget/WidgetCommandTest.java`.

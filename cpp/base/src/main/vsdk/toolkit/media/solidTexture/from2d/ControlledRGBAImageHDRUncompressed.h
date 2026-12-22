@@ -2,8 +2,8 @@
 #define __CONTROLLED_RGBA_IMAGE_HDR_UNCOMPRESSED__
 
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
-#include "vsdk/toolkit/media/IndexedColorImageHDRUncompressed.h"
-#include "vsdk/toolkit/media/RGBAImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/IndexedColorImageHDRUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageHDRUncompressed.h"
 #include "vsdk/toolkit/media/solidTexture/from2d/ImageToSolidTextureInterpolationTypes.h"
 #include "vsdk/toolkit/media/solidTexture/from2d/ImageToSolidTextureProjectionMethods.h"
 class ControlledRGBAImageHDRUncompressed : public RGBAImageHDRUncompressed {

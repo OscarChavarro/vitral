@@ -2,8 +2,8 @@
 
 #include "java/lang/Math.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/PolygonTriangulation.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 #include "vsdk/toolkit/render/raster/Rasterizer2D.h"
 #include "model/RenderTransform.h"
 #include "render/PolygonRasterizer.h"

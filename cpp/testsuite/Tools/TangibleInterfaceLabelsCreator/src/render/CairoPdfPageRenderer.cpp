@@ -6,7 +6,7 @@
 #include <java/util/ArrayList.txx>
 #include "processing/IconGenerator.h"
 #include "render/CairoPdfPageRenderer.h"
-#include "vsdk/toolkit/media/Calligraphic2DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic2DBuffer.h"
 CairoPdfPageRenderer::CairoPdfPageRenderer()
     : labelSizeMm(REFERENCE_LABEL_SIZE_MM),
       circleRadiusMm(REFERENCE_LABEL_SIZE_MM * 0.1) {

@@ -20,8 +20,8 @@
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
 #include "vsdk/toolkit/gui/widget/variable/WidgetVariable.h"
 #include "vsdk/toolkit/io/gui/GuiPersistence.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBAPixel.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAPixel.h"
 
 /**
 C++ port of `java/base/src/test/vsdk/toolkit/io/gui/GuiPersistenceTest.java`.

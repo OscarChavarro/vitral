@@ -13,7 +13,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/MonitoredPersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/Md2Persistence.h"
-#include "vsdk/toolkit/media/Image.h"
+#include "vsdk/toolkit/media/image/Image.h"
 
 /*
 C++ counterpart of Java's `Md2PersistenceTest`. C++ port notes: a read that

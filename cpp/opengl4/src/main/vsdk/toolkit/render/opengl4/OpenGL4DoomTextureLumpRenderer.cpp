@@ -1,6 +1,6 @@
 #include "vsdk/toolkit/render/opengl4/OpenGL4DoomTextureLumpRenderer.h"
 
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomPicture.h"
 #include "vsdk/toolkit/media/doom/DoomTextureLump.h"
 #include "vsdk/toolkit/render/LabelImageCache.h"

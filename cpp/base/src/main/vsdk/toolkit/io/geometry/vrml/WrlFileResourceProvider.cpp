@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/io/GzipPersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlFileResourceProvider.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 java::String
 WrlFileResourceProvider::pathOf(const java::String &url)

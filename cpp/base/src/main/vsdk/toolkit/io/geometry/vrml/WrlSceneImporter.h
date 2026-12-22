@@ -13,8 +13,8 @@
 #include "vsdk/toolkit/io/geometry/vrml/WrlDiagnostic.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlDocument.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlResourceProvider.h"
-#include "vsdk/toolkit/media/Image.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/Image.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 /**
 Import of a VRML 97 document into a `SimpleScene`, keeping the primitives

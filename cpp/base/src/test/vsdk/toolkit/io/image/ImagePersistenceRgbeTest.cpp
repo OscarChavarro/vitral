@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceRgbe.h"
-#include "vsdk/toolkit/media/RGBImageFloatUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageFloatUncompressed.h"
 
 namespace {
 

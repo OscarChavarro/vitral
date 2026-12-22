@@ -4,7 +4,7 @@
 
 #include "java/io/File.h"
 #include "ImageExporter.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
 // PNG is used when an exporter is available; otherwise a .png name becomes
 // a .ppm one, the built-in PPM writer being the fallback.

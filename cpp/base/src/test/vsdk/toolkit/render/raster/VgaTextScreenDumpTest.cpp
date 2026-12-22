@@ -2,9 +2,9 @@
 
 #include "java/lang/IllegalArgumentException.h"
 #include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 #include "vsdk/toolkit/render/raster/VgaTextScreenDump.h"
 
 /*

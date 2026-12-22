@@ -23,8 +23,8 @@
 #include "vsdk/toolkit/gui/widget/variable/WidgetVector3DVariable.h"
 #include "vsdk/toolkit/io/gui/GuiPersistence.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 using jackson::databind::JsonNode;
 using jackson::databind::ObjectMapper;

@@ -7,7 +7,7 @@
 #include "java/io/InputStreamReader.h"
 #include "vsdk/toolkit/common/color/ColorRgb.h"
 #include "vsdk/toolkit/io/image/RGBColorPalettePersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 
 // Palettes read from GIMP texts and from raw bytes, with components from 0 to 1.
 

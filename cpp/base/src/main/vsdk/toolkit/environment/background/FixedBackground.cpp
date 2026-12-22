@@ -2,7 +2,7 @@
 #include "vsdk/toolkit/environment/background/FixedBackground.h"
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 
 FixedBackground::FixedBackground(Camera* camera, RGBAImageUncompressed* image)
     : image(image), camera(camera)

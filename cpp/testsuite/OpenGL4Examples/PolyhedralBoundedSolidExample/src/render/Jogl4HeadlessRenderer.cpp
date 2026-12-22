@@ -9,7 +9,7 @@
 #include "java/lang/IllegalStateException.h"
 #include "java/lang/System.h"
 #include "vsdk/toolkit/io/image/ImagePersistence.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 Jogl4HeadlessRenderer::Jogl4HeadlessRenderer(DebuggerModel* model,
     const java::String& outputFile)

@@ -30,7 +30,7 @@
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/gui/feedback/ProgressMonitorConsole.h"
 #include "vsdk/toolkit/gui/widget/Widget.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
 #include "model/ApplicationModel.h"
 #include "model/Scene.h"
 #include "model/selection/SelectionSet.h"

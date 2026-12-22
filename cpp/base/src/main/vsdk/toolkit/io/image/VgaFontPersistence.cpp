@@ -3,7 +3,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/io/PersistenceElement.h"
 #include "vsdk/toolkit/io/image/VgaFontPersistence.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 
 constexpr int VgaFontPersistence::MAXIMUM_GLYPH_HEIGHT;
 constexpr const char *VgaFontPersistence::FONT_TYPE;

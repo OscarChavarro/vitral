@@ -3,7 +3,7 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/doom/DoomBspLeafTestFixtures.h"
 #include "vsdk/toolkit/environment/scene/doom/DoomBspLineSegmentElevation.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomMapMedia.h"
 #include "vsdk/toolkit/render/doom/DoomBspLineSegmentElevationPainter.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"

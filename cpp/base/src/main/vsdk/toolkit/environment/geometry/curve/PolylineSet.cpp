@@ -10,7 +10,7 @@
 #include "vsdk/toolkit/environment/geometry/element/_RayPickIntervals.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.h"
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidEulerOperators.h"
-#include "vsdk/toolkit/media/Calligraphic3DBuffer.h"
+#include "vsdk/toolkit/media/calligraphic/Calligraphic3DBuffer.h"
 
 PolylineSet::PolylineSet(const java::ArrayList<Vector3Dd>& points,
     const java::ArrayList<java::ArrayList<int> >& polylines,

@@ -1,8 +1,8 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Math.h"
 #include "java/lang/String.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
-#include "vsdk/toolkit/media/VgaFont.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/font/VgaFont.h"
 #include "vsdk/toolkit/render/raster/VgaTextScreenDump.h"
 
 constexpr int VgaTextScreenDump::COLUMNS;

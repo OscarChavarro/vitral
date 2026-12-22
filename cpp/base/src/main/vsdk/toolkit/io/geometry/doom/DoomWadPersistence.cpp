@@ -19,7 +19,7 @@
 #include "vsdk/toolkit/io/music/doom/MusPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxPcSpeakerPersistence.h"
 #include "vsdk/toolkit/io/sound/DmxSoundPersistence.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomColorMaps.h"
 #include "vsdk/toolkit/media/doom/DoomTextScreen.h"
 #include "vsdk/toolkit/media/music/MidiSequence.h"

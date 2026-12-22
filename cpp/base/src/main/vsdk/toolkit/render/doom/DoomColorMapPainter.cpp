@@ -1,7 +1,7 @@
 #include "vsdk/toolkit/render/doom/DoomColorMapPainter.h"
 
 #include "vsdk/toolkit/common/color/ColorRgb.h"
-#include "vsdk/toolkit/media/RGBColorPalette.h"
+#include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomColorMap.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DDrawList.h"
 

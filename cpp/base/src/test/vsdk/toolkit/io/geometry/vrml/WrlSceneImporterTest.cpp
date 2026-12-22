@@ -24,7 +24,7 @@
 #include "vsdk/toolkit/io/FilePersistenceElement.h"
 #include "vsdk/toolkit/io/geometry/vrml/ReaderWrl.h"
 #include "vsdk/toolkit/io/geometry/vrml/WrlSceneImporter.h"
-#include "vsdk/toolkit/media/RGBPixel.h"
+#include "vsdk/toolkit/media/image/RGBPixel.h"
 
 namespace {
 

@@ -5,8 +5,8 @@
 #include "java/util/Collections.h"
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/io/image/ImagePersistenceGif.h"
-#include "vsdk/toolkit/media/RGBAImageUncompressed.h"
-#include "vsdk/toolkit/media/RGBImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBAImageUncompressed.h"
+#include "vsdk/toolkit/media/image/RGBImageUncompressed.h"
 
 ImagePersistenceGif::ImagePersistenceGif() :
     xSize(0), ySize(0), transparent(false), transparentIndex(0)
