@@ -690,10 +690,15 @@ PlanarFace::rayHit(
     if ( distance > maximumDistance || distance < minimumDistance ) {
         return FALSE;
     }
-    hit->side = side;
-    hit->distance = distance;
-    hit->pointX = origin.x() + distance * direction.x();
-    hit->pointY = origin.y() + distance * direction.y();
-    hit->pointZ = origin.z() + distance * direction.z();
-    return parameters(Vector3Dd(hit->pointX, hit->pointY, hit->pointZ), &hit->u, &hit->v);
+    const double pointX = origin.x() + distance * direction.x();
+    const double pointY = origin.y() + distance * direction.y();
+    const double pointZ = origin.z() + distance * direction.z();
+    hit->setSide(side);
+    hit->setDistance(distance);
+    hit->setPoint(pointX, pointY, pointZ);
+    double u;
+    double v;
+    const BOOLEAN inside = parameters(Vector3Dd(pointX, pointY, pointZ), &u, &v);
+    hit->setParameters(u, v);
+    return inside;
 }

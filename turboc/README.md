@@ -914,6 +914,103 @@ Accepted deviations from the cpp port:
   need more bits are `LongOption`s. The parser test that gives 2000000000 to
   an `IntegerOption` holds only where `int` has 32 bits.
 
+#### Galerkin radiosity
+
+`vsdk/toolkit/render/globalIllumination/galerkin` is the cpp port's
+hierarchical Galerkin radiosity core (`GalerkinSolver` and its gathering,
+shooting, clustering, form factor, linking, refinement and shaft culling
+classes, with the `GalerkinIndirectIlluminationProvider` of the renderers),
+the same classes and tables, and the discontinuity meshing solver
+(`discontinuityMeshing/`, see below). Accepted deviations from the cpp port:
+
+- Serial only: there are no threads under DOS, so the parallel Jacobi
+  iteration (`PARALLEL_JACOBI`, `GalerkinState::numberOfThreads`) and the
+  classes and functions only its workers use are left out
+  (`RefinementRecord`, `RefinementEvent`, `RefinementTask`,
+  `RefinementScheduler`, `RefinementGroup`, `ClusterTransportPlan`,
+  `HierarchicalRefinementStrategy::refineInteractionsInParallel` and its
+  worker and commit functions, `refineOrForkSubInteraction`,
+  `Interaction::uncountedDuplicate` and the deferred "nodes too close"
+  warnings of `FormFactorWorkspace`). `RefinementWorkspace` keeps the
+  visibility, form factor and scratch visibility workspaces only. The
+  `ReentrantLock`s of the tables stay (single threaded here), and so does the
+  cache line padding of `GalerkinSolver`.
+- Under `__TURBOC__` the chunks of `GalerkinElementTable`, `GalerkinLinkTable`
+  and `GalerkinLinkListTable` are smaller, so that each column stays below
+  the 64 KB of one allocation of the large model and every row index fits a
+  16-bit `int`; Turbo C++ 3.0 has no placement new, so there the color
+  columns are only cast.
+- Identifiers longer than 31 characters have short names (e.g.
+  `getNumOBasisFnctnORecv`, `hierRefStoreInter`, `getNumOClustTClustInters`),
+  and so do some include guards (`__SCRATCH_VISIBILITY_WSPACE__`).
+  `GalerkinIndirectIlluminationProvider` keeps its name in the sources and is
+  renamed at 8.3 mapping time (`scripts/class_renames_32.csv`).
+- `enum class` types (`GalerkinGeometryNodeKind`) are classes wrapping a plain
+  enum (the other enumerations are plain enums, as in the cpp port); `double`
+  and `BOOLEAN` class constants are defined in the `.cpp` files, while
+  integral and enumeration ones keep their in-class initializers, as in the
+  cpp port; there is no `String::format` (messages are concatenated).
+- Otherwise only what C++98 forces differs: loop variables declared before
+  the loop, arrays filled by loops instead of value initialization,
+  `ArrayListStorage<T>::data` with its template argument, C casts (and casts
+  of `NULL` in conditional expressions), `typedef`s for the cpp port's
+  `extern template` lines, and no inline constructor with a loop
+  (`GalerkinRayExclusions::clearExcludedFaces`).
+- `PlanarFace` (`environment/geometry/element`), which the face table holds,
+  is the cpp port's, including its `RayHit` class with getters and setters;
+  its `Side` and `BuildStatus` scoped enums are classes wrapping a plain enum
+  (`Side::Value`).
+
+`render/globalIllumination/galerkin/discontinuityMeshing` is the cpp port's
+discontinuity meshing solver (`ParallelJacobiSolver` and its clustering,
+discontinuities, geometry, hierarchy, linking, reconstruction, solver and
+transport classes), the same classes, phases and order of work, so its
+segments, elements and images are the cpp port's at any number of cpp
+threads. It brings in the Weiler-Atherton clipper
+(`geometricProcessing/genericPolygonClipper`) and the polygon triangulators
+(`geometricProcessing/polygonTriangulation`). Accepted deviations from the
+cpp port:
+
+- Serial only: `WorkerPool` keeps its `Task` interface but has no threads,
+  locks nor conditions; `run` calls the task of each worker in turn, in the
+  calling thread, and `DiscontinuityMeshingConfiguration::resolveNumberOfThreads`
+  is always 1 (the configured number of threads is kept, unused). The shared
+  atomic counters of `ParallelJacobiSolver` (`nextMesh`, `nextClusterLink`,
+  `nextLocalNode`) are plain `long long` fields, and `takeBlock` stands for
+  their `getAndAdd`. Every item writes only its own results in the cpp port,
+  so the serial order gives the same values.
+- `MemoryGuard` keeps the size that tripped it and the time of the next read
+  in plain fields (no atomics). It reads `/proc/self/statm` and
+  `sysconf(_SC_PHYS_PAGES)` where they exist (the 32-bit Linux build, where
+  the 6 GiB default of the RenderPark scripts is a 64-bit `long long`); under
+  DOS (`__TURBOC__`) both sizes are 0, so the default limit is 0 and the guard
+  never trips, as in the minimal kernel of the cpp port.
+- C++98: `ParallelJacobiSolver::Phase` and `LinkDecision` are classes wrapping
+  a plain enum (`Phase::Value`); the `double` class constants are defined in
+  the `.cpp` files; the file-local functions of `ClusterTransport.cpp` and
+  `ClusterRefinement.cpp` (and the static sample tables of
+  `ClusterTransport::samplePoint`, now `SAMPLE_U` and `SAMPLE_V`) are private
+  static members; conditional expressions over `ColorRgb` temporaries or of
+  mixed `BOOLEAN`/`bool` type are `if` statements; loop variables are declared
+  once per block.
+- 31 character names: the include guards of `ClusterEndpoint`,
+  `ClusterHierarchy`, `ClusterRefinement`, `ClusterRelinkResult`,
+  `ClusterTransport`, `OccluderIndex` and `DiscontinuityMeshingConfiguration`
+  start with `__DISCONT_` (`__DISCONT_CLUSTER_RELINK_RES__`,
+  `__DISCONT_MESHING_CONFIG__`), and `DiscontinuityMeshingConfiguration` is
+  renamed at 8.3 mapping time (`scripts/class_renames_32.csv`). That table
+  also renames RenderPark's `DiscontinuityMeshingRadianceMethod`, whose
+  Turbo C++ port maps its sources with this table.
+- 8.3 names: `discontinuityMeshing` is the folder `DM` and its subfolders
+  have four letters (`CLUS`, `DISC`, `GEOM`, `HIER`, `LINK`, `RECO`, `SOLV`,
+  `TRAN`), to stay within the 63 characters of a DOS path.
+- Not tuned for DOS memory: the element trees, links and segments live in
+  `ArrayList`s and plain `new`, without the 64 KB chunks of the Galerkin
+  tables, so under DOS only very small scenes would fit (the cpp port, too,
+  allows the method only for small scenes). It has been built and run only on
+  the host (gcc `-std=c++98`, 32-bit Linux build of RenderPark), never with
+  Turbo C++ under DOS.
+
 ### Xt layer (`xt`, `xaw`, `xm`)
 
 The `String` and `Object` types of Xt collide with the vitral classes: they

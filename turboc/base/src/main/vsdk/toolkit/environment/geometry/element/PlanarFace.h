@@ -49,15 +49,30 @@ class PlanarFace {
     }; };
 
     // Result of rayHit: the side the ray arrives at, the ray parameter of the
-    // plane hit, the hit point and its (u, v) parameters
-    struct RayHit {
-        PlanarFace::Side::Value side;
+    // plane hit, the hit point and its (u, v) parameters. rayHit fills it
+    // through the setters
+    class RayHit {
+      private:
+        Side::Value side;
         double distance;
         double pointX;
         double pointY;
         double pointZ;
         double u;
         double v;
+      public:
+        RayHit() : side(Side::PARALLEL), distance(0.0), pointX(0.0), pointY(0.0), pointZ(0.0), u(0.0), v(0.0) {}
+        Side::Value getSide() const { return side; }
+        double getDistance() const { return distance; }
+        double getPointX() const { return pointX; }
+        double getPointY() const { return pointY; }
+        double getPointZ() const { return pointZ; }
+        double getU() const { return u; }
+        double getV() const { return v; }
+        void setSide(const Side::Value inSide) { side = inSide; }
+        void setDistance(const double inDistance) { distance = inDistance; }
+        void setPoint(const double x, const double y, const double z) { pointX = x; pointY = y; pointZ = z; }
+        void setParameters(const double inU, const double inV) { u = inU; v = inV; }
     };
 
   private:

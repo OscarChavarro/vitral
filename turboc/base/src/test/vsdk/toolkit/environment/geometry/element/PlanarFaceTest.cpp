@@ -194,13 +194,13 @@ TEST(PlanarFaceTest, RayHitInOneCall) {
 
     // Assert
     ASSERT_TRUE(found);
-    EXPECT_EQ(PlanarFace::Side::FRONT, hit.side);
-    EXPECT_FLOAT_EQ(2.0, hit.distance);
-    EXPECT_FLOAT_EQ(0.5, hit.pointX);
-    EXPECT_FLOAT_EQ(0.25, hit.pointY);
-    EXPECT_FLOAT_EQ(1.0, hit.pointZ);
-    EXPECT_NEAR(0.5, hit.u, 1e-6);
-    EXPECT_NEAR(0.25, hit.v, 1e-6);
+    EXPECT_EQ(PlanarFace::Side::FRONT, hit.getSide());
+    EXPECT_FLOAT_EQ(2.0, hit.getDistance());
+    EXPECT_FLOAT_EQ(0.5, hit.getPointX());
+    EXPECT_FLOAT_EQ(0.25, hit.getPointY());
+    EXPECT_FLOAT_EQ(1.0, hit.getPointZ());
+    EXPECT_NEAR(0.5, hit.getU(), 1e-6);
+    EXPECT_NEAR(0.25, hit.getV(), 1e-6);
 
     // Action
     // Same answers as the separate calls
@@ -208,7 +208,7 @@ TEST(PlanarFaceTest, RayHitInOneCall) {
     face.sideFacing(down, &normalDotDirection);
 
     // Assert
-    EXPECT_EQ(face.planeHitParameter(origin, normalDotDirection), hit.distance);
+    EXPECT_EQ(face.planeHitParameter(origin, normalDotDirection), hit.getDistance());
 
     // Action
     const BOOLEAN withBackOnly = face.rayHit(origin, down, FALSE, TRUE, 0.0, 10.0, &hit);
@@ -229,7 +229,7 @@ TEST(PlanarFaceTest, RayHitInOneCall) {
 
     // Assert
     ASSERT_TRUE(foundFromBehind);
-    EXPECT_EQ(PlanarFace::Side::BACK, hit.side);
+    EXPECT_EQ(PlanarFace::Side::BACK, hit.getSide());
 }
 
 TEST(PlanarFaceTest, Facing) {

@@ -14,7 +14,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/basicTriangulationRoutines/triangulationDataStructure/_HandleMap.h"
 
 static void
-markDomainInTriangulation(_ConstrainedTriangulation2& ct,
+markDomainInTriangulation(_ConstrainedTriangulation2& /*ct*/,
                           _HandleMap<_DelaunayMeshFaceBase2*, int>& nestingLevel,
                           _ConstrainedTriangulation2::FaceHandle start,
                           int index,
