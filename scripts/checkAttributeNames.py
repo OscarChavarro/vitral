@@ -180,6 +180,18 @@ ACCESSOR_EXEMPTIONS = {
     "NormalMapTexture:getFloatSamples",
     # Alias: the same width serves as line width and as point size.
     "Gizmo3DDrawList:getPointSize",
+    # Galerkin radiosity: the writable view of a patch's local mesh (the const
+    # one is getLocalMesh), and the Java/TS element views over the cells of
+    # the element table (C++ returns the cells themselves).
+    "PatchMesh:getLocalMeshForUpdate", "PatchMesh:getDiscontinuitiesForUpdate",
+    "GalerkinElement:getEd", "GalerkinElement:getRd",
+    "GalerkinElement:getRadiance", "GalerkinElement:getReceivedRadiance",
+    # RenderPark (rpk) elements keep the Ed/Rd notation of the radiosity
+    # literature in their accessors over semantic attributes; the kd-tree
+    # interface accessor of a photon returns its position.
+    "RpkElement:getEd", "RpkElement:getRd", "PhotonClass:getKDPosition",
+    # Java keeps Ed/Rd in the stochastic element instead of RpkElement.
+    "StochasticRadiosityElement:getEd", "StochasticRadiosityElement:getRd",
 }
 GETTER_PATTERNS = {
     "java": re.compile(r"\b(?:public|protected)\s+[\w<>\[\],.? ]+\s+(get\w+)\s*\(\s*\)\s*\{\s*return\s+(?:this\.)?(\w+)\s*;\s*\}", re.S),
