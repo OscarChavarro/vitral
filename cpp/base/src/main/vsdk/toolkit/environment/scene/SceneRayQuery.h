@@ -35,16 +35,16 @@ class SceneRayQuery {
     template <class RANGE_TEST>
     class RangeOfOne {
       private:
-        RANGE_TEST& test_;
+        RANGE_TEST& rangeTest;
         const bool anyHit;
 
       public:
-        RangeOfOne(RANGE_TEST& inTest, bool inAnyHit) : test_(inTest), anyHit(inAnyHit) {}
+        RangeOfOne(RANGE_TEST& inTest, bool inAnyHit) : rangeTest(inTest), anyHit(inAnyHit) {}
         bool test(int primitive, double minimumT, double maximumT, double* hitT)
         {
             int position = 0;
             *hitT = maximumT;
-            return test_.testRange(primitive, 1, minimumT, *hitT, anyHit, position);
+            return rangeTest.testRange(primitive, 1, minimumT, *hitT, anyHit, position);
         }
     };
 

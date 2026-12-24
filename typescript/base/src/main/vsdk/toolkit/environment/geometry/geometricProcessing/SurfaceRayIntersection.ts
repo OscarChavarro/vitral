@@ -9,6 +9,15 @@ import { TriangleMeshGroup } from "../surface/TriangleMeshGroup.js";
 import { Box } from "../volume/Box.js";
 
 export class SurfaceRayIntersection {
+    /** Whether the query of a geometry starts with a test of its box */
+    public static testsBounds(geometry: Geometry | null): boolean {
+        return (
+            geometry instanceof TriangleMesh ||
+            geometry instanceof TriangleMeshGroup ||
+            geometry instanceof FunctionalExplicitSurface
+        );
+    }
+
     /**
     Java overloads `doIntersectionFirstHit(Geometry, Ray, RayHit)` and the
     same with the scratch of the calling thread (see
@@ -19,18 +28,37 @@ export class SurfaceRayIntersection {
         geometry: Geometry | null,
         ray: Ray,
         out: RayHit,
+        workspace?: RayQueryWorkspace | null,
+    ): boolean;
+    /** The query with the answer of `testsBounds`, that the caller keeps */
+    public static doIntersectionFirstHit(
+        geometry: Geometry | null,
+        withBoundsTest: boolean,
+        ray: Ray,
+        out: RayHit,
+        workspace: RayQueryWorkspace | null,
+    ): boolean;
+    public static doIntersectionFirstHit(
+        geometry: Geometry | null,
+        rayOrBoundsTest: Ray | boolean,
+        outOrRay: RayHit | Ray,
+        workspaceOrOut?: RayQueryWorkspace | RayHit | null,
         workspace: RayQueryWorkspace | null = null,
     ): boolean {
-        if (geometry === null) return false;
-        if (
-            (geometry instanceof TriangleMesh ||
-                geometry instanceof TriangleMeshGroup ||
-                geometry instanceof FunctionalExplicitSurface) &&
-            !this.rayIntersectsGeometryBounds(geometry, ray)
-        )
-            return false;
-        return (geometry as Geometry).doIntersectionFirstHit(ray, out, workspace);
+        if (typeof rayOrBoundsTest !== "boolean") {
+            return SurfaceRayIntersection.doIntersectionFirstHit(
+                geometry,
+                SurfaceRayIntersection.testsBounds(geometry),
+                rayOrBoundsTest,
+                outOrRay as RayHit,
+                (workspaceOrOut ?? null) as RayQueryWorkspace | null,
+            );
+        }
+        const ray = outOrRay as Ray;
+        if (geometry === null || (rayOrBoundsTest && !this.rayIntersectsGeometryBounds(geometry, ray))) return false;
+        return geometry.doIntersectionFirstHit(ray, workspaceOrOut as RayHit, workspace);
     }
+
     private static rayIntersectsGeometryBounds(geometry: Geometry, ray: Ray): boolean {
         // Meshes with a prepared acceleration structure keep their bounds;
         // getMinMax() walks every vertex, on every ray.

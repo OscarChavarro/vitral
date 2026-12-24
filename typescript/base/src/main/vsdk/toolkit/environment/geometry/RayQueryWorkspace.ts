@@ -1,6 +1,7 @@
 import { RaytraceCounters } from "../../common/statistics/RaytraceCounters.js";
 import { BinnedSahTraversalWorkspace } from "./boundingVolumeHierarchy/BinnedSahTraversalWorkspace.js";
 import { GridTraversalWorkspace } from "./boundingVolumeHierarchy/GridTraversalWorkspace.js";
+import { SpatialIndexWorkspace } from "./spatialIndex/SpatialIndexWorkspace.js";
 import { TriangleMeshGroupClosestHit } from "./surface/TriangleMeshGroupClosestHit.js";
 
 /**
@@ -22,12 +23,14 @@ export class RayQueryWorkspace {
     private readonly grid: GridTraversalWorkspace;
     private readonly meshGroupClosestHit: TriangleMeshGroupClosestHit;
     private readonly statistics: RaytraceCounters;
+    private readonly spatialIndex: SpatialIndexWorkspace;
 
     public constructor() {
         this.statistics = new RaytraceCounters();
         this.binnedSah = new BinnedSahTraversalWorkspace(this.statistics);
         this.grid = new GridTraversalWorkspace();
         this.meshGroupClosestHit = new TriangleMeshGroupClosestHit();
+        this.spatialIndex = new SpatialIndexWorkspace();
     }
 
     public getBinnedSah(): BinnedSahTraversalWorkspace {
@@ -40,6 +43,11 @@ export class RayQueryWorkspace {
 
     public getMeshGroupClosestHit(): TriangleMeshGroupClosestHit {
         return this.meshGroupClosestHit;
+    }
+
+    /** @return the scratch of the index of a prepared scene */
+    public getSpatialIndex(): SpatialIndexWorkspace {
+        return this.spatialIndex;
     }
 
     /** @return the statistics counters of the thread */

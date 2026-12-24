@@ -10,7 +10,9 @@ import type { Light } from "vsdk/toolkit/environment/light/Light.js";
 import { PointLight } from "vsdk/toolkit/environment/light/PointLight.js";
 import { IndirectIlluminationModelUtil } from "vsdk/toolkit/environment/material/IndirectIlluminationModelUtil.js";
 import { SimpleMaterial } from "vsdk/toolkit/environment/material/SimpleMaterial.js";
+import { PreparedSimpleScene } from "vsdk/toolkit/environment/scene/PreparedSimpleScene.js";
 import type { SimpleBody } from "vsdk/toolkit/environment/scene/SimpleBody.js";
+import { SurfaceAppearance } from "vsdk/toolkit/environment/scene/SurfaceAppearance.js";
 import { TraceWorkspace } from "vsdk/toolkit/render/TraceWorkspace.js";
 import { IndirectIlluminationSelector } from "vsdk/toolkit/render/illumination/IndirectIlluminationSelector.js";
 import { CookTorranceShader } from "vsdk/toolkit/render/shaders/CookTorranceShader.js";
@@ -35,7 +37,18 @@ class Fixture {
     }
 
     public shade(shader: Shader): ColorRgb {
-        return shader.shadeLocal(this.hit, 0, 0, 1, this.lights, this.noBodies, this.material, this.workspace).color();
+        return shader
+            .shadeLocal(
+                this.hit,
+                0,
+                0,
+                1,
+                this.lights,
+                new PreparedSimpleScene(this.noBodies),
+                new SurfaceAppearance(this.material),
+                this.workspace,
+            )
+            .color();
     }
 }
 

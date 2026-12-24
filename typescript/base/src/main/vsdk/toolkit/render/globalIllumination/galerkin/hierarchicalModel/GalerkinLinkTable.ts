@@ -104,7 +104,9 @@ thread allocates the rows of the new links, while committing the records in
 serial order; the workers have attached tables (no allocator, attachChunk)
 over the same chunks, whose handles are made on demand (getLink), so that a
 worker holds no handle per link; their work links (refineSubInteraction) are
-rows of a scratch table of their own.
+rows of a scratch table of their own. So no other thread writes next to the
+state of `allocate` (fields of this object, in the heap of its thread), and the
+C++ padding that isolates it in its cache lines has no counterpart.
 
 The receiver and source columns are Int32 (-1 for no element); the
 visibility and the counts are Uint8 columns, so they hold 0..255 as the C++

@@ -390,6 +390,9 @@ export { RaySolidBoundary } from "./vsdk/toolkit/environment/geometry/element/Ra
 export { RaySolidClassification } from "./vsdk/toolkit/environment/geometry/element/RaySolidClassification.js";
 export { RaySolidQueryStatus } from "./vsdk/toolkit/environment/geometry/element/RaySolidQueryStatus.js";
 export { PlanarFace } from "./vsdk/toolkit/environment/geometry/element/PlanarFace.js";
+export { PlanarFaceParametrization } from "./vsdk/toolkit/environment/geometry/element/PlanarFaceParametrization.js";
+export { PlanarFaceTable } from "./vsdk/toolkit/environment/geometry/element/PlanarFaceTable.js";
+export type { PlanarFaceTableArrays } from "./vsdk/toolkit/environment/geometry/element/PlanarFaceTable.js";
 export { FloatingInterval } from "./vsdk/toolkit/common/numerics/FloatingInterval.js";
 export { RayCrossingQuery } from "./vsdk/toolkit/environment/geometry/element/RayCrossingQuery.js";
 export { type RayCrossingSink } from "./vsdk/toolkit/environment/geometry/element/RayCrossingSink.js";
@@ -424,6 +427,7 @@ export { AffineEllipsoidMinimumDistance } from "./vsdk/toolkit/environment/geome
 export { QuadraticInteriorBound } from "./vsdk/toolkit/environment/geometry/volume/QuadraticInteriorBound.js";
 export { QuadricSurface } from "./vsdk/toolkit/environment/geometry/volume/QuadricSurface.js";
 export { QuadricRayExpansion } from "./vsdk/toolkit/environment/geometry/volume/QuadricRayExpansion.js";
+export { QuadricCoefficients } from "./vsdk/toolkit/environment/geometry/volume/QuadricCoefficients.js";
 export { ImplicitSolid } from "./vsdk/toolkit/environment/geometry/volume/ImplicitSolid.js";
 export { PolynomialSurface } from "./vsdk/toolkit/environment/geometry/volume/PolynomialSurface.js";
 export { BlobComponent } from "./vsdk/toolkit/environment/geometry/volume/BlobComponent.js";
@@ -474,6 +478,7 @@ export { TriangleMeshAccelerationMethodUtil } from "./vsdk/toolkit/environment/g
 export type { BinnedSahStoppingLeafVisitor } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahStoppingLeafVisitor.js";
 export { GridTriangleHierarchy } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTriangleHierarchy.js";
 export { BinnedSahTraversalWorkspace } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversalWorkspace.js";
+export { BinnedSahTraversal } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/BinnedSahTraversal.js";
 export { GridTraversalWorkspace } from "./vsdk/toolkit/environment/geometry/boundingVolumeHierarchy/GridTraversalWorkspace.js";
 export { SpatialIndex } from "./vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex.js";
 export type { PrimitiveRayTest } from "./vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.js";
@@ -539,6 +544,12 @@ export { InstanceRayCrossingBuffer } from "./vsdk/toolkit/environment/scene/Inst
 export { SimpleBodyGroup } from "./vsdk/toolkit/environment/scene/SimpleBodyGroup.js";
 export { SimpleScene } from "./vsdk/toolkit/environment/scene/SimpleScene.js";
 export { SimpleSceneSnapshot } from "./vsdk/toolkit/environment/scene/SimpleSceneSnapshot.js";
+export { SceneIndexMethod } from "./vsdk/toolkit/environment/scene/SceneIndexMethod.js";
+export { SurfaceAppearance } from "./vsdk/toolkit/environment/scene/SurfaceAppearance.js";
+export { PreparedScene } from "./vsdk/toolkit/environment/scene/PreparedScene.js";
+export type { PreparedSceneArrays } from "./vsdk/toolkit/environment/scene/PreparedScene.js";
+export { SceneRayQuery } from "./vsdk/toolkit/environment/scene/SceneRayQuery.js";
+export { PreparedSimpleScene } from "./vsdk/toolkit/environment/scene/PreparedSimpleScene.js";
 export { CsgOperation } from "./vsdk/toolkit/environment/scene/csg/CsgOperation.js";
 export { CsgBodyEvaluator } from "./vsdk/toolkit/environment/scene/csg/CsgBodyEvaluator.js";
 export { CsgMembershipRule } from "./vsdk/toolkit/environment/scene/csg/CsgMembershipRule.js";
@@ -573,6 +584,7 @@ export { CsgRayLeafBatch } from "./vsdk/toolkit/environment/scene/csg/CsgRayLeaf
 export { CsgRayLeafQuery } from "./vsdk/toolkit/environment/scene/csg/CsgRayLeafQuery.js";
 export { CsgRayWorkspace } from "./vsdk/toolkit/environment/scene/csg/CsgRayWorkspace.js";
 export { CsgRayClassification } from "./vsdk/toolkit/environment/scene/csg/CsgRayClassification.js";
+export { CsgMembershipCode } from "./vsdk/toolkit/environment/scene/csg/CsgMembershipCode.js";
 export { CsgRothRayClassifier } from "./vsdk/toolkit/environment/scene/csg/CsgRothRayClassifier.js";
 export { CsgRaySurfaceEvents } from "./vsdk/toolkit/environment/scene/csg/CsgRaySurfaceEvents.js";
 export { CsgCrossingMembershipFilter } from "./vsdk/toolkit/environment/scene/csg/CsgCrossingMembershipFilter.js";
@@ -728,6 +740,10 @@ export {
 } from "./vsdk/toolkit/render/raytracing/ParallelRaytracerSharedOutput.js";
 export { SimpleRaytracer } from "./vsdk/toolkit/render/raytracing/SimpleRaytracer.js";
 export { SnellRefraction } from "./vsdk/toolkit/render/raytracing/SnellRefraction.js";
+export { MultipleImportanceSampling } from "./vsdk/toolkit/render/sampling/MultipleImportanceSampling.js";
+export { PathRayType } from "./vsdk/toolkit/render/sampling/PathRayType.js";
+export { PathVertex } from "./vsdk/toolkit/render/sampling/PathVertex.js";
+export { WeightedChoice } from "./vsdk/toolkit/render/sampling/WeightedChoice.js";
 export { FilePersistenceElement } from "./vsdk/toolkit/io/FilePersistenceElement.js";
 export type { PersistenceElement, PersistenceLabelType } from "./vsdk/toolkit/io/PersistenceElement.js";
 export { PersistenceLabel } from "./vsdk/toolkit/io/PersistenceLabel.js";

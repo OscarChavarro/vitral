@@ -1,4 +1,5 @@
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
+import type { QuadricCoefficients } from "./QuadricCoefficients.js";
 import type { QuadricSurface } from "./QuadricSurface.js";
 
 // PovRay 1.0 expansion of a quadric along a ray, Q(o + t d) = a t^2 + b t + c,
@@ -9,7 +10,8 @@ import type { QuadricSurface } from "./QuadricSurface.js";
 // the part without mixed products, which a renderer may cache per viewpoint,
 // and the mixed part. Roots come from QuadricSurface.solve. This is the
 // evaluation order of PovRay's renderer; QuadricSurface.roots evaluates the
-// same polynomial from the ray alone, in another order.
+// same polynomial from the ray alone, in another order. QUADRIC is a
+// QuadricSurface or a row of a table of coefficients (QuadricCoefficients).
 export class QuadricRayExpansion {
     // Mixed products (b.x c.y, b.x c.z, b.y c.z).
     public static mixedProducts(b: Vector3Dd, c: Vector3Dd): Vector3Dd {
@@ -25,8 +27,8 @@ export class QuadricRayExpansion {
     }
 
     // a, or zero when the quadric has no square or mixed terms.
-    public static squareTerm(
-        quadric: QuadricSurface,
+    public static squareTerm<QUADRIC extends QuadricSurface | QuadricCoefficients>(
+        quadric: QUADRIC,
         hasSquareTerms: boolean,
         directionSquares: Vector3Dd,
         directionMixed: Vector3Dd,
@@ -37,8 +39,8 @@ export class QuadricRayExpansion {
         return result;
     }
 
-    public static linearTerm(
-        quadric: QuadricSurface,
+    public static linearTerm<QUADRIC extends QuadricSurface | QuadricCoefficients>(
+        quadric: QUADRIC,
         originDirection: Vector3Dd,
         direction: Vector3Dd,
         originDirectionMixed: Vector3Dd,
@@ -51,8 +53,8 @@ export class QuadricRayExpansion {
     }
 
     // c without the mixed products of the origin.
-    public static constantTermWithoutMixed(
-        quadric: QuadricSurface,
+    public static constantTermWithoutMixed<QUADRIC extends QuadricSurface | QuadricCoefficients>(
+        quadric: QUADRIC,
         originSquares: Vector3Dd,
         origin: Vector3Dd,
     ): number {
@@ -63,7 +65,11 @@ export class QuadricRayExpansion {
     }
 
     // c from its part without mixed products.
-    public static constantTerm(quadric: QuadricSurface, withoutMixed: number, originMixed: Vector3Dd): number {
+    public static constantTerm<QUADRIC extends QuadricSurface | QuadricCoefficients>(
+        quadric: QUADRIC,
+        withoutMixed: number,
+        originMixed: Vector3Dd,
+    ): number {
         return withoutMixed + quadric.mixedCoefficients().dotProduct(originMixed);
     }
 }

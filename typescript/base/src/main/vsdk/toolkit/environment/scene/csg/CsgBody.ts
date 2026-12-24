@@ -15,6 +15,7 @@ import type { RaySolidClassification } from "../../geometry/element/RaySolidClas
 import { RaySolidQueryStatus } from "../../geometry/element/RaySolidQueryStatus.js";
 import { AffinePlacementStatus } from "../AffinePlacementStatus.js";
 import { SimpleBody } from "../SimpleBody.js";
+import type { SurfaceAppearance } from "../SurfaceAppearance.js";
 import { CsgBodyEvaluator } from "./CsgBodyEvaluator.js";
 import { CsgBodyOperand } from "./CsgBodyOperand.js";
 import { CsgCrossingMembershipFilter } from "./CsgCrossingMembershipFilter.js";
@@ -110,6 +111,28 @@ export class CsgBody extends SimpleBody {
 
     public getExpression(): CsgExpression {
         return this.nodes.get(0);
+    }
+
+    // The one of this body and then those of each leaf, completed with it
+    public override getNumberOfAppearances(): number {
+        let n = 1;
+        for (let i = 0; i < this.leaves.size(); i++) n += this.leaves.get(i).getNumberOfAppearances();
+        return n;
+    }
+
+    public override getAppearance(index: number): SurfaceAppearance {
+        const own = super.getAppearance(0);
+        let first = 1;
+        for (let i = 0; i < this.leaves.size() && index >= first; i++) {
+            const count = this.leaves.get(i).getNumberOfAppearances();
+            if (index < first + count)
+                return this.leaves
+                    .get(i)
+                    .getAppearance(index - first)
+                    .completedWith(own);
+            first += count;
+        }
+        return own;
     }
 
     private toLocalRay(ray: Ray, result: Ray[], forward: Matrix4x4d[], inverse: Matrix4x4d[]): boolean {
@@ -241,13 +264,14 @@ export class CsgBody extends SimpleBody {
     }
 
     // The leaf body is the innermost instance of the boundary provenance.
-    private findLeaf(boundary: RayBoundary): SimpleBody | null {
+    // Returns its index, or -1.
+    private findLeaf(boundary: RayBoundary): number {
         const step = new RayInstanceStep();
-        if (!boundary.getInstance(0, step)) return null;
+        if (!boundary.getInstance(0, step)) return -1;
         for (let i = 0; i < this.leaves.size(); i++) {
-            if (this.leaves.get(i) === step.instance) return this.leaves.get(i);
+            if (this.leaves.get(i) === step.instance) return i;
         }
-        return null;
+        return -1;
     }
 
     public override doIntersectionFirstHit(inRay: Ray): Ray | null;
@@ -302,8 +326,9 @@ export class CsgBody extends SimpleBody {
             !this.findBoundary(localRay[0]!, false, inT, boundary)
         )
             return;
-        const leaf = this.findLeaf(boundary);
-        if (leaf === null) return;
+        const leafIndex = this.findLeaf(boundary);
+        if (leafIndex < 0) return;
+        const leaf = this.leaves.get(leafIndex);
         // Leaf bodies read the ray stored in the hit, so it carries the local ray.
         const leafRay = localRay[0]!.withT(inT);
         outData!.setRay(leafRay);
@@ -321,7 +346,10 @@ export class CsgBody extends SimpleBody {
         if (outData!.needsPoint()) outData!.point = forward[0]!.multiply(outData!.point);
         if (outData!.needsTangent())
             outData!.tangent = forward[0]!.withoutTranslation().multiply(outData!.tangent).normalized();
-        if (outData!.material === null) outData!.material = this.getMaterial();
+        let firstMaterialIndex = 1;
+        for (let i = 0; i < leafIndex; i++) firstMaterialIndex += this.leaves.get(i).getNumberOfAppearances();
+        const leafMaterialIndex = outData!.getMaterialIndex() > 0 ? outData!.getMaterialIndex() : 0;
+        outData!.setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
         outData!.setRay(inRay.withT(inT));
     }
 

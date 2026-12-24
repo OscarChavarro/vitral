@@ -302,6 +302,59 @@ export class AxisAlignedBoundingBox {
         );
     }
 
+    /** `intersectsRayBefore` for a row of a table of boxes (minimum x, y, z
+    and maximum x, y, z, from `offset`; cpp: a pointer to the row), with the
+    reciprocals of the ray direction computed beforehand. */
+    public static intersectsRayBefore(
+        box: ArrayLike<number>,
+        offset: number,
+        origin: Vector3Dd,
+        reciprocals: RaySlabReciprocals,
+        maxT: number,
+    ): boolean {
+        // The updateAxis of the other tests, written out for each axis: no
+        // closure per box (TypeScript)
+        let tMin = 0.0;
+        let tMax = maxT;
+        const x = origin.x();
+        if (reciprocals.isDegenerateX()) {
+            if (!(x >= box[offset]! && x <= box[offset + 3]!)) return false;
+        } else {
+            const t0 = (box[offset]! - x) * reciprocals.getInverseX();
+            const t1 = (box[offset + 3]! - x) * reciprocals.getInverseX();
+            const nearT = t0 > t1 ? t1 : t0;
+            const farT = t0 > t1 ? t0 : t1;
+            tMin = nearT > tMin ? nearT : tMin;
+            tMax = farT < tMax ? farT : tMax;
+            if (!(tMin <= tMax)) return false;
+        }
+        const y = origin.y();
+        if (reciprocals.isDegenerateY()) {
+            if (!(y >= box[offset + 1]! && y <= box[offset + 4]!)) return false;
+        } else {
+            const t0 = (box[offset + 1]! - y) * reciprocals.getInverseY();
+            const t1 = (box[offset + 4]! - y) * reciprocals.getInverseY();
+            const nearT = t0 > t1 ? t1 : t0;
+            const farT = t0 > t1 ? t0 : t1;
+            tMin = nearT > tMin ? nearT : tMin;
+            tMax = farT < tMax ? farT : tMax;
+            if (!(tMin <= tMax)) return false;
+        }
+        const z = origin.z();
+        if (reciprocals.isDegenerateZ()) {
+            if (!(z >= box[offset + 2]! && z <= box[offset + 5]!)) return false;
+        } else {
+            const t0 = (box[offset + 2]! - z) * reciprocals.getInverseZ();
+            const t1 = (box[offset + 5]! - z) * reciprocals.getInverseZ();
+            const nearT = t0 > t1 ? t1 : t0;
+            const farT = t0 > t1 ? t0 : t1;
+            tMin = nearT > tMin ? nearT : tMin;
+            tMax = farT < tMax ? farT : tMax;
+            if (!(tMin <= tMax)) return false;
+        }
+        return tMax >= 0.0;
+    }
+
     /** cpp private `clipAxisSlab`; `nearDistance` and `farDistance` are
     one-element in/out arrays. */
     private static clipAxisSlab(

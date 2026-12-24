@@ -19,6 +19,7 @@ import { Sphere } from "../geometry/volume/Sphere.js";
 import { AffinePlacement } from "./AffinePlacement.js";
 import { AffinePlacementStatus } from "./AffinePlacementStatus.js";
 import { SceneSolid } from "./SceneSolid.js";
+import { SurfaceAppearance } from "./SurfaceAppearance.js";
 
 enum QueryPlacementStatus {
     Valid,
@@ -179,6 +180,20 @@ export class SimpleBody extends SceneSolid {
 
     public override getSurfaceMaterial(): SimpleMaterial | null {
         return this.material;
+    }
+
+    /**
+    The appearances of the surfaces of this body, numbered from 0: the
+    material index of its hits (`RayHit.getMaterialIndex`) is one of these
+    numbers. A plain body has one; a body made of parts, its own (0) and
+    those of its parts.
+    */
+    public getNumberOfAppearances(): number {
+        return 1;
+    }
+
+    public getAppearance(_index: number): SurfaceAppearance {
+        return new SurfaceAppearance(this.material, this.texture, this.normalMap);
     }
 
     /**
@@ -405,7 +420,22 @@ export class SimpleBody extends SceneSolid {
         }
 
         if (this.hasIdentityTransform) {
-            return SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, inOutRay, outHit as RayHit, workspace);
+            if (
+                !SurfaceRayIntersection.doIntersectionFirstHit(
+                    this.geometry,
+                    this.hasBoundsTestedGeometry(),
+                    inOutRay,
+                    outHit as RayHit,
+                    workspace,
+                )
+            ) {
+                return false;
+            }
+            if (requestedDetailMask !== RayHit.DETAIL_NONE) {
+                outHit!.objectPoint = outHit!.point;
+                outHit!.setMaterialIndex(0);
+            }
+            return true;
         }
 
         if (this.hasTranslationOnlyTransform) {
@@ -445,7 +475,15 @@ export class SimpleBody extends SceneSolid {
         if (outHit !== null) {
             outHit.setStoreRay(false);
             outHit.resetForDistanceOnly();
-            if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, outHit, workspace)) {
+            if (
+                !SurfaceRayIntersection.doIntersectionFirstHit(
+                    this.geometry,
+                    this.hasBoundsTestedGeometry(),
+                    localRay,
+                    outHit,
+                    workspace,
+                )
+            ) {
                 outHit.setStoreRay(requestedStoreRay);
                 outHit.setRequiredDetailMask(requestedDetailMask);
                 return false;
@@ -454,7 +492,15 @@ export class SimpleBody extends SceneSolid {
             const localHitStorage = new RayHit();
             localHitStorage.setStoreRay(false);
             localHitStorage.resetForDistanceOnly();
-            if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, localHitStorage, workspace)) {
+            if (
+                !SurfaceRayIntersection.doIntersectionFirstHit(
+                    this.geometry,
+                    this.hasBoundsTestedGeometry(),
+                    localRay,
+                    localHitStorage,
+                    workspace,
+                )
+            ) {
                 return false;
             }
         }
@@ -483,6 +529,30 @@ export class SimpleBody extends SceneSolid {
                 outHit.setHitDistance(worldT);
             }
         }
+        return true;
+    }
+
+    /**
+    Whether the first-hit query of this body, without surface detail, is the
+    one of a sphere in world coordinates.
+    @param centerAndRadius receives the four values when it is
+    */
+    public queryTranslatedSphere(centerAndRadius: number[]): boolean {
+        // A subclass may answer the ray queries in another way
+        if (
+            this.constructor !== SimpleBody ||
+            this.geometry === null ||
+            this.explicitAffinePlacement ||
+            !this.hasInvertibleScale ||
+            !this.hasTranslationOnlyTransform ||
+            !this.hasSphereGeometry()
+        ) {
+            return false;
+        }
+        centerAndRadius[0] = this.position.x();
+        centerAndRadius[1] = this.position.y();
+        centerAndRadius[2] = this.position.z();
+        centerAndRadius[3] = (this.geometry as Sphere).getRadius();
         return true;
     }
 
@@ -528,7 +598,16 @@ export class SimpleBody extends SceneSolid {
         else localT *= length;
         const localRay = new Ray(origin, direction, localT);
         const localHit = new RayHit(RayHit.DETAIL_NONE, false);
-        if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, localHit, workspace)) return false;
+        if (
+            !SurfaceRayIntersection.doIntersectionFirstHit(
+                this.geometry,
+                this.hasBoundsTestedGeometry(),
+                localRay,
+                localHit,
+                workspace,
+            )
+        )
+            return false;
         const distance = localHit.getRay() ? localHit.getRay()!.getT() : localHit.getHitDistance();
         if (!localHit.getRay() && !localHit.hasHitDistance()) return false;
         const worldT = distance / length;
@@ -554,7 +633,10 @@ export class SimpleBody extends SceneSolid {
         if (!Double.isFinite(length) || length <= VSDK.EPSILON) return;
         const localRay = new Ray(origin, rawDirection, t * length);
         this.geometry!.doExtraInformation(localRay, t * length, hit);
-        if (hit.needsPoint()) hit.point = forward.multiply(hit.point);
+        if (hit.needsPoint()) {
+            hit.objectPoint = hit.point;
+            hit.point = forward.multiply(hit.point);
+        }
         if (hit.needsNormal()) {
             const n = hit.normal;
             hit.normal = new Vector3Dd(
@@ -564,9 +646,7 @@ export class SimpleBody extends SceneSolid {
             ).normalized();
         }
         if (hit.needsTangent()) hit.tangent = forward.withoutTranslation().multiply(hit.tangent).normalized();
-        hit.material = this.material;
-        hit.texture = this.texture;
-        hit.normalMap = this.normalMap;
+        hit.setMaterialIndex(0);
         hit.setRay(ray.withT(t));
     }
 
@@ -587,7 +667,15 @@ export class SimpleBody extends SceneSolid {
             hit.reset(requiredDetailMask);
         }
 
-        if (!SurfaceRayIntersection.doIntersectionFirstHit(this.geometry, localRay, hit, workspace)) {
+        if (
+            !SurfaceRayIntersection.doIntersectionFirstHit(
+                this.geometry,
+                this.hasBoundsTestedGeometry(),
+                localRay,
+                hit,
+                workspace,
+            )
+        ) {
             return false;
         }
 
@@ -607,6 +695,7 @@ export class SimpleBody extends SceneSolid {
                 outHit.setHitDistance(localHitT);
             }
             if (outHit.needsPoint()) {
+                outHit.objectPoint = hit.point;
                 outHit.point = hit.point.add(this.position);
             }
             if (outHit.needsNormal()) {
@@ -619,9 +708,7 @@ export class SimpleBody extends SceneSolid {
             if (outHit.needsTangent()) {
                 outHit.tangent = hit.tangent;
             }
-            outHit.material = hit.material;
-            outHit.texture = hit.texture;
-            outHit.normalMap = hit.normalMap;
+            outHit.setMaterialIndex(0);
         }
 
         return true;
@@ -667,9 +754,7 @@ export class SimpleBody extends SceneSolid {
 
         const worldRayPtr = outData.getRay();
         if (worldRayPtr === null) {
-            outData.material = this.material;
-            outData.texture = this.texture;
-            outData.normalMap = this.normalMap;
+            outData.setMaterialIndex(0);
             return;
         }
 
@@ -692,9 +777,7 @@ export class SimpleBody extends SceneSolid {
         );
         const localDirLength = localDirection.length();
         if (localDirLength <= VSDK.EPSILON) {
-            outData.material = this.material;
-            outData.texture = this.texture;
-            outData.normalMap = this.normalMap;
+            outData.setMaterialIndex(0);
             return;
         }
         localDirection = localDirection.multiply(1.0 / localDirLength);
@@ -704,6 +787,7 @@ export class SimpleBody extends SceneSolid {
         this.geometry.doExtraInformation(localRay, localT, outData);
 
         if (outData.needsPoint()) {
+            outData.objectPoint = outData.point;
             const worldPoint = this.rotation
                 .multiply(
                     new Vector3Dd(
@@ -742,9 +826,7 @@ export class SimpleBody extends SceneSolid {
             outData.tangent = worldTangent;
         }
 
-        outData.material = this.material;
-        outData.texture = this.texture;
-        outData.normalMap = this.normalMap;
+        outData.setMaterialIndex(0);
         outData.setRay(worldRay.withT(worldT));
     }
 

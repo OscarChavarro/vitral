@@ -1416,7 +1416,7 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         outHit.v = 0;
 
         this.interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
-        this.fillMaterialAndTexture(triangle, outHit);
+        outHit.setMaterialIndex(this.getMaterialIndexOfTriangle(triangle));
     }
 
     private interpolateTriangleData(
@@ -1464,27 +1464,23 @@ export class TriangleMesh extends Surface<Ray, RayHit> implements Cloneable {
         return -1;
     }
 
-    private fillMaterialAndTexture(triangleIndex: number, outHit: RayHit): void {
-        let index: number;
+    /**
+    @return the index in `getMaterials` of the material of a triangle, by the
+    material ranges (0 for a triangle outside them), or -1 without materials
+    */
+    public getMaterialIndexOfTriangle(triangleIndex: number): number {
+        if (this.materials === null || this.materials.length === 0) return -1;
+        const index =
+            this.materialRanges !== null ? TriangleMesh.findRangeIndex(this.materialRanges, triangleIndex) : -1;
+        return index >= 0 && index < this.materials.length ? index : 0;
+    }
 
-        if (this.materials !== null) {
-            outHit.material = JavaArray.get(this.materials, 0);
-            if (this.materialRanges !== null) {
-                index = TriangleMesh.findRangeIndex(this.materialRanges, triangleIndex);
-                if (index >= 0 && index < this.materials.length) {
-                    outHit.material = this.materials[index]!;
-                }
-            }
-        }
-
-        outHit.texture = null;
-        if (this.textures !== null && this.textureRanges !== null) {
-            // Texture indexes start at 1: 0 is for triangles without texture
-            index = TriangleMesh.findRangeIndex(this.textureRanges, triangleIndex) - 1;
-            if (index >= 0 && index < this.textures.length) {
-                outHit.texture = this.textures[index]!;
-            }
-        }
+    /** @return the texture of a triangle, by the texture ranges, or null */
+    public getTextureOfTriangle(triangleIndex: number): Image | null {
+        if (this.textures === null || this.textureRanges === null) return null;
+        // Texture indexes start at 1: 0 is for triangles without texture
+        const index = TriangleMesh.findRangeIndex(this.textureRanges, triangleIndex) - 1;
+        return index >= 0 && index < this.textures.length ? this.textures[index]! : null;
     }
 
     /**

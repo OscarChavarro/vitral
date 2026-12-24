@@ -3,20 +3,27 @@ import type { List } from "../../../../java/util/List.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import type { Light } from "../../environment/light/Light.js";
-import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import type { RayHit } from "../../environment/geometry/element/RayHit.js";
-import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
+import type { PreparedSimpleScene } from "../../environment/scene/PreparedSimpleScene.js";
+import type { SurfaceAppearance } from "../../environment/scene/SurfaceAppearance.js";
 import type { TraceWorkspace } from "../TraceWorkspace.js";
 
 export abstract class Shader {
+    /**
+    Light that leaves a surface point towards the viewer, without the
+    reflected and transmitted rays.
+    @param info the point: position, normal, tangent and texture coordinates
+    @param scene the bodies that cast shadows
+    @param surface material and maps of the point; the material is not null
+    */
     public abstract shadeLocal(
         info: RayHit,
         viewX: number,
         viewY: number,
         viewZ: number,
         lights: List<Light>,
-        objects: List<SimpleBody>,
-        material: SimpleMaterial,
+        scene: PreparedSimpleScene,
+        surface: SurfaceAppearance,
         workspace: TraceWorkspace,
     ): Shader.LocalShadingResult;
 }

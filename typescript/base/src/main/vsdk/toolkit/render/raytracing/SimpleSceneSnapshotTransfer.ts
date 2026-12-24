@@ -201,12 +201,19 @@ function sceneTransfer(): ObjectGraphTransfer {
             Quaterniond,
         ];
         // Not model data: the listeners (GUI objects), the editor control
-        // specifications (rebuilt empty on first use), the ray intersector, and
+        // specifications (rebuilt empty on first use), the ray intersector,
+        // the tables of the prepared scene (each worker prepares its own), and
         // the array allocators (a worker allocates through its own; null falls
         // back to `HeapArrayAllocator`, as the Java transient fields)
         transfer = new ObjectGraphTransfer(
             classes,
-            new Set<string>(["entityListeners", "controlSpecifications", "rayIntersector", "arrayAllocator"]),
+            new Set<string>([
+                "entityListeners",
+                "controlSpecifications",
+                "rayIntersector",
+                "preparedScene",
+                "arrayAllocator",
+            ]),
         );
     }
     return transfer;

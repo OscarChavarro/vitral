@@ -79,6 +79,18 @@ export class CsgRothRayClassifier {
         return status;
     }
 
+    // The membership of `combine` (cpp: a lambda in it)
+    private static isInsideCombined(
+        compiled: boolean,
+        expression: CsgExpression,
+        workspace: CsgRayWorkspace,
+        leafStates: ArrayList<boolean>,
+    ): boolean {
+        return compiled
+            ? workspace.membership.isInside(leafStates)
+            : CsgRothRayClassifier.isInside(expression, leafStates);
+    }
+
     private static combine(
         expression: CsgExpression,
         workspace: CsgRayWorkspace,
@@ -88,6 +100,8 @@ export class CsgRothRayClassifier {
         const states = workspace.states;
         const previous = workspace.previous;
         const trial = workspace.trial;
+        // Read several times per boundary: as postfix code, unless it is too deep
+        const compiled = workspace.membership.compile(expression);
         states.clear();
         previous.clear();
         trial.clear();
@@ -97,7 +111,7 @@ export class CsgRothRayClassifier {
                 return RaySolidQueryStatus.Indeterminate;
         }
         const solid = result.getSolid();
-        let inside = CsgRothRayClassifier.isInside(expression, states);
+        let inside = CsgRothRayClassifier.isInsideCombined(compiled, expression, workspace, states);
         if (!solid.insideSegments.add(inside)) return RaySolidQueryStatus.Indeterminate;
         const t: number[] = [0];
         const group = workspace.group;
@@ -111,7 +125,7 @@ export class CsgRothRayClassifier {
                         .getClassification()
                         .insideSegments.get(group.get(k).boundaryIndex + 1),
                 );
-            const next = CsgRothRayClassifier.isInside(expression, states);
+            const next = CsgRothRayClassifier.isInsideCombined(compiled, expression, workspace, states);
             if (next === inside) continue;
             // Owners are the leaves whose transition in this group, applied alone
             // to the previous states, already yields the new membership. When no
@@ -128,7 +142,8 @@ export class CsgRothRayClassifier {
                     if (pass === 0) {
                         for (let i = 0; i < previous.size(); ++i) trial.set(i, previous.get(i));
                         trial.set(leaf, states.get(leaf));
-                        if (CsgRothRayClassifier.isInside(expression, trial) !== next) continue;
+                        if (CsgRothRayClassifier.isInsideCombined(compiled, expression, workspace, trial) !== next)
+                            continue;
                     } else if ((states.get(leaf) !== leaves.get(leaf)!.getPath().isReversed()) !== next) continue;
                     if (!result.addOwner(group.get(k))) return RaySolidQueryStatus.Indeterminate;
                     if (ownerCount++ === 0) source = k;

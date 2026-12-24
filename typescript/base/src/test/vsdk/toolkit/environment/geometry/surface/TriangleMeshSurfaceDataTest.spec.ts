@@ -97,8 +97,10 @@ describe("TriangleMeshSurfaceDataTest", () => {
         });
 
         // Assert
-        expect(hits.map((hit) => materials.findIndex((m) => m === hit.material))).toEqual([2, 0, 0, 1, 0]);
-        expect(hits.map((hit) => textures.findIndex((t) => t === hit.texture))).toEqual([1, 1, -1, 0, -1]);
+        expect(hits.map((hit) => hit.getMaterialIndex())).toEqual([2, 0, 0, 1, 0]);
+        expect(
+            hits.map((hit) => textures.findIndex((t) => t === mesh.getTextureOfTriangle(hit.getTriangleIndex()))),
+        ).toEqual([1, 1, -1, 0, -1]);
     });
 
     it("given only positions when a vertex is set then the other attributes are ignored", () => {

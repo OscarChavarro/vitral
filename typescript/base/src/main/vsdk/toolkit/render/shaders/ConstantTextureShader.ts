@@ -5,8 +5,10 @@ import type { List } from "../../../../java/util/List.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import type { Light } from "../../environment/light/Light.js";
 import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
+import type { Image } from "../../media/image/Image.js";
 import type { RayHit } from "../../environment/geometry/element/RayHit.js";
-import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
+import type { PreparedSimpleScene } from "../../environment/scene/PreparedSimpleScene.js";
+import type { SurfaceAppearance } from "../../environment/scene/SurfaceAppearance.js";
 import { Shader } from "./Shader.js";
 import { CpuTextureSamplingConfig } from "./CpuTextureSamplingConfig.js";
 
@@ -18,17 +20,19 @@ export class ConstantTextureShader extends Shader {
         _viewY: number,
         _viewZ: number,
         _lights: List<Light>,
-        _objects: List<SimpleBody>,
-        material: SimpleMaterial,
+        _scene: PreparedSimpleScene,
+        surface: SurfaceAppearance,
         _workspace: TraceWorkspace,
     ): Shader.LocalShadingResult {
+        const material: SimpleMaterial = surface.getMaterial()!;
         const diffuse: ColorRgb = material.getDiffuseReference();
         let r: number = diffuse.r();
         let g: number = diffuse.g();
         let b: number = diffuse.b();
 
-        if (info.texture !== null) {
-            const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(info.texture, info.u, 1 - info.v)!;
+        const texture: Image | null = surface.getTexture();
+        if (texture !== null) {
+            const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(texture, info.u, 1 - info.v)!;
             r *= textureColor.r();
             g *= textureColor.g();
             b *= textureColor.b();

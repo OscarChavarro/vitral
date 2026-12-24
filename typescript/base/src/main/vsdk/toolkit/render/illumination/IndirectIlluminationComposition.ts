@@ -1,6 +1,7 @@
 import { ArrayList } from "../../../../java/util/ArrayList.js";
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import type { RayHit } from "../../environment/geometry/element/RayHit.js";
+import type { Image } from "../../media/image/Image.js";
 import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import { CpuTextureSamplingConfig } from "../shaders/CpuTextureSamplingConfig.js";
 import type { IndirectIlluminationProvider } from "./IndirectIlluminationProvider.js";
@@ -110,9 +111,10 @@ export class IndirectIlluminationComposition {
         }
         let diffuse: ColorRgb = material.getDiffuseReference();
         const hit: RayHit | null = query.getHit();
-        if (hit !== null && hit.texture !== null) {
+        const texture: Image | null = query.getTexture();
+        if (hit !== null && texture !== null) {
             // The same texel the direct diffuse term of the shaders reads
-            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(hit.texture, hit.u, 1 - hit.v)!);
+            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(texture, hit.u, 1 - hit.v)!);
         }
         return diffuse;
     }

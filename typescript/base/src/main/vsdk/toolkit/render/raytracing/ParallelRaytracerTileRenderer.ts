@@ -149,6 +149,10 @@ export class ParallelRaytracerTileRenderer {
             this.sceneVersion = request.sceneVersion;
         }
         const configuration: RendererConfiguration = ParallelRaytracerTileRenderer.configurationOf(request);
+        // The snapshot of this worker, prepared before its bands (cpp and Java:
+        // `ParallelRaytracer`, once for all the threads)
+        SimpleRaytracer.prepareAccelerationStructures(this.snapshot.getSimpleBodies(), configuration);
+        this.snapshot.prepare();
         if (request.bandControl !== null) {
             return this.renderSharedBands(request, request.bandControl, configuration, this.snapshot);
         }

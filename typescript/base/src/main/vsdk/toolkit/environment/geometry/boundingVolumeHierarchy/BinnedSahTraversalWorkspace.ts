@@ -4,8 +4,10 @@ import { BinnedSahHierarchy } from "./BinnedSahHierarchy.js";
 import type { BinnedSahInstanceHierarchy } from "./BinnedSahInstanceHierarchy.js";
 import type { BinnedSahInstanceVisitor } from "./BinnedSahInstanceVisitor.js";
 import type { BinnedSahLeafVisitor } from "./BinnedSahLeafVisitor.js";
+import type { BinnedSahStoppingLeafVisitor } from "./BinnedSahStoppingLeafVisitor.js";
 import { _BinnedSahInstanceAdapter } from "./_BinnedSahInstanceAdapter.js";
 import { _BinnedSahNeverStoppingVisitor } from "./_BinnedSahNeverStoppingVisitor.js";
+import { _BinnedSahStoppingVisitor } from "./_BinnedSahStoppingVisitor.js";
 
 /**
 Scratch of the `BinnedSahHierarchy` traversals of one thread: a node stack
@@ -40,6 +42,7 @@ export class BinnedSahTraversalWorkspace {
     private readonly nodeVisits: (number[] | null)[];
     private readonly entryTests: (number[] | null)[];
     private readonly neverStoppingVisitors: (_BinnedSahNeverStoppingVisitor | null)[];
+    private readonly stoppingVisitors: (_BinnedSahStoppingVisitor | null)[];
     private readonly instanceAdapters: (_BinnedSahInstanceAdapter | null)[];
     private readonly statistics: RaytraceCounters | null;
 
@@ -59,6 +62,7 @@ export class BinnedSahTraversalWorkspace {
         this.nodeVisits = new Array<number[] | null>(levels).fill(null);
         this.entryTests = new Array<number[] | null>(levels).fill(null);
         this.neverStoppingVisitors = new Array<_BinnedSahNeverStoppingVisitor | null>(levels).fill(null);
+        this.stoppingVisitors = new Array<_BinnedSahStoppingVisitor | null>(levels).fill(null);
         this.instanceAdapters = new Array<_BinnedSahInstanceAdapter | null>(levels).fill(null);
     }
 
@@ -129,6 +133,18 @@ export class BinnedSahTraversalWorkspace {
         if (adapter === null) {
             adapter = new _BinnedSahNeverStoppingVisitor();
             this.neverStoppingVisitors[level] = adapter;
+        }
+        adapter.setVisitor(visitor);
+        return adapter;
+    }
+
+    /** The adapter of a visitor of a level that may stop the traversal, set to
+    it (Java package private) */
+    public stoppingVisitor(level: number, visitor: BinnedSahStoppingLeafVisitor): _BinnedSahStoppingVisitor {
+        let adapter = this.stoppingVisitors[level] ?? null;
+        if (adapter === null) {
+            adapter = new _BinnedSahStoppingVisitor();
+            this.stoppingVisitors[level] = adapter;
         }
         adapter.setVisitor(visitor);
         return adapter;

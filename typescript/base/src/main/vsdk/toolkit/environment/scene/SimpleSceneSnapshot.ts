@@ -7,6 +7,7 @@ import { Entity } from "../../common/Entity.js";
 import type { Background } from "../background/Background.js";
 import type { CameraSnapshot } from "../camera/CameraSnapshot.js";
 import type { Light } from "../light/Light.js";
+import { PreparedSimpleScene } from "./PreparedSimpleScene.js";
 import type { SimpleBody } from "./SimpleBody.js";
 
 /**
@@ -25,6 +26,7 @@ export class SimpleSceneSnapshot extends Entity {
     private readonly lights: List<Light>;
     private readonly background: Background;
     private readonly cameraSnapshot: CameraSnapshot;
+    private preparedScene: PreparedSimpleScene | null; // Null until prepared
 
     public constructor(
         simpleBodies: List<SimpleBody>,
@@ -41,6 +43,7 @@ export class SimpleSceneSnapshot extends Entity {
         );
         this.background = Objects.requireNonNull(background, "background cannot be null");
         this.cameraSnapshot = Objects.requireNonNull(cameraSnapshot, "cameraSnapshot cannot be null");
+        this.preparedScene = null;
     }
 
     public getSimpleBodies(): List<SimpleBody> {
@@ -57,5 +60,23 @@ export class SimpleSceneSnapshot extends Entity {
 
     public getCameraSnapshot(): CameraSnapshot {
         return this.cameraSnapshot;
+    }
+
+    /**
+    Bakes the tables of the ray queries (`PreparedSimpleScene`) from the
+    current state of the bodies, unless they are already up to date. As the
+    acceleration structures, single threaded and before the render pass.
+    */
+    public prepare(): void {
+        if (this.getPreparedScene() === null) {
+            this.preparedScene = new PreparedSimpleScene(this.simpleBodies);
+        }
+    }
+
+    /** @return the tables, or null if they are missing or out of date */
+    public getPreparedScene(): PreparedSimpleScene | null {
+        return this.preparedScene !== null && this.preparedScene.isUpToDate(this.simpleBodies)
+            ? this.preparedScene
+            : null;
     }
 }

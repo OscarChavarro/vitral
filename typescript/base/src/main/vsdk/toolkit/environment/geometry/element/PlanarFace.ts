@@ -2,6 +2,7 @@ import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
 import { Vector2Dd } from "../../../common/linealAlgebra/Vector2Dd.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { Logger } from "../../../common/logging/Logger.js";
+import { PlanarFaceParametrization } from "./PlanarFaceParametrization.js";
 import { String as JavaString } from "../../../../../java/lang/String.js";
 
 /**
@@ -25,7 +26,7 @@ face reports that it has no Jacobian.
 */
 export class PlanarFace extends FundamentalEntity {
     public static readonly MAXIMUM_VERTICES = 4;
-    public static readonly EPSILON = 1e-6;
+    public static readonly EPSILON = PlanarFaceParametrization.EPSILON;
     private static readonly TOLERANCE = 1e-5;
 
     // Coordinates kept as plain doubles
@@ -325,13 +326,6 @@ export class PlanarFace extends FundamentalEntity {
         return indexValue === ay ? 1 : 2;
     }
 
-    private static clipToUnitInterval(x: number): number {
-        if (x < PlanarFace.EPSILON) {
-            return PlanarFace.EPSILON;
-        }
-        return x > 1.0 - PlanarFace.EPSILON ? 1.0 - PlanarFace.EPSILON : x;
-    }
-
     /**
     Looks for the solution of A.u^2 + B.u + C = 0 in [0, 1]; there must be exactly
     one. Returns false when there is no real solution, or both or none are in the
@@ -408,189 +402,65 @@ export class PlanarFace extends FundamentalEntity {
     }
 
     /**
-    Barycentric (u, v) of a point in the triangle. Didier Badouel, Graphics
-    Gems I, p390
+    Position i projected along the dominant axis: the two coordinates are
+    written to vertices[offset] and vertices[offset + 1]
     */
-    private triangleParameters(point: Vector3Dd, uv: Vector2Dd): boolean {
-        const inside = this.parametersOfProjected(
-            this.projectedA(point),
-            this.projectedB(point),
-            PlanarFace.parameterScratch,
-        );
-        uv.x = PlanarFace.parameterScratch[0]!;
-        uv.y = PlanarFace.parameterScratch[1]!;
-        return inside;
+    public projectedPosition(i: number, vertices: Float64Array, offset: number): void {
+        vertices[offset] = this.dominantAxis === 0 ? this.positionY[i]! : this.positionX[i]!;
+        vertices[offset + 1] = this.dominantAxis === 2 ? this.positionY[i]! : this.positionZ[i]!;
     }
 
-    // Coordinates of a point projected along the dominant axis
-    private projectedA(point: Vector3Dd): number {
-        return this.dominantAxis === 0 ? point.y() : point.x();
+    // A point projected along the dominant axis, first and second coordinate
+    private projectedPointA(x: number, y: number): number {
+        return this.dominantAxis === 0 ? y : x;
     }
 
-    private projectedB(point: Vector3Dd): number {
-        return this.dominantAxis === 2 ? point.y() : point.z();
+    private projectedPointB(y: number, z: number): number {
+        return this.dominantAxis === 2 ? y : z;
     }
 
-    // (u, v) of a projected point written to uv[0], uv[1] by
-    // triangleParametersOfProjected or quadrilateralParametersOfProjected,
-    // scalars only (TypeScript: the Vector2Dd temporaries of the source were a
-    // large share of the face test's time). Returns whether it is inside.
-    private parametersOfProjected(pointA: number, pointB: number, uv: Float64Array): boolean {
-        return this.numberOfVertices === 3
-            ? this.triangleParametersOfProjected(pointA, pointB, uv)
-            : this.quadrilateralParametersOfProjected(pointA, pointB, uv);
-    }
-
+    // (u, v) of the last point tested, and its vertices: scalars only
+    // (TypeScript: the Vector2Dd temporaries of the source were a large share
+    // of the face test's time)
     private static readonly parameterScratch = new Float64Array(2);
+    private static readonly vertexScratch = new Float64Array(2 * PlanarFace.MAXIMUM_VERTICES);
 
-    // Projected position of vertex i, first and second coordinate
-    private vertexA(i: number): number {
-        return this.dominantAxis === 0 ? this.positionY[i]! : this.positionX[i]!;
-    }
-
-    private vertexB(i: number): number {
-        return this.dominantAxis === 2 ? this.positionY[i]! : this.positionZ[i]!;
-    }
-
-    private triangleParametersOfProjected(pointA: number, pointB: number, uv: Float64Array): boolean {
+    private triangleParameters(x: number, y: number, z: number, uv: Float64Array): boolean {
+        const vertices = PlanarFace.vertexScratch;
+        for (let i = 0; i < 3; i++) {
+            this.projectedPosition(i, vertices, 2 * i);
+        }
         // (0, 0) when the point is rejected early, as the fresh Vector2Dd of
         // the source
         uv[0] = 0.0;
         uv[1] = 0.0;
-        const u0 = this.vertexA(0);
-        const v0 = this.vertexB(0);
-        const p0x = pointA - u0;
-        const p0y = pointB - v0;
-        const p1x = this.vertexA(1) - u0;
-        const p1y = this.vertexB(1) - v0;
-        const p2x = this.vertexA(2) - u0;
-        const p2y = this.vertexB(2) - v0;
-
-        let alpha: number;
-        let beta: number;
-        if (p1x < -PlanarFace.EPSILON || p1x > PlanarFace.EPSILON) {
-            beta = (p0y * p1x - p0x * p1y) / (p2y * p1x - p2x * p1y);
-            if (beta >= 0.0 && beta <= 1.0) {
-                alpha = (p0x - beta * p2x) / p1x;
-            } else {
-                return false;
-            }
-        } else {
-            beta = p0x / p2x;
-            if (beta >= 0.0 && beta <= 1.0) {
-                alpha = (p0y - beta * p2y) / p1y;
-            } else {
-                return false;
-            }
-        }
-        uv[0] = alpha;
-        uv[1] = beta;
-        return !(alpha < 0.0 || alpha + beta > 1.0);
-    }
-
-    /**
-    Bi-linear (u, v) of a point in the quadrilateral. Christophe Schlick and
-    Gilles Subrenat, "Ray Intersection of Tessellated Surfaces: Quadrangles versus
-    Triangles", Graphics Gems V, pages 232-241
-    */
-    private quadrilateralParameters(point: Vector3Dd, uv: Vector2Dd): boolean {
-        const inside = this.quadrilateralParametersOfProjected(
-            this.projectedA(point),
-            this.projectedB(point),
-            PlanarFace.parameterScratch,
+        return PlanarFaceParametrization.triangle(
+            this.projectedPointA(x, y),
+            this.projectedPointB(y, z),
+            vertices,
+            0,
+            uv,
         );
-        uv.x = PlanarFace.parameterScratch[0]!;
-        uv.y = PlanarFace.parameterScratch[1]!;
-        return inside;
     }
 
-    private quadrilateralParametersOfProjected(pointA: number, pointB: number, uv: Float64Array): boolean {
-        const Ax = this.vertexA(0);
-        const Ay = this.vertexB(0);
-        const Bx = this.vertexA(1);
-        const By = this.vertexB(1);
-        const Cx = this.vertexA(2);
-        const Cy = this.vertexB(2);
-        const Dx = this.vertexA(3);
-        const Dy = this.vertexB(3);
-
-        const ABx = Bx - Ax;
-        const ABy = By - Ay;
-        const BCx = Cx - Bx;
-        const BCy = Cy - By;
-        const CDx = Dx - Cx;
-        const CDy = Dy - Cy;
-        const ADx = Dx - Ax;
-        const ADy = Dy - Ay;
-        const AEx = -(CDx + ABx);
-        const AEy = -(CDy + ABy);
-        const AMx = pointA - Ax;
-        const AMy = pointB - Ay;
-        // determinant(a, b) = a.x * b.y - a.y * b.x
-        const det = (ax: number, ay: number, bx: number, by: number): number => ax * by - ay * bx;
-
-        let u = -1.0;
-        let v = -1.0;
-        let isInside = false;
-        let a: number;
-        let b: number;
-        let c: number;
-
-        if (Math.abs(det(ABx, ABy, CDx, CDy)) < PlanarFace.EPSILON) {
-            // AB parallel to CD
-            const vx = ABx - CDx;
-            const vy = ABy - CDy;
-            v = det(AMx, AMy, vx, vy) / det(ADx, ADy, vx, vy);
-            if (v >= 0.0 && v <= 1.0) {
-                b = det(ABx, ABy, ADx, ADy) - det(AMx, AMy, AEx, AEy);
-                c = det(AMx, AMy, ADx, ADy);
-                u = Math.abs(b) < PlanarFace.EPSILON ? -1 : c / b;
-                isInside = u >= 0.0 && u <= 1.0;
-            }
-        } else if (Math.abs(det(BCx, BCy, ADx, ADy)) < PlanarFace.EPSILON) {
-            // AD parallel to BC
-            const vx = ADx + BCx;
-            const vy = ADy + BCy;
-            u = det(AMx, AMy, vx, vy) / det(ABx, ABy, vx, vy);
-            if (u >= 0.0 && u <= 1.0) {
-                b = det(ADx, ADy, ABx, ABy) - det(AMx, AMy, AEx, AEy);
-                c = det(AMx, AMy, ABx, ABy);
-                v = Math.abs(b) < PlanarFace.EPSILON ? -1 : c / b;
-                isInside = v >= 0.0 && v <= 1.0;
-            }
-        } else {
-            // General case
-            a = det(ABx, ABy, AEx, AEy);
-            c = -det(AMx, AMy, ADx, ADy);
-            b = det(ABx, ABy, ADx, ADy) - det(AMx, AMy, AEx, AEy);
-            a = -0.5 / a;
-            b *= a;
-            c *= a + a;
-            let sqrtDelta = b * b + c;
-            if (sqrtDelta >= 0.0) {
-                sqrtDelta = Math.sqrt(sqrtDelta);
-                u = b - sqrtDelta;
-                if (u < 0.0 || u > 1.0) {
-                    // To choose u between 0 and 1
-                    u = b + sqrtDelta;
-                }
-                if (u >= 0.0 && u <= 1.0) {
-                    v = ADx + u * AEx;
-                    if (Math.abs(v) < PlanarFace.EPSILON) {
-                        v = (AMy - u * ABy) / (ADy + u * AEy);
-                    } else {
-                        v = (AMx - u * ABx) / v;
-                    }
-                    isInside = v >= 0.0 && v <= 1.0;
-                }
-            } else {
-                u = v = -1.0;
-            }
+    private quadrilateralParameters(x: number, y: number, z: number, uv: Float64Array): boolean {
+        const vertices = PlanarFace.vertexScratch;
+        for (let i = 0; i < 4; i++) {
+            this.projectedPosition(i, vertices, 2 * i);
         }
+        return PlanarFaceParametrization.quadrilateral(
+            this.projectedPointA(x, y),
+            this.projectedPointB(y, z),
+            vertices,
+            0,
+            uv,
+        );
+    }
 
-        uv[0] = PlanarFace.clipToUnitInterval(u);
-        uv[1] = PlanarFace.clipToUnitInterval(v);
-        return isInside;
+    private parametersOfPoint(x: number, y: number, z: number, uv: Float64Array): boolean {
+        return this.numberOfVertices === 3
+            ? this.triangleParameters(x, y, z, uv)
+            : this.quadrilateralParameters(x, y, z, uv);
     }
 
     /**
@@ -599,13 +469,10 @@ export class PlanarFace extends FundamentalEntity {
     meaningful
     */
     public parameters(point: Vector3Dd, uv: Vector2Dd): boolean {
-        const localUv = new Vector2Dd();
-        const inside =
-            this.numberOfVertices === 3
-                ? this.triangleParameters(point, localUv)
-                : this.quadrilateralParameters(point, localUv);
-        uv.x = localUv.x;
-        uv.y = localUv.y;
+        const localUv = PlanarFace.parameterScratch;
+        const inside = this.parametersOfPoint(point.x(), point.y(), point.z(), localUv);
+        uv.x = localUv[0]!;
+        uv.y = localUv[1]!;
         return inside;
     }
 
@@ -814,11 +681,7 @@ export class PlanarFace extends FundamentalEntity {
         hit.setDistance(distance);
         hit.setPoint(pointX, pointY, pointZ);
         const uv = PlanarFace.parameterScratch;
-        const inside = this.parametersOfProjected(
-            this.dominantAxis === 0 ? pointY : pointX,
-            this.dominantAxis === 2 ? pointY : pointZ,
-            uv,
-        );
+        const inside = this.parametersOfPoint(pointX, pointY, pointZ, uv);
         hit.setParameters(uv[0]!, uv[1]!);
         return inside;
     }

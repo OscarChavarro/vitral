@@ -7,6 +7,7 @@ import { ArrayList } from "../../../../../java/util/ArrayList.js";
 import type { ArrayAllocator } from "../../../common/memoryManagement/ArrayAllocator.js";
 import { HeapArrayAllocator } from "../../../common/memoryManagement/HeapArrayAllocator.js";
 import { BinnedSahHierarchy } from "../boundingVolumeHierarchy/BinnedSahHierarchy.js";
+import { BinnedSahTraversal } from "../boundingVolumeHierarchy/BinnedSahTraversal.js";
 import { BinnedSahTraversalWorkspace } from "../boundingVolumeHierarchy/BinnedSahTraversalWorkspace.js";
 import type { BinnedSahStoppingLeafVisitor } from "../boundingVolumeHierarchy/BinnedSahStoppingLeafVisitor.js";
 import type { Ray } from "../element/Ray.js";
@@ -17,15 +18,17 @@ import { SpatialQueryMode } from "./SpatialQueryMode.js";
 import { SpatialQueryResult } from "./SpatialQueryResult.js";
 
 /** Leaf visitor of one query: runs the caller's exact test */
-class _QueryVisitor implements BinnedSahStoppingLeafVisitor {
-    private readonly test: PrimitiveRayTest;
+class _BinnedSahQueryVisitor<Test extends PrimitiveRayTest>
+    implements BinnedSahStoppingLeafVisitor, BinnedSahTraversal.LeafVisitor
+{
+    private readonly test: Test;
     private readonly minimumT: number;
     private readonly anyHit: boolean;
     private result: SpatialQueryResult;
     private tests: number;
     private readonly hitT: number[] = [0];
 
-    public constructor(inTest: PrimitiveRayTest, inMinimumT: number, inAnyHit: boolean) {
+    public constructor(inTest: Test, inMinimumT: number, inAnyHit: boolean) {
         this.test = inTest;
         this.minimumT = inMinimumT;
         this.anyHit = inAnyHit;
@@ -43,12 +46,63 @@ class _QueryVisitor implements BinnedSahStoppingLeafVisitor {
         return false;
     }
 
+    public visitLeaf(
+        order: Int32Array,
+        first: number,
+        count: number,
+        inOutBestT: number[],
+        entryTests: number[],
+    ): boolean {
+        return BinnedSahTraversal.visitPrimitives(this, order, first, count, inOutBestT, entryTests);
+    }
+
     public getResult(): SpatialQueryResult {
         return this.result;
     }
 
     public getTests(): number {
         return this.tests;
+    }
+}
+
+/** Leaf visitor of one query by ranges: the test receives the positions of the leaf */
+class _BinnedSahRangeVisitor<RangeTest extends BinnedSahSpatialIndex.RangeTest>
+    implements BinnedSahTraversal.LeafVisitor
+{
+    private readonly test: RangeTest;
+    private readonly minimumT: number;
+    private readonly anyHit: boolean;
+    private found: boolean;
+    private readonly position: number[] = [-1];
+
+    public constructor(inTest: RangeTest, inMinimumT: number, inAnyHit: boolean) {
+        this.test = inTest;
+        this.minimumT = inMinimumT;
+        this.anyHit = inAnyHit;
+        this.found = false;
+    }
+
+    public visitLeaf(
+        _order: Int32Array | null,
+        first: number,
+        count: number,
+        inOutBestT: number[],
+        entryTests: number[],
+    ): boolean {
+        entryTests[0] = entryTests[0]! + count;
+        if (this.test.testRange(first, count, this.minimumT, inOutBestT, this.anyHit, this.position)) {
+            this.found = true;
+            return this.anyHit;
+        }
+        return false;
+    }
+
+    public hasHit(): boolean {
+        return this.found;
+    }
+
+    public getPosition(): number {
+        return this.position[0]!;
     }
 }
 
@@ -235,8 +289,23 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
         test: PrimitiveRayTest,
         workspace: SpatialIndexWorkspace,
     ): SpatialQueryResult {
-        const anyHit = mode === SpatialQueryMode.ANY_HIT;
-        const visitor = new _QueryVisitor(test, minimumT, anyHit);
+        return this.queryWith<PrimitiveRayTest>(ray, minimumT, maximumT, mode, test, workspace);
+    }
+
+    /**
+    `query` with the exact test given by its own type: the same traversal
+    (cpp: a template, so that the compiler can inline the `test` of a final
+    class into the leaf loop); `query` is this method for `PrimitiveRayTest`.
+    */
+    public queryWith<Test extends PrimitiveRayTest>(
+        ray: Ray,
+        minimumT: number,
+        maximumT: number,
+        mode: SpatialQueryMode,
+        test: Test,
+        workspace: SpatialIndexWorkspace,
+    ): SpatialQueryResult {
+        const visitor = new _BinnedSahQueryVisitor<Test>(test, minimumT, mode === SpatialQueryMode.ANY_HIT);
         const bestT: number[] = [maximumT];
 
         let stopped = false;
@@ -244,11 +313,14 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
             stopped = visitor.visit(this.unboundedPrimitives.get(i), bestT);
         }
 
-        if (!stopped) {
+        if (!stopped && this.hierarchy.getNodeCount() > 0 && this.hierarchy.getPrimitiveOrder().length > 0) {
             const nodeVisits: number[] = [0];
             const entryTests: number[] = [0];
             if (
-                !this.hierarchy.traverse(
+                !BinnedSahTraversal.traverseNodes(
+                    this.hierarchy.getNodeBounds(),
+                    this.hierarchy.getNodeLinks(),
+                    this.hierarchy.getPrimitiveOrder(),
                     ray,
                     visitor,
                     bestT,
@@ -271,5 +343,79 @@ export class BinnedSahSpatialIndex extends SpatialIndex {
 
         workspace.addPrimitiveTests(visitor.getTests());
         return visitor.getResult();
+    }
+
+    /**
+    `queryWith` for a test that answers a whole leaf at once: see
+    `SceneRayQuery.closestHitInRanges`. The unbounded primitives are the range
+    that follows those of the hierarchy.
+    */
+    public queryRangesWith<RangeTest extends BinnedSahSpatialIndex.RangeTest>(
+        ray: Ray,
+        minimumT: number,
+        maximumT: number,
+        mode: SpatialQueryMode,
+        test: RangeTest,
+        workspace: SpatialIndexWorkspace,
+    ): SpatialQueryResult {
+        const visitor = new _BinnedSahRangeVisitor<RangeTest>(test, minimumT, mode === SpatialQueryMode.ANY_HIT);
+        const boundedCount = this.hierarchy.getPrimitiveOrder().length;
+        const bestT: number[] = [maximumT];
+        const tests: number[] = [0];
+
+        const unboundedCount = this.unboundedPrimitives.size();
+        const stopped = unboundedCount > 0 && visitor.visitLeaf(null, boundedCount, unboundedCount, bestT, tests);
+        if (!stopped && this.hierarchy.getNodeCount() > 0 && boundedCount > 0) {
+            const nodeVisits: number[] = [0];
+            if (
+                !BinnedSahTraversal.traverseNodes(
+                    this.hierarchy.getNodeBounds(),
+                    this.hierarchy.getNodeLinks(),
+                    this.hierarchy.getPrimitiveOrder(),
+                    ray,
+                    visitor,
+                    bestT,
+                    nodeVisits,
+                    tests,
+                    workspace.getTraversal(),
+                    BinnedSahTraversalWorkspace.INSTANCE_LEVEL,
+                )
+            ) {
+                // Stack overflow, as in `queryWith`
+                visitor.visitLeaf(null, 0, boundedCount, bestT, tests);
+            }
+            workspace.addNodeVisits(nodeVisits[0]!);
+        }
+        workspace.addPrimitiveTests(tests[0]!);
+        if (!visitor.hasHit()) {
+            return new SpatialQueryResult();
+        }
+        const position = visitor.getPosition();
+        return new SpatialQueryResult(
+            position < boundedCount
+                ? this.hierarchy.getPrimitiveOrder()[position]!
+                : this.unboundedPrimitives.get(position - boundedCount),
+            bestT[0]!,
+        );
+    }
+}
+
+export namespace BinnedSahSpatialIndex {
+    /** Test of `queryRangesWith` (cpp: the requirements of the template
+    parameter): see `SceneRayQuery.closestHitInRanges` */
+    export interface RangeTest {
+        /**
+        @param inOutBestT one-element input/output holder
+        @param outPosition one-element holder: receives the position of the
+        accepted hit
+        */
+        testRange(
+            first: number,
+            count: number,
+            minimumT: number,
+            inOutBestT: number[],
+            anyHit: boolean,
+            outPosition: number[],
+        ): boolean;
     }
 }

@@ -11,8 +11,10 @@ import {
   ColorRgb,
   FlatShader,
   HiddenSurfaceRenderer,
+  PreparedSimpleScene,
   RayHit,
   SimpleBody,
+  SurfaceAppearance,
   TraceWorkspace,
   Vector3Dd,
   type _PolyhedralBoundedSolidFace,
@@ -238,8 +240,8 @@ export class ProjectedSurfacesViewBuilder {
         toEye.y(),
         toEye.z(),
         lights!,
-        new ArrayList<SimpleBody>(),
-        material,
+        new PreparedSimpleScene(new ArrayList<SimpleBody>()),
+        new SurfaceAppearance(material),
         this.workspace,
       )
       .color();

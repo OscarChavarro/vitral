@@ -4,9 +4,9 @@ import type { List } from "../../../../java/util/List.js";
 
 import { ColorRgb } from "../../common/color/ColorRgb.js";
 import type { Light } from "../../environment/light/Light.js";
-import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
 import type { RayHit } from "../../environment/geometry/element/RayHit.js";
-import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
+import type { PreparedSimpleScene } from "../../environment/scene/PreparedSimpleScene.js";
+import type { SurfaceAppearance } from "../../environment/scene/SurfaceAppearance.js";
 import { Shader } from "./Shader.js";
 
 // GLSL analogue: constantPixelShader.glsl
@@ -17,11 +17,11 @@ export class ConstantShader extends Shader {
         _viewY: number,
         _viewZ: number,
         _lights: List<Light>,
-        _objects: List<SimpleBody>,
-        material: SimpleMaterial,
+        _scene: PreparedSimpleScene,
+        surface: SurfaceAppearance,
         _workspace: TraceWorkspace,
     ): Shader.LocalShadingResult {
-        const diffuse: ColorRgb = material.getDiffuseReference();
+        const diffuse: ColorRgb = surface.getMaterial()!.getDiffuseReference();
         return new Shader.LocalShadingResult(info.normal, new ColorRgb(diffuse));
     }
 }

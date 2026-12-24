@@ -16,8 +16,11 @@ import { VSDK } from "../../common/VSDK.js";
 import { Vector3Dd } from "../../common/linealAlgebra/Vector3Dd.js";
 import type { Light } from "../../environment/light/Light.js";
 import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
+import type { Image } from "../../media/image/Image.js";
+import type { NormalMap } from "../../media/image/NormalMap.js";
 import type { RayHit } from "../../environment/geometry/element/RayHit.js";
-import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
+import type { PreparedSimpleScene } from "../../environment/scene/PreparedSimpleScene.js";
+import type { SurfaceAppearance } from "../../environment/scene/SurfaceAppearance.js";
 import { Shader } from "./Shader.js";
 import { CpuTextureSamplingConfig } from "./CpuTextureSamplingConfig.js";
 import { IndirectIlluminationModelUtil } from "../../environment/material/IndirectIlluminationModelUtil.js";
@@ -77,14 +80,16 @@ export abstract class LightingShader extends Shader {
         viewY: number,
         viewZ: number,
         lights: List<Light>,
-        objects: List<SimpleBody>,
-        material: SimpleMaterial,
+        scene: PreparedSimpleScene,
+        surface: SurfaceAppearance,
         workspace: TraceWorkspace,
     ): Shader.LocalShadingResult {
+        const material: SimpleMaterial = surface.getMaterial()!;
+        const texture: Image | null = surface.getTexture();
         let surfaceNormal: Vector3Dd = info.normal;
 
         if (this.bumpMapEnabled) {
-            surfaceNormal = LightingShader.computeBlinnPerturbedNormal(info, surfaceNormal);
+            surfaceNormal = LightingShader.computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
         }
 
         const normalX: number = surfaceNormal.x();
@@ -93,7 +98,7 @@ export abstract class LightingShader extends Shader {
 
         // The ambient lights are the data of the indirect illumination schemes
         const indirect: ColorRgb = this.indirectIllumination.evaluateContribution(
-            new IndirectIlluminationQuery(lights, info, surfaceNormal, material),
+            new IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()),
         );
         let outR: number = indirect.r();
         let outG: number = indirect.g();
@@ -128,7 +133,7 @@ export abstract class LightingShader extends Shader {
                 ly,
                 lz,
                 maxShadowDistance,
-                objects,
+                scene,
                 workspace,
             );
             if (shadowFactor <= 0.0) {
@@ -147,8 +152,8 @@ export abstract class LightingShader extends Shader {
                 let diffuseG: number = diffuse.g();
                 let diffuseB: number = diffuse.b();
 
-                if (this.textureEnabled && info.texture !== null) {
-                    const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(info.texture, info.u, 1 - info.v)!;
+                if (this.textureEnabled && texture !== null) {
+                    const textureColor: ColorRgb = CpuTextureSamplingConfig.sample(texture, info.u, 1 - info.v)!;
                     diffuseR *= textureColor.r();
                     diffuseG *= textureColor.g();
                     diffuseB *= textureColor.b();
@@ -191,7 +196,7 @@ export abstract class LightingShader extends Shader {
         lightDirY: number,
         lightDirZ: number,
         maxShadowDistance: number,
-        objects: List<SimpleBody>,
+        scene: PreparedSimpleScene,
         workspace: TraceWorkspace,
     ): number {
         const shadowOrigin: Vector3Dd = new Vector3Dd(
@@ -201,18 +206,18 @@ export abstract class LightingShader extends Shader {
         );
         const shadowDirection: Vector3Dd = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         const shadowRay: Ray = new Ray(shadowOrigin, shadowDirection);
-        return ShadowTransmittance.evaluate(shadowRay, maxShadowDistance, objects, workspace, true);
+        return ShadowTransmittance.evaluate(shadowRay, maxShadowDistance, scene, workspace, true);
     }
 
-    private static computeBlinnPerturbedNormal(info: RayHit, surfaceNormal: Vector3Dd): Vector3Dd {
-        if (info.normalMap === null) {
+    private static computeBlinnPerturbedNormal(
+        info: RayHit,
+        normalMap: NormalMap | null,
+        surfaceNormal: Vector3Dd,
+    ): Vector3Dd {
+        if (normalMap === null) {
             return surfaceNormal;
         }
-        const normalVariation: Vector3Dd | null = CpuTextureSamplingConfig.sampleNormal(
-            info.normalMap,
-            info.u,
-            1 - info.v,
-        );
+        const normalVariation: Vector3Dd | null = CpuTextureSamplingConfig.sampleNormal(normalMap, info.u, 1 - info.v);
         if (normalVariation === null) {
             return surfaceNormal;
         }
@@ -225,7 +230,7 @@ export abstract class LightingShader extends Shader {
         const nCrossPv: Vector3Dd = baseNormal.crossProduct(surfaceTangentV);
         const nCrossPu: Vector3Dd = baseNormal.crossProduct(surfaceTangentU);
 
-        const bumpScale: Vector3Dd = info.normalMap.getBumpMapScale();
+        const bumpScale: Vector3Dd = normalMap.getBumpMapScale();
         let nz: number = normalVariation.z();
         if (Math.abs(nz) <= VSDK.EPSILON) {
             nz = nz < 0 ? -VSDK.EPSILON : VSDK.EPSILON;

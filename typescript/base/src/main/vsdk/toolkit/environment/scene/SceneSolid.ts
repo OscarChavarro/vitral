@@ -18,6 +18,7 @@ import type { RayQueryWorkspace } from "../geometry/RayQueryWorkspace.js";
 import { RayInstanceStep } from "../geometry/element/RayInstanceStep.js";
 import type { RaySolidClassification } from "../geometry/element/RaySolidClassification.js";
 import { RaySolidQueryStatus } from "../geometry/element/RaySolidQueryStatus.js";
+import { SurfaceRayIntersection } from "../geometry/geometricProcessing/SurfaceRayIntersection.js";
 import { AffineEllipsoidDistance } from "../geometry/volume/AffineEllipsoidDistance.js";
 import { AffineEllipsoidDistanceBounds } from "../geometry/volume/AffineEllipsoidDistanceBounds.js";
 import { AffineEllipsoidMinimumDistance } from "../geometry/volume/AffineEllipsoidMinimumDistance.js";
@@ -50,6 +51,7 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
     /// False when the geometry is shared (see `setGeometryReference`)
     private ownsGeometry: boolean;
     private geometryIsSphere: boolean;
+    private geometryTestsBounds: boolean;
     private name: string;
     private modificationVersion: number;
 
@@ -58,6 +60,7 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
         this.geometry = null;
         this.ownsGeometry = true;
         this.geometryIsSphere = false;
+        this.geometryTestsBounds = false;
         this.name = "";
         this.modificationVersion = 0;
     }
@@ -120,6 +123,11 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     protected hasSphereGeometry(): boolean {
         return this.geometryIsSphere;
+    }
+
+    // Whether the ray query of the geometry starts with a test of its box
+    protected hasBoundsTestedGeometry(): boolean {
+        return this.geometryTestsBounds;
     }
 
     /// The material reported with this body's ray crossings, or null
@@ -688,6 +696,7 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
         this.geometry = g;
         this.ownsGeometry = true;
         this.geometryIsSphere = this.geometry instanceof Sphere;
+        this.geometryTestsBounds = SurfaceRayIntersection.testsBounds(this.geometry);
         this.markModified();
     }
 
@@ -700,6 +709,7 @@ export abstract class SceneSolid extends Entity implements RayCrossingBody {
         this.geometry = g;
         this.ownsGeometry = false;
         this.geometryIsSphere = this.geometry instanceof Sphere;
+        this.geometryTestsBounds = SurfaceRayIntersection.testsBounds(this.geometry);
         this.markModified();
     }
 

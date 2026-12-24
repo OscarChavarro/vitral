@@ -1,9 +1,6 @@
-import type { List } from "../../../../java/util/List.js";
 import { VSDK } from "../../common/VSDK.js";
 import type { Ray } from "../../environment/geometry/element/Ray.js";
-import type { RayHit } from "../../environment/geometry/element/RayHit.js";
-import type { SimpleMaterial } from "../../environment/material/SimpleMaterial.js";
-import type { SimpleBody } from "../../environment/scene/SimpleBody.js";
+import type { PreparedSimpleScene } from "../../environment/scene/PreparedSimpleScene.js";
 import type { TraceWorkspace } from "../TraceWorkspace.js";
 
 /**
@@ -23,40 +20,20 @@ export class ShadowTransmittance {
     public static evaluate(
         shadowRay: Ray,
         maxShadowDistance: number,
-        objects: List<SimpleBody | null>,
+        scene: PreparedSimpleScene,
         workspace: TraceWorkspace | null,
         recordStatistics: boolean,
     ): number {
         if (workspace === null) return 1.0;
 
-        const shadowCandidateHit: RayHit = workspace.shadowCandidateHit();
-        shadowCandidateHit.setStoreRay(false);
         workspace.rayStatistics.recordShadowRay();
-
-        let factor: number = 1.0;
-        for (let i = 0; i < objects.size(); i++) {
-            const candidateObject: SimpleBody | null = objects.get(i);
-            shadowCandidateHit.resetForDistanceOnly();
-            if (recordStatistics) {
-                workspace.rayQuery.getStatistics().recordShadowRay();
-            }
-            if (
-                candidateObject === null ||
-                !candidateObject.doIntersectionFirstHit(shadowRay, shadowCandidateHit, workspace.rayQuery)
-            ) {
-                continue;
-            }
-            const hitDistance: number = shadowCandidateHit.getHitDistance();
-            if (hitDistance <= VSDK.EPSILON || hitDistance >= maxShadowDistance) {
-                continue;
-            }
-            const material: SimpleMaterial | null = candidateObject.getMaterial();
-            const kt: number = material !== null ? material.getRefractionCoefficient() : 0.0;
-            if (kt <= 0.0) {
-                return 0.0;
-            }
-            factor *= kt;
-        }
-        return factor;
+        return scene.transmittance(
+            shadowRay,
+            VSDK.EPSILON,
+            maxShadowDistance,
+            workspace.shadowCandidateHit(),
+            workspace.rayQuery,
+            recordStatistics,
+        );
     }
 }

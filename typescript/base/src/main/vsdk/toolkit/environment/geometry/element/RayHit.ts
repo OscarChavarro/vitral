@@ -1,14 +1,13 @@
 import { SurfaceDetail } from "./SurfaceDetail.js";
 import { FundamentalEntity } from "../../../common/FundamentalEntity.js";
 import { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
-import type { Image } from "../../../media/image/Image.js";
-import type { NormalMap } from "../../../media/image/NormalMap.js";
-import type { SimpleMaterial } from "../../material/SimpleMaterial.js";
 import type { Ray } from "./Ray.js";
 import { RaytraceStatistics } from "../../../common/statistics/RaytraceStatistics.js";
 import type { GeometryRayHit } from "../Geometry.js";
 /**
-RayHit describes the result of a ray/geometry intersection.
+RayHit describes the result of a ray/geometry intersection. It is a geometric
+record: of the material it only knows an opaque index, that each integrator
+resolves in its own table.
 */
 export class RayHit extends FundamentalEntity implements GeometryRayHit {
     public static readonly DETAIL_NONE = SurfaceDetail.NONE;
@@ -26,12 +25,10 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     // by the application as the cross product (n x t).
     public u!: number; // Texture coordinate of intersection point
     public v!: number;
-    // This can be null.
-    public material!: SimpleMaterial | null; // Internal geometry selected material
-    // This can be null.
-    public texture!: Image | null; // Internal geometry selected texture map
-    // This can be null.
-    public normalMap!: NormalMap | null; // Internal geometry selected normal map
+    // The intersection point in the coordinates of the geometry of the hit
+    // body, before its placement, where solid textures are evaluated. Bodies
+    // fill it together with `point`.
+    public objectPoint!: Vector3Dd;
     // This can be null for miss results.
     private ray!: Ray | null; // Intersected ray with valid t at hit point
     private requiredDetailMask: number;
@@ -46,6 +43,12 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
     // threads sharing one geometry do not overwrite each other's result.
     private meshIndex!: number;
     private triangleIndex!: number;
+    // Index of the hit primitive in the prepared scene, -1 when unknown
+    private instanceIndex!: number;
+    // Opaque material of the hit, -1 when unknown. Each level gives it in its
+    // own numbering: a mesh, the index in its materials; a body, the index of
+    // `SimpleBody.getAppearance`; a prepared scene, the one of its table.
+    private materialIndex!: number;
 
     public constructor();
     public constructor(requiredDetailMask: number);
@@ -70,9 +73,7 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
         this.tangent = RayHit.ZERO_VECTOR;
         this.u = 0;
         this.v = 0;
-        this.material = null;
-        this.texture = null;
-        this.normalMap = null;
+        this.objectPoint = RayHit.ZERO_VECTOR;
         this.ray = null;
         this.availableDetailMask = RayHit.DETAIL_NONE;
         this.detailAvailabilityKnown = false;
@@ -80,6 +81,8 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
         this.hitDistanceKnown = false;
         this.meshIndex = -1;
         this.triangleIndex = -1;
+        this.instanceIndex = -1;
+        this.materialIndex = -1;
     }
 
     public reset(newRequiredDetailMask: number): void {
@@ -96,6 +99,8 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
         this.hitDistanceKnown = false;
         this.meshIndex = -1;
         this.triangleIndex = -1;
+        this.instanceIndex = -1;
+        this.materialIndex = -1;
     }
 
     /**
@@ -117,14 +122,14 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
         this.hitDistanceKnown = other.hitDistanceKnown;
         this.meshIndex = other.meshIndex;
         this.triangleIndex = other.triangleIndex;
+        this.instanceIndex = other.instanceIndex;
+        this.materialIndex = other.materialIndex;
         this.point = other.point;
         this.normal = other.normal;
         this.tangent = other.tangent;
         this.u = other.u;
         this.v = other.v;
-        this.material = other.material;
-        this.texture = other.texture;
-        this.normalMap = other.normalMap;
+        this.objectPoint = other.objectPoint;
         this.ray = other.ray;
         return undefined;
     }
@@ -211,5 +216,29 @@ export class RayHit extends FundamentalEntity implements GeometryRayHit {
 
     public setTriangleIndex(triangleIndex: number): void {
         this.triangleIndex = triangleIndex;
+    }
+
+    public getInstanceIndex(): number {
+        return this.instanceIndex;
+    }
+
+    public setInstanceIndex(value: number): void {
+        this.instanceIndex = value;
+    }
+
+    public getMaterialIndex(): number {
+        return this.materialIndex;
+    }
+
+    public setMaterialIndex(value: number): void {
+        this.materialIndex = value;
+    }
+
+    /**
+    @return true if the ray arrives on the side the normal points to; it needs
+    the ray and the normal
+    */
+    public isFrontFacing(): boolean {
+        return this.ray !== null && this.ray.getDirection().dotProduct(this.normal) < 0;
     }
 }
