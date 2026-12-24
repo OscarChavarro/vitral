@@ -1,13 +1,11 @@
 package vsdk.toolkit.render.shaders;
 
-import java.util.ArrayList;
-
 import org.junit.jupiter.api.Test;
 
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
 import vsdk.toolkit.environment.scene.SimpleScene;
 import vsdk.toolkit.render.TraceWorkspace;
 
@@ -31,7 +29,7 @@ class ShadowTransmittanceTest
         scene.addBody(createSphere(new Vector3Dd(0, 0, 3), glass(0.9)));
         scene.addBody(createSphere(new Vector3Dd(0, 0, 6), glass(0.5)));
         scene.addBody(createSphere(new Vector3Dd(0, 0, 20), opaque));
-        ArrayList<SimpleBody> bodies = scene.getSimpleBodies();
+        PreparedSimpleScene bodies = new PreparedSimpleScene(scene.getSimpleBodies());
         TraceWorkspace workspace = new TraceWorkspace();
         Ray shadowRay = new Ray(new Vector3Dd(0, 0, 0), new Vector3Dd(0, 0, 1));
 

@@ -18,6 +18,7 @@ import vsdk.toolkit.environment.geometry.element.RayInstanceStep;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.element.RaySolidClassification;
 import vsdk.toolkit.environment.geometry.element.RaySolidQueryStatus;
+import vsdk.toolkit.environment.geometry.geometricProcessing.SurfaceRayIntersection;
 import vsdk.toolkit.environment.geometry.volume.AffineEllipsoidDistance;
 import vsdk.toolkit.environment.geometry.volume.AffineEllipsoidDistanceBounds;
 import vsdk.toolkit.environment.geometry.volume.AffineEllipsoidMinimumDistance;
@@ -33,6 +34,8 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     private boolean ownsGeometry;
 
     private boolean geometryIsSphere;
+
+    private boolean geometryTestsBounds;
 
     private String name;
 
@@ -189,6 +192,9 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     protected boolean hasSphereGeometry() { return geometryIsSphere; }
 
+    // Whether the ray query of the geometry starts with a test of its box
+    protected boolean hasBoundsTestedGeometry() { return geometryTestsBounds; }
+
     /**
     Whether the solid of this body is exactly its geometry under its
     placement, with no scene policy that changes membership. Only such bodies
@@ -260,6 +266,7 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
         this.geometry = null;
         this.ownsGeometry = true;
         this.geometryIsSphere = false;
+        this.geometryTestsBounds = false;
         this.name = "";
         this.modificationVersion = 0;
 }
@@ -294,6 +301,7 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     geometry = g;
     ownsGeometry = true;
     geometryIsSphere = geometry instanceof Sphere;
+    geometryTestsBounds = SurfaceRayIntersection.testsBounds(geometry);
     markModified();
 }
 
@@ -307,6 +315,7 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     geometry = g;
     ownsGeometry = false;
     geometryIsSphere = geometry instanceof Sphere;
+    geometryTestsBounds = SurfaceRayIntersection.testsBounds(geometry);
     markModified();
 }
 

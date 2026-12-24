@@ -493,7 +493,7 @@ class ReaderMitSceneTest
             assertThat(csg.doIntersectionFirstHit(Ray.fromAffine(new Vector3Dd(0.6,0,3),new Vector3Dd(0,0,-1)),hit)).isTrue();
             expectNear(1.45,hit.getHitDistance(),1e-12);
             expectNear(1,hit.normal.z(),1e-12);
-            assertThat(hit.material).isSameAs(csg.getLeaf(0).getMaterial());
+            assertThat(csg.getAppearance(hit.getMaterialIndex()).getMaterial()).isSameAs(csg.getLeaf(0).getMaterial());
         }
     }
 

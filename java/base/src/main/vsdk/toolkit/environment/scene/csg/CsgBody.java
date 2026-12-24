@@ -17,6 +17,7 @@ import vsdk.toolkit.environment.geometry.element.RaySolidClassification;
 import vsdk.toolkit.environment.geometry.element.RaySolidQueryStatus;
 import vsdk.toolkit.environment.scene.AffinePlacementStatus;
 import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.SurfaceAppearance;
 
 public class CsgBody extends SimpleBody {
     private CsgBodyEvaluator evaluator;
@@ -101,13 +102,15 @@ public class CsgBody extends SimpleBody {
     return false;
 }
 
-    private SimpleBody findLeaf(RayBoundary boundary) {
+    // The leaf body is the innermost instance of the boundary provenance.
+    // Returns its index, or -1.
+    private long findLeaf(RayBoundary boundary) {
     RayInstanceStep step = new RayInstanceStep();
-    if (!boundary.getInstance(0, step)) return null;
+    if (!boundary.getInstance(0, step)) return -1;
     for (long i = 0; i < leaves.size(); i++) {
-        if ((Entity)(leaves.get((int)(i))) == step.instance) return leaves.get((int)(i));
+        if ((Entity)(leaves.get((int)(i))) == step.instance) return i;
     }
-    return null;
+    return -1;
 }
 
     public CsgBody(CsgOperation rootOperation, CsgBodyEvaluator value) {
@@ -162,6 +165,26 @@ public class CsgBody extends SimpleBody {
 
     public CsgExpression getExpression() { return nodes.get((int)(0)); }
 
+    // The one of this body and then those of each leaf, completed with it
+    @Override
+    public int getNumberOfAppearances() {
+    int n = 1;
+    for (long i = 0; i < leaves.size(); i++) n += leaves.get((int)(i)).getNumberOfAppearances();
+    return n;
+}
+
+    @Override
+    public SurfaceAppearance getAppearance(int index) {
+    final SurfaceAppearance own = super.getAppearance(0);
+    int first = 1;
+    for (long i = 0; i < leaves.size() && index >= first; i++) {
+        final int count = leaves.get((int)(i)).getNumberOfAppearances();
+        if (index < first + count) return leaves.get((int)(i)).getAppearance(index - first).completedWith(own);
+        first += count;
+    }
+    return own;
+}
+
     /** The boundary search of a CSG body takes no scratch from the workspace */
     @Override
     public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit,
@@ -197,8 +220,9 @@ public class CsgBody extends SimpleBody {
     RayBoundary boundary = new RayBoundary();
     if (!toLocalRay(inRay, localRay, forward, inverse) ||
         !findBoundary(localRay[0], false, inT, boundary)) return;
-    final SimpleBody leaf = findLeaf(boundary);
-    if (leaf == null) return;
+    final long leafIndex = findLeaf(boundary);
+    if (leafIndex < 0) return;
+    final SimpleBody leaf = leaves.get((int)(leafIndex));
     // Leaf bodies read the ray stored in the hit, so it carries the local ray.
     final Ray leafRay = localRay[0].withT(inT);
     outData.setRay(leafRay);
@@ -213,7 +237,10 @@ public class CsgBody extends SimpleBody {
     }
     if (outData.needsPoint()) outData.point = forward[0].multiply(outData.point);
     if (outData.needsTangent()) outData.tangent = forward[0].withoutTranslation().multiply(outData.tangent).normalized();
-    if (outData.material == null) outData.material = getMaterial();
+    int firstMaterialIndex = 1;
+    for (long i = 0; i < leafIndex; i++) firstMaterialIndex += leaves.get((int)(i)).getNumberOfAppearances();
+    final int leafMaterialIndex = outData.getMaterialIndex() > 0 ? outData.getMaterialIndex() : 0;
+    outData.setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
     outData.setRay(inRay.withT(inT));
 }
 

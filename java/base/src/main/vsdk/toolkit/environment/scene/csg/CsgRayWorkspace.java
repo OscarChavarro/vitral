@@ -20,6 +20,8 @@ public class CsgRayWorkspace {
 
     public final ArrayList<Boolean> trial = new ArrayList<Boolean>();
 
+    public final CsgMembershipCode membership = new CsgMembershipCode();
+
     public CsgRayWorkspace() {
         }
 }

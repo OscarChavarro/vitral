@@ -60,7 +60,7 @@ class CsgBodyTest
         expectNear(3, hit.getHitDistance(), 1e-12);
         expectNear(-1, hit.normal.x(), 1e-12);
         expectNear(-2, hit.point.x(), 1e-12);
-        expectEq(outer.getMaterial(), hit.material);
+        expectEq(outer.getMaterial(), body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
         // Action
         hit.reset(RayHit.DETAIL_POINT|RayHit.DETAIL_NORMAL);
@@ -71,7 +71,7 @@ class CsgBodyTest
         expectTrue(secondHitFound);
         expectNear(4.5, hit.getHitDistance(), 1e-12);
         expectNear(1, hit.normal.x(), 1e-12);
-        expectEq(hole.getMaterial(), hit.material);
+        expectEq(hole.getMaterial(), body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
         // Action
         body.setPosition(new Vector3Dd(0,0,10));

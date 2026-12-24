@@ -5,9 +5,9 @@ import java.util.List;
 
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.light.Light;
-import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.geometry.element.RayHit;
-import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
+import vsdk.toolkit.environment.scene.SurfaceAppearance;
 
 // GLSL analogue: constantPixelShader.glsl
 public final class ConstantShader extends Shader {
@@ -18,11 +18,11 @@ public final class ConstantShader extends Shader {
         double viewY,
         double viewZ,
         List<Light> lights,
-        List<SimpleBody> objects,
-        SimpleMaterial material,
+        PreparedSimpleScene scene,
+        SurfaceAppearance surface,
         TraceWorkspace workspace)
     {
-        ColorRgb diffuse = material.getDiffuseReference();
+        ColorRgb diffuse = surface.getMaterial().getDiffuseReference();
         return new LocalShadingResult(info.normal, new ColorRgb(diffuse));
     }
 }

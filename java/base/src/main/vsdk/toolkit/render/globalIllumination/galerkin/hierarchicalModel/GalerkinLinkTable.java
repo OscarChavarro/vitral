@@ -59,10 +59,18 @@ public final class GalerkinLinkTable {
     private final GalerkinElementTable elements;
     private final ArrayAllocator allocator;
     private final Chunk[] chunks;
-    private int rowCount;
+    // Every worker reads the fields above at each access to a row, and writes
+    // the counters below at each allocation: the padding keeps them in different
+    // cache lines, wherever the heap places the table. Java: the virtual machine
+    // orders the fields of an object, so the counters and the padding at both
+    // sides of them (isolationBefore and isolationAfter in C++) are an array
+    private static final int CACHE_LINE_BYTES = 64;
+    private static final int ISOLATION = CACHE_LINE_BYTES / Integer.BYTES;
+    private static final int ROW_COUNT = ISOLATION;
+    private static final int FREE_ROW_COUNT = ISOLATION + 1;
+    private final int[] counters;
     // Java: a stack of ints instead of the ArrayList<int> of C++ (no boxing)
     private int[] freeRows;
-    private int freeRowCount;
     private final ReentrantLock lock;
 
     public GalerkinLinkTable(
@@ -74,9 +82,8 @@ public final class GalerkinLinkTable {
         elements = inElements;
         allocator = inAllocator;
         chunks = new Chunk[MAXIMUM_CHUNKS];
-        rowCount = 0;
+        counters = new int[ISOLATION + 2 + ISOLATION];
         freeRows = new int[1024];
-        freeRowCount = 0;
         lock = new ReentrantLock();
     }
 
@@ -85,11 +92,11 @@ public final class GalerkinLinkTable {
         lock.lock();
         try {
             int row;
-            if ( freeRowCount > 0 ) {
-                freeRowCount--;
-                row = freeRows[freeRowCount];
+            if ( counters[FREE_ROW_COUNT] > 0 ) {
+                counters[FREE_ROW_COUNT]--;
+                row = freeRows[counters[FREE_ROW_COUNT]];
             } else {
-                row = rowCount;
+                row = counters[ROW_COUNT];
                 final int chunkIndex = row >> CHUNK_BITS;
                 if ( chunkIndex >= MAXIMUM_CHUNKS ) {
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "allocate", "Too many Galerkin links");
@@ -103,7 +110,7 @@ public final class GalerkinLinkTable {
                     }
                     chunks[chunkIndex] = newChunk;
                 }
-                rowCount++;
+                counters[ROW_COUNT]++;
             }
             clearRow(row);
             return getLink(row);
@@ -116,13 +123,13 @@ public final class GalerkinLinkTable {
     public void release(Interaction link) {
         lock.lock();
         try {
-            if ( freeRowCount == freeRows.length ) {
+            if ( counters[FREE_ROW_COUNT] == freeRows.length ) {
                 int[] grown = new int[freeRows.length * 2];
-                System.arraycopy(freeRows, 0, grown, 0, freeRowCount);
+                System.arraycopy(freeRows, 0, grown, 0, counters[FREE_ROW_COUNT]);
                 freeRows = grown;
             }
-            freeRows[freeRowCount] = link.getRow();
-            freeRowCount++;
+            freeRows[counters[FREE_ROW_COUNT]] = link.getRow();
+            counters[FREE_ROW_COUNT]++;
         } finally {
             lock.unlock();
         }

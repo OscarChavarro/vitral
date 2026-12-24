@@ -431,7 +431,7 @@ public class BinnedSahHierarchy {
         // Counted locally, reported once: no shared write per node.
         long[] nodeVisits = scratch.clearedNodeVisits(level);
         long[] entryTests = scratch.clearedEntryTests(level);
-        final boolean completed = traverseNodes(nodeBounds, nodeLinks,
+        final boolean completed = BinnedSahTraversal.traverseNodes(nodeBounds, nodeLinks,
             primitiveOrder, ray,
             scratch.neverStoppingVisitor(level, visitor), inOutBestT,
             nodeVisits, entryTests, scratch, level);
@@ -479,87 +479,8 @@ public class BinnedSahHierarchy {
         }
         final BinnedSahTraversalWorkspace scratch =
             workspace != null ? workspace : new BinnedSahTraversalWorkspace();
-        return traverseNodes(nodeBounds, nodeLinks, primitiveOrder, ray, visitor,
-            inOutBestT, nodeVisits, entryTests, scratch, level);
-    }
-
-    /**
-    The traversal loop shared by traverseClosest and traverse, on a non empty
-    hierarchy: a stack, nearest child first, nodes farther than the closest hit
-    skipped. Counts node visits and leaf entries locally; returns false on stack
-    overflow. The stacks and the slab are those of one level of the workspace.
-    (cpp: a template over the visitor type in an anonymous namespace)
-    */
-    private static boolean traverseNodes(
-        double[] bounds,
-        int[] links,
-        int[] order,
-        Ray ray,
-        BinnedSahStoppingLeafVisitor visitor,
-        double[] inOutBestT,
-        long[] nodeVisits,
-        long[] entryTests,
-        BinnedSahTraversalWorkspace workspace,
-        int level)
-    {
-        final RaySlab slab = workspace.getRaySlab(level, ray);
-        final double rootDistance = slab.entry(bounds, 0, inOutBestT[0]);
-        if ( rootDistance < 0.0 ) {
-            return true;
-        }
-        int[] nodeStack = workspace.getNodeStack(level);
-        double[] distanceStack = workspace.getDistanceStack(level);
-        int sp = 0;
-        nodeStack[sp] = 0;
-        distanceStack[sp] = rootDistance;
-        sp++;
-        while ( sp > 0 ) {
-            sp--;
-            if ( distanceStack[sp] > inOutBestT[0] ) {
-                continue;
-            }
-            final int node = nodeStack[sp];
-            final int leftOrFirst = links[2 * node];
-            final int count = links[2 * node + 1];
-            nodeVisits[0]++;
-            if ( count > 0 ) {
-                for ( int i = leftOrFirst; i < leftOrFirst + count; i++ ) {
-                    if ( visitor.visit(order[i], inOutBestT) ) {
-                        entryTests[0] += i - leftOrFirst + 1;
-                        return true;
-                    }
-                }
-                entryTests[0] += count;
-                continue;
-            }
-            int left = leftOrFirst;
-            int right = left + 1;
-            double dl = slab.entry(bounds, left, inOutBestT[0]);
-            double dr = slab.entry(bounds, right, inOutBestT[0]);
-            // Push the farther child first, so the nearer one is visited first.
-            if ( dl >= 0.0 && dr >= 0.0 && dl < dr ) {
-                final int swapNode = left;
-                left = right;
-                right = swapNode;
-                final double swapDistance = dl;
-                dl = dr;
-                dr = swapDistance;
-            }
-            if ( sp + 2 > STACK_SIZE ) {
-                return false;
-            }
-            if ( dl >= 0.0 ) {
-                nodeStack[sp] = left;
-                distanceStack[sp] = dl;
-                sp++;
-            }
-            if ( dr >= 0.0 ) {
-                nodeStack[sp] = right;
-                distanceStack[sp] = dr;
-                sp++;
-            }
-        }
-        return true;
+        return BinnedSahTraversal.traverseNodes(nodeBounds, nodeLinks, primitiveOrder, ray,
+            scratch.stoppingVisitor(level, visitor), inOutBestT, nodeVisits, entryTests, scratch, level);
     }
 
     /** Node boxes, six values per node: lo x, y, z, hi x, y, z (read only) */

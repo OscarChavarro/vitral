@@ -332,9 +332,7 @@ public class Cone extends Solid {
         outHit.tangent = new Vector3Dd(0, 0, 0);
         outHit.u = 0;
         outHit.v = 0;
-        outHit.material = null;
-        outHit.texture = null;
-        outHit.normalMap = null;
+        outHit.setMaterialIndex(-1);
         return true;
     }
 

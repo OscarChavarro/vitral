@@ -94,7 +94,7 @@ class RayHitTest
                 expectEq(searched.tangent, other.tangent, "ray " + k);
                 expectEq(searched.u, other.u, "ray " + k);
                 expectEq(searched.v, other.v, "ray " + k);
-                expectTrue(searched.material == other.material);
+                expectEq(searched.getMaterialIndex(), other.getMaterialIndex(), "ray " + k);
             }
             expectEq(first.getMeshIndex(), searched.getMeshIndex(), "ray " + k);
             expectEq(first.getTriangleIndex(), searched.getTriangleIndex(), "ray " + k);

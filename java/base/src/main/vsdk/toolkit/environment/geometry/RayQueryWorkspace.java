@@ -3,6 +3,7 @@ package vsdk.toolkit.environment.geometry;
 import vsdk.toolkit.common.statistics.RaytraceCounters;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahTraversalWorkspace;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.GridTraversalWorkspace;
+import vsdk.toolkit.environment.geometry.spatialIndex.SpatialIndexWorkspace;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroupClosestHit;
 
 /**
@@ -22,6 +23,7 @@ temporary scratch, which is meant for cold callers only.
 public final class RayQueryWorkspace {
     private final BinnedSahTraversalWorkspace binnedSah;
     private final GridTraversalWorkspace grid;
+    private final SpatialIndexWorkspace spatialIndex;
     private final TriangleMeshGroupClosestHit meshGroupClosestHit;
     private final RaytraceCounters statistics;
 
@@ -30,6 +32,7 @@ public final class RayQueryWorkspace {
         statistics = new RaytraceCounters();
         binnedSah = new BinnedSahTraversalWorkspace(statistics);
         grid = new GridTraversalWorkspace();
+        spatialIndex = new SpatialIndexWorkspace();
         meshGroupClosestHit = new TriangleMeshGroupClosestHit();
     }
 
@@ -41,6 +44,12 @@ public final class RayQueryWorkspace {
     public GridTraversalWorkspace getGrid()
     {
         return grid;
+    }
+
+    /** @return the scratch of the index of a prepared scene */
+    public SpatialIndexWorkspace getSpatialIndex()
+    {
+        return spatialIndex;
     }
 
     public TriangleMeshGroupClosestHit getMeshGroupClosestHit()

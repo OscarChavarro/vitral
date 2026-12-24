@@ -285,6 +285,7 @@ public class ParallelRaytracer
         // Built here, before the workers start: their own calls only read.
         SimpleRaytracer.prepareAccelerationStructures(
             sceneSnapshot.getSimpleBodies(), rendererConfiguration);
+        sceneSnapshot.prepare();
 
         rayStatistics.clear();
         List<RenderRayStatistics> workerRayStatistics = new ArrayList<>(numberOfThreads);

@@ -36,6 +36,7 @@ public final class BinnedSahTraversalWorkspace {
     private final long[][] nodeVisits;
     private final long[][] entryTests;
     private final _BinnedSahNeverStoppingVisitor[] neverStoppingVisitors;
+    private final _BinnedSahStoppingVisitor[] stoppingVisitors;
     private final _BinnedSahInstanceAdapter[] instanceAdapters;
     private final RaytraceCounters statistics;
 
@@ -59,6 +60,7 @@ public final class BinnedSahTraversalWorkspace {
         nodeVisits = new long[LEVELS][];
         entryTests = new long[LEVELS][];
         neverStoppingVisitors = new _BinnedSahNeverStoppingVisitor[LEVELS];
+        stoppingVisitors = new _BinnedSahStoppingVisitor[LEVELS];
         instanceAdapters = new _BinnedSahInstanceAdapter[LEVELS];
     }
 
@@ -124,6 +126,16 @@ public final class BinnedSahTraversalWorkspace {
         }
         neverStoppingVisitors[level].setVisitor(visitor);
         return neverStoppingVisitors[level];
+    }
+
+    /** The adapter of a visitor of a level that may stop, set to it */
+    _BinnedSahStoppingVisitor stoppingVisitor(int level, BinnedSahStoppingLeafVisitor visitor)
+    {
+        if ( stoppingVisitors[level] == null ) {
+            stoppingVisitors[level] = new _BinnedSahStoppingVisitor();
+        }
+        stoppingVisitors[level].setVisitor(visitor);
+        return stoppingVisitors[level];
     }
 
     /** The instance adapter of a level, set to a query */

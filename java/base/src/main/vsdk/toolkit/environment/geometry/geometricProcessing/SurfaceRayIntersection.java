@@ -24,18 +24,24 @@ public class SurfaceRayIntersection {
     public static boolean doIntersectionFirstHit(Geometry geometry, Ray inRay,
         RayHit outHit, RayQueryWorkspace workspace)
     {
-        if ( geometry == null ) {
+        return doIntersectionFirstHit(geometry, testsBounds(geometry), inRay, outHit, workspace);
+    }
+
+    /** Whether the query of a geometry starts with a test of its box */
+    public static boolean testsBounds(Geometry geometry)
+    {
+        return geometry instanceof TriangleMesh ||
+            geometry instanceof TriangleMeshGroup ||
+            geometry instanceof FunctionalExplicitSurface;
+    }
+
+    /** The query with the answer of `testsBounds`, that the caller keeps */
+    public static boolean doIntersectionFirstHit(Geometry geometry, boolean withBoundsTest,
+        Ray inRay, RayHit outHit, RayQueryWorkspace workspace)
+    {
+        if ( geometry == null || (withBoundsTest && !rayIntersectsGeometryBounds(geometry, inRay)) ) {
             return false;
         }
-
-        if ( geometry instanceof TriangleMesh ||
-             geometry instanceof TriangleMeshGroup ||
-             geometry instanceof FunctionalExplicitSurface ) {
-            if ( !rayIntersectsGeometryBounds(geometry, inRay) ) {
-                return false;
-            }
-        }
-
         return geometry.doIntersectionFirstHit(inRay, outHit, workspace);
     }
 

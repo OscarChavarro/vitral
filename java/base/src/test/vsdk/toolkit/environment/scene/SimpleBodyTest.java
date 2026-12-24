@@ -172,7 +172,7 @@ class SimpleBodyTest
             // Assert
             assertThat(found).isFalse();
             assertThat(invisibility).isZero();
-            assertThat(untouched.material).isNull();
+            assertThat(untouched.getMaterialIndex()).isEqualTo(-1);
             assertThat(untouched.getRay()).isNull();
         }
     }
@@ -226,9 +226,10 @@ class SimpleBodyTest
         body.doExtraInformation(DOWN, 1, hit);
 
         // Assert
-        assertThat(hit.material).isSameAs(material);
-        assertThat(hit.texture).isSameAs(texture);
-        assertThat(hit.normalMap).isSameAs(normalMap);
+        SurfaceAppearance appearance = body.getAppearance(hit.getMaterialIndex());
+        assertThat(appearance.getMaterial()).isSameAs(material);
+        assertThat(appearance.getTexture()).isSameAs(texture);
+        assertThat(appearance.getNormalMap()).isSameAs(normalMap);
         assertThat(hit.getRay()).isNull();
     }
 

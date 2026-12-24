@@ -123,9 +123,9 @@ class TriangleMeshSurfaceDataTest
         }
 
         // Assert
-        assertThat(hits).extracting(hit -> (Object)hit.material)
-            .containsExactly(materials[2], materials[0], materials[0], materials[1], materials[0]);
-        assertThat(hits).extracting(hit -> (Object)hit.texture)
+        assertThat(hits).extracting(RayHit::getMaterialIndex)
+            .containsExactly(2, 0, 0, 1, 0);
+        assertThat(hits).extracting(hit -> (Object)mesh.getTextureOfTriangle(hit.getTriangleIndex()))
             .containsExactly(textures[1], textures[1], null, textures[0], null);
     }
 
@@ -142,8 +142,8 @@ class TriangleMeshSurfaceDataTest
         RayHit hit = hitTriangle(mesh, 0);
 
         // Assert
-        assertThat((Object)hit.material).isSameAs(materials[0]);
-        assertThat((Object)hit.texture).isNull();
+        assertThat(hit.getMaterialIndex()).isZero();
+        assertThat((Object)mesh.getTextureOfTriangle(hit.getTriangleIndex())).isNull();
     }
 
     @Test

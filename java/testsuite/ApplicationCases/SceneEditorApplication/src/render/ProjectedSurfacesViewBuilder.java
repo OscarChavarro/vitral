@@ -25,7 +25,9 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._Po
 import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.nodes._PolyhedralBoundedSolidLoop;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.SimpleMaterial;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
 import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.SurfaceAppearance;
 import vsdk.toolkit.gui.viewport.Viewport;
 import vsdk.toolkit.render.TraceWorkspace;
 import vsdk.toolkit.render.hiddenSurface.HiddenSurfaceRenderer;
@@ -196,8 +198,8 @@ public class ProjectedSurfacesViewBuilder
         hit.point = center;
         hit.normal = normal;
         ColorRgb color = shader.shadeLocal(hit, toEye.x(), toEye.y(), toEye.z(),
-            lights, Collections.<SimpleBody>emptyList(), material,
-            workspace).color();
+            lights, new PreparedSimpleScene(Collections.<SimpleBody>emptyList()),
+            new SurfaceAppearance(material), workspace).color();
         return new ColorRgb(clamp(color.r()), clamp(color.g()), clamp(color.b()));
     }
 

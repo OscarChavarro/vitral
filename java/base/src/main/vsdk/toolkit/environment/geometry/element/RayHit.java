@@ -5,12 +5,11 @@ import java.io.Serial;
 import vsdk.toolkit.common.FundamentalEntity;
 import vsdk.toolkit.common.statistics.RaytraceStatistics;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
-import vsdk.toolkit.media.image.Image;
-import vsdk.toolkit.media.image.NormalMap;
-import vsdk.toolkit.environment.material.SimpleMaterial;
 
 /**
-RayHit describes the result of a ray/geometry intersection.
+RayHit describes the result of a ray/geometry intersection. It is a geometric
+record: of the material it only knows an opaque index, that each integrator
+resolves in its own table.
 */
 public class RayHit extends FundamentalEntity {
     @Serial
@@ -35,14 +34,10 @@ public class RayHit extends FundamentalEntity {
     public double u; // Texture coordinate of intersection point
     public double v;
 
-    // This can be null.
-    public SimpleMaterial material; // Internal geometry selected material
-
-    // This can be null.
-    public Image texture; // Internal geometry selected texture map
-
-    // This can be null.
-    public NormalMap normalMap; // Internal geometry selected normal map
+    // The intersection point in the coordinates of the geometry of the hit
+    // body, before its placement, where solid textures are evaluated. Bodies
+    // fill it together with `point`.
+    public Vector3Dd objectPoint;
 
     // This can be null for miss results.
     private Ray ray; // Intersected ray with valid t at hit point
@@ -59,6 +54,12 @@ public class RayHit extends FundamentalEntity {
     // threads sharing one geometry do not overwrite each other's result.
     private int meshIndex;
     private int triangleIndex;
+    // Index of the hit primitive in the prepared scene, -1 when unknown
+    private int instanceIndex;
+    // Opaque material of the hit, -1 when unknown. Each level gives it in its
+    // own numbering: a mesh, the index in its materials; a body, the index of
+    // `SimpleBody.getAppearance`; a prepared scene, the one of its table.
+    private int materialIndex;
 
     public RayHit()
     {
@@ -91,9 +92,7 @@ public class RayHit extends FundamentalEntity {
         tangent = ZERO_VECTOR;
         u = 0;
         v = 0;
-        material = null;
-        texture = null;
-        normalMap = null;
+        objectPoint = ZERO_VECTOR;
         ray = null;
         availableDetailMask = DETAIL_NONE;
         detailAvailabilityKnown = false;
@@ -101,6 +100,8 @@ public class RayHit extends FundamentalEntity {
         hitDistanceKnown = false;
         meshIndex = -1;
         triangleIndex = -1;
+        instanceIndex = -1;
+        materialIndex = -1;
     }
 
     public final void reset(int newRequiredDetailMask)
@@ -119,6 +120,8 @@ public class RayHit extends FundamentalEntity {
         hitDistanceKnown = false;
         meshIndex = -1;
         triangleIndex = -1;
+        instanceIndex = -1;
+        materialIndex = -1;
     }
 
     public final void clone(RayHit other)
@@ -132,14 +135,14 @@ public class RayHit extends FundamentalEntity {
         this.hitDistanceKnown = other.hitDistanceKnown;
         this.meshIndex = other.meshIndex;
         this.triangleIndex = other.triangleIndex;
+        this.instanceIndex = other.instanceIndex;
+        this.materialIndex = other.materialIndex;
         this.point = other.point;
         this.normal = other.normal;
         this.tangent = other.tangent;
         this.u = other.u;
         this.v = other.v;
-        this.material = other.material;
-        this.texture = other.texture;
-        this.normalMap = other.normalMap;
+        this.objectPoint = other.objectPoint;
         this.ray = other.ray;
     }
 
@@ -248,5 +251,34 @@ public class RayHit extends FundamentalEntity {
     public void setTriangleIndex(int triangleIndex)
     {
         this.triangleIndex = triangleIndex;
+    }
+
+    public int getInstanceIndex()
+    {
+        return instanceIndex;
+    }
+
+    public void setInstanceIndex(int instanceIndex)
+    {
+        this.instanceIndex = instanceIndex;
+    }
+
+    public int getMaterialIndex()
+    {
+        return materialIndex;
+    }
+
+    public void setMaterialIndex(int materialIndex)
+    {
+        this.materialIndex = materialIndex;
+    }
+
+    /**
+    @return true if the ray arrives on the side the normal points to; it needs
+    the ray and the normal
+    */
+    public boolean isFrontFacing()
+    {
+        return ray != null && ray.getDirection().dotProduct(normal) < 0;
     }
 }

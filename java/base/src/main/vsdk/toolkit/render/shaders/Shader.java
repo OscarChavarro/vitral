@@ -6,22 +6,29 @@ import java.util.List;
 import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.light.Light;
-import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.geometry.element.RayHit;
-import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
+import vsdk.toolkit.environment.scene.SurfaceAppearance;
 
 public abstract class Shader {
     public record LocalShadingResult(Vector3Dd normal, ColorRgb color)
     {
     }
 
+    /**
+    Light that leaves a surface point towards the viewer, without the
+    reflected and transmitted rays.
+    @param info the point: position, normal, tangent and texture coordinates
+    @param scene the bodies that cast shadows
+    @param surface material and maps of the point; the material is not null
+    */
     public abstract LocalShadingResult shadeLocal(
         RayHit info,
         double viewX,
         double viewY,
         double viewZ,
         List<Light> lights,
-        List<SimpleBody> objects,
-        SimpleMaterial material,
+        PreparedSimpleScene scene,
+        SurfaceAppearance surface,
         TraceWorkspace workspace);
 }

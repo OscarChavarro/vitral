@@ -12,7 +12,9 @@ import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.light.PointLight;
 import vsdk.toolkit.environment.material.IndirectIlluminationModelUtil;
 import vsdk.toolkit.environment.material.SimpleMaterial;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
 import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.SurfaceAppearance;
 import vsdk.toolkit.render.TraceWorkspace;
 import vsdk.toolkit.render.illumination.IndirectIlluminationSelector;
 
@@ -53,7 +55,8 @@ class LightingShaderIndirectIlluminationTest
 
         ColorRgb shade(Shader shader)
         {
-            return shader.shadeLocal(hit, 0, 0, 1, lights, noBodies, material, workspace).color();
+            return shader.shadeLocal(hit, 0, 0, 1, lights, new PreparedSimpleScene(noBodies),
+                new SurfaceAppearance(material), workspace).color();
         }
     }
 

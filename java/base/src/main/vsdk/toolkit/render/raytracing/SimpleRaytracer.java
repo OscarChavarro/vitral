@@ -25,24 +25,23 @@ import vsdk.toolkit.common.color.ColorRgb;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.material.RendererConfiguration;
 import vsdk.toolkit.media.image.Image;
-import vsdk.toolkit.media.image.NormalMap;
 import vsdk.toolkit.media.image.RGBPixel;
 import vsdk.toolkit.media.image.RGBImageUncompressed;
 import vsdk.toolkit.media.image.ZBuffer;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.camera.CameraRaySampler;
-import vsdk.toolkit.environment.camera.CameraSnapshot;
 import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.background.Background;
 import vsdk.toolkit.environment.geometry.element.RayHit;
 import vsdk.toolkit.environment.geometry.Geometry;
-import vsdk.toolkit.environment.geometry.RayQueryWorkspace;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.TriangleMeshAccelerationMethod;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
 import vsdk.toolkit.environment.scene.SimpleBody;
 import vsdk.toolkit.environment.scene.SimpleSceneSnapshot;
+import vsdk.toolkit.environment.scene.SurfaceAppearance;
 import vsdk.toolkit.gui.feedback.ProgressMonitor;
 import vsdk.toolkit.render.RenderingElement;
 import vsdk.toolkit.render.TraceWorkspace;
@@ -92,53 +91,28 @@ public class SimpleRaytracer extends RenderingElement {
         traceWorkspace.get().rayStatistics.clear();
     }
 
-    private static final class SceneObjectRenderData {
-        final SimpleMaterial material;
-        final Image texture;
-        final NormalMap normalMap;
-        final int detailMask;
+    /** What the rays of one `execute` call read; the scene is borrowed */
+    private static final class RenderPass {
+        final PreparedSimpleScene scene;
+        final List<Light> lights;
+        final Background background;
+        final RenderContext context;
+        final int[] detailMasks; // Surface data each body needs
 
-        private SceneObjectRenderData(
-            SimpleMaterial material,
-            Image texture,
-            NormalMap normalMap,
-            int detailMask)
+        private RenderPass(
+            PreparedSimpleScene scene,
+            List<Light> lights,
+            Background background,
+            RenderContext context)
         {
-            this.material = material;
-            this.texture = texture;
-            this.normalMap = normalMap;
-            this.detailMask = detailMask;
-        }
-    }
-
-    private static final class SceneRenderCache {
-        final SceneObjectRenderData[] objects;
-
-        private SceneRenderCache(
-            List<SimpleBody> bodies,
-            RenderContext renderContext)
-        {
-            objects = new SceneObjectRenderData[bodies.size()];
-            for ( int i = 0; i < bodies.size(); i++ ) {
-                SimpleBody body = bodies.get(i);
-                SimpleMaterial material = body.getMaterial();
-                Image texture =
-                    renderContext.textureEnabled ? body.getTexture() : null;
-                NormalMap normalMap =
-                    renderContext.bumpMappingEnabled ? body.getNormalMap() : null;
-                int detailMask = buildSurfaceDetailMask(
-                    material, texture, normalMap, renderContext);
-                objects[i] = new SceneObjectRenderData(
-                    material,
-                    texture,
-                    normalMap,
-                    detailMask);
+            this.scene = scene;
+            this.lights = lights;
+            this.background = background;
+            this.context = context;
+            detailMasks = new int[scene.getNumberOfBodies()];
+            for ( int i = 0; i < scene.getNumberOfBodies(); i++ ) {
+                detailMasks[i] = buildSurfaceDetailMask(scene.getBodyAppearance(i), context);
             }
-        }
-
-        private SceneObjectRenderData objectData(int objectIndex)
-        {
-            return objects[objectIndex];
         }
     }
 
@@ -179,28 +153,19 @@ public class SimpleRaytracer extends RenderingElement {
     }
 
     private static int buildSurfaceDetailMask(
-        SimpleMaterial material,
-        Image texture,
-        NormalMap normalMap,
+        SurfaceAppearance appearance,
         RenderContext renderContext)
     {
-        boolean objectReflective = isReflective(material) || isTransmissive(material);
-        boolean needsPoint = renderContext.localLightingEnabled || objectReflective;
-        boolean needsNormal = needsPoint;
-        boolean needsUv =
-            (renderContext.textureEnabled && texture != null) ||
-            ((renderContext.localLightingEnabled || objectReflective) &&
-             normalMap != null);
-        boolean needsTangent =
-            (renderContext.localLightingEnabled || objectReflective) &&
-            normalMap != null;
+        final boolean needsPoint = renderContext.localLightingEnabled ||
+            isReflective(appearance.getMaterial()) || isTransmissive(appearance.getMaterial());
+        final boolean needsTangent =
+            needsPoint && renderContext.bumpMappingEnabled && appearance.getNormalMap() != null;
+        final boolean needsUv =
+            needsTangent || (renderContext.textureEnabled && appearance.getTexture() != null);
         int detailMask = RayHit.DETAIL_NONE;
 
         if ( needsPoint ) {
-            detailMask |= RayHit.DETAIL_POINT;
-        }
-        if ( needsNormal ) {
-            detailMask |= RayHit.DETAIL_NORMAL;
+            detailMask |= RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL;
         }
         if ( needsUv ) {
             detailMask |= RayHit.DETAIL_UV;
@@ -211,79 +176,15 @@ public class SimpleRaytracer extends RenderingElement {
         return detailMask;
     }
 
-    private static long[] captureBodyVersions(List<SimpleBody> bodies)
-    {
-        long[] versions = new long[bodies.size()];
-        for ( int i = 0; i < bodies.size(); i++ ) {
-            versions[i] = bodies.get(i).getModificationVersion();
-        }
-        return versions;
-    }
-
     private static void assertSceneUnmodifiedDuringRender(
-        long[] expectedBodyVersions,
+        PreparedSimpleScene scene,
         List<SimpleBody> bodies)
     {
-        if ( expectedBodyVersions.length != bodies.size() ) {
+        if ( !scene.isUpToDate(bodies) ) {
             throw new IllegalStateException(
-                "Scene bodies list changed while raytracing. " +
-                "Freeze scene edits during SimpleRaytracer.execute.");
+                "Scene bodies modified while raytracing. " +
+                "Freeze scene/body edits during SimpleRaytracer.execute.");
         }
-        for ( int i = 0; i < bodies.size(); i++ ) {
-            if ( bodies.get(i).getModificationVersion() != expectedBodyVersions[i] ) {
-                throw new IllegalStateException(
-                    "SimpleBody at index " + i +
-                    " was modified while raytracing. " +
-                    "Freeze scene/body edits during SimpleRaytracer.execute.");
-            }
-        }
-    }
-
-    private void prepareSurfaceHit(
-        SimpleBody nearestObject,
-        SceneObjectRenderData objectData,
-        Ray hitRay,
-        RayHit firstHit,
-        RayHit outHit)
-    {
-        int detailMask = objectData.detailMask;
-
-        outHit.reset(detailMask);
-        outHit.setRay(hitRay);
-        // The primitive of the first-hit query, so the geometry need not
-        // search it again
-        outHit.setMeshIndex(firstHit.getMeshIndex());
-        outHit.setTriangleIndex(firstHit.getTriangleIndex());
-        if ( detailMask != RayHit.DETAIL_NONE ) {
-            nearestObject.doExtraInformation(hitRay, hitRay.getT(), outHit);
-            outHit.setRay(hitRay);
-        }
-
-        if ( !outHit.needsTextureCoordinates() ) {
-            outHit.texture = null;
-        }
-        else if ( outHit.texture == null ) {
-            outHit.texture = objectData.texture;
-        }
-
-        if ( !outHit.needsTextureCoordinates() ||
-             !outHit.needsNormal() ||
-             !outHit.needsTangent() ) {
-            outHit.normalMap = null;
-        }
-        else if ( outHit.normalMap == null ) {
-            outHit.normalMap = objectData.normalMap;
-        }
-    }
-
-    private static SimpleMaterial resolveMaterial(
-        RayHit hit,
-        SceneObjectRenderData objectData)
-    {
-        if ( hit.material != null ) {
-            return hit.material;
-        }
-        return objectData.material;
     }
 
     /*
@@ -307,24 +208,21 @@ public class SimpleRaytracer extends RenderingElement {
         double viewX,
         double viewY,
         double viewZ,
-        List<Light> lights,
-        List<SimpleBody> objects,
-        SceneRenderCache sceneRenderCache,
-        Background background,
-        SimpleMaterial material,
-        RenderContext renderContext,
+        SurfaceAppearance surface,
+        RenderPass pass,
         int recursions,
         int recursionLevel,
         TraceWorkspace workspace)
     {
-        Shader.LocalShadingResult localShading = renderContext.localShader.shadeLocal(
+        final SimpleMaterial material = surface.getMaterial();
+        Shader.LocalShadingResult localShading = pass.context.localShader.shadeLocal(
             info,
             viewX,
             viewY,
             viewZ,
-            lights,
-            objects,
-            material,
+            pass.lights,
+            pass.scene,
+            surface,
             workspace);
         Vector3Dd surfaceNormal = localShading.normal();
         ColorRgb localColor = localShading.color();
@@ -361,11 +259,7 @@ public class SimpleRaytracer extends RenderingElement {
 
                 ColorRgb rcolor = shadeSecondaryRay(
                     reflected_ray,
-                    lights,
-                    objects,
-                    sceneRenderCache,
-                    background,
-                    renderContext,
+                    pass,
                     recursions,
                     recursionLevel,
                     workspace);
@@ -383,12 +277,8 @@ public class SimpleRaytracer extends RenderingElement {
                 viewY,
                 viewZ,
                 surfaceNormal,
-                lights,
-                objects,
-                sceneRenderCache,
-                background,
                 material,
-                renderContext,
+                pass,
                 recursions,
                 recursionLevel,
                 workspace);
@@ -404,44 +294,48 @@ public class SimpleRaytracer extends RenderingElement {
             (outB > 1) ? 1 : outB);
     }
 
+    private ColorRgb shadeHit(
+        Ray ray,
+        RayHit firstHit,
+        RenderPass pass,
+        int recursions,
+        int recursionLevel,
+        TraceWorkspace workspace)
+    {
+        RayHit info = workspace.shadingHits[recursionLevel];
+        pass.scene.resolveSurface(ray.withT(firstHit.getHitDistance()), firstHit,
+            pass.detailMasks[firstHit.getInstanceIndex()], info);
+        // The maps are only read with the surface data they need
+        final SurfaceAppearance appearance = pass.scene.getAppearance(info.getMaterialIndex());
+        final boolean hasUv = info.needsTextureCoordinates();
+        final SurfaceAppearance surface = new SurfaceAppearance(
+            appearance.getMaterial(),
+            hasUv ? appearance.getTexture() : null,
+            hasUv && info.needsNormal() && info.needsTangent() ? appearance.getNormalMap() : null);
+        return evaluateIlluminationModel(
+            info,
+            -ray.getDirection().x(),
+            -ray.getDirection().y(),
+            -ray.getDirection().z(),
+            surface,
+            pass,
+            recursions,
+            recursionLevel,
+            workspace);
+    }
+
     private ColorRgb shadeSecondaryRay(
         Ray ray,
-        List<Light> lights,
-        List<SimpleBody> objects,
-        SceneRenderCache sceneRenderCache,
-        Background background,
-        RenderContext renderContext,
+        RenderPass pass,
         int recursions,
         int recursionLevel,
         TraceWorkspace workspace)
     {
         RayHit secondaryHit = workspace.reflectionHits[recursionLevel];
-        int nearestObjectIndex = selectNearestThingInRayDirection(
-            ray, objects, secondaryHit, workspace.traversalCandidateHit,
-            workspace.rayQuery, workspace.rayStatistics);
-        if ( nearestObjectIndex < 0 ) {
-            return background.colorInDireccion(ray.getDirection());
+        if ( !findNearestHit(ray, pass, secondaryHit, workspace) ) {
+            return pass.background.colorInDireccion(ray.getDirection());
         }
-        SimpleBody nearestObject = objects.get(nearestObjectIndex);
-        SceneObjectRenderData objectData =
-            sceneRenderCache.objectData(nearestObjectIndex);
-        RayHit subInfo = workspace.shadingHits[recursionLevel + 1];
-        Ray hitRay = ray.withT(secondaryHit.getHitDistance());
-        prepareSurfaceHit(nearestObject, objectData, hitRay, secondaryHit, subInfo);
-        return evaluateIlluminationModel(
-            subInfo,
-            -ray.getDirection().x(),
-            -ray.getDirection().y(),
-            -ray.getDirection().z(),
-            lights,
-            objects,
-            sceneRenderCache,
-            background,
-            resolveMaterial(subInfo, objectData),
-            renderContext,
-            recursions - 1,
-            recursionLevel + 1,
-            workspace);
+        return shadeHit(ray, secondaryHit, pass, recursions - 1, recursionLevel + 1, workspace);
     }
 
     /**
@@ -458,12 +352,8 @@ public class SimpleRaytracer extends RenderingElement {
         double viewY,
         double viewZ,
         Vector3Dd surfaceNormal,
-        List<Light> lights,
-        List<SimpleBody> objects,
-        SceneRenderCache sceneRenderCache,
-        Background background,
         SimpleMaterial material,
-        RenderContext renderContext,
+        RenderPass pass,
         int recursions,
         int recursionLevel,
         TraceWorkspace workspace)
@@ -520,11 +410,7 @@ public class SimpleRaytracer extends RenderingElement {
         }
         ColorRgb color = shadeSecondaryRay(
             transmittedRay,
-            lights,
-            objects,
-            sceneRenderCache,
-            background,
-            renderContext,
+            pass,
             recursions,
             recursionLevel,
             workspace);
@@ -534,118 +420,37 @@ public class SimpleRaytracer extends RenderingElement {
     }
 
     /**
-    This method intersect the `inOut_Ray` with all of the geometries contained
-    in `inSimpleBodiesArray`. If none of the geometries is intersected
-    `-1` is returned, otherwise the nearest object index is returned.
-
-    Warning: This method includes the use of the ray transformation technique
-    that permits the representation of geometries centered in its origin,
-    and its combination with geometric transformations.
+    @param outHit receives the distance and the body of the nearest hit
+    @return true if the ray hits a body
     */
-    private int 
-    selectNearestThingInRayDirection(
-        Ray inRay,
-        List<SimpleBody> inSimpleBodiesArray,
+    private boolean findNearestHit(
+        Ray ray,
+        RenderPass pass,
         RayHit outHit,
-        RayHit candidateHit,
-        RayQueryWorkspace rayQuery,
-        RenderRayStatistics rayStatistics)
+        TraceWorkspace workspace)
     {
-        int i;
-        int nearestObjectIndex;
-        double nearestDistance;
-        int nearestMesh = -1;
-        int nearestTriangle = -1;
-
-        nearestDistance = Double.MAX_VALUE;
-        nearestObjectIndex = -1;
-        candidateHit.setStoreRay(false);
-        rayStatistics.recordRay();
-        rayQuery.getStatistics().recordSceneTraversal();
-        for ( i = 0; i < inSimpleBodiesArray.size(); i++ ) {
-            SimpleBody gi = inSimpleBodiesArray.get(i);
-            candidateHit.resetForDistanceOnly();
-            rayQuery.getStatistics().recordObjectIntersectionTest();
-            if ( gi.doIntersectionFirstHit(inRay, candidateHit, rayQuery) ) {
-                double hitDistance = candidateHit.getHitDistance();
-                if ( hitDistance < nearestDistance && hitDistance > VSDK.EPSILON ) {
-                    nearestDistance = hitDistance;
-                    nearestObjectIndex = i;
-                    nearestMesh = candidateHit.getMeshIndex();
-                    nearestTriangle = candidateHit.getTriangleIndex();
-                }
-            }
-        }
-        if ( nearestObjectIndex >= 0 && outHit != null ) {
-            outHit.resetForDistanceOnly();
-            outHit.setHitDistance(nearestDistance);
-            outHit.setMeshIndex(nearestMesh);
-            outHit.setTriangleIndex(nearestTriangle);
-        }
-        return nearestObjectIndex;
+        workspace.rayStatistics.recordRay();
+        return pass.scene.closestHit(ray, VSDK.EPSILON, outHit,
+            workspace.traversalCandidateHit, workspace.rayQuery);
     }
 
     /**
     Warning: This method includes the use of the ray transformation technique
     that permits the representation of geometries centered in its origin,
     and its combination with geometric transformations.
-
-    Note that this method can return null, that means a transparent pixel
-    should be used.
     */
-    private ColorRgb followRayPath(Ray inRay,
-                               List<SimpleBody> inSimpleBodiesArray,
-                               List<Light> inLightsArray,
-                               Background in_background,
-                               RenderContext renderContext,
-                               SceneRenderCache sceneRenderCache,
-                               TraceWorkspace workspace)
+    private ColorRgb followRayPath(
+        Ray ray,
+        RenderPass pass,
+        TraceWorkspace workspace)
     {
         RayHit hitInfo = workspace.nearestHit;
-
-        int nearestObjectIndex =
-            selectNearestThingInRayDirection(
-                inRay,
-                inSimpleBodiesArray,
-                hitInfo,
-                workspace.traversalCandidateHit,
-                workspace.rayQuery,
-                workspace.rayStatistics);
-        if ( nearestObjectIndex >= 0 ) {
-            //------------------------------------------------------------
-            SimpleBody nearestObject =
-                inSimpleBodiesArray.get(nearestObjectIndex);
-            SceneObjectRenderData objectData =
-                sceneRenderCache.objectData(nearestObjectIndex);
-            Ray primaryHitRay = inRay.withT(hitInfo.getHitDistance());
-            RayHit shadingInfo = workspace.shadingHits[0];
-            prepareSurfaceHit(
-                nearestObject,
-                objectData,
-                primaryHitRay,
-                hitInfo,
-                shadingInfo);
-
-            return evaluateIlluminationModel(
-                shadingInfo,
-                -inRay.getDirection().x(),
-                -inRay.getDirection().y(),
-                -inRay.getDirection().z(),
-                inLightsArray,
-                inSimpleBodiesArray,
-                sceneRenderCache,
-                in_background,
-                resolveMaterial(shadingInfo, objectData),
-                renderContext,
-                MAX_RECURSION_LEVEL,
-                0,
-                workspace);
-          }
-          else {
-            // No hit: the primary distance is read to export depth buffers
-            hitInfo.setHitDistance(Double.POSITIVE_INFINITY);
-            return in_background.colorInDireccion(inRay.getDirection());
+        if ( findNearestHit(ray, pass, hitInfo, workspace) ) {
+            return shadeHit(ray, hitInfo, pass, MAX_RECURSION_LEVEL, 0, workspace);
         }
+        // No hit: the primary distance is read to export depth buffers
+        hitInfo.setHitDistance(Double.POSITIVE_INFINITY);
+        return pass.background.colorInDireccion(ray.getDirection());
     }
 
     /**
@@ -745,6 +550,49 @@ public class SimpleRaytracer extends RenderingElement {
     }
 
     /**
+    Macroalgoritmo de control para raytracing. Este m&eacute;todo recibe
+    el modelo de una escena 3D previamente construida en memoria y una
+    imagen, y modifica la imagen de tal forma que contiene una visualizacion
+    de la escena, result de aplicar la t&eacute;cnica de raytracing.
+
+    PARAMETERS
+    - `inoutViewport`: imagen RGB en donde el algoritmo calcular&aacute; su
+       result.
+    - `sceneSnapshot`: los SimpleBodys que constituyen los objetos visibles
+      de la escena, sus Light'es (luces puntuales), el color de fondo (i.e. el
+      color que se ve si no se ve ning&uacute;n objeto!) y la c&aacute;mara: la
+      transformaci&oacute;n de proyecci&oacute;n 3D a 2D que se lleva a cabo en
+      el proceso de visualizaci&oacute;n.
+    - `outDepthmap`: can be null or a reference to a ZBuffer. If it is null,
+      nothing is done with this parameter. If it is not null, the associated
+      ZBuffer is filled with the depth of the primary ray of each pixel,
+      encoded by `depthEncoder` (see `DepthBufferMode`): native world space
+      distances from ray intersections (infinite where nothing is hit), or
+      values normalized as OpenGL's depth buffer, ready to be combined
+      with it.
+    - `liveReport` can be null. In that case no report is updated.
+
+
+    PRE:
+    - Todas las referencias estan creadas, asi sea que apunten a estructuras
+      vac&iacute;as.
+    - La imagen `inoutViewport` esta creada, y es de el tama&ntilde;o que
+      el usuario desea para su visualizaci&oacute;n.
+    - In the case the ZBuffer outDepthmap is not null, the ZBuffer must be
+      initialized to the same size of the image inoutViewport.
+
+    POST:
+    - `inoutViewport` contiene una representaci&oacute;n visual de la
+       escena 3D de `sceneSnapshot`, tal que corresponde a una
+       proyecci&oacute;n 3D a 2D controlada por su c&aacute;mara virtual
+       congelada.
+
+    NOTA: Este algoritmo se inici&oacute; como una modificaci&oacute;n del 
+          raytracer del curso 6.837 (computaci&oacute;n gr&aacute;fica) de MIT,
+          original de Leonard McMillan y Tomas Lozano Perez, pero puede 
+          considerarse que es una re-escritura y re-estructuraci&oacute;n 
+          completa de Oscar Chavarro.
+
     Raytraces a rectangular area of the image, exporting the depth buffer of
     the primary rays with the given encoder (with its own depth range).
     @param inoutViewport image to fill; its size gives the resolution
@@ -768,88 +616,26 @@ public class SimpleRaytracer extends RenderingElement {
                         int limx1, int limy1,
                         int limx2, int limy2)
     {
-        execute(inoutViewport, inQualitySelection,
-                sceneSnapshot.getSimpleBodies(),
-                sceneSnapshot.getLights(),
-                sceneSnapshot.getBackground(),
-                sceneSnapshot.getCameraSnapshot(),
-                liveReport,
-                depthEncoder != null ? outDepthmap : null,
-                depthEncoder,
-                limx1, limy1,
-                limx2, limy2);
-    }
-
-    /**
-    Macroalgoritmo de control para raytracing. Este m&eacute;todo recibe
-    el modelo de una escena 3D previamente construida en memoria y una
-    imagen, y modifica la imagen de tal forma que contiene una visualizacion
-    de la escena, result de aplicar la t&eacute;cnica de raytracing.
-
-    PARAMETERS
-    - `inout_viewport`: imagen RGB en donde el algoritmo calcular&aacute; su
-       result.
-    - `inSimpleBodiesArray`: arreglo din&aacute;mico de SimpleBodys que constituyen los
-       objetos visibles de la escena.
-    - `inLightsArray`: arreglo din&aacute;mico de Light'es (luces puntuales)
-    - `in_background`: especificaci&oacute;n de un color de fondo para la escena
-      (i.e. el color que se ve si no se ve ning&uacute;n objeto!)
-    - `cameraSnapshot`: especificaci&oacute;n de la transformaci&oacute;n de
-      proyecci&oacute;n 3D a 2D que se lleva a cabo en el proceso de 
-      visualizaci&oacute;n.
-    - `depthmap`: can be null or a reference to a ZBuffer. If it is null,
-      nothing is done with this parameter. If it is not null, the associated
-      ZBuffer is filled with the depth of the primary ray of each pixel,
-      encoded by `depthEncoder` (see `DepthBufferMode`): native world space
-      distances from ray intersections (infinite where nothing is hit), or
-      values normalized as OpenGL's depth buffer, ready to be combined
-      with it.
-    - `liveReport` can be null. In that case no report is updated.
-
-
-    PRE:
-    - Todas las referencias estan creadas, asi sea que apunten a estructuras
-      vac&iacute;as.
-    - La imagen `inout_viewport` esta creada, y es de el tama&ntilde;o que
-      el usuario desea para su visualizaci&oacute;n.
-    - In the case the ZBuffer depthmap is not null, the ZBuffer must be
-      initialized to the same size of the image inoutViewport.
-
-    POST:
-    - `inout_viewport` contiene una representaci&oacute;n visual de la
-       escena 3D (`inSimpleBodiesArray`, `inLightsArray`, `in_background`), tal que corresponde a
-       una proyecci&oacute;n 3D a 2D controlada por la c&aacute;mara
-       virtual congelada en `cameraSnapshot`.
-
-    NOTA: Este algoritmo se inici&oacute; como una modificaci&oacute;n del 
-          raytracer del curso 6.837 (computaci&oacute;n gr&aacute;fica) de MIT,
-          original de Leonard McMillan y Tomas Lozano Perez, pero puede 
-          considerarse que es una re-escritura y re-estructuraci&oacute;n 
-          completa de Oscar Chavarro.
-    */
-    private void execute(RGBImageUncompressed inoutViewport,
-                         RendererConfiguration inQualitySelection,
-                         List<SimpleBody> inSimpleBodiesArray,
-                         List<Light> inLightsArray,
-                         Background inBackground,
-                         CameraSnapshot cameraSnapshot,
-                         ProgressMonitor liveReport,
-                         ZBuffer outDepthmap,
-                         DepthBufferEncoder depthEncoder,
-                         int limx1, int limy1,
-                         int limx2, int limy2)
-    {
+        final List<SimpleBody> bodies = sceneSnapshot.getSimpleBodies();
+        if ( depthEncoder == null ) {
+            outDepthmap = null;
+        }
+        prepareAccelerationStructures(bodies, inQualitySelection);
+        // The tables of the snapshot when it was prepared; otherwise, tables of this call
+        PreparedSimpleScene scene = sceneSnapshot.getPreparedScene();
+        if ( scene == null ) {
+            scene = new PreparedSimpleScene(bodies);
+        }
+        final RenderPass pass = new RenderPass(
+            scene,
+            sceneSnapshot.getLights(),
+            sceneSnapshot.getBackground(),
+            buildRenderContext(inQualitySelection, sceneSnapshot.getLights()));
+        TraceWorkspace workspace = traceWorkspace.get();
         int x, y;
         Ray rayo;
         ColorRgb color;
         RGBPixel outputPixel = new RGBPixel();
-        prepareAccelerationStructures(inSimpleBodiesArray, inQualitySelection);
-        RenderContext renderContext =
-            buildRenderContext(inQualitySelection, inLightsArray);
-        SceneRenderCache sceneRenderCache =
-            new SceneRenderCache(inSimpleBodiesArray, renderContext);
-        TraceWorkspace workspace = traceWorkspace.get();
-        long[] initialBodyVersions = captureBodyVersions(inSimpleBodiesArray);
         RasterTileGenerator tileGenerator = new RasterTileGenerator(
             TILE_STRATEGY,
             inoutViewport,
@@ -859,7 +645,7 @@ public class SimpleRaytracer extends RenderingElement {
         ConcurrentLinkedQueue<RasterTileArea> pendingTiles =
             new ConcurrentLinkedQueue<RasterTileArea>(tileGenerator.getTiles());
         RasterTileArea tile;
-        final CameraRaySampler raySampler = new CameraRaySampler(cameraSnapshot);
+        final CameraRaySampler raySampler = new CameraRaySampler(sceneSnapshot.getCameraSnapshot());
 
         if ( liveReport != null ) {
             liveReport.begin();
@@ -872,9 +658,7 @@ public class SimpleRaytracer extends RenderingElement {
             int tileY1 = tileY0 + tile.getHeight();
 
             for ( y = tileY0; y < tileY1; y++ ) {
-                assertSceneUnmodifiedDuringRender(
-                    initialBodyVersions,
-                    inSimpleBodiesArray);
+                assertSceneUnmodifiedDuringRender(scene, bodies);
                 if ( liveReport != null ) {
                     liveReport.update(0, inoutViewport.getYSize(), y);
                 }
@@ -883,9 +667,7 @@ public class SimpleRaytracer extends RenderingElement {
                     workspace.rayQuery.getStatistics().recordPrimaryRay();
                     // Through the pixel center
                     rayo = raySampler.generateRay(x + 0.5, y + 0.5);
-                    color = followRayPath(rayo, inSimpleBodiesArray,
-                                          inLightsArray, inBackground,
-                                          renderContext, sceneRenderCache, workspace);
+                    color = followRayPath(rayo, pass, workspace);
                     if ( outDepthmap != null ) {
                         outDepthmap.setZ(x, y, depthEncoder.encode(
                             rayo.getOrigin(), rayo.getDirection(),

@@ -31,12 +31,20 @@ public class CsgRothRayClassifier {
         return result;
     }
 
+    // cpp lambda `isInside` of combine.
+    private static boolean isInside(CsgExpression expression, CsgRayWorkspace workspace, boolean compiled,
+        ArrayList<Boolean> leafStates) {
+        return compiled ? workspace.membership.isInside(leafStates) : isInside(expression,leafStates);
+    }
+
     private static RaySolidQueryStatus combine(CsgExpression expression,
         CsgRayWorkspace workspace, CsgRayClassification result) {
         final CsgRayLeafBatch leaves=result.getLeaves();
         ArrayList<Boolean> states=workspace.states;
         ArrayList<Boolean> previous=workspace.previous;
         ArrayList<Boolean> trial=workspace.trial;
+        // Read several times per boundary: as postfix code, unless it is too deep
+        final boolean compiled=workspace.membership.compile(expression);
         states.clear(); previous.clear(); trial.clear();
         for (long i=0;i<leaves.size();++i) {
             final boolean initial=leaves.get(i).getClassification().insideSegments.get(0);
@@ -44,7 +52,7 @@ public class CsgRothRayClassifier {
                 return RaySolidQueryStatus.Indeterminate;
         }
         RaySolidClassification solid=result.getSolid();
-        boolean inside=isInside(expression,states);
+        boolean inside=isInside(expression,workspace,compiled,states);
         if (!solid.insideSegments.add(inside)) return RaySolidQueryStatus.Indeterminate;
         double[] t={0};
         ArrayList<CsgRayEventReference> group=workspace.group;
@@ -53,7 +61,7 @@ public class CsgRothRayClassifier {
             for (int k=0;k<group.size();++k)
                 states.set((int)group.get(k).leafIndex,
                     leaves.get(group.get(k).leafIndex).getClassification().insideSegments.get((int)(group.get(k).boundaryIndex+1)));
-            final boolean next=isInside(expression,states);
+            final boolean next=isInside(expression,workspace,compiled,states);
             if (next==inside) continue;
             // Owners are the leaves whose transition in this group, applied alone
             // to the previous states, already yields the new membership. When no
@@ -70,7 +78,7 @@ public class CsgRothRayClassifier {
                     if (pass==0) {
                         for (int i=0;i<previous.size();++i) trial.set(i,previous.get(i));
                         trial.set(leaf,states.get(leaf));
-                        if (isInside(expression,trial)!=next) continue;
+                        if (isInside(expression,workspace,compiled,trial)!=next) continue;
                     }
                     else if ((states.get(leaf)!=leaves.get(leaf).getPath().isReversed())!=next) continue;
                     if (!result.addOwner(group.get(k))) return RaySolidQueryStatus.Indeterminate;

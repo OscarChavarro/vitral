@@ -24,7 +24,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 F(x,y,z) = square dot (x*x,y*y,z*z) + mixed dot (xy,xz,yz)
 + linear dot (x,y,z) + constant; the solid is F <= 0.
 */
-public class QuadricSurface extends Solid {
+public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     private Vector3Dd square;
 
     private Vector3Dd mixed;
@@ -137,12 +137,16 @@ public class QuadricSurface extends Solid {
     @Override
     public Geometry copyGeometry() { return new QuadricSurface(this); }
 
+    @Override
     public Vector3Dd squareCoefficients() { return square; }
 
+    @Override
     public Vector3Dd mixedCoefficients() { return mixed; }
 
+    @Override
     public Vector3Dd linearCoefficients() { return linear; }
 
+    @Override
     public double constantCoefficient() { return constant; }
 
     public static boolean solve(double a, double b, double c, double[] first, double[] second) {

@@ -30,6 +30,7 @@ public final class SimpleSceneSnapshot extends Entity
     private final List<Light> lights;
     private final Background background;
     private final CameraSnapshot cameraSnapshot;
+    private transient PreparedSimpleScene preparedScene; // Null until prepared
 
     public SimpleSceneSnapshot(
         List<SimpleBody> simpleBodies,
@@ -71,5 +72,23 @@ public final class SimpleSceneSnapshot extends Entity
     public CameraSnapshot getCameraSnapshot()
     {
         return cameraSnapshot;
+    }
+
+    /**
+    Bakes the tables of the ray queries (`PreparedSimpleScene`) from the
+    current state of the bodies, unless they are already up to date. As the
+    acceleration structures, single threaded and before the render pass.
+    */
+    public void prepare()
+    {
+        if ( getPreparedScene() == null ) {
+            preparedScene = new PreparedSimpleScene(simpleBodies);
+        }
+    }
+
+    /** @return the tables, or null if they are missing or out of date */
+    public PreparedSimpleScene getPreparedScene()
+    {
+        return preparedScene != null && preparedScene.isUpToDate(simpleBodies) ? preparedScene : null;
     }
 }

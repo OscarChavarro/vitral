@@ -1,11 +1,8 @@
 package vsdk.toolkit.render.shaders;
 
-import java.util.List;
 import vsdk.toolkit.common.VSDK;
 import vsdk.toolkit.environment.geometry.element.Ray;
-import vsdk.toolkit.environment.geometry.element.RayHit;
-import vsdk.toolkit.environment.material.SimpleMaterial;
-import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
 import vsdk.toolkit.render.TraceWorkspace;
 
 /**
@@ -22,37 +19,11 @@ Each evaluation is one shadow ray of `TraceWorkspace.rayStatistics`;
 acceleration profiling counters (`RaytraceStatistics`).
 */
 public class ShadowTransmittance {
-    public static double evaluate(Ray shadowRay, double maxShadowDistance, List<SimpleBody> objects, TraceWorkspace workspace, boolean recordStatistics) {
+    public static double evaluate(Ray shadowRay, double maxShadowDistance, PreparedSimpleScene scene, TraceWorkspace workspace, boolean recordStatistics) {
     if ( workspace == null ) return 1.0;
 
-    RayHit shadowCandidateHit = workspace.shadowCandidateHit();
-    shadowCandidateHit.setStoreRay(false);
     workspace.rayStatistics.recordShadowRay();
-
-    double factor = 1.0;
-    for ( long i = 0; i < objects.size(); i++ ) {
-        SimpleBody candidateObject = objects.get((int)i);
-        shadowCandidateHit.resetForDistanceOnly();
-        if ( recordStatistics ) {
-            workspace.rayQuery.getStatistics().recordShadowRay();
-        }
-        if ( candidateObject == null ||
-             !candidateObject.doIntersectionFirstHit(shadowRay, shadowCandidateHit,
-                 workspace.rayQuery) ) {
-            continue;
-        }
-        double hitDistance = shadowCandidateHit.getHitDistance();
-        if ( hitDistance <= VSDK.EPSILON || hitDistance >= maxShadowDistance ) {
-            continue;
-        }
-        SimpleMaterial material = candidateObject.getMaterial();
-        double kt = (material != null) ? material.getRefractionCoefficient() : 0.0;
-        if ( kt <= 0.0 ) {
-            return 0.0;
-        }
-        factor *= kt;
-    }
-    return factor;
+    return scene.transmittance(shadowRay, VSDK.EPSILON, maxShadowDistance,
+        workspace.shadowCandidateHit(), workspace.rayQuery, recordStatistics);
 }
 }
-

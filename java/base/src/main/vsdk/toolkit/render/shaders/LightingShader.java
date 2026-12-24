@@ -18,8 +18,10 @@ import vsdk.toolkit.environment.light.Light;
 import vsdk.toolkit.environment.light.Light.LightDirection;
 import vsdk.toolkit.environment.material.SimpleMaterial;
 import vsdk.toolkit.environment.geometry.element.RayHit;
-import vsdk.toolkit.environment.scene.SimpleBody;
+import vsdk.toolkit.environment.scene.PreparedSimpleScene;
+import vsdk.toolkit.environment.scene.SurfaceAppearance;
 import vsdk.toolkit.environment.material.IndirectIlluminationModelUtil;
+import vsdk.toolkit.media.image.NormalMap;
 import vsdk.toolkit.render.illumination.IndirectIlluminationComposition;
 import vsdk.toolkit.render.illumination.IndirectIlluminationQuery;
 import vsdk.toolkit.render.illumination.IndirectIlluminationSelector;
@@ -71,14 +73,15 @@ public abstract class LightingShader extends Shader {
         double viewY,
         double viewZ,
         List<Light> lights,
-        List<SimpleBody> objects,
-        SimpleMaterial material,
+        PreparedSimpleScene scene,
+        SurfaceAppearance surface,
         TraceWorkspace workspace)
     {
+        SimpleMaterial material = surface.getMaterial();
         Vector3Dd surfaceNormal = info.normal;
 
         if ( bumpMapEnabled ) {
-            surfaceNormal = computeBlinnPerturbedNormal(info, surfaceNormal);
+            surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
         }
 
         double normalX = surfaceNormal.x();
@@ -87,7 +90,7 @@ public abstract class LightingShader extends Shader {
 
         // The ambient lights are the data of the indirect illumination schemes
         ColorRgb indirect = indirectIllumination.evaluateContribution(
-            new IndirectIlluminationQuery(lights, info, surfaceNormal, material));
+            new IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()));
         double outR = indirect.r();
         double outG = indirect.g();
         double outB = indirect.b();
@@ -121,7 +124,7 @@ public abstract class LightingShader extends Shader {
                 ly,
                 lz,
                 maxShadowDistance,
-                objects,
+                scene,
                 workspace);
             if ( shadowFactor <= 0.0 ) {
                 continue;
@@ -139,9 +142,9 @@ public abstract class LightingShader extends Shader {
                 double diffuseG = diffuse.g();
                 double diffuseB = diffuse.b();
 
-                if ( textureEnabled && info.texture != null ) {
+                if ( textureEnabled && surface.getTexture() != null ) {
                     ColorRgb textureColor =
-                        CpuTextureSamplingConfig.sample(info.texture, info.u, 1-info.v);
+                        CpuTextureSamplingConfig.sample(surface.getTexture(), info.u, 1-info.v);
                     diffuseR *= textureColor.r();
                     diffuseG *= textureColor.g();
                     diffuseB *= textureColor.b();
@@ -188,7 +191,7 @@ public abstract class LightingShader extends Shader {
         double lightDirY,
         double lightDirZ,
         double maxShadowDistance,
-        List<SimpleBody> objects,
+        PreparedSimpleScene scene,
         TraceWorkspace workspace)
     {
         Vector3Dd shadowOrigin = new Vector3Dd(
@@ -198,18 +201,19 @@ public abstract class LightingShader extends Shader {
         Vector3Dd shadowDirection = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         Ray shadowRay = new Ray(shadowOrigin, shadowDirection);
         return ShadowTransmittance.evaluate(
-            shadowRay, maxShadowDistance, objects, workspace, true);
+            shadowRay, maxShadowDistance, scene, workspace, true);
     }
 
     private static Vector3Dd computeBlinnPerturbedNormal(
         RayHit info,
+        NormalMap normalMap,
         Vector3Dd surfaceNormal)
     {
-        if ( info.normalMap == null ) {
+        if ( normalMap == null ) {
             return surfaceNormal;
         }
         Vector3Dd normalVariation =
-            CpuTextureSamplingConfig.sampleNormal(info.normalMap, info.u, 1-info.v);
+            CpuTextureSamplingConfig.sampleNormal(normalMap, info.u, 1-info.v);
         if ( normalVariation == null ) {
             return surfaceNormal;
         }
@@ -221,7 +225,7 @@ public abstract class LightingShader extends Shader {
         Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
         Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);
 
-        Vector3Dd bumpScale = info.normalMap.getBumpMapScale();
+        Vector3Dd bumpScale = normalMap.getBumpMapScale();
         double nz = normalVariation.z();
         if ( Math.abs(nz) <= VSDK.EPSILON ) {
             nz = (nz < 0) ? -VSDK.EPSILON : VSDK.EPSILON;

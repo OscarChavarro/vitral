@@ -175,6 +175,19 @@ public class SimpleBody extends SceneSolid {
     public Material getSurfaceMaterial() { return material; }
 
     /**
+    The appearances of the surfaces of this body, numbered from 0: the
+    material index of its hits (`RayHit.getMaterialIndex`) is one of these
+    numbers. A plain body has one; a body made of parts, its own (0) and
+    those of its parts.
+    */
+    public int getNumberOfAppearances() { return 1; }
+
+    public SurfaceAppearance getAppearance(int index)
+    {
+        return new SurfaceAppearance(material, texture, normalMap);
+    }
+
+    /**
     Sets the material, taking its ownership (it is deleted with this body or
     when replaced).
     @param m new material, or null
@@ -369,6 +382,25 @@ public class SimpleBody extends SceneSolid {
         return hit.getRay();
     }
 
+    /**
+    Whether the first-hit query of this body, without surface detail, is the
+    one of a sphere in world coordinates.
+    @param centerAndRadius receives the four values when it is
+    */
+    public boolean queryTranslatedSphere(double[] centerAndRadius)
+    {
+        // A subclass may answer the ray queries in another way
+        if ( getClass() != SimpleBody.class || geometry == null || explicitAffinePlacement || !hasInvertibleScale ||
+             !hasTranslationOnlyTransform || !hasSphereGeometry() ) {
+            return false;
+        }
+        centerAndRadius[0] = position.x();
+        centerAndRadius[1] = position.y();
+        centerAndRadius[2] = position.z();
+        centerAndRadius[3] = ((Sphere)geometry).getRadius();
+        return true;
+    }
+
     private boolean doIntersectionWithTranslationOnlySphereFastPath(Ray inOutRay, RayHit outHit)
     {
         final Sphere sphere = (Sphere)geometry;
@@ -412,7 +444,14 @@ public class SimpleBody extends SceneSolid {
         }
 
         if ( hasIdentityTransform ) {
-            return SurfaceRayIntersection.doIntersectionFirstHit(geometry, inOutRay, outHit, workspace);
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), inOutRay, outHit, workspace) ) {
+                return false;
+            }
+            if ( requestedDetailMask != RayHit.DETAIL_NONE ) {
+                outHit.objectPoint = outHit.point;
+                outHit.setMaterialIndex(0);
+            }
+            return true;
         }
 
         if ( hasTranslationOnlyTransform ) {
@@ -451,7 +490,7 @@ public class SimpleBody extends SceneSolid {
         if ( outHit != null ) {
             outHit.setStoreRay(false);
             outHit.resetForDistanceOnly();
-            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, outHit, workspace) ) {
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, outHit, workspace) ) {
                 outHit.setStoreRay(requestedStoreRay);
                 outHit.setRequiredDetailMask(requestedDetailMask);
                 return false;
@@ -461,7 +500,7 @@ public class SimpleBody extends SceneSolid {
             RayHit localHitStorage = new RayHit();
             localHitStorage.setStoreRay(false);
             localHitStorage.resetForDistanceOnly();
-            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, localHitStorage, workspace) ) {
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, localHitStorage, workspace) ) {
                 return false;
             }
         }
@@ -508,7 +547,7 @@ public class SimpleBody extends SceneSolid {
         if (localT >= Double.MAX_VALUE / length) localT = Double.MAX_VALUE; else localT *= length;
         final Ray localRay = new Ray(origin, direction, localT);
         RayHit localHit = new RayHit(RayHit.DETAIL_NONE, false);
-        if (!SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, localHit, workspace)) return false;
+        if (!SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, localHit, workspace)) return false;
         final double distance = localHit.getRay() != null ? localHit.getRay().getT() : localHit.getHitDistance();
         if (localHit.getRay() == null && !localHit.hasHitDistance()) return false;
         final double worldT = distance / length;
@@ -535,7 +574,10 @@ public class SimpleBody extends SceneSolid {
         if (!Double.isFinite(length) || length <= VSDK.EPSILON) return;
         final Ray localRay = new Ray(origin, rawDirection, t*length);
         geometry.doExtraInformation(localRay, t*length, hit);
-        if (hit.needsPoint()) hit.point = forward.multiply(hit.point);
+        if (hit.needsPoint()) {
+            hit.objectPoint = hit.point;
+            hit.point = forward.multiply(hit.point);
+        }
         if (hit.needsNormal()) {
             final Vector3Dd n = hit.normal;
             hit.normal = new Vector3Dd(
@@ -544,7 +586,7 @@ public class SimpleBody extends SceneSolid {
                 inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized();
         }
         if (hit.needsTangent()) hit.tangent = forward.withoutTranslation().multiply(hit.tangent).normalized();
-        hit.material = material; hit.texture = texture; hit.normalMap = normalMap;
+        hit.setMaterialIndex(0);
         hit.setRay(ray.withT(t));
     }
 
@@ -566,7 +608,7 @@ public class SimpleBody extends SceneSolid {
             hit.reset(requiredDetailMask);
         }
 
-        if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, localRay, hit, workspace) ) {
+        if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, hit, workspace) ) {
             return false;
         }
 
@@ -589,6 +631,7 @@ public class SimpleBody extends SceneSolid {
                 outHit.setHitDistance(localHitT);
             }
             if ( outHit.needsPoint() ) {
+                outHit.objectPoint = hit.point;
                 outHit.point = hit.point.add(position);
             }
             if ( outHit.needsNormal() ) {
@@ -601,9 +644,7 @@ public class SimpleBody extends SceneSolid {
             if ( outHit.needsTangent() ) {
                 outHit.tangent = hit.tangent;
             }
-            outHit.material = hit.material;
-            outHit.texture = hit.texture;
-            outHit.normalMap = hit.normalMap;
+            outHit.setMaterialIndex(0);
         }
 
         return true;
@@ -645,9 +686,7 @@ public class SimpleBody extends SceneSolid {
 
         final Ray worldRayPtr = outData.getRay();
         if ( worldRayPtr == null ) {
-            outData.material = material;
-            outData.texture = texture;
-            outData.normalMap = normalMap;
+            outData.setMaterialIndex(0);
             return;
         }
 
@@ -668,9 +707,7 @@ public class SimpleBody extends SceneSolid {
             rotatedDirection.z() * inverseScale.z());
         double localDirLength = localDirection.length();
         if ( localDirLength <= VSDK.EPSILON ) {
-            outData.material = material;
-            outData.texture = texture;
-            outData.normalMap = normalMap;
+            outData.setMaterialIndex(0);
             return;
         }
         localDirection = localDirection.multiply(1.0 / localDirLength);
@@ -680,6 +717,7 @@ public class SimpleBody extends SceneSolid {
         geometry.doExtraInformation(localRay, localT, outData);
 
         if ( outData.needsPoint() ) {
+            outData.objectPoint = outData.point;
             Vector3Dd worldPoint = rotation.multiply(new Vector3Dd(
                 outData.point.x() * scale.x(),
                 outData.point.y() * scale.y(),
@@ -703,9 +741,7 @@ public class SimpleBody extends SceneSolid {
             outData.tangent = worldTangent;
         }
 
-        outData.material = material;
-        outData.texture = texture;
-        outData.normalMap = normalMap;
+        outData.setMaterialIndex(0);
         outData.setRay(worldRay.withT(worldT));
     }
 

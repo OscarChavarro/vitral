@@ -125,9 +125,9 @@ public class IndirectIlluminationComposition {
         }
         ColorRgb diffuse = material.getDiffuseReference();
         RayHit hit = query.getHit();
-        if ( hit != null && hit.texture != null ) {
+        if ( hit != null && query.getTexture() != null ) {
             // The same texel the direct diffuse term of the shaders reads
-            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(hit.texture, hit.u, 1 - hit.v));
+            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(query.getTexture(), hit.u, 1 - hit.v));
         }
         return diffuse;
     }

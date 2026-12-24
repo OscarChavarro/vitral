@@ -254,6 +254,30 @@ public final class AxisAlignedBoundingBox {
             tMax[0] >= 0.0;
     }
 
+    /**
+    `intersectsRayBefore` for a row of a table of boxes (minimum x, y, z and
+    maximum x, y, z), with the reciprocals of the ray direction computed
+    beforehand.
+    @param boxes table that holds the box
+    @param offset index of the first of the six values of the box
+    */
+    public static boolean intersectsRayBefore(double[] boxes, int offset, Vector3Dd origin,
+        RaySlabReciprocals reciprocals, double maxT)
+    {
+        double[] tMin = {0.0};
+        double[] tMax = {maxT};
+
+        // The cpp lambda has the arithmetic of the one of `intersectsRayForward`
+        return
+            updateAxisForward(tMin, tMax, origin.x(), reciprocals.getInverseX(), reciprocals.isDegenerateX(),
+                       boxes[offset], boxes[offset + 3]) &&
+            updateAxisForward(tMin, tMax, origin.y(), reciprocals.getInverseY(), reciprocals.isDegenerateY(),
+                       boxes[offset + 1], boxes[offset + 4]) &&
+            updateAxisForward(tMin, tMax, origin.z(), reciprocals.getInverseZ(), reciprocals.isDegenerateZ(),
+                       boxes[offset + 2], boxes[offset + 5]) &&
+            tMax[0] >= 0.0;
+    }
+
     /** cpp lambda `updateAxis` of `intersectsRayBefore`. */
     private static boolean updateAxisBefore(double[] tMin, double[] tMax,
         double originCoord, double directionCoord,

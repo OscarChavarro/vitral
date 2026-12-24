@@ -34,7 +34,7 @@ public class PlanarFace extends FundamentalEntity {
     private static final long serialVersionUID = 20261120L;
 
     public static final int MAXIMUM_VERTICES = 4;
-    public static final double EPSILON = 1e-6;
+    public static final double EPSILON = PlanarFaceParametrization.EPSILON;
 
     public enum BuildStatus {
         VALID,
@@ -62,6 +62,17 @@ public class PlanarFace extends FundamentalEntity {
         public double v;
 
         public RayHit() {
+        }
+
+        /** Takes the values of another one (cpp: the copy assignment) */
+        public void assign(RayHit other) {
+            side = other.side;
+            distance = other.distance;
+            pointX = other.pointX;
+            pointY = other.pointY;
+            pointZ = other.pointZ;
+            u = other.u;
+            v = other.v;
         }
     }
 
@@ -119,10 +130,6 @@ public class PlanarFace extends FundamentalEntity {
 
     private static double positionTolerance(Vector3Dd p, double epsilon) {
         return epsilon * (Math.abs(p.x()) + Math.abs(p.y()) + Math.abs(p.z()));
-    }
-
-    private static double determinant(Vector2Dd a, Vector2Dd b) {
-        return a.x * b.y - a.y * b.x;
     }
 
     private static Vector3Dd pointInTriangle(Vector3Dd v0, Vector3Dd v1, Vector3Dd v2, double u, double v) {
@@ -459,205 +466,72 @@ public class PlanarFace extends FundamentalEntity {
 
     /**
     Position i projected along the dominant axis
-    @param ab ab[0] receives a, ab[1] receives b
+    @param i index of the vertex
+    @param ab receives the two coordinates in ab[0] and ab[1]
     */
-    private void projectedPosition(int i, double[] ab) {
+    public void projectedPosition(int i, double[] ab) {
+        projectedPosition(i, ab, 0);
+    }
+
+    /**
+    Same as the method above, but the coordinates are received in ab[offset]
+    and ab[offset + 1]
+    */
+    private void projectedPosition(int i, double[] ab, int offset) {
         switch ( dominantAxis ) {
             case 0:
-                ab[0] = positionY[i];
-                ab[1] = positionZ[i];
+                ab[offset] = positionY[i];
+                ab[offset + 1] = positionZ[i];
                 break;
             case 1:
-                ab[0] = positionX[i];
-                ab[1] = positionZ[i];
+                ab[offset] = positionX[i];
+                ab[offset + 1] = positionZ[i];
                 break;
             default:
-                ab[0] = positionX[i];
-                ab[1] = positionY[i];
+                ab[offset] = positionX[i];
+                ab[offset + 1] = positionY[i];
                 break;
         }
     }
 
     /**
-    Barycentric (u, v) of a point in the triangle. Didier Badouel, Graphics
-    Gems I, p390
+    A point projected along the dominant axis
     */
+    private void projectedPoint(Vector3Dd point, double[] ab) {
+        switch ( dominantAxis ) {
+            case 0:
+                ab[0] = point.y();
+                ab[1] = point.z();
+                break;
+            case 1:
+                ab[0] = point.x();
+                ab[1] = point.z();
+                break;
+            default:
+                ab[0] = point.x();
+                ab[1] = point.y();
+                break;
+        }
+    }
+
     private boolean triangleParameters(Vector3Dd point, Vector2Dd uv) {
-        double u0;
-        double v0;
-        double pointA;
-        double pointB;
-        switch ( dominantAxis ) {
-            case 0:
-                pointA = point.y();
-                pointB = point.z();
-                break;
-            case 1:
-                pointA = point.x();
-                pointB = point.z();
-                break;
-            default:
-                pointA = point.x();
-                pointB = point.y();
-                break;
+        final double[] vertices = new double[6];
+        for ( int i = 0; i < 3; i++ ) {
+            projectedPosition(i, vertices, 2 * i);
         }
         final double[] ab = new double[2];
-        projectedPosition(0, ab);
-        u0 = ab[0];
-        v0 = ab[1];
-        double a1;
-        double b1;
-        double a2;
-        double b2;
-        projectedPosition(1, ab);
-        a1 = ab[0];
-        b1 = ab[1];
-        projectedPosition(2, ab);
-        a2 = ab[0];
-        b2 = ab[1];
-        final Vector2Dd p0 = new Vector2Dd(pointA - u0, pointB - v0);
-        final Vector2Dd p1 = new Vector2Dd(a1 - u0, b1 - v0);
-        final Vector2Dd p2 = new Vector2Dd(a2 - u0, b2 - v0);
-
-        double alpha;
-        double beta;
-        if ( p1.x < -EPSILON || p1.x > EPSILON ) {
-            beta = (p0.y * p1.x - p0.x * p1.y) / (p2.y * p1.x - p2.x * p1.y);
-            if ( beta >= 0.0 && beta <= 1.0 ) {
-                alpha = (p0.x - beta * p2.x) / p1.x;
-            } else {
-                return false;
-            }
-        } else {
-            beta = p0.x / p2.x;
-            if ( beta >= 0.0 && beta <= 1.0 ) {
-                alpha = (p0.y - beta * p2.y) / p1.y;
-            } else {
-                return false;
-            }
-        }
-        uv.x = alpha;
-        uv.y = beta;
-        return !(alpha < 0.0 || (alpha + beta) > 1.0);
+        projectedPoint(point, ab);
+        return PlanarFaceParametrization.triangle(ab[0], ab[1], vertices, 0, uv);
     }
 
-    /**
-    Bi-linear (u, v) of a point in the quadrilateral. Christophe Schlick and
-    Gilles Subrenat, "Ray Intersection of Tessellated Surfaces: Quadrangles
-    versus Triangles", Graphics Gems V, pages 232-241
-    */
     private boolean quadrilateralParameters(Vector3Dd point, Vector2Dd uv) {
-        double ax;
-        double ay;
-        double bx;
-        double by;
-        double cx;
-        double cy;
-        double dx;
-        double dy;
+        final double[] vertices = new double[8];
+        for ( int i = 0; i < 4; i++ ) {
+            projectedPosition(i, vertices, 2 * i);
+        }
         final double[] ab = new double[2];
-        projectedPosition(0, ab);
-        ax = ab[0];
-        ay = ab[1];
-        projectedPosition(1, ab);
-        bx = ab[0];
-        by = ab[1];
-        projectedPosition(2, ab);
-        cx = ab[0];
-        cy = ab[1];
-        projectedPosition(3, ab);
-        dx = ab[0];
-        dy = ab[1];
-        final Vector2Dd A = new Vector2Dd(ax, ay);
-        final Vector2Dd B = new Vector2Dd(bx, by);
-        final Vector2Dd C = new Vector2Dd(cx, cy);
-        final Vector2Dd D = new Vector2Dd(dx, dy);
-        double pointA;
-        double pointB;
-        switch ( dominantAxis ) {
-            case 0:
-                pointA = point.y();
-                pointB = point.z();
-                break;
-            case 1:
-                pointA = point.x();
-                pointB = point.z();
-                break;
-            default:
-                pointA = point.x();
-                pointB = point.y();
-                break;
-        }
-        final Vector2Dd M = new Vector2Dd(pointA, pointB);
-
-        final Vector2Dd AB = new Vector2Dd(B.x - A.x, B.y - A.y);
-        final Vector2Dd BC = new Vector2Dd(C.x - B.x, C.y - B.y);
-        final Vector2Dd CD = new Vector2Dd(D.x - C.x, D.y - C.y);
-        final Vector2Dd AD = new Vector2Dd(D.x - A.x, D.y - A.y);
-        Vector2Dd AE = new Vector2Dd(CD.x + AB.x, CD.y + AB.y);
-        AE = new Vector2Dd(-AE.x, -AE.y);
-        final Vector2Dd AM = new Vector2Dd(M.x - A.x, M.y - A.y);
-
-        double u = -1.0;
-        double v = -1.0;
-        boolean isInside = false;
-        double a;
-        double b;
-        double c;
-
-        if ( Math.abs(determinant(AB, CD)) < EPSILON ) {
-            // AB parallel to CD
-            final Vector2Dd vector = new Vector2Dd(AB.x - CD.x, AB.y - CD.y);
-            v = determinant(AM, vector) / determinant(AD, vector);
-            if ( (v >= 0.0) && (v <= 1.0) ) {
-                b = determinant(AB, AD) - determinant(AM, AE);
-                c = determinant(AM, AD);
-                u = Math.abs(b) < EPSILON ? -1 : c / b;
-                isInside = ((u >= 0.0) && (u <= 1.0));
-            }
-        } else if ( Math.abs(determinant(BC, AD)) < EPSILON ) {
-            // AD parallel to BC
-            final Vector2Dd vector = new Vector2Dd(AD.x + BC.x, AD.y + BC.y);
-            u = determinant(AM, vector) / determinant(AB, vector);
-            if ( (u >= 0.0) && (u <= 1.0) ) {
-                b = determinant(AD, AB) - determinant(AM, AE);
-                c = determinant(AM, AB);
-                v = Math.abs(b) < EPSILON ? -1 : c / b;
-                isInside = ((v >= 0.0) && (v <= 1.0));
-            }
-        } else {
-            // General case
-            a = determinant(AB, AE);
-            c = -determinant(AM, AD);
-            b = determinant(AB, AD) - determinant(AM, AE);
-            a = -0.5 / a;
-            b *= a;
-            c *= (a + a);
-            double sqrtDelta = b * b + c;
-            if ( sqrtDelta >= 0.0 ) {
-                sqrtDelta = Math.sqrt(sqrtDelta);
-                u = b - sqrtDelta;
-                if ( (u < 0.0) || (u > 1.0) ) {
-                    // To choose u between 0 and 1
-                    u = b + sqrtDelta;
-                }
-                if ( (u >= 0.0) && (u <= 1.0) ) {
-                    v = AD.x + u * AE.x;
-                    if ( Math.abs(v) < EPSILON ) {
-                        v = (AM.y - u * AB.y) / (AD.y + u * AE.y);
-                    } else {
-                        v = (AM.x - u * AB.x) / v;
-                    }
-                    isInside = ((v >= 0.0) && (v <= 1.0));
-                }
-            } else {
-                u = v = -1.0;
-            }
-        }
-
-        uv.x = clipToUnitInterval(u);
-        uv.y = clipToUnitInterval(v);
-        return isInside;
+        projectedPoint(point, ab);
+        return PlanarFaceParametrization.quadrilateral(ab[0], ab[1], vertices, 0, uv);
     }
 
     /**

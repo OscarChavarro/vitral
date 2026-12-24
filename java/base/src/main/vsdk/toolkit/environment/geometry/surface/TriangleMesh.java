@@ -1312,7 +1312,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         outHit.v = 0;
 
         interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
-        fillMaterialAndTexture(triangle, outHit);
+        outHit.setMaterialIndex(getMaterialIndexOfTriangle(triangle));
     }
 
     private void interpolateTriangleData(int triangleIndex, double u, double v,
@@ -1354,28 +1354,31 @@ public class TriangleMesh extends Surface implements Cloneable {
         return -1;
     }
 
-    private void fillMaterialAndTexture(int triangleIndex, RayHit outHit)
+    /**
+    @return the index in `getMaterials` of the material of a triangle, by the
+    material ranges (0 for a triangle outside them), or -1 without materials
+    */
+    public int getMaterialIndexOfTriangle(int triangleIndex)
     {
-        int index;
-
-        if ( materials != null ) {
-            outHit.material = materials[0];
-            if ( materialRanges != null ) {
-                index = findRangeIndex(materialRanges, triangleIndex);
-                if ( index >= 0 && index < materials.length ) {
-                    outHit.material = materials[index];
-                }
-            }
+        if ( materials == null || materials.length == 0 ) {
+            return -1;
         }
-
-        outHit.texture = null;
-        if ( textures != null && textureRanges != null ) {
-            // Texture indexes start at 1: 0 is for triangles without texture
-            index = findRangeIndex(textureRanges, triangleIndex) - 1;
-            if ( index >= 0 && index < textures.length ) {
-                outHit.texture = textures[index];
-            }
+        if ( materialRanges == null ) {
+            return 0;
         }
+        final int index = findRangeIndex(materialRanges, triangleIndex);
+        return index >= 0 && index < materials.length ? index : 0;
+    }
+
+    /** @return the texture of a triangle, by the texture ranges, or null */
+    public Image getTextureOfTriangle(int triangleIndex)
+    {
+        if ( textures == null || textureRanges == null ) {
+            return null;
+        }
+        // Texture indexes start at 1: 0 is for triangles without texture
+        final int index = findRangeIndex(textureRanges, triangleIndex) - 1;
+        return index >= 0 && index < textures.length ? textures[index] : null;
     }
 
     /**

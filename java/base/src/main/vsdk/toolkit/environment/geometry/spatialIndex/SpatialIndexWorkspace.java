@@ -1,5 +1,7 @@
 package vsdk.toolkit.environment.geometry.spatialIndex;
 
+import java.util.function.Supplier;
+
 import vsdk.toolkit.environment.geometry.boundingVolumeHierarchy.BinnedSahTraversalWorkspace;
 
 /**
@@ -15,6 +17,11 @@ workers are merged by the caller).
 
 The query counter is an unsigned 32 bit value in cpp; here an `int` that
 wraps the same way (only equality is used on it).
+
+In Java it also keeps the objects that the queries by ranges, and their
+callers, have as locals in cpp: the holders of the values passed by reference,
+the leaf visitor and the test objects (`scratch`). So a query can not start
+another one with the same workspace before it ends.
 */
 public final class SpatialIndexWorkspace {
     private long nodeVisits;
@@ -23,6 +30,13 @@ public final class SpatialIndexWorkspace {
     private final int numberOfPrimitives;
     private int queryCount;
     private final BinnedSahTraversalWorkspace traversal;
+    // Java only: locals of the queries in cpp
+    private final double[] bestT = new double[1];
+    private final int[] position = new int[1];
+    private final long[] queryNodeVisits = new long[1];
+    private final long[] queryEntryTests = new long[1];
+    private final _BinnedSahRangeVisitor rangeVisitor = new _BinnedSahRangeVisitor();
+    private Object[] scratchObjects = new Object[0];
 
     /** `SpatialIndexWorkspace(0)` (cpp default argument) */
     public SpatialIndexWorkspace()
@@ -82,6 +96,59 @@ public final class SpatialIndexWorkspace {
     public BinnedSahTraversalWorkspace getTraversal()
     {
         return traversal;
+    }
+
+    /** Java only: one-element holder of the best parameter of a query */
+    public double[] getBestT()
+    {
+        return bestT;
+    }
+
+    /** Java only: one-element holder of the position of the hit of a query */
+    public int[] getPosition()
+    {
+        return position;
+    }
+
+    /** Java only: one-element node visit counter of a query, set to zero */
+    long[] clearedNodeVisits()
+    {
+        queryNodeVisits[0] = 0;
+        return queryNodeVisits;
+    }
+
+    /** Java only: one-element leaf entry counter of a query, set to zero */
+    long[] clearedEntryTests()
+    {
+        queryEntryTests[0] = 0;
+        return queryEntryTests;
+    }
+
+    /** Java only: the leaf visitor of the query by ranges */
+    _BinnedSahRangeVisitor rangeVisitor()
+    {
+        return rangeVisitor;
+    }
+
+    /**
+    Java only: the object of a class that the thread reuses in its queries
+    (a ray test, for example), where cpp has a local.
+    @param type class of the object, its key: one per class
+    @param constructor makes it, on the first call
+    */
+    public <T> T scratch(Class<T> type, Supplier<T> constructor)
+    {
+        for ( Object object : scratchObjects ) {
+            if ( object.getClass() == type ) {
+                return type.cast(object);
+            }
+        }
+        final T created = constructor.get();
+        final Object[] extended = new Object[scratchObjects.length + 1];
+        System.arraycopy(scratchObjects, 0, extended, 0, scratchObjects.length);
+        extended[scratchObjects.length] = created;
+        scratchObjects = extended;
+        return created;
     }
 
     public int getNumberOfPrimitives()

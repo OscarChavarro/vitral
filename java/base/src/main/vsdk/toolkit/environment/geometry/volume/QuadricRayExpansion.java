@@ -11,7 +11,8 @@ and the symmetric mixed product of o with d. The constant term splits into
 the part without mixed products, which a renderer may cache per viewpoint,
 and the mixed part. Roots come from QuadricSurface.solve. This is the
 evaluation order of PovRay's renderer; QuadricSurface.roots evaluates the
-same polynomial from the ray alone, in another order.
+same polynomial from the ray alone, in another order. The quadric is a
+QuadricSurface or a row of a table of coefficients (QuadricCoefficients).
 */
 public class QuadricRayExpansion {
     // Mixed products (b.x c.y, b.x c.z, b.y c.z).
@@ -28,7 +29,7 @@ public class QuadricRayExpansion {
     }
 
     // a, or zero when the quadric has no square or mixed terms.
-    public static double squareTerm(QuadricSurface quadric, boolean hasSquareTerms,
+    public static double squareTerm(QuadricCoefficientSource quadric, boolean hasSquareTerms,
         Vector3Dd directionSquares, Vector3Dd directionMixed)
     {
         if (!hasSquareTerms) return 0.0;
@@ -37,7 +38,7 @@ public class QuadricRayExpansion {
         return result;
     }
 
-    public static double linearTerm(QuadricSurface quadric, Vector3Dd originDirection,
+    public static double linearTerm(QuadricCoefficientSource quadric, Vector3Dd originDirection,
         Vector3Dd direction, Vector3Dd originDirectionMixed)
     {
         double result = quadric.squareCoefficients().dotProduct(originDirection);
@@ -48,7 +49,7 @@ public class QuadricRayExpansion {
     }
 
     // c without the mixed products of the origin.
-    public static double constantTermWithoutMixed(QuadricSurface quadric,
+    public static double constantTermWithoutMixed(QuadricCoefficientSource quadric,
         Vector3Dd originSquares, Vector3Dd origin)
     {
         double result = quadric.squareCoefficients().dotProduct(originSquares);
@@ -58,7 +59,7 @@ public class QuadricRayExpansion {
     }
 
     // c from its part without mixed products.
-    public static double constantTerm(QuadricSurface quadric, double withoutMixed,
+    public static double constantTerm(QuadricCoefficientSource quadric, double withoutMixed,
         Vector3Dd originMixed)
     {
         return withoutMixed + quadric.mixedCoefficients().dotProduct(originMixed);
