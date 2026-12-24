@@ -14,6 +14,11 @@ public:
     /** The query with the scratch of the calling thread, or NULL */
     static BOOLEAN doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit,
         RayQueryWorkspace* workspace);
+    /** Whether the query of a geometry starts with a test of its box */
+    static BOOLEAN testsBounds(const Geometry* geometry);
+    /** The query with the answer of `testsBounds`, that the caller keeps */
+    static BOOLEAN doIntersectionFirstHit(Geometry* geometry, BOOLEAN withBoundsTest, const Ray& inRay, RayHit* outHit,
+        RayQueryWorkspace* workspace);
 };
 
 #endif

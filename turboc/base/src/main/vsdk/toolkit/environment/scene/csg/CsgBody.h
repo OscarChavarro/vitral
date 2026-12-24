@@ -34,7 +34,7 @@ private:
     BOOLEAN findBoundary(const Ray& localRay, BOOLEAN firstVisible, double t, RayBoundary& result) const;
     BOOLEAN toLocalRay(const Ray& ray, Ray& result, Matrix4x4d& forward, Matrix4x4d& inverse) const;
     BOOLEAN isLocallyMissed(const Ray& localRay) const;
-    const SimpleBody* findLeaf(const RayBoundary& boundary) const;
+    long int findLeaf(const RayBoundary& boundary) const;
     CsgBody(const CsgBody&);
     CsgBody& operator=(const CsgBody&);
 public:
@@ -55,6 +55,9 @@ public:
     long int getLeafCount() const;
     const SimpleBody* getLeaf(long int index) const;
     const CsgExpression& getExpression() const;
+    // The one of this body and then those of each leaf, completed with it
+    virtual int getNumberOfAppearances() const;
+    virtual SurfaceAppearance getAppearance(int index) const;
 
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const;
     // The boundary search of a CSG body takes no scratch from the workspace

@@ -15,7 +15,11 @@
 // and the mixed part. Roots come from QuadricSurface::solve. This is the
 // evaluation order of PovRay's renderer; QuadricSurface::roots evaluates the
 // same polynomial from the ray alone, in another order. The functions are
-// inline because renderers call them in their innermost loop.
+// inline because renderers call them in their innermost loop. QUADRIC is a
+// QuadricSurface or a row of a table of coefficients (QuadricCoefficients).
+// C++ port note: legacy compilers have no member templates, so the class
+// itself is the template, i.e. QuadricRayExpansion<QuadricSurface>::linearTerm
+template <class QUADRIC>
 class QuadricRayExpansion {
 public:
     // Mixed products (b.x c.y, b.x c.z, b.y c.z).
@@ -32,7 +36,7 @@ public:
     }
 
     // a, or zero when the quadric has no square or mixed terms.
-    static double squareTerm(const QuadricSurface& quadric, BOOLEAN hasSquareTerms,
+    static double squareTerm(const QUADRIC& quadric, BOOLEAN hasSquareTerms,
         const Vector3Dd& directionSquares, const Vector3Dd& directionMixed)
     {
         if (!hasSquareTerms) return 0.0;
@@ -41,7 +45,7 @@ public:
         return result;
     }
 
-    static double linearTerm(const QuadricSurface& quadric, const Vector3Dd& originDirection,
+    static double linearTerm(const QUADRIC& quadric, const Vector3Dd& originDirection,
         const Vector3Dd& direction, const Vector3Dd& originDirectionMixed)
     {
         double result = quadric.squareCoefficients().dotProduct(originDirection);
@@ -52,7 +56,7 @@ public:
     }
 
     // c without the mixed products of the origin.
-    static double constantTermWithoutMixed(const QuadricSurface& quadric,
+    static double constantTermWithoutMixed(const QUADRIC& quadric,
         const Vector3Dd& originSquares, const Vector3Dd& origin)
     {
         double result = quadric.squareCoefficients().dotProduct(originSquares);
@@ -62,7 +66,7 @@ public:
     }
 
     // c from its part without mixed products.
-    static double constantTerm(const QuadricSurface& quadric, double withoutMixed,
+    static double constantTerm(const QUADRIC& quadric, double withoutMixed,
         const Vector3Dd& originMixed)
     {
         return withoutMixed + quadric.mixedCoefficients().dotProduct(originMixed);

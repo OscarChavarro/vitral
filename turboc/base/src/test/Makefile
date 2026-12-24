@@ -218,6 +218,8 @@ TESTS = \
     vsdk/toolkit/environment/scene/AffinePlacementTest \
     vsdk/toolkit/environment/scene/AffineToleranceMapTest \
     vsdk/toolkit/environment/scene/SimpleBodyGroupTest \
+    vsdk/toolkit/environment/scene/PreparedSimpleSceneTest \
+    vsdk/toolkit/render/sampling/SamplingTest \
     vsdk/toolkit/environment/scene/SimpleSceneTest \
     vsdk/toolkit/environment/scene/csg/CertifiedContainmentTest \
     vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest \

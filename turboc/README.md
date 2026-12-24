@@ -1011,6 +1011,36 @@ cpp port:
   the host (gcc `-std=c++98`, 32-bit Linux build of RenderPark), never with
   Turbo C++ under DOS.
 
+#### Generic ray queries and path sampling
+
+`environment/scene/PreparedScene`, `SceneRayQuery` and `PreparedSimpleScene`,
+the face table `environment/geometry/element/PlanarFaceTable`, the CSG code
+`environment/scene/csg/CsgMembershipCode` and `render/sampling` are the cpp
+port's (see `doc/genericRaytracerPlan.md`), with the same order of tests,
+tolerances and results. Accepted deviations from the cpp port:
+
+- The queries of the cpp port are member templates on the class of the exact
+  test. Here they take abstract classes: `PrimitiveRayTest` (a virtual call per
+  primitive) and `PrimitiveRangeRayTest` (one per range of primitives, a class
+  that the cpp port does not have). So `BinnedSahSpatialIndex::queryWith` is
+  `query`, there is no `BinnedSahSpatialIndex.txx`, and `SceneRayQuery` has a
+  `.cpp`. The filter of `PlanarFaceTable::rangeHit` is the abstract class
+  `PlanarFaceFilter`, asked only for the faces that are hit.
+- `BinnedSahTraversal` and `QuadricRayExpansion`, classes of static member
+  templates in the cpp port, are themselves the templates
+  (`BinnedSahTraversal<Visitor>::traverseNodes`).
+- The kind of the faces of a run (`PlanarFaceTable`) and the type of the bodies
+  of a run (`PreparedSimpleScene.cpp`) are `int` parameters instead of template
+  arguments.
+- `CsgMembershipCode` takes expressions up to 64 levels deep, or 32 on Turbo
+  C++, whose `long long` has 32 bits; the deeper ones visit the tree, as in the
+  cpp port.
+- `PathVertex::accmlRssnRlttFctrs` is the cpp
+  `accumulatedRussianRouletteFactors` (33 characters).
+- The detail masks of `SimpleRaytracer::RenderPass` are filled by `execute`, not
+  by its constructor: in C++98 a nested class cannot call the private functions
+  of the class that holds it.
+
 ### Xt layer (`xt`, `xaw`, `xm`)
 
 The `String` and `Object` types of Xt collide with the vitral classes: they

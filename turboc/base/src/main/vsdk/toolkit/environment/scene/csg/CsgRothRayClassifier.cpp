@@ -52,6 +52,14 @@ RaySolidQueryStatus::Value CsgRothRayClassifier::classify(const CsgExpression& e
     return status;
 }
 
+// C++ port note: a lambda of `combine` in the cpp port
+static BOOLEAN isInsideCompiled(const CsgExpression& expression, const CsgRayWorkspace& workspace,
+    BOOLEAN compiled, const ArrayList<BOOLEAN>& leafStates)
+{
+    return compiled ? workspace.membership.isInside(leafStates) :
+        CsgRothRayClassifier::isInside(expression,leafStates);
+}
+
 RaySolidQueryStatus::Value CsgRothRayClassifier::combine(const CsgExpression& expression,
     CsgRayWorkspace& workspace, CsgRayClassification& result)
 {
@@ -59,6 +67,8 @@ RaySolidQueryStatus::Value CsgRothRayClassifier::combine(const CsgExpression& ex
     ArrayList<BOOLEAN>& states=workspace.states;
     ArrayList<BOOLEAN>& previous=workspace.previous;
     ArrayList<BOOLEAN>& trial=workspace.trial;
+    // Read several times per boundary: as postfix code, unless it is too deep
+    const BOOLEAN compiled=workspace.membership.compile(expression);
     states.clear(); previous.clear(); trial.clear();
     for (long int i=0;i<leaves.size();++i) {
         const BOOLEAN initial=leaves.get(i)->getClassification().insideSegments.get(0);
@@ -66,7 +76,7 @@ RaySolidQueryStatus::Value CsgRothRayClassifier::combine(const CsgExpression& ex
             return RaySolidQueryStatus::Indeterminate;
     }
     RaySolidClassification& solid=result.getSolid();
-    BOOLEAN inside=isInside(expression,states);
+    BOOLEAN inside=isInsideCompiled(expression,workspace,compiled,states);
     if (!solid.insideSegments.add(inside)) return RaySolidQueryStatus::Indeterminate;
     double t=0;
     ArrayList<CsgRayEventReference>& group=workspace.group;
@@ -75,7 +85,7 @@ RaySolidQueryStatus::Value CsgRothRayClassifier::combine(const CsgExpression& ex
         for (long int k=0;k<group.size();++k)
             states.set(group.get(k).leafIndex,
                 leaves.get(group.get(k).leafIndex)->getClassification().insideSegments.get(group.get(k).boundaryIndex+1));
-        const BOOLEAN next=isInside(expression,states);
+        const BOOLEAN next=isInsideCompiled(expression,workspace,compiled,states);
         if (next==inside) continue;
         // Owners are the leaves whose transition in this group, applied alone
         // to the previous states, already yields the new membership. When no
@@ -92,7 +102,7 @@ RaySolidQueryStatus::Value CsgRothRayClassifier::combine(const CsgExpression& ex
                 if (pass==0) {
                     for (long int i=0;i<previous.size();++i) trial.set(i,previous.get(i));
                     trial.set(leaf,states.get(leaf));
-                    if (isInside(expression,trial)!=next) continue;
+                    if (isInsideCompiled(expression,workspace,compiled,trial)!=next) continue;
                 }
                 else if ((states.get(leaf)!=leaves.get(leaf)->getPath().isReversed())!=next) continue;
                 if (!result.addOwner(group.get(k))) return RaySolidQueryStatus::Indeterminate;

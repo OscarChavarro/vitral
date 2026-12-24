@@ -340,7 +340,7 @@ TEST(ReaderMitSceneTest, SculptureBlocksBuildCsgBodiesWithTheirEvaluator) {
         ASSERT_TRUE(bodyHit);
         EXPECT_NEAR(1.45,hit.getHitDistance(),1e-12);
         EXPECT_NEAR(1,hit.normal.z(),1e-12);
-        EXPECT_EQ(csg->getLeaf(0)->getMaterial(),hit.material);
+        EXPECT_EQ(csg->getLeaf(0)->getMaterial(),csg->getAppearance(hit.getMaterialIndex()).getMaterial());
     }
 }
 

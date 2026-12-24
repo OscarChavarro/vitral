@@ -44,6 +44,7 @@ private:
     /// False when the geometry is shared (see `setGeometryReference`)
     BOOLEAN ownsGeometry;
     BOOLEAN geometryIsSphere;
+    BOOLEAN geometryTestsBounds;
     String name;
     long long modificationVersion;
 
@@ -59,6 +60,8 @@ private:
 protected:
     void markModified();
     BOOLEAN hasSphereGeometry() const;
+    // Whether the ray query of the geometry starts with a test of its box
+    BOOLEAN hasBoundsTestedGeometry() const;
     /**
     Whether the solid of this body is exactly its geometry under its
     placement, with no scene policy that changes membership. Only such bodies

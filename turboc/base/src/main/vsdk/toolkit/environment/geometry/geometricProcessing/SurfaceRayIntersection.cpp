@@ -47,22 +47,30 @@ BOOLEAN SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const
     return doIntersectionFirstHit(geometry, inRay, outHit, (RayQueryWorkspace*)NULL);
 }
 
+BOOLEAN SurfaceRayIntersection::testsBounds(const Geometry* geometry)
+{
+#ifndef __TURBOC__
+    return geometry != NULL &&
+        (geometry->instanceOf(TriangleMesh::CLASS) ||
+         geometry->instanceOf(TriangleMeshGroup::CLASS) ||
+         geometry->instanceOf(FunctionalExplicitSurface::CLASS));
+#else
+    // Turbo C++ skips the test of the box, that only saves time
+    return FALSE;
+#endif
+}
+
 BOOLEAN SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit,
     RayQueryWorkspace* workspace)
 {
-    if ( geometry == 0 ) {
+    return doIntersectionFirstHit(geometry, testsBounds(geometry), inRay, outHit, workspace);
+}
+
+BOOLEAN SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, BOOLEAN withBoundsTest, const Ray& inRay,
+    RayHit* outHit, RayQueryWorkspace* workspace)
+{
+    if ( geometry == 0 || (withBoundsTest && !rayIntersectsGeometryBounds(geometry, inRay)) ) {
         return FALSE;
     }
-
-#ifndef __TURBOC__
-    if ( (geometry != NULL && geometry->instanceOf(TriangleMesh::CLASS)) ||
-         (geometry != NULL && geometry->instanceOf(TriangleMeshGroup::CLASS)) ||
-         (geometry != NULL && geometry->instanceOf(FunctionalExplicitSurface::CLASS)) ) {
-        if ( !rayIntersectsGeometryBounds(geometry, inRay) ) {
-            return FALSE;
-        }
-    }
-#endif
-
     return geometry->doIntersectionFirstHit(inRay, outHit, workspace);
 }

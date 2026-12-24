@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 
 #include "vsdk/toolkit/environment/scene/SceneSolid.h"
+#include "vsdk/toolkit/environment/scene/SurfaceAppearance.h"
 #include "java/lang/String.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/common/linealAlgebra/Quaterniond.h"
@@ -101,6 +102,15 @@ public:
     virtual Material* getSurfaceMaterial() const;
 
     /**
+    The appearances of the surfaces of this body, numbered from 0: the
+    material index of its hits (`RayHit::getMaterialIndex`) is one of these
+    numbers. A plain body has one; a body made of parts, its own (0) and
+    those of its parts.
+    */
+    virtual int getNumberOfAppearances() const;
+    virtual SurfaceAppearance getAppearance(int index) const;
+
+    /**
     Sets the material, taking its ownership (it is deleted with this body or
     when replaced).
     @param m new material, or null
@@ -160,6 +170,12 @@ public:
     Vector3Dd transformNormalToWorld(const Vector3Dd& normal) const;
 
     Ray* doIntersectionFirstHit(const Ray& inRay) const;
+    /**
+    Whether the first-hit query of this body, without surface detail, is the
+    one of a sphere in world coordinates.
+    @param centerAndRadius receives the four values when it is
+    */
+    BOOLEAN queryTranslatedSphere(double* centerAndRadius) const;
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const;
     virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
         RayQueryWorkspace* workspace) const;

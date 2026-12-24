@@ -147,7 +147,7 @@ TEST(RayHitTest, KnownPrimitiveGivesTheSameSurfaceData) {
             EXPECT_EQ(searched.tangent, other.tangent);
             EXPECT_EQ(searched.u, other.u);
             EXPECT_EQ(searched.v, other.v);
-            EXPECT_EQ(searched.material, other.material);
+            EXPECT_EQ(searched.getMaterialIndex(), other.getMaterialIndex());
         }
         EXPECT_EQ(first.getMeshIndex(), searched.getMeshIndex());
         EXPECT_EQ(first.getTriangleIndex(), searched.getTriangleIndex());

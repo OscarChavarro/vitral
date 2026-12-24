@@ -6,8 +6,8 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 class RayHit;
 class Light;
-class SimpleBody;
-class SimpleMaterial;
+class PreparedSimpleScene;
+class SurfaceAppearance;
 class TraceWorkspace;
 
 class Shader {
@@ -19,14 +19,22 @@ public:
     };
 
     virtual ~Shader() {}
+
+    /**
+    Light that leaves a surface point towards the viewer, without the
+    reflected and transmitted rays.
+    @param info the point: position, normal, tangent and texture coordinates
+    @param scene the bodies that cast shadows
+    @param surface material and maps of the point; the material is not null
+    */
     virtual LocalShadingResult shadeLocal(
         RayHit* info,
         double viewX,
         double viewY,
         double viewZ,
         ArrayList<Light*>& lights,
-        ArrayList<SimpleBody*>& objects,
-        SimpleMaterial* material,
+        const PreparedSimpleScene& scene,
+        const SurfaceAppearance& surface,
         TraceWorkspace* workspace) = 0;
 };
 

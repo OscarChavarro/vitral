@@ -32,8 +32,8 @@ public:
         double viewY,
         double viewZ,
         ArrayList<Light*>& lights,
-        ArrayList<SimpleBody*>& objects,
-        SimpleMaterial* material,
+        const PreparedSimpleScene& scene,
+        const SurfaceAppearance& surface,
         TraceWorkspace* workspace);
 };
 

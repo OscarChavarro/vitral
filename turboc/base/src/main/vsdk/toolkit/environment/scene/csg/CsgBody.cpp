@@ -74,6 +74,25 @@ const SimpleBody* CsgBody::getLeaf(long int index) const
 { return index < 0 || index >= leaves.size() ? (const SimpleBody*)NULL : leaves.get(index); }
 const CsgExpression& CsgBody::getExpression() const { return *nodes.get(0); }
 
+int CsgBody::getNumberOfAppearances() const
+{
+    int n = 1;
+    for (long int i = 0; i < leaves.size(); i++) n += leaves.get(i)->getNumberOfAppearances();
+    return n;
+}
+
+SurfaceAppearance CsgBody::getAppearance(int index) const
+{
+    const SurfaceAppearance own = SimpleBody::getAppearance(0);
+    int first = 1;
+    for (long int i = 0; i < leaves.size() && index >= first; i++) {
+        const int count = leaves.get(i)->getNumberOfAppearances();
+        if (index < first + count) return leaves.get(i)->getAppearance(index - first).completedWith(own);
+        first += count;
+    }
+    return own;
+}
+
 BOOLEAN CsgBody::toLocalRay(const Ray& ray, Ray& result, Matrix4x4d& forward, Matrix4x4d& inverse) const
 {
     if (queryAffinePlacement(forward, inverse) != AffinePlacementStatus::Valid) return FALSE;
@@ -153,14 +172,15 @@ BOOLEAN CsgBody::findBoundary(const Ray& localRay, BOOLEAN firstVisible, double 
 }
 
 // The leaf body is the innermost instance of the boundary provenance.
-const SimpleBody* CsgBody::findLeaf(const RayBoundary& boundary) const
+// Returns its index, or -1.
+long int CsgBody::findLeaf(const RayBoundary& boundary) const
 {
     RayInstanceStep step;
-    if (!boundary.getInstance(0, step)) return NULL;
+    if (!boundary.getInstance(0, step)) return -1;
     for (long int i = 0; i < leaves.size(); i++) {
-        if (((const Entity*)(leaves.get(i))) == step.instance) return leaves.get(i);
+        if (((const Entity*)(leaves.get(i))) == step.instance) return i;
     }
-    return NULL;
+    return -1;
 }
 
 BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
@@ -195,8 +215,9 @@ void CsgBody::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) 
     RayBoundary boundary;
     if (!toLocalRay(inRay, localRay, forward, inverse) ||
         !findBoundary(localRay, FALSE, inT, boundary)) return;
-    const SimpleBody* leaf = findLeaf(boundary);
-    if (!leaf) return;
+    const long int leafIndex = findLeaf(boundary);
+    if (leafIndex < 0) return;
+    const SimpleBody* leaf = leaves.get(leafIndex);
     // Leaf bodies read the ray stored in the hit, so it carries the local ray.
     const Ray leafRay = localRay.withT(inT);
     outData->setRay(leafRay);
@@ -211,7 +232,10 @@ void CsgBody::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) 
     }
     if (outData->needsPoint()) outData->point = forward.multiply(outData->point);
     if (outData->needsTangent()) outData->tangent = forward.withoutTranslation().multiply(outData->tangent).normalized();
-    if (outData->material == NULL) outData->material = getMaterial();
+    int firstMaterialIndex = 1;
+    for (long int i = 0; i < leafIndex; i++) firstMaterialIndex += leaves.get(i)->getNumberOfAppearances();
+    const int leafMaterialIndex = outData->getMaterialIndex() > 0 ? outData->getMaterialIndex() : 0;
+    outData->setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
     outData->setRay(inRay.withT(inT));
 }
 

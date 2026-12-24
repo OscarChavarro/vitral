@@ -15,13 +15,13 @@ TEST(QuadricRayExpansionTest, ExpansionMatchesQuadricAlongRay) {
     const Vector3Dd direction(1.0, 0.25, 0.5);
 
     // Action
-    const double a = QuadricRayExpansion::squareTerm(quadric, TRUE,
-        direction.multiply(direction), QuadricRayExpansion::mixedProducts(direction, direction));
-    const double b = QuadricRayExpansion::linearTerm(quadric, origin.multiply(direction), direction,
-        QuadricRayExpansion::symmetricMixedProducts(origin, direction));
-    const double c = QuadricRayExpansion::constantTerm(quadric,
-        QuadricRayExpansion::constantTermWithoutMixed(quadric, origin.multiply(origin), origin),
-        QuadricRayExpansion::mixedProducts(origin, origin));
+    const double a = QuadricRayExpansion<QuadricSurface>::squareTerm(quadric, TRUE,
+        direction.multiply(direction), QuadricRayExpansion<QuadricSurface>::mixedProducts(direction, direction));
+    const double b = QuadricRayExpansion<QuadricSurface>::linearTerm(quadric, origin.multiply(direction), direction,
+        QuadricRayExpansion<QuadricSurface>::symmetricMixedProducts(origin, direction));
+    const double c = QuadricRayExpansion<QuadricSurface>::constantTerm(quadric,
+        QuadricRayExpansion<QuadricSurface>::constantTermWithoutMixed(quadric, origin.multiply(origin), origin),
+        QuadricRayExpansion<QuadricSurface>::mixedProducts(origin, origin));
     double first = 0, second = 0;
     const BOOLEAN solved = QuadricSurface::solve(a, b, c, first, second);
 
@@ -47,13 +47,13 @@ TEST(QuadricRayExpansionTest, QuadricWithoutSquareTermsIsLinearAlongRay) {
     const Vector3Dd direction(0, 0.5, 1);
 
     // Action
-    const double a = QuadricRayExpansion::squareTerm(plane, FALSE,
-        direction.multiply(direction), QuadricRayExpansion::mixedProducts(direction, direction));
-    const double b = QuadricRayExpansion::linearTerm(plane, origin.multiply(direction), direction,
-        QuadricRayExpansion::symmetricMixedProducts(origin, direction));
-    const double c = QuadricRayExpansion::constantTerm(plane,
-        QuadricRayExpansion::constantTermWithoutMixed(plane, origin.multiply(origin), origin),
-        QuadricRayExpansion::mixedProducts(origin, origin));
+    const double a = QuadricRayExpansion<QuadricSurface>::squareTerm(plane, FALSE,
+        direction.multiply(direction), QuadricRayExpansion<QuadricSurface>::mixedProducts(direction, direction));
+    const double b = QuadricRayExpansion<QuadricSurface>::linearTerm(plane, origin.multiply(direction), direction,
+        QuadricRayExpansion<QuadricSurface>::symmetricMixedProducts(origin, direction));
+    const double c = QuadricRayExpansion<QuadricSurface>::constantTerm(plane,
+        QuadricRayExpansion<QuadricSurface>::constantTermWithoutMixed(plane, origin.multiply(origin), origin),
+        QuadricRayExpansion<QuadricSurface>::mixedProducts(origin, origin));
     double first = 0, second = 0;
     const BOOLEAN solved = QuadricSurface::solve(a, b, c, first, second);
 

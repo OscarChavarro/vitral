@@ -300,6 +300,7 @@ void ParallelRaytracer::executeWithEncoder(
     // Built here, before the workers start: their own calls only read.
     SimpleRaytracer::prepareAccelerationStructures(
         sceneSnapshot->getSimpleBodies(), rendererConfiguration);
+    sceneSnapshot->prepare();
 
     long i;
     rayStatistics.clear();

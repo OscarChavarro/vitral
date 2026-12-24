@@ -3,10 +3,8 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 
-#include "java/util/ArrayList.h"
-
 class Ray;
-class SimpleBody;
+class PreparedSimpleScene;
 class TraceWorkspace;
 
 /**
@@ -27,7 +25,7 @@ public:
     static double evaluate(
         const Ray& shadowRay,
         double maxShadowDistance,
-        ArrayList<SimpleBody*>& objects,
+        const PreparedSimpleScene& scene,
         TraceWorkspace* workspace,
         BOOLEAN recordStatistics);
 };

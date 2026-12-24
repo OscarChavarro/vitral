@@ -122,8 +122,8 @@ TEST(TriangleMeshSurfaceDataTest, GivesTheMaterialAndTextureOfTheRange) {
 
         // Assert
         ASSERT_TRUE(found);
-        EXPECT_TRUE(hit.material == &materials[expectedMaterials[i]]);
-        EXPECT_TRUE(hit.texture ==
+        EXPECT_EQ(expectedMaterials[i], hit.getMaterialIndex());
+        EXPECT_TRUE(mesh.getTextureOfTriangle(hit.getTriangleIndex()) ==
             (expectedTextures[i] < 0 ? (Image *)0 : (Image *)&textures[expectedTextures[i]]));
     }
 }

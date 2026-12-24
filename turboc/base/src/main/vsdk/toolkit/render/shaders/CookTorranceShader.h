@@ -15,7 +15,7 @@ public:
     CookTorranceShader(BOOLEAN textureEnabled, BOOLEAN bumpMapEnabled);
     CookTorranceShader(BOOLEAN textureEnabled, BOOLEAN bumpMapEnabled,
         const IndirectIlluminationComposition& indirectIllumination);
-    virtual LocalShadingResult shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,ArrayList<Light*>& lights,ArrayList<SimpleBody*>& objects,SimpleMaterial* material,TraceWorkspace* workspace);
+    virtual LocalShadingResult shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspace);
 };
 
 #endif

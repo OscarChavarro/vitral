@@ -233,6 +233,10 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/light/DirectionalLight.cpp
     src/main/vsdk/toolkit/environment/light/PointLight.cpp
     src/main/vsdk/toolkit/environment/light/SpotLight.cpp
+    src/main/vsdk/toolkit/environment/scene/PreparedScene.cpp
+    src/main/vsdk/toolkit/render/sampling/WeightedChoice.cpp
+    src/main/vsdk/toolkit/environment/scene/PreparedSimpleScene.cpp
+    src/main/vsdk/toolkit/environment/scene/SceneRayQuery.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleScene.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleSceneSnapshot.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleBodyGroup.cpp
@@ -244,7 +248,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayHit.cpp
     src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/PlanarFaceTable.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.cpp
+    src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRangeRayTest.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/LinearSpatialIndex.cpp
@@ -871,6 +877,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayClassification.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventBatch.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventCursor.cpp
+    src/main/vsdk/toolkit/environment/scene/csg/CsgMembershipCode.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventGroup.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventQuery.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventReference.cpp

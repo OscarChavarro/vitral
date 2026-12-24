@@ -3,6 +3,7 @@
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/environment/scene/csg/CsgMembershipCode.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRayEventReference.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRayEventCursor.h"
 class CsgExpression;
@@ -17,6 +18,7 @@ public:
     ArrayList<BOOLEAN> states;
     ArrayList<BOOLEAN> previous;
     ArrayList<BOOLEAN> trial;
+    CsgMembershipCode membership;
     CsgRayWorkspace();
     ~CsgRayWorkspace();
 };

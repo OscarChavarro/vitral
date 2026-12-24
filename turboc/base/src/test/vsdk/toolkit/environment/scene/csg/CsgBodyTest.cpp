@@ -48,9 +48,8 @@ TEST(CsgBodyTest, DifferenceHitsCarryLeafNormalsMaterialsAndPlacement) {
     // Assert
     ASSERT_TRUE(hitFound);
     EXPECT_NEAR(3,hit.getHitDistance(),1e-12);
-    EXPECT_NEAR(-1,hit.normal.x(),1e-12);
-    EXPECT_NEAR(-2,hit.point.x(),1e-12);
-    EXPECT_EQ(outer->getMaterial(),hit.material);
+    EXPECT_NEAR(-1,hit.normal.x(),1e-12); EXPECT_NEAR(-2,hit.point.x(),1e-12);
+    EXPECT_EQ(outer->getMaterial(),body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
     // Action
     hit.reset(RayHit::DETAIL_POINT|RayHit::DETAIL_NORMAL);
@@ -60,7 +59,7 @@ TEST(CsgBodyTest, DifferenceHitsCarryLeafNormalsMaterialsAndPlacement) {
     ASSERT_TRUE(innerHitFound);
     EXPECT_NEAR(4.5,hit.getHitDistance(),1e-12);
     EXPECT_NEAR(1,hit.normal.x(),1e-12);
-    EXPECT_EQ(hole->getMaterial(),hit.material);
+    EXPECT_EQ(hole->getMaterial(),body.getAppearance(hit.getMaterialIndex()).getMaterial());
 
     // Action
     body.setPosition(Vector3Dd(0,0,10));

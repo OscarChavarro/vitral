@@ -143,7 +143,7 @@ class FaceRayTest : public PrimitiveRayTest {
                 (double)minimumT, (double)maximumT, &hit) ) {
             return FALSE;
         }
-        const double t = hit.distance;
+        const double t = hit.getDistance();
         if ( t == maximumT && acceptedPrimitive >= 0 && primitive > acceptedPrimitive ) {
             return FALSE;
         }
