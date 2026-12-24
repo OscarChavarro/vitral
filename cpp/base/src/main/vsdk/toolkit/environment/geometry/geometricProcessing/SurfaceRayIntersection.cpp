@@ -39,20 +39,24 @@ bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ra
     return doIntersectionFirstHit(geometry, inRay, outHit, nullptr);
 }
 
+bool SurfaceRayIntersection::testsBounds(const Geometry* geometry)
+{
+    return dynamic_cast<const TriangleMesh*>(geometry) != 0 ||
+        dynamic_cast<const TriangleMeshGroup*>(geometry) != 0 ||
+        dynamic_cast<const FunctionalExplicitSurface*>(geometry) != 0;
+}
+
 bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, const Ray& inRay, RayHit* outHit,
     RayQueryWorkspace* workspace)
 {
-    if ( geometry == 0 ) {
+    return doIntersectionFirstHit(geometry, testsBounds(geometry), inRay, outHit, workspace);
+}
+
+bool SurfaceRayIntersection::doIntersectionFirstHit(Geometry* geometry, bool withBoundsTest, const Ray& inRay,
+    RayHit* outHit, RayQueryWorkspace* workspace)
+{
+    if ( geometry == 0 || (withBoundsTest && !rayIntersectsGeometryBounds(geometry, inRay)) ) {
         return false;
     }
-
-    if ( dynamic_cast<TriangleMesh*>(geometry) != 0 ||
-         dynamic_cast<TriangleMeshGroup*>(geometry) != 0 ||
-         dynamic_cast<FunctionalExplicitSurface*>(geometry) != 0 ) {
-        if ( !rayIntersectsGeometryBounds(geometry, inRay) ) {
-            return false;
-        }
-    }
-
     return geometry->doIntersectionFirstHit(inRay, outHit, workspace);
 }

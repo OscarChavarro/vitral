@@ -13,9 +13,11 @@ GalerkinLinkTable::GalerkinLinkTable(
     elements(inElements),
     allocator(inAllocator),
     chunks(new Chunk *[MAXIMUM_CHUNKS]()),
+    isolationBefore(),
     rowCount(0),
     freeRows(),
-    lock()
+    lock(),
+    isolationAfter()
 {
 }
 

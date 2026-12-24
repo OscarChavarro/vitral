@@ -42,6 +42,7 @@ private:
     /// False when the geometry is shared (see `setGeometryReference`)
     bool ownsGeometry;
     bool geometryIsSphere;
+    bool geometryTestsBounds;
     java::String name;
     long long modificationVersion;
 
@@ -57,6 +58,8 @@ private:
 protected:
     void markModified();
     bool hasSphereGeometry() const;
+    // Whether the ray query of the geometry starts with a test of its box
+    bool hasBoundsTestedGeometry() const;
     /**
     Whether the solid of this body is exactly its geometry under its
     placement, with no scene policy that changes membership. Only such bodies

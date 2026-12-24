@@ -3,6 +3,6 @@
 #include "vsdk/toolkit/render/shaders/Shader.h"
 class ConstantTextureShader : public Shader {
 public:
-    virtual LocalShadingResult shadeLocal(RayHit* info,double,double,double,java::ArrayList<Light*>&,java::ArrayList<SimpleBody*>&,SimpleMaterial* material,TraceWorkspace*) override;
+    virtual LocalShadingResult shadeLocal(RayHit* info,double,double,double,java::ArrayList<Light*>&,const PreparedSimpleScene&,const SurfaceAppearance& surface,TraceWorkspace*) override;
 };
 #endif

@@ -170,9 +170,7 @@ bool Cone::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const {
     outHit->tangent = Vector3Dd(0, 0, 0);
     outHit->u = 0;
     outHit->v = 0;
-    outHit->material = nullptr;
-    outHit->texture = nullptr;
-    outHit->normalMap = nullptr;
+    outHit->setMaterialIndex(-1);
     return true;
 }
 

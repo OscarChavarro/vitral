@@ -22,9 +22,9 @@ ColorRgb reflectanceOf(IndirectIlluminationReflectance reflectance, const Indire
     }
     ColorRgb diffuse = material->getDiffuseReference();
     const RayHit* hit = query.getHit();
-    if ( hit != 0 && hit->texture != 0 ) {
+    if ( hit != 0 && query.getTexture() != 0 ) {
         // The same texel the direct diffuse term of the shaders reads
-        diffuse = diffuse.multiply(CpuTextureSamplingConfig::sample(hit->texture, hit->u, 1 - hit->v));
+        diffuse = diffuse.multiply(CpuTextureSamplingConfig::sample(query.getTexture(), hit->u, 1 - hit->v));
     }
     return diffuse;
 }

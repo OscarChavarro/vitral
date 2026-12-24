@@ -58,6 +58,12 @@ RaySolidQueryStatus CsgRothRayClassifier::combine(const CsgExpression& expressio
     java::ArrayList<bool>& states=workspace.states;
     java::ArrayList<bool>& previous=workspace.previous;
     java::ArrayList<bool>& trial=workspace.trial;
+    // Read several times per boundary: as postfix code, unless it is too deep
+    const bool compiled=workspace.membership.compile(expression);
+    const auto isInside=[&expression,&workspace,compiled](const java::ArrayList<bool>& leafStates) {
+        return compiled ? workspace.membership.isInside(leafStates) :
+            CsgRothRayClassifier::isInside(expression,leafStates);
+    };
     states.clear(); previous.clear(); trial.clear();
     for (long int i=0;i<leaves.size();++i) {
         const bool initial=leaves.get(i)->getClassification().insideSegments.get(0);
@@ -65,7 +71,7 @@ RaySolidQueryStatus CsgRothRayClassifier::combine(const CsgExpression& expressio
             return RaySolidQueryStatus::Indeterminate;
     }
     RaySolidClassification& solid=result.getSolid();
-    bool inside=isInside(expression,states);
+    bool inside=isInside(states);
     if (!solid.insideSegments.add(inside)) return RaySolidQueryStatus::Indeterminate;
     double t=0;
     java::ArrayList<CsgRayEventReference>& group=workspace.group;
@@ -74,7 +80,7 @@ RaySolidQueryStatus CsgRothRayClassifier::combine(const CsgExpression& expressio
         for (long int k=0;k<group.size();++k)
             states.set(group.get(k).leafIndex,
                 leaves.get(group.get(k).leafIndex)->getClassification().insideSegments.get(group.get(k).boundaryIndex+1));
-        const bool next=isInside(expression,states);
+        const bool next=isInside(states);
         if (next==inside) continue;
         // Owners are the leaves whose transition in this group, applied alone
         // to the previous states, already yields the new membership. When no
@@ -91,7 +97,7 @@ RaySolidQueryStatus CsgRothRayClassifier::combine(const CsgExpression& expressio
                 if (pass==0) {
                     for (long int i=0;i<previous.size();++i) trial.set(i,previous.get(i));
                     trial.set(leaf,states.get(leaf));
-                    if (isInside(expression,trial)!=next) continue;
+                    if (isInside(trial)!=next) continue;
                 }
                 else if ((states.get(leaf)!=leaves.get(leaf)->getPath().isReversed())!=next) continue;
                 if (!result.addOwner(group.get(k))) return RaySolidQueryStatus::Indeterminate;

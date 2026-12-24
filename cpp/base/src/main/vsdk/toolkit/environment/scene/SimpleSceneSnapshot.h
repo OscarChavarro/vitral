@@ -3,6 +3,7 @@
 
 #include "vsdk/toolkit/common/Entity.h"
 #include "java/util/ArrayList.h"
+class PreparedSimpleScene;
 class SimpleBody;
 class Light;
 class Background;
@@ -25,6 +26,7 @@ private:
     java::ArrayList<Light*> lights;
     Background* background;
     CameraSnapshot* cameraSnapshot;
+    PreparedSimpleScene* preparedScene; // Owned; null until prepared
 
 public:
     SimpleSceneSnapshot(
@@ -39,6 +41,15 @@ public:
     java::ArrayList<Light*>& getLights();
     Background* getBackground() const;
     CameraSnapshot* getCameraSnapshot() const;
+
+    /**
+    Bakes the tables of the ray queries (`PreparedSimpleScene`) from the
+    current state of the bodies, unless they are already up to date. As the
+    acceleration structures, single threaded and before the render pass.
+    */
+    void prepare();
+    /** @return the tables, or null if they are missing or out of date */
+    const PreparedSimpleScene* getPreparedScene() const;
 };
 
 #endif

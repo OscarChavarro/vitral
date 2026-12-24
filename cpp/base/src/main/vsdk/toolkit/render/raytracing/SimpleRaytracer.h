@@ -22,8 +22,8 @@ class Light;
 class Background;
 class SimpleMaterial;
 class Shader;
-class Image;
-class NormalMap;
+class SurfaceAppearance;
+class PreparedSimpleScene;
 class CameraSnapshot;
 class DepthBufferEncoder;
 
@@ -33,16 +33,15 @@ private:
     static const RasterTileGenerationStrategy TILE_STRATEGY = RasterTileGenerationStrategy::SERIAL;
     static const int TILE_WORKERS_HINT = 1;
 
-    struct SceneObjectRenderData {
-        SimpleMaterial* material;
-        Image* texture;
-        NormalMap* normalMap;
-        int detailMask;
-        SceneObjectRenderData() : material(0), texture(0), normalMap(0), detailMask(0) {}
-    };
-
-    struct SceneRenderCache {
-        java::ArrayList<SceneObjectRenderData> objects;
+    /** What the rays of one `execute` call read; the scene is borrowed */
+    struct RenderPass {
+        const PreparedSimpleScene* scene;
+        java::ArrayList<Light*>* lights;
+        Background* background;
+        RenderContext context;
+        java::ArrayList<int> detailMasks; // Surface data each body needs
+        RenderPass(const PreparedSimpleScene* scene, java::ArrayList<Light*>* lights, Background* background,
+            const RenderContext& context);
     };
 
     TraceWorkspace workspace;
@@ -51,19 +50,15 @@ private:
     static bool isReflective(SimpleMaterial* material);
     static bool isTransmissive(SimpleMaterial* material);
     static RenderContext buildRenderContext(const RendererConfiguration* qualitySelection,java::ArrayList<Light*>& lights);
-    static int buildSurfaceDetailMask(SimpleMaterial* material, Image* texture, NormalMap* normalMap, const RenderContext& renderContext);
-    static void captureBodyVersions(java::ArrayList<SimpleBody*>& bodies, java::ArrayList<long long>& out);
-    static void assertSceneUnmodifiedDuringRender(java::ArrayList<long long>& expectedBodyVersions,java::ArrayList<SimpleBody*>& bodies);
+    static int buildSurfaceDetailMask(const SurfaceAppearance& appearance, const RenderContext& renderContext);
+    static void assertSceneUnmodifiedDuringRender(const PreparedSimpleScene& scene,java::ArrayList<SimpleBody*>& bodies);
 
-    void prepareSurfaceHit(SimpleBody* nearestObject, const SceneObjectRenderData& objectData, const Ray& hitRay, const RayHit& firstHit, RayHit* outHit);
-    static SimpleMaterial* resolveMaterial(RayHit* hit, const SceneObjectRenderData& objectData);
-    ColorRgb evaluateIlluminationModel(RayHit* info,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,const SceneRenderCache& sceneRenderCache,Background* background,SimpleMaterial* material,RenderContext& renderContext,int recursions,int recursionLevel);
-    ColorRgb shadeSecondaryRay(const Ray& ray,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,const SceneRenderCache& sceneRenderCache,Background* background,RenderContext& renderContext,int recursions,int recursionLevel);
-    ColorRgb shadeTransmission(RayHit* info,double viewX,double viewY,double viewZ,const Vector3Dd& surfaceNormal,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,const SceneRenderCache& sceneRenderCache,Background* background,SimpleMaterial* material,RenderContext& renderContext,int recursions,int recursionLevel);
-    int selectNearestThingInRayDirection(const Ray& inRay,java::ArrayList<SimpleBody*>& inSimpleBodiesArray,RayHit* outHit,RayHit* candidateHit,
-        RayQueryWorkspace* rayQuery);
-    ColorRgb followRayPath(const Ray& inRay,java::ArrayList<SimpleBody*>& inSimpleBodiesArray,java::ArrayList<Light*>& inLightsArray,Background* in_background,RenderContext& renderContext,const SceneRenderCache& sceneRenderCache);
-    void execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* inQualitySelection,java::ArrayList<SimpleBody*>& inSimpleBodiesArray,java::ArrayList<Light*>& inLightsArray,Background* inBackground,const CameraSnapshot* cameraSnapshot,ProgressMonitor* liveReport,ZBuffer* outDepthmap,const DepthBufferEncoder* depthEncoder,int limx1,int limy1,int limx2,int limy2);
+    ColorRgb shadeHit(const Ray& ray,const RayHit& firstHit,const RenderPass& pass,int recursions,int recursionLevel);
+    ColorRgb evaluateIlluminationModel(RayHit* info,double viewX,double viewY,double viewZ,const SurfaceAppearance& surface,const RenderPass& pass,int recursions,int recursionLevel);
+    ColorRgb shadeSecondaryRay(const Ray& ray,const RenderPass& pass,int recursions,int recursionLevel);
+    ColorRgb shadeTransmission(RayHit* info,double viewX,double viewY,double viewZ,const Vector3Dd& surfaceNormal,SimpleMaterial* material,const RenderPass& pass,int recursions,int recursionLevel);
+    bool findNearestHit(const Ray& ray,const RenderPass& pass,RayHit* outHit);
+    ColorRgb followRayPath(const Ray& ray,const RenderPass& pass);
 
 public:
     SimpleRaytracer();

@@ -31,7 +31,7 @@ private:
     bool findBoundary(const Ray& localRay, bool firstVisible, double t, RayBoundary& result) const;
     bool toLocalRay(const Ray& ray, Ray& result, Matrix4x4d& forward, Matrix4x4d& inverse) const;
     bool isLocallyMissed(const Ray& localRay) const;
-    const SimpleBody* findLeaf(const RayBoundary& boundary) const;
+    long int findLeaf(const RayBoundary& boundary) const;
     CsgBody(const CsgBody&) = delete;
     CsgBody& operator=(const CsgBody&) = delete;
 public:
@@ -50,6 +50,9 @@ public:
     long int getLeafCount() const;
     const SimpleBody* getLeaf(long int index) const;
     const CsgExpression& getExpression() const;
+    // The one of this body and then those of each leaf, completed with it
+    int getNumberOfAppearances() const override;
+    SurfaceAppearance getAppearance(int index) const override;
 
     bool doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const override;
     // The boundary search of a CSG body takes no scratch from the workspace

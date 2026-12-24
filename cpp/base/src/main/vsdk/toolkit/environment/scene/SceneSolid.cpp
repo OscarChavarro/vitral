@@ -18,10 +18,11 @@
 #include "vsdk/toolkit/environment/scene/AffinePlacement.h"
 #include "vsdk/toolkit/environment/scene/AffineToleranceMap.h"
 #include "vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.h"
+#include "vsdk/toolkit/environment/geometry/geometricProcessing/SurfaceRayIntersection.h"
 #include "vsdk/toolkit/environment/scene/SceneSolid.h"
 
 SceneSolid::SceneSolid()
-    : geometry(0), ownsGeometry(true), geometryIsSphere(false), name(""), modificationVersion(0)
+    : geometry(0), ownsGeometry(true), geometryIsSphere(false), geometryTestsBounds(false), name(""), modificationVersion(0)
 {
 }
 
@@ -72,6 +73,7 @@ GeometryDistanceStatus SceneSolid::queryDenotedSphere(const Sphere*& sphere, boo
     return GeometryDistanceStatus::Valid;
 }
 bool SceneSolid::hasSphereGeometry() const { return geometryIsSphere; }
+bool SceneSolid::hasBoundsTestedGeometry() const { return geometryTestsBounds; }
 Material* SceneSolid::getSurfaceMaterial() const { return nullptr; }
 
 void SceneSolid::getWorldBounds(GeometryBounds& result) const
@@ -445,6 +447,7 @@ void SceneSolid::setGeometry(Geometry* g)
     geometry = g;
     ownsGeometry = true;
     geometryIsSphere = dynamic_cast<Sphere*>(geometry) != 0;
+    geometryTestsBounds = SurfaceRayIntersection::testsBounds(geometry);
     markModified();
 }
 
@@ -456,5 +459,6 @@ void SceneSolid::setGeometryReference(Geometry* g)
     geometry = g;
     ownsGeometry = false;
     geometryIsSphere = dynamic_cast<Sphere*>(geometry) != 0;
+    geometryTestsBounds = SurfaceRayIntersection::testsBounds(geometry);
     markModified();
 }

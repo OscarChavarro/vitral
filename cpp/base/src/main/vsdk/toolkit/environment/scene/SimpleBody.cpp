@@ -283,6 +283,20 @@ Ray* SimpleBody::doIntersectionFirstHit(const Ray& inRay) const
     return new Ray(*hit.getRay());
 }
 
+bool SimpleBody::queryTranslatedSphere(double* centerAndRadius) const
+{
+    // A subclass may answer the ray queries in another way
+    if ( typeid(*this) != typeid(SimpleBody) || geometry == 0 || explicitAffinePlacement || !hasInvertibleScale ||
+         !hasTranslationOnlyTransform || !hasSphereGeometry() ) {
+        return false;
+    }
+    centerAndRadius[0] = position.x();
+    centerAndRadius[1] = position.y();
+    centerAndRadius[2] = position.z();
+    centerAndRadius[3] = static_cast<const Sphere*>(geometry)->getRadius();
+    return true;
+}
+
 bool SimpleBody::doIntersectionWithTranslationOnlySphereFastPath(const Ray& inOutRay, RayHit* outHit) const
 {
     const Sphere* sphere = static_cast<const Sphere*>(geometry);
@@ -324,7 +338,14 @@ bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
     }
 
     if ( hasIdentityTransform ) {
-        return SurfaceRayIntersection::doIntersectionFirstHit(geometry, inOutRay, outHit, workspace);
+        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), inOutRay, outHit, workspace) ) {
+            return false;
+        }
+        if ( requestedDetailMask != RayHit::DETAIL_NONE ) {
+            outHit->objectPoint = outHit->point;
+            outHit->setMaterialIndex(0);
+        }
+        return true;
     }
 
     if ( hasTranslationOnlyTransform ) {
@@ -363,7 +384,7 @@ bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
     if ( outHit != 0 ) {
         outHit->setStoreRay(false);
         outHit->resetForDistanceOnly();
-        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, outHit, workspace) ) {
+        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, outHit, workspace) ) {
             outHit->setStoreRay(requestedStoreRay);
             outHit->setRequiredDetailMask(requestedDetailMask);
             return false;
@@ -373,7 +394,7 @@ bool SimpleBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
         RayHit localHitStorage;
         localHitStorage.setStoreRay(false);
         localHitStorage.resetForDistanceOnly();
-        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, &localHitStorage, workspace) ) {
+        if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, &localHitStorage, workspace) ) {
             return false;
         }
     }
@@ -420,7 +441,7 @@ bool SimpleBody::doIntersectionWithAffinePlacement(const Ray& ray, RayHit* outHi
     if (localT >= DBL_MAX / length) localT = DBL_MAX; else localT *= length;
     const Ray localRay(origin, direction, localT);
     RayHit localHit(RayHit::DETAIL_NONE, false);
-    if (!SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, &localHit, workspace)) return false;
+    if (!SurfaceRayIntersection::doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, &localHit, workspace)) return false;
     const double distance = localHit.getRay() ? localHit.getRay()->getT() : localHit.getHitDistance();
     if (!localHit.getRay() && !localHit.hasHitDistance()) return false;
     const double worldT = distance / length;
@@ -447,7 +468,10 @@ void SimpleBody::doExtraInformationWithAffinePlacement(const Ray& ray, double t,
     if (!java::Double::isFinite(length) || length <= VSDK::EPSILON) return;
     const Ray localRay(origin, rawDirection, t*length);
     geometry->doExtraInformation(localRay, t*length, hit);
-    if (hit->needsPoint()) hit->point = forward.multiply(hit->point);
+    if (hit->needsPoint()) {
+        hit->objectPoint = hit->point;
+        hit->point = forward.multiply(hit->point);
+    }
     if (hit->needsNormal()) {
         const Vector3Dd n = hit->normal;
         hit->normal = Vector3Dd(
@@ -456,7 +480,7 @@ void SimpleBody::doExtraInformationWithAffinePlacement(const Ray& ray, double t,
             inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized();
     }
     if (hit->needsTangent()) hit->tangent = forward.withoutTranslation().multiply(hit->tangent).normalized();
-    hit->material = material; hit->texture = texture; hit->normalMap = normalMap;
+    hit->setMaterialIndex(0);
     hit->setRay(ray.withT(t));
 }
 
@@ -478,7 +502,7 @@ bool SimpleBody::doIntersectionWithTranslationOnly(
         hit->reset(requiredDetailMask);
     }
 
-    if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, localRay, hit, workspace) ) {
+    if ( !SurfaceRayIntersection::doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, hit, workspace) ) {
         return false;
     }
 
@@ -501,6 +525,7 @@ bool SimpleBody::doIntersectionWithTranslationOnly(
             outHit->setHitDistance(localHitT);
         }
         if ( outHit->needsPoint() ) {
+            outHit->objectPoint = hit->point;
             outHit->point = hit->point.add(position);
         }
         if ( outHit->needsNormal() ) {
@@ -513,9 +538,7 @@ bool SimpleBody::doIntersectionWithTranslationOnly(
         if ( outHit->needsTangent() ) {
             outHit->tangent = hit->tangent;
         }
-        outHit->material = hit->material;
-        outHit->texture = hit->texture;
-        outHit->normalMap = hit->normalMap;
+        outHit->setMaterialIndex(0);
     }
 
     return true;
@@ -558,9 +581,7 @@ void SimpleBody::doExtraInformation(const Ray&, double, RayHit* outData) const
 
     const Ray* worldRayPtr = outData->getRay();
     if ( worldRayPtr == 0 ) {
-        outData->material = material;
-        outData->texture = texture;
-        outData->normalMap = normalMap;
+        outData->setMaterialIndex(0);
         return;
     }
 
@@ -581,9 +602,7 @@ void SimpleBody::doExtraInformation(const Ray&, double, RayHit* outData) const
         rotatedDirection.z() * inverseScale.z());
     double localDirLength = localDirection.length();
     if ( localDirLength <= VSDK::EPSILON ) {
-        outData->material = material;
-        outData->texture = texture;
-        outData->normalMap = normalMap;
+        outData->setMaterialIndex(0);
         return;
     }
     localDirection = localDirection.multiply(1.0 / localDirLength);
@@ -593,6 +612,7 @@ void SimpleBody::doExtraInformation(const Ray&, double, RayHit* outData) const
     geometry->doExtraInformation(localRay, localT, outData);
 
     if ( outData->needsPoint() ) {
+        outData->objectPoint = outData->point;
         Vector3Dd worldPoint = rotation.multiply(Vector3Dd(
             outData->point.x() * scale.x(),
             outData->point.y() * scale.y(),
@@ -616,13 +636,15 @@ void SimpleBody::doExtraInformation(const Ray&, double, RayHit* outData) const
         outData->tangent = worldTangent;
     }
 
-    outData->material = material;
-    outData->texture = texture;
-    outData->normalMap = normalMap;
+    outData->setMaterialIndex(0);
     outData->setRay(worldRay.withT(worldT));
 }
 
 Material* SimpleBody::getSurfaceMaterial() const { return material; }
+
+int SimpleBody::getNumberOfAppearances() const { return 1; }
+
+SurfaceAppearance SimpleBody::getAppearance(int) const { return SurfaceAppearance(material, texture, normalMap); }
 
 
 SimpleBody::QueryPlacementStatus SimpleBody::queryPlacementStatus() const

@@ -50,6 +50,35 @@ class BinnedSahSpatialIndex final : public SpatialIndex {
         SpatialQueryMode mode,
         PrimitiveRayTest &test,
         SpatialIndexWorkspace &workspace) const final;
+
+    /**
+    `query` with the exact test given by its own type: the same traversal, in
+    BinnedSahSpatialIndex.txx, which the caller includes. With a final test
+    class the compiler can inline its `test` into the leaf loop; `query` is
+    this template for `PrimitiveRayTest`.
+    */
+    template <class Test>
+    SpatialQueryResult queryWith(
+        const Ray &ray,
+        double minimumT,
+        double maximumT,
+        SpatialQueryMode mode,
+        Test &test,
+        SpatialIndexWorkspace &workspace) const;
+
+    /**
+    `queryWith` for a test that answers a whole leaf at once: see
+    `SceneRayQuery::closestHitInRanges`. The unbounded primitives are the range
+    that follows those of the hierarchy.
+    */
+    template <class RangeTest>
+    SpatialQueryResult queryRangesWith(
+        const Ray &ray,
+        double minimumT,
+        double maximumT,
+        SpatialQueryMode mode,
+        RangeTest &test,
+        SpatialIndexWorkspace &workspace) const;
 };
 
 #endif

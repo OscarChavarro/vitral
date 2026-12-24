@@ -14,7 +14,7 @@ public:
     CookTorranceShader(bool textureEnabled, bool bumpMapEnabled);
     CookTorranceShader(bool textureEnabled, bool bumpMapEnabled,
         const IndirectIlluminationComposition& indirectIllumination);
-    virtual LocalShadingResult shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,SimpleMaterial* material,TraceWorkspace* workspace) override;
+    virtual LocalShadingResult shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspace) override;
 };
 
 #endif

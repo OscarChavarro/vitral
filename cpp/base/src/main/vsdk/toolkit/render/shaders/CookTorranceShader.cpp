@@ -9,7 +9,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/light/Light.h"
-#include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
 #include "vsdk/toolkit/render/shaders/CookTorranceShader.h"
 #include "vsdk/toolkit/render/shaders/ShadowTransmittance.h"
@@ -34,10 +34,11 @@ struct MicrofacetParams {
     double ks;
 };
 
-static Vector3Dd computeBlinnPerturbedNormal(const RayHit* info, const Vector3Dd& surfaceNormal)
+static Vector3Dd computeBlinnPerturbedNormal(
+    const RayHit* info, NormalMap* normalMap, const Vector3Dd& surfaceNormal)
 {
-    if ( info == 0 || info->normalMap == 0 ) return surfaceNormal;
-    Vector3Dd normalVariation = CpuTextureSamplingConfig::sampleNormal(info->normalMap, info->u, 1.0 - info->v);
+    if ( info == 0 || normalMap == 0 ) return surfaceNormal;
+    Vector3Dd normalVariation = CpuTextureSamplingConfig::sampleNormal(normalMap, info->u, 1.0 - info->v);
     if ( normalVariation.length() <= VSDK::EPSILON ) return surfaceNormal;
 
     Vector3Dd baseNormal = surfaceNormal.normalized();
@@ -48,7 +49,7 @@ static Vector3Dd computeBlinnPerturbedNormal(const RayHit* info, const Vector3Dd
     Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
     Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);
 
-    Vector3Dd* bumpScalePtr = info->normalMap->getBumpMapScale();
+    Vector3Dd* bumpScalePtr = normalMap->getBumpMapScale();
     if ( bumpScalePtr == 0 ) return surfaceNormal;
     Vector3Dd bumpScale = *bumpScalePtr;
     delete bumpScalePtr;
@@ -98,7 +99,7 @@ static double shadowTransmittance(
     const RayHit* info,
     double lightDirX, double lightDirY, double lightDirZ,
     double maxShadowDistance,
-    java::ArrayList<SimpleBody*>& objects,
+    const PreparedSimpleScene& scene,
     TraceWorkspace* workspace)
 {
     if ( maxShadowDistance <= VSDK::EPSILON ) return 0.0;
@@ -107,7 +108,7 @@ static double shadowTransmittance(
         info->point.y() + VSDK::EPSILON * lightDirY,
         info->point.z() + VSDK::EPSILON * lightDirZ);
     Ray shadowRay(shadowOrigin, Vector3Dd(lightDirX, lightDirY, lightDirZ));
-    return ShadowTransmittance::evaluate(shadowRay, maxShadowDistance, objects, workspace, false);
+    return ShadowTransmittance::evaluate(shadowRay, maxShadowDistance, scene, workspace, false);
 }
 
 static MicrofacetParams resolveMicrofacetParams(SimpleMaterial* material)
@@ -143,11 +144,12 @@ CookTorranceShader::CookTorranceShader(bool textureEnabledIn, bool bumpMapEnable
 {
 }
 
-Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,java::ArrayList<SimpleBody*>& objects,SimpleMaterial* material,TraceWorkspace* workspace)
+Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,java::ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspace)
 {
+    SimpleMaterial* material = surface.getMaterial();
     Vector3Dd surfaceNormal = info->normal;
     if ( bumpMapEnabled ) {
-        surfaceNormal = computeBlinnPerturbedNormal(info, surfaceNormal);
+        surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
     }
 
     Vector3Dd normal = surfaceNormal.normalized();
@@ -164,7 +166,7 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
 
     // The ambient lights are the data of the indirect illumination schemes
     ColorRgb indirect = indirectIllumination.evaluateContribution(
-        IndirectIlluminationQuery(lights, info, surfaceNormal, material));
+        IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()));
     double outR = indirect.r();
     double outG = indirect.g();
     double outB = indirect.b();
@@ -181,7 +183,7 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
         Ray lightSourceRay(info->point, Vector3Dd(ld.x, ld.y, ld.z));
         double attenuation = light->evaluateLightResponseFactor(&lightSourceRay);
         if ( attenuation <= 0.0 ) continue;
-        double shadowFactor = shadowTransmittance(info, ld.x, ld.y, ld.z, ld.maxShadowDistance, objects, workspace);
+        double shadowFactor = shadowTransmittance(info, ld.x, ld.y, ld.z, ld.maxShadowDistance, scene, workspace);
         if ( shadowFactor <= 0.0 ) continue;
         attenuation *= shadowFactor;
 
@@ -208,8 +210,8 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
         double diffuseR = baseDiffuse.r();
         double diffuseG = baseDiffuse.g();
         double diffuseB = baseDiffuse.b();
-        if ( textureEnabled && info->texture != 0 ) {
-            ColorRgb tc = CpuTextureSamplingConfig::sample(info->texture, info->u, 1.0 - info->v);
+        if ( textureEnabled && surface.getTexture() != 0 ) {
+            ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->u, 1.0 - info->v);
             diffuseR *= tc.r();
             diffuseG *= tc.g();
             diffuseB *= tc.b();

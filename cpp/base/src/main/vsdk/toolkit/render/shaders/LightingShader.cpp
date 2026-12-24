@@ -8,7 +8,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/element/RayHit.h"
 #include "vsdk/toolkit/environment/light/Light.h"
-#include "vsdk/toolkit/environment/scene/SimpleBody.h"
+#include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
 #include "vsdk/toolkit/render/illumination/IndirectIlluminationQuery.h"
 #include "vsdk/toolkit/environment/material/IndirectIlluminationModel.h"
@@ -16,14 +16,15 @@
 #include "vsdk/toolkit/render/shaders/CpuTextureSamplingConfig.h"
 #include "vsdk/toolkit/render/shaders/LightingShader.h"
 #include "vsdk/toolkit/render/shaders/ShadowTransmittance.h"
-static Vector3Dd computeBlinnPerturbedNormal(const RayHit* info, const Vector3Dd& surfaceNormal)
+static Vector3Dd computeBlinnPerturbedNormal(
+    const RayHit* info, NormalMap* normalMap, const Vector3Dd& surfaceNormal)
 {
-    if ( info == 0 || info->normalMap == 0 ) {
+    if ( info == 0 || normalMap == 0 ) {
         return surfaceNormal;
     }
 
     Vector3Dd normalVariation =
-        CpuTextureSamplingConfig::sampleNormal(info->normalMap, info->u, 1.0 - info->v);
+        CpuTextureSamplingConfig::sampleNormal(normalMap, info->u, 1.0 - info->v);
     if ( normalVariation.length() <= VSDK::EPSILON ) {
         return surfaceNormal;
     }
@@ -38,7 +39,7 @@ static Vector3Dd computeBlinnPerturbedNormal(const RayHit* info, const Vector3Dd
     Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
     Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);
 
-    Vector3Dd* bumpScalePtr = info->normalMap->getBumpMapScale();
+    Vector3Dd* bumpScalePtr = normalMap->getBumpMapScale();
     if ( bumpScalePtr == 0 ) {
         return surfaceNormal;
     }
@@ -81,12 +82,13 @@ LightingShader::LightingShader(bool specularEnabledIn, bool textureEnabledIn, bo
 
 Shader::LocalShadingResult LightingShader::shadeLocal(
     RayHit* info, double viewX, double viewY, double viewZ,
-    java::ArrayList<Light*>& lights, java::ArrayList<SimpleBody*>& objects,
-    SimpleMaterial* material, TraceWorkspace* workspace)
+    java::ArrayList<Light*>& lights, const PreparedSimpleScene& scene,
+    const SurfaceAppearance& surface, TraceWorkspace* workspace)
 {
+    SimpleMaterial* material = surface.getMaterial();
     Vector3Dd surfaceNormal = info->normal;
     if ( bumpMapEnabled ) {
-        surfaceNormal = computeBlinnPerturbedNormal(info, surfaceNormal);
+        surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
     }
 
     double nx = surfaceNormal.x();
@@ -95,7 +97,7 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
 
     // The ambient lights are the data of the indirect illumination schemes
     ColorRgb indirect = indirectIllumination.evaluateContribution(
-        IndirectIlluminationQuery(lights, info, surfaceNormal, material));
+        IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()));
     double outR = indirect.r(), outG = indirect.g(), outB = indirect.b();
 
     for ( long int i = 0; i < lights.size(); i++ ) {
@@ -121,7 +123,7 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
         if ( attenuation <= 0.0 ) continue;
 
         double shadowFactor = ShadowTransmittance::evaluate(
-            shadowRay, maxShadowDistance, objects, workspace, true);
+            shadowRay, maxShadowDistance, scene, workspace, true);
         if ( shadowFactor <= 0.0 ) continue;
         attenuation *= shadowFactor;
 
@@ -131,8 +133,8 @@ Shader::LocalShadingResult LightingShader::shadeLocal(
         if ( directDiffuseEnabled ) {
             ColorRgb diffuse = material->getDiffuseReference();
             double dr = diffuse.r(), dg = diffuse.g(), db = diffuse.b();
-            if ( textureEnabled && info->texture != 0 ) {
-                ColorRgb tc = CpuTextureSamplingConfig::sample(info->texture, info->u, 1 - info->v);
+            if ( textureEnabled && surface.getTexture() != 0 ) {
+                ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->u, 1 - info->v);
                 dr *= tc.r(); dg *= tc.g(); db *= tc.b();
             }
 

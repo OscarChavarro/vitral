@@ -77,6 +77,11 @@ class AxisAlignedBoundingBox {
     bool intersectsRayForward(const Ray &ray, const RaySlabReciprocals &reciprocals) const;
     /** Slab test for ray parameters in [0, maxT]. */
     bool intersectsRayBefore(const Ray &ray, double maxT) const;
+    /** `intersectsRayBefore` for a row of a table of boxes (minimum x, y, z
+    and maximum x, y, z), with the reciprocals of the ray direction computed
+    beforehand. */
+    static bool intersectsRayBefore(const double *box, const Vector3Dd &origin,
+        const RaySlabReciprocals &reciprocals, double maxT);
     /** Clips the ray parameter interval `[*tMin, *tMax]` against the box,
     with the far end of each slab scaled by `1 + epsilon` as tolerance; a
     direction component that is exactly zero tests the origin coordinate
@@ -276,6 +281,33 @@ inline bool AxisAlignedBoundingBox::intersectsRayBefore(const Ray &ray, double m
         updateAxis(origin.x(), direction.x(), min.x(), max.x()) &&
         updateAxis(origin.y(), direction.y(), min.y(), max.y()) &&
         updateAxis(origin.z(), direction.z(), min.z(), max.z()) &&
+        tMax >= 0.0;
+}
+
+inline bool AxisAlignedBoundingBox::intersectsRayBefore(const double *box, const Vector3Dd &origin,
+    const RaySlabReciprocals &reciprocals, double maxT)
+{
+    double tMin = 0.0;
+    double tMax = maxT;
+
+    auto updateAxis = [&](double originCoord, double invDir, bool degenerate,
+                          double minCoord, double maxCoord) -> bool {
+        if (degenerate) {
+            return originCoord >= minCoord && originCoord <= maxCoord;
+        }
+        const double t0 = (minCoord - originCoord) * invDir;
+        const double t1 = (maxCoord - originCoord) * invDir;
+        const double nearT = t0 > t1 ? t1 : t0;
+        const double farT = t0 > t1 ? t0 : t1;
+        tMin = nearT > tMin ? nearT : tMin;
+        tMax = farT < tMax ? farT : tMax;
+        return tMin <= tMax;
+    };
+
+    return
+        updateAxis(origin.x(), reciprocals.getInverseX(), reciprocals.isDegenerateX(), box[0], box[3]) &&
+        updateAxis(origin.y(), reciprocals.getInverseY(), reciprocals.isDegenerateY(), box[1], box[4]) &&
+        updateAxis(origin.z(), reciprocals.getInverseZ(), reciprocals.isDegenerateZ(), box[2], box[5]) &&
         tMax >= 0.0;
 }
 

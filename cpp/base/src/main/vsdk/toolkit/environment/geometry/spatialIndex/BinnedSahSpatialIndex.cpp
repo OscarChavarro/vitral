@@ -3,50 +3,7 @@
 //=     Volume Hierarchies". Proceedings of the 2007 IEEE Symposium on      =
 //=     Interactive Ray Tracing, 2007, pp. 33-40.                           =
 
-#include "java/util/ArrayList.txx"
-#include "vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.h"
-
-namespace {
-
-/** Leaf visitor of one query: runs the caller's exact test */
-class QueryVisitor final : public BinnedSahStoppingLeafVisitor {
-  private:
-    PrimitiveRayTest &test;
-    const double minimumT;
-    const bool anyHit;
-    SpatialQueryResult result;
-    long int tests;
-
-  public:
-    QueryVisitor(PrimitiveRayTest &inTest, const double inMinimumT, const bool inAnyHit) :
-        test(inTest), minimumT(inMinimumT), anyHit(inAnyHit), result(), tests(0)
-    {
-    }
-
-    bool visit(const int primitive, double &inOutBestT) final
-    {
-        double hitT;
-        tests++;
-        if ( test.test(primitive, minimumT, inOutBestT, &hitT) ) {
-            inOutBestT = hitT;
-            result = SpatialQueryResult(primitive, hitT);
-            return anyHit;
-        }
-        return false;
-    }
-
-    const SpatialQueryResult &getResult() const
-    {
-        return result;
-    }
-
-    long int getTests() const
-    {
-        return tests;
-    }
-};
-
-}
+#include "vsdk/toolkit/environment/geometry/spatialIndex/BinnedSahSpatialIndex.txx"
 
 BinnedSahSpatialIndex::BinnedSahSpatialIndex(
     const java::ArrayList<double> &boxes,
@@ -113,31 +70,5 @@ BinnedSahSpatialIndex::query(
     PrimitiveRayTest &test,
     SpatialIndexWorkspace &workspace) const
 {
-    const bool anyHit = mode == SpatialQueryMode::ANY_HIT;
-    QueryVisitor visitor(test, minimumT, anyHit);
-    double bestT = maximumT;
-
-    bool stopped = false;
-    for ( long int i = 0; i < unboundedPrimitives.size() && !stopped; i++ ) {
-        stopped = visitor.visit(unboundedPrimitives.get(i), bestT);
-    }
-
-    if ( !stopped ) {
-        long int nodeVisits = 0;
-        long int entryTests = 0;
-        if ( !hierarchy.traverse(ray, visitor, bestT, nodeVisits, entryTests,
-                 &workspace.getTraversal(), BinnedSahTraversalWorkspace::INSTANCE_LEVEL) ) {
-            // Stack overflow (not reachable while MAXIMUM_DEPTH < STACK_SIZE):
-            // the bounded primitives are tested linearly instead
-            for ( int primitive = 0; primitive < numberOfPrimitives; primitive++ ) {
-                if ( unbounded.get(primitive) == 0 && visitor.visit(primitive, bestT) ) {
-                    break;
-                }
-            }
-        }
-        workspace.addNodeVisits(nodeVisits);
-    }
-
-    workspace.addPrimitiveTests(visitor.getTests());
-    return visitor.getResult();
+    return queryWith<PrimitiveRayTest>(ray, minimumT, maximumT, mode, test, workspace);
 }

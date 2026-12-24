@@ -139,6 +139,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventBatch.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventQuery.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayEventCursor.cpp
+    src/main/vsdk/toolkit/environment/scene/csg/CsgMembershipCode.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayWorkspace.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgVersionStamp.cpp
     src/main/vsdk/toolkit/environment/scene/csg/CsgRayClassification.cpp
@@ -345,6 +346,9 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/light/DirectionalLight.cpp
     src/main/vsdk/toolkit/environment/light/PointLight.cpp
     src/main/vsdk/toolkit/environment/light/SpotLight.cpp
+    src/main/vsdk/toolkit/environment/scene/PreparedScene.cpp
+    src/main/vsdk/toolkit/render/sampling/WeightedChoice.cpp
+    src/main/vsdk/toolkit/environment/scene/PreparedSimpleScene.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleScene.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleSceneSnapshot.cpp
     src/main/vsdk/toolkit/environment/scene/SimpleBodyGroup.cpp
@@ -357,6 +361,7 @@ set(VITRAL_BASE_SOURCES
     src/main/vsdk/toolkit/environment/geometry/element/Ray.cpp
     src/main/vsdk/toolkit/environment/geometry/element/RayHit.cpp
     src/main/vsdk/toolkit/environment/geometry/element/PlanarFace.cpp
+    src/main/vsdk/toolkit/environment/geometry/element/PlanarFaceTable.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/PrimitiveRayTest.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndex.cpp
     src/main/vsdk/toolkit/environment/geometry/spatialIndex/SpatialIndexWorkspace.cpp
@@ -1410,6 +1415,8 @@ if(VITRAL_BUILD_TESTS)
     src/test/vsdk/toolkit/environment/scene/AffinePlacementTest.cpp
     src/test/vsdk/toolkit/environment/scene/AffineToleranceMapTest.cpp
     src/test/vsdk/toolkit/environment/scene/SimpleBodyGroupTest.cpp
+    src/test/vsdk/toolkit/environment/scene/PreparedSimpleSceneTest.cpp
+    src/test/vsdk/toolkit/render/sampling/SamplingTest.cpp
     src/test/vsdk/toolkit/environment/scene/SimpleSceneTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/CertifiedContainmentTest.cpp
     src/test/vsdk/toolkit/environment/scene/csg/ConservativeBoundsTest.cpp

@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/environment/geometry/element/Ray.h"
 #include "vsdk/toolkit/environment/geometry/volume/Sphere.h"
 #include "vsdk/toolkit/environment/material/SimpleMaterial.h"
+#include "vsdk/toolkit/environment/scene/PreparedSimpleScene.h"
 #include "vsdk/toolkit/environment/scene/SimpleBody.h"
 #include "vsdk/toolkit/environment/scene/SimpleScene.h"
 #include "vsdk/toolkit/render/TraceWorkspace.h"
@@ -34,7 +35,7 @@ TEST(ShadowTransmittanceTest, given_blockers_when_evaluating_then_opaqueStopsAnd
     scene.addBody(createSphere(Vector3Dd(0, 0, 3), glass(0.9)));
     scene.addBody(createSphere(Vector3Dd(0, 0, 6), glass(0.5)));
     scene.addBody(createSphere(Vector3Dd(0, 0, 20), opaque));
-    java::ArrayList<SimpleBody*>& bodies = scene.getSimpleBodies();
+    const PreparedSimpleScene bodies(scene.getSimpleBodies());
     TraceWorkspace workspace;
     Ray shadowRay(Vector3Dd(0, 0, 0), Vector3Dd(0, 0, 1));
 

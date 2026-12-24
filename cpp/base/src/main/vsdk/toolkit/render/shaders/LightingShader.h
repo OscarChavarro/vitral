@@ -31,8 +31,8 @@ public:
         double viewY,
         double viewZ,
         java::ArrayList<Light*>& lights,
-        java::ArrayList<SimpleBody*>& objects,
-        SimpleMaterial* material,
+        const PreparedSimpleScene& scene,
+        const SurfaceAppearance& surface,
         TraceWorkspace* workspace) override;
 };
 

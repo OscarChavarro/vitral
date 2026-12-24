@@ -1,10 +1,8 @@
 #ifndef __SHADOW_TRANSMITTANCE__
 #define __SHADOW_TRANSMITTANCE__
 
-#include "java/util/ArrayList.h"
-
 class Ray;
-class SimpleBody;
+class PreparedSimpleScene;
 class TraceWorkspace;
 
 /**
@@ -25,7 +23,7 @@ public:
     static double evaluate(
         const Ray& shadowRay,
         double maxShadowDistance,
-        java::ArrayList<SimpleBody*>& objects,
+        const PreparedSimpleScene& scene,
         TraceWorkspace* workspace,
         bool recordStatistics);
 };

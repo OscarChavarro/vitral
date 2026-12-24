@@ -1,6 +1,7 @@
 #ifndef __CSG_RAY_WORKSPACE__
 #define __CSG_RAY_WORKSPACE__
 #include "java/util/ArrayList.h"
+#include "vsdk/toolkit/environment/scene/csg/CsgMembershipCode.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRayEventReference.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgRayEventCursor.h"
 class CsgExpression;
@@ -15,6 +16,7 @@ public:
     java::ArrayList<bool> states;
     java::ArrayList<bool> previous;
     java::ArrayList<bool> trial;
+    CsgMembershipCode membership;
     CsgRayWorkspace();
     ~CsgRayWorkspace();
 };
