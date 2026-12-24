@@ -15,7 +15,10 @@ number of tracks and division, big endian) and the MTrk chunks, with their
 events. The reader skips the chunks of other types, the bytes of a longer
 header and what follows the end of a track, and takes the events that do not
 repeat the status of the one before (running status); the writer always
-writes it. Each event is read inside a label named event, whose text says
+writes it. As the games of the period, the reader takes a track whose length
+does not match its bytes: a length past the end of the file ends at the end of
+the file, and an event that crosses the length takes its bytes from after it,
+and then the track goes on up to its end event. Each event is read inside a label named event, whose text says
 what it is.
 
 C++ port of Java's `vsdk.toolkit.io.music.MidiPersistence`.
@@ -40,13 +43,24 @@ class MidiPersistence
     {
       public:
         PersistenceElement &source;
+        /// Bytes up to the length of the chunk, or up to the end of the file if it is shorter
         long long remaining;
+        /// Bytes of the file after the length of the chunk
+        long long beyond;
+        /// An event took bytes from after the length: the length is wrong, and the events say where the track ends
+        bool crossed;
         int tick;
         /// The status of the last message of a channel, or 0
         int runningStatus;
 
-        Chunk(PersistenceElement &inElement, long long size);
+        Chunk(PersistenceElement &inElement, long long size, long long available);
 
+        bool hasMore() const;
+
+        /**
+        Counts the bytes read, from after the length when it is passed
+        */
+        void consume(long long count);
         int readByte();
     };
 
@@ -62,7 +76,7 @@ class MidiPersistence
     static void skip(PersistenceElement &in, long long count);
 
     static MidiSequence *importChunks(PersistenceElement &in, int length);
-    static MidiTrack importTrack(PersistenceElement &in, long long size);
+    static MidiTrack importTrack(Chunk &chunk);
     static void importEvents(Chunk &chunk, MidiTrack &track);
     static MidiEvent importEvent(Chunk &chunk);
 

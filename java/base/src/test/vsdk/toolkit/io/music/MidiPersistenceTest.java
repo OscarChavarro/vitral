@@ -141,15 +141,50 @@ class MidiPersistenceTest
     }
 
     @Test
-    void rejectsWhatIsNotAMidiFileAndATrackPastTheEnd()
+    void rejectsWhatIsNotAMidiFileAndATrackCutInsideAnEvent()
     {
         // Arrange
         final int[] mus = { 'M', 'U', 'S', 0x1A, 0, 0, 16, 0, 1, 0, 0, 0, 0, 0, 0x60, 0 };
         final int[] cut = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 70,
-                            'M', 'T', 'r', 'k', 0, 0, 0, 9, 0x00, 0xFF, 0x2F, 0x00 };
+                            'M', 'T', 'r', 'k', 0, 0, 0, 9, 0x00, 0x91, 60 };
 
         // Action and assert
         expectThrow(IOException.class, () -> read(bytesOf(mus, mus.length)));
         expectThrow(IOException.class, () -> read(bytesOf(cut, cut.length)));
+    }
+
+    @Test
+    void takesATrackWhoseLengthGoesPastTheEndOfTheFile() throws IOException
+    {
+        // Arrange: a length of 9 for the 4 bytes of the end event
+        final int[] data = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 70,
+                             'M', 'T', 'r', 'k', 0, 0, 0, 9, 0x00, 0xFF, 0x2F, 0x00 };
+
+        // Action
+        final MidiSequence sequence = read(bytesOf(data, data.length));
+
+        // Assert
+        expectEq(1, sequence.getTrackCount());
+        expectEq(1, sequence.getTrack(0).getEventCount());
+        expectTrue(sequence.getTrack(0).getEvent(0).getCommand() == MidiEventCommand.META);
+    }
+
+    @Test
+    void takesATrackWhoseLengthEndsInsideAnEvent() throws IOException
+    {
+        // Arrange: a length of 2 for a note and the end event, and then a second track
+        final int[] data = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0, 2, 0, 70,
+                             'M', 'T', 'r', 'k', 0, 0, 0, 2, 0x00, 0x91, 60, 100, 0x10, 0xFF, 0x2F, 0x00,
+                             'M', 'T', 'r', 'k', 0, 0, 0, 4, 0x00, 0xFF, 0x2F, 0x00 };
+
+        // Action
+        final MidiSequence sequence = read(bytesOf(data, data.length));
+
+        // Assert: the events say where the first track ends
+        expectEq(2, sequence.getTrackCount());
+        expectEq(2, sequence.getTrack(0).getEventCount());
+        expectTrue(sequence.getTrack(0).getEvent(0).isKeyPress());
+        expectEq(16, sequence.getTrack(0).getLastTick());
+        expectEq(1, sequence.getTrack(1).getEventCount());
     }
 }

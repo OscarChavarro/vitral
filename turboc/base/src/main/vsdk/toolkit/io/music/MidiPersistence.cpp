@@ -20,12 +20,24 @@ class _MidiPersistenceChunk
 {
   public:
     PersistenceElement &source;
+    /// Bytes up to the length of the chunk, or up to the end of the file if it is shorter
     long remaining;
+    /// Bytes of the file after the length of the chunk
+    long beyond;
+    /// An event took bytes from after the length: the length is wrong, and the events say where the track ends
+    BOOLEAN crossed;
     long tick;
     /// The status of the last message of a channel, or 0
     int runningStatus;
 
-    _MidiPersistenceChunk(PersistenceElement &inElement, long size);
+    _MidiPersistenceChunk(PersistenceElement &inElement, unsigned long size, long available);
+
+    BOOLEAN hasMore() const;
+
+    /**
+    Counts the bytes read, from after the length when it is passed
+    */
+    void consume(long count);
 
     /**
     The status of the reading of the next byte, or PERSISTENCE_INVALID_ARGUMENT, with the problem, when the chunk has
@@ -34,19 +46,40 @@ class _MidiPersistenceChunk
     int readByte(int *outValue, String *outProblem);
 };
 
-_MidiPersistenceChunk::_MidiPersistenceChunk(PersistenceElement &inElement, long size)
-    : source(inElement), remaining(size), tick(0), runningStatus(0)
+_MidiPersistenceChunk::_MidiPersistenceChunk(PersistenceElement &inElement, unsigned long size, long available)
+    : source(inElement), remaining(size < (unsigned long)available ? (long)size : available),
+      beyond(size < (unsigned long)available ? available - (long)size : 0), crossed(FALSE), tick(0),
+      runningStatus(0)
 {
+}
+
+BOOLEAN _MidiPersistenceChunk::hasMore() const
+{
+    return remaining > 0 || (crossed && beyond > 0);
+}
+
+void _MidiPersistenceChunk::consume(long count)
+{
+    if (count > remaining)
+    {
+        crossed = TRUE;
+        beyond -= count - remaining;
+        remaining = 0;
+    }
+    else
+    {
+        remaining -= count;
+    }
 }
 
 int _MidiPersistenceChunk::readByte(int *outValue, String *outProblem)
 {
-    if (remaining <= 0)
+    if (remaining + beyond <= 0)
     {
         *outProblem = "MidiPersistence: a track ends inside an event";
         return PERSISTENCE_INVALID_ARGUMENT;
     }
-    remaining--;
+    consume(1);
     return source.readUInt8(outValue);
 }
 
@@ -132,21 +165,24 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length,
             return NULL;
         }
         remaining -= CHUNK_HEADER_SIZE;
+        if (chunkType.equals("MTrk"))
+        {
+            _MidiPersistenceChunk chunk(in, size, remaining);
+            MidiTrack track;
+            if (!importTrack(chunk, &track, outProblem))
+            {
+                return NULL;
+            }
+            tracks.add(track);
+            remaining = chunk.beyond;
+            continue;
+        }
         if (size > (unsigned long)remaining)
         {
             *outProblem = "MidiPersistence: a chunk goes past the end of the file";
             return NULL;
         }
-        if (chunkType.equals("MTrk"))
-        {
-            MidiTrack track;
-            if (!importTrack(in, (long)size, &track, outProblem))
-            {
-                return NULL;
-            }
-            tracks.add(track);
-        }
-        else if (size > 0 && !check(in.skip((long)size), outProblem))
+        if (size > 0 && !check(in.skip((long)size), outProblem))
         {
             return NULL;
         }
@@ -155,15 +191,16 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length,
     return new MidiSequence(format, division, tracks);
 }
 
-BOOLEAN MidiPersistence::importTrack(PersistenceElement &in, long size, MidiTrack *outTrack, String *outProblem)
+BOOLEAN MidiPersistence::importTrack(_MidiPersistenceChunk &chunk, MidiTrack *outTrack, String *outProblem)
 {
-    _MidiPersistenceChunk chunk(in, size);
+    PersistenceElement &in = chunk.source;
     PersistenceLabel *trackLabel = in.startLabel(TRACK_TYPE, "track");
     BOOLEAN imported = importEvents(chunk, outTrack, outProblem);
 
     if (imported && chunk.remaining > 0)
     {
         imported = check(in.skip(chunk.remaining), outProblem);
+        chunk.remaining = 0;
     }
     in.endLabel(trackLabel);
     return imported;
@@ -173,7 +210,7 @@ BOOLEAN MidiPersistence::importEvents(_MidiPersistenceChunk &chunk, MidiTrack *o
 {
     BOOLEAN ended = FALSE;
 
-    while (chunk.remaining > 0 && !ended)
+    while (chunk.hasMore() && !ended)
     {
         PersistenceLabel *label = chunk.source.startLabel(EVENT_TYPE, "event");
         MidiEvent event;
@@ -308,7 +345,7 @@ BOOLEAN MidiPersistence::importBytes(_MidiPersistenceChunk &chunk, ArrayList<int
     {
         return FALSE;
     }
-    if (size < 0 || size > chunk.remaining)
+    if (size < 0 || size > chunk.remaining + chunk.beyond)
     {
         *outProblem = "MidiPersistence: an event goes past the end of its track";
         return FALSE;
@@ -328,7 +365,7 @@ BOOLEAN MidiPersistence::importBytes(_MidiPersistenceChunk &chunk, ArrayList<int
         }
     }
     delete[] bytes;
-    chunk.remaining -= size;
+    chunk.consume(size);
     return check(status, outProblem);
 }
 

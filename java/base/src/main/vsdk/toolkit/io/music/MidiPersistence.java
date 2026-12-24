@@ -18,7 +18,10 @@ number of tracks and division, big endian) and the MTrk chunks, with their
 events. The reader skips the chunks of other types, the bytes of a longer
 header and what follows the end of a track, and takes the events that do not
 repeat the status of the one before (running status); the writer always
-writes it. Each event is read inside a label named event, whose text says
+writes it. As the games of the period, the reader takes a track whose length
+does not match its bytes: a length past the end of the file ends at the end of
+the file, and an event that crosses the length takes its bytes from after it,
+and then the track goes on up to its end event. Each event is read inside a label named event, whose text says
 what it is.
 */
 public final class MidiPersistence
@@ -38,25 +41,52 @@ public final class MidiPersistence
     private static class Chunk
     {
         private final PersistenceElement source;
+        /// Bytes up to the length of the chunk, or up to the end of the file if it is shorter
         private long remaining;
+        /// Bytes of the file after the length of the chunk
+        private long beyond;
+        /// An event took bytes from after the length: the length is wrong, and the events say where the track ends
+        private boolean crossed;
         private int tick;
         /// The status of the last message of a channel, or 0
         private int runningStatus;
 
-        Chunk(PersistenceElement inElement, long size)
+        Chunk(PersistenceElement inElement, long size, long available)
         {
             source = inElement;
-            remaining = size;
+            remaining = Math.min(size, available);
+            beyond = size < available ? available - size : 0;
+            crossed = false;
             tick = 0;
             runningStatus = 0;
         }
 
+        boolean hasMore()
+        {
+            return remaining > 0 || (crossed && beyond > 0);
+        }
+
+        /**
+        Counts the bytes read, from after the length when it is passed
+        */
+        void consume(long count)
+        {
+            if ( count > remaining ) {
+                crossed = true;
+                beyond -= count - remaining;
+                remaining = 0;
+            }
+            else {
+                remaining -= count;
+            }
+        }
+
         int readByte() throws IOException
         {
-            if ( remaining <= 0 ) {
+            if ( remaining + beyond <= 0 ) {
                 throw new IOException("MidiPersistence: a track ends inside an event");
             }
-            remaining--;
+            consume(1);
             return source.readUInt8();
         }
     }
@@ -105,13 +135,16 @@ public final class MidiPersistence
             final String chunkType = in.readFixedSizeAsciiString(CHUNK_TYPE_SIZE);
             final long size = in.readUInt32BE();
             remaining -= CHUNK_HEADER_SIZE;
+            if ( chunkType.equals("MTrk") ) {
+                final Chunk chunk = new Chunk(in, size, remaining);
+                tracks.add(importTrack(chunk));
+                remaining = chunk.beyond;
+                continue;
+            }
             if ( size > remaining ) {
                 throw new IOException("MidiPersistence: a chunk goes past the end of the file");
             }
-            if ( chunkType.equals("MTrk") ) {
-                tracks.add(importTrack(in, size));
-            }
-            else if ( size > 0 ) {
+            if ( size > 0 ) {
                 in.skip(size);
             }
             remaining -= size;
@@ -119,14 +152,14 @@ public final class MidiPersistence
         return new MidiSequence(format, division, tracks);
     }
 
-    private static MidiTrack importTrack(PersistenceElement in, long size) throws IOException
+    private static MidiTrack importTrack(Chunk chunk) throws IOException
     {
         final MidiTrack track = new MidiTrack();
-        final Chunk chunk = new Chunk(in, size);
+        final PersistenceElement in = chunk.source;
         boolean ended = false;
         PersistenceLabel trackLabel = in.startLabel(TRACK_TYPE, "track");
         try {
-            while ( chunk.remaining > 0 && !ended ) {
+            while ( chunk.hasMore() && !ended ) {
                 PersistenceLabel label = in.startLabel(EVENT_TYPE, "event");
                 try {
                     final MidiEvent event = importEvent(chunk);
@@ -142,6 +175,7 @@ public final class MidiPersistence
             }
             if ( chunk.remaining > 0 ) {
                 in.skip(chunk.remaining);
+                chunk.remaining = 0;
             }
         }
         finally {
@@ -204,14 +238,14 @@ public final class MidiPersistence
     private static int[] importBytes(Chunk chunk) throws IOException
     {
         final int size = importNumber(chunk);
-        if ( size < 0 || size > chunk.remaining ) {
+        if ( size < 0 || size > chunk.remaining + chunk.beyond ) {
             throw new IOException("MidiPersistence: an event goes past the end of its track");
         }
         final byte[] bytes = new byte[size];
         if ( size > 0 ) {
             chunk.source.readBytes(bytes, 0, size);
         }
-        chunk.remaining -= size;
+        chunk.consume(size);
         final int[] values = new int[size];
         for ( int i = 0; i < size; i++ ) {
             values[i] = bytes[i] & 0xFF;

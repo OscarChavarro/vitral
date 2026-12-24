@@ -17,7 +17,10 @@ number of tracks and division, big endian) and the MTrk chunks, with their
 events. The reader skips the chunks of other types, the bytes of a longer
 header and what follows the end of a track, and takes the events that do not
 repeat the status of the one before (running status); the writer always
-writes it. Each event is read inside a label named event, whose text says
+writes it. As the games of the period, the reader takes a track whose length
+does not match its bytes: a length past the end of the file ends at the end of
+the file, and an event that crosses the length takes its bytes from after it,
+and then the track goes on up to its end event. Each event is read inside a label named event, whose text says
 what it is.
 
 C++ port of Java's `vsdk.toolkit.io.music.MidiPersistence`.
@@ -49,7 +52,7 @@ class MidiPersistence
     static BOOLEAN check(int status, String *outProblem);
 
     static MidiSequence *importChunks(PersistenceElement &in, long length, String *outProblem);
-    static BOOLEAN importTrack(PersistenceElement &in, long size, MidiTrack *outTrack, String *outProblem);
+    static BOOLEAN importTrack(_MidiPersistenceChunk &chunk, MidiTrack *outTrack, String *outProblem);
     static BOOLEAN importEvents(_MidiPersistenceChunk &chunk, MidiTrack *outTrack, String *outProblem);
     static BOOLEAN importEvent(_MidiPersistenceChunk &chunk, MidiEvent *outEvent, String *outProblem);
 

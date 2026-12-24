@@ -18,7 +18,10 @@ number of tracks and division, big endian) and the MTrk chunks, with their
 events. The reader skips the chunks of other types, the bytes of a longer
 header and what follows the end of a track, and takes the events that do not
 repeat the status of the one before (running status); the writer always
-writes it. Each event is read inside a label named event, whose text says
+writes it. As the games of the period, the reader takes a track whose length
+does not match its bytes: a length past the end of the file ends at the end of
+the file, and an event that crosses the length takes its bytes from after it,
+and then the track goes on up to its end event. Each event is read inside a label named event, whose text says
 what it is.
 */
 export class MidiPersistence {
@@ -72,12 +75,16 @@ export class MidiPersistence {
             const chunkType = input.readFixedSizeAsciiString(MidiPersistence.CHUNK_TYPE_SIZE);
             const size = input.readUInt32BE();
             remaining -= MidiPersistence.CHUNK_HEADER_SIZE;
+            if (chunkType === "MTrk") {
+                const chunk = new _MidiPersistenceChunk(input, size, remaining);
+                tracks.add(MidiPersistence.importTrack(chunk));
+                remaining = chunk.beyond;
+                continue;
+            }
             if (size > remaining) {
                 throw new IOException("MidiPersistence: a chunk goes past the end of the file");
             }
-            if (chunkType === "MTrk") {
-                tracks.add(MidiPersistence.importTrack(input, size));
-            } else if (size > 0) {
+            if (size > 0) {
                 input.skip(size);
             }
             remaining -= size;
@@ -85,13 +92,13 @@ export class MidiPersistence {
         return new MidiSequence(format, division, tracks);
     }
 
-    private static importTrack(input: PersistenceElement, size: number): MidiTrack {
+    private static importTrack(chunk: _MidiPersistenceChunk): MidiTrack {
         const track = new MidiTrack();
-        const chunk = new _MidiPersistenceChunk(input, size);
+        const input = chunk.source;
         let ended = false;
         const trackLabel = input.startLabel(MidiPersistence.TRACK_TYPE, "track");
         try {
-            while (chunk.remaining > 0 && !ended) {
+            while (chunk.hasMore() && !ended) {
                 const label = input.startLabel(MidiPersistence.EVENT_TYPE, "event");
                 try {
                     const event = MidiPersistence.importEvent(chunk);
@@ -106,6 +113,7 @@ export class MidiPersistence {
             }
             if (chunk.remaining > 0) {
                 input.skip(chunk.remaining);
+                chunk.remaining = 0;
             }
         } finally {
             input.endLabel(trackLabel);
@@ -171,14 +179,14 @@ export class MidiPersistence {
 
     private static importBytes(chunk: _MidiPersistenceChunk): number[] {
         const size = MidiPersistence.importNumber(chunk);
-        if (size < 0 || size > chunk.remaining) {
+        if (size < 0 || size > chunk.remaining + chunk.beyond) {
             throw new IOException("MidiPersistence: an event goes past the end of its track");
         }
         const bytes: Uint8Array = new Uint8Array(size);
         if (size > 0) {
             chunk.source.readBytes(bytes, 0, size);
         }
-        chunk.remaining -= size;
+        chunk.consume(size);
         const values: number[] = new Array<number>(size).fill(0);
         for (let i = 0; i < size; i++) {
             values[i] = bytes[i]! & 0xff;

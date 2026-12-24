@@ -15,18 +15,38 @@ constexpr const char *MidiPersistence::SEQUENCE_TYPE;
 constexpr const char *MidiPersistence::TRACK_TYPE;
 constexpr const char *MidiPersistence::EVENT_TYPE;
 
-MidiPersistence::Chunk::Chunk(PersistenceElement &inElement, long long size)
-    : source(inElement), remaining(size), tick(0), runningStatus(0)
+MidiPersistence::Chunk::Chunk(PersistenceElement &inElement, long long size, long long available)
+    : source(inElement), remaining(size < available ? size : available),
+      beyond(size < available ? available - size : 0), crossed(false), tick(0), runningStatus(0)
 {
+}
+
+bool MidiPersistence::Chunk::hasMore() const
+{
+    return remaining > 0 || (crossed && beyond > 0);
+}
+
+void MidiPersistence::Chunk::consume(long long count)
+{
+    if (count > remaining)
+    {
+        crossed = true;
+        beyond -= count - remaining;
+        remaining = 0;
+    }
+    else
+    {
+        remaining -= count;
+    }
 }
 
 int MidiPersistence::Chunk::readByte()
 {
-    if (remaining <= 0)
+    if (remaining + beyond <= 0)
     {
         throw java::IOException("MidiPersistence: a track ends inside an event");
     }
-    remaining--;
+    consume(1);
     int value = 0;
     check(source.readUInt8(&value));
     return value;
@@ -114,15 +134,18 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, int length)
         const java::String chunkType = readChunkType(in);
         const long long size = readUInt32BE(in);
         remaining -= CHUNK_HEADER_SIZE;
+        if (chunkType.equals("MTrk"))
+        {
+            Chunk chunk(in, size, remaining);
+            tracks.add(importTrack(chunk));
+            remaining = chunk.beyond;
+            continue;
+        }
         if (size > remaining)
         {
             throw java::IOException("MidiPersistence: a chunk goes past the end of the file");
         }
-        if (chunkType.equals("MTrk"))
-        {
-            tracks.add(importTrack(in, size));
-        }
-        else if (size > 0)
+        if (size > 0)
         {
             skip(in, size);
         }
@@ -131,10 +154,10 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, int length)
     return new MidiSequence(format, division, tracks);
 }
 
-MidiTrack MidiPersistence::importTrack(PersistenceElement &in, long long size)
+MidiTrack MidiPersistence::importTrack(Chunk &chunk)
 {
     MidiTrack track;
-    Chunk chunk(in, size);
+    PersistenceElement &in = chunk.source;
     PersistenceLabel *trackLabel = in.startLabel(TRACK_TYPE, "track");
     try
     {
@@ -142,6 +165,7 @@ MidiTrack MidiPersistence::importTrack(PersistenceElement &in, long long size)
         if (chunk.remaining > 0)
         {
             skip(in, chunk.remaining);
+            chunk.remaining = 0;
         }
     }
     catch (...)
@@ -156,7 +180,7 @@ MidiTrack MidiPersistence::importTrack(PersistenceElement &in, long long size)
 void MidiPersistence::importEvents(Chunk &chunk, MidiTrack &track)
 {
     bool ended = false;
-    while (chunk.remaining > 0 && !ended)
+    while (chunk.hasMore() && !ended)
     {
         PersistenceLabel *label = chunk.source.startLabel(EVENT_TYPE, "event");
         try
@@ -236,7 +260,7 @@ int MidiPersistence::importNumber(Chunk &chunk)
 java::ArrayList<int> MidiPersistence::importBytes(Chunk &chunk)
 {
     const int size = importNumber(chunk);
-    if (size < 0 || size > chunk.remaining)
+    if (size < 0 || size > chunk.remaining + chunk.beyond)
     {
         throw java::IOException("MidiPersistence: an event goes past the end of its track");
     }
@@ -253,7 +277,7 @@ java::ArrayList<int> MidiPersistence::importBytes(Chunk &chunk)
     }
     delete[] bytes;
     check(status);
-    chunk.remaining -= size;
+    chunk.consume(size);
     return values;
 }
 

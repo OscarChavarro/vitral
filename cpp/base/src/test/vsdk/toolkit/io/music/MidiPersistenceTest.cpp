@@ -135,14 +135,51 @@ TEST_F(MidiPersistenceTest, ReadsTheRunningStatusTheMetaEventsAndTheExclusiveOne
     delete sequence;
 }
 
-TEST_F(MidiPersistenceTest, RejectsWhatIsNotAMidiFileAndATrackPastTheEnd)
+TEST_F(MidiPersistenceTest, RejectsWhatIsNotAMidiFileAndATrackCutInsideAnEvent)
 {
     // Arrange
     const unsigned char mus[] = { 'M', 'U', 'S', 0x1A, 0, 0, 16, 0, 1, 0, 0, 0, 0, 0, 0x60, 0 };
     const unsigned char cut[] = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 70,
-                                  'M', 'T', 'r', 'k', 0, 0, 0, 9, 0x00, 0xFF, 0x2F, 0x00 };
+                                  'M', 'T', 'r', 'k', 0, 0, 0, 9, 0x00, 0x91, 60 };
 
     // Action and assert
     EXPECT_THROW(read(bytesOf(mus, sizeof(mus))), java::IOException);
     EXPECT_THROW(read(bytesOf(cut, sizeof(cut))), java::IOException);
+}
+
+TEST_F(MidiPersistenceTest, TakesATrackWhoseLengthGoesPastTheEndOfTheFile)
+{
+    // Arrange: a length of 9 for the 4 bytes of the end event
+    const unsigned char data[] = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 70,
+                                   'M', 'T', 'r', 'k', 0, 0, 0, 9, 0x00, 0xFF, 0x2F, 0x00 };
+
+    // Action
+    MidiSequence *sequence = read(bytesOf(data, sizeof(data)));
+
+    // Assert
+    ASSERT_NE(nullptr, sequence);
+    ASSERT_EQ(1, sequence->getTrackCount());
+    ASSERT_EQ(1, sequence->getTrack(0).getEventCount());
+    EXPECT_TRUE(sequence->getTrack(0).getEvent(0).getCommand() == MidiEventCommand::META);
+    delete sequence;
+}
+
+TEST_F(MidiPersistenceTest, TakesATrackWhoseLengthEndsInsideAnEvent)
+{
+    // Arrange: a length of 2 for a note and the end event, and then a second track
+    const unsigned char data[] = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0, 2, 0, 70,
+                                   'M', 'T', 'r', 'k', 0, 0, 0, 2, 0x00, 0x91, 60, 100, 0x10, 0xFF, 0x2F, 0x00,
+                                   'M', 'T', 'r', 'k', 0, 0, 0, 4, 0x00, 0xFF, 0x2F, 0x00 };
+
+    // Action
+    MidiSequence *sequence = read(bytesOf(data, sizeof(data)));
+
+    // Assert: the events say where the first track ends
+    ASSERT_NE(nullptr, sequence);
+    ASSERT_EQ(2, sequence->getTrackCount());
+    ASSERT_EQ(2, sequence->getTrack(0).getEventCount());
+    EXPECT_TRUE(sequence->getTrack(0).getEvent(0).isKeyPress());
+    EXPECT_EQ(16, sequence->getTrack(0).getLastTick());
+    EXPECT_EQ(1, sequence->getTrack(1).getEventCount());
+    delete sequence;
 }

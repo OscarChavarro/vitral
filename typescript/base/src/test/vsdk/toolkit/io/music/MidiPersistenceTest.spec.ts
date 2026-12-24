@@ -195,7 +195,7 @@ describe("MidiPersistenceTest", () => {
         expectEq("channel 2: program 30 Distortion Guitar", track.getEvent(5).describe());
     });
 
-    it("RejectsWhatIsNotAMidiFileAndATrackPastTheEnd", () => {
+    it("RejectsWhatIsNotAMidiFileAndATrackCutInsideAnEvent", () => {
         // Arrange
         const mus = [c("M"), c("U"), c("S"), 0x1a, 0, 0, 16, 0, 1, 0, 0, 0, 0, 0, 0x60, 0];
         const cut = [
@@ -221,14 +221,113 @@ describe("MidiPersistenceTest", () => {
             0,
             0,
             9,
-            0x00,
-            0xff,
-            0x2f,
-            0x00,
+            0,
+            0x91,
+            60,
         ];
 
         // Action and assert
         expectThrow(IOException, () => read(bytesOf(mus, mus.length)));
         expectThrow(IOException, () => read(bytesOf(cut, cut.length)));
+    });
+
+    it("TakesATrackWhoseLengthGoesPastTheEndOfTheFile", () => {
+        // Arrange: a length of 9 for the 4 bytes of the end event
+        const data = [
+            c("M"),
+            c("T"),
+            c("h"),
+            c("d"),
+            0,
+            0,
+            0,
+            6,
+            0,
+            0,
+            0,
+            1,
+            0,
+            70,
+            c("M"),
+            c("T"),
+            c("r"),
+            c("k"),
+            0,
+            0,
+            0,
+            9,
+            0,
+            0xff,
+            0x2f,
+            0,
+        ];
+
+        // Action
+        const sequence = read(bytesOf(data, data.length));
+
+        // Assert
+        expectNe(null, sequence);
+        expectEq(1, sequence!.getTrackCount());
+        expectEq(1, sequence!.getTrack(0).getEventCount());
+        expectEq(MidiEventCommand.META, sequence!.getTrack(0).getEvent(0).getCommand());
+    });
+
+    it("TakesATrackWhoseLengthEndsInsideAnEvent", () => {
+        // Arrange: a length of 2 for a note and the end event, and then a second track
+        const data = [
+            c("M"),
+            c("T"),
+            c("h"),
+            c("d"),
+            0,
+            0,
+            0,
+            6,
+            0,
+            1,
+            0,
+            2,
+            0,
+            70,
+            c("M"),
+            c("T"),
+            c("r"),
+            c("k"),
+            0,
+            0,
+            0,
+            2,
+            0,
+            0x91,
+            60,
+            100,
+            16,
+            0xff,
+            0x2f,
+            0,
+            c("M"),
+            c("T"),
+            c("r"),
+            c("k"),
+            0,
+            0,
+            0,
+            4,
+            0,
+            0xff,
+            0x2f,
+            0,
+        ];
+
+        // Action
+        const sequence = read(bytesOf(data, data.length));
+
+        // Assert: the events say where the first track ends
+        expectNe(null, sequence);
+        expectEq(2, sequence!.getTrackCount());
+        expectEq(2, sequence!.getTrack(0).getEventCount());
+        expectTrue(sequence!.getTrack(0).getEvent(0).isKeyPress());
+        expectEq(16, sequence!.getTrack(0).getLastTick());
+        expectEq(1, sequence!.getTrack(1).getEventCount());
     });
 });
