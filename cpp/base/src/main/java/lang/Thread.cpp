@@ -1,5 +1,6 @@
 #include <ctime>
 
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Thread.h"
 
 namespace java {
@@ -121,9 +122,21 @@ Thread::sleep(long long millis)
     if ( millis <= 0 ) {
         return;
     }
+    sleep(millis, 0);
+}
+
+void
+Thread::sleep(long long millis, int nanos)
+{
+    if ( millis < 0 ) {
+        throw IllegalArgumentException("timeout value is negative");
+    }
+    if ( nanos < 0 || nanos > 999999 ) {
+        throw IllegalArgumentException("nanosecond timeout value out of range");
+    }
     struct timespec duration;
     duration.tv_sec = static_cast<time_t>(millis / 1000);
-    duration.tv_nsec = static_cast<long>((millis % 1000) * 1000000);
+    duration.tv_nsec = static_cast<long>((millis % 1000) * 1000000 + nanos);
     while ( nanosleep(&duration, &duration) != 0 ) {
     }
 }

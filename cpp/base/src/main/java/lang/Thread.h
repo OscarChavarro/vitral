@@ -67,6 +67,14 @@ class Thread {
     */
     static void
     sleep(long long millis);
+
+    /**
+    @param millis time to wait, in milliseconds
+    @param nanos nanoseconds to add, from 0 to 999999
+    @throws IllegalArgumentException if any of them is out of its range
+    */
+    static void
+    sleep(long long millis, int nanos);
 };
 
 }

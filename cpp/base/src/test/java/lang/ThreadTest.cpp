@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/Runnable.h"
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
@@ -104,4 +105,24 @@ TEST(ThreadTest, SleepWaitsAtLeastTheGivenTime)
     EXPECT_GE(elapsed, 5000000LL);
     // After the year 2020
     EXPECT_GT(wall, 1577836800000LL);
+}
+
+TEST(ThreadTest, SleepWaitsLessThanAMillisecond)
+{
+    // 1. Arrange
+    const long long start = java::System::nanoTime();
+
+    // Action
+    java::Thread::sleep(0, 200000);
+    const long long elapsed = java::System::nanoTime() - start;
+
+    // Assert: only the lower bound does not depend on the load of the machine
+    EXPECT_GE(elapsed, 200000);
+}
+
+TEST(ThreadTest, SleepRejectsTimesOutOfRange)
+{
+    EXPECT_THROW(java::Thread::sleep(-1, 0), java::IllegalArgumentException);
+    EXPECT_THROW(java::Thread::sleep(0, -1), java::IllegalArgumentException);
+    EXPECT_THROW(java::Thread::sleep(0, 1000000), java::IllegalArgumentException);
 }
