@@ -60,8 +60,9 @@ public:
     True when some point is strictly inside both solids. The numeric
     context must be the one of the pair (the caller sets it).
     */
-    static BOOLEAN interiorsOverlap(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    static BOOLEAN interiorsOverlap(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef);
 
 #ifdef __TURBOC__
 public:
@@ -85,38 +86,46 @@ private:
 
     _PolyhedralBoundedSolidInteriorOverlap();
 
-    static BOOLEAN someFaceCellIsInside(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`, `otherRef`: valid during the call; never deleted here.
+    static BOOLEAN someFaceCellIsInside(PolyhedralBoundedSolid* solidRef,
         const FaceGeometryList& faces,
-        PolyhedralBoundedSolid* other,
+        PolyhedralBoundedSolid* otherRef,
         const FaceGeometryList& otherFaces);
-    static void addEdges(_PolyhedralBoundedSolidFace* face,
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static void addEdges(_PolyhedralBoundedSolidFace* faceRef,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
         ArrayList<Cut>& cuts);
-    static void addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
+    /// BORROW: `planeRef`, `otherFaceRef`, `otherPlaneRef`: valid during the call; never deleted
+    /// here.
+    static void addCutsOfFace(InfinitePlane* planeRef, const Vector3Dd& normal,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
-        _PolyhedralBoundedSolidFace* otherFace, InfinitePlane* otherPlane,
+        _PolyhedralBoundedSolidFace* otherFaceRef, InfinitePlane* otherPlaneRef,
         ArrayList<Cut>& cuts);
     static void addCut(const Vector3Dd& p, const Vector3Dd& q,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
         ArrayList<Cut>& cuts);
-    static BOOLEAN someCellIsInside(_PolyhedralBoundedSolidFace* face,
-        InfinitePlane* plane, const Vector3Dd& normal,
+    /// BORROW: `faceRef`, `planeRef`, `solidRef`, `otherRef`: valid during the call; never deleted
+    /// here.
+    static BOOLEAN someCellIsInside(_PolyhedralBoundedSolidFace* faceRef,
+        InfinitePlane* planeRef, const Vector3Dd& normal,
         const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
-        const ArrayList<Cut>& cuts, PolyhedralBoundedSolid* solid,
+        const ArrayList<Cut>& cuts, PolyhedralBoundedSolid* solidRef,
         const FaceGeometryList& faces,
-        PolyhedralBoundedSolid* other,
+        PolyhedralBoundedSolid* otherRef,
         const FaceGeometryList& otherFaces);
+    /// BORROW: `solidRef`, `otherRef`: valid during the call; never deleted here.
     static BOOLEAN isWitness(const Vector3Dd& point, const Vector3Dd& normal,
-        double clearance, PolyhedralBoundedSolid* solid,
+        double clearance, PolyhedralBoundedSolid* solidRef,
         const FaceGeometryList& faces,
-        PolyhedralBoundedSolid* other,
+        PolyhedralBoundedSolid* otherRef,
         const FaceGeometryList& otherFaces);
     static void stopsAlong(const Cut& cut, long index,
         const ArrayList<Cut>& cuts, double eps, ArrayList<double>& sorted);
     static void addStopAt(double x, double y, const Cut& cut, double rx,
         double ry, double length, double length2, double eps,
         ArrayList<double>& stops);
-    static BOOLEAN firstVertex(_PolyhedralBoundedSolidFace* face,
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static BOOLEAN firstVertex(_PolyhedralBoundedSolidFace* faceRef,
         Vector3Dd& out);
     static BOOLEAN unit(const Vector3Dd& vector, Vector3Dd& out);
     static BOOLEAN inPlaneAxis(const Vector3Dd& normal, Vector3Dd& out);

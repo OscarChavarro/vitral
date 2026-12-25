@@ -29,15 +29,19 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     Box(double dx, double dy, double dz);
     explicit Box(const Vector3Dd& s);
     Box(const Vector3Dd& minimum, const Vector3Dd& maximum);
+    /// BORROW (return): array `bounds`; never deleted by the caller.
     Vector3Dd* getRawBounds() { return bounds; }
+    /// BORROW (return): array `bounds`; never deleted by the caller.
     const Vector3Dd* getRawBounds() const { return bounds; }
     Vector3Dd getCenter() const { return bounds[0].multiply(0.5).add(bounds[1].multiply(0.5)); }
     virtual ~Box() {}
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const { return new Box(bounds[0], bounds[1]); }
     virtual void getBounds(GeometryBounds& result) const;
     virtual GeometryContainment::Value classifyPoint(const Vector3Dd& p, double tolerance) const;
@@ -45,9 +49,11 @@ public:
     virtual GeometryContainment::Value classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* result, RayBoundary* boundary = NULL) const;
-    virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hit) const;
+        RayHit* resultRef, RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hitRef) const;
     virtual RaySolidQueryStatus::Value classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;
 
@@ -66,13 +72,19 @@ public:
         double parallelTolerance, BOOLEAN checkArithmetic, double& entry, double& exit,
         BOOLEAN& faceOverlap);
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
     // Java-parity legacy band: per-axis |p_i| within half_i +/- tolerance. It is
     // intentionally not the Euclidean band of classifyPoint.
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     Vector3Dd getSize() const { return bounds[1].subtract(bounds[0]); }
@@ -87,6 +99,7 @@ public:
     void setSizeZ(double dz) { setSize(getSize().withZ(dz)); }
 
 private:
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid();
 };
 

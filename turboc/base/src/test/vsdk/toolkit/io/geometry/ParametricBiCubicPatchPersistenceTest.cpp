@@ -38,13 +38,6 @@ static ParametricBiCubicPatch* fergusonPatch()
     return patch;
 }
 
-// Deletes a patch that owns its contour, as the read ones.
-static void deletePatch(ParametricBiCubicPatch* patch)
-{
-    delete patch->getContourCurve();
-    delete patch;
-}
-
 static Vector3Dd evaluate(ParametricBiCubicPatch& patch, double s, double t)
 {
     Vector3Dd p;
@@ -61,7 +54,7 @@ TEST(ParametricBiCubicPatchPersistenceTest, given_fergusonPatch_when_writingAnIn
     Element* element = documents.throughIndentedText(
         ParametricBiCubicPatchPersistence::toElement(written, document), document);
     if ( element == NULL ) {
-        deletePatch(written);
+        delete written;
     }
     ASSERT_TRUE(element != NULL);
 
@@ -81,8 +74,8 @@ TEST(ParametricBiCubicPatchPersistenceTest, given_fergusonPatch_when_writingAnIn
                         evaluate(*written, i / 4.0, j / 4.0));
         }
     }
-    deletePatch(read);
-    deletePatch(written);
+    delete read;
+    delete written;
 }
 
 TEST(ParametricBiCubicPatchPersistenceTest, given_patch_when_writing_then_hasItsAttributesAndContour)
@@ -97,7 +90,7 @@ TEST(ParametricBiCubicPatchPersistenceTest, given_patch_when_writing_then_hasIts
     document->appendChild(element);
 
     // Assert
-    deletePatch(patch);
+    delete patch;
     EXPECT_TRUE(element->getNodeName().equals("ParametricBiCubicPatch"));
     EXPECT_TRUE(element->getAttribute("type").equals("7"));
     EXPECT_TRUE(element->getAttribute("approximationSteps").equals("20"));
@@ -127,7 +120,7 @@ TEST(ParametricBiCubicPatchPersistenceTest, given_patchOfAnotherType_when_readin
     EXPECT_EQ(read->getApproximationSteps(), empty.getApproximationSteps());
     EXPECT_EQ(read->getContourCurve()->getPointVector(0).size(), 1);
     EXPECT_TRUE(read->getContourCurve()->getPointVector(0).get(0) == Vector3Dd(1, 2, 3));
-    deletePatch(read);
+    delete read;
 }
 
 TEST(ParametricBiCubicPatchPersistenceTest, given_bezierPatch_when_writing_then_throwsXmlException)

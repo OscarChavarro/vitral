@@ -29,6 +29,7 @@ class PcmSound : public Audio
 
   public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**
@@ -42,17 +43,20 @@ class PcmSound : public Audio
     rate and the same bits per sample, or an IllegalArgumentException is
     thrown; the shorter ones are followed by silence.
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *ofChannels(const ArrayList<const PcmSound *> &tracks);
 
     /**
     A sound of 16 bits made of its samples, one for each channel in each
     frame, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *ofSamples(long sampleRate, long channels, const ArrayList<short> &samples);
 
     /**
     One channel, from 0, as a mono sound, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     PcmSound *extractChannel(long channel) const;
 
     virtual long getSampleRate() const;

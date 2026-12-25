@@ -161,17 +161,18 @@ GeometryDistanceStatus::Value AffineEllipsoidDistanceBounds::query(const Vector3
     }
     for (int candidateIndex=0;candidateIndex<2;++candidateIndex) {
         if (!usable[candidateIndex]) continue;
-        const double* n=normals[candidateIndex];
+        /// BORROW: element of `normals`; valid in this function; never deleted here.
+        const double* nRef=normals[candidateIndex];
         FloatingInterval projection=FloatingInterval::exact(0);
         FloatingInterval normalSquared=FloatingInterval::exact(0);
         FloatingInterval supportSquared=FloatingInterval::exact(0);
         for (int i=0;i<3;++i) {
-            const FloatingInterval ni=FloatingInterval::exact(n[i]);
+            const FloatingInterval ni=FloatingInterval::exact(nRef[i]);
             normalSquared=normalSquared.add(ni.square());
             projection=projection.add(ni.multiply(FloatingInterval::exact(p[i])
                 .subtract(FloatingInterval::exact(forward.get(i,3)))));
             FloatingInterval component=FloatingInterval::exact(0);
-            for (int j=0;j<3;++j) component=component.add(FloatingInterval::exact(n[j])
+            for (int j=0;j<3;++j) component=component.add(FloatingInterval::exact(nRef[j])
                 .multiply(FloatingInterval::exact(forward.get(j,i))));
             supportSquared=supportSquared.add(component.square());
         }

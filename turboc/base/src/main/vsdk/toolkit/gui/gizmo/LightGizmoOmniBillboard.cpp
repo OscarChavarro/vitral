@@ -17,28 +17,28 @@ static const double RAY_OUTER_RADIUS = 0.5;
 static const double VIEWPORT_FRACTION = 0.05;
 
 double LightGizmoOmniBillboard::calculateWorldHalfSize(
-    const Camera* camera, const Vector3Dd& position, int viewportWidth,
+    const Camera* cameraRef, const Vector3Dd& position, int viewportWidth,
     int viewportHeight)
 {
     double targetPixels = VIEWPORT_FRACTION *
         (viewportWidth < viewportHeight ? viewportWidth : viewportHeight);
     double safeHeight = viewportHeight > 1 ? viewportHeight : 1;
 
-    if ( camera == NULL ) {
+    if ( cameraRef == NULL ) {
         return Cpp98Support::fmax(0.05, targetPixels / safeHeight);
     }
 
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        double worldViewHeight = 2.0 / camera->getOrthogonalZoom();
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+        double worldViewHeight = 2.0 / cameraRef->getOrthogonalZoom();
         double worldPerPixel = worldViewHeight / safeHeight;
         return Cpp98Support::fmax(1e-5, 0.5 * targetPixels * worldPerPixel);
     }
 
-    Vector3Dd toLight = position.subtract(camera->getPosition());
-    double depth = fabs(toLight.dotProduct(camera->getFront()));
-    depth = Cpp98Support::fmax(depth, camera->getNearPlaneDistance());
+    Vector3Dd toLight = position.subtract(cameraRef->getPosition());
+    double depth = fabs(toLight.dotProduct(cameraRef->getFront()));
+    depth = Cpp98Support::fmax(depth, cameraRef->getNearPlaneDistance());
 
-    double fovRadians = camera->getFov() * M_PI / 180.0;
+    double fovRadians = cameraRef->getFov() * M_PI / 180.0;
     double worldViewHeightAtDepth = 2.0 * depth * tan(fovRadians / 2.0);
     double worldPerPixel = worldViewHeightAtDepth / safeHeight;
     return Cpp98Support::fmax(1e-5, 0.5 * targetPixels * worldPerPixel);

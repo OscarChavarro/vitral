@@ -19,7 +19,9 @@ Turbo C++ port note: the widget does not own its dataset.
 */
 class PercentageWheelWidget : public PresentationElement {
 private:
-    VisualVariableSet* dataset;
+    /// BORROW: dataset of the caller; must outlive this widget or be replaced before; never deleted
+    /// here.
+    VisualVariableSet* datasetRef;
 
     /// A number in the range (0.0, outerRadius)
     double innerRadius;
@@ -55,9 +57,11 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    explicit PercentageWheelWidget(VisualVariableSet* dataset);
+    /// BORROW: `datasetRef`: kept in attribute `datasetRef` (see its owner); never deleted here.
+    explicit PercentageWheelWidget(VisualVariableSet* datasetRef);
     virtual ~PercentageWheelWidget() {}
 
     double getInnerRadius() const { return innerRadius; }
@@ -68,8 +72,10 @@ public:
     void setAproximationSteps(double value) { aproximationSteps = value; }
     double getBorderWidth() const { return borderWidth; }
     void setBorderWidth(double value) { borderWidth = value; }
-    VisualVariableSet* getDataset() const { return dataset; }
-    void setDataset(VisualVariableSet* value) { dataset = value; }
+    /// BORROW (return): attribute `datasetRef`; never deleted by the caller.
+    VisualVariableSet* getDataset() const { return datasetRef; }
+    /// BORROW: `valueRef`: kept in attribute `datasetRef` (see its owner); never deleted here.
+    void setDataset(VisualVariableSet* valueRef) { datasetRef = valueRef; }
     const Vector3Dd& getPosition() const { return position; }
     void setPosition(const Vector3Dd& value) { position = value; }
     double getScale() const { return scale; }

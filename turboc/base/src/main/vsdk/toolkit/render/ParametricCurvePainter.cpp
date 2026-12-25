@@ -18,43 +18,43 @@ const ColorRgb ParametricCurvePainter::CONTROL_CENTER_POINT_COLOR(1, 0, 0);
 const ColorRgb ParametricCurvePainter::CONTROL_TANGENT_POINT_COLOR(0, 1, 0);
 
 ArrayList<ArrayList<Vector3Dd> >
-ParametricCurvePainter::calculatePolylines(const ParametricCurve* curve)
+ParametricCurvePainter::calculatePolylines(const ParametricCurve* curveRef)
 {
     ArrayList<ArrayList<Vector3Dd> > polylines;
 
-    if ( curve == NULL ) {
+    if ( curveRef == NULL ) {
         return polylines;
     }
-    for ( int i = 1; i < curve->getPointSize(); i++ ) {
-        if ( curve->getPointType(i) == ParametricCurve::BREAK ) {
+    for ( int i = 1; i < curveRef->getPointSize(); i++ ) {
+        if ( curveRef->getPointType(i) == ParametricCurve::BREAK ) {
             i++;
             continue;
         }
-        polylines.add(curve->calculatePoints(i, FALSE));
+        polylines.add(curveRef->calculatePoints(i, FALSE));
     }
     return polylines;
 }
 
-void ParametricCurvePainter::paintPolylines(GizmoPrimitiveSink* out,
-    const ParametricCurve* curve, const ColorRgb& color)
+void ParametricCurvePainter::paintPolylines(GizmoPrimitiveSink* outRef,
+    const ParametricCurve* curveRef, const ColorRgb& color)
 {
     ArrayList<ArrayList<Vector3Dd> > polylines =
-        calculatePolylines(curve);
+        calculatePolylines(curveRef);
 
     for ( long i = 0; i < polylines.size(); i++ ) {
         const ArrayList<Vector3Dd>& polyline = polylines.get(i);
         for ( long j = 0; j + 1 < polyline.size(); j++ ) {
-            out->addSegment(polyline.get(j), polyline.get(j + 1), color,
+            outRef->addSegment(polyline.get(j), polyline.get(j + 1), color,
                 LINE_WIDTH, 0.0);
         }
     }
 }
 
-void ParametricCurvePainter::paintVertexCrosses(GizmoPrimitiveSink* out,
-    const ParametricCurve* curve)
+void ParametricCurvePainter::paintVertexCrosses(GizmoPrimitiveSink* outRef,
+    const ParametricCurve* curveRef)
 {
     ArrayList<ArrayList<Vector3Dd> > polylines =
-        calculatePolylines(curve);
+        calculatePolylines(curveRef);
     ArrayList<Vector3Dd> vertices;
     long i;
 
@@ -91,23 +91,23 @@ void ParametricCurvePainter::paintVertexCrosses(GizmoPrimitiveSink* out,
     for ( i = 0; i < vertices.size(); i++ ) {
         const Vector3Dd& v = vertices.get(i);
         for ( int a = 0; a < 3; a++ ) {
-            out->addSegment(v.subtract(axes[a]), v.add(axes[a]),
+            outRef->addSegment(v.subtract(axes[a]), v.add(axes[a]),
                 VERTEX_CROSS_COLOR, VERTEX_CROSS_LINE_WIDTH, 0.0);
         }
     }
 }
 
-void ParametricCurvePainter::paintCross(GizmoPrimitiveSink* out,
+void ParametricCurvePainter::paintCross(GizmoPrimitiveSink* outRef,
     const Vector3Dd& p, const ColorRgb& color)
 {
     double h = CONTROL_POINT_HALF_SIZE;
-    out->addSegment(Vector3Dd(p.x() + h, p.y() - h, p.z()),
+    outRef->addSegment(Vector3Dd(p.x() + h, p.y() - h, p.z()),
         Vector3Dd(p.x() - h, p.y() + h, p.z()), color, LINE_WIDTH, 0.0);
-    out->addSegment(Vector3Dd(p.x() + h, p.y() + h, p.z()),
+    outRef->addSegment(Vector3Dd(p.x() + h, p.y() + h, p.z()),
         Vector3Dd(p.x() - h, p.y() - h, p.z()), color, LINE_WIDTH, 0.0);
 }
 
-void ParametricCurvePainter::paintFirstPointMark(GizmoPrimitiveSink* out,
+void ParametricCurvePainter::paintFirstPointMark(GizmoPrimitiveSink* outRef,
     const Vector3Dd& p, const ColorRgb& color)
 {
     double h = CONTROL_POINT_HALF_SIZE;
@@ -119,15 +119,15 @@ void ParametricCurvePainter::paintFirstPointMark(GizmoPrimitiveSink* out,
         Vector3Dd(p.x() - h, p.y() - h, p.z())
     };
     for ( int i = 0; i + 1 < 5; i++ ) {
-        out->addSegment(strip[i], strip[i + 1], color, LINE_WIDTH, 0.0);
+        outRef->addSegment(strip[i], strip[i + 1], color, LINE_WIDTH, 0.0);
     }
 }
 
-void ParametricCurvePainter::paintPointCrosses(GizmoPrimitiveSink* out,
+void ParametricCurvePainter::paintPointCrosses(GizmoPrimitiveSink* outRef,
     const ArrayList<ArrayList<Vector3Dd> >& points)
 {
     for ( long i = 0; i < points.size(); i++ ) {
-        paintCross(out, points.get(i).get(0), CONTROL_CENTER_POINT_COLOR);
+        paintCross(outRef, points.get(i).get(0), CONTROL_CENTER_POINT_COLOR);
     }
 }
 
@@ -135,32 +135,32 @@ void ParametricCurvePainter::paintPointCrosses(GizmoPrimitiveSink* out,
 Adds a cross at the center point of an element and, for each tangent
 point given, a cross at it and the line from the center point to it.
 */
-void ParametricCurvePainter::paintElement(GizmoPrimitiveSink* out,
-    const ArrayList<Vector3Dd>& element, const int* tangentPoints,
+void ParametricCurvePainter::paintElement(GizmoPrimitiveSink* outRef,
+    const ArrayList<Vector3Dd>& element, const int* tangentPointsRef,
     int tangentCount, const ColorRgb& lineColor,
     const ColorRgb& centerPointColor, const ColorRgb& tangentPointColor)
 {
-    paintCross(out, element.get(0), centerPointColor);
+    paintCross(outRef, element.get(0), centerPointColor);
     for ( int k = 0; k < tangentCount; k++ ) {
-        int t = tangentPoints[k];
-        paintCross(out, element.get(t), tangentPointColor);
-        out->addSegment(element.get(0), element.get(t), lineColor,
+        int t = tangentPointsRef[k];
+        paintCross(outRef, element.get(t), tangentPointColor);
+        outRef->addSegment(element.get(0), element.get(t), lineColor,
             LINE_WIDTH, 0.0);
     }
 }
 
-void ParametricCurvePainter::paintControlPoints(GizmoPrimitiveSink* out,
-    const ParametricCurve* curve, const ColorRgb& lineColor,
+void ParametricCurvePainter::paintControlPoints(GizmoPrimitiveSink* outRef,
+    const ParametricCurve* curveRef, const ColorRgb& lineColor,
     const ColorRgb& centerPointColor, const ColorRgb& tangentPointColor)
 {
-    if ( curve == NULL || curve->getPointSize() == 0 ) {
+    if ( curveRef == NULL || curveRef->getPointSize() == 0 ) {
         return;
     }
-    int last = curve->getPointSize() - 1;
+    int last = curveRef->getPointSize() - 1;
 
     for ( int i = 0; i <= last; i++ ) {
-        int type = curve->getPointType(i);
-        const ArrayList<Vector3Dd>& element = curve->getPointVector(i);
+        int type = curveRef->getPointType(i);
+        const ArrayList<Vector3Dd>& element = curveRef->getPointVector(i);
 
         if ( type == ParametricCurve::BEZIER ||
              type == ParametricCurve::HERMITE ) {
@@ -168,39 +168,39 @@ void ParametricCurvePainter::paintControlPoints(GizmoPrimitiveSink* out,
             static const int LAST[1] = { 1 };
             static const int BOTH[2] = { 1, 2 };
             if ( i == 0 ) {
-                paintElement(out, element, FIRST, 1, lineColor,
+                paintElement(outRef, element, FIRST, 1, lineColor,
                     centerPointColor, tangentPointColor);
             }
             else if ( i == last ) {
-                paintElement(out, element, LAST, 1, lineColor,
+                paintElement(outRef, element, LAST, 1, lineColor,
                     centerPointColor, tangentPointColor);
             }
             else {
-                paintElement(out, element, BOTH, 2, lineColor,
+                paintElement(outRef, element, BOTH, 2, lineColor,
                     centerPointColor, tangentPointColor);
             }
         }
         else {
-            paintCross(out, element.get(0), centerPointColor);
+            paintCross(outRef, element.get(0), centerPointColor);
         }
         if ( i == 0 ) {
-            paintFirstPointMark(out, element.get(0), centerPointColor);
+            paintFirstPointMark(outRef, element.get(0), centerPointColor);
         }
     }
 }
 
 ArrayList<ArrayList<Vector3Dd> >
 ParametricCurvePainter::calculateInteriorContours(
-    const ParametricCurve* curve)
+    const ParametricCurve* curveRef)
 {
     ArrayList<ArrayList<Vector3Dd> > contours;
     ArrayList<Vector3Dd> contour;
 
-    if ( curve == NULL ) {
+    if ( curveRef == NULL ) {
         return contours;
     }
-    for ( int i = 1; i < curve->getPointSize(); i++ ) {
-        if ( curve->getPointType(i) == ParametricCurve::BREAK ) {
+    for ( int i = 1; i < curveRef->getPointSize(); i++ ) {
+        if ( curveRef->getPointType(i) == ParametricCurve::BREAK ) {
             i++;
             if ( !contour.isEmpty() ) {
                 contours.add(contour);
@@ -208,7 +208,7 @@ ParametricCurvePainter::calculateInteriorContours(
             contour = ArrayList<Vector3Dd>();
             continue;
         }
-        ArrayList<Vector3Dd> polyline = curve->calculatePoints(i, FALSE);
+        ArrayList<Vector3Dd> polyline = curveRef->calculatePoints(i, FALSE);
 
         for ( long k = 0; k < polyline.size(); k++ ) {
             const Vector3Dd& v = polyline.get(k);

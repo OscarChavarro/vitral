@@ -36,26 +36,34 @@ private:
     const ArrayList<Vector3Dd>& positions;
     const ArrayList<ArrayList<int> >& faces;
     long numberOfVertices;
+    /// OWN: returned by `build`; deleted in the destructor when `build` does not finish.
     PolyhedralBoundedSolid* solid;
 
     /// Mesh face of each directed edge
     HashMap<long, int> faceOfDirectedEdge;
     /// Half-edge of the solid along each directed edge already created
+    /// ARENA: half-edge of `solid`; deleted with the solid.
     HashMap<long, _PolyhedralBoundedSolidHalfEdge*> halfEdges;
     /// Half-edges of the solid starting at each vertex
+    /// ARENA: half-edge of `solid`; deleted with the solid.
     ArrayList<ArrayList<_PolyhedralBoundedSolidHalfEdge*> > outgoing;
     ArrayList<BOOLEAN> vertexCreated;
     HashMap<_PolyhedralBoundedSolidFace*, int> builtFaces;
     long registeredEdges;
 
     long key(int from, int to) const;
-    static int meshIndex(_PolyhedralBoundedSolidVertex* vertex);
+    /// BORROW: `vertexRef`: valid during the call; never deleted here.
+    static int meshIndex(_PolyhedralBoundedSolidVertex* vertexRef);
     void indexMesh();
     void registerNewEdges();
-    void registerHalfEdge(_PolyhedralBoundedSolidHalfEdge* he);
-    BOOLEAN isOpen(_PolyhedralBoundedSolidFace* face) const;
+    /// ARENA: `heRef`: half-edge of `solid`; deleted with the solid.
+    void registerHalfEdge(_PolyhedralBoundedSolidHalfEdge* heRef);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    BOOLEAN isOpen(_PolyhedralBoundedSolidFace* faceRef) const;
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
     static _PolyhedralBoundedSolidFace* faceOf(
-        _PolyhedralBoundedSolidHalfEdge* he);
+        _PolyhedralBoundedSolidHalfEdge* heRef);
     void enqueueNeighbors(int f, ArrayList<BOOLEAN>& queued,
         ArrayDeque<int>& queue);
     void buildFirstFace(const ArrayList<int>& polygon);
@@ -63,8 +71,10 @@ private:
     void buildFace(int f);
     void buildRun(int f, int beforeA, int a, const ArrayList<int>& newVertices,
         int b, int afterB);
-    void connect(_PolyhedralBoundedSolidHalfEdge* corner,
-        _PolyhedralBoundedSolidHalfEdge* target);
+    /// ARENA: `cornerRef`, `targetRef`: half-edge of `solid`; deleted with the solid.
+    void connect(_PolyhedralBoundedSolidHalfEdge* cornerRef,
+        _PolyhedralBoundedSolidHalfEdge* targetRef);
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
     _PolyhedralBoundedSolidHalfEdge* findCorner(int x, int f);
     int nextInFace(int f, int x) const;
     void finishFace(const ArrayList<int>& polygon);
@@ -73,7 +83,12 @@ public:
     _PBSMeshBuilder(const ArrayList<Vector3Dd>& positions,
         const ArrayList<ArrayList<int> >& faces);
     ~_PBSMeshBuilder();
+    /// OWN (return): the solid built, taken out of `solid`; the caller deletes it.
     PolyhedralBoundedSolid* build();
+private:
+    // Not copyable: declared and not defined
+    _PBSMeshBuilder(const _PBSMeshBuilder&);
+    _PBSMeshBuilder& operator=(const _PBSMeshBuilder&);
 };
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolidMeshConstructions::createFromPolygonMesh(
@@ -83,6 +98,7 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidMeshConstructions::createFromPolyg
     if ( faces.isEmpty() ) {
         return NULL;
     }
+    /// OWN: new solid of `_PBSMeshBuilder::build`; returned to the caller.
     PolyhedralBoundedSolid* solid;
     {
         _MeshBuilder builder(positions, faces);
@@ -123,9 +139,9 @@ long _PBSMeshBuilder::key(
 }
 
 int _PBSMeshBuilder::meshIndex(
-    _PolyhedralBoundedSolidVertex* vertex)
+    _PolyhedralBoundedSolidVertex* vertexRef)
 {
-    return vertex->getId() - 1;
+    return vertexRef->getId() - 1;
 }
 
 //= Mesh checks =============================================================
@@ -187,32 +203,33 @@ void _PBSMeshBuilder::registerNewEdges()
 {
     CircularArrayList<_PolyhedralBoundedSolidEdge*>& edges = solid->getEdgesList();
     for ( ; registeredEdges < edges.size(); registeredEdges++ ) {
-        _PolyhedralBoundedSolidEdge* edge = edges.get(registeredEdges);
-        registerHalfEdge(edge->getRightHalf());
-        registerHalfEdge(edge->getLeftHalf());
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* edgeRef = edges.get(registeredEdges);
+        registerHalfEdge(edgeRef->getRightHalf());
+        registerHalfEdge(edgeRef->getLeftHalf());
     }
 }
 
 void _PBSMeshBuilder::registerHalfEdge(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    int from = meshIndex(he->getStartingVertex());
-    int to = meshIndex(he->mirrorHalfEdge()->getStartingVertex());
-    halfEdges.put(key(from, to), he);
-    outgoing.get(from).add(he);
+    int from = meshIndex(heRef->getStartingVertex());
+    int to = meshIndex(heRef->mirrorHalfEdge()->getStartingVertex());
+    halfEdges.put(key(from, to), heRef);
+    outgoing.get(from).add(heRef);
 }
 
 BOOLEAN _PBSMeshBuilder::isOpen(
-    _PolyhedralBoundedSolidFace* face) const
+    _PolyhedralBoundedSolidFace* faceRef) const
 {
-    return !builtFaces.containsKey(face);
+    return !builtFaces.containsKey(faceRef);
 }
 
 _PolyhedralBoundedSolidFace*
 _PBSMeshBuilder::faceOf(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    return he->getParentLoop()->getParentFace();
+    return heRef->getParentLoop()->getParentFace();
 }
 
 //= Construction ============================================================
@@ -251,6 +268,7 @@ PolyhedralBoundedSolid* _PBSMeshBuilder::build()
             String::valueOf((long)(solid->getPolygonsList().size() - faces.size())) +
             " faces that are not part of the mesh");
     }
+    /// OWN: the solid built, taken out of `solid`; returned to the caller.
     PolyhedralBoundedSolid* result = solid;
     solid = NULL;
     return result;
@@ -360,73 +378,79 @@ void _PBSMeshBuilder::buildRun(
     int f, int beforeA, int a, const ArrayList<int>& newVertices,
     int b, int afterB)
 {
-    _PolyhedralBoundedSolidHalfEdge* corner =
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, element of a list; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* cornerRef =
         (*halfEdges.get(key(beforeA, a)))->next();
-    _PolyhedralBoundedSolidHalfEdge* target;
+    /// BORROW: result of `_PBSMeshBuilder::findCorner`, element of a list; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* targetRef;
     int last = a;
     long i;
 
     if ( edgeExists(b, afterB) ) {
-        target = *halfEdges.get(key(b, afterB));
+        targetRef = *halfEdges.get(key(b, afterB));
     }
     else {
-        target = findCorner(b, f);
+        targetRef = findCorner(b, f);
     }
 
     for ( i = 0; i < newVertices.size(); i++ ) {
         int w = newVertices.get(i);
-        PolyhedralBoundedSolidEulerOperators::lmev(solid, corner, corner,
+        PolyhedralBoundedSolidEulerOperators::lmev(solid, cornerRef, cornerRef,
             w + 1, positions.get(w));
         vertexCreated.get(w) = TRUE;
         registerNewEdges();
         // The strut is last -> w -> last, before the corner: the
         // corner at w is its returning half-edge
-        corner = *halfEdges.get(key(w, last));
+        cornerRef = *halfEdges.get(key(w, last));
         last = w;
     }
-    connect(corner, target);
+    connect(cornerRef, targetRef);
     registerNewEdges();
 }
 
 /**
-Adds the edge from the vertex of `corner` to the vertex of `target`,
+Adds the edge from the vertex of `cornerRef` to the vertex of `targetRef`,
 before both half-edges.
 */
 void _PBSMeshBuilder::connect(
-    _PolyhedralBoundedSolidHalfEdge* corner,
-    _PolyhedralBoundedSolidHalfEdge* target)
+    _PolyhedralBoundedSolidHalfEdge* cornerRef,
+    _PolyhedralBoundedSolidHalfEdge* targetRef)
 {
-    if ( corner->getParentLoop() == target->getParentLoop() ) {
+    if ( cornerRef->getParentLoop() == targetRef->getParentLoop() ) {
         // The new face is the one from target to corner
-        PolyhedralBoundedSolidEulerOperators::lmef(solid, target, corner,
+        PolyhedralBoundedSolidEulerOperators::lmef(solid, targetRef, cornerRef,
             solid->getMaxFaceId() + 1);
         return;
     }
 
-    _PolyhedralBoundedSolidFace* cornerFace = faceOf(corner);
-    _PolyhedralBoundedSolidFace* targetFace = faceOf(target);
+    /// BORROW: result of `_PBSMeshBuilder::faceOf`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* cornerFaceRef = faceOf(cornerRef);
+    /// BORROW: result of `_PBSMeshBuilder::faceOf`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* targetFaceRef = faceOf(targetRef);
 
-    if ( cornerFace != targetFace ) {
-        if ( !isOpen(cornerFace) || !isOpen(targetFace) ) {
+    if ( cornerFaceRef != targetFaceRef ) {
+        if ( !isOpen(cornerFaceRef) || !isOpen(targetFaceRef) ) {
             throw IllegalStateException(
                 "Mesh construction tried to merge a finished face");
         }
         // Both loops in one face: a ring of the other one
-        if ( targetFace->getBoundariesList().size() == 1 ) {
-            PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, cornerFace, targetFace);
+        if ( targetFaceRef->getBoundariesList().size() == 1 ) {
+            PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, cornerFaceRef, targetFaceRef);
         }
-        else if ( cornerFace->getBoundariesList().size() == 1 ) {
-            PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, targetFace, cornerFace);
+        else if ( cornerFaceRef->getBoundariesList().size() == 1 ) {
+            PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, targetFaceRef, cornerFaceRef);
         }
         else {
-            while ( targetFace->getBoundariesList().size() > 1 ) {
+            while ( targetFaceRef->getBoundariesList().size() > 1 ) {
                 PolyhedralBoundedSolidEulerOperators::lringmv(solid,
-                    targetFace->getBoundariesList().get(1), cornerFace, FALSE);
+                    targetFaceRef->getBoundariesList().get(1), cornerFaceRef, FALSE);
             }
-            PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, cornerFace, targetFace);
+            PolyhedralBoundedSolidEulerOperators::lkfmrh(solid, cornerFaceRef, targetFaceRef);
         }
     }
-    PolyhedralBoundedSolidEulerOperators::lmekr(solid, corner, target);
+    PolyhedralBoundedSolidEulerOperators::lmekr(solid, cornerRef, targetRef);
 }
 
 /**
@@ -444,23 +468,25 @@ _PBSMeshBuilder::findCorner(int x, int f)
     long steps;
 
     for ( i = 0; i < fromX.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* he = fromX.get(i);
-        if ( isOpen(faceOf(he)) ) {
-            candidates.add(he);
+        /// BORROW: element of `fromX`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = fromX.get(i);
+        if ( isOpen(faceOf(heRef)) ) {
+            candidates.add(heRef);
         }
     }
     if ( candidates.size() == 1 ) {
         return candidates.get(0);
     }
     for ( i = 0; i < candidates.size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* he = candidates.get(i);
-        int incoming = meshIndex(he->previous()->getStartingVertex());
-        int outgoingTo = meshIndex(he->mirrorHalfEdge()->getStartingVertex());
+        /// BORROW: element of `candidates`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = candidates.get(i);
+        int incoming = meshIndex(heRef->previous()->getStartingVertex());
+        int outgoingTo = meshIndex(heRef->mirrorHalfEdge()->getStartingVertex());
         int g = *faceOfDirectedEdge.get(key(incoming, x));
         int end = *faceOfDirectedEdge.get(key(x, outgoingTo));
         for ( steps = 0; steps <= faces.size(); steps++ ) {
             if ( g == f ) {
-                return he;
+                return heRef;
             }
             if ( g == end ) {
                 break;
@@ -494,19 +520,23 @@ its face becomes a mesh face.
 void _PBSMeshBuilder::finishFace(
     const ArrayList<int>& polygon)
 {
-    _PolyhedralBoundedSolidHalfEdge* he =
+    /// BORROW: element of a list; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef =
         *halfEdges.get(key(polygon.get(0), polygon.get(1)));
-    _PolyhedralBoundedSolidLoop* loop = he->getParentLoop();
-    _PolyhedralBoundedSolidFace* face = loop->getParentFace();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentLoop`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidLoop* loopRef = heRef->getParentLoop();
+    /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* faceRef = loopRef->getParentFace();
 
-    if ( loop->getHalfEdgesList().size() != polygon.size() || !isOpen(face) ) {
+    if ( loopRef->getHalfEdgesList().size() != polygon.size() || !isOpen(faceRef) ) {
         throw IllegalStateException(
             String("Mesh construction could not close a face of ") +
             String::valueOf(polygon.size()) + " vertices");
     }
-    if ( face->getBoundariesList().size() > 1 ) {
-        face = PolyhedralBoundedSolidEulerOperators::lmfkrh(solid, loop,
+    if ( faceRef->getBoundariesList().size() > 1 ) {
+        faceRef = PolyhedralBoundedSolidEulerOperators::lmfkrh(solid, loopRef,
             solid->getMaxFaceId() + 1);
     }
-    builtFaces.put(face, 1);
+    builtFaces.put(faceRef, 1);
 }

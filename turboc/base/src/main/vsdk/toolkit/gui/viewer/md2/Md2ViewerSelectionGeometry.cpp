@@ -7,6 +7,7 @@
 
 static const double MIN_NORMAL_LENGTH = 1.0e-9;
 /// " · " in UTF-8, between the parts of the texts
+/// BORROW: string constant; never deleted.
 static const char *SEPARATOR = " \xc2\xb7 ";
 
 /**
@@ -44,10 +45,12 @@ public:
 
     Vector3Dd normal(int vertex) const
     {
-        const float *a = Md2Mesh::anorms[fromNormals.get(vertex)];
-        const float *b = Md2Mesh::anorms[toNormals.get(vertex)];
+        /// BORROW: element of `anorms`; valid in this function; never deleted here.
+        const float *aRef = Md2Mesh::anorms[fromNormals.get(vertex)];
+        /// BORROW: element of `anorms`; valid in this function; never deleted here.
+        const float *bRef = Md2Mesh::anorms[toNormals.get(vertex)];
 
-        return Vector3Dd(lerp(a[0], b[0]), lerp(a[1], b[1]), lerp(a[2], b[2]));
+        return Vector3Dd(lerp(aRef[0], bRef[0]), lerp(aRef[1], bRef[1]), lerp(aRef[2], bRef[2]));
     }
 };
 
@@ -120,36 +123,36 @@ Md2ViewerSelectionGeometry::getNormal() const
 }
 
 Md2ViewerSelectionGeometry *
-Md2ViewerSelectionGeometry::build(Md2Mesh *mesh, const Md2ViewerSelection &selection)
+Md2ViewerSelectionGeometry::build(Md2Mesh *meshRef, const Md2ViewerSelection &selection)
 {
     float frames[3];
     int frame;
     int nextFrame;
 
-    if ( mesh == NULL || mesh->getFrameVertices().isEmpty() || mesh->getFrameNormalIndices().isEmpty() ) {
+    if ( meshRef == NULL || meshRef->getFrameVertices().isEmpty() || meshRef->getFrameNormalIndices().isEmpty() ) {
         return NULL;
     }
-    Md2FrameBuilder::selectFrames(mesh, frames);
+    Md2FrameBuilder::selectFrames(meshRef, frames);
     frame = (int)frames[0];
     nextFrame = (int)frames[1];
-    _Md2ViewerPose pose(mesh->getFrameVertices().get(frame), mesh->getFrameVertices().get(nextFrame),
-                        mesh->getFrameNormalIndices().get(frame),
-                        mesh->getFrameNormalIndices().get(nextFrame), frames[2]);
+    _Md2ViewerPose pose(meshRef->getFrameVertices().get(frame), meshRef->getFrameVertices().get(nextFrame),
+                        meshRef->getFrameNormalIndices().get(frame),
+                        meshRef->getFrameNormalIndices().get(nextFrame), frames[2]);
     if ( selection.getKind() == Md2ViewerSelectionKind::TRIANGLE ) {
-        return triangle(mesh, selection, pose);
+        return triangle(meshRef, selection, pose);
     }
-    return command(mesh, selection, pose);
+    return command(meshRef, selection, pose);
 }
 
 Md2ViewerSelectionGeometry::CommandList
-Md2ViewerSelectionGeometry::commandList(const Md2Mesh *mesh, int command)
+Md2ViewerSelectionGeometry::commandList(const Md2Mesh *meshRef, int command)
 {
-    BOOLEAN strip = mesh->getGlCmdIsStrip().get(command);
+    BOOLEAN strip = meshRef->getGlCmdIsStrip().get(command);
     int index = 0;
     int i;
 
     for ( i = 0; i < command; i++ ) {
-        if ( (mesh->getGlCmdIsStrip().get(i) && strip) || (!mesh->getGlCmdIsStrip().get(i) && !strip) ) {
+        if ( (meshRef->getGlCmdIsStrip().get(i) && strip) || (!meshRef->getGlCmdIsStrip().get(i) && !strip) ) {
             index++;
         }
     }
@@ -157,11 +160,11 @@ Md2ViewerSelectionGeometry::commandList(const Md2Mesh *mesh, int command)
 }
 
 Md2ViewerSelectionGeometry *
-Md2ViewerSelectionGeometry::triangle(const Md2Mesh *mesh, const Md2ViewerSelection &selection,
+Md2ViewerSelectionGeometry::triangle(const Md2Mesh *meshRef, const Md2ViewerSelection &selection,
                                      const _Md2ViewerPose &pose)
 {
-    const ArrayList<int> &vertices = mesh->getTriangles().get(2L * selection.getIndex());
-    const ArrayList<int> &texCoords = mesh->getTriangles().get(2L * selection.getIndex() + 1);
+    const ArrayList<int> &vertices = meshRef->getTriangles().get(2L * selection.getIndex());
+    const ArrayList<int> &texCoords = meshRef->getTriangles().get(2L * selection.getIndex() + 1);
     ArrayList<Md2ViewerCornerLabel> corners;
     String text;
     String description;
@@ -180,13 +183,13 @@ Md2ViewerSelectionGeometry::triangle(const Md2Mesh *mesh, const Md2ViewerSelecti
 }
 
 Md2ViewerSelectionGeometry *
-Md2ViewerSelectionGeometry::command(const Md2Mesh *mesh, const Md2ViewerSelection &selection,
+Md2ViewerSelectionGeometry::command(const Md2Mesh *meshRef, const Md2ViewerSelection &selection,
                                     const _Md2ViewerPose &pose)
 {
-    CommandList list = commandList(mesh, selection.getIndex());
+    CommandList list = commandList(meshRef, selection.getIndex());
     const ArrayList<int> &indices = list.isStrip() ?
-        mesh->getGlCmdVertIndexStrip().get(list.getIndex()) :
-        mesh->getGlCmdVertIndexFan().get(list.getIndex());
+        meshRef->getGlCmdVertIndexStrip().get(list.getIndex()) :
+        meshRef->getGlCmdVertIndexFan().get(list.getIndex());
     ArrayList<int> triangleVertices;
     ArrayList<Md2ViewerCornerLabel> corners;
     String description;
@@ -237,6 +240,7 @@ Md2ViewerSelectionGeometry::of(const _Md2ViewerPose &pose, const ArrayList<int> 
                                const ArrayList<Md2ViewerCornerLabel> &corners,
                                const String &description)
 {
+    /// OWN: returned to the caller.
     Md2ViewerSelectionGeometry *geometry = new Md2ViewerSelectionGeometry();
     Vector3Dd facing;
     Vector3Dd points[3];
@@ -275,15 +279,15 @@ Md2ViewerSelectionGeometry::of(const _Md2ViewerPose &pose, const ArrayList<int> 
 }
 
 Vector3Dd
-Md2ViewerSelectionGeometry::outerNormal(const _Md2ViewerPose &pose, const int triangle[3],
-                                        const Vector3Dd points[3])
+Md2ViewerSelectionGeometry::outerNormal(const _Md2ViewerPose &pose, const int triangleRef[3],
+                                        const Vector3Dd pointsRef[3])
 {
-    Vector3Dd normal = points[1].subtract(points[0]).crossProduct(points[2].subtract(points[0]));
+    Vector3Dd normal = pointsRef[1].subtract(pointsRef[0]).crossProduct(pointsRef[2].subtract(pointsRef[0]));
     Vector3Dd outward;
     int j;
 
     for ( j = 0; j < 3; j++ ) {
-        outward = outward.add(pose.normal(triangle[j]));
+        outward = outward.add(pose.normal(triangleRef[j]));
     }
     if ( normal.dotProduct(outward) < 0 ) {
         return normal.multiply(-1);
@@ -292,11 +296,11 @@ Md2ViewerSelectionGeometry::outerNormal(const _Md2ViewerPose &pose, const int tr
 }
 
 void
-Md2ViewerSelectionGeometry::put(ArrayList<float> *target, const Vector3Dd &p)
+Md2ViewerSelectionGeometry::put(ArrayList<float> *targetRef, const Vector3Dd &p)
 {
-    target->add((float)p.x());
-    target->add((float)p.y());
-    target->add((float)p.z());
+    targetRef->add((float)p.x());
+    targetRef->add((float)p.y());
+    targetRef->add((float)p.z());
 }
 
 String

@@ -63,6 +63,7 @@ public:
     classification cases.
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createTestObjectMANT1986_1();
 
     /**
@@ -74,6 +75,7 @@ public:
     comparison purposes!
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createTestObjectAPPE1967_3();
 
     /**
@@ -81,6 +83,7 @@ public:
     similar to the one appearing in the upper part of figure [APPE1967].7.
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createTestObjectAPPE1967_2();
 
     /**
@@ -88,6 +91,7 @@ public:
     similar to the one appearing in the middle of figure [APPE1967].7.
     @return a new solid, owned by the caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createTestObjectAPPE1967_1();
 
     /**

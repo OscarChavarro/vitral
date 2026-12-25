@@ -14,24 +14,26 @@ void CpuTextureSamplingConfig::setTextureOffsetTexels(double uTexels, double vTe
     textureOffsetVTexels = vTexels;
 }
 
-ColorRgb CpuTextureSamplingConfig::sample(Image* texture, double u, double v)
+ColorRgb CpuTextureSamplingConfig::sample(Image* textureRef, double u, double v)
 {
-    if ( texture == 0 ) return ColorRgb();
-    double du = texture->getXSize() > 0 ? textureOffsetUTexels / ((double)texture->getXSize()) : 0.0;
-    double dv = texture->getYSize() > 0 ? textureOffsetVTexels / ((double)texture->getYSize()) : 0.0;
-    ColorRgb* c = texture->getColorRgbBiLinear(u + du, v + dv);
+    if ( textureRef == 0 ) return ColorRgb();
+    double du = textureRef->getXSize() > 0 ? textureOffsetUTexels / ((double)textureRef->getXSize()) : 0.0;
+    double dv = textureRef->getYSize() > 0 ? textureOffsetVTexels / ((double)textureRef->getYSize()) : 0.0;
+    /// OWN: deleted in this function.
+    ColorRgb* c = textureRef->getColorRgbBiLinear(u + du, v + dv);
     ColorRgb out;
     if ( c != 0 ) out = *c;
     delete c;
     return out;
 }
 
-Vector3Dd CpuTextureSamplingConfig::sampleNormal(NormalMap* normalMap, double u, double v)
+Vector3Dd CpuTextureSamplingConfig::sampleNormal(NormalMap* normalMapRef, double u, double v)
 {
-    if ( normalMap == 0 ) return Vector3Dd();
-    double du = normalMap->getXSize() > 0 ? NORMAL_OFFSET_U_TEXELS / ((double)normalMap->getXSize()) : 0.0;
-    double dv = normalMap->getYSize() > 0 ? NORMAL_OFFSET_V_TEXELS / ((double)normalMap->getYSize()) : 0.0;
-    Vector3Dd* n = normalMap->getNormalBiLinear(u + du, v + dv);
+    if ( normalMapRef == 0 ) return Vector3Dd();
+    double du = normalMapRef->getXSize() > 0 ? NORMAL_OFFSET_U_TEXELS / ((double)normalMapRef->getXSize()) : 0.0;
+    double dv = normalMapRef->getYSize() > 0 ? NORMAL_OFFSET_V_TEXELS / ((double)normalMapRef->getYSize()) : 0.0;
+    /// OWN: deleted in this function.
+    Vector3Dd* n = normalMapRef->getNormalBiLinear(u + du, v + dv);
     Vector3Dd out;
     if ( n != 0 ) out = *n;
     delete n;

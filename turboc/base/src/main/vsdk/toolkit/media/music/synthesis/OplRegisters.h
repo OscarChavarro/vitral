@@ -21,7 +21,8 @@ class OplRegisters
     /**
     The first place of a table with the value nearest to one
     */
-    static int indexOf(const double *table, long length, double value);
+    /// BORROW: `tableRef`: valid during the call; never deleted here.
+    static int indexOf(const double *tableRef, long length, double value);
 
   public:
     /**

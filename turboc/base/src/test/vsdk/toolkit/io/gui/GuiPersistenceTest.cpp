@@ -77,7 +77,7 @@ pixel(const RGBAImageUncompressed* image, int x)
 static int
 alpha(const RGBAImageUncompressed* image, int x)
 {
-    return pixel(image, x).a & 0xFF;
+    return pixel(image, x).getA() & 0xFF;
 }
 
 TEST(GuiPersistenceTest, given_definitionWithEveryPart_when_importingIt_then_buildsTheWidgetModel)
@@ -140,7 +140,7 @@ TEST(GuiPersistenceTest, given_definitionWithEveryPart_when_importingIt_then_bui
     EXPECT_STREQ(open->getHelp().c_str(), "first second");
     EXPECT_EQ(alpha(open->getIcon(), 0), 60);
     EXPECT_EQ(alpha(open->getIcon(), 1), 0);
-    EXPECT_EQ(pixel(open->getIcon(), 0).r & 0xFF, 255);
+    EXPECT_EQ(pixel(open->getIcon(), 0).getR() & 0xFF, 255);
     // Without its mask, the secondary icon keeps its alpha
     EXPECT_EQ(alpha(open->getSecondaryIcon(), 1), 255);
     EXPECT_TRUE(open->getSecondaryIconTransparency() == NULL);

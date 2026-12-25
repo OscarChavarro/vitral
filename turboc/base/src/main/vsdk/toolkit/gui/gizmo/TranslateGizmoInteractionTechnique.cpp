@@ -40,21 +40,21 @@ static int floorMod(int x, int y)
 }
 
 TranslateGizmoInteractionTechnique::TranslateGizmoInteractionTechnique(
-    TranslateGizmo* gizmo)
-    : gizmo(gizmo), active(FALSE), cursorWrapEnabled(FALSE)
+    TranslateGizmo* gizmoRef)
+    : gizmoRef(gizmoRef), active(FALSE), cursorWrapEnabled(FALSE)
 {
     endGesture();
 }
 
 TranslateGizmo* TranslateGizmoInteractionTechnique::getGizmo() const
 {
-    return gizmo;
+    return gizmoRef;
 }
 
 BOOLEAN TranslateGizmoInteractionTechnique::isInputGizmoKey(
     const KeyEvent& keyEvent)
 {
-    return gizmo->getInputGizmo()->consumesKey(keyEvent);
+    return gizmoRef->getInputGizmo()->consumesKey(keyEvent);
 }
 
 BOOLEAN TranslateGizmoInteractionTechnique::isActive() const
@@ -64,7 +64,7 @@ BOOLEAN TranslateGizmoInteractionTechnique::isActive() const
 
 Viewport* TranslateGizmoInteractionTechnique::getDragViewport() const
 {
-    return dragViewport;
+    return dragViewportRef;
 }
 
 void TranslateGizmoInteractionTechnique::setCursorWrapEnabled(
@@ -79,12 +79,12 @@ BOOLEAN TranslateGizmoInteractionTechnique::isCursorWrapEnabled() const
 }
 
 BOOLEAN TranslateGizmoInteractionTechnique::consumeCursorWarp(
-    CursorWarp* outWarp)
+    CursorWarp* outWarpRef)
 {
     BOOLEAN hadWarp = hasPendingWarp;
 
-    if ( hadWarp && outWarp != NULL ) {
-        *outWarp = pendingWarp;
+    if ( hadWarp && outWarpRef != NULL ) {
+        *outWarpRef = pendingWarp;
     }
     hasPendingWarp = FALSE;
     return hadWarp;
@@ -100,53 +100,55 @@ BOOLEAN TranslateGizmoInteractionTechnique::processKeyPressedEvent(
 {
     BOOLEAN updateNeeded = FALSE;
 
-    gizmo->setSelectedResizing(TRUE);
-    gizmo->updateGeometryState();
+    gizmoRef->setSelectedResizing(TRUE);
+    gizmoRef->updateGeometryState();
 
-    InputGizmo* inputGizmo = gizmo->getInputGizmo();
+    /// BORROW: result of `TranslateGizmo::getInputGizmo`; valid in this function; never deleted
+    /// here.
+    InputGizmo* inputGizmoRef = gizmoRef->getInputGizmo();
 
-    if ( inputGizmo->processKeyPressedEvent(keyEvent) ) {
-        if ( inputGizmo->consumeCommit() ) {
-            ArrayList<double> target = inputGizmo->getValuesWithEdits();
+    if ( inputGizmoRef->processKeyPressedEvent(keyEvent) ) {
+        if ( inputGizmoRef->consumeCommit() ) {
+            ArrayList<double> target = inputGizmoRef->getValuesWithEdits();
 
-            inputGizmo->cancelEditing();
-            gizmo->setPosition(Vector3Dd(target.get(0), target.get(1), target.get(2)));
+            inputGizmoRef->cancelEditing();
+            gizmoRef->setPosition(Vector3Dd(target.get(0), target.get(1), target.get(2)));
             return TRUE;
         }
         return FALSE;
     }
 
     if ( keyEvent.getUnicodeId() != KeyEvent::KEY_NONE ) {
-        Vector3Dd p = gizmo->getPosition();
+        Vector3Dd p = gizmoRef->getPosition();
         BOOLEAN isMovementKey = strchr("xXyYzZ", keyEvent.getUnicodeId()) != NULL;
 
         if ( isMovementKey ) {
-            gizmo->getInputGizmo()->cancelEditing();
+            gizmoRef->getInputGizmo()->cancelEditing();
         }
 
         switch ( keyEvent.getUnicodeId() ) {
           case 'x':
-            gizmo->setPosition(Vector3Dd(p.x() - KEY_MOVEMENT_STEP, p.y(), p.z()));
+            gizmoRef->setPosition(Vector3Dd(p.x() - KEY_MOVEMENT_STEP, p.y(), p.z()));
             updateNeeded = TRUE;
             break;
           case 'X':
-            gizmo->setPosition(Vector3Dd(p.x() + KEY_MOVEMENT_STEP, p.y(), p.z()));
+            gizmoRef->setPosition(Vector3Dd(p.x() + KEY_MOVEMENT_STEP, p.y(), p.z()));
             updateNeeded = TRUE;
             break;
           case 'y':
-            gizmo->setPosition(Vector3Dd(p.x(), p.y() - KEY_MOVEMENT_STEP, p.z()));
+            gizmoRef->setPosition(Vector3Dd(p.x(), p.y() - KEY_MOVEMENT_STEP, p.z()));
             updateNeeded = TRUE;
             break;
           case 'Y':
-            gizmo->setPosition(Vector3Dd(p.x(), p.y() + KEY_MOVEMENT_STEP, p.z()));
+            gizmoRef->setPosition(Vector3Dd(p.x(), p.y() + KEY_MOVEMENT_STEP, p.z()));
             updateNeeded = TRUE;
             break;
           case 'z':
-            gizmo->setPosition(Vector3Dd(p.x(), p.y(), p.z() - KEY_MOVEMENT_STEP));
+            gizmoRef->setPosition(Vector3Dd(p.x(), p.y(), p.z() - KEY_MOVEMENT_STEP));
             updateNeeded = TRUE;
             break;
           case 'Z':
-            gizmo->setPosition(Vector3Dd(p.x(), p.y(), p.z() + KEY_MOVEMENT_STEP));
+            gizmoRef->setPosition(Vector3Dd(p.x(), p.y(), p.z() + KEY_MOVEMENT_STEP));
             updateNeeded = TRUE;
             break;
           default:
@@ -164,14 +166,14 @@ BOOLEAN TranslateGizmoInteractionTechnique::processKeyReleasedEvent(
 }
 
 BOOLEAN TranslateGizmoInteractionTechnique::processMousePressedEvent(
-    const MouseEvent& e, Viewport* viewport)
+    const MouseEvent& e, Viewport* viewportRef)
 {
     BOOLEAN changed = processMousePressedEvent(e);
 
-    if ( viewport != NULL &&
-         gizmo->getCurrentSelection() != TranslateGizmo::NULL_GROUP ) {
-        dragViewport = viewport;
-        dragSelection = gizmo->getCurrentSelection();
+    if ( viewportRef != NULL &&
+         gizmoRef->getCurrentSelection() != TranslateGizmo::NULL_GROUP ) {
+        dragViewportRef = viewportRef;
+        dragSelection = gizmoRef->getCurrentSelection();
         lastVirtualX = e.getX();
         lastVirtualY = e.getY();
     }
@@ -188,7 +190,7 @@ BOOLEAN TranslateGizmoInteractionTechnique::processMousePressedEvent(
         lastDeltaPosition = Vector3Dd();
     }
     else {
-        lastDeltaPosition = p.subtract(gizmo->getPosition());
+        lastDeltaPosition = p.subtract(gizmoRef->getPosition());
     }
     return FALSE;
 }
@@ -197,24 +199,24 @@ BOOLEAN TranslateGizmoInteractionTechnique::processMouseReleasedEvent(
     const MouseEvent&)
 {
     endGesture();
-    gizmo->setSelectedResizing(TRUE);
-    gizmo->updateGeometryState();
+    gizmoRef->setSelectedResizing(TRUE);
+    gizmoRef->updateGeometryState();
     return TRUE;
 }
 
 BOOLEAN TranslateGizmoInteractionTechnique::processMouseClickedEvent(
     const MouseEvent& e)
 {
-    gizmo->setSelectedResizing(TRUE);
-    gizmo->updateGeometryState();
+    gizmoRef->setSelectedResizing(TRUE);
+    gizmoRef->updateGeometryState();
 
-    int previousSelection = gizmo->getCurrentSelection();
+    int previousSelection = gizmoRef->getCurrentSelection();
     int selection = calculateSelection(e.getX(), e.getY());
 
     if ( selection == TranslateGizmo::NULL_GROUP ) {
         selection = previousSelection;
     }
-    gizmo->setPersistentSelection(selection);
+    gizmoRef->setPersistentSelection(selection);
 
     return selection != previousSelection;
 }
@@ -222,7 +224,7 @@ BOOLEAN TranslateGizmoInteractionTechnique::processMouseClickedEvent(
 BOOLEAN TranslateGizmoInteractionTechnique::processMouseMovedEvent(
     const MouseEvent& e)
 {
-    if ( dragViewport != NULL ) {
+    if ( dragViewportRef != NULL ) {
         // The selection of the gizmo is fixed while dragging. Moved events
         // still can come (i.e. when the cursor is placed by the caller)
         // and they inform the cursor arrived to its new position
@@ -230,13 +232,13 @@ BOOLEAN TranslateGizmoInteractionTechnique::processMouseMovedEvent(
         return FALSE;
     }
 
-    gizmo->setSelectedResizing(TRUE);
-    gizmo->updateGeometryState();
+    gizmoRef->setSelectedResizing(TRUE);
+    gizmoRef->updateGeometryState();
 
-    int previousSelection = gizmo->getCurrentSelection();
+    int previousSelection = gizmoRef->getCurrentSelection();
     int selection = calculateSelection(e.getX(), e.getY());
 
-    gizmo->setVolatileSelection(selection);
+    gizmoRef->setVolatileSelection(selection);
 
     return selection != previousSelection;
 }
@@ -246,7 +248,7 @@ BOOLEAN TranslateGizmoInteractionTechnique::processMouseDraggedEvent(
 {
     MouseEvent event = e;
 
-    if ( dragViewport != NULL ) {
+    if ( dragViewportRef != NULL ) {
         if ( !toVirtualEvent(e, &event) ) {
             // Old event, received before the cursor arrives to its new place
             return FALSE;
@@ -258,9 +260,9 @@ BOOLEAN TranslateGizmoInteractionTechnique::processMouseDraggedEvent(
         return FALSE;
     }
 
-    gizmo->getInputGizmo()->cancelEditing();
-    gizmo->setPosition(p.subtract(lastDeltaPosition));
-    gizmo->setSelectedResizing(FALSE);
+    gizmoRef->getInputGizmo()->cancelEditing();
+    gizmoRef->setPosition(p.subtract(lastDeltaPosition));
+    gizmoRef->setSelectedResizing(FALSE);
     return TRUE;
 }
 
@@ -272,7 +274,7 @@ BOOLEAN TranslateGizmoInteractionTechnique::processMouseWheelEvent(
 
 void TranslateGizmoInteractionTechnique::endGesture()
 {
-    dragViewport = NULL;
+    dragViewportRef = NULL;
     dragSelection = TranslateGizmo::NULL_GROUP;
     wrappingSuspended = FALSE;
     wrapOffsetX = 0;
@@ -291,8 +293,8 @@ BOOLEAN TranslateGizmoInteractionTechnique::checkWarpArrival(int x, int y)
     if ( !awaitingWarp ) {
         return TRUE;
     }
-    int minSize = dragViewport->getPixelSizeX() < dragViewport->getPixelSizeY() ?
-        dragViewport->getPixelSizeX() : dragViewport->getPixelSizeY();
+    int minSize = dragViewportRef->getPixelSizeX() < dragViewportRef->getPixelSizeY() ?
+        dragViewportRef->getPixelSizeX() : dragViewportRef->getPixelSizeY();
     int tolerance = MIN_WARP_ARRIVAL_TOLERANCE > minSize / 4 ?
         MIN_WARP_ARRIVAL_TOLERANCE : minSize / 4;
 
@@ -305,12 +307,12 @@ BOOLEAN TranslateGizmoInteractionTechnique::checkWarpArrival(int x, int y)
 }
 
 BOOLEAN TranslateGizmoInteractionTechnique::toVirtualEvent(
-    const MouseEvent& e, MouseEvent* outVirtual)
+    const MouseEvent& e, MouseEvent* outVirtualRef)
 {
     int x = e.getX();
     int y = e.getY();
-    int width = dragViewport->getPixelSizeX();
-    int height = dragViewport->getPixelSizeY();
+    int width = dragViewportRef->getPixelSizeX();
+    int height = dragViewportRef->getPixelSizeY();
 
     if ( awaitingWarp ) {
         if ( checkWarpArrival(x, y) ) {
@@ -357,17 +359,18 @@ BOOLEAN TranslateGizmoInteractionTechnique::toVirtualEvent(
     virtualEvent.setButton(e.getButton());
     virtualEvent.setModifiers(e.getModifiers());
     virtualEvent.setClicks(e.getClicks());
-    *outVirtual = virtualEvent;
+    *outVirtualRef = virtualEvent;
     return TRUE;
 }
 
 int TranslateGizmoInteractionTechnique::calculateSelection(int x, int y)
 {
-    Camera* camera = gizmo->getCamera();
-    ArrayList<SimpleBody*>& elements = gizmo->getElements();
+    /// BORROW: result of `TranslateGizmo::getCamera`; valid in this function; never deleted here.
+    Camera* cameraRef = gizmoRef->getCamera();
+    ArrayList<SimpleBody*>& elements = gizmoRef->getElements();
 
-    camera->updateVectors();
-    Ray r = CameraRaySampler(*camera).generateRay(x, y);
+    cameraRef->updateVectors();
+    Ray r = CameraRaySampler(*cameraRef).generateRay(x, y);
     double nearestDistance = DBL_MAX;
     int nearestElement = -1;
     int index = 1;
@@ -377,10 +380,12 @@ int TranslateGizmoInteractionTechnique::calculateSelection(int x, int y)
           index <= TranslateGizmo::XZX_SEGMENT_ELEMENT && i < elements.size();
           index++, i++ ) {
         r = r.withT(DBL_MAX);
-        SimpleBody* element = elements.get(i);
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* elementRef = elements.get(i);
 
-        Ray* hit = element->getGeometry() != NULL ?
-            element->doIntersectionFirstHit(r) : NULL;
+        /// OWN: deleted in this function.
+        Ray* hit = elementRef->getGeometry() != NULL ?
+            elementRef->doIntersectionFirstHit(r) : NULL;
         if ( hit != NULL && hit->getT() < nearestDistance ) {
             nearestDistance = hit->getT();
             nearestElement = index;
@@ -422,14 +427,15 @@ int TranslateGizmoInteractionTechnique::calculateSelection(int x, int y)
 }
 
 BOOLEAN TranslateGizmoInteractionTechnique::calculateInteractionPoint(
-    const MouseEvent& e, Vector3Dd* outPoint)
+    const MouseEvent& e, Vector3Dd* outPointRef)
 {
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `TranslateGizmo::getCamera`; valid in this function; never deleted here.
+    Camera* cameraRef = gizmoRef->getCamera();
     Vector3Dd v;
     BOOLEAN hasDirection = TRUE;
     int technique = 0;
-    int group = dragViewport != NULL ?
-        dragSelection : gizmo->getCurrentSelection();
+    int group = dragViewportRef != NULL ?
+        dragSelection : gizmoRef->getCurrentSelection();
 
     switch ( group ) {
       case TranslateGizmo::X_AXIS_GROUP:
@@ -461,30 +467,31 @@ BOOLEAN TranslateGizmoInteractionTechnique::calculateInteractionPoint(
         break;
     }
 
-    if ( !hasDirection || camera == NULL ) {
+    if ( !hasDirection || cameraRef == NULL ) {
         return FALSE;
     }
 
-    Vector3Dd o = gizmo->getPosition();
+    Vector3Dd o = gizmoRef->getPosition();
     int mouseX = e.getX();
     int mouseY = e.getY();
 
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     if ( technique == MOVE_OVER_PLANE ) {
-        Ray r = CameraRaySampler(*camera).generateRay(mouseX, mouseY);
+        Ray r = CameraRaySampler(*cameraRef).generateRay(mouseX, mouseY);
 
         if ( r.getDirection().dotProduct(v) > 0 ) {
             v = v.multiply(-1);
         }
         InfinitePlane plane(v, o);
+        /// OWN: deleted in this function.
         Ray* hit = plane.doIntersectionFirstHit(r);
 
         if ( hit == NULL ) {
-            *outPoint = o;
+            *outPointRef = o;
             return TRUE;
         }
-        *outPoint = hit->getDirection().multiply(hit->getT()).add(hit->getOrigin());
+        *outPointRef = hit->getDirection().multiply(hit->getT()).add(hit->getOrigin());
         delete hit;
         return TRUE;
     }
@@ -493,7 +500,7 @@ BOOLEAN TranslateGizmoInteractionTechnique::calculateInteractionPoint(
     // projector ray. It depends only on the cursor position (never on its
     // last movement), so it is continuous for perspective and orthogonal
     // cameras alike.
-    Ray r = CameraRaySampler(*camera).generateRay(mouseX, mouseY);
+    Ray r = CameraRaySampler(*cameraRef).generateRay(mouseX, mouseY);
     Vector3Dd axis = v.normalized();
     Vector3Dd rayDirection = r.getDirection().normalized();
     Vector3Dd w0 = o.subtract(r.getOrigin());
@@ -508,6 +515,6 @@ BOOLEAN TranslateGizmoInteractionTechnique::calculateInteractionPoint(
     double s = (b * rayDirection.dotProduct(w0) - axis.dotProduct(w0)) /
         denominator;
 
-    *outPoint = o.add(axis.multiply(s));
+    *outPointRef = o.add(axis.multiply(s));
     return TRUE;
 }

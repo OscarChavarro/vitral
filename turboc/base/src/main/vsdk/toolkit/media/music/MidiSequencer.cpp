@@ -194,7 +194,7 @@ void MidiSequencer::give(const MidiEvent &event)
     synthesizer.processEvent(event);
 }
 
-void MidiSequencer::fill(short *samples, int frames)
+void MidiSequencer::fill(short *samplesRef, int frames)
 {
     const ReentrantLockGuard guard(getMutex());
     const long rate = device.getSampleRate();
@@ -222,7 +222,7 @@ void MidiSequencer::fill(short *samples, int frames)
         {
             count = (long)Math::min((double)count, frameOf(nextEvent, rate) - framesGiven - given);
         }
-        synthesizer.render(samples, given, count);
+        synthesizer.render(samplesRef, given, count);
         given += count;
     }
     framesGiven += frames;

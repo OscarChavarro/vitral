@@ -1,24 +1,29 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/polygonTriangulation/monotoneDecomposition/_Construct.h"
-int _TriangulationTrapezoidQueryNode::locateEndpoint(Vector2Dd *queryPoint,
-                                                     Vector2Dd *otherPoint) {
-    _TriangulationTrapezoidQueryNode *node = this;
+int _TriangulationTrapezoidQueryNode::locateEndpoint(Vector2Dd *queryPointRef,
+                                                     Vector2Dd *otherPointRef) {
+    /// BORROW: `leftChildRef`, `rightChildRef`, this object; valid in this function; never deleted
+    /// here.
+    _TriangulationTrapezoidQueryNode *nodeRef = this;
 
-    while (node->queryNodeType != T_SINK) {
-        Vector2Dd *point = queryPoint;
+    while (nodeRef->queryNodeType != T_SINK) {
+        /// BORROW: parameter `queryPointRef`, parameter `otherPointRef`; valid in this function;
+        /// never deleted here.
+        Vector2Dd *pointRef = queryPointRef;
         BOOLEAN isRight;
-        if (node->queryNodeType == T_Y) {
-            if (_Construct::equalTo(queryPoint, &node->splitPoint))
-                point = otherPoint;
-            isRight = _Construct::greaterThan(point, &node->splitPoint);
+        if (nodeRef->queryNodeType == T_Y) {
+            if (_Construct::equalTo(queryPointRef, &nodeRef->splitPoint))
+                pointRef = otherPointRef;
+            isRight = _Construct::greaterThan(pointRef, &nodeRef->splitPoint);
         } else {
-            _TriangulationSegment *key = &_Construct::segmentAt(node->segmentIndex);
-            if (_Construct::equalTo(queryPoint, &key->getStartPoint()) ||
-                _Construct::equalTo(queryPoint, &key->getEndPoint()))
-                point = otherPoint;
-            isRight = !_Construct::isLeftOf(node->segmentIndex, point);
+            /// BORROW: `segmentAt`; valid in this function; never deleted here.
+            _TriangulationSegment *keyRef = &_Construct::segmentAt(nodeRef->segmentIndex);
+            if (_Construct::equalTo(queryPointRef, &keyRef->getStartPoint()) ||
+                _Construct::equalTo(queryPointRef, &keyRef->getEndPoint()))
+                pointRef = otherPointRef;
+            isRight = !_Construct::isLeftOf(nodeRef->segmentIndex, pointRef);
         }
-        node = isRight ? node->rightChild : node->leftChild;
+        nodeRef = isRight ? nodeRef->rightChildRef : nodeRef->leftChildRef;
     }
-    return node->trapezoidIndex;
+    return nodeRef->trapezoidIndex;
 }

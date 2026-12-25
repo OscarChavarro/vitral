@@ -15,23 +15,23 @@ PointLight::PointLight(const PointLight &other) :
 
 void
 PointLight::getDirectionAndDistance(const Vector3Dd &surfacePoint,
-    Vector3Dd *directionOut, double *maxShadowDistanceOut) const
+    Vector3Dd *directionOutRef, double *maxShadowDistanceOutRef) const
 {
     Vector3Dd toLight = getPosition().subtract(surfacePoint);
     double distance = toLight.length();
     if ( distance <= VSDK::EPSILON ) {
-        *directionOut = Vector3Dd(0, 0, 0);
-        *maxShadowDistanceOut = 0.0;
+        *directionOutRef = Vector3Dd(0, 0, 0);
+        *maxShadowDistanceOutRef = 0.0;
         return;
     }
-    *directionOut = Vector3Dd(toLight.x() / distance, toLight.y() / distance, toLight.z() / distance);
-    *maxShadowDistanceOut = distance - VSDK::EPSILON;
+    *directionOutRef = Vector3Dd(toLight.x() / distance, toLight.y() / distance, toLight.z() / distance);
+    *maxShadowDistanceOutRef = distance - VSDK::EPSILON;
 }
 
 double
-PointLight::evaluateLightResponseFactor(const Ray *lightSourceRay) const
+PointLight::evaluateLightResponseFactor(const Ray *lightSourceRayRef) const
 {
-    (void)lightSourceRay;
+    (void)lightSourceRayRef;
     return 1.0;
 }
 

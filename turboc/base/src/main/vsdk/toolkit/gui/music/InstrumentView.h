@@ -56,6 +56,7 @@ class InstrumentView
     BOOLEAN sounding[GeneralMidi::KEYS];
     /// The last key played, whose note the diagram shows
     int shownKey;
+    /// OWN: deleted in `InstrumentView::~InstrumentView`.
     double *wave;
     long waveRate;
 
@@ -226,8 +227,10 @@ class InstrumentView
     /**
     The last samples of what is heard, from the oldest one, for who plays it to write them
     */
+    /// BORROW (return): attribute `wave`; never deleted by the caller.
     double *getWave();
 
+    /// BORROW (return): attribute `wave`; never deleted by the caller.
     const double *getWave() const;
 
     long getWaveRate() const;

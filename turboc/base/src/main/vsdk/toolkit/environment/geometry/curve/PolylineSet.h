@@ -47,12 +47,14 @@ private:
         double pickRadius);
 
     virtual int getPickVolumeCount() const;
-    virtual BOOLEAN pickInterval(int index, const Ray& ray, double* start, double* end) const;
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
+    virtual BOOLEAN pickInterval(int index, const Ray& ray, double* startRef, double* endRef) const;
     virtual Vector3Dd pickNormal(int index, const Vector3Dd& p) const;
     virtual BOOLEAN isPickable() const;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**
@@ -81,24 +83,32 @@ public:
     BOOLEAN isValid() const;
 
     using Curve::doIntersectionFirstHit;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = NULL) const;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const;
+        const RayBoundary& boundary, RayHit* hitRef) const;
     virtual void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
+    /// OWN (return): new object; the caller deletes it.
     virtual Calligraphic3DBuffer* exportToCalligraphic3DBuffer();
 
     /**
     @return the wire boundary representation (see the class), owned by the
     caller, or nullptr when the set is not valid
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const;
 };
 

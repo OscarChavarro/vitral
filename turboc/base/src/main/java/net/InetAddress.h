@@ -19,11 +19,12 @@ class InetAddress {
 
   public:
     /**
-    @param address the bytes of the address, in network byte order
+    @param addressRef the bytes of the address, in network byte order
     @param length 4
     @throws UnknownHostException if the length is another one
     */
-    static InetAddress getByAddress(const unsigned char *address, int length);
+    /// BORROW: `addressRef`: valid during the call; never deleted here.
+    static InetAddress getByAddress(const unsigned char *addressRef, int length);
 
     /**
     @param host name of a host, or its address ("127.0.0.1"); as in Java, an
@@ -40,6 +41,7 @@ class InetAddress {
     @return the 4 bytes of the address, in network byte order.  They belong to
     this object (Java gives a copy)
     */
+    /// BORROW (return): array `address`; never deleted by the caller.
     const unsigned char *getAddress() const { return address; }
 
     /// @return the address as text, "127.0.0.1"

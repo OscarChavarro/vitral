@@ -112,15 +112,16 @@ void DatagramSocket::endUse()
 
 void DatagramSocket::send(const DatagramPacket &packet)
 {
-    const InetAddress *address = packet.getAddress();
-    if ( address == NULL ) {
+    /// BORROW: result of `DatagramPacket::getAddress`; valid in this function; never deleted here.
+    const InetAddress *addressRef = packet.getAddress();
+    if ( addressRef == NULL ) {
         throw IllegalArgumentException("Address not set");
     }
 
     struct sockaddr_in destination;
     memset(&destination, 0, sizeof(destination));
     destination.sin_family = AF_INET;
-    memcpy(&destination.sin_addr, address->getAddress(), sizeof(destination.sin_addr));
+    memcpy(&destination.sin_addr, addressRef->getAddress(), sizeof(destination.sin_addr));
     destination.sin_port = htons((unsigned short)packet.getPort());
 
     beginUse();

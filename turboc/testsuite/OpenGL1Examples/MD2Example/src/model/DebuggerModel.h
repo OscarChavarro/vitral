@@ -16,8 +16,7 @@ hundred units along -Y, three white point lights, the renderer configuration
 the quality keys edit, the index of the object the XYZ keys move (-1 for the
 camera), and the element of the model the host selected (NULL for none).
 
-C++ port notes: the model owns its mesh, the skins of the mesh (an `Md2Mesh`
-does not own them), its lights and its selection; `setMd2Mesh` and
+C++ port notes: the model owns its mesh, its lights and its selection; `setMd2Mesh` and
 `setSelection` delete the previous ones.
 */
 class DebuggerModel {
@@ -40,7 +39,7 @@ public:
 
     /** @return the mesh shown, never NULL (an empty one before a load) */
     Md2Mesh *getMd2Mesh() const;
-    /** Takes the mesh and its skins, deleting the previous ones */
+    /** Takes the mesh, deleting the previous one */
     void setMd2Mesh(Md2Mesh *mesh);
 
     /** @return the selected element, or NULL */

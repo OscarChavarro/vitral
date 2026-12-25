@@ -34,7 +34,7 @@ private:
 
 public:
     /**
-    Classifies the neighbourhood of `vtx` against `plane`. The loop turns
+    Classifies the neighbourhood of `vtxRef` against `plane`. The loop turns
     with mirror(he).next(), so the sector of `he` (its face, between
     he.previous() and he) lies between the entry of the previous half-edge
     and the entry of `he`: an entry for the far end of each edge, preceded
@@ -48,7 +48,8 @@ public:
     them); here the entries are of the base type, appended to `neighbors`,
     and each caller converts them to its own entry type.
     */
-    static void classify(_PolyhedralBoundedSolidVertex* vtx,
+    /// BORROW: `vtxRef`: valid during the call; never deleted here.
+    static void classify(_PolyhedralBoundedSolidVertex* vtxRef,
         const InfinitePlane& plane,
         ArrayList<_PolyhedralBoundedSolidSectorClassification>& neighbors);
 
@@ -62,7 +63,8 @@ public:
     spurious entry. The test compares the sine of the angle, so it does not
     depend on the size of the model.
     */
-    static BOOLEAN isReflexSector(_PolyhedralBoundedSolidHalfEdge* he);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static BOOLEAN isReflexSector(_PolyhedralBoundedSolidHalfEdge* heRef);
 
     /**
     A point on the bisector of the reflex face corner at
@@ -72,7 +74,8 @@ public:
     the local size of the model. For a reflex corner the sum of the two
     unit edge directions points out of the face, so it is negated.
     */
-    static Vector3Dd inwardReflexBisector(_PolyhedralBoundedSolidHalfEdge* he);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static Vector3Dd inwardReflexBisector(_PolyhedralBoundedSolidHalfEdge* heRef);
 };
 
 #endif

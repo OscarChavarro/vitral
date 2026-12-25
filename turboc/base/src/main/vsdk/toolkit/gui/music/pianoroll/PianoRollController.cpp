@@ -22,16 +22,16 @@ const Class *PianoRollController::getClass() const
     return &CLASS;
 }
 
-PianoRollController::PianoRollController(PianoRoll &inRoll, MidiPlayer *inPlayer)
-    : roll(inRoll), player(inPlayer), outputs(), selectedOutput(-1), moreOutputs(TRUE), listener(NULL),
+PianoRollController::PianoRollController(PianoRoll &inRoll, MidiPlayer *inPlayerRef)
+    : roll(inRoll), playerRef(inPlayerRef), outputs(), selectedOutput(-1), moreOutputs(TRUE), listenerRef(NULL),
       pressed(PianoRollPartKind::NONE, -1, -1), pressX(0.0), pressY(0.0), lastX(0.0), lastY(0.0), grip(0.0),
       moved(FALSE), resumeAfterSeek(FALSE), pointed(FALSE)
 {
 }
 
-void PianoRollController::setListener(PianoRollListener *inListener)
+void PianoRollController::setListener(PianoRollListener *inListenerRef)
 {
-    listener = inListener;
+    listenerRef = inListenerRef;
 }
 
 void PianoRollController::setOutputs(const ArrayList<MidiOutput *> &inOutputs)
@@ -73,12 +73,12 @@ String PianoRollController::getOutputName(long index) const
 
 void PianoRollController::selectOutput(long index)
 {
-    if (player == NULL)
+    if (playerRef == NULL)
     {
         return;
     }
     selectedOutput = (int)index;
-    player->setOutput(*outputs.get(index));
+    playerRef->setOutput(*outputs.get(index));
     roll.setOutputName(outputs.get(index)->getName());
     update();
 }
@@ -105,9 +105,9 @@ void PianoRollController::setMoreOutputs(BOOLEAN inMoreOutputs)
 
 void PianoRollController::requestOutputs()
 {
-    if (listener != NULL)
+    if (listenerRef != NULL)
     {
-        listener->outputsRequested();
+        listenerRef->outputsRequested();
     }
 }
 
@@ -117,7 +117,7 @@ void PianoRollController::selectNextOutput()
     {
         selectOutput(selectedOutput + 1);
     }
-    else if (listener != NULL && (moreOutputs || outputs.size() < 2))
+    else if (listenerRef != NULL && (moreOutputs || outputs.size() < 2))
     {
         requestOutputs();
     }
@@ -129,13 +129,13 @@ void PianoRollController::selectNextOutput()
 
 void PianoRollController::update()
 {
-    if (player == NULL)
+    if (playerRef == NULL)
     {
         return;
     }
-    player->update();
-    roll.setPlayback(player->getPosition(), player->getState() == MidiPlayerState::PLAYING,
-                     player->getState() == MidiPlayerState::PAUSED);
+    playerRef->update();
+    roll.setPlayback(playerRef->getPosition(), playerRef->getState() == MidiPlayerState::PLAYING,
+                     playerRef->getState() == MidiPlayerState::PAUSED);
     if (pointed && roll.isPlaying() && pressed.getKind() == PianoRollPartKind::NONE)
     {
         // The notes move under a pointer that does not
@@ -145,39 +145,39 @@ void PianoRollController::update()
 
 BOOLEAN PianoRollController::isAnimated() const
 {
-    return player != NULL && (player->getState() == MidiPlayerState::PLAYING || roll.isPlaying());
+    return playerRef != NULL && (playerRef->getState() == MidiPlayerState::PLAYING || roll.isPlaying());
 }
 
 void PianoRollController::dispose()
 {
-    if (player != NULL)
+    if (playerRef != NULL)
     {
-        player->dispose();
+        playerRef->dispose();
     }
 }
 
 void PianoRollController::playOrPause()
 {
-    if (player == NULL)
+    if (playerRef == NULL)
     {
         return;
     }
-    if (player->getState() == MidiPlayerState::PLAYING)
+    if (playerRef->getState() == MidiPlayerState::PLAYING)
     {
-        player->pause();
+        playerRef->pause();
     }
     else
     {
-        player->play();
+        playerRef->play();
     }
     update();
 }
 
 void PianoRollController::stop()
 {
-    if (player != NULL)
+    if (playerRef != NULL)
     {
-        player->stop();
+        playerRef->stop();
         roll.setFirstSecond(0.0);
         update();
     }
@@ -185,9 +185,9 @@ void PianoRollController::stop()
 
 void PianoRollController::seek(double second)
 {
-    if (player != NULL)
+    if (playerRef != NULL)
     {
-        player->seek(second);
+        playerRef->seek(second);
         update();
     }
     else if (roll.isVertical())
@@ -206,10 +206,10 @@ void PianoRollController::moveMusicToTheRoll()
 
 void PianoRollController::holdMusic()
 {
-    if (player != NULL && player->getState() == MidiPlayerState::PLAYING)
+    if (playerRef != NULL && playerRef->getState() == MidiPlayerState::PLAYING)
     {
         resumeAfterSeek = TRUE;
-        player->pause();
+        playerRef->pause();
         update();
     }
 }
@@ -284,18 +284,18 @@ void PianoRollController::moveSlider(double x)
 void PianoRollController::setVolume(int track, int value)
 {
     roll.getTrack(track).setVolume(value);
-    if (player != NULL)
+    if (playerRef != NULL)
     {
-        player->setVolume(track, value);
+        playerRef->setVolume(track, value);
     }
 }
 
 void PianoRollController::setPan(int track, int value)
 {
     roll.getTrack(track).setPan(value);
-    if (player != NULL)
+    if (playerRef != NULL)
     {
-        player->setPan(track, value);
+        playerRef->setPan(track, value);
     }
 }
 
@@ -396,7 +396,7 @@ BOOLEAN PianoRollController::processMouseReleasedEvent(const MouseEvent &e)
     if (resumeAfterSeek)
     {
         resumeAfterSeek = FALSE;
-        player->play();
+        playerRef->play();
         update();
     }
     if (!moved && roll.findPart(e.getX(), e.getY()).isSameAs(part))
@@ -501,18 +501,18 @@ void PianoRollController::clickTrack(const PianoRollPart &part)
 void PianoRollController::mix()
 {
     int i;
-    for (i = 0; player != NULL && i < roll.getTrackCount(); i++)
+    for (i = 0; playerRef != NULL && i < roll.getTrackCount(); i++)
     {
-        player->setAudible(i, roll.isAudible(i));
+        playerRef->setAudible(i, roll.isAudible(i));
     }
 }
 
 void PianoRollController::pick(long event)
 {
     roll.selectEvent(event);
-    if (listener != NULL)
+    if (listenerRef != NULL)
     {
-        listener->eventPicked(event);
+        listenerRef->eventPicked(event);
     }
 }
 

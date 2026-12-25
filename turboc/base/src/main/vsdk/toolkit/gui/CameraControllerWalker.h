@@ -49,8 +49,10 @@ class CameraControllerWalker : public CameraController
     enum { RUN = 1 };
 
   private:
-    Camera *camera;
-    SceneWalker *walker;
+    /// BORROW: controlled camera, of the caller; must outlive this controller; never deleted here.
+    Camera *cameraRef;
+    /// BORROW: walker of the caller; must outlive this controller; never deleted here.
+    SceneWalker *walkerRef;
 
     // The camera while the one who walks has no ground
     CameraControllerAquynza flying;
@@ -72,7 +74,9 @@ class CameraControllerWalker : public CameraController
     BOOLEAN started;
     double startTime;
     long ticsDone;
-    WalkCommandSource *commandSource;
+    /// BORROW: command source of the caller, null for the keys and the mouse; must outlive its use
+    /// here; never deleted here.
+    WalkCommandSource *commandSourceRef;
 
     BOOLEAN isFlying() const;
     BOOLEAN setKey(const KeyEvent &keyEvent, BOOLEAN down);
@@ -84,15 +88,21 @@ class CameraControllerWalker : public CameraController
     The controller of the camera of the one who walks, which must outlive it
     */
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    CameraControllerWalker(Camera *inCamera, SceneWalker *inWalker);
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef`, `cameraRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `inWalkerRef`: kept in attribute `walkerRef` (see its owner); never deleted here.
+    CameraControllerWalker(Camera *inCameraRef, SceneWalker *inWalkerRef);
 
     /**
-    @param source where the commands of the next tics come from, or NULL for
+    @param sourceRef where the commands of the next tics come from, or NULL for
     the keys and the mouse (not owned: it must outlive its use)
     */
-    void setCommandSource(WalkCommandSource *source);
+    /// BORROW: `sourceRef`: kept in attribute `commandSourceRef` (see its owner); never deleted
+    /// here.
+    void setCommandSource(WalkCommandSource *sourceRef);
 
     BOOLEAN processKeyPressedEvent(const KeyEvent &keyEvent);
     BOOLEAN processKeyReleasedEvent(const KeyEvent &keyEvent);
@@ -102,15 +112,19 @@ class CameraControllerWalker : public CameraController
     BOOLEAN processMouseMovedEvent(const MouseEvent &e);
     BOOLEAN processMouseDraggedEvent(const MouseEvent &e);
     BOOLEAN processMouseWheelEvent(const MouseEvent &e);
+    /// BORROW (return): controlled camera, of the program that gave it to the controller; never
+    /// deleted by the caller.
     Camera *getCamera();
-    void setCamera(Camera *inCamera);
+    /// BORROW: `inCameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before; never deleted here.
+    void setCamera(Camera *inCameraRef);
     void setDeltaMovement(double factor);
     void tick(double inCurrentTime);
 };
 
 inline Camera *CameraControllerWalker::getCamera()
 {
-    return camera;
+    return cameraRef;
 }
 
 #endif

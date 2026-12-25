@@ -24,6 +24,7 @@ public:
     @return false if the executor rejected the task (then it is not
     deleted)
     */
+    /// OWN: `task`: deleted by the callee after it runs, only when the result is true.
     virtual BOOLEAN execute(Runnable* task) = 0;
 };
 

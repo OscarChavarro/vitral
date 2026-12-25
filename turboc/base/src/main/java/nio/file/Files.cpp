@@ -51,7 +51,7 @@ Files::readString(const Path &path, String &outText)
 }
 
 unsigned char *
-Files::readAllBytes(const Path &path, int *outLength)
+Files::readAllBytes(const Path &path, int *outLengthRef)
 {
     const String name = systemName(path);
     File file(name);
@@ -80,7 +80,8 @@ Files::readAllBytes(const Path &path, int *outLength)
     if ( failed ) {
         return NULL;
     }
-    *outLength = content.size();
+    *outLengthRef = content.size();
+    /// OWN: returned to the caller.
     unsigned char *bytes = new unsigned char[content.size() > 0 ? content.size() : 1];
     if ( content.size() > 0 ) {
         memcpy(bytes, content.toByteArray(), ((size_t)(content.size())));
@@ -89,7 +90,7 @@ Files::readAllBytes(const Path &path, int *outLength)
 }
 
 BOOLEAN
-Files::write(const Path &path, const unsigned char *bytes, int length)
+Files::write(const Path &path, const unsigned char *bytesRef, int length)
 {
     const String name = systemName(path);
     FileOutputStream output(name.c_str());
@@ -98,7 +99,7 @@ Files::write(const Path &path, const unsigned char *bytes, int length)
     }
     BOOLEAN failed = FALSE;
     try {
-        output.write(bytes, 0, length);
+        output.write(bytesRef, 0, length);
         output.close();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS

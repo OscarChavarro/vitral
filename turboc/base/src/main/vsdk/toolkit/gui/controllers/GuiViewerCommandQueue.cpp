@@ -26,7 +26,7 @@ GuiViewerCommandQueue::isEmpty() const
 }
 
 int
-GuiViewerCommandQueue::applyPending(GuiViewerController *controller)
+GuiViewerCommandQueue::applyPending(GuiViewerController *controllerRef)
 {
     ArrayList<GuiViewerCommand> commands;
     long i;
@@ -37,7 +37,7 @@ GuiViewerCommandQueue::applyPending(GuiViewerController *controller)
     commands = pending;
     pending.clear();
     for ( i = 0; i < commands.size(); i++ ) {
-        commands.get(i).applyTo(controller);
+        commands.get(i).applyTo(controllerRef);
     }
     return (int)commands.size();
 }

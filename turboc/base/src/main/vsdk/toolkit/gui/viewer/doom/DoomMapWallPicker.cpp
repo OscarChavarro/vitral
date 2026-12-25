@@ -20,10 +20,10 @@ DoomMapWallPicker::DoomMapWallPicker(const DoomMap& inMap,
 {
 }
 
-long DoomMapWallPicker::pick(Camera* camera, double x, double y)
+long DoomMapWallPicker::pick(Camera* cameraRef, double x, double y)
 {
-    camera->updateVectors();
-    const CameraRaySampler sampler(*camera);
+    cameraRef->updateVectors();
+    const CameraRaySampler sampler(*cameraRef);
     return pickAlong(sampler.generateRay(x, y));
 }
 
@@ -47,10 +47,10 @@ long DoomMapWallPicker::pickAlong(const Ray& ray)
     return found == NOTHING_YET ? (long)NONE : found;
 }
 
-long DoomMapWallPicker::pickSector(Camera* camera, double x, double y)
+long DoomMapWallPicker::pickSector(Camera* cameraRef, double x, double y)
 {
-    camera->updateVectors();
-    const CameraRaySampler sampler(*camera);
+    cameraRef->updateVectors();
+    const CameraRaySampler sampler(*cameraRef);
     return pickSectorAlong(sampler.generateRay(x, y));
 }
 
@@ -60,10 +60,10 @@ long DoomMapWallPicker::pickSectorAlong(const Ray& ray)
     return sector;
 }
 
-long DoomMapWallPicker::pickLeaf(Camera* camera, double x, double y)
+long DoomMapWallPicker::pickLeaf(Camera* cameraRef, double x, double y)
 {
-    camera->updateVectors();
-    const CameraRaySampler sampler(*camera);
+    cameraRef->updateVectors();
+    const CameraRaySampler sampler(*cameraRef);
     return pickLeafAlong(sampler.generateRay(x, y));
 }
 
@@ -73,10 +73,10 @@ long DoomMapWallPicker::pickLeafAlong(const Ray& ray)
     return leaf;
 }
 
-long DoomMapWallPicker::pickLineSegment(Camera* camera, double x, double y)
+long DoomMapWallPicker::pickLineSegment(Camera* cameraRef, double x, double y)
 {
-    camera->updateVectors();
-    const CameraRaySampler sampler(*camera);
+    cameraRef->updateVectors();
+    const CameraRaySampler sampler(*cameraRef);
     return pickLineSegmentAlong(sampler.generateRay(x, y));
 }
 

@@ -3,11 +3,17 @@
 
 /**
 The fields of a constant of MidiEventController
+
+C++ port note: the attributes are public because the static table `FIELDS` is
+initialized as an aggregate (this dialect allows it only without constructors
+and private attributes), so the compiler fills it and no code runs before
+`main`.
 */
 struct MidiEventControllerFields
 {
     int number;
-    const char *label;
+    /// BORROW: string constant; never deleted.
+    const char *labelRef;
 };
 
 /// The fields of each constant, in the order of the constants
@@ -36,7 +42,7 @@ int MidiEventController::getNumber() const
 
 String MidiEventController::getLabel() const
 {
-    return FIELDS[value].label;
+    return FIELDS[value].labelRef;
 }
 
 MidiEventController MidiEventController::ofNumber(int number)

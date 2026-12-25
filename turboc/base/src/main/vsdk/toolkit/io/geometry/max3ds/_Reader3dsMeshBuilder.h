@@ -25,11 +25,13 @@ belong to the scene.
 class _Reader3dsMeshBuilder {
 public:
     /**
-    Reads the mesh of the chunk into `outMesh`.
-    @param outProblem why the mesh is not consistent, for `FORMAT_ERROR`
+    Reads the mesh of the chunk into `outMeshRef`.
+    @param outProblemRef why the mesh is not consistent, for `FORMAT_ERROR`
     */
-    static int read(const _Reader3dsChunk &meshChunk, _Reader3dsMaterialLibrary *materials,
-                    TriangleMesh *outMesh, String *outProblem);
+    /// BORROW: `materialsRef`, `outMeshRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    static int read(const _Reader3dsChunk &meshChunk, _Reader3dsMaterialLibrary *materialsRef,
+                    TriangleMesh *outMeshRef, String *outProblemRef);
 
 private:
     ArrayList<double> positions;
@@ -40,16 +42,24 @@ private:
     _Reader3dsMeshBuilder();
 
     int readSubChunk(const _Reader3dsChunk &chunk);
-    static int readVertices(const _Reader3dsChunk &chunk, ArrayList<double> *outPositions);
-    static int readTexCoords(const _Reader3dsChunk &chunk, ArrayList<double> *outUvs);
-    static int readFloats(PersistenceElement *data, int count, ArrayList<double> *values);
+    /// BORROW: `outPositionsRef`: valid during the call; never deleted here.
+    static int readVertices(const _Reader3dsChunk &chunk, ArrayList<double> *outPositionsRef);
+    /// BORROW: `outUvsRef`: valid during the call; never deleted here.
+    static int readTexCoords(const _Reader3dsChunk &chunk, ArrayList<double> *outUvsRef);
+    /// BORROW: `dataRef`, `valuesRef`: valid during the call; never deleted here.
+    static int readFloats(PersistenceElement *dataRef, int count, ArrayList<double> *valuesRef);
     int readTriangleList(const _Reader3dsChunk &chunk);
     int readFaces(const _Reader3dsChunk &chunk);
-    int build(_Reader3dsMaterialLibrary *materials, TriangleMesh *mesh, String *outProblem);
+    /// BORROW: `materialsRef`, `meshRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    int build(_Reader3dsMaterialLibrary *materialsRef, TriangleMesh *meshRef, String *outProblemRef);
     long mappedTriangles() const;
-    static void setTriangles(TriangleMesh *mesh, const ArrayList<long> &indexes);
-    int setTrianglesByMaterial(TriangleMesh *mesh, _Reader3dsMaterialLibrary *materials,
-                               String *outProblem);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    static void setTriangles(TriangleMesh *meshRef, const ArrayList<long> &indexes);
+    /// BORROW: `meshRef`, `materialsRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    int setTrianglesByMaterial(TriangleMesh *meshRef, _Reader3dsMaterialLibrary *materialsRef,
+                               String *outProblemRef);
 };
 
 #endif

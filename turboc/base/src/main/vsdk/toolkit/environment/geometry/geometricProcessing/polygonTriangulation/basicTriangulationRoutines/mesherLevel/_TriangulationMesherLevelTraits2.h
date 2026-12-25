@@ -38,9 +38,11 @@ public:
 
 private:
   _Triangulation2::LocateType locateType;
-  _DelaunayMeshFaceBase2* locatedFace;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  _DelaunayMeshFaceBase2* locatedFaceRef;
   int locatedIndex;
-  _DelaunayMeshFaceBase2* parentFace; // When the refinement point is the
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  _DelaunayMeshFaceBase2* parentFaceRef; // When the refinement point is the
                                        // circumcenter of a face, that member stores
                                        // the face.
   Faces faces;
@@ -49,19 +51,27 @@ private:
 
 public:
   _TriangulationMesherZone2()
-    : locateType(_Triangulation2::VERTEX), locatedFace(NULL),
-      locatedIndex(0), parentFace(NULL)
+    : locateType(_Triangulation2::VERTEX), locatedFaceRef(NULL),
+      locatedIndex(0), parentFaceRef(NULL)
   {
   }
 
   const _Triangulation2::LocateType &getLocateType() const { return locateType; }
   void setLocateType(const _Triangulation2::LocateType &value) { locateType = value; }
-  _DelaunayMeshFaceBase2 *getLocatedFace() const { return locatedFace; }
-  void setLocatedFace(_DelaunayMeshFaceBase2 *value) { locatedFace = value; }
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  _DelaunayMeshFaceBase2 *getLocatedFace() const { return locatedFaceRef; }
+  /// ARENA: `valueRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void setLocatedFace(_DelaunayMeshFaceBase2 *valueRef) { locatedFaceRef = valueRef; }
   int getLocatedIndex() const { return locatedIndex; }
   void setLocatedIndex(int value) { locatedIndex = value; }
-  _DelaunayMeshFaceBase2 *getParentFace() const { return parentFace; }
-  void setParentFace(_DelaunayMeshFaceBase2 *value) { parentFace = value; }
+  /// ARENA (return): face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  _DelaunayMeshFaceBase2 *getParentFace() const { return parentFaceRef; }
+  /// ARENA: `valueRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  void setParentFace(_DelaunayMeshFaceBase2 *valueRef) { parentFaceRef = valueRef; }
   const Faces &getFaces() const { return faces; }
   Faces &getFaces() { return faces; }
   const Edges &getBoundaryEdges() const { return boundaryEdges; }

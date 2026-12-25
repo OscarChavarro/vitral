@@ -67,10 +67,12 @@ private:
 
 protected:
     /** The normal of the cell, when the normals are given per cell. */
-    void refineDetail(int face, BOOLEAN normalReversed, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    void refineDetail(int face, BOOLEAN normalReversed, RayHit* hitRef) const;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**
@@ -104,6 +106,7 @@ public:
     double getCreaseAngle() const;
     BOOLEAN isValid() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const;
     void getBounds(GeometryBounds& result) const;
 };

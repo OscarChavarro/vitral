@@ -25,7 +25,9 @@ public:
         const Vector3Dd& point, double tolerance);
     BOOLEAN isEquivalence() const;
     const CsgPointWitness& getEquivalentPath() const;
-    BOOLEAN prepend(const CsgOperandView* operand);
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of this
+    /// evidence; the expression must outlive it.
+    BOOLEAN prepend(const CsgOperandView* operandRef);
     void reverseOrientation();
     CsgPointWitness& getPath();
     const CsgPointWitness& getPath() const;

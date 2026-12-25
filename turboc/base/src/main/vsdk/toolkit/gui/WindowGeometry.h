@@ -25,7 +25,8 @@ class WindowGeometry {
     BOOLEAN xNegative;
     BOOLEAN yNegative;
 
-    static BOOLEAN readNumber(const char *text, int *position, int *value);
+    /// BORROW: `textRef`, `positionRef`, `valueRef`: valid during the call; never deleted here.
+    static BOOLEAN readNumber(const char *textRef, int *positionRef, int *valueRef);
 
   public:
     /**
@@ -39,9 +40,10 @@ class WindowGeometry {
     WindowGeometry(int width, int height);
 
     /**
-    @return TRUE when `text` is a geometry; then `geometry` gets it
+    @return TRUE when `text` is a geometry; then `geometryRef` gets it
     */
-    static BOOLEAN parse(const String &text, WindowGeometry *geometry);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    static BOOLEAN parse(const String &text, WindowGeometry *geometryRef);
 
     BOOLEAN isWidthGiven() const;
     BOOLEAN isHeightGiven() const;

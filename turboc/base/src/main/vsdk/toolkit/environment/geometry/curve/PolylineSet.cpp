@@ -94,10 +94,10 @@ int PolylineSet::getPickVolumeCount() const { return (int)segmentStarts.size(); 
 BOOLEAN PolylineSet::isPickable() const { return valid; }
 
 BOOLEAN
-PolylineSet::pickInterval(int index, const Ray& ray, double* start, double* end) const
+PolylineSet::pickInterval(int index, const Ray& ray, double* startRef, double* endRef) const
 {
     return _RayPickIntervals::capsule(ray, points.get(segmentStarts.get(index)),
-        points.get(segmentEnds.get(index)), pickRadius, start, end);
+        points.get(segmentEnds.get(index)), pickRadius, startRef, endRef);
 }
 
 Vector3Dd
@@ -114,19 +114,19 @@ PolylineSet::pickNormal(int index, const Vector3Dd& p) const
 }
 
 BOOLEAN
-PolylineSet::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+PolylineSet::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     RayHit local;
     return queryFirstHit(inRay,
         RayCrossingQuery(VSDK::EPSILON, Double::POSITIVE_INFINITY),
-        outHit != NULL ? outHit : &local) == RayFirstHitStatus::Hit;
+        outHitRef != NULL ? outHitRef : &local) == RayFirstHitStatus::Hit;
 }
 
 void
-PolylineSet::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const
+PolylineSet::doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const
 {
-    if ( outHit != NULL ) {
-        queryFirstHit(inRay, RayCrossingQuery(inT, inT), outHit);
+    if ( outHitRef != NULL ) {
+        queryFirstHit(inRay, RayCrossingQuery(inT, inT), outHitRef);
     }
 }
 
@@ -139,16 +139,16 @@ PolylineSet::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus::Value
 PolylineSet::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    return queryPickFirstHit(this, ray, query, result, boundary);
+    return queryPickFirstHit(this, ray, query, resultRef, boundaryRef);
 }
 
 RayFirstHitStatus::Value
 PolylineSet::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    return queryPickSurfaceDetail(this, ray, boundary, hit);
+    return queryPickSurfaceDetail(this, ray, boundary, hitRef);
 }
 
 void
@@ -162,6 +162,7 @@ PolylineSet::getBounds(GeometryBounds& result) const
 double*
 PolylineSet::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* m = new double[6];
     m[0] = minimum.x();
     m[1] = minimum.y();
@@ -181,6 +182,7 @@ PolylineSet::copyGeometry() const
 Calligraphic3DBuffer*
 PolylineSet::exportToCalligraphic3DBuffer()
 {
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
     for ( int i = 0; i < getSegmentCount(); i++ ) {
         if ( segmentStarts.get(i) != segmentEnds.get(i) ) {
@@ -196,6 +198,7 @@ PolylineSet::exportToPolyhedralBoundedSolid() const
     if ( !valid ) {
         return NULL;
     }
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
     int vertexId = 0;
     int faceId = 0;

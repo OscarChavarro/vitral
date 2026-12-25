@@ -10,8 +10,10 @@ static void requireSquare(const MatrixNxM& matrix)
     }
 }
 
+/// OWN (return): new array of rows; the caller releases each row and the array with `delete[]`.
 static double** allocSquare(int n)
 {
+    /// OWN: returned to the caller.
     double** a = new double*[n];
     for ( int i = 0; i < n; ++i ) {
         a[i] = new double[n];
@@ -20,15 +22,18 @@ static double** allocSquare(int n)
     return a;
 }
 
+/// OWN: `a`: array of rows; its rows and itself deleted in this function.
 static void freeSquare(double** a, int n)
 {
     for ( int i = 0; i < n; ++i ) delete[] a[i];
     delete[] a;
 }
 
+/// OWN (return): new array of rows; the caller releases each row and the array with `delete[]`.
 static double** toArraySquare(const MatrixNxM& matrix)
 {
     int n = matrix.getNumRows();
+    /// OWN: returned to the caller.
     double** a = allocSquare(n);
     for ( int i = 0; i < n; ++i ) {
         for ( int j = 0; j < n; ++j ) {
@@ -42,13 +47,16 @@ static double** toArraySquare(const MatrixNxM& matrix)
 Largest magnitude of each column, the reference to decide if a pivot of that
 column is zero regardless of the scale of the matrix.
 */
-static double* columnScales(double** a, int n)
+/// BORROW: `aRef`: valid during the call; never deleted here.
+/// OWN (return): new array; the caller releases it with `delete[]`.
+static double* columnScales(double** aRef, int n)
 {
+    /// OWN: returned to the caller.
     double* scales = new double[n];
     for ( int j = 0; j < n; ++j ) {
         scales[j] = 0.0;
         for ( int i = 0; i < n; ++i ) {
-            double v = Cpp98Support::abs(a[i][j]);
+            double v = Cpp98Support::abs(aRef[i][j]);
             if ( v > scales[j] ) scales[j] = v;
         }
     }
@@ -66,7 +74,8 @@ The determinant is compared with its Hadamard bounds (the product of the
 lengths of the rows, and the one of the columns), so the scale of the matrix
 does not matter.
 */
-static BOOLEAN isSingular(double** a, int n, double determinant)
+/// BORROW: `aRef`: valid during the call; never deleted here.
+static BOOLEAN isSingular(double** aRef, int n, double determinant)
 {
     const double SINGULARITY_TOLERANCE = 1e-15;
     double rowBound = 1.0;
@@ -75,8 +84,8 @@ static BOOLEAN isSingular(double** a, int n, double determinant)
         double rowSum = 0.0;
         double columnSum = 0.0;
         for ( int j = 0; j < n; ++j ) {
-            rowSum += a[i][j] * a[i][j];
-            columnSum += a[j][i] * a[j][i];
+            rowSum += aRef[i][j] * aRef[i][j];
+            columnSum += aRef[j][i] * aRef[j][i];
         }
         rowBound *= sqrt(rowSum);
         columnBound *= sqrt(columnSum);
@@ -85,22 +94,24 @@ static BOOLEAN isSingular(double** a, int n, double determinant)
     return !(Cpp98Support::abs(determinant) > SINGULARITY_TOLERANCE * bound);
 }
 
-static double determinantRecursive(double** matrix, int n)
+/// BORROW: `matrixRef`: valid during the call; never deleted here.
+static double determinantRecursive(double** matrixRef, int n)
 {
-    if ( n == 1 ) return matrix[0][0];
-    if ( n == 2 ) return matrix[0][0] * matrix[1][1] - matrix[0][1] * matrix[1][0];
+    if ( n == 1 ) return matrixRef[0][0];
+    if ( n == 2 ) return matrixRef[0][0] * matrixRef[1][1] - matrixRef[0][1] * matrixRef[1][0];
 
     double accum = 0.0;
     for ( int col = 0; col < n; ++col ) {
+        /// OWN: deleted in this function.
         double** minor = allocSquare(n - 1);
         for ( int i = 1; i < n; ++i ) {
             for ( int j = 0, mj = 0; j < n; ++j ) {
                 if ( j == col ) continue;
-                minor[i - 1][mj++] = matrix[i][j];
+                minor[i - 1][mj++] = matrixRef[i][j];
             }
         }
         double sign = ((col % 2) == 0) ? 1.0 : -1.0;
-        accum += sign * matrix[0][col] * determinantRecursive(minor, n - 1);
+        accum += sign * matrixRef[0][col] * determinantRecursive(minor, n - 1);
         freeSquare(minor, n - 1);
     }
     return accum;
@@ -112,6 +123,7 @@ double NaiveCofactorCpuStrategy::determinant(const MatrixNxM& matrix) const
 {
     requireSquare(matrix);
     int n = matrix.getNumRows();
+    /// OWN: deleted in this function.
     double** a = toArraySquare(matrix);
     double d = determinantRecursive(a, n);
     freeSquare(a, n);
@@ -122,6 +134,7 @@ MatrixNxM NaiveCofactorCpuStrategy::inverse(const MatrixNxM& matrix) const
 {
     requireSquare(matrix);
     int n = matrix.getNumRows();
+    /// OWN: deleted in this function.
     double** source = toArraySquare(matrix);
     double det = determinantRecursive(source, n);
     if ( isSingular(source, n, det) ) {
@@ -136,6 +149,7 @@ MatrixNxM NaiveCofactorCpuStrategy::inverse(const MatrixNxM& matrix) const
     }
     for ( int row = 0; row < n; ++row ) {
         for ( int col = 0; col < n; ++col ) {
+            /// OWN: deleted in this function.
             double** minor = allocSquare(n - 1);
             for ( int i = 0, mi = 0; i < n; ++i ) {
                 if ( i == row ) continue;
@@ -162,7 +176,9 @@ double LuCpuStrategy::determinant(const MatrixNxM& matrix) const
 {
     requireSquare(matrix);
     int n = matrix.getNumRows();
+    /// OWN: deleted in this function.
     double** lu = toArraySquare(matrix);
+    /// OWN: deleted in this function.
     double* scales = columnScales(lu, n);
     int pivSign = 1;
 
@@ -180,9 +196,10 @@ double LuCpuStrategy::determinant(const MatrixNxM& matrix) const
             return 0.0;
         }
         if ( p != k ) {
-            double* tmp = lu[p];
+            /// BORROW: element of `lu`; valid in this function; never deleted here.
+            double* tmpRef = lu[p];
             lu[p] = lu[k];
-            lu[k] = tmp;
+            lu[k] = tmpRef;
             pivSign = -pivSign;
         }
 
@@ -211,7 +228,9 @@ double GaussCpuStrategy::determinant(const MatrixNxM& matrix) const
 {
     requireSquare(matrix);
     int n = matrix.getNumRows();
+    /// OWN: deleted in this function.
     double** a = toArraySquare(matrix);
+    /// OWN: deleted in this function.
     double* scales = columnScales(a, n);
     int sign = 1;
 
@@ -230,9 +249,10 @@ double GaussCpuStrategy::determinant(const MatrixNxM& matrix) const
         }
 
         if ( pivot != k ) {
-            double* tmp = a[pivot];
+            /// BORROW: element of `a`; valid in this function; never deleted here.
+            double* tmpRef = a[pivot];
             a[pivot] = a[k];
-            a[k] = tmp;
+            a[k] = tmpRef;
             sign = -sign;
         }
 
@@ -254,8 +274,11 @@ MatrixNxM GaussCpuStrategy::inverse(const MatrixNxM& matrix) const
 {
     requireSquare(matrix);
     int n = matrix.getNumRows();
+    /// OWN: deleted in this function.
     double** a = toArraySquare(matrix);
+    /// OWN: deleted in this function.
     double* scales = columnScales(a, n);
+    /// OWN: deleted in this function.
     double** inv = allocSquare(n);
     int i;
     for ( i = 0; i < n; ++i ) inv[i][i] = 1.0;
@@ -276,8 +299,10 @@ MatrixNxM GaussCpuStrategy::inverse(const MatrixNxM& matrix) const
         }
 
         if ( pivot != col ) {
-            double* tmp = a[pivot]; a[pivot] = a[col]; a[col] = tmp;
-            tmp = inv[pivot]; inv[pivot] = inv[col]; inv[col] = tmp;
+            /// BORROW: element of `a`, element of `inv`; valid in this function; never deleted
+            /// here.
+            double* tmpRef = a[pivot]; a[pivot] = a[col]; a[col] = tmpRef;
+            tmpRef = inv[pivot]; inv[pivot] = inv[col]; inv[col] = tmpRef;
         }
 
         double pivotValue = a[col][col];

@@ -52,8 +52,9 @@ public:
     segments of one line: their rays are ordered along it.
     @return -1, 0 or 1
     */
-    static int compareSegments(_SetOperationCurveRay* r,
-        _SetOperationCurveRay* s);
+    /// BORROW: `rRef`, `sRef`: valid during the call; never deleted here.
+    static int compareSegments(_SetOperationCurveRay* rRef,
+        _SetOperationCurveRay* sRef);
 
 private:
     static int lastLooseEndCount;
@@ -62,11 +63,14 @@ private:
 
     static int greatestComponent(const Vector3Dd& v);
     static double component(const Vector3Dd& v, int axis);
-    static BOOLEAN areEndsOfASegment(_SetOperationCurveRay* r,
-        _SetOperationCurveRay* s);
-    static void joinOn(int solid, _SetOperationCurveRay* r,
-        _SetOperationCurveRay* s);
-    static void cut(_PolyhedralBoundedSolidEdge* e,
+    /// BORROW: `rRef`, `sRef`: valid during the call; never deleted here.
+    static BOOLEAN areEndsOfASegment(_SetOperationCurveRay* rRef,
+        _SetOperationCurveRay* sRef);
+    /// BORROW: `rRef`, `sRef`: valid during the call; never deleted here.
+    static void joinOn(int solid, _SetOperationCurveRay* rRef,
+        _SetOperationCurveRay* sRef);
+    /// BORROW: `eRef`: valid during the call; never deleted here.
+    static void cut(_PolyhedralBoundedSolidEdge* eRef,
         ArrayList<_PolyhedralBoundedSolidFace*>& nullFaces);
 };
 

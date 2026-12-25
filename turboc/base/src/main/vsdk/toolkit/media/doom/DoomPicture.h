@@ -26,7 +26,8 @@ class DoomPicture
     // 1 for an opaque texel, 0 for a transparent one
     ArrayList<unsigned char> opaque;
 
-    static void paletteBytes(const RGBColorPalette &palette, unsigned char *rgb);
+    /// BORROW: `rgbRef`: valid during the call; never deleted here.
+    static void paletteBytes(const RGBColorPalette &palette, unsigned char *rgbRef);
 
   public:
     /**
@@ -54,12 +55,14 @@ class DoomPicture
     /**
     The colors of the texels in the palette, black where they are transparent; owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed *exportToRgbImage(const RGBColorPalette &palette) const;
 
     /**
     The colors of the texels in the palette, with an alpha of 0 where they are transparent and of 255 elsewhere;
     owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed *exportToRgbaImage(const RGBColorPalette &palette) const;
 };
 

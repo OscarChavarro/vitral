@@ -34,37 +34,43 @@ public:
 
     /**
     Lamina policy for the intersection of solids that share part of a face
-    and nothing else: adds the shared parts to `outRes` as laminae.
+    and nothing else: adds the shared parts to `outResRef` as laminae.
     */
-    static void appendContactLaminae(PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB, PolyhedralBoundedSolid* outRes);
+    /// BORROW: `inSolidARef`, `inSolidBRef`, `outResRef`: valid during the call; never deleted
+    /// here.
+    static void appendContactLaminae(PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef, PolyhedralBoundedSolid* outResRef);
 
     /**
     Witness test used to tell a right empty result from a lost solid: true
     when some point is interior to both solids. The operands must be intact.
     */
-    static BOOLEAN interiorsOverlap(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    static BOOLEAN interiorsOverlap(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef);
 
     /**
     Witness test for A \ B: true when a vertex or a face interior witness
-    of `solidA` lies strictly outside `solidB`.
+    of `solidARef` lies strictly outside `solidBRef`.
     */
-    static BOOLEAN hasBoundaryPointOutside(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    static BOOLEAN hasBoundaryPointOutside(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef);
 
     /**
     A point strictly inside the face (see the implementation).
     @return false when there is none (Java null)
     */
-    static BOOLEAN faceInteriorWitness(_PolyhedralBoundedSolidFace* face,
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static BOOLEAN faceInteriorWitness(_PolyhedralBoundedSolidFace* faceRef,
         Vector3Dd& out);
 
     /**
-    Classifies `point` against `solid` (INSIDE, OUTSIDE or LIMIT), with the
-    face snapshots `facePlanes` of `solid`.
+    Classifies `point` against `solidRef` (INSIDE, OUTSIDE or LIMIT), with the
+    face snapshots `facePlanes` of `solidRef`.
     */
-    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solidRef,
         const FaceGeometryList& facePlanes,
         const Vector3Dd& point);
 
@@ -72,7 +78,8 @@ public:
     @param surfaceTolerance distance to the surface of the solid up to which
            the answer is LIMIT
     */
-    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static int classifyPointAgainstSolid(PolyhedralBoundedSolid* solidRef,
         const FaceGeometryList& facePlanes,
         const Vector3Dd& point, double surfaceTolerance);
 
@@ -90,7 +97,8 @@ private:
     */
     class FacePlanes {
     public:
-        explicit FacePlanes(PolyhedralBoundedSolid* solid);
+        /// BORROW: `solidRef`: valid during the call; never deleted here.
+        explicit FacePlanes(PolyhedralBoundedSolid* solidRef);
         ~FacePlanes();
         const FaceGeometryList& all() const;
     private:
@@ -101,51 +109,66 @@ private:
 
     _PolyhedralBoundedSolidSetNonIntersectingClassifier();
 
-    static BOOLEAN isConvex(_PolyhedralBoundedSolidFace* face);
-    static BOOLEAN hasConfirmedInteriorOverlap(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB);
-    static BOOLEAN someFaceWitnessIsOutside(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB,
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static BOOLEAN isConvex(_PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    static BOOLEAN hasConfirmedInteriorOverlap(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    static BOOLEAN someFaceWitnessIsOutside(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef,
         const FaceGeometryList& planesB);
     static double polygonArea(const Polygon& points);
-    static BOOLEAN coplanarFaces(_PolyhedralBoundedSolidFace* faceA,
-        _PolyhedralBoundedSolidFace* faceB);
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call; never deleted here.
+    static BOOLEAN coplanarFaces(_PolyhedralBoundedSolidFace* faceARef,
+        _PolyhedralBoundedSolidFace* faceBRef);
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call; never deleted here.
     static BOOLEAN partialCoplanarFaceAreaOverlap(
-        _PolyhedralBoundedSolidFace* faceA,
-        _PolyhedralBoundedSolidFace* faceB);
+        _PolyhedralBoundedSolidFace* faceARef,
+        _PolyhedralBoundedSolidFace* faceBRef);
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call; never deleted here.
     static Polygon coplanarFaceIntersectionPolygon(
-        _PolyhedralBoundedSolidFace* faceA,
-        _PolyhedralBoundedSolidFace* faceB);
+        _PolyhedralBoundedSolidFace* faceARef,
+        _PolyhedralBoundedSolidFace* faceBRef);
+    /// BORROW: `sourceRef`, `targetRef`: valid during the call; never deleted here.
     static void appendFaceVerticesInsideOther(Polygon& points,
-        _PolyhedralBoundedSolidFace* source,
-        _PolyhedralBoundedSolidFace* target);
+        _PolyhedralBoundedSolidFace* sourceRef,
+        _PolyhedralBoundedSolidFace* targetRef);
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call; never deleted here.
     static void appendBoundaryIntersections(Polygon& points,
-        _PolyhedralBoundedSolidFace* faceA,
-        _PolyhedralBoundedSolidFace* faceB);
+        _PolyhedralBoundedSolidFace* faceARef,
+        _PolyhedralBoundedSolidFace* faceBRef);
+    /// BORROW: `loopARef`, `loopBRef`: valid during the call; never deleted here.
     static void appendLoopIntersections(Polygon& points,
-        _PolyhedralBoundedSolidLoop* loopA,
-        _PolyhedralBoundedSolidLoop* loopB,
+        _PolyhedralBoundedSolidLoop* loopARef,
+        _PolyhedralBoundedSolidLoop* loopBRef,
         int dominantCoordinate);
+    /// BORROW: `heARef`, `heBRef`: valid during the call; never deleted here.
     static void appendSegmentIntersection(Polygon& points,
-        _PolyhedralBoundedSolidHalfEdge* heA,
-        _PolyhedralBoundedSolidHalfEdge* heB,
+        _PolyhedralBoundedSolidHalfEdge* heARef,
+        _PolyhedralBoundedSolidHalfEdge* heBRef,
         int dominantCoordinate);
     static double cross2D(const Vector2Dd& a, const Vector2Dd& b);
     static void appendUniquePoint(Polygon& points, const Vector3Dd& point);
     static void sortCoplanarPolygon(Polygon& points, const Vector3Dd& normal);
     static double coplanarPolygonAreaMagnitude(const Polygon& points,
         const Vector3Dd& normal);
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createLaminaFromPolygon(
         const Polygon& points);
+    /// BORROW: `sourceRef`, `targetRef`: valid during the call; never deleted here.
     static BOOLEAN faceHasInteriorVertexOrEdgeMidpoint(
-        _PolyhedralBoundedSolidFace* source,
-        _PolyhedralBoundedSolidFace* target);
+        _PolyhedralBoundedSolidFace* sourceRef,
+        _PolyhedralBoundedSolidFace* targetRef);
+    /// BORROW: `faceARef`, `faceBRef`: valid during the call; never deleted here.
     static BOOLEAN faceBoundariesCrossProperly(
-        _PolyhedralBoundedSolidFace* faceA,
-        _PolyhedralBoundedSolidFace* faceB);
-    static BOOLEAN loopsCrossProperly(_PolyhedralBoundedSolidLoop* loopA,
-        _PolyhedralBoundedSolidLoop* loopB, int dominantCoordinate);
-    static int dominantCoordinateForFace(_PolyhedralBoundedSolidFace* face);
+        _PolyhedralBoundedSolidFace* faceARef,
+        _PolyhedralBoundedSolidFace* faceBRef);
+    /// BORROW: `loopARef`, `loopBRef`: valid during the call; never deleted here.
+    static BOOLEAN loopsCrossProperly(_PolyhedralBoundedSolidLoop* loopARef,
+        _PolyhedralBoundedSolidLoop* loopBRef, int dominantCoordinate);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static int dominantCoordinateForFace(_PolyhedralBoundedSolidFace* faceRef);
     static Vector2Dd projectPointTo2D(const Vector3Dd& in,
         int dominantCoordinate);
     static double orientation2D(const Vector2Dd& a, const Vector2Dd& b,

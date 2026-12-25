@@ -30,18 +30,19 @@ static int calculateCanonicalOutcode(const Vector3Dd& p, double fpd)
     return bits;
 }
 
+/// BORROW: `cameraRef`: valid during the call; never deleted here.
 static BOOLEAN clipLineCanonicVolume(const Vector3Dd& worldP0,
                                   const Vector3Dd& worldP1,
-                                  const Camera* camera,
+                                  const Camera* cameraRef,
                                   Vector3Dd& outP0,
                                   Vector3Dd& outP1)
 {
-    Matrix4x4d nt = camera->getNormalizingTransformation();
+    Matrix4x4d nt = cameraRef->getNormalizingTransformation();
     Vector3Dd p0 = nt.multiply(worldP0);
     Vector3Dd p1 = nt.multiply(worldP1);
     const double fpd =
-        (camera->getFarPlaneDistance() - camera->getNearPlaneDistance()) /
-        camera->getNearPlaneDistance();
+        (cameraRef->getFarPlaneDistance() - cameraRef->getNearPlaneDistance()) /
+        cameraRef->getNearPlaneDistance();
 
     int outcode0 = calculateCanonicalOutcode(p0, fpd);
     int outcode1 = calculateCanonicalOutcode(p1, fpd);
@@ -104,7 +105,8 @@ static BOOLEAN clipLineCanonicVolume(const Vector3Dd& worldP0,
     }
 }
 
-static void addLine(Calligraphic2DBuffer* lineSet,
+/// BORROW: `lineSetRef`: valid during the call; never deleted here.
+static void addLine(Calligraphic2DBuffer* lineSetRef,
                     const Vector3Dd& cp0, const Vector3Dd& cp1,
                     const Matrix4x4d& proj)
 {
@@ -112,15 +114,17 @@ static void addLine(Calligraphic2DBuffer* lineSet,
     Vector4Dd hp1(cp1);
     Vector4Dd pp0 = proj.multiply(hp0).dividedByW();
     Vector4Dd pp1 = proj.multiply(hp1).dividedByW();
-    lineSet->add2DLine(pp0.x(), pp0.y(), pp1.x(), pp1.y());
+    lineSetRef->add2DLine(pp0.x(), pp0.y(), pp1.x(), pp1.y());
 }
 
-static void processTriangleMeshGroup(TriangleMeshGroup* mg,
-                        SimpleBody* body, const Matrix4x4d& proj,
-                        Calligraphic2DBuffer* lineSet, const Camera* camera)
+/// BORROW: `mgRef`, `bodyRef`, `lineSetRef`, `cameraRef`: valid during the call; never deleted
+/// here.
+static void processTriangleMeshGroup(TriangleMeshGroup* mgRef,
+                        SimpleBody* bodyRef, const Matrix4x4d& proj,
+                        Calligraphic2DBuffer* lineSetRef, const Camera* cameraRef)
 {
-    Matrix4x4d M = body->getTransformationMatrix();
-    ArrayList<TriangleMesh>& meshes = mg->getMeshes();
+    Matrix4x4d M = bodyRef->getTransformationMatrix();
+    ArrayList<TriangleMesh>& meshes = mgRef->getMeshes();
     for (long int j = 0; j < meshes.size(); j++) {
         TriangleMesh& mesh = meshes.get(j);
         ArrayList<double>& v = mesh.getVertexPositions();
@@ -135,58 +139,76 @@ static void processTriangleMeshGroup(TriangleMeshGroup* mg,
             Vector3Dd c = M.multiply(Vector3Dd(v.get(3*p2), v.get(3*p2+1), v.get(3*p2+2)));
 
             Vector3Dd cp0, cp1;
-            if ( clipLineCanonicVolume(a, b, camera, cp0, cp1) ) addLine(lineSet, cp0, cp1, proj);
-            if ( clipLineCanonicVolume(b, c, camera, cp0, cp1) ) addLine(lineSet, cp0, cp1, proj);
-            if ( clipLineCanonicVolume(c, a, camera, cp0, cp1) ) addLine(lineSet, cp0, cp1, proj);
+            if ( clipLineCanonicVolume(a, b, cameraRef, cp0, cp1) ) addLine(lineSetRef, cp0, cp1, proj);
+            if ( clipLineCanonicVolume(b, c, cameraRef, cp0, cp1) ) addLine(lineSetRef, cp0, cp1, proj);
+            if ( clipLineCanonicVolume(c, a, cameraRef, cp0, cp1) ) addLine(lineSetRef, cp0, cp1, proj);
         }
     }
 }
 
-static void processBrep(SimpleBody* body, const Matrix4x4d& proj,
-                        Calligraphic2DBuffer* lineSet, const Camera* camera)
+/// BORROW: `bodyRef`, `lineSetRef`, `cameraRef`: valid during the call; never deleted here.
+static void processBrep(SimpleBody* bodyRef, const Matrix4x4d& proj,
+                        Calligraphic2DBuffer* lineSetRef, const Camera* cameraRef)
 {
-    Volume* volume = (body->getGeometry() != NULL && body->getGeometry()->instanceOf(Volume::CLASS) ? (Volume*)body->getGeometry() : NULL);
-    if ( volume == 0 ) return;
+    /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+    Volume* volumeRef = (bodyRef->getGeometry() != NULL && bodyRef->getGeometry()->instanceOf(Volume::CLASS) ? (Volume*)bodyRef->getGeometry() : NULL);
+    if ( volumeRef == 0 ) return;
 
-    PolyhedralBoundedSolid* brep = volume->exportToPolyhedralBoundedSolid();
-    if ( brep == 0 ) return;
+    /// OWN: solid exported by the other volumes, deleted at the end of this function; null when the
+    /// geometry is a B-rep.
+    PolyhedralBoundedSolid* exported = 0;
+    /// BORROW: geometry of the body or `exported`; never deleted here.
+    PolyhedralBoundedSolid* brepRef = 0;
+    if ( volumeRef->instanceOf(PolyhedralBoundedSolid::CLASS) ) {
+        brepRef = (PolyhedralBoundedSolid*)volumeRef;
+    }
+    else {
+        exported = volumeRef->exportToPolyhedralBoundedSolid();
+        brepRef = exported;
+    }
+    if ( brepRef == 0 ) return;
 
-    Matrix4x4d M = body->getTransformationMatrix();
-    for (size_t i = 0; i < (size_t)brep->getEdgesList().size(); i++) {
-        _PolyhedralBoundedSolidEdge* e = brep->getEdgesList().get(i);
-        if ( e == 0 || e->getRightHalf() == 0 || e->getLeftHalf() == 0 ||
-             e->getRightHalf()->getStartingVertex() == 0 || e->getLeftHalf()->getStartingVertex() == 0 ) {
+    Matrix4x4d M = bodyRef->getTransformationMatrix();
+    for (size_t i = 0; i < (size_t)brepRef->getEdgesList().size(); i++) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* eRef = brepRef->getEdgesList().get(i);
+        if ( eRef == 0 || eRef->getRightHalf() == 0 || eRef->getLeftHalf() == 0 ||
+             eRef->getRightHalf()->getStartingVertex() == 0 || eRef->getLeftHalf()->getStartingVertex() == 0 ) {
             continue;
         }
-        Vector3Dd a = M.multiply(e->getRightHalf()->getStartingVertex()->getPosition());
-        Vector3Dd b = M.multiply(e->getLeftHalf()->getStartingVertex()->getPosition());
+        Vector3Dd a = M.multiply(eRef->getRightHalf()->getStartingVertex()->getPosition());
+        Vector3Dd b = M.multiply(eRef->getLeftHalf()->getStartingVertex()->getPosition());
         Vector3Dd cp0, cp1;
-        if ( clipLineCanonicVolume(a, b, camera, cp0, cp1) ) {
-            addLine(lineSet, cp0, cp1, proj);
+        if ( clipLineCanonicVolume(a, b, cameraRef, cp0, cp1) ) {
+            addLine(lineSetRef, cp0, cp1, proj);
         }
     }
+
+    delete exported;
 }
 
-void WireframeRenderer::execute(Calligraphic2DBuffer* outLineSet,
+void WireframeRenderer::execute(Calligraphic2DBuffer* outLineSetRef,
                                 ArrayList<SimpleBody*>& simpleBodies,
-                                const Camera* camera)
+                                const Camera* cameraRef)
 {
-    if ( outLineSet == 0 || camera == 0 ) return;
+    if ( outLineSetRef == 0 || cameraRef == 0 ) return;
 
     Matrix4x4d proj;
     proj = proj.canonicalPerspectiveProjection();
 
     for (long int i = 0; i < simpleBodies.size(); i++) {
-        SimpleBody* body = simpleBodies.get(i);
-        if ( body == 0 || body->getGeometry() == 0 ) continue;
-        Geometry* g = body->getGeometry();
-        if ( (g != NULL && g->instanceOf(Solid::CLASS)) ) {
-            processBrep(body, proj, outLineSet, camera);
+        /// BORROW: element of `simpleBodies`; valid in this function; never deleted here.
+        SimpleBody* bodyRef = simpleBodies.get(i);
+        if ( bodyRef == 0 || bodyRef->getGeometry() == 0 ) continue;
+        /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+        Geometry* gRef = bodyRef->getGeometry();
+        if ( (gRef != NULL && gRef->instanceOf(Solid::CLASS)) ) {
+            processBrep(bodyRef, proj, outLineSetRef, cameraRef);
         }
         else {
             TriangleMeshGroup mg;
-            if ( GeometryTriangulator::exportToTriangleMeshGroup(g, mg) ) {
-                processTriangleMeshGroup(&mg, body, proj, outLineSet, camera);
+            if ( GeometryTriangulator::exportToTriangleMeshGroup(gRef, mg) ) {
+                processTriangleMeshGroup(&mg, bodyRef, proj, outLineSetRef, cameraRef);
             }
         }
     }

@@ -9,8 +9,10 @@ class _PolyhedralBoundedSolidHalfEdge;
 
 class _PolyhedralBoundedSolidEdge : public ArrayLinkable {
 private:
-    _PolyhedralBoundedSolidHalfEdge* rightHalf;
-    _PolyhedralBoundedSolidHalfEdge* leftHalf;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* rightHalfRef;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* leftHalfRef;
     int id;
     ColorRgb debugColor;
 
@@ -24,10 +26,14 @@ public:
     */
     String toString() const;
 
-    _PolyhedralBoundedSolidHalfEdge *getRightHalf() const { return rightHalf; }
-    void setRightHalf(_PolyhedralBoundedSolidHalfEdge *value) { rightHalf = value; }
-    _PolyhedralBoundedSolidHalfEdge *getLeftHalf() const { return leftHalf; }
-    void setLeftHalf(_PolyhedralBoundedSolidHalfEdge *value) { leftHalf = value; }
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge *getRightHalf() const { return rightHalfRef; }
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    void setRightHalf(_PolyhedralBoundedSolidHalfEdge *valueRef) { rightHalfRef = valueRef; }
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge *getLeftHalf() const { return leftHalfRef; }
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    void setLeftHalf(_PolyhedralBoundedSolidHalfEdge *valueRef) { leftHalfRef = valueRef; }
     int getId() const { return id; }
     void setId(int value) { id = value; }
     const ColorRgb &getDebugColor() const { return debugColor; }

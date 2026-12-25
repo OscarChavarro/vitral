@@ -30,9 +30,9 @@ const char *const WrlSceneExporter::KEYWORDS[] = {
 };
 
 WrlSceneExporter::WrlSceneExporter(const WrlExportConfiguration &inConfiguration,
-    ArrayList<WrlDiagnostic> *inDiagnostics):
+    ArrayList<WrlDiagnostic> *inDiagnosticsRef):
     configuration(inConfiguration),
-    diagnostics(inDiagnostics),
+    diagnosticsRef(inDiagnosticsRef),
     nodes(),
     statements(),
     geometryExporter(inConfiguration.isOmittingDefaults(), &nodes),
@@ -47,9 +47,9 @@ WrlDocument *
 WrlSceneExporter::exportScene(
     const SimpleScene &scene,
     const WrlExportConfiguration &configuration,
-    ArrayList<WrlDiagnostic> *diagnostics)
+    ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
-    WrlSceneExporter exporter(configuration, diagnostics);
+    WrlSceneExporter exporter(configuration, diagnosticsRef);
     exporter.exportWorldInfo();
     exporter.exportNavigationInfo();
     // The active elements of the scene, if their indexes are in range
@@ -62,13 +62,14 @@ WrlSceneExporter::exportScene(
     // The first Viewpoint is the bound one (4.6.10)
     const ArrayList<Camera *> &cameras = scene.getCameras();
     int camera = scene.getActiveCameraIndex();
-    Camera *active = camera >= 0 && camera < cameras.size() ? cameras.get(camera) : NULL;
-    if ( active != NULL ) {
-        exporter.exportViewpoint(active);
+    /// BORROW: element of `cameras`; valid in this function; never deleted here.
+    Camera *activeRef = camera >= 0 && camera < cameras.size() ? cameras.get(camera) : NULL;
+    if ( activeRef != NULL ) {
+        exporter.exportViewpoint(activeRef);
     }
     long i;
     for ( i = 0; i < cameras.size(); i++ ) {
-        if ( cameras.get(i) != active ) {
+        if ( cameras.get(i) != activeRef ) {
             exporter.exportViewpoint(cameras.get(i));
         }
     }
@@ -106,16 +107,16 @@ WrlSceneExporter::getToFile() const
 void
 WrlSceneExporter::report(const String &message)
 {
-    if ( diagnostics != NULL ) {
-        diagnostics->add(WrlDiagnostic(WRL_WARNING, 0, message));
+    if ( diagnosticsRef != NULL ) {
+        diagnosticsRef->add(WrlDiagnostic(WRL_WARNING, 0, message));
     }
 }
 
 void
-WrlSceneExporter::addRoot(const WrlNode *node)
+WrlSceneExporter::addRoot(const WrlNode *nodeRef)
 {
-    if ( node != NULL ) {
-        statements.add(WrlStatement::ofNode(node));
+    if ( nodeRef != NULL ) {
+        statements.add(WrlStatement::ofNode(nodeRef));
     }
 }
 
@@ -190,36 +191,37 @@ WrlSceneExporter::exportNavigationInfo()
 }
 
 void
-WrlSceneExporter::exportBackground(Background *background)
+WrlSceneExporter::exportBackground(Background *backgroundRef)
 {
-    if ( background == NULL ) {
+    if ( backgroundRef == NULL ) {
         return;
     }
-    SimpleBackground *simple = (background != NULL && background->instanceOf(SimpleBackground::CLASS) ? (SimpleBackground *)background : (SimpleBackground *)NULL);
-    if ( simple == NULL ) {
+    /// BORROW: parameter `backgroundRef`; valid in this function; never deleted here.
+    SimpleBackground *simpleRef = (backgroundRef != NULL && backgroundRef->instanceOf(SimpleBackground::CLASS) ? (SimpleBackground *)backgroundRef : (SimpleBackground *)NULL);
+    if ( simpleRef == NULL ) {
         report(String("only a SimpleBackground is written: the active background is left out"));
         return;
     }
-    ColorRgb color = simple->colorInDireccion(Vector3Dd(0, 0, 1));
+    ColorRgb color = simpleRef->colorInDireccion(Vector3Dd(0, 0, 1));
     _WrlNodeBuilder builder("Background", configuration.isOmittingDefaults());
     builder.addVector("skyColor", Vector3Dd(color.r(), color.g(), color.b()));
     addRoot(builder.build(&nodes));
 }
 
 void
-WrlSceneExporter::exportViewpoint(const Camera *camera)
+WrlSceneExporter::exportViewpoint(const Camera *cameraRef)
 {
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        report(String("VRML 97 has no orthographic Viewpoint: camera ") + camera->getName() +
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+        report(String("VRML 97 has no orthographic Viewpoint: camera ") + cameraRef->getName() +
             " is written as a perspective one");
     }
     Vector3Dd position;
     Vector3Dd axis;
     double angle;
     double fieldOfView;
-    WrlCameraMapping::computeViewpoint(*camera, getToFile(), &position, &axis, &angle, &fieldOfView);
+    WrlCameraMapping::computeViewpoint(*cameraRef, getToFile(), &position, &axis, &angle, &fieldOfView);
     _WrlNodeBuilder builder("Viewpoint", configuration.isOmittingDefaults());
-    builder.addString("description", camera->getName());
+    builder.addString("description", cameraRef->getName());
     builder.addNumber("fieldOfView", fieldOfView);
     builder.addRotation("orientation", axis, angle);
     builder.addVector("position", position);
@@ -230,57 +232,60 @@ WrlSceneExporter::exportViewpoint(const Camera *camera)
 
 /// A VRML light has a color and an intensity (6.33): the intensity is the largest component of the emission
 void
-WrlSceneExporter::splitEmission(const ColorRgb &emission, ColorRgb *color, double *intensity)
+WrlSceneExporter::splitEmission(const ColorRgb &emission, ColorRgb *colorRef, double *intensityRef)
 {
     double largest = Cpp98Support::fmax(emission.r(), Cpp98Support::fmax(emission.g(), emission.b()));
     if ( largest > 0.0 ) {
-        *color = ColorRgb(emission.r() / largest, emission.g() / largest, emission.b() / largest);
-        *intensity = largest;
+        *colorRef = ColorRgb(emission.r() / largest, emission.g() / largest, emission.b() / largest);
+        *intensityRef = largest;
     } else {
-        *color = ColorRgb(1, 1, 1);
-        *intensity = 0.0;
+        *colorRef = ColorRgb(1, 1, 1);
+        *intensityRef = 0.0;
     }
 }
 
 void
-WrlSceneExporter::exportLight(const Light *light)
+WrlSceneExporter::exportLight(const Light *lightRef)
 {
-    const DirectionalLight *directional = (light != NULL && light->instanceOf(DirectionalLight::CLASS) ? (const DirectionalLight *)light : (const DirectionalLight *)NULL);
-    const PointLight *point = (light != NULL && light->instanceOf(PointLight::CLASS) ? (const PointLight *)light : (const PointLight *)NULL);
-    const SpotLight *spot = (light != NULL && light->instanceOf(SpotLight::CLASS) ? (const SpotLight *)light : (const SpotLight *)NULL);
-    if ( directional == NULL && point == NULL && spot == NULL ) {
-        report(String("light ") + light->getName() + " has no VRML node and is left out");
+    /// BORROW: parameter `lightRef`; valid in this function; never deleted here.
+    const DirectionalLight *directionalRef = (lightRef != NULL && lightRef->instanceOf(DirectionalLight::CLASS) ? (const DirectionalLight *)lightRef : (const DirectionalLight *)NULL);
+    /// BORROW: parameter `lightRef`; valid in this function; never deleted here.
+    const PointLight *pointRef = (lightRef != NULL && lightRef->instanceOf(PointLight::CLASS) ? (const PointLight *)lightRef : (const PointLight *)NULL);
+    /// BORROW: parameter `lightRef`; valid in this function; never deleted here.
+    const SpotLight *spotRef = (lightRef != NULL && lightRef->instanceOf(SpotLight::CLASS) ? (const SpotLight *)lightRef : (const SpotLight *)NULL);
+    if ( directionalRef == NULL && pointRef == NULL && spotRef == NULL ) {
+        report(String("light ") + lightRef->getName() + " has no VRML node and is left out");
         return;
     }
     ColorRgb color;
     double intensity;
-    splitEmission(light->getEmission(), &color, &intensity);
+    splitEmission(lightRef->getEmission(), &color, &intensity);
     if ( intensity > 1.0 ) {
-        report(String("light ") + light->getName() + " has an intensity above 1, outside the VRML range");
+        report(String("light ") + lightRef->getName() + " has an intensity above 1, outside the VRML range");
     }
     Matrix4x4d toFile = getToFile();
-    _WrlNodeBuilder builder(directional != NULL ? "DirectionalLight" : (point != NULL ? "PointLight" :
+    _WrlNodeBuilder builder(directionalRef != NULL ? "DirectionalLight" : (pointRef != NULL ? "PointLight" :
         "SpotLight"), configuration.isOmittingDefaults());
-    builder.setDefName(identifierOf(light->getName()));
+    builder.setDefName(identifierOf(lightRef->getName()));
     builder.addVector("color", Vector3Dd(color.r(), color.g(), color.b()));
     builder.addNumber("intensity", intensity);
-    if ( directional != NULL ) {
+    if ( directionalRef != NULL ) {
         // A DirectionalLight keeps its direction as its position
-        builder.addVector("direction", toFile.withoutTranslation().multiply(light->getPosition()));
+        builder.addVector("direction", toFile.withoutTranslation().multiply(lightRef->getPosition()));
     } else {
-        builder.addVector("location", toFile.multiply(light->getPosition()));
+        builder.addVector("location", toFile.multiply(lightRef->getPosition()));
     }
-    if ( spot != NULL ) {
+    if ( spotRef != NULL ) {
         // As WrlSceneImporter: the radius is the cosine of the beam width, the falloff the one of the cut off angle
-        if ( spot->getCoefficient() != 0.0 ) {
-            report(String("the exponent of SpotLight ") + light->getName() + " is left out");
+        if ( spotRef->getCoefficient() != 0.0 ) {
+            report(String("the exponent of SpotLight ") + lightRef->getName() + " is left out");
         }
-        double radius = Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, spot->getRadius()));
-        double falloff = Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, spot->getFalloff()));
+        double radius = Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, spotRef->getRadius()));
+        double falloff = Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, spotRef->getFalloff()));
         builder.addNumber("beamWidth", acos(radius));
         builder.addNumber("cutOffAngle", acos(falloff));
         builder.addVector("direction",
-            toFile.withoutTranslation().multiply(spot->getPointsAt().subtract(spot->getPosition())));
+            toFile.withoutTranslation().multiply(spotRef->getPointsAt().subtract(spotRef->getPosition())));
     }
     addRoot(builder.build(&nodes));
 }
@@ -288,37 +293,40 @@ WrlSceneExporter::exportLight(const Light *light)
 //= Bodies ====================================================================
 
 void
-WrlSceneExporter::exportBody(SimpleBody *body)
+WrlSceneExporter::exportBody(SimpleBody *bodyRef)
 {
-    Geometry *geometry = body->getGeometry();
-    String name = body->getName();
-    if ( geometry == NULL ) {
+    /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+    Geometry *geometryRef = bodyRef->getGeometry();
+    String name = bodyRef->getName();
+    if ( geometryRef == NULL ) {
         report(String("body ") + name + " has no geometry and is left out");
         return;
     }
     Matrix4x4d forward;
     Matrix4x4d inverse;
-    if ( body->queryAffinePlacement(forward, inverse) != AffinePlacementStatus::Valid ) {
+    if ( bodyRef->queryAffinePlacement(forward, inverse) != AffinePlacementStatus::Valid ) {
         report(String("body ") + name + " has no valid placement and is left out");
         return;
     }
     Matrix4x4d placement = getToFile().multiply(forward);
 
-    const WrlNode *const *known = geometryNodes.get(geometry);
-    const WrlNode *geometryNode = known == NULL ? NULL : *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNode *const *knownRef = geometryNodes.get(geometryRef);
+    /// ARENA: node of the `nodes` list; deleted with the exported document; may be null.
+    const WrlNode *geometryNodeRef = knownRef == NULL ? NULL : *knownRef;
     Matrix4x4d local;
-    if ( known == NULL ) {
+    if ( knownRef == NULL ) {
         ArrayList<String> losses;
-        geometryNode = geometryExporter.exportGeometry(geometry, &local, &losses);
+        geometryNodeRef = geometryExporter.exportGeometry(geometryRef, &local, &losses);
         for ( long i = 0; i < losses.size(); i++ ) {
             report(String("body ") + name + ": " + losses.get(i));
         }
-        geometryNodes.put(geometry, geometryNode);
-        geometryLocals.put(geometry, local);
+        geometryNodes.put(geometryRef, geometryNodeRef);
+        geometryLocals.put(geometryRef, local);
     } else {
-        local = *geometryLocals.get(geometry);
+        local = *geometryLocals.get(geometryRef);
     }
-    if ( geometryNode == NULL ) {
+    if ( geometryNodeRef == NULL ) {
         return;
     }
 
@@ -327,25 +335,26 @@ WrlSceneExporter::exportBody(SimpleBody *body)
     if ( !transform.isWritable() ) {
         report(String("body ") + name + " has a placement with a reflection, which a Transform cannot " +
             "give: its geometry is written already placed");
-        geometryNode = geometryExporter.exportPlaced(geometry, placement);
-        if ( geometryNode == NULL ) {
+        geometryNodeRef = geometryExporter.exportPlaced(geometryRef, placement);
+        if ( geometryNodeRef == NULL ) {
             return;
         }
     }
 
-    BOOLEAN linesOrPoints = (geometry != NULL && geometry->instanceOf(PolylineSet::CLASS)) ||
-        (geometry != NULL && geometry->instanceOf(PointCloud::CLASS));
+    BOOLEAN linesOrPoints = (geometryRef != NULL && geometryRef->instanceOf(PolylineSet::CLASS)) ||
+        (geometryRef != NULL && geometryRef->instanceOf(PointCloud::CLASS));
     _WrlNodeBuilder shape("Shape", configuration.isOmittingDefaults());
     shape.setDefName(identifierOf(name));
-    shape.addNode("appearance", appearanceOf(body, linesOrPoints));
-    shape.addNode("geometry", geometryNode);
-    const WrlNode *shapeNode = shape.build(&nodes);
+    shape.addNode("appearance", appearanceOf(bodyRef, linesOrPoints));
+    shape.addNode("geometry", geometryNodeRef);
+    /// ARENA: node of the `nodes` list; deleted with the exported document.
+    const WrlNode *shapeNodeRef = shape.build(&nodes);
     if ( !transform.isWritable() ) {
-        addRoot(shapeNode);
+        addRoot(shapeNodeRef);
         return;
     }
     ArrayList<const WrlNode *> children;
-    children.add(shapeNode);
+    children.add(shapeNodeRef);
     _WrlNodeBuilder builder("Transform", configuration.isOmittingDefaults());
     builder.addNodes("children", children);
     builder.addRotation("rotation", transform.getRotationAxis(), transform.getRotationAngle());
@@ -357,16 +366,18 @@ WrlSceneExporter::exportBody(SimpleBody *body)
 }
 
 const WrlNode *
-WrlSceneExporter::appearanceOf(SimpleBody *body, BOOLEAN linesOrPoints)
+WrlSceneExporter::appearanceOf(SimpleBody *bodyRef, BOOLEAN linesOrPoints)
 {
-    const WrlNode *material = materialOf(body->getMaterial(), linesOrPoints);
-    const WrlNode *texture = body->getTexture() == NULL ? NULL : textureOf(body->getTexture());
-    if ( material == NULL && texture == NULL ) {
+    /// ARENA: node of the `nodes` list; deleted with the exported document; may be null.
+    const WrlNode *materialRef = materialOf(bodyRef->getMaterial(), linesOrPoints);
+    /// ARENA: node of the `nodes` list; deleted with the exported document; may be null.
+    const WrlNode *textureRef = bodyRef->getTexture() == NULL ? NULL : textureOf(bodyRef->getTexture());
+    if ( materialRef == NULL && textureRef == NULL ) {
         return NULL;
     }
     _WrlNodeBuilder builder("Appearance", configuration.isOmittingDefaults());
-    builder.addNode("material", material);
-    builder.addNode("texture", texture);
+    builder.addNode("material", materialRef);
+    builder.addNode("texture", textureRef);
     return builder.build(&nodes);
 }
 
@@ -376,33 +387,34 @@ Shape without Material gives (unlit white: black but for its emission)
 is written as no Material. Lines and points take only the emission.
 */
 const WrlNode *
-WrlSceneExporter::materialOf(const SimpleMaterial *material, BOOLEAN linesOrPoints)
+WrlSceneExporter::materialOf(const SimpleMaterial *materialRef, BOOLEAN linesOrPoints)
 {
-    if ( material == NULL ) {
+    if ( materialRef == NULL ) {
         return NULL;
     }
-    const WrlNode *const *known = materialNodes.get(material);
-    if ( known != NULL ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNode *const *knownRef = materialNodes.get(materialRef);
+    if ( knownRef != NULL ) {
+        return *knownRef;
     }
-    ColorRgb ambient = material->getAmbient();
-    ColorRgb diffuse = material->getDiffuse();
-    ColorRgb specular = material->getSpecular();
-    ColorRgb emission = material->getEmission();
-    String name = material->getName();
+    ColorRgb ambient = materialRef->getAmbient();
+    ColorRgb diffuse = materialRef->getDiffuse();
+    ColorRgb specular = materialRef->getSpecular();
+    ColorRgb emission = materialRef->getEmission();
+    String name = materialRef->getName();
     BOOLEAN black = ambient.r() == 0.0 && ambient.g() == 0.0 && ambient.b() == 0.0 &&
         diffuse.r() == 0.0 && diffuse.g() == 0.0 && diffuse.b() == 0.0 &&
         specular.r() == 0.0 && specular.g() == 0.0 && specular.b() == 0.0;
     if ( black && emission.r() == 1.0 && emission.g() == 1.0 && emission.b() == 1.0 &&
-         material->getOpacity() == 1.0 ) {
-        materialNodes.put(material, (const WrlNode *)NULL);
+         materialRef->getOpacity() == 1.0 ) {
+        materialNodes.put(materialRef, (const WrlNode *)NULL);
         return NULL;
     }
 
     _WrlNodeBuilder builder("Material", configuration.isOmittingDefaults());
     builder.setDefName(identifierOf(name));
     builder.addVector("emissiveColor", Vector3Dd(emission.r(), emission.g(), emission.b()));
-    builder.addNumber("transparency", 1.0 - material->getOpacity());
+    builder.addNumber("transparency", 1.0 - materialRef->getOpacity());
     if ( !linesOrPoints ) {
         // ambient = ambientIntensity x diffuseColor (4.14.4)
         double diffuseSum = diffuse.r() + diffuse.g() + diffuse.b();
@@ -418,7 +430,7 @@ WrlSceneExporter::materialOf(const SimpleMaterial *material, BOOLEAN linesOrPoin
             report(String("material ") + name + ": ambientIntensity above 1 is written as 1");
             ratio = 1.0;
         }
-        double shininess = material->getPhongExponent() / 128.0;
+        double shininess = materialRef->getPhongExponent() / 128.0;
         if ( shininess > 1.0 ) {
             report(String("material ") + name + ": a Phong exponent above 128 is written as 128");
             shininess = 1.0;
@@ -427,56 +439,60 @@ WrlSceneExporter::materialOf(const SimpleMaterial *material, BOOLEAN linesOrPoin
         builder.addVector("diffuseColor", Vector3Dd(diffuse.r(), diffuse.g(), diffuse.b()));
         builder.addNumber("shininess", shininess);
         builder.addVector("specularColor", Vector3Dd(specular.r(), specular.g(), specular.b()));
-        ColorRgb transmittance = material->getTransmittance();
-        if ( material->getReflectionCoefficient() != 0.0 || material->getRefractionCoefficient() != 0.0 ||
+        ColorRgb transmittance = materialRef->getTransmittance();
+        if ( materialRef->getReflectionCoefficient() != 0.0 || materialRef->getRefractionCoefficient() != 0.0 ||
              transmittance.r() != 0.0 || transmittance.g() != 0.0 || transmittance.b() != 0.0 ) {
             report(String("material ") + name + ": reflection, refraction and transmittance are left out");
         }
     }
-    const WrlNode *node = builder.build(&nodes);
-    materialNodes.put(material, node);
-    return node;
+    /// ARENA: node of the `nodes` list; deleted with the exported document.
+    const WrlNode *nodeRef = builder.build(&nodes);
+    materialNodes.put(materialRef, nodeRef);
+    return nodeRef;
 }
 
 /// A PixelTexture (6.33, 5.5): its rows from the bottom one (the last row of a VITRAL image), as `WrlSceneImporter::importTexture` reads them
 const WrlNode *
-WrlSceneExporter::textureOf(Image *image)
+WrlSceneExporter::textureOf(Image *imageRef)
 {
-    const WrlNode *const *known = textureNodes.get(image);
-    if ( known != NULL ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNode *const *knownRef = textureNodes.get(imageRef);
+    if ( knownRef != NULL ) {
+        return *knownRef;
     }
-    RGBAImageUncompressed *rgba = (image != NULL && image->instanceOf(RGBAImageUncompressed::CLASS) ? (RGBAImageUncompressed *)image : (RGBAImageUncompressed *)NULL);
-    int width = image->getXSize();
-    int height = image->getYSize();
+    /// BORROW: parameter `imageRef`; valid in this function; never deleted here.
+    RGBAImageUncompressed *rgbaRef = (imageRef != NULL && imageRef->instanceOf(RGBAImageUncompressed::CLASS) ? (RGBAImageUncompressed *)imageRef : (RGBAImageUncompressed *)NULL);
+    int width = imageRef->getXSize();
+    int height = imageRef->getYSize();
     ArrayList<double> values;
     values.add(width);
     values.add(height);
-    values.add(rgba != NULL ? 4 : 3);
+    values.add(rgbaRef != NULL ? 4 : 3);
     for ( int y = height - 1; y >= 0; y-- ) {
         for ( int x = 0; x < width; x++ ) {
             double r, g, b, a = 0;
-            if ( rgba != NULL ) {
+            if ( rgbaRef != NULL ) {
                 RGBAPixel pixel;
-                rgba->getPixelRgba(x, y, &pixel);
-                r = ((unsigned char)(pixel.r));
-                g = ((unsigned char)(pixel.g));
-                b = ((unsigned char)(pixel.b));
-                a = ((unsigned char)(pixel.a));
+                rgbaRef->getPixelRgba(x, y, &pixel);
+                r = ((unsigned char)(pixel.getR()));
+                g = ((unsigned char)(pixel.getG()));
+                b = ((unsigned char)(pixel.getB()));
+                a = ((unsigned char)(pixel.getA()));
                 values.add(((r * 256.0 + g) * 256.0 + b) * 256.0 + a);
             } else {
                 RGBPixel pixel;
-                image->getPixelRgb(x, y, &pixel);
-                r = ((unsigned char)(pixel.r));
-                g = ((unsigned char)(pixel.g));
-                b = ((unsigned char)(pixel.b));
+                imageRef->getPixelRgb(x, y, &pixel);
+                r = ((unsigned char)(pixel.getR()));
+                g = ((unsigned char)(pixel.getG()));
+                b = ((unsigned char)(pixel.getB()));
                 values.add((r * 256.0 + g) * 256.0 + b);
             }
         }
     }
     _WrlNodeBuilder builder("PixelTexture", configuration.isOmittingDefaults());
     builder.addValue("image", WrlFieldValue::ofNumbers(WRL_SFIMAGE, values));
-    const WrlNode *node = builder.build(&nodes);
-    textureNodes.put(image, node);
-    return node;
+    /// ARENA: node of the `nodes` list; deleted with the exported document.
+    const WrlNode *nodeRef = builder.build(&nodes);
+    textureNodes.put(imageRef, nodeRef);
+    return nodeRef;
 }

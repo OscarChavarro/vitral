@@ -12,7 +12,9 @@ class HeightFieldSolid;
 class ReaderAltimetry {
 public:
     // Throws VSDKFatalException for unreadable or malformed files.
-    static HeightFieldSolid* importHeightField(const char* fileName);
+    /// BORROW: `fileNameRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static HeightFieldSolid* importHeightField(const char* fileNameRef);
 };
 
 #endif

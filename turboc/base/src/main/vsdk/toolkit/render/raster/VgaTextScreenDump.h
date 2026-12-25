@@ -60,6 +60,7 @@ class VgaTextScreenDump
     BOOLEAN isBlinking(long column, long row) const;
     static int getImageWidth(const VgaFont &font);
     static int getImageHeight(const VgaFont &font);
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed *computeImage(const VgaFont &font, BOOLEAN blinkingShown) const;
     static int getScale(int imageWidth, int imageHeight, int viewportWidth, int viewportHeight);
     static int getOffset(int imageSize, int scale, int viewportSize);

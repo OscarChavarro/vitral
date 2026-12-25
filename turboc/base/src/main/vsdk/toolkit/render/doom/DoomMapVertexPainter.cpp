@@ -30,7 +30,7 @@ double DoomMapVertexPainter::getBoxSize(const Camera& camera)
     return Math::max(BOX_SIZE, MINIMUM_BOX_PIXELS * unitsPerPixel);
 }
 
-void DoomMapVertexPainter::paintBox(Gizmo3DDrawList* out,
+void DoomMapVertexPainter::paintBox(Gizmo3DDrawList* outRef,
                                     const DoomMapVertexColumn& column,
                                     double boxSize, BOOLEAN emphasized)
 {
@@ -51,15 +51,15 @@ void DoomMapVertexPainter::paintBox(Gizmo3DDrawList* out,
         const long next = (i + 1) % 4;
         const Vector3Dd low(cornerX[i], cornerY[i], column.getLowest());
         const Vector3Dd high(cornerX[i], cornerY[i], column.getHighest());
-        out->addSegment(low, Vector3Dd(cornerX[next], cornerY[next],
+        outRef->addSegment(low, Vector3Dd(cornerX[next], cornerY[next],
             column.getLowest()), white, width, LINE_DEPTH_BIAS);
-        out->addSegment(high, Vector3Dd(cornerX[next], cornerY[next],
+        outRef->addSegment(high, Vector3Dd(cornerX[next], cornerY[next],
             column.getHighest()), white, width, LINE_DEPTH_BIAS);
-        out->addSegment(low, high, white, width, LINE_DEPTH_BIAS);
+        outRef->addSegment(low, high, white, width, LINE_DEPTH_BIAS);
     }
 }
 
-void DoomMapVertexPainter::paintPoints(Gizmo3DDrawList* out,
+void DoomMapVertexPainter::paintPoints(Gizmo3DDrawList* outRef,
                                        const DoomMapVertexColumn& column,
                                        BOOLEAN emphasized)
 {
@@ -67,29 +67,29 @@ void DoomMapVertexPainter::paintPoints(Gizmo3DDrawList* out,
     const ColorRgb red(1.0, 0.0, 0.0);
 
     for ( i = 0; i < column.getHeightCount(); i++ ) {
-        out->addPoint(Vector3Dd(column.getPosition().x(),
+        outRef->addPoint(Vector3Dd(column.getPosition().x(),
             column.getPosition().y(), column.getHeight(i)), red,
             emphasized ? EMPHASIZED_POINT_SIZE : POINT_SIZE,
             POINT_DEPTH_BIAS);
     }
 }
 
-void DoomMapVertexPainter::paintLabel(Gizmo2DDrawList* out,
+void DoomMapVertexPainter::paintLabel(Gizmo2DDrawList* outRef,
                                       const DoomMapVertexColumn& column,
-                                      Camera* camera, double boxSize,
+                                      Camera* cameraRef, double boxSize,
                                       BOOLEAN emphasized)
 {
     const Vector3Dd top(column.getPosition().x(), column.getPosition().y(),
         column.getHighest());
     Vector3Dd pixel;
 
-    if ( !camera->projectPoint(top, &pixel) ) {
+    if ( !cameraRef->projectPoint(top, &pixel) ) {
         return;
     }
     double gap = LABEL_GAP;
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        gap += boxSize / 2.0 * camera->getOrthogonalZoom() *
-            camera->getViewportYSize() / 2.0;
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+        gap += boxSize / 2.0 * cameraRef->getOrthogonalZoom() *
+            cameraRef->getViewportYSize() / 2.0;
     }
     const String text = String::valueOf(column.getIndex());
     int fontSize = FONT_SIZE;
@@ -97,28 +97,28 @@ void DoomMapVertexPainter::paintLabel(Gizmo2DDrawList* out,
     if ( emphasized ) {
         fontSize = EMPHASIZED_FONT_SIZE;
     }
-    out->addOverlayLabel(pixel.x() + gap, pixel.y(), text,
+    outRef->addOverlayLabel(pixel.x() + gap, pixel.y(), text,
         ColorRgb(1.0, 1.0, 1.0), fontSize,
         Gizmo2DDrawList::Alignment::LOWER_LEFT);
 }
 
 void DoomMapVertexPainter::paintNote(
-    Gizmo2DDrawList* out, const Vector3Dd& position, const String& text,
-    Camera* camera, const InputGizmo2DPainter::TextMeasurer* measurer)
+    Gizmo2DDrawList* outRef, const Vector3Dd& position, const String& text,
+    Camera* cameraRef, const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     Vector3Dd pixel;
 
-    if ( !camera->projectPoint(position, &pixel) ) {
+    if ( !cameraRef->projectPoint(position, &pixel) ) {
         return;
     }
     const double half =
-        measurer->getTextWidth(text, NOTE_FONT_SIZE) / 2.0 + NOTE_GAP;
+        measurerRef->getTextWidth(text, NOTE_FONT_SIZE) / 2.0 + NOTE_GAP;
     const double x = Math::max(half,
-        Math::min(camera->getViewportXSize() - half, pixel.x()));
+        Math::min(cameraRef->getViewportXSize() - half, pixel.x()));
     const double distance =
-        NOTE_GAP + measurer->getTextHeight(NOTE_FONT_SIZE) / 2.0;
+        NOTE_GAP + measurerRef->getTextHeight(NOTE_FONT_SIZE) / 2.0;
     const double y = pixel.y() < 2.0 * distance ?
         pixel.y() + distance : pixel.y() - distance;
-    out->addOverlayLabel(x, y, text, ColorRgb(1.0, 1.0, 1.0), NOTE_FONT_SIZE,
+    outRef->addOverlayLabel(x, y, text, ColorRgb(1.0, 1.0, 1.0), NOTE_FONT_SIZE,
         Gizmo2DDrawList::Alignment::CENTER);
 }

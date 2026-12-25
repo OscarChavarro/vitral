@@ -26,14 +26,15 @@ public:
     static BOOLEAN isLeftEye(BOOLEAN leftChannel, BOOLEAN swapChannels);
 
     /**
-    @param viewport x, y, width, height of the whole viewport
+    @param viewportRef x, y, width, height of the whole viewport
     @param leftEye TRUE for the left eye
-    @param outViewport receives x, y, width, height of the half of the
+    @param outViewportRef receives x, y, width, height of the half of the
     viewport for the eye (the left half for the left eye), side by side
     */
-    static void calculateSideBySideViewport(const int viewport[4],
+    /// BORROW: `viewportRef`, `outViewportRef`: valid during the call; never deleted here.
+    static void calculateSideBySideViewport(const int viewportRef[4],
                                             BOOLEAN leftEye,
-                                            int outViewport[4]);
+                                            int outViewportRef[4]);
 
     /**
     @param viewportHeight height of the viewport, in rows

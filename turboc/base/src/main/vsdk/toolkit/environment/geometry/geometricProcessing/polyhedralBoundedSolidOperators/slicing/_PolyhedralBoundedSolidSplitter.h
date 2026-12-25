@@ -52,7 +52,8 @@ private:
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext;
 
 private:
-    _PolyhedralBoundedSolidEdge* e;
+    /// ARENA: edge of the solid's `edgesList`; deleted with the solid.
+    _PolyhedralBoundedSolidEdge* eRef;
 
 public:
     /// The default (null edge) is needed by the storage of `ArrayList`
@@ -60,10 +61,12 @@ public:
     _PolyhedralBoundedSolidSplitterNullEdge();
 
     /**
-    @param context tolerances of the split, or null for the default ones
+    @param contextRef tolerances of the split, or null for the default ones
     */
-    _PolyhedralBoundedSolidSplitterNullEdge(_PolyhedralBoundedSolidEdge* e,
-        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* context);
+    /// ARENA: `eRef`: edge of the solid's `edgesList`; deleted with the solid.
+    /// BORROW: `contextRef`: valid during the call; never deleted here.
+    _PolyhedralBoundedSolidSplitterNullEdge(_PolyhedralBoundedSolidEdge* eRef,
+        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* contextRef);
 
     /**
     As Java `compareTo`: orders by the position of the starting vertex of
@@ -71,7 +74,8 @@ public:
     */
     int compareTo(const _PolyhedralBoundedSolidSplitterNullEdge& other) const;
 
-    _PolyhedralBoundedSolidEdge *getE() const { return e; }
+    /// ARENA (return): edge of the solid's `edgesList`; deleted with the solid.
+    _PolyhedralBoundedSolidEdge *getE() const { return eRef; }
 };
 
 /**
@@ -87,7 +91,7 @@ C++ counterpart of Java's `_PolyhedralBoundedSolidSplitter`.
 class _PolyhedralBoundedSolidSplitter : public _PolyhedralBoundedSolidOperator {
 public:
     /**
-    Given the input `inSolid` and the cutting plane `inSplittingPlane`,
+    Given the input `inSolidRef` and the cutting plane `inSplittingPlane`,
     this method appends to the `outSolidsAbove` list the solids resulting
     from cutting the solid with the plane and resulting above the plane
     (positive signed distance, on the side the plane normal points to),
@@ -101,7 +105,7 @@ public:
     its faces), a copy of the solid goes to the list of its side and an
     empty solid to the other one.
 
-    `inSolid` is not modified: the algorithm runs on a structural copy
+    `inSolidRef` is not modified: the algorithm runs on a structural copy
     (Fable5.2Analysis.md Stage E), and the output lists never receive the
     input object.
 
@@ -111,7 +115,8 @@ public:
 
     C++ port note: the caller owns the solids appended to the lists.
     */
-    static void split(PolyhedralBoundedSolid* inSolid,
+    /// BORROW: `inSolidRef`: valid during the call; never deleted here.
+    static void split(PolyhedralBoundedSolid* inSolidRef,
                       const InfinitePlane& inSplittingPlane,
                       ArrayList<PolyhedralBoundedSolid*>& outSolidsAbove,
                       ArrayList<PolyhedralBoundedSolid*>& outSolidsBelow);
@@ -127,59 +132,112 @@ private:
     typedef _PBSSplitContext _SplitContext;
 
     static int compareToZero(double value);
-    static void addsoov(_SplitContext& ctx, _PolyhedralBoundedSolidVertex* v);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    static void addsoov(_SplitContext& ctx, _PolyhedralBoundedSolidVertex* vRef);
+    /// BORROW: `inSolidRef`: valid during the call; never deleted here.
     static void splitGenerate(_SplitContext& ctx,
-                              PolyhedralBoundedSolid* inSolid,
+                              PolyhedralBoundedSolid* inSolidRef,
                               const InfinitePlane& inSplittingPlane);
+    /// BORROW: `vtxRef`: valid during the call; never deleted here.
     static ArrayList<SectorClassification> getNeighborhood(
-        _PolyhedralBoundedSolidVertex* vtx,
+        _PolyhedralBoundedSolidVertex* vtxRef,
         const InfinitePlane& inSplittingPlane);
     static void reclassifyOnSectors(ArrayList<SectorClassification>& nbr,
                                     const InfinitePlane& inSplittingPlane);
     static void reclassifyOnEdges(ArrayList<SectorClassification>& nbr);
-    static BOOLEAN isConvexEdge(_PolyhedralBoundedSolidHalfEdge* he);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static BOOLEAN isConvexEdge(_PolyhedralBoundedSolidHalfEdge* heRef);
+    /// BORROW: `inSolidRef`: valid during the call; never deleted here.
     static void insertNullEdges(_SplitContext& ctx,
                                 ArrayList<SectorClassification>& nbr,
-                                PolyhedralBoundedSolid* inSolid,
+                                PolyhedralBoundedSolid* inSolidRef,
                                 const InfinitePlane& inSplittingPlane);
+    /// BORROW: `inSolidRef`: valid during the call; never deleted here.
     static void splitClassify(_SplitContext& ctx,
-                              PolyhedralBoundedSolid* inSolid,
+                              PolyhedralBoundedSolid* inSolidRef,
                               const InfinitePlane& inSplittingPlane);
+    /// ARENA: `heRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
     static _PolyhedralBoundedSolidHalfEdge* canJoin(_SplitContext& ctx,
-        _PolyhedralBoundedSolidHalfEdge* he);
-    static void cut(_SplitContext& ctx, _PolyhedralBoundedSolidHalfEdge* he);
+        _PolyhedralBoundedSolidHalfEdge* heRef);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static void cut(_SplitContext& ctx, _PolyhedralBoundedSolidHalfEdge* heRef);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
     static BOOLEAN isLoose(_SplitContext& ctx,
-                           _PolyhedralBoundedSolidHalfEdge* he);
+                           _PolyhedralBoundedSolidHalfEdge* heRef);
     static void splitConnect(_SplitContext& ctx);
+    /// BORROW: `strutRef`: valid during the call; never deleted here.
     static void orientStrut(_SplitContext& ctx,
-                            _PolyhedralBoundedSolidEdge* strut);
+                            _PolyhedralBoundedSolidEdge* strutRef);
     static double ccwAngle(const Vector3Dd& a, const Vector3Dd& b,
                            const Vector3Dd& n);
+    /// BORROW: `aboveRef`, `belowRef`: solid of the caller, read or edited in place; never deleted
+    /// here.
     static void classify(_SplitContext& ctx,
-                         PolyhedralBoundedSolid* above,
-                         PolyhedralBoundedSolid* below);
-    static BOOLEAN faceInsideFace(_PolyhedralBoundedSolidFace* a,
-                               _PolyhedralBoundedSolidFace* b);
+                         PolyhedralBoundedSolid* aboveRef,
+                         PolyhedralBoundedSolid* belowRef);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    static BOOLEAN faceInsideFace(_PolyhedralBoundedSolidFace* aRef,
+                               _PolyhedralBoundedSolidFace* bRef);
     static void fixNullFaces(ArrayList<_PolyhedralBoundedSolidFace*>& l);
+    /// BORROW: `inSolidRef`: solid of the caller, read or edited in place; never deleted here.
     static void splitFinish(_SplitContext& ctx,
-                            PolyhedralBoundedSolid* inSolid,
+                            PolyhedralBoundedSolid* inSolidRef,
                             const InfinitePlane& inSplittingPlane,
                             ArrayList<PolyhedralBoundedSolid*>& outSolidsAbove,
                             ArrayList<PolyhedralBoundedSolid*>& outSolidsBelow);
-    static void resolvePinchedLoops(PolyhedralBoundedSolid* piece);
-    static BOOLEAN resolveOnePinch(PolyhedralBoundedSolid* piece,
-                                   _PolyhedralBoundedSolidLoop* loop);
-    static BOOLEAN rotatesInto(_PolyhedralBoundedSolidHalfEdge* from,
-                               _PolyhedralBoundedSolidHalfEdge* to);
-    static void separateShells(PolyhedralBoundedSolid* piece,
-                               ArrayList<PolyhedralBoundedSolid*>& shells);
-    static BOOLEAN hasTouchingShells(PolyhedralBoundedSolid* solid);
-    static void updateMaximumIds(PolyhedralBoundedSolid* solid);
-    static BOOLEAN straddles(PolyhedralBoundedSolid* solid,
+    /// BORROW: `pieceRef`: solid of the caller, read or edited in place; never deleted here.
+    static void resolvePinchedLoops(PolyhedralBoundedSolid* pieceRef);
+    /// BORROW: `pieceRef`: solid of the caller, read or edited in place; never deleted here.
+    /// BORROW: `loopRef`: valid during the call; never deleted here.
+    static BOOLEAN resolveOnePinch(PolyhedralBoundedSolid* pieceRef,
+                                   _PolyhedralBoundedSolidLoop* loopRef);
+    /// BORROW: `fromRef`, `toRef`: valid during the call; never deleted here.
+    static BOOLEAN rotatesInto(_PolyhedralBoundedSolidHalfEdge* fromRef,
+                               _PolyhedralBoundedSolidHalfEdge* toRef);
+    /**
+    Adds to `outShells` the solids of the shells of the piece: the piece
+    itself when no shell touches another one. Each new solid is added as soon
+    as it exists, so the caller can release it when this method throws.
+    */
+    /// BORROW: `pieceRef`: solid of the caller, which can be the one added; never deleted here.
+    static void separateShells(PolyhedralBoundedSolid* pieceRef,
+        ArrayList<PolyhedralBoundedSolid*>& outShells);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static BOOLEAN hasTouchingShells(PolyhedralBoundedSolid* solidRef);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static void updateMaximumIds(PolyhedralBoundedSolid* solidRef);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static BOOLEAN straddles(PolyhedralBoundedSolid* solidRef,
                              const InfinitePlane& plane);
-    static int sideOf(PolyhedralBoundedSolid* piece,
+    /// BORROW: `pieceRef`: valid during the call; never deleted here.
+    static int sideOf(PolyhedralBoundedSolid* pieceRef,
                       const InfinitePlane& plane);
-    static void discard(PolyhedralBoundedSolid* emptied);
+
+    /**
+    C++ port note, no Java counterpart: frees the intermediate solid
+    `s` (the working copy, or a piece that `separateShells` emptied) as the
+    Java garbage collector does. Nodes that a solid of `results` holds are
+    kept; the others are deleted.
+    */
+    /// OWN: `s`: deleted by the callee.
+    static void releaseIntermediate(PolyhedralBoundedSolid* s,
+        const ArrayList<PolyhedralBoundedSolid*>& results);
+
+    /**
+    C++ port note, no Java counterpart: deletes the working copy, the pieces
+    and their shells when a phase of the split throws.
+    */
+    /// OWN: `work`: deleted by the callee.
+    static void releaseAfterFailure(_SplitContext& ctx, PolyhedralBoundedSolid* work);
+
+    /**
+    C++ port note, no Java counterpart: after `classify`, drops from the
+    lists of the working copy the edges and vertices that `cleanup` listed
+    in the pieces, so that no list keeps a node another solid may delete.
+    */
+    /// BORROW: `sRef`: valid during the call; never deleted here.
+    static void forgetMovedNodes(PolyhedralBoundedSolid* sRef);
 };
 
 #endif

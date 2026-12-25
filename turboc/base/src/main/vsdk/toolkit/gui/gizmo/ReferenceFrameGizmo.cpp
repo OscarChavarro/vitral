@@ -57,13 +57,13 @@ void ReferenceFrameGizmo::setLineWidth(double lineWidth)
     }
 }
 
-void ReferenceFrameGizmo::applyScale(const ViewportElementScaler* scaler)
+void ReferenceFrameGizmo::applyScale(const ViewportElementScaler* scalerRef)
 {
-    if ( scaler == NULL ) {
+    if ( scalerRef == NULL ) {
         return;
     }
-    setSizeInPixels(scaler->scaleSize(DEFAULT_SIZE_IN_PIXELS));
-    setLineWidth(scaler->scaleLength(DEFAULT_LINE_WIDTH));
+    setSizeInPixels(scalerRef->scaleSize(DEFAULT_SIZE_IN_PIXELS));
+    setLineWidth(scalerRef->scaleLength(DEFAULT_LINE_WIDTH));
 }
 
 BOOLEAN ReferenceFrameGizmo::isVisible() const
@@ -118,7 +118,7 @@ Vector3Dd ReferenceFrameGizmo::estimateAxisDirection(
 }
 
 void ReferenceFrameGizmo::buildAxisStrip(int axis,
-    const Matrix4x4d& cameraRotation, Vector3Dd outStrip[4]) const
+    const Matrix4x4d& cameraRotation, Vector3Dd outStripRef[4]) const
 {
     checkAxis(axis);
 
@@ -148,10 +148,10 @@ void ReferenceFrameGizmo::buildAxisStrip(int axis,
     double ex = end.x() + dx * halfWidth;
     double ey = end.y() + dy * halfWidth;
 
-    outStrip[0] = Vector3Dd(sx + px, sy + py, start.z());
-    outStrip[1] = Vector3Dd(sx - px, sy - py, start.z());
-    outStrip[2] = Vector3Dd(ex + px, ey + py, end.z());
-    outStrip[3] = Vector3Dd(ex - px, ey - py, end.z());
+    outStripRef[0] = Vector3Dd(sx + px, sy + py, start.z());
+    outStripRef[1] = Vector3Dd(sx - px, sy - py, start.z());
+    outStripRef[2] = Vector3Dd(ex + px, ey + py, end.z());
+    outStripRef[3] = Vector3Dd(ex - px, ey - py, end.z());
 }
 
 Vector3Dd ReferenceFrameGizmo::unitVector(int axis)

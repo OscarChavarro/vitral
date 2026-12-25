@@ -5,6 +5,7 @@
 #include "vsdk/toolkit/common/linealAlgebra/Vector3Dd.h"
 
 class NormalMapTexture : public RGBImageUncompressed {
+    /// OWN: deleted in `NormalMapTexture::~NormalMapTexture`.
     float* samples;
     NormalMapTexture(const NormalMapTexture&);
     NormalMapTexture& operator=(const NormalMapTexture&);
@@ -15,6 +16,7 @@ public:
         samples = new float[w * h * 3];
         int i = 0;
         for (int y = h - 1; y >= 0; --y) for (int x = 0; x < w; ++x) {
+            /// OWN: deleted in this function.
             Vector3Dd* sample = source.getNormal(x, y);
             Vector3Dd n = sample ? sample->normalized() : Vector3Dd(0, 0, 1);
             delete sample;
@@ -26,6 +28,8 @@ public:
         }
     }
     virtual ~NormalMapTexture() { delete[] samples; }
+    /// BORROW (return): storage of the samples of this texture; valid while it lives; never deleted
+    /// by the caller.
     const float* getFloatSamples() const { return samples; }
 };
 #endif

@@ -36,7 +36,7 @@ The bytes of the file are put together, then written at once
 */
 BOOLEAN ImagePersistencePcx::exportIndexedImage(PersistenceElement &out, const ArrayList<unsigned char> &indexes,
                                              long width, long height, const RGBColorPalette &palette,
-                                             String *outProblem)
+                                             String *outProblemRef)
 {
     long i;
     ArrayList<unsigned char> bytes;
@@ -74,6 +74,7 @@ BOOLEAN ImagePersistencePcx::exportIndexedImage(PersistenceElement &out, const A
     bytes.add(PALETTE_MARKER);
     for (i = 0; i < COLORS; i++)
     {
+        /// OWN: deleted in this function.
         const ColorRgb *color = palette.getColorAt(i);
         bytes.add(((unsigned char)(color != NULL ? toByte(color->r()) : 0)));
         bytes.add(((unsigned char)(color != NULL ? toByte(color->g()) : 0)));
@@ -87,7 +88,7 @@ BOOLEAN ImagePersistencePcx::exportIndexedImage(PersistenceElement &out, const A
 
         if (out.writeBytes(&bytes.get(done), 0, (int)piece) != PERSISTENCE_OK)
         {
-            *outProblem = "ImagePersistencePcx: can not write the image";
+            *outProblemRef = "ImagePersistencePcx: can not write the image";
             return FALSE;
         }
     }

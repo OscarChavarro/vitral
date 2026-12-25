@@ -6,10 +6,10 @@ void TriangleMeshGroupVoxelization::doVoxelization(
     TriangleMeshGroup& meshGroup,
     VoxelVolume& vv,
     const Matrix4x4d& M,
-    ProgressMonitor* reporter)
+    ProgressMonitor* reporterRef)
 {
     ArrayList<TriangleMesh>& meshes = meshGroup.getMeshes();
     for (long int i = 0; i < meshes.size(); i++) {
-        TriangleMeshVoxelization::doVoxelization(meshes.get(i), vv, M, reporter);
+        TriangleMeshVoxelization::doVoxelization(meshes.get(i), vv, M, reporterRef);
     }
 }

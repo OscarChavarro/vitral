@@ -50,24 +50,28 @@ public:
     };
 
     /**
-    @param mesh an animated model
-    @param outSelection receives the key frame of the pose, the next key
+    @param meshRef an animated model
+    @param outSelectionRef receives the key frame of the pose, the next key
     frame and the fraction of the way between them (as a float), as
     {frame, nextFrame, t}
     */
-    static void selectFrames(Md2Mesh* mesh, float outSelection[3]);
+    /// BORROW: `meshRef`, `outSelectionRef`: valid during the call; never deleted here.
+    static void selectFrames(Md2Mesh* meshRef, float outSelectionRef[3]);
 
     /**
-    @param mesh an animated model
+    @param meshRef an animated model
     @return the triangles of its current pose (a new frame, owned by the
     caller), or null if it has no frames
     */
-    static Frame* buildFrame(Md2Mesh* mesh);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Frame* buildFrame(Md2Mesh* meshRef);
 
 private:
     Md2FrameBuilder();
 
-    static int countVertices(const Md2Mesh* mesh);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    static int countVertices(const Md2Mesh* meshRef);
 
     /**
     Fills the arrays of a pose, one vertex at a time.

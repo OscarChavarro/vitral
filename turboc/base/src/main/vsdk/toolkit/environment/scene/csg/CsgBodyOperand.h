@@ -13,6 +13,7 @@ private:
     const SceneSolid& body;
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     explicit CsgBodyOperand(const SceneSolid& body);
     virtual GeometryContainment::Value classifyPointCertified(const Vector3Dd& point, double tolerance) const;
@@ -24,7 +25,10 @@ public:
     // when the body denotes exactly that placed geometry.
     virtual BOOLEAN isStructuralTraversalSafe() const;
     virtual BOOLEAN queryModificationVersion(long long& version) const;
+    /// BORROW (return): this object; never deleted by the caller.
     virtual const CsgBodyOperand* getBodyOperand() const;
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while
+    /// the operand lives; never deleted by the caller.
     virtual const Geometry* getGeometry() const;
     virtual Matrix4x4d getAffinePlacement() const;
     virtual AffinePlacementStatus::Value queryAffinePlacement(Matrix4x4d& forward, Matrix4x4d& inverse) const;

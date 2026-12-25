@@ -6,11 +6,11 @@
 #include "vsdk/toolkit/gui/controllers/GuiViewerCommand.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerListener.h"
 
-const char *GuiViewerRequest::UNSELECT_ALL_ELEMENTS_REQUESTED = "unselectAllElementsRequested";
-const char *GuiViewerRequest::SELECT_ELEMENT_REQUESTED = "selectElementRequested";
+const char *const GuiViewerRequest::UNSELECT_ALL_ELEMENTS_REQUESTED = "unselectAllElementsRequested";
+const char *const GuiViewerRequest::SELECT_ELEMENT_REQUESTED = "selectElementRequested";
 
-GuiViewerRequest::GuiViewerRequest(const char *request, const String &elementName, const String &type):
-    request(request), elementName(elementName), type(type)
+GuiViewerRequest::GuiViewerRequest(const char *requestRef, const String &elementName, const String &type):
+    request(requestRef), elementName(elementName), type(type)
 {
 }
 
@@ -50,16 +50,16 @@ GuiViewerRequest::getType() const
 }
 
 void
-GuiViewerRequest::applyTo(GuiViewerListener *listener) const
+GuiViewerRequest::applyTo(GuiViewerListener *listenerRef) const
 {
-    if ( listener == NULL ) {
+    if ( listenerRef == NULL ) {
         return;
     }
     if ( request.equals(SELECT_ELEMENT_REQUESTED) ) {
-        listener->selectElementRequested(elementName, type);
+        listenerRef->selectElementRequested(elementName, type);
     }
     else {
-        listener->unselectAllElementsRequested();
+        listenerRef->unselectAllElementsRequested();
     }
 }
 
@@ -80,13 +80,13 @@ GuiViewerRequest::toJson() const
 }
 
 GuiViewerRequest *
-GuiViewerRequest::reject(const String &line, const char *reason)
+GuiViewerRequest::reject(const String &line, const char *reasonRef)
 {
     String message("Ignoring the request line \"");
 
     message += line;
     message += "\": ";
-    message += reason;
+    message += reasonRef;
     Logger::reportMessage("GuiViewerRequest", Logger::WARNING, "fromJson", message);
     return NULL;
 }
@@ -96,30 +96,33 @@ GuiViewerRequest::fromJson(const String &line)
 {
     ObjectMapper mapper;
     JsonNode root = mapper.readTree(line);
-    const JsonNode *requestNode;
-    const JsonNode *elementNameNode;
-    const JsonNode *typeNode;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *requestNodeRef;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *elementNameNodeRef;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *typeNodeRef;
 
     if ( !mapper.getReadProblem().isEmpty() || !root.isObject() ) {
         return reject(line, "it is not a JSON object");
     }
-    requestNode = root.get(String("request"));
-    if ( requestNode == NULL || !requestNode->isString() ) {
+    requestNodeRef = root.get(String("request"));
+    if ( requestNodeRef == NULL || !requestNodeRef->isString() ) {
         return reject(line, "it has no request");
     }
-    if ( requestNode->asText().equals(UNSELECT_ALL_ELEMENTS_REQUESTED) ) {
+    if ( requestNodeRef->asText().equals(UNSELECT_ALL_ELEMENTS_REQUESTED) ) {
         return new GuiViewerRequest();
     }
-    if ( !requestNode->asText().equals(SELECT_ELEMENT_REQUESTED) ) {
+    if ( !requestNodeRef->asText().equals(SELECT_ELEMENT_REQUESTED) ) {
         return reject(line, "the request is unknown");
     }
-    elementNameNode = root.get(String("elementName"));
-    typeNode = root.get(String("type"));
-    if ( elementNameNode == NULL || !elementNameNode->isString() ||
-         typeNode == NULL || !typeNode->isString() ) {
+    elementNameNodeRef = root.get(String("elementName"));
+    typeNodeRef = root.get(String("type"));
+    if ( elementNameNodeRef == NULL || !elementNameNodeRef->isString() ||
+         typeNodeRef == NULL || !typeNodeRef->isString() ) {
         return reject(line, "elementName or type is missing");
     }
-    return new GuiViewerRequest(SELECT_ELEMENT_REQUESTED, elementNameNode->asText(), typeNode->asText());
+    return new GuiViewerRequest(SELECT_ELEMENT_REQUESTED, elementNameNodeRef->asText(), typeNodeRef->asText());
 }
 
 BOOLEAN

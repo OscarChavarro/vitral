@@ -28,18 +28,18 @@
 
 Vector2Dd
 _CentroidRelocation::
-operator()(VertexHandle v,
+operator()(VertexHandle vRef,
            const _ConstrainedMesh& cdt,
            const SizingField& sizingField) const
 {
-  if(cdt.areThereIncidentConstraints(v))
+  if(cdt.areThereIncidentConstraints(vRef))
     return Vector2Dd();
 
-  const Point2 x = v->point();
+  const Point2 x = vRef->point();
   Vector2Dd integralOfYRho;
   double integralOfRho = 0;
 
-  const ArrayList<Vector2Dd> cell = _BoundedVoronoiDiagram(cdt).boundedCell(v);
+  const ArrayList<Vector2Dd> cell = _BoundedVoronoiDiagram(cdt).boundedCell(vRef);
   if(cell.isEmpty())
     return Vector2Dd(); //center of mass is at infinity!
 

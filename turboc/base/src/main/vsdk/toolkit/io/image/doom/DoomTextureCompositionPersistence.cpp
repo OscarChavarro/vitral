@@ -9,30 +9,30 @@
 #include "vsdk/toolkit/media/doom/DoomTextureComposition.h"
 
 BOOLEAN DoomTextureCompositionPersistence::seekLump(PersistenceElement &wad, const WadDirectory &directory,
-                                                    const String &name, long *outSize, String *outProblem)
+                                                    const String &name, long *outSizeRef, String *outProblemRef)
 {
     const long lump = directory.findLump(name);
 
     if (lump < 0)
     {
-        *outProblem = "DoomTextureCompositionPersistence: the WAD has no lump ";
-        *outProblem += name;
+        *outProblemRef = "DoomTextureCompositionPersistence: the WAD has no lump ";
+        *outProblemRef += name;
         return FALSE;
     }
     if (wad.seek(directory.getLump(lump).getPosition()) != PERSISTENCE_OK)
     {
-        *outProblem = "DoomTextureCompositionPersistence: can not seek the lump ";
-        *outProblem += name;
+        *outProblemRef = "DoomTextureCompositionPersistence: can not seek the lump ";
+        *outProblemRef += name;
         return FALSE;
     }
-    *outSize = directory.getLump(lump).getSize();
+    *outSizeRef = directory.getLump(lump).getSize();
     return TRUE;
 }
 
 DoomTextureComposition *DoomTextureCompositionPersistence::importComposition(PersistenceElement &wad,
                                                                              const WadDirectory &directory,
                                                                              const String &lump, long texture,
-                                                                             String *outProblem)
+                                                                             String *outProblemRef)
 {
     DoomPatchNames patchNames;
     ArrayList<DoomTextureDefinition> definitions;
@@ -40,20 +40,20 @@ DoomTextureComposition *DoomTextureCompositionPersistence::importComposition(Per
     long size = 0;
     long p;
 
-    if (!seekLump(wad, directory, "PNAMES", &size, outProblem) ||
-        !DoomTextureDefinitionPersistence::importPatchNames(wad, size, &patchNames, outProblem) ||
-        !seekLump(wad, directory, lump, &size, outProblem) ||
-        !DoomTextureDefinitionPersistence::importTextureDefinitions(wad, size, patchNames, &definitions, outProblem))
+    if (!seekLump(wad, directory, "PNAMES", &size, outProblemRef) ||
+        !DoomTextureDefinitionPersistence::importPatchNames(wad, size, &patchNames, outProblemRef) ||
+        !seekLump(wad, directory, lump, &size, outProblemRef) ||
+        !DoomTextureDefinitionPersistence::importTextureDefinitions(wad, size, patchNames, &definitions, outProblemRef))
     {
         return NULL;
     }
     if (texture < 0 || texture >= definitions.size())
     {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        *outProblem = "DoomTextureCompositionPersistence: ";
-        *outProblem += lump;
-        *outProblem += " has no texture ";
-        *outProblem += String::valueOf(texture);
+        *outProblemRef = "DoomTextureCompositionPersistence: ";
+        *outProblemRef += lump;
+        *outProblemRef += " has no texture ";
+        *outProblemRef += String::valueOf(texture);
         return NULL;
     }
     const DoomTextureDefinition &definition = definitions.get(texture);
@@ -73,8 +73,8 @@ DoomTextureComposition *DoomTextureCompositionPersistence::importComposition(Per
         }
         else if (directory.findLump(name) >= 0)
         {
-            if (!seekLump(wad, directory, name, &size, outProblem) ||
-                !DoomPicturePersistence::importPicture(wad, size, &picture, outProblem))
+            if (!seekLump(wad, directory, name, &size, outProblemRef) ||
+                !DoomPicturePersistence::importPicture(wad, size, &picture, outProblemRef))
             {
                 return NULL;
             }

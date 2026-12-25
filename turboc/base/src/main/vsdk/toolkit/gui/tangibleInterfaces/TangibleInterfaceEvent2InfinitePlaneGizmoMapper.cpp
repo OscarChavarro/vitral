@@ -12,29 +12,29 @@ const double TangibleInterfaceEvent2InfinitePlaneGizmoMapper::DISTANCE_FACTOR = 
 const double TangibleInterfaceEvent2InfinitePlaneGizmoMapper::MAX_GIZMO_DEPTH_FACTOR = 2.5;
 const double TangibleInterfaceEvent2InfinitePlaneGizmoMapper::GIZMO_DEPTH_OFFSET = 14;
 
-TangibleInterfaceEvent2InfinitePlaneGizmoMapper::TangibleInterfaceEvent2InfinitePlaneGizmoMapper(Camera* camera)
-    : camera(camera)
+TangibleInterfaceEvent2InfinitePlaneGizmoMapper::TangibleInterfaceEvent2InfinitePlaneGizmoMapper(Camera* cameraRef)
+    : cameraRef(cameraRef)
 {
 }
 
-void TangibleInterfaceEvent2InfinitePlaneGizmoMapper::map(const TangibleInterfaceEvent& event, InfinitePlaneGizmo* gizmo)
+void TangibleInterfaceEvent2InfinitePlaneGizmoMapper::map(const TangibleInterfaceEvent& event, InfinitePlaneGizmo* gizmoRef)
 {
-    if ( camera == 0 || gizmo == 0 ) {
+    if ( cameraRef == 0 || gizmoRef == 0 ) {
         return;
     }
 
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     Vector3Dd netPosition = event.getPosition();
     Vector3Dd netNormal = event.getRotation().rotate(MARKER_PLANE_NORMAL);
 
-    Vector3Dd camPos = camera->getPosition();
-    double nearPlane = camera->getNearPlaneDistance();
-    double farPlane = camera->getFarPlaneDistance();
+    Vector3Dd camPos = cameraRef->getPosition();
+    double nearPlane = cameraRef->getNearPlaneDistance();
+    double farPlane = cameraRef->getFarPlaneDistance();
 
-    Vector3Dd camRight = camera->getLeft().multiply(-1.0);
-    Vector3Dd camUp = camera->getUp();
-    Vector3Dd camFront = camera->getFront();
+    Vector3Dd camRight = cameraRef->getLeft().multiply(-1.0);
+    Vector3Dd camUp = cameraRef->getUp();
+    Vector3Dd camFront = cameraRef->getFront();
 
     double midDepth = (nearPlane + farPlane) * 0.5;
     double netZRef = 0.5;
@@ -64,7 +64,7 @@ void TangibleInterfaceEvent2InfinitePlaneGizmoMapper::map(const TangibleInterfac
             camRight, camUp, camFront);
     worldNormal = removeRayComponent(worldNormal, worldRayDirection, camUp);
 
-    gizmo->setPlane(worldPosition, worldNormal);
+    gizmoRef->setPlane(worldPosition, worldNormal);
 }
 
 Vector3Dd TangibleInterfaceEvent2InfinitePlaneGizmoMapper::mapDirection(

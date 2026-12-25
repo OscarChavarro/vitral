@@ -10,29 +10,31 @@
 #include "vsdk/toolkit/common/Cpp98Support.h"
 #include <math.h>
 
-Polygon2D::Polygon2D() : currentLoop(NULL), headNode(NULL) { nextLoop(); }
+Polygon2D::Polygon2D() : currentLoopRef(NULL), headNode(NULL) { nextLoop(); }
 
 Polygon2D::~Polygon2D()
 {
     for (long int i = 0; i < loops.size(); i++) delete loops.get(i);
+    setHeadNode(NULL);
 }
 
-void Polygon2D::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }
-void Polygon2D::addVertex(double x, double y) { currentLoop->addVertex(x,y); }
-void Polygon2D::pushVertex(double x, double y) { currentLoop->pushVertex(x,y); }
+void Polygon2D::addVertex(double x, double y, double r, double g, double b) { currentLoopRef->addVertex(x,y,r,g,b); }
+void Polygon2D::addVertex(double x, double y) { currentLoopRef->addVertex(x,y); }
+void Polygon2D::pushVertex(double x, double y) { currentLoopRef->pushVertex(x,y); }
 
 void Polygon2D::nextLoop()
 {
-    currentLoop = new _Polygon2DContour();
-    loops.add(currentLoop);
+    currentLoopRef = new _Polygon2DContour();
+    loops.add(currentLoopRef);
 }
 
 void Polygon2D::eraseLastLoop()
 {
     if (loops.size() <= 1) return;
-    _Polygon2DContour* last = loops.get(loops.size() - 1);
+    /// BORROW: element of `loops`; valid in this function; never deleted here.
+    _Polygon2DContour* lastRef = loops.get(loops.size() - 1);
     for (long int i = 0; i < loops.size(); ) {
-        if (loops.get(i)->getExteriorContour() == last) {
+        if (loops.get(i)->getExteriorContour() == lastRef) {
             delete loops.get(i);
             loops.remove(i);
         }
@@ -41,7 +43,7 @@ void Polygon2D::eraseLastLoop()
     if (loops.size() > 1) {
         delete loops.get(loops.size() - 1);
         loops.remove(loops.size() - 1);
-        currentLoop = loops.get(loops.size() - 1);
+        currentLoopRef = loops.get(loops.size() - 1);
     }
     classifyContourHoles();
 }
@@ -59,6 +61,7 @@ void Polygon2D::invert()
 
 double* Polygon2D::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308;
     double maxX = -1e308, maxY = -1e308;
@@ -78,10 +81,11 @@ double* Polygon2D::getMinMax() const
     return minMax;
 }
 
-static BOOLEAN pointInLoop(const _Polygon2DContour* loop, double x, double y)
+/// BORROW: `loopRef`: valid during the call; never deleted here.
+static BOOLEAN pointInLoop(const _Polygon2DContour* loopRef, double x, double y)
 {
     BOOLEAN inside = FALSE;
-    ArrayList<Vertex2D>& v = ((_Polygon2DContour*)(loop))->getVertices();
+    ArrayList<Vertex2D>& v = ((_Polygon2DContour*)(loopRef))->getVertices();
     long int n = v.size();
     if (n < 3) return FALSE;
     long int i, j;
@@ -102,7 +106,7 @@ Ray* Polygon2D::doIntersectionFirstHit(const Ray& inOut_ray) const
     return NULL;
 }
 
-BOOLEAN Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+BOOLEAN Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     if (Cpp98Support::abs(inRay.getDirection().z()) < VSDK::EPSILON) return FALSE;
     double t = -inRay.getOrigin().z() / inRay.getDirection().z();
@@ -118,24 +122,42 @@ BOOLEAN Polygon2D::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) cons
     }
     if (!inside) return FALSE;
 
-    if (outHit != NULL) {
-        if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(t));
-        else outHit->setHitDistance(t);
-        if (outHit->needsPoint()) outHit->setPoint(p);
-        if (outHit->needsNormal()) outHit->setNormal(Vector3Dd(0,0,1));
+    if (outHitRef != NULL) {
+        if (outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData()) outHitRef->setRay(inRay.withT(t));
+        else outHitRef->setHitDistance(t);
+        if (outHitRef->needsPoint()) outHitRef->setPoint(p);
+        if (outHitRef->needsNormal()) outHitRef->setNormal(Vector3Dd(0,0,1));
     }
     return TRUE;
 }
 
-void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const
+void Polygon2D::doExtraInformation(const Ray& inRay, double intT, RayHit* outDataRef) const
 {
-    if (outData == NULL) return;
-    outData->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(intT)));
-    outData->setNormal(Vector3Dd(0,0,1));
+    if (outDataRef == NULL) return;
+    outDataRef->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(intT)));
+    outDataRef->setNormal(Vector3Dd(0,0,1));
 }
 
 BinaryTreeNode<_Polygon2DContour*>* Polygon2D::getHeadNode() { return headNode; }
-void Polygon2D::setHeadNode(BinaryTreeNode<_Polygon2DContour*>* node) { headNode = node; }
+
+/// OWN: `node`: deleted by the callee.
+static void deleteTree(BinaryTreeNode<_Polygon2DContour*>* node)
+{
+    while (node != NULL) {
+        /// BORROW: result of `BinaryTreeNode::getSibling`; valid in this function; never deleted
+        /// here.
+        BinaryTreeNode<_Polygon2DContour*>* siblingRef = node->getSibling();
+        deleteTree(node->getChild());
+        delete node;
+        node = siblingRef;
+    }
+}
+
+void Polygon2D::setHeadNode(BinaryTreeNode<_Polygon2DContour*>* node)
+{
+    if (node != headNode) deleteTree(headNode);
+    headNode = node;
+}
 
 const Class Polygon2D::CLASS = { "Polygon2D", &Surface::CLASS };
 
@@ -185,15 +207,18 @@ BOOLEAN Polygon2D::isContourInsideContour(const ArrayList<Vertex2D>& contour, co
 void Polygon2D::classifyContourHoles()
 { long int i;
     for (i = 0; i < loops.size(); ++i) loops.get(i)->setExteriorContour(0);
+    /// OWN: handed to `headNode`.
     BinaryTreeNode<_Polygon2DContour*>* root = new BinaryTreeNode<_Polygon2DContour*>(0);
     setHeadNode(root);
     for (i = 0; i < loops.size(); ++i) {
-        _Polygon2DContour* a = loops.get(i);
+        /// BORROW: element of `loops`; valid in this function; never deleted here.
+        _Polygon2DContour* aRef = loops.get(i);
         for (long int j = 0; j < loops.size(); ++j) {
             if (i == j) continue;
-            _Polygon2DContour* b = loops.get(j);
-            if (isContourInsideContour(a->getVertices(), b->getVertices())) {
-                a->setExteriorContour(b);
+            /// BORROW: element of `loops`; valid in this function; never deleted here.
+            _Polygon2DContour* bRef = loops.get(j);
+            if (isContourInsideContour(aRef->getVertices(), bRef->getVertices())) {
+                aRef->setExteriorContour(bRef);
                 break;
             }
         }

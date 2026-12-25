@@ -1,13 +1,13 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/gui/WindowSystemOptions.h"
 
-WindowSystemOptions::WindowSystemOptions(int defaultWidth, int defaultHeight, const char *defaultTitle, BOOLEAN withFont):
+WindowSystemOptions::WindowSystemOptions(int defaultWidth, int defaultHeight, const char *defaultTitleRef, BOOLEAN withFont):
     CommandLineOptionGroup("window", "Window system options"),
     display("display", "NAME", "X display to connect to.", NULL),
     geometry("geometry", "Size and place of the window, in X11 syntax: WIDTHxHEIGHT+X+Y, any part may be "
         "missing, and a negative offset counts from the right or bottom edge of the screen.",
         makeDefaultGeometry(defaultWidth, defaultHeight)),
-    title("title", "TEXT", "Title of the window.", defaultTitle),
+    title("title", "TEXT", "Title of the window.", defaultTitleRef),
     iconic("iconic", "Start with the window minimized.", FALSE, FALSE),
     font("fn", "FONT", "Font of the window system for the texts of the window.", NULL),
     withFont(withFont),

@@ -15,10 +15,12 @@ class WindowGeometryOption : public CommandLineOption {
     WindowGeometry value;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    WindowGeometryOption(const char *name, const char *description, const WindowGeometry &defaultValue);
+    /// BORROW: `nameRef`, `descriptionRef`: valid during the call; never deleted here.
+    WindowGeometryOption(const char *nameRef, const char *descriptionRef, const WindowGeometry &defaultValue);
 
     const WindowGeometry &getValue() const;
     const WindowGeometry &getDefaultValue() const;

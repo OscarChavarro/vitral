@@ -10,6 +10,7 @@ around a volume or image.
 class FourierShapeDescriptor : public ShapeDescriptor {
 
 private:
+    /// OWN: deleted in `FourierShapeDescriptor::~FourierShapeDescriptor`.
     double* featureVector;
     enum {
         numberOfElements = 32,
@@ -18,9 +19,11 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    FourierShapeDescriptor(const String* label);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    FourierShapeDescriptor(const String* labelRef);
     virtual ~FourierShapeDescriptor();
 
     /**
@@ -28,11 +31,18 @@ public:
     */
     void setFeature(int sphere, int harmonic, double r, double i);
 
+    /// OWN (return): new array, or null when there is none; the caller releases it with `delete[]`.
     virtual double* getFeatureVector() const;
 
-    virtual void setFeatureVector(double* vector);
+    /// BORROW: `vectorRef`: valid during the call; never deleted here.
+    virtual void setFeatureVector(double* vectorRef);
 
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
+private:
+    // Not copyable: declared and not defined
+    FourierShapeDescriptor(const FourierShapeDescriptor&);
+    FourierShapeDescriptor& operator=(const FourierShapeDescriptor&);
 };
 
 #endif

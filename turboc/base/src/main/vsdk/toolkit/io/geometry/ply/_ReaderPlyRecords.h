@@ -24,6 +24,7 @@ class _ReaderPlyRecords {
 
   public:
     // A new reader of the records, owned by the caller.
+    /// OWN (return): new object; the caller deletes it.
     static _ReaderPlyRecords* of(const _ReaderPlyHeader& header, InputStream& input);
 
     _ReaderPlyRecords();
@@ -79,7 +80,8 @@ class _ReaderPlyBinaryRecords : public _ReaderPlyRecords {
 
     // The bytes of a scalar in the byte order of the host, and its size;
     // 0 after a problem.
-    int read(const String& type, unsigned char* bytes);
+    /// BORROW: `bytesRef`: valid during the call; never deleted here.
+    int read(const String& type, unsigned char* bytesRef);
 
   public:
     _ReaderPlyBinaryRecords(InputStream& input, BOOLEAN bigEndian);

@@ -35,6 +35,7 @@ renderers, and using the numbers accepted is up to the owner.
 class InputGizmo : public Gizmo {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum { DECIMALS = 3 };
@@ -214,10 +215,11 @@ public:
 
     /**
     @param text text typed in a box
-    @param outValue the number it represents, when valid
+    @param outValueRef the number it represents, when valid
     @return true if the text is a valid (finite) number
     */
-    static BOOLEAN parse(const String& text, double* outValue);
+    /// BORROW: `outValueRef`: valid during the call; never deleted here.
+    static BOOLEAN parse(const String& text, double* outValueRef);
 };
 
 #endif

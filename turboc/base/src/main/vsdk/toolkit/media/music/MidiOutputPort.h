@@ -36,10 +36,11 @@ class MidiOutputPort
 
     /**
     Sends a message at a time of the clock, or at once when the time passed
-    @param message its status and its numbers, a byte each
+    @param messageRef its status and its numbers, a byte each
     @param length the bytes of the message
     */
-    virtual void send(const unsigned char *message, long length, double time) = 0;
+    /// BORROW: `messageRef`: valid during the call; never deleted here.
+    virtual void send(const unsigned char *messageRef, long length, double time) = 0;
 };
 
 #endif

@@ -37,17 +37,19 @@ void SampledInstrumentViewPainter::paint(Gizmo2DDrawList &out, const SampledInst
     int i;
 
     paintFrame(out, view, measurer);
-    const SampledRegion *shown = view.getRegion();
+    /// BORROW: result of `SampledInstrumentView::getRegion`; valid in this function; never deleted
+    /// here.
+    const SampledRegion *shownRef = view.getRegion();
     if (view.getDiagramBox().getWidth() <= 0.0 || view.getColumnBox(0).getWidth() <= 0.0)
     {
         return;
     }
-    if (shown == NULL)
+    if (shownRef == NULL)
     {
         addCenteredText(out, view.getMissingText(), view.getDiagramBox(), DIM_TEXT, FONT_SIZE);
         return;
     }
-    const SampledRegion &region = *shown;
+    const SampledRegion &region = *shownRef;
     paintRegions(out, view, measurer);
     for (i = 0; i < SampledInstrumentView::COLUMNS; i++)
     {

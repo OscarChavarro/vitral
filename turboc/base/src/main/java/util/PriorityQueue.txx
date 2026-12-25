@@ -83,6 +83,7 @@ PriorityQueue<T>::ensureCapacity(int requiredCapacity)
         newCapacity = (newCapacity * 2) + 1;
     }
 
+    /// OWN: previous storage; deleted in this function.
     T *oldData = data;
     allocateStorage(newCapacity);
     for (int i = 1; i <= currentSize; i++) {
@@ -204,17 +205,17 @@ PriorityQueue<T>::clear()
 
 template <class T>
 long
-PriorityQueue<T>::iteratorSize(const void *queue)
+PriorityQueue<T>::iteratorSize(const void *queueRef)
 {
-    return ((const PriorityQueue<T> *)queue)->currentSize;
+    return ((const PriorityQueue<T> *)queueRef)->currentSize;
 }
 
 template <class T>
 const T &
-PriorityQueue<T>::iteratorElement(const void *queue, long index)
+PriorityQueue<T>::iteratorElement(const void *queueRef, long index)
 {
     // The heap array, data[1] to data[currentSize]
-    return ((const PriorityQueue<T> *)queue)->data[index + 1];
+    return ((const PriorityQueue<T> *)queueRef)->data[index + 1];
 }
 
 template <class T>
@@ -287,6 +288,7 @@ template <class T>
 T*
 PriorityQueue<T>::toArray() const
 {
+    /// OWN: returned to the caller.
     T* result = new T[currentSize];
     for (int i = 0; i < currentSize; i++) {
         result[i] = data[i + 1];
@@ -296,12 +298,12 @@ PriorityQueue<T>::toArray() const
 
 template <class T>
 T*
-PriorityQueue<T>::toArray(T* target) const
+PriorityQueue<T>::toArray(T* targetRef) const
 {
     for (int i = 0; i < currentSize; i++) {
-        target[i] = data[i + 1];
+        targetRef[i] = data[i + 1];
     }
-    return target;
+    return targetRef;
 }
 
 

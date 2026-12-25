@@ -559,9 +559,9 @@ TEST(WrlSceneExporterTest, SharedGeometryMaterialAndTextureAreWrittenOnce)
     ASSERT_NE(a->getTexture(), NULL);
     RGBPixel pixel;
     a->getTexture()->getPixelRgb(1, 0, &pixel);
-    EXPECT_EQ(((unsigned char)(pixel.g)), 200);
+    EXPECT_EQ(((unsigned char)(pixel.getG())), 200);
     a->getTexture()->getPixelRgb(1, 1, &pixel);
-    EXPECT_EQ(((unsigned char)(pixel.b)), 30);
+    EXPECT_EQ(((unsigned char)(pixel.getB())), 30);
     expectMatrixNear(b->getAffinePlacement(), placementOf(2));
 }
 

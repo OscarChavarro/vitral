@@ -22,7 +22,9 @@ class FmNotes : public MidiNotes
 {
   private:
     FmInstrumentBank bank;
-    FmPlayedVoice *const *voices;
+    /// BORROW: table of voices of the synthesizer that holds this object, and lives as long as it;
+    /// never deleted here.
+    FmPlayedVoice *const *voicesRef;
 
     void startVoice(const FmInstrument &instrument, int index, int channel, int key, int velocity);
 
@@ -36,9 +38,11 @@ class FmNotes : public MidiNotes
 
   public:
     /**
-    @param inVoices the ones of the synthesizer, which keeps them too
+    @param inVoicesRef the ones of the synthesizer, which keeps them too
     */
-    FmNotes(const FmInstrumentBank &inBank, FmPlayedVoice *const *inVoices, int inVoiceCount);
+    /// BORROW: `inVoicesRef`: table of voices of the synthesizer that holds this object; must
+    /// outlive it; never deleted here.
+    FmNotes(const FmInstrumentBank &inBank, FmPlayedVoice *const *inVoicesRef, int inVoiceCount);
 };
 
 #endif

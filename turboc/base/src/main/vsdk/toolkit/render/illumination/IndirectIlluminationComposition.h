@@ -18,6 +18,7 @@ does not change it, so one composition can be read from many threads.
 */
 class IndirectIlluminationComposition {
   private:
+    /// OWN: elements deleted in `IndirectIlluminationComposition::deleteProviders`.
     ArrayList<IndirectIlluminationProvider*> providers;
 
     void copyProvidersFrom(const IndirectIlluminationComposition& other);
@@ -30,8 +31,10 @@ class IndirectIlluminationComposition {
     ~IndirectIlluminationComposition();
 
     /** Adds `provider` at the end, and takes its ownership */
+    /// OWN: `provider`: ownership passes to this composition; deleted in the destructor.
     void add(IndirectIlluminationProvider* provider);
     long int size() const;
+    /// BORROW (return): element of `providers`; never deleted by the caller.
     const IndirectIlluminationProvider* get(long int index) const;
 
     /** @return true when one of the providers carries the direct diffuse transport */

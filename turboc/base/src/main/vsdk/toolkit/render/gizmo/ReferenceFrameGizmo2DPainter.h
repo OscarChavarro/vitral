@@ -24,46 +24,51 @@ private:
 
 public:
     /**
-    @param gizmo gizmo to present
+    @param gizmoRef gizmo to present
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @return the matrix that takes the canonical space of the gizmo to the
     clip space of the viewport, so the square `[-1, 1]` in X and Y covers the
     area of the gizmo, at the lower left corner of the viewport
     */
-    static Matrix4x4d calculateAreaProjection(const ReferenceFrameGizmo* gizmo,
+    /// BORROW: `gizmoRef`: valid during the call; never deleted here.
+    static Matrix4x4d calculateAreaProjection(const ReferenceFrameGizmo* gizmoRef,
                                               int viewportWidth,
                                               int viewportHeight);
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo to present
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo to present
     @param cameraRotation rotation of the camera that views the gizmo, as
     given by `Camera::getRotation()`
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
-    @param scaler sizes of the elements for the resolution of the screen
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    static void paint(Gizmo2DDrawList* out, const ReferenceFrameGizmo* gizmo,
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `gizmoRef`, `scalerRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, const ReferenceFrameGizmo* gizmoRef,
                       const Matrix4x4d& cameraRotation, int viewportWidth,
                       int viewportHeight,
-                      const ViewportElementScaler* scaler);
+                      const ViewportElementScaler* scalerRef);
 
     /**
     Adds only the labels of the axes, with their lower left corner at the
     end of each axis.
-    @param out list receiving the labels
-    @param gizmo gizmo to present
+    @param outRef list receiving the labels
+    @param gizmoRef gizmo to present
     @param cameraRotation rotation of the camera that views the gizmo, as
     given by `Camera::getRotation()`
     @param viewportHeight height of the viewport, in pixels
-    @param scaler sizes of the elements for the resolution of the screen
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    static void paintLabels(Gizmo2DDrawList* out,
-                            const ReferenceFrameGizmo* gizmo,
+    /// BORROW: `outRef`, `gizmoRef`, `scalerRef`: valid during the call; never deleted here.
+    static void paintLabels(Gizmo2DDrawList* outRef,
+                            const ReferenceFrameGizmo* gizmoRef,
                             const Matrix4x4d& cameraRotation,
                             int viewportHeight,
-                            const ViewportElementScaler* scaler);
+                            const ViewportElementScaler* scalerRef);
 };
 
 #endif

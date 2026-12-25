@@ -31,47 +31,55 @@ GeometryMetadata::~GeometryMetadata() {
 }
 
 double GeometryMetadata::doMinskowskiDistance(
-    const GeometryMetadata* other,
+    const GeometryMetadata* otherRef,
     double s,
-    const String* subGroup) const {
-    if (other == NULL || subGroup == NULL) {
+    const String* subGroupRef) const {
+    if (otherRef == NULL || subGroupRef == NULL) {
         return DBL_MAX;
     }
 
-    ShapeDescriptor* a = NULL;
-    ShapeDescriptor* b = NULL;
+    /// BORROW: `aaRef`; valid in this function; never deleted here.
+    ShapeDescriptor* aRef = NULL;
+    /// BORROW: `bbRef`; valid in this function; never deleted here.
+    ShapeDescriptor* bRef = NULL;
 
     long i;
     for (i = 0; i < descriptors.size(); i++) {
-        ShapeDescriptor* aa = descriptors.get(i);
-        if (aa != NULL) {
-            String* label = aa->getLabel();
-            if (label != NULL && label->equals(*subGroup)) {
-                a = aa;
+        /// BORROW: element of `descriptors`; valid in this function; never deleted here.
+        ShapeDescriptor* aaRef = descriptors.get(i);
+        if (aaRef != NULL) {
+            /// OWN: deleted in this function.
+            String* label = aaRef->getLabel();
+            if (label != NULL && label->equals(*subGroupRef)) {
+                aRef = aaRef;
             }
             delete label;
         }
     }
-    if (a == NULL) {
+    if (aRef == NULL) {
         return DBL_MAX;
     }
 
-    for (i = 0; i < other->descriptors.size(); i++) {
-        ShapeDescriptor* bb = other->descriptors.get(i);
-        if (bb != NULL) {
-            String* label = bb->getLabel();
-            if (label != NULL && label->equals(*subGroup)) {
-                b = bb;
+    for (i = 0; i < otherRef->descriptors.size(); i++) {
+        /// BORROW: element of `descriptors`; valid in this function; never deleted here.
+        ShapeDescriptor* bbRef = otherRef->descriptors.get(i);
+        if (bbRef != NULL) {
+            /// OWN: deleted in this function.
+            String* label = bbRef->getLabel();
+            if (label != NULL && label->equals(*subGroupRef)) {
+                bRef = bbRef;
             }
             delete label;
         }
     }
-    if (b == NULL) {
+    if (bRef == NULL) {
         return DBL_MAX;
     }
 
-    double* av = a->getFeatureVector();
-    double* bv = b->getFeatureVector();
+    /// OWN: deleted in this function.
+    double* av = aRef->getFeatureVector();
+    /// OWN: deleted in this function.
+    double* bv = bRef->getFeatureVector();
 
     if (av == NULL || bv == NULL) {
         if (av != NULL) delete[] av;
@@ -124,12 +132,12 @@ long GeometryMetadata::getId() const {
     return id;
 }
 
-void GeometryMetadata::setFilename(const String* filename) {
-    if (filename != NULL && filename->length() > 0) {
+void GeometryMetadata::setFilename(const String* filenameRef) {
+    if (filenameRef != NULL && filenameRef->length() > 0) {
         if (this->filename != NULL) {
             delete this->filename;
         }
-        this->filename = new String(*filename);
+        this->filename = new String(*filenameRef);
     } else {
         if (this->filename != NULL) {
             delete this->filename;
@@ -153,18 +161,20 @@ const ArrayList<ShapeDescriptor*>& GeometryMetadata::getDescriptors() const {
     return descriptors;
 }
 
-ShapeDescriptor* GeometryMetadata::getDescriptorByName(const String* name) const {
-    if (name == NULL) {
+ShapeDescriptor* GeometryMetadata::getDescriptorByName(const String* nameRef) const {
+    if (nameRef == NULL) {
         return NULL;
     }
 
     for (long int i = 0; i < descriptors.size(); i++) {
-        ShapeDescriptor* s = descriptors.get(i);
-        if (s != NULL) {
-            String* label = s->getLabel();
-            if (label != NULL && label->equals(*name)) {
+        /// BORROW: element of `descriptors`; valid in this function; never deleted here.
+        ShapeDescriptor* sRef = descriptors.get(i);
+        if (sRef != NULL) {
+            /// OWN: deleted in this function.
+            String* label = sRef->getLabel();
+            if (label != NULL && label->equals(*nameRef)) {
                 delete label;
-                return s;
+                return sRef;
             }
             delete label;
         }
@@ -181,16 +191,19 @@ void GeometryMetadata::addDescriptor(ShapeDescriptor* descriptor) {
 String* GeometryMetadata::toString() const {
     char fullBuffer[4096];
     int offset = 0;
-    const char* filename_str = filename != NULL ? filename->c_str() : "NULL";
+    /// BORROW: result of `String::c_str`, string constant; valid in this function; never deleted
+    /// here.
+    const char* filename_strRef = filename != NULL ? filename->c_str() : "NULL";
 
     offset += snprintf(fullBuffer + offset, sizeof(fullBuffer) - offset,
         "%s\n    . %ld shape descriptors\n",
-        filename_str, (long)descriptors.size());
+        filename_strRef, (long)descriptors.size());
 
     for (long int i = 0; i < descriptors.size(); i++) {
         offset += snprintf(fullBuffer + offset, sizeof(fullBuffer) - offset, "        . descriptor_%ld\n", i);
     }
 
+    /// OWN: returned to the caller.
     String* msg = new String(fullBuffer);
     return msg;
 }

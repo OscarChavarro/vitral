@@ -31,7 +31,8 @@ needs its two rows in it.
 */
 class Md2ViewerElementPath {
 public:
-    static const char *ROOT;
+    /// BORROW: string constant; never deleted.
+    static const char *const ROOT;
 
     /// True for the path of the whole model
     static BOOLEAN isRoot(const String &elementName);
@@ -39,19 +40,22 @@ public:
     /**
     @param elementName an element path
     @param type the type of the element given by the host
-    @param mesh the model, to check the indices
+    @param meshRef the model, to check the indices
     @return the selection the path names (new, owned by the caller), or NULL
     when it names nothing the viewer can show
     */
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static Md2ViewerSelection *parse(const String &elementName, const String &type,
-                                     const Md2Mesh *mesh);
+                                     const Md2Mesh *meshRef);
 
 private:
     Md2ViewerElementPath();
 
     /// @return FALSE when a segment is not a name with an optional index
-    static BOOLEAN segments(const String &elementName, ArrayList<String> *outNames,
-                            ArrayList<int> *outIndices);
+    /// BORROW: `outNamesRef`, `outIndicesRef`: valid during the call; never deleted here.
+    static BOOLEAN segments(const String &elementName, ArrayList<String> *outNamesRef,
+                            ArrayList<int> *outIndicesRef);
     /// The value of the digits; one larger than any index when it overflows
     static int indexOf(const String &digits);
     /**
@@ -59,9 +63,11 @@ private:
     segments after it start.
     @return FALSE when the segments do not name an element of the list
     */
+    /// BORROW: `listRef`, `elementRef`, `outIndexRef`, `outRestRef`: valid during the call; never
+    /// deleted here.
     static BOOLEAN element(const ArrayList<String> &names, const ArrayList<int> &indices,
-                           const char *list, const char *element, int *outIndex,
-                           int *outRest);
+                           const char *listRef, const char *elementRef, int *outIndexRef,
+                           int *outRestRef);
     static int corner(const ArrayList<String> &names, const ArrayList<int> &indices, int rest);
 };
 

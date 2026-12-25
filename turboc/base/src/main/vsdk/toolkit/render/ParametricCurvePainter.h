@@ -44,18 +44,20 @@ public:
     static const ColorRgb CONTROL_TANGENT_POINT_COLOR;
 
     /**
-    @param curve a curve
+    @param curveRef a curve
     @return the polylines of its segments, in order (none if it has less
     than two points)
     */
+    /// BORROW: `curveRef`: valid during the call; never deleted here.
     static ArrayList<ArrayList<Vector3Dd> > calculatePolylines(
-        const ParametricCurve* curve);
+        const ParametricCurve* curveRef);
 
     /**
     Adds the segments of the polylines of the curve.
     */
-    static void paintPolylines(GizmoPrimitiveSink* out,
-                               const ParametricCurve* curve,
+    /// BORROW: `outRef`, `curveRef`: valid during the call; never deleted here.
+    static void paintPolylines(GizmoPrimitiveSink* outRef,
+                               const ParametricCurve* curveRef,
                                const ColorRgb& color);
 
     /**
@@ -63,30 +65,34 @@ public:
     centered at it, of half size `VERTEX_CROSS_SIZE_FACTOR` times the largest
     side of the bounding box of the vertices.
     */
-    static void paintVertexCrosses(GizmoPrimitiveSink* out,
-                                   const ParametricCurve* curve);
+    /// BORROW: `outRef`, `curveRef`: valid during the call; never deleted here.
+    static void paintVertexCrosses(GizmoPrimitiveSink* outRef,
+                                   const ParametricCurve* curveRef);
 
     /**
     Adds an x shaped cross on the xy plane, of half size
     `CONTROL_POINT_HALF_SIZE`, centered at p: the segment from (+h, -h) to
     (-h, +h), then the one from (+h, +h) to (-h, -h).
     */
-    static void paintCross(GizmoPrimitiveSink* out, const Vector3Dd& p,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintCross(GizmoPrimitiveSink* outRef, const Vector3Dd& p,
                            const ColorRgb& color);
 
     /**
     Adds the mark of the first control point: the closed line through
     (-h, -h), (+h, -h), (-h, +h), (+h, +h) around p (an hourglass).
     */
-    static void paintFirstPointMark(GizmoPrimitiveSink* out,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintFirstPointMark(GizmoPrimitiveSink* outRef,
                                     const Vector3Dd& p,
                                     const ColorRgb& color);
 
     /**
     Adds a cross at the first point of each element of the list.
     */
+    /// BORROW: `outRef`: valid during the call; never deleted here.
     static void paintPointCrosses(
-        GizmoPrimitiveSink* out,
+        GizmoPrimitiveSink* outRef,
         const ArrayList<ArrayList<Vector3Dd> >& points);
 
     /**
@@ -96,28 +102,31 @@ public:
     both otherwise) and lines from the point to them; then the mark of the
     first point (see `paintFirstPointMark`).
     */
-    static void paintControlPoints(GizmoPrimitiveSink* out,
-                                   const ParametricCurve* curve,
+    /// BORROW: `outRef`, `curveRef`: valid during the call; never deleted here.
+    static void paintControlPoints(GizmoPrimitiveSink* outRef,
+                                   const ParametricCurve* curveRef,
                                    const ColorRgb& lineColor,
                                    const ColorRgb& centerPointColor,
                                    const ColorRgb& tangentPointColor);
 
     /**
-    @param curve a planar curve
+    @param curveRef a planar curve
     @return the contours of its interior: the vertices of its polylines, a
     new contour after each `BREAK`, skipping each vertex closer than
     `VSDK::EPSILON` to the previous one or to the first one of its contour
     (empty contours are not given)
     */
+    /// BORROW: `curveRef`: valid during the call; never deleted here.
     static ArrayList<ArrayList<Vector3Dd> >
-    calculateInteriorContours(const ParametricCurve* curve);
+    calculateInteriorContours(const ParametricCurve* curveRef);
 
 private:
     ParametricCurvePainter();
 
-    static void paintElement(GizmoPrimitiveSink* out,
+    /// BORROW: `outRef`, `tangentPointsRef`: valid during the call; never deleted here.
+    static void paintElement(GizmoPrimitiveSink* outRef,
                              const ArrayList<Vector3Dd>& element,
-                             const int* tangentPoints, int tangentCount,
+                             const int* tangentPointsRef, int tangentCount,
                              const ColorRgb& lineColor,
                              const ColorRgb& centerPointColor,
                              const ColorRgb& tangentPointColor);

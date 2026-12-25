@@ -17,9 +17,11 @@ static void insertContours(const Polygon2D& polygon, Arrangement& arrangement)
             handles.add(arrangement.insert(Vector2Dd(loop.get(j).getX(), loop.get(j).getY())));
         }
         for (j = 0; j < handles.size(); ++j) {
-            const _Triangulation2::VertexHandle next = handles.get((j + 1) % handles.size());
-            if (handles.get(j) != next) {
-                arrangement.insertConstraint(handles.get(j), next);
+            /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            const _Triangulation2::VertexHandle nextRef = handles.get((j + 1) % handles.size());
+            if (handles.get(j) != nextRef) {
+                arrangement.insertConstraint(handles.get(j), nextRef);
             }
         }
     }
@@ -32,9 +34,11 @@ static BOOLEAN isBoundary(const Arrangement& arrangement, const _Triangulation2:
     if (!arrangement.isConstrained(edge)) {
         return FALSE;
     }
-    const _Triangulation2::VertexHandle a = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
-    const _Triangulation2::VertexHandle b = edge.getFirst()->vertex(_TriangulationCwCcw2::cw(edge.getSecond()));
-    return arrangement.numberOfEnclosingConstraints(a, b) % 2 == 1;
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const _Triangulation2::VertexHandle aRef = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const _Triangulation2::VertexHandle bRef = edge.getFirst()->vertex(_TriangulationCwCcw2::cw(edge.getSecond()));
+    return arrangement.numberOfEnclosingConstraints(aRef, bRef) % 2 == 1;
 }
 
 ArrayList<_BoundaryEdge> _BoundaryExtractor::extract(const Polygon2D& polygon)

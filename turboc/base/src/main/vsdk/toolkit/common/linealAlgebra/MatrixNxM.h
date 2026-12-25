@@ -6,6 +6,7 @@ class MatrixNxM {
 private:
     int numRows_;
     int numColumns_;
+    /// OWN: deleted in `MatrixNxM::operator=`, `MatrixNxM::~MatrixNxM`.
     double* m_;
 
     int index(int row, int column) const;
@@ -31,6 +32,7 @@ public:
     MatrixNxM multiply(const MatrixNxM& other) const;
     MatrixNxM buildMinor(int row, int column) const;
     double determinant() const;
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
 
     BOOLEAN epsilonEquals(const MatrixNxM& other) const;

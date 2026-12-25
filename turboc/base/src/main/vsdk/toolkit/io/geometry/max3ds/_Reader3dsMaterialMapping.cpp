@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsChunk.h"
 #include "vsdk/toolkit/io/geometry/max3ds/_Reader3dsMaterialMapping.h"
 
+/// BORROW: string constant; never deleted.
 static const char *MAPPING_TYPE = "vsdk.toolkit.io.geometry._Reader3dsMaterialMapping";
 
 _Reader3dsMaterialMapping::_Reader3dsMaterialMapping(): materialName(), triangles()
@@ -11,31 +12,33 @@ _Reader3dsMaterialMapping::_Reader3dsMaterialMapping(): materialName(), triangle
 }
 
 int
-_Reader3dsMaterialMapping::read(const _Reader3dsChunk &chunk, _Reader3dsMaterialMapping *outMapping)
+_Reader3dsMaterialMapping::read(const _Reader3dsChunk &chunk, _Reader3dsMaterialMapping *outMappingRef)
 {
-    PersistenceElement *data = chunk.getData();
-    PersistenceLabel *label;
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement *dataRef = chunk.getData();
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef;
     long count = 0;
     long triangle;
     long i;
     int result;
 
-    label = data->startLabel(MAPPING_TYPE, "materialMapping");
-    result = data->readAsciiString(&outMapping->materialName);
+    labelRef = dataRef->startLabel(MAPPING_TYPE, "materialMapping");
+    result = dataRef->readAsciiString(&outMappingRef->materialName);
     if ( result == PERSISTENCE_OK ) {
-        result = data->readUInt16LE(&count);
+        result = dataRef->readUInt16LE(&count);
     }
-    outMapping->triangles.clear();
+    outMappingRef->triangles.clear();
     if ( result == PERSISTENCE_OK ) {
-        outMapping->triangles.ensureCapacity(count);
+        outMappingRef->triangles.ensureCapacity(count);
     }
     for ( i = 0; i < count && result == PERSISTENCE_OK; i++ ) {
         triangle = 0;
-        result = data->readUInt16LE(&triangle);
+        result = dataRef->readUInt16LE(&triangle);
         if ( result == PERSISTENCE_OK ) {
-            outMapping->triangles.add(triangle);
+            outMappingRef->triangles.add(triangle);
         }
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return result;
 }

@@ -39,6 +39,7 @@ class StreamTokenizer {
         TT_WORD = -3
     };
 
+    // Public as in Java, whose programs read these fields
     int ttype;
     double nval;
     String sval;

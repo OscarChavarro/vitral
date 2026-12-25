@@ -1,12 +1,12 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
 
-WidgetMenuItem::WidgetMenuItem(Widget* c)
+WidgetMenuItem::WidgetMenuItem(Widget* cRef)
     : name(""), hasName(FALSE), commandName(""), hasCommandName(FALSE),
       isSeparatorFlag(FALSE), isGrayedFlag(FALSE), isCheckableFlag(FALSE),
       isCheckedFlag(FALSE), mnemonic(0), accelerator("")
 {
-    context = c;
+    contextRef = cRef;
 }
 
 BOOLEAN WidgetMenuItem::isSeparator() const

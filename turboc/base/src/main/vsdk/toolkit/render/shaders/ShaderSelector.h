@@ -6,7 +6,9 @@ class Shader;
 
 class ShaderSelector {
 public:
-    static Shader* select(const RendererConfiguration* qualitySelection);
+    /// BORROW: `qualitySelectionRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Shader* select(const RendererConfiguration* qualitySelectionRef);
 };
 
 #endif

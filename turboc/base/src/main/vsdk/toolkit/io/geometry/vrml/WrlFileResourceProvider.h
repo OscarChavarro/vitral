@@ -15,7 +15,9 @@ give nothing.
 */
 class WrlFileResourceProvider : public WrlResourceProvider {
   public:
+    /// OWN (return): new element, or null when it can not be had; the caller deletes it.
     PersistenceElement *open(const String &url);
+    /// OWN (return): new image, or null when it can not be had; the caller deletes it.
     Image *readImage(const String &url);
 
     /// The local path of a URL, without "file:" or "file://"; an empty text for another scheme

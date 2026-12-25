@@ -65,16 +65,19 @@ class DoomBspTreeLayout
     /**
     Lays out the subtree of a box, and gives its contour: for each level from the one of the box, the left end and the
     right end of the subtree, relative to the center of the box
-    @param offsets receives the center of each child relative to the center of its parent
+    @param offsetsRef receives the center of each child relative to the center of its parent
     */
-    void contourOf(long box, ArrayList<double> *offsets, ArrayList<double> *outLefts,
-                   ArrayList<double> *outRights) const;
+    /// BORROW: `offsetsRef`, `outLeftsRef`, `outRightsRef`: valid during the call; never deleted
+    /// here.
+    void contourOf(long box, ArrayList<double> *offsetsRef, ArrayList<double> *outLeftsRef,
+                   ArrayList<double> *outRightsRef) const;
 
     /**
     A contour below a box of a half width, which adds the level of the box
     */
+    /// BORROW: `outLeftsRef`, `outRightsRef`: valid during the call; never deleted here.
     static void withTop(const ArrayList<double> &belowLefts, const ArrayList<double> &belowRights, double half,
-                        ArrayList<double> *outLefts, ArrayList<double> *outRights);
+                        ArrayList<double> *outLeftsRef, ArrayList<double> *outRightsRef);
 
   public:
     explicit DoomBspTreeLayout(const DoomBspTree &tree);
@@ -122,10 +125,11 @@ class DoomBspTreeLayout
 
     /**
     The color of the box of the right child (side 0) or of the left child (side 1) of a node
-    @param outColor receives the color
+    @param outColorRef receives the color
     @return FALSE, where Java gives null, when the node or its child has no box
     */
-    BOOLEAN getChildColor(long node, long side, ColorRgb *outColor) const;
+    /// BORROW: `outColorRef`: valid during the call; never deleted here.
+    BOOLEAN getChildColor(long node, long side, ColorRgb *outColorRef) const;
 
     /**
     The node whose box holds a point of the drawing, or -1 for none (the boxes of the leaves give none)
@@ -139,9 +143,10 @@ class DoomBspTreeLayout
 
     /**
     The smallest box of the drawing that holds all the boxes
-    @param outBounds receives {minimum x, minimum y, maximum x, maximum y}
+    @param outBoundsRef receives {minimum x, minimum y, maximum x, maximum y}
     */
-    void calculateBounds(double *outBounds) const;
+    /// BORROW: `outBoundsRef`: valid during the call; never deleted here.
+    void calculateBounds(double *outBoundsRef) const;
 
     /**
     The color of the box in a place of the order of the levels: the hue goes round by the golden angle from red

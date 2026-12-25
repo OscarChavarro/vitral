@@ -71,7 +71,7 @@ void FmSynthesizerVoice::setPlace(int inPan, BOOLEAN inAudible)
     audible = inAudible;
 }
 
-void FmSynthesizerVoice::addTo(double *leftSide, double *rightSide, int samples, double left, double right,
+void FmSynthesizerVoice::addTo(double *leftSideRef, double *rightSideRef, int samples, double left, double right,
                                double tremolo, double vibrato)
 {
     long i;
@@ -84,8 +84,8 @@ void FmSynthesizerVoice::addTo(double *leftSide, double *rightSide, int samples,
         last = moved;
         const double sample =
             added ? moved + carrier.nextSample(0.0, vibrato) : carrier.nextSample(moved * MODULATION_DEPTH, vibrato);
-        leftSide[i] += sample * left;
-        rightSide[i] += sample * right;
+        leftSideRef[i] += sample * left;
+        rightSideRef[i] += sample * right;
     }
     if (carrier.isOff() && (!added || modulator.isOff()))
     {

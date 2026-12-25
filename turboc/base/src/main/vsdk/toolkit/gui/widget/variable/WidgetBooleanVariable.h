@@ -13,11 +13,14 @@ C++ port note: the images belong to the caller.
 */
 class WidgetBooleanVariable : public WidgetVariable {
 private:
-    Image* imageForTrueState;
-    Image* imageForFalseState;
+    /// BORROW: image of the caller, may be null; must outlive this variable; never deleted here.
+    Image* imageForTrueStateRef;
+    /// BORROW: image of the caller, may be null; must outlive this variable; never deleted here.
+    Image* imageForFalseStateRef;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     WidgetBooleanVariable();
@@ -25,7 +28,9 @@ public:
 
     virtual String getType() const;
     virtual String getValidRange() const;
+    /// BORROW (return): attribute `imageForTrueStateRef`; never deleted by the caller.
     Image* getImageForTrueState() const;
+    /// BORROW (return): attribute `imageForFalseStateRef`; never deleted by the caller.
     Image* getImageForFalseState() const;
 
     /**
@@ -34,8 +39,12 @@ public:
     */
     virtual void setValidRange(const String& vr);
 
-    void setImageForTrueState(Image* imageForTrueState);
-    void setImageForFalseState(Image* imageForFalseState);
+    /// BORROW: `imageForTrueStateRef`: kept in attribute `imageForTrueStateRef` (see its owner);
+    /// never deleted here.
+    void setImageForTrueState(Image* imageForTrueStateRef);
+    /// BORROW: `imageForFalseStateRef`: kept in attribute `imageForFalseStateRef` (see its owner);
+    /// never deleted here.
+    void setImageForFalseState(Image* imageForFalseStateRef);
 };
 
 #endif

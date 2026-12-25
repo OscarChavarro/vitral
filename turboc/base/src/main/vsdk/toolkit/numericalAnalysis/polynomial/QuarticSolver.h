@@ -9,11 +9,13 @@ class QuarticSolver {
     static const double FUDGE_FACTOR3;
     /** A double root can have a negative discriminant by rounding. */
     static const double DOUBLE_ROOT_TOLERANCE;
-    static int hasDifficultCoefficients(int n, const double *coefficients);
+    /// BORROW: `coefficientsRef`: valid during the call; never deleted here.
+    static int hasDifficultCoefficients(int n, const double *coefficientsRef);
 
   public:
+    /// BORROW: `coefficientsRef`, `rootsRef`: valid during the call; never deleted here.
     static int solve(
-        const double *coefficients, double *roots, double minValue, double epsilon);
+        const double *coefficientsRef, double *rootsRef, double minValue, double epsilon);
 };
 
 #endif

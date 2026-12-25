@@ -6,13 +6,13 @@
 #include "vsdk/toolkit/media/palette/RGBColorPalette.h"
 #include "vsdk/toolkit/media/doom/DoomPictureAnimationRange.h"
 
-BOOLEAN DoomMapMediaPersistence::seekLump(PersistenceElement &wad, const WadLump &lump, String *outProblem)
+BOOLEAN DoomMapMediaPersistence::seekLump(PersistenceElement &wad, const WadLump &lump, String *outProblemRef)
 {
     if (wad.seek(lump.getPosition()) != PERSISTENCE_OK)
     {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        *outProblem = "DoomMapMediaPersistence: can not seek the lump ";
-        *outProblem += lump.getName();
+        *outProblemRef = "DoomMapMediaPersistence: can not seek the lump ";
+        *outProblemRef += lump.getName();
         return FALSE;
     }
     return TRUE;
@@ -37,39 +37,40 @@ void DoomMapMediaPersistence::addName(ArrayList<String> &names, const String &na
 }
 
 BOOLEAN DoomMapMediaPersistence::importDefinitions(PersistenceElement &wad, const WadDirectory &directory,
-                                                   ArrayList<DoomTextureDefinition> *outDefinitions,
-                                                   String *outProblem)
+                                                   ArrayList<DoomTextureDefinition> *outDefinitionsRef,
+                                                   String *outProblemRef)
 {
     ArrayList<DoomTextureDefinition> definitions;
     DoomPatchNames patchNames;
     const long pnames = directory.findLump("PNAMES");
-    const char *const lumps[] = { "TEXTURE1", "TEXTURE2" };
+    /// BORROW: string constants; never deleted.
+    const char *const lumpsRef[] = { "TEXTURE1", "TEXTURE2" };
     long l;
     long i;
 
     if (pnames < 0)
     {
-        *outDefinitions = definitions;
+        *outDefinitionsRef = definitions;
         return TRUE;
     }
-    if (!seekLump(wad, directory.getLump(pnames), outProblem) ||
+    if (!seekLump(wad, directory.getLump(pnames), outProblemRef) ||
         !DoomTextureDefinitionPersistence::importPatchNames(wad, directory.getLump(pnames).getSize(), &patchNames,
-                                                            outProblem))
+                                                            outProblemRef))
     {
         return FALSE;
     }
     for (l = 0; l < 2; l++)
     {
-        const long index = directory.findLump(lumps[l]);
+        const long index = directory.findLump(lumpsRef[l]);
         ArrayList<DoomTextureDefinition> some;
 
         if (index < 0)
         {
             continue;
         }
-        if (!seekLump(wad, directory.getLump(index), outProblem) ||
+        if (!seekLump(wad, directory.getLump(index), outProblemRef) ||
             !DoomTextureDefinitionPersistence::importTextureDefinitions(wad, directory.getLump(index).getSize(),
-                                                                        patchNames, &some, outProblem))
+                                                                        patchNames, &some, outProblemRef))
         {
             return FALSE;
         }
@@ -78,13 +79,13 @@ BOOLEAN DoomMapMediaPersistence::importDefinitions(PersistenceElement &wad, cons
             definitions.add(some.get(i));
         }
     }
-    *outDefinitions = definitions;
+    *outDefinitionsRef = definitions;
     return TRUE;
 }
 
 BOOLEAN DoomMapMediaPersistence::importTexture(PersistenceElement &wad, const WadDirectory &directory,
                                                const ArrayList<DoomTextureDefinition> &definitions,
-                                               const String &name, DoomPicture *outTexture, String *outProblem)
+                                               const String &name, DoomPicture *outTextureRef, String *outProblemRef)
 {
     long i;
     long p;
@@ -105,19 +106,19 @@ BOOLEAN DoomMapMediaPersistence::importTexture(PersistenceElement &wad, const Wa
 
             if (lump >= 0)
             {
-                if (!seekLump(wad, directory.getLump(lump), outProblem) ||
+                if (!seekLump(wad, directory.getLump(lump), outProblemRef) ||
                     !DoomPicturePersistence::importPicture(wad, directory.getLump(lump).getSize(), &picture,
-                                                           outProblem))
+                                                           outProblemRef))
                 {
                     return FALSE;
                 }
             }
             pictures.add(picture);
         }
-        *outTexture = definition.compose(pictures);
+        *outTextureRef = definition.compose(pictures);
         return TRUE;
     }
-    *outTexture = DoomPicture();
+    *outTextureRef = DoomPicture();
     return TRUE;
 }
 
@@ -240,11 +241,11 @@ void DoomMapMediaPersistence::addFlatAnimations(ArrayList<DoomPictureAnimation> 
 }
 
 DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, const WadDirectory &directory,
-                                                   const DoomMap &map, String *outProblem)
+                                                   const DoomMap &map, String *outProblemRef)
 {
     ArrayList<String> none;
 
-    return importMedia(wad, directory, map, none, outProblem);
+    return importMedia(wad, directory, map, none, outProblemRef);
 }
 
 /**
@@ -253,22 +254,23 @@ C++ port note: the palette is deleted when a later lump fails, as the
 */
 DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, const WadDirectory &directory,
                                                    const DoomMap &map,
-                                                   const ArrayList<String> &otherTextureNames, String *outProblem)
+                                                   const ArrayList<String> &otherTextureNames, String *outProblemRef)
 {
     const long playpal = directory.findLump("PLAYPAL");
+    /// OWN: deleted in this function, handed to `palette`.
     RGBColorPalette *palette;
     long i;
 
     if (playpal < 0)
     {
-        *outProblem = "DoomMapMediaPersistence: the WAD has no PLAYPAL";
+        *outProblemRef = "DoomMapMediaPersistence: the WAD has no PLAYPAL";
         return NULL;
     }
-    if (!seekLump(wad, directory.getLump(playpal), outProblem))
+    if (!seekLump(wad, directory.getLump(playpal), outProblemRef))
     {
         return NULL;
     }
-    palette = DoomPalettePersistence::importPalette(wad, directory.getLump(playpal).getSize(), outProblem);
+    palette = DoomPalettePersistence::importPalette(wad, directory.getLump(playpal).getSize(), outProblemRef);
     if (palette == NULL)
     {
         return NULL;
@@ -289,7 +291,7 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
     }
 
     ArrayList<DoomTextureDefinition> definitions;
-    if (!importDefinitions(wad, directory, &definitions, outProblem))
+    if (!importDefinitions(wad, directory, &definitions, outProblemRef))
     {
         delete palette;
         return NULL;
@@ -303,7 +305,7 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
     {
         DoomPicture texture;
 
-        if (!importTexture(wad, directory, definitions, textureNames.get(i), &texture, outProblem))
+        if (!importTexture(wad, directory, definitions, textureNames.get(i), &texture, outProblemRef))
         {
             delete palette;
             return NULL;
@@ -336,8 +338,8 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
 
         if (lump >= 0)
         {
-            if (!seekLump(wad, directory.getLump(lump), outProblem) ||
-                !DoomPicturePersistence::importFlat(wad, directory.getLump(lump).getSize(), &flat, outProblem))
+            if (!seekLump(wad, directory.getLump(lump), outProblemRef) ||
+                !DoomPicturePersistence::importFlat(wad, directory.getLump(lump).getSize(), &flat, outProblemRef))
             {
                 delete palette;
                 return NULL;
@@ -347,7 +349,7 @@ DoomMapMedia *DoomMapMediaPersistence::importMedia(PersistenceElement &wad, cons
     }
 
     DoomPicture sky;
-    if (!importTexture(wad, directory, definitions, map.getSkyBackground().getTexture(), &sky, outProblem))
+    if (!importTexture(wad, directory, definitions, map.getSkyBackground().getTexture(), &sky, outProblemRef))
     {
         delete palette;
         return NULL;

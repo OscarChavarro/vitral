@@ -41,45 +41,57 @@ class DoomTextureLumpPersistence
 
     DoomTextureLumpPersistence();
 
-    static BOOLEAN seekLump(PersistenceElement &wad, const WadDirectory &directory, long lump, long *outSize,
-                            String *outProblem);
+    /// BORROW: `outSizeRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN seekLump(PersistenceElement &wad, const WadDirectory &directory, long lump, long *outSizeRef,
+                            String *outProblemRef);
 
     /**
     The picture of a lump of a kind; an empty one for a lump that is not there
     */
+    /// BORROW: `outPictureRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importPicture(PersistenceElement &wad, const WadDirectory &directory, long lump, BOOLEAN flat,
-                                 DoomPicture *outPicture, String *outProblem);
+                                 DoomPicture *outPictureRef, String *outProblemRef);
 
     /**
     A texture without an animation: its only frame is the picture of the lump
     @param kind the kind of the DoomTextureLump
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importStillTexture(PersistenceElement &wad, const WadDirectory &directory, long lump,
-                                               long kind, String *outProblem);
+                                               long kind, String *outProblemRef);
 
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importFlat(PersistenceElement &wad, const WadDirectory &directory,
-                                       const ArrayList<long> &kinds, long lump, String *outProblem);
+                                       const ArrayList<long> &kinds, long lump, String *outProblemRef);
 
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importWallPatch(PersistenceElement &wad, const WadDirectory &directory, long lump,
-                                            String *outProblem);
+                                            String *outProblemRef);
 
     /**
     A patch of the walls with the patches at its place in each wall texture of an animation
     @param own the frame of the texture that has the patch
     @param place the place of the patch among the patches of that texture
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importWallAnimation(PersistenceElement &wad, const WadDirectory &directory, long lump,
                                                 const DoomPictureAnimationRange &range,
                                                 const ArrayList<DoomTextureDefinition> &definitions, long first,
-                                                long last, long own, long place, String *outProblem);
+                                                long last, long own, long place, String *outProblemRef);
 
     /**
     The angle of a pair of the name of a sprite (the digit after its letter), or -1 when it is not one
     */
     static int angleAt(const String &name, int place);
 
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importSprite(PersistenceElement &wad, const WadDirectory &directory,
-                                         const ArrayList<long> &kinds, long lump, String *outProblem);
+                                         const ArrayList<long> &kinds, long lump, String *outProblemRef);
 
     /**
     A picture mirrored from left to right, with its left offset taken from its right side
@@ -93,8 +105,10 @@ class DoomTextureLumpPersistence
     @param lump the index of the lump in the directory
     @return the texture, owned by the caller, or NULL with the problem
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureLump *importTextureLump(PersistenceElement &wad, const WadDirectory &directory, long lump,
-                                              String *outProblem);
+                                              String *outProblemRef);
 };
 
 #endif

@@ -34,10 +34,11 @@ public:
 
     /**
     Applies a transformation matrix to all vertices in the solid.
-    @param solid target solid instance.
+    @param solidRef target solid instance.
     @param transformation transformation matrix to apply.
     */
-    static void applyTransformation(PolyhedralBoundedSolid* solid,
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static void applyTransformation(PolyhedralBoundedSolid* solidRef,
                                     const Matrix4x4d& transformation);
 
     /**
@@ -45,29 +46,33 @@ public:
     construction style of [MANT1988] 12.2 and 12.5.
 
     PRE:
-    - `solid` is a wire-like profile (single face, open loop)
+    - `solidRef` is a wire-like profile (single face, open loop)
     - profile lies on `z = 0`
     - `numberOfFaces >= 3`
     */
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
     static void rotationalSweepExtrudeWireAroundXAxis(
-        PolyhedralBoundedSolid* solid, int numberOfFaces);
+        PolyhedralBoundedSolid* solidRef, int numberOfFaces);
 
     /**
     Builds a planar B-Rep face (with holes) from the contours of a curve.
-    @param curve contours, separated by `BREAK` markers
+    @param curveRef contours, separated by `BREAK` markers
     @return a new solid, owned by the caller
     */
+    /// BORROW: `curveRef`: valid during the call; never deleted here.
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* createBrepFromParametricCurve(
-        ParametricCurve* curve);
+        ParametricCurve* curveRef);
 
     /**
     Convenience wrapper over `_PolyhedralBoundedSolidSplitter::split`.
 
-    Splits `inSolid` by `inSplittingPlane` and appends resulting pieces to
+    Splits `inSolidRef` by `inSplittingPlane` and appends resulting pieces to
     `outSolidsAbove` and `outSolidsBelow` (owned by the caller; see
     `_PolyhedralBoundedSolidSplitter::split`).
     */
-    static void split(PolyhedralBoundedSolid* inSolid,
+    /// BORROW: `inSolidRef`: valid during the call; never deleted here.
+    static void split(PolyhedralBoundedSolid* inSolidRef,
                       const InfinitePlane& inSplittingPlane,
                       ArrayList<PolyhedralBoundedSolid*>& outSolidsAbove,
                       ArrayList<PolyhedralBoundedSolid*>& outSolidsBelow);
@@ -98,8 +103,8 @@ public:
     kernel still keeps per-call state in static fields, so concurrent calls
     from several threads run one after the other.
 
-    @param inSolidA first operand (not modified, owned by the caller)
-    @param inSolidB second operand (not modified, owned by the caller)
+    @param inSolidARef first operand (not modified, owned by the caller)
+    @param inSolidBRef second operand (not modified, owned by the caller)
     @param op UNION, INTERSECTION or SUBTRACT
     @param withDebug true to dump the pipeline state
     @param maximizeResultFaces true to maximize the result faces
@@ -113,9 +118,11 @@ public:
     @throws SolidOperationFailedException when the operation fails or lost
         the solid
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: valid during the call; never deleted here.
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* setOp(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
+        PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef,
         int op,
         BOOLEAN withDebug = FALSE,
         BOOLEAN maximizeResultFaces = TRUE,
@@ -129,9 +136,12 @@ public:
     the caller, who deletes them). The empty-result witness check is not
     done, since it needs intact operands.
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still deletes it.
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* setOpDestructive(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
+        PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef,
         int op,
         BOOLEAN withDebug = FALSE,
         BOOLEAN maximizeResultFaces = TRUE,
@@ -141,7 +151,8 @@ public:
     True for the empty solid a set operation or a split returns when the
     regularized result is empty: no faces at all.
     */
-    static BOOLEAN isEmptyResult(PolyhedralBoundedSolid* result);
+    /// BORROW: `resultRef`: valid during the call; never deleted here.
+    static BOOLEAN isEmptyResult(PolyhedralBoundedSolid* resultRef);
 
     /**
     Reports which path produced the last `setOp` result: "normal-pipeline"
@@ -150,18 +161,24 @@ public:
     @return the path, or NULL (Java null) before the first call or when the
     last call failed before producing a result
     */
+    /// BORROW (return): result of `_PolyhedralBoundedSolidSetOperator::getLastResultPath`; never
+    /// deleted by the caller.
     static const String* getLastSetOpResultPath();
 
 private:
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still deletes it.
+    /// OWN (return): new solid; the caller deletes it.
     static PolyhedralBoundedSolid* runSetOp(
-        PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB,
+        PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef,
         int op,
         BOOLEAN withDebug,
         BOOLEAN maximizeResultFaces,
         BOOLEAN doStrictValidation);
-    static BOOLEAN resultCannotBeEmpty(PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB, int op);
+    /// BORROW: `inSolidARef`, `inSolidBRef`: valid during the call; never deleted here.
+    static BOOLEAN resultCannotBeEmpty(PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef, int op);
     static String operationName(int op);
 };
 

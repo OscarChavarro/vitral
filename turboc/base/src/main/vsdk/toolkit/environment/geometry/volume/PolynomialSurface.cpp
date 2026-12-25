@@ -110,19 +110,19 @@ void PolynomialSurface::getTermPowers(int order, int index, int& x, int& y, int&
     w = order - (x + y + z);
 }
 
-double PolynomialSurface::partialTerm(const Matrix4x4d* q, int row, int pwr, int i, int j, int k, int l)
+double PolynomialSurface::partialTerm(const Matrix4x4d* qRef, int row, int pwr, int i, int j, int k, int l)
 { int n;
     double result = (double)(FACTORIALS[pwr] / (FACTORIALS[i] * FACTORIALS[j] *
         FACTORIALS[k] * FACTORIALS[l]));
-    for (n = 0; n < i; n++) result *= q->get(0, row);
-    for (n = 0; n < j; n++) result *= q->get(1, row);
-    for (n = 0; n < k; n++) result *= q->get(2, row);
-    for (n = 0; n < l; n++) result *= q->get(3, row);
+    for (n = 0; n < i; n++) result *= qRef->get(0, row);
+    for (n = 0; n < j; n++) result *= qRef->get(1, row);
+    for (n = 0; n < k; n++) result *= qRef->get(2, row);
+    for (n = 0; n < l; n++) result *= qRef->get(3, row);
     return result;
 }
 
 // Substitutes the linear map q into the polynomial coeffs of the given order.
-void PolynomialSurface::transform(int order, double* coeffs, Matrix4x4d* q, double cutoff)
+void PolynomialSurface::transform(int order, double* coeffsRef, Matrix4x4d* qRef, double cutoff)
 {
     int termIndex;
     int partialIndex;
@@ -153,8 +153,8 @@ void PolynomialSurface::transform(int order, double* coeffs, Matrix4x4d* q, doub
 
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 4; j++) {
-            if (q->get(i, j) > -COEFFICIENT_LIMIT && q->get(i, j) < COEFFICIENT_LIMIT) {
-                *q = q->withVal(i, j, 0.0);
+            if (qRef->get(i, j) > -COEFFICIENT_LIMIT && qRef->get(i, j) < COEFFICIENT_LIMIT) {
+                *qRef = qRef->withVal(i, j, 0.0);
             }
         }
     }
@@ -163,13 +163,13 @@ void PolynomialSurface::transform(int order, double* coeffs, Matrix4x4d* q, doub
         b[i] = 0.0;
     }
     for (termIndex = 0; termIndex < TERM_COUNTS[order]; termIndex++) {
-        if (coeffs[termIndex] != 0.0) {
+        if (coeffsRef[termIndex] != 0.0) {
             getTermPowers(order, termIndex, ip, jp, kp, wp);
             // Step through terms in: (q[0][0]*x+q[0][1]*y+q[0][2]*z+q[0][3])^i
             for (i = 0; i < TERM_COUNTS[ip]; i++) {
                 getTermPowers(ip, i, i0, i1, i2, i3);
                 tempx =
-                    partialTerm(q, 0, ip, i0, i1, i2, i3);
+                    partialTerm(qRef, 0, ip, i0, i1, i2, i3);
                 if (tempx != 0.0) {
 
                     // Step through terms in:
@@ -177,7 +177,7 @@ void PolynomialSurface::transform(int order, double* coeffs, Matrix4x4d* q, doub
                     for (j = 0; j < TERM_COUNTS[jp]; j++) {
                         getTermPowers(jp, j, j0, j1, j2, j3);
                         tempy = partialTerm(
-                            q, 1, jp, j0, j1, j2, j3);
+                            qRef, 1, jp, j0, j1, j2, j3);
                         if (tempy != 0.0) {
 
                             // Step through terms in:
@@ -186,14 +186,14 @@ void PolynomialSurface::transform(int order, double* coeffs, Matrix4x4d* q, doub
                                 getTermPowers(
                                     kp, k, k0, k1, k2, k3);
                                 tempz = partialTerm(
-                                    q, 2, kp, k0, k1, k2, k3);
+                                    qRef, 2, kp, k0, k1, k2, k3);
                                 if (tempz != 0.0) {
                                     // Figure out it's index, and add into
                                     // result
                                     partialIndex = rollTerm(order,
                                         i0 + j0 + k0, i1 + j1 + k1,
                                         i2 + j2 + k2);
-                                    term = coeffs[termIndex] * tempx *
+                                    term = coeffsRef[termIndex] * tempx *
                                                   tempy * tempz;
                                     b[partialIndex] += term;
                                 }
@@ -206,16 +206,16 @@ void PolynomialSurface::transform(int order, double* coeffs, Matrix4x4d* q, doub
     }
     for (i = 0; i < TERM_COUNTS[order]; i++) {
         if (b[i] > -cutoff && b[i] < cutoff) {
-            coeffs[i] = 0.0;
+            coeffsRef[i] = 0.0;
         } else {
-            coeffs[i] = b[i];
+            coeffsRef[i] = b[i];
         }
     }
 }
 
 
 void PolynomialSurface::getRayPolynomial(const Vector3Dd& origin, const Vector3Dd& direction,
-    double* result, double cutoff) const
+    double* resultRef, double cutoff) const
 { int i;
     double a[MAXIMUM_TERMS];
     for (i = 0; i < TERM_COUNTS[order]; i++) a[i] = coefficients[i];
@@ -228,11 +228,11 @@ void PolynomialSurface::getRayPolynomial(const Vector3Dd& origin, const Vector3D
     q = q.withVal(3, 2, origin.z());
     transform(order, a, &q, cutoff);
     // The polynomial is now in x alone: x^(order-i) holds the t^(order-i) term.
-    for (i = 0; i <= order; i++) result[i] = a[BINOMIAL[3 + i][4] - 1];
+    for (i = 0; i <= order; i++) resultRef[i] = a[BINOMIAL[3 + i][4] - 1];
 }
 
 int PolynomialSurface::intersectGeneral(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDistance, double* depths, double cutoff) const
+    double minimumDistance, double* depthsRef, double cutoff) const
 {
     double t[MAXIMUM_ORDER + 1];
     int i;
@@ -251,19 +251,20 @@ int PolynomialSurface::intersectGeneral(const Vector3Dd& origin, const Vector3Dd
     }
     if (j > 2) {
         PolynomialSolver polynomialSolver(j, &t[i]);
-        return polynomialSolver.solve(depths, minimumDistance, SOLVER_EPSILON);
+        return polynomialSolver.solve(depthsRef, minimumDistance, SOLVER_EPSILON);
     }
     // The three lowest coefficients; leading entries are zero when j < 2.
     if (j > 0) {
-        return QuadraticSolver::solve(&t[order - 2], depths);
+        return QuadraticSolver::solve(&t[order - 2], depthsRef);
     }
     return 0;
 }
 
 void PolynomialSurface::getQuarticRayPolynomial(const Vector3Dd& origin,
-    const Vector3Dd& direction, double* result) const
+    const Vector3Dd& direction, double* resultRef) const
 {
-    const double* a = coefficients;
+    /// BORROW: array `coefficients`; valid in this function; never deleted here.
+    const double* aRef = coefficients;
     const double x = origin.x();
     const double y = origin.y();
     const double z = origin.z();
@@ -305,173 +306,173 @@ void PolynomialSurface::getQuarticRayPolynomial(const Vector3Dd& origin,
     Determine the coefficients of t^n, where the line is represented
     as (x,y,z) + (xx,yy,zz)*t.
     */
-    double temp = a[0] * xx4;
-    temp += a[1] * xx3 * yy;
-    temp += a[2] * xx3 * zz;
-    temp += a[4] * xx2 * yy2;
-    temp += a[5] * xx2 * yyZz;
-    temp += a[7] * xx2 * zz2;
-    temp += a[10] * xx * yy3;
-    temp += a[11] * xxZz * yy2;
-    temp += a[13] * xxYy * zz2;
-    temp += a[16] * xx * zz3;
-    temp += a[20] * yy4;
-    temp += a[21] * yy3 * zz;
-    temp += a[23] * yy2 * zz2;
-    temp += a[26] * yy * zz3;
-    temp += a[30] * zz4;
+    double temp = aRef[0] * xx4;
+    temp += aRef[1] * xx3 * yy;
+    temp += aRef[2] * xx3 * zz;
+    temp += aRef[4] * xx2 * yy2;
+    temp += aRef[5] * xx2 * yyZz;
+    temp += aRef[7] * xx2 * zz2;
+    temp += aRef[10] * xx * yy3;
+    temp += aRef[11] * xxZz * yy2;
+    temp += aRef[13] * xxYy * zz2;
+    temp += aRef[16] * xx * zz3;
+    temp += aRef[20] * yy4;
+    temp += aRef[21] * yy3 * zz;
+    temp += aRef[23] * yy2 * zz2;
+    temp += aRef[26] * yy * zz3;
+    temp += aRef[30] * zz4;
 
-    result[0] = temp;
+    resultRef[0] = temp;
 
-    temp = 4 * a[0] * x * xx3;
-    temp += a[1] * (3 * xx2 * xYy + xx3 * y);
-    temp += a[2] * (3 * xx2 * xZz + xx3 * z);
-    temp += a[3] * xx3;
-    temp += a[4] * (2 * x * xx * yy2 + 2 * xx2 * y * yy);
-    temp += a[5] * (xx2 * (yZz + yyZ) + 2 * xYy * xxZz);
-    temp += a[6] * xx2 * yy;
-    temp += a[7] * (2 * x * xx * zz2 + 2 * xx2 * z * zz);
-    temp += a[8] * xx2 * zz;
-    temp += a[10] * (x * yy3 + 3 * xxY * yy2);
-    temp += a[11] * (xx * (2 * y * yyZz + yy2 * z) + xZz * yy2);
-    temp += a[12] * xx * yy2;
-    temp += a[13] * (xx * (y * zz2 + 2 * yyZ * zz) + xYy * zz2);
-    temp += a[14] * xxYy * zz;
-    temp += a[16] * (x * zz3 + 3 * xxZ * zz2);
-    temp += a[17] * xx * zz2;
-    temp += 4 * a[20] * y * yy3;
-    temp += a[21] * (3 * yy2 * yZz + yy3 * z);
-    temp += a[22] * yy3;
-    temp += zz * (2 * a[23] * yy * (yZz + yyZ) + a[24] * yy2 +
-                     zz * (a[26] * (yZz + 3 * yyZ) + a[27] * yy +
-                              zz * (4 * a[30] * z + a[31])));
-    result[1] = temp;
+    temp = 4 * aRef[0] * x * xx3;
+    temp += aRef[1] * (3 * xx2 * xYy + xx3 * y);
+    temp += aRef[2] * (3 * xx2 * xZz + xx3 * z);
+    temp += aRef[3] * xx3;
+    temp += aRef[4] * (2 * x * xx * yy2 + 2 * xx2 * y * yy);
+    temp += aRef[5] * (xx2 * (yZz + yyZ) + 2 * xYy * xxZz);
+    temp += aRef[6] * xx2 * yy;
+    temp += aRef[7] * (2 * x * xx * zz2 + 2 * xx2 * z * zz);
+    temp += aRef[8] * xx2 * zz;
+    temp += aRef[10] * (x * yy3 + 3 * xxY * yy2);
+    temp += aRef[11] * (xx * (2 * y * yyZz + yy2 * z) + xZz * yy2);
+    temp += aRef[12] * xx * yy2;
+    temp += aRef[13] * (xx * (y * zz2 + 2 * yyZ * zz) + xYy * zz2);
+    temp += aRef[14] * xxYy * zz;
+    temp += aRef[16] * (x * zz3 + 3 * xxZ * zz2);
+    temp += aRef[17] * xx * zz2;
+    temp += 4 * aRef[20] * y * yy3;
+    temp += aRef[21] * (3 * yy2 * yZz + yy3 * z);
+    temp += aRef[22] * yy3;
+    temp += zz * (2 * aRef[23] * yy * (yZz + yyZ) + aRef[24] * yy2 +
+                     zz * (aRef[26] * (yZz + 3 * yyZ) + aRef[27] * yy +
+                              zz * (4 * aRef[30] * z + aRef[31])));
+    resultRef[1] = temp;
 
-    temp = 6 * a[0] * x2 * xx2;
-    temp += 3 * a[1] * x * xx * (xYy + xxY);
-    temp += 3 * a[2] * x * xx * (xZz + xxZ);
-    temp += 3 * a[3] * x * xx2;
-    temp += a[4] * (x2 * yy2 + 4 * xYy * xxY + xx2 * y2);
-    temp += a[5] * (x2 * yyZz + 2 * x * xx * (yZz + yyZ) + xx2 * yZ);
-    temp += a[6] * (2 * x * xxYy + xx2 * y);
-    temp += a[7] * (x2 * zz2 + 4 * xZz * xxZ + xx2 * z2);
-    temp += a[8] * (2 * x * xxZz + xx2 * z);
-    temp += a[9] * xx2;
-    temp += a[10] * (3 * xY * yy2 + 3 * xxYy * y2);
-    temp += a[11] * (xYy * (2 * yZz + yyZ) + xx * (y2 * zz + 2 * y * yyZ));
-    temp += a[12] * (x * yy2 + 2 * xxY * yy);
-    temp += a[13] * (xZz * (yZz + 2 * yyZ) + xx * (2 * yZ * zz + yy * z2));
-    temp += a[14] * (xYy * zz + xx * (yZz + yyZ));
-    temp += a[15] * xxYy;
-    temp += a[16] * (3 * xZ * zz2 + 3 * xxZz * z2);
-    temp += a[17] * (x * zz2 + 2 * xxZ * zz);
-    temp += a[18] * xxZz;
-    temp += 6 * a[20] * y2 * yy2;
-    temp += 3 * a[21] * y * yy * (yZz + yyZ);
-    temp += 3 * a[22] * y * yy2;
-    temp += a[23] * (y2 * zz2 + 4 * yZz * yyZ + yy2 * z2);
-    temp += a[24] * (2 * y * yyZz + yy2 * z);
-    temp += a[25] * yy2;
-    temp += zz * (3 * a[26] * z * (yZz + yyZ) + a[27] * (yZz + 2 * yyZ) +
-                     a[28] * yy + 6 * a[30] * z2 * zz + 3 * a[31] * z * zz +
-                     a[32] * zz);
-    result[2] = temp;
+    temp = 6 * aRef[0] * x2 * xx2;
+    temp += 3 * aRef[1] * x * xx * (xYy + xxY);
+    temp += 3 * aRef[2] * x * xx * (xZz + xxZ);
+    temp += 3 * aRef[3] * x * xx2;
+    temp += aRef[4] * (x2 * yy2 + 4 * xYy * xxY + xx2 * y2);
+    temp += aRef[5] * (x2 * yyZz + 2 * x * xx * (yZz + yyZ) + xx2 * yZ);
+    temp += aRef[6] * (2 * x * xxYy + xx2 * y);
+    temp += aRef[7] * (x2 * zz2 + 4 * xZz * xxZ + xx2 * z2);
+    temp += aRef[8] * (2 * x * xxZz + xx2 * z);
+    temp += aRef[9] * xx2;
+    temp += aRef[10] * (3 * xY * yy2 + 3 * xxYy * y2);
+    temp += aRef[11] * (xYy * (2 * yZz + yyZ) + xx * (y2 * zz + 2 * y * yyZ));
+    temp += aRef[12] * (x * yy2 + 2 * xxY * yy);
+    temp += aRef[13] * (xZz * (yZz + 2 * yyZ) + xx * (2 * yZ * zz + yy * z2));
+    temp += aRef[14] * (xYy * zz + xx * (yZz + yyZ));
+    temp += aRef[15] * xxYy;
+    temp += aRef[16] * (3 * xZ * zz2 + 3 * xxZz * z2);
+    temp += aRef[17] * (x * zz2 + 2 * xxZ * zz);
+    temp += aRef[18] * xxZz;
+    temp += 6 * aRef[20] * y2 * yy2;
+    temp += 3 * aRef[21] * y * yy * (yZz + yyZ);
+    temp += 3 * aRef[22] * y * yy2;
+    temp += aRef[23] * (y2 * zz2 + 4 * yZz * yyZ + yy2 * z2);
+    temp += aRef[24] * (2 * y * yyZz + yy2 * z);
+    temp += aRef[25] * yy2;
+    temp += zz * (3 * aRef[26] * z * (yZz + yyZ) + aRef[27] * (yZz + 2 * yyZ) +
+                     aRef[28] * yy + 6 * aRef[30] * z2 * zz + 3 * aRef[31] * z * zz +
+                     aRef[32] * zz);
+    resultRef[2] = temp;
 
-    temp = 4 * a[0] * x3 * xx;
-    temp += a[1] * x2 * (xYy + 3 * xxY);
-    temp += a[2] * x2 * (xZz + 3 * xxZ);
-    temp += 3 * a[3] * x2 * xx;
-    temp += 2 * a[4] * xY * (xYy + xxY);
-    temp += a[5] * x * (x * (yZz + yyZ) + 2 * xxY * z);
-    temp += a[6] * x * (xYy + 2 * xxY);
-    temp += 2 * a[7] * xZ * (xZz + xxZ);
-    temp += a[8] * x * (xZz + 2 * xxZ);
-    temp += 2 * a[9] * x * xx;
-    temp += a[10] * (3 * xYy * y2 + xx * y3);
-    temp += a[11] * (xY * (yZz + 2 * yyZ) + xxZ * y2);
-    temp += a[12] * (2 * xY * yy + xx * y2);
-    temp += a[13] * (xZ * (2 * yZz + yyZ) + xxY * z2);
-    temp += a[14] * (x * (yZz + yyZ) + xxY * z);
-    temp += a[15] * (xYy + xxY);
-    temp += a[16] * (3 * xZz * z2 + xx * z3);
-    temp += a[17] * (2 * xZ * zz + xx * z2);
-    temp += a[18] * (xZz + xxZ);
-    temp += a[19] * xx;
-    temp += 4 * a[20] * y3 * yy;
-    temp += a[21] * y2 * (yZz + 3 * yyZ);
-    temp += 3 * a[22] * y2 * yy;
-    temp += 2 * a[23] * yZ * (yZz + yyZ);
-    temp += a[24] * y * (yZz + 2 * yyZ);
-    temp += 2 * a[25] * y * yy;
-    temp += a[26] * (3 * yZz * z2 + yy * z3);
-    temp += a[27] * (2 * yZ * zz + yy * z2);
-    temp += a[28] * (yZz + yyZ);
-    temp += a[29] * yy;
-    temp += zz * (4 * a[30] * z3 + 3 * a[31] * z2 + 2 * a[32] * z + a[33]);
-    result[3] = temp;
+    temp = 4 * aRef[0] * x3 * xx;
+    temp += aRef[1] * x2 * (xYy + 3 * xxY);
+    temp += aRef[2] * x2 * (xZz + 3 * xxZ);
+    temp += 3 * aRef[3] * x2 * xx;
+    temp += 2 * aRef[4] * xY * (xYy + xxY);
+    temp += aRef[5] * x * (x * (yZz + yyZ) + 2 * xxY * z);
+    temp += aRef[6] * x * (xYy + 2 * xxY);
+    temp += 2 * aRef[7] * xZ * (xZz + xxZ);
+    temp += aRef[8] * x * (xZz + 2 * xxZ);
+    temp += 2 * aRef[9] * x * xx;
+    temp += aRef[10] * (3 * xYy * y2 + xx * y3);
+    temp += aRef[11] * (xY * (yZz + 2 * yyZ) + xxZ * y2);
+    temp += aRef[12] * (2 * xY * yy + xx * y2);
+    temp += aRef[13] * (xZ * (2 * yZz + yyZ) + xxY * z2);
+    temp += aRef[14] * (x * (yZz + yyZ) + xxY * z);
+    temp += aRef[15] * (xYy + xxY);
+    temp += aRef[16] * (3 * xZz * z2 + xx * z3);
+    temp += aRef[17] * (2 * xZ * zz + xx * z2);
+    temp += aRef[18] * (xZz + xxZ);
+    temp += aRef[19] * xx;
+    temp += 4 * aRef[20] * y3 * yy;
+    temp += aRef[21] * y2 * (yZz + 3 * yyZ);
+    temp += 3 * aRef[22] * y2 * yy;
+    temp += 2 * aRef[23] * yZ * (yZz + yyZ);
+    temp += aRef[24] * y * (yZz + 2 * yyZ);
+    temp += 2 * aRef[25] * y * yy;
+    temp += aRef[26] * (3 * yZz * z2 + yy * z3);
+    temp += aRef[27] * (2 * yZ * zz + yy * z2);
+    temp += aRef[28] * (yZz + yyZ);
+    temp += aRef[29] * yy;
+    temp += zz * (4 * aRef[30] * z3 + 3 * aRef[31] * z2 + 2 * aRef[32] * z + aRef[33]);
+    resultRef[3] = temp;
 
-    temp = a[0] * x4;
-    temp += a[1] * x3 * y;
-    temp += a[2] * x3 * z;
-    temp += a[3] * x3;
-    temp += a[4] * x2 * y2;
-    temp += a[5] * x2 * yZ;
-    temp += a[6] * x2 * y;
-    temp += a[7] * x2 * z2;
-    temp += a[8] * x2 * z;
-    temp += a[9] * x2;
-    temp += a[10] * x * y3;
-    temp += a[11] * x * y2 * z;
-    temp += a[12] * x * y2;
-    temp += a[13] * xY * z2;
-    temp += a[14] * xY * z;
-    temp += a[15] * xY;
-    temp += a[16] * x * z3;
-    temp += a[17] * x * z2;
-    temp += a[18] * xZ;
-    temp += a[19] * x;
-    temp += a[20] * y4;
-    temp += a[21] * y3 * z;
-    temp += a[22] * y3;
-    temp += a[23] * y2 * z2;
-    temp += a[24] * y2 * z;
-    temp += a[25] * y2;
-    temp += a[26] * y * z3;
-    temp += a[27] * y * z2;
-    temp += a[28] * yZ;
-    temp += a[29] * y;
-    temp += a[30] * z4;
-    temp += a[31] * z3;
-    temp += a[32] * z2;
-    temp += a[33] * z;
-    temp += a[34];
-    result[4] = temp;
+    temp = aRef[0] * x4;
+    temp += aRef[1] * x3 * y;
+    temp += aRef[2] * x3 * z;
+    temp += aRef[3] * x3;
+    temp += aRef[4] * x2 * y2;
+    temp += aRef[5] * x2 * yZ;
+    temp += aRef[6] * x2 * y;
+    temp += aRef[7] * x2 * z2;
+    temp += aRef[8] * x2 * z;
+    temp += aRef[9] * x2;
+    temp += aRef[10] * x * y3;
+    temp += aRef[11] * x * y2 * z;
+    temp += aRef[12] * x * y2;
+    temp += aRef[13] * xY * z2;
+    temp += aRef[14] * xY * z;
+    temp += aRef[15] * xY;
+    temp += aRef[16] * x * z3;
+    temp += aRef[17] * x * z2;
+    temp += aRef[18] * xZ;
+    temp += aRef[19] * x;
+    temp += aRef[20] * y4;
+    temp += aRef[21] * y3 * z;
+    temp += aRef[22] * y3;
+    temp += aRef[23] * y2 * z2;
+    temp += aRef[24] * y2 * z;
+    temp += aRef[25] * y2;
+    temp += aRef[26] * y * z3;
+    temp += aRef[27] * y * z2;
+    temp += aRef[28] * yZ;
+    temp += aRef[29] * y;
+    temp += aRef[30] * z4;
+    temp += aRef[31] * z3;
+    temp += aRef[32] * z2;
+    temp += aRef[33] * z;
+    temp += aRef[34];
+    resultRef[4] = temp;
 }
 
 int PolynomialSurface::intersectQuartic(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDistance, double* depths) const
+    double minimumDistance, double* depthsRef) const
 {
     double t[5];
     getQuarticRayPolynomial(origin, direction, t);
     if (sturm) {
         if (t[0] == 0.0) {
             if (t[1] == 0.0) {
-                return QuadraticSolver::solve(&t[2], depths);
+                return QuadraticSolver::solve(&t[2], depthsRef);
             }
             PolynomialSolver cubicSolver(3, &t[1]);
-            return cubicSolver.solve(depths, minimumDistance, SOLVER_EPSILON);
+            return cubicSolver.solve(depthsRef, minimumDistance, SOLVER_EPSILON);
         }
         PolynomialSolver quarticSolver(4, &t[0]);
-        return quarticSolver.solve(depths, minimumDistance, SOLVER_EPSILON);
+        return quarticSolver.solve(depthsRef, minimumDistance, SOLVER_EPSILON);
     }
-    return QuarticSolver::solve(&t[0], depths, minimumDistance, SOLVER_EPSILON);
+    return QuarticSolver::solve(&t[0], depthsRef, minimumDistance, SOLVER_EPSILON);
 }
 
 int PolynomialSurface::intersect(const Vector3Dd& origin, const Vector3Dd& unitDirection,
-    double minimumDistance, double* depths) const
+    double minimumDistance, double* depthsRef) const
 {
-    if (order == 4) return intersectQuartic(origin, unitDirection, minimumDistance, depths);
-    return intersectGeneral(origin, unitDirection, minimumDistance, depths, POVRAY_EXPANSION_CUTOFF);
+    if (order == 4) return intersectQuartic(origin, unitDirection, minimumDistance, depthsRef);
+    return intersectGeneral(origin, unitDirection, minimumDistance, depthsRef, POVRAY_EXPANSION_CUTOFF);
 }
 
 double PolynomialSurface::evaluate(const Vector3Dd& point) const
@@ -501,7 +502,8 @@ double PolynomialSurface::evaluate(const Vector3Dd& point) const
 
 Vector3Dd PolynomialSurface::quarticGradient(const Vector3Dd& point) const
 {
-    const double* a = coefficients;
+    /// BORROW: array `coefficients`; valid in this function; never deleted here.
+    const double* aRef = coefficients;
     const double x = point.x();
     const double y = point.y();
     const double z = point.z();
@@ -512,26 +514,26 @@ Vector3Dd PolynomialSurface::quarticGradient(const Vector3Dd& point) const
     const double y3 = y * y2;
     const double z3 = z * z2;
     const double nx =
-        4 * a[0] * x3 + 3 * x2 * (a[1] * y + a[2] * z + a[3]) +
+        4 * aRef[0] * x3 + 3 * x2 * (aRef[1] * y + aRef[2] * z + aRef[3]) +
         2 * x *
-            (a[4] * y2 + y * (a[5] * z + a[6]) + a[7] * z2 + a[8] * z + a[9]) +
-        a[10] * y3 + y2 * (a[11] * z + a[12]) +
-        y * (a[13] * z2 + a[14] * z + a[15]) + a[16] * z3 + a[17] * z2 +
-        a[18] * z + a[19];
+            (aRef[4] * y2 + y * (aRef[5] * z + aRef[6]) + aRef[7] * z2 + aRef[8] * z + aRef[9]) +
+        aRef[10] * y3 + y2 * (aRef[11] * z + aRef[12]) +
+        y * (aRef[13] * z2 + aRef[14] * z + aRef[15]) + aRef[16] * z3 + aRef[17] * z2 +
+        aRef[18] * z + aRef[19];
 
-    const double ny = a[1] * x3 + x2 * (2 * a[4] * y + a[5] * z + a[6]) +
-                x * (3 * a[10] * y2 + 2 * y * (a[11] * z + a[12]) + a[13] * z2 +
-                        a[14] * z + a[15]) +
-                4 * a[20] * y3 + 3 * y2 * (a[21] * z + a[22]) +
-                2 * y * (a[23] * z2 + a[24] * z + a[25]) + a[26] * z3 +
-                a[27] * z2 + a[28] * z + a[29];
+    const double ny = aRef[1] * x3 + x2 * (2 * aRef[4] * y + aRef[5] * z + aRef[6]) +
+                x * (3 * aRef[10] * y2 + 2 * y * (aRef[11] * z + aRef[12]) + aRef[13] * z2 +
+                        aRef[14] * z + aRef[15]) +
+                4 * aRef[20] * y3 + 3 * y2 * (aRef[21] * z + aRef[22]) +
+                2 * y * (aRef[23] * z2 + aRef[24] * z + aRef[25]) + aRef[26] * z3 +
+                aRef[27] * z2 + aRef[28] * z + aRef[29];
 
-    const double nz = a[2] * x3 + x2 * (a[5] * y + 2 * a[7] * z + a[8]) +
-                x * (a[11] * y2 + y * (2 * a[13] * z + a[14]) + 3 * a[16] * z2 +
-                        2 * a[17] * z + a[18]) +
-                a[21] * y3 + y2 * (2 * a[23] * z + a[24]) +
-                y * (3 * a[26] * z2 + 2 * a[27] * z + a[28]) + 4 * a[30] * z3 +
-                3 * a[31] * z2 + 2 * a[32] * z + a[33];
+    const double nz = aRef[2] * x3 + x2 * (aRef[5] * y + 2 * aRef[7] * z + aRef[8]) +
+                x * (aRef[11] * y2 + y * (2 * aRef[13] * z + aRef[14]) + 3 * aRef[16] * z2 +
+                        2 * aRef[17] * z + aRef[18]) +
+                aRef[21] * y3 + y2 * (2 * aRef[23] * z + aRef[24]) +
+                y * (3 * aRef[26] * z2 + 2 * aRef[27] * z + aRef[28]) + 4 * aRef[30] * z3 +
+                3 * aRef[31] * z2 + 2 * aRef[32] * z + aRef[33];
     return Vector3Dd(nx, ny, nz);
 }
 
@@ -553,20 +555,21 @@ Vector3Dd PolynomialSurface::gradient(const Vector3Dd& point) const
         y[i] = point.y() * y[i - 1];
         z[i] = point.z() * z[i - 1];
     }
-    const double* a = coefficients;
+    /// BORROW: array `coefficients`; valid in this function; never deleted here.
+    const double* aRef = coefficients;
     double rx = 0.0;
     double ry = 0.0;
     double rz = 0.0;
     for (i = 0; i < TERM_COUNTS[order]; i++) {
         getTermPowers(order, i, xp, yp, zp, wp);
         if (xp >= 1) {
-            rx += xp * a[i] * x[xp - 1] * y[yp] * z[zp];
+            rx += xp * aRef[i] * x[xp - 1] * y[yp] * z[zp];
         }
         if (yp >= 1) {
-            ry += yp * a[i] * x[xp] * y[yp - 1] * z[zp];
+            ry += yp * aRef[i] * x[xp] * y[yp - 1] * z[zp];
         }
         if (zp >= 1) {
-            rz += zp * a[i] * x[xp] * y[yp] * z[zp - 1];
+            rz += zp * aRef[i] * x[xp] * y[yp] * z[zp - 1];
         }
     }
     return Vector3Dd(rx, ry, rz);

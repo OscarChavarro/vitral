@@ -26,10 +26,11 @@ class _CompiledExpression {
 
   public:
     /**
-    @param javaRegex expression in Java syntax
+    @param javaRegexRef expression in Java syntax
     @throws IllegalArgumentException if it is not valid
     */
-    explicit _CompiledExpression(const char *javaRegex);
+    /// BORROW: `javaRegexRef`: valid during the call; never deleted here.
+    explicit _CompiledExpression(const char *javaRegexRef);
     ~_CompiledExpression();
 
     const regex_t &getExpression() const { return expression; }

@@ -3,14 +3,14 @@
 #include "vsdk/toolkit/environment/scene/InstanceRayCrossingBuffer.h"
 
 InstanceRayCrossingBuffer::InstanceRayCrossingBuffer(const RayInstanceStep& value,
-    const SceneSolid* owner, Material* appearance) : instance(value), body(owner),
-    material(appearance), failed(FALSE) {}
+    const SceneSolid* ownerRef, Material* appearanceRef) : instance(value), bodyRef(ownerRef),
+    materialRef(appearanceRef), failed(FALSE) {}
 void InstanceRayCrossingBuffer::crossing(const RayCrossing& event)
 {
     if (failed) return;
     RayBoundary boundary(event);
     if (!boundary.appendInstance(instance) || !boundaries.add(boundary) || !kinds.add(event.getKind()) ||
-        !bodies.add(event.getBody() ? event.getBody() : body) || !materials.add(event.getMaterial() ? event.getMaterial() : material))
+        !bodies.add(event.getBody() ? event.getBody() : bodyRef) || !materials.add(event.getMaterial() ? event.getMaterial() : materialRef))
         failed = TRUE;
 }
 BOOLEAN InstanceRayCrossingBuffer::isValid() const { return !failed; }

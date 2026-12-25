@@ -29,19 +29,21 @@ public:
     /**
     Light that leaves a surface point towards the viewer, without the
     reflected and transmitted rays.
-    @param info the point: position, normal, tangent and texture coordinates
+    @param infoRef the point: position, normal, tangent and texture coordinates
     @param scene the bodies that cast shadows
     @param surface material and maps of the point; the material is not null
     */
+    /// BORROW: `infoRef`: kept in attribute `hitRef` (see its owner); never deleted here.
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     virtual LocalShadingResult shadeLocal(
-        RayHit* info,
+        RayHit* infoRef,
         double viewX,
         double viewY,
         double viewZ,
         ArrayList<Light*>& lights,
         const PreparedSimpleScene& scene,
         const SurfaceAppearance& surface,
-        TraceWorkspace* workspace) = 0;
+        TraceWorkspace* workspaceRef) = 0;
 };
 
 #endif

@@ -114,12 +114,16 @@ public:
     @return the element at the index of an array, or null if this is not an
     array or the index is out of it
     */
+    /// BORROW (return): child of this node, or null; valid until this node changes or ends; never
+    /// deleted by the caller.
     const JsonNode* get(long index) const;
 
     /**
     @return the field of an object, or null if this is not an object or it
     has no such field
     */
+    /// BORROW (return): child of this node, or null; valid until this node changes or ends; never
+    /// deleted by the caller.
     const JsonNode* get(const String& fieldName) const;
 
     /**
@@ -153,8 +157,10 @@ private:
     /// The value of a string, or the digits of an integral number
     String stringValue_;
     /// The elements of an array, or the values of the fields of an object
+    /// OWN: deleted in `JsonNode::disposeStorage`.
     JsonNodeArrayStorage* children_;
     /// The names of the fields of an object, in the order of their values
+    /// OWN: deleted in `JsonNode::disposeStorage`.
     JsonNodeFieldNames* fieldNames_;
 
     JsonNode(Type type);

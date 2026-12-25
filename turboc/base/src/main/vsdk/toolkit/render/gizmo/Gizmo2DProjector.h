@@ -28,29 +28,36 @@ private:
     Matrix4x4d projection;
     double width;
     double height;
-    Gizmo2DDrawList* gizmo2DDrawList;
+    /// BORROW: draw list of the caller; must outlive this projector; never deleted here.
+    Gizmo2DDrawList* gizmo2DDrawListRef;
 
     double toPixelX(double ndcX) const;
     double toPixelY(double ndcY) const;
 
 public:
     /**
-    @param camera camera viewing the gizmo, with its viewport size updated
-    @param gizmo2DDrawList list receiving the projected primitives
+    @param cameraRef camera viewing the gizmo, with its viewport size updated
+    @param gizmo2DDrawListRef list receiving the projected primitives
     */
-    Gizmo2DProjector(const Camera* camera, Gizmo2DDrawList* gizmo2DDrawList);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    /// BORROW: `gizmo2DDrawListRef`: kept in attribute `gizmo2DDrawListRef` (see its owner); never
+    /// deleted here.
+    Gizmo2DProjector(const Camera* cameraRef, Gizmo2DDrawList* gizmo2DDrawListRef);
 
     /**
     @param projection matrix that takes the primitives to clip space
     @param width width of the viewport, in pixels
     @param height height of the viewport, in pixels
-    @param gizmo2DDrawList list receiving the projected primitives
+    @param gizmo2DDrawListRef list receiving the projected primitives
     */
+    /// BORROW: `gizmo2DDrawListRef`: kept in attribute `gizmo2DDrawListRef` (see its owner); never
+    /// deleted here.
     Gizmo2DProjector(const Matrix4x4d& projection, double width,
-                     double height, Gizmo2DDrawList* gizmo2DDrawList);
+                     double height, Gizmo2DDrawList* gizmo2DDrawListRef);
 
     virtual ~Gizmo2DProjector();
 
+    /// BORROW (return): attribute `gizmo2DDrawListRef`; never deleted by the caller.
     Gizmo2DDrawList* getGizmo2DDrawList() const;
 
     //= Polygons ==========================================================
@@ -103,12 +110,13 @@ public:
 
     /**
     @param p point in world space
-    @param outPixel its pixel (x, y) in the viewport (it may be outside the
+    @param outPixelRef its pixel (x, y) in the viewport (it may be outside the
     sides of the viewport)
     @return FALSE if it is behind the camera or outside of the depth range
     of the view volume (the Java version returns null)
     */
-    BOOLEAN projectPoint(const Vector3Dd& p, double outPixel[2]) const;
+    /// BORROW: `outPixelRef`: valid during the call; never deleted here.
+    BOOLEAN projectPoint(const Vector3Dd& p, double outPixelRef[2]) const;
 };
 
 #endif

@@ -16,7 +16,8 @@ class Reader {
     Reads up to `length` characters, waiting only for the first one.
     @return the characters read, or -1 at the end of the stream
     */
-    virtual int read(char *buffer, int offset, int length) = 0;
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    virtual int read(char *bufferRef, int offset, int length) = 0;
 
     virtual void close() = 0;
     virtual ~Reader();

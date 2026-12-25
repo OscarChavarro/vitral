@@ -74,44 +74,46 @@ int ViewportWindowSetManager::getGlobalViewportYSize() const { return globalView
 ViewportWindow* ViewportWindowSetManager::getSelectedViewFromPointerPosition(
     int x, int y, BOOLEAN changeSelection)
 {
-    ViewportWindow* theView = NULL;
+    /// BORROW: `viewRef`; valid in this function; never deleted here.
+    ViewportWindow* theViewRef = NULL;
     double xpercent = ((double)x) / ((double)getGlobalViewportXSize());
     double ypercent = 1 - ((double)y) / ((double)getGlobalViewportYSize());
     long i;
 
     for ( i = 0; i < views.size(); i++ ) {
-        ViewportWindow* view = views.get(i);
-        BOOLEAN under = view->isActive() && view->inside(xpercent, ypercent);
+        /// BORROW: element of `views`; valid in this function; never deleted here.
+        ViewportWindow* viewRef = views.get(i);
+        BOOLEAN under = viewRef->isActive() && viewRef->inside(xpercent, ypercent);
         if ( under ) {
-            theView = view;
+            theViewRef = viewRef;
         }
         if ( changeSelection ) {
-            view->setSelected(under);
+            viewRef->setSelected(under);
             if ( under ) {
                 setSelectedViewIndex((int)i);
             }
         }
     }
-    return theView;
+    return theViewRef;
 }
 
-void ViewportWindowSetManager::place(ViewportWindow* view, const double rectangle[4])
+void ViewportWindowSetManager::place(ViewportWindow* viewRef, const double rectangleRef[4])
 {
-    view->setActive(TRUE);
-    view->setViewportStartXPercent(rectangle[0]);
-    view->setViewportStartYPercent(rectangle[1]);
-    view->setViewportSizeXPercent(rectangle[2]);
-    view->setViewportSizeYPercent(rectangle[3]);
+    viewRef->setActive(TRUE);
+    viewRef->setViewportStartXPercent(rectangleRef[0]);
+    viewRef->setViewportStartYPercent(rectangleRef[1]);
+    viewRef->setViewportSizeXPercent(rectangleRef[2]);
+    viewRef->setViewportSizeYPercent(rectangleRef[3]);
 }
 
 void ViewportWindowSetManager::placeAll(ArrayList<ViewportWindow*>& views,
-    const double (*layouts)[4], int count, int styles, int style)
+    const double (*layoutsRef)[4], int count, int styles, int style)
 {
     // Java's Math.floorMod
     int chosen = ((style % styles) + styles) % styles;
     int i;
     for ( i = 0; i < count; i++ ) {
-        place(views.get(i), layouts[chosen * count + i]);
+        place(views.get(i), layoutsRef[chosen * count + i]);
     }
 }
 
@@ -120,12 +122,13 @@ int ViewportWindowSetManager::keepOneSelected(ArrayList<ViewportWindow*>& views)
     int selected = -1;
     long i;
     for ( i = 0; i < views.size(); i++ ) {
-        ViewportWindow* view = views.get(i);
-        if ( selected < 0 && view->getSelected() ) {
+        /// BORROW: element of `views`; valid in this function; never deleted here.
+        ViewportWindow* viewRef = views.get(i);
+        if ( selected < 0 && viewRef->getSelected() ) {
             selected = (int)i;
         }
         else {
-            view->setSelected(FALSE);
+            viewRef->setSelected(FALSE);
         }
     }
     if ( selected < 0 && !views.isEmpty() ) {
@@ -141,12 +144,13 @@ int ViewportWindowSetManager::doLayout(ArrayList<ViewportWindow*>& views,
     long i;
     if ( selectedForFullScreen >= 0 && selectedForFullScreen < views.size() ) {
         for ( i = 0; i < views.size(); i++ ) {
-            ViewportWindow* view = views.get(i);
+            /// BORROW: element of `views`; valid in this function; never deleted here.
+            ViewportWindow* viewRef = views.get(i);
             BOOLEAN full = i == selectedForFullScreen;
-            view->setActive(full);
-            view->setSelected(full);
+            viewRef->setActive(full);
+            viewRef->setSelected(full);
             if ( full ) {
-                place(view, FULL);
+                place(viewRef, FULL);
             }
         }
         return selectedForFullScreen;

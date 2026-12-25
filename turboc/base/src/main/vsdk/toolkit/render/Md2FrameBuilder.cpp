@@ -32,12 +32,12 @@ int Md2FrameBuilder::Frame::getVertexCount() const
     return (int)(positions.size() / 3);
 }
 
-void Md2FrameBuilder::selectFrames(Md2Mesh* mesh, float outSelection[3])
+void Md2FrameBuilder::selectFrames(Md2Mesh* meshRef, float outSelectionRef[3])
 {
     short animStartEnd[2] = {0, 0};
 
-    mesh->returnStartEndAnim(mesh->getCurrentAnimationInd(), animStartEnd);
-    float t = mesh->getElapsedTimeSeg() / mesh->getFrameTimeSeg();
+    meshRef->returnStartEndAnim(meshRef->getCurrentAnimationInd(), animStartEnd);
+    float t = meshRef->getElapsedTimeSeg() / meshRef->getFrameTimeSeg();
     int length = (animStartEnd[1] - animStartEnd[0] + 1);
     if ( length <= 0 ) {
         length = 1;
@@ -45,35 +45,35 @@ void Md2FrameBuilder::selectFrames(Md2Mesh* mesh, float outSelection[3])
     int frame = ((int)t % length) + animStartEnd[0];
     t = t - (int)t;
     int nextFrame = (frame == animStartEnd[1]) ? animStartEnd[0] : frame + 1;
-    outSelection[0] = (float)frame;
-    outSelection[1] = (float)nextFrame;
-    outSelection[2] = t;
+    outSelectionRef[0] = (float)frame;
+    outSelectionRef[1] = (float)nextFrame;
+    outSelectionRef[2] = t;
 }
 
-Md2FrameBuilder::Frame* Md2FrameBuilder::buildFrame(Md2Mesh* mesh)
+Md2FrameBuilder::Frame* Md2FrameBuilder::buildFrame(Md2Mesh* meshRef)
 {
-    if ( mesh == NULL || mesh->getFrameVertices().isEmpty() ||
-         mesh->getFrameNormalIndices().isEmpty() ) {
+    if ( meshRef == NULL || meshRef->getFrameVertices().isEmpty() ||
+         meshRef->getFrameNormalIndices().isEmpty() ) {
         return NULL;
     }
     float selection[3];
-    selectFrames(mesh, selection);
+    selectFrames(meshRef, selection);
     int frame = (int)selection[0];
     int nextFrame = (int)selection[1];
     float t = selection[2];
-    Interpolation in(mesh->getFrameVertices().get(frame),
-        mesh->getFrameVertices().get(nextFrame),
-        mesh->getFrameNormalIndices().get(frame),
-        mesh->getFrameNormalIndices().get(nextFrame), t,
-        countVertices(mesh));
+    Interpolation in(meshRef->getFrameVertices().get(frame),
+        meshRef->getFrameVertices().get(nextFrame),
+        meshRef->getFrameNormalIndices().get(frame),
+        meshRef->getFrameNormalIndices().get(nextFrame), t,
+        countVertices(meshRef));
 
-    if ( !mesh->getGlCmdVertIndexStrip().isEmpty() ||
-         !mesh->getGlCmdVertIndexFan().isEmpty() ) {
+    if ( !meshRef->getGlCmdVertIndexStrip().isEmpty() ||
+         !meshRef->getGlCmdVertIndexFan().isEmpty() ) {
         long i;
 
-        for ( i = 0; i < mesh->getGlCmdVertIndexStrip().size(); i++ ) {
-            const ArrayList<int>& strip = mesh->getGlCmdVertIndexStrip().get(i);
-            const ArrayList<float>& uv = mesh->getGlCmdTexCoordsStrip().get(i);
+        for ( i = 0; i < meshRef->getGlCmdVertIndexStrip().size(); i++ ) {
+            const ArrayList<int>& strip = meshRef->getGlCmdVertIndexStrip().get(i);
+            const ArrayList<float>& uv = meshRef->getGlCmdTexCoordsStrip().get(i);
             for ( int j = 2; j < (int)strip.size(); j++ ) {
                 // Every other triangle of a strip is turned around
                 int ia = ((j & 1) == 0) ? j - 2 : j - 1;
@@ -83,9 +83,9 @@ Md2FrameBuilder::Frame* Md2FrameBuilder::buildFrame(Md2Mesh* mesh)
                 in.add(strip.get(j), uv.get(j * 2), uv.get(j * 2 + 1));
             }
         }
-        for ( i = 0; i < mesh->getGlCmdVertIndexFan().size(); i++ ) {
-            const ArrayList<int>& fan = mesh->getGlCmdVertIndexFan().get(i);
-            const ArrayList<float>& uv = mesh->getGlCmdTexCoordsFan().get(i);
+        for ( i = 0; i < meshRef->getGlCmdVertIndexFan().size(); i++ ) {
+            const ArrayList<int>& fan = meshRef->getGlCmdVertIndexFan().get(i);
+            const ArrayList<float>& uv = meshRef->getGlCmdTexCoordsFan().get(i);
             for ( int j = 2; j < (int)fan.size(); j++ ) {
                 in.add(fan.get(0), uv.get(0), uv.get(1));
                 in.add(fan.get(j - 1), uv.get((j - 1) * 2),
@@ -95,12 +95,12 @@ Md2FrameBuilder::Frame* Md2FrameBuilder::buildFrame(Md2Mesh* mesh)
         }
     }
     else {
-        for ( int i = 0; i < mesh->getNumTriangles(); i++ ) {
+        for ( int i = 0; i < meshRef->getNumTriangles(); i++ ) {
             for ( int j = 0; j < 3; j++ ) {
-                int vIndex = mesh->getTriangles().get(i * 2).get(j);
-                int tIndex = mesh->getTriangles().get(i * 2 + 1).get(j);
-                in.add(vIndex, mesh->getTexCoords().get(tIndex * 2),
-                    mesh->getTexCoords().get(tIndex * 2 + 1));
+                int vIndex = meshRef->getTriangles().get(i * 2).get(j);
+                int tIndex = meshRef->getTriangles().get(i * 2 + 1).get(j);
+                in.add(vIndex, meshRef->getTexCoords().get(tIndex * 2),
+                    meshRef->getTexCoords().get(tIndex * 2 + 1));
             }
         }
     }
@@ -110,25 +110,25 @@ Md2FrameBuilder::Frame* Md2FrameBuilder::buildFrame(Md2Mesh* mesh)
 /**
 @return number of vertices of the triangles of the model
 */
-int Md2FrameBuilder::countVertices(const Md2Mesh* mesh)
+int Md2FrameBuilder::countVertices(const Md2Mesh* meshRef)
 {
     int count = 0;
 
-    if ( !mesh->getGlCmdVertIndexStrip().isEmpty() ||
-         !mesh->getGlCmdVertIndexFan().isEmpty() ) {
+    if ( !meshRef->getGlCmdVertIndexStrip().isEmpty() ||
+         !meshRef->getGlCmdVertIndexFan().isEmpty() ) {
         long i;
 
-        for ( i = 0; i < mesh->getGlCmdVertIndexStrip().size(); i++ ) {
+        for ( i = 0; i < meshRef->getGlCmdVertIndexStrip().size(); i++ ) {
             count += Math::max(0,
-                (int)mesh->getGlCmdVertIndexStrip().get(i).size() - 2) * 3;
+                (int)meshRef->getGlCmdVertIndexStrip().get(i).size() - 2) * 3;
         }
-        for ( i = 0; i < mesh->getGlCmdVertIndexFan().size(); i++ ) {
+        for ( i = 0; i < meshRef->getGlCmdVertIndexFan().size(); i++ ) {
             count += Math::max(0,
-                (int)mesh->getGlCmdVertIndexFan().get(i).size() - 2) * 3;
+                (int)meshRef->getGlCmdVertIndexFan().get(i).size() - 2) * 3;
         }
         return count;
     }
-    return (int)(mesh->getNumTriangles() * 3);
+    return (int)(meshRef->getNumTriangles() * 3);
 }
 
 Md2FrameBuilder::Interpolation::Interpolation(
@@ -147,13 +147,15 @@ Md2FrameBuilder::Interpolation::Interpolation(
 void Md2FrameBuilder::Interpolation::add(int vIndex, float u, float v)
 {
     int vi3 = vIndex * 3;
-    const float* normal = Md2Mesh::anorms[normalIdx.get(vIndex)];
-    const float* normalN = Md2Mesh::anorms[nextNormalIdx.get(vIndex)];
+    /// BORROW: element of `anorms`; valid in this function; never deleted here.
+    const float* normalRef = Md2Mesh::anorms[normalIdx.get(vIndex)];
+    /// BORROW: element of `anorms`; valid in this function; never deleted here.
+    const float* normalNRef = Md2Mesh::anorms[nextNormalIdx.get(vIndex)];
 
     for ( int k = 0; k < 3; k++ ) {
         positions.add(verts.get(vi3 + k) +
             interpolationFactor * (nextVerts.get(vi3 + k) - verts.get(vi3 + k)));
-        normals.add(normal[k] + interpolationFactor * (normalN[k] - normal[k]));
+        normals.add(normalRef[k] + interpolationFactor * (normalNRef[k] - normalRef[k]));
     }
     uvs.add(u);
     uvs.add(1.0f - v);

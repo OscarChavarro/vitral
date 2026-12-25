@@ -21,23 +21,27 @@ longer).
 */
 class JsonParser {
 public:
-    JsonParser(const char* text, long length);
+    /// BORROW: `textRef`: text of the caller; must outlive this parser; never deleted here.
+    JsonParser(const char* textRef, long length);
 
     JsonNode parse();
     const String& getProblem() const;
 
 private:
-    const char* text_;
+    /// BORROW: text of the caller; must outlive this parser; never deleted here.
+    const char* textRef;
     long length_;
     long position_;
     String problem_;
 
     BOOLEAN failed() const;
-    void fail(const char* problem);
+    /// BORROW: `problemRef`: valid during the call; never deleted here.
+    void fail(const char* problemRef);
     void skipBlanks();
     BOOLEAN consume(char expected);
     BOOLEAN expect(char expected);
-    BOOLEAN consumeWord(const char* word);
+    /// BORROW: `wordRef`: valid during the call; never deleted here.
+    BOOLEAN consumeWord(const char* wordRef);
     BOOLEAN isDigit(long position) const;
     static void appendUtf8(StringBuilder& out, unsigned long code);
     unsigned long readHex4();
@@ -46,8 +50,8 @@ private:
     JsonNode parseValue();
 };
 
-JsonParser::JsonParser(const char* text, long length) :
-    text_(text), length_(length), position_(0), problem_("")
+JsonParser::JsonParser(const char* textRef, long length) :
+    textRef(textRef), length_(length), position_(0), problem_("")
 {
 }
 
@@ -88,13 +92,13 @@ JsonParser::failed() const
 }
 
 void
-JsonParser::fail(const char* problem)
+JsonParser::fail(const char* problemRef)
 {
     if ( failed() ) {
         return;
     }
     StringBuilder message;
-    message.append(problem).append(" at offset ").append(position_);
+    message.append(problemRef).append(" at offset ").append(position_);
     problem_ = message.toString();
     position_ = length_;
 }
@@ -103,8 +107,8 @@ void
 JsonParser::skipBlanks()
 {
     while ( position_ < length_ &&
-            (text_[position_] == ' ' || text_[position_] == '\t' ||
-             text_[position_] == '\n' || text_[position_] == '\r') ) {
+            (textRef[position_] == ' ' || textRef[position_] == '\t' ||
+             textRef[position_] == '\n' || textRef[position_] == '\r') ) {
         position_++;
     }
 }
@@ -113,7 +117,7 @@ BOOLEAN
 JsonParser::consume(char expected)
 {
     skipBlanks();
-    if ( position_ < length_ && text_[position_] == expected ) {
+    if ( position_ < length_ && textRef[position_] == expected ) {
         position_++;
         return TRUE;
     }
@@ -133,11 +137,11 @@ JsonParser::expect(char expected)
 }
 
 BOOLEAN
-JsonParser::consumeWord(const char* word)
+JsonParser::consumeWord(const char* wordRef)
 {
-    long length = (long)strlen(word);
+    long length = (long)strlen(wordRef);
     if ( position_ + length <= length_ &&
-         strncmp(text_ + position_, word, (size_t)length) == 0 ) {
+         strncmp(textRef + position_, wordRef, (size_t)length) == 0 ) {
         position_ += length;
         return TRUE;
     }
@@ -148,7 +152,7 @@ BOOLEAN
 JsonParser::isDigit(long position) const
 {
     return position < length_ &&
-        text_[position] >= '0' && text_[position] <= '9';
+        textRef[position] >= '0' && textRef[position] <= '9';
 }
 
 void
@@ -183,7 +187,7 @@ JsonParser::readHex4()
             fail("truncated unicode escape");
             return 0;
         }
-        char c = text_[position_++];
+        char c = textRef[position_++];
         int digit = 0;
         if ( c >= '0' && c <= '9' ) {
             digit = c - '0';
@@ -215,7 +219,7 @@ JsonParser::parseString()
             fail("unterminated string");
             return out.toString();
         }
-        char c = text_[position_++];
+        char c = textRef[position_++];
         if ( c == '"' ) {
             return out.toString();
         }
@@ -231,7 +235,7 @@ JsonParser::parseString()
             fail("unterminated string");
             return out.toString();
         }
-        char escape = text_[position_++];
+        char escape = textRef[position_++];
         switch ( escape ) {
           case '"': out.append('"'); break;
           case '\\': out.append('\\'); break;
@@ -267,7 +271,7 @@ JsonNode
 JsonParser::parseNumber()
 {
     long start = position_;
-    if ( position_ < length_ && text_[position_] == '-' ) {
+    if ( position_ < length_ && textRef[position_] == '-' ) {
         position_++;
     }
     if ( !isDigit(position_) ) {
@@ -275,7 +279,7 @@ JsonParser::parseNumber()
         JsonNode missing = JsonNode::missingNode();
         return missing;
     }
-    if ( text_[position_] == '0' && isDigit(position_ + 1) ) {
+    if ( textRef[position_] == '0' && isDigit(position_ + 1) ) {
         fail("leading zero in a number");
         JsonNode missing = JsonNode::missingNode();
         return missing;
@@ -284,7 +288,7 @@ JsonParser::parseNumber()
         position_++;
     }
     BOOLEAN integral = TRUE;
-    if ( position_ < length_ && text_[position_] == '.' ) {
+    if ( position_ < length_ && textRef[position_] == '.' ) {
         integral = FALSE;
         position_++;
         if ( !isDigit(position_) ) {
@@ -297,11 +301,11 @@ JsonParser::parseNumber()
         }
     }
     if ( position_ < length_ &&
-         (text_[position_] == 'e' || text_[position_] == 'E') ) {
+         (textRef[position_] == 'e' || textRef[position_] == 'E') ) {
         integral = FALSE;
         position_++;
         if ( position_ < length_ &&
-             (text_[position_] == '+' || text_[position_] == '-') ) {
+             (textRef[position_] == '+' || textRef[position_] == '-') ) {
             position_++;
         }
         if ( !isDigit(position_) ) {
@@ -315,10 +319,10 @@ JsonParser::parseNumber()
     }
     if ( integral ) {
         JsonNode number = JsonNode::newIntegralNumber(
-            strtol(text_ + start, NULL, 10));
+            strtol(textRef + start, NULL, 10));
         return number;
     }
-    JsonNode number = JsonNode::newNumber(strtod(text_ + start, NULL));
+    JsonNode number = JsonNode::newNumber(strtod(textRef + start, NULL));
     return number;
 }
 
@@ -331,7 +335,7 @@ JsonParser::parseValue()
         JsonNode missing = JsonNode::missingNode();
         return missing;
     }
-    char c = text_[position_];
+    char c = textRef[position_];
     if ( c == '{' ) {
         position_++;
         JsonNode object = JsonNode::newObject();
@@ -386,11 +390,12 @@ JsonParser::parseValue()
 @return the length of the text, counted as a long (`String::length` is a 16
 bit int in real mode)
 */
+/// BORROW: `textRef`: valid during the call; never deleted here.
 static long
-textLength(const char* text)
+textLength(const char* textRef)
 {
     long length = 0;
-    while ( text[length] != '\0' ) {
+    while ( textRef[length] != '\0' ) {
         length++;
     }
     return length;
@@ -410,12 +415,12 @@ ObjectMapper::readTree(const String& content)
 }
 
 JsonNode
-ObjectMapper::readTree(InputStream* source)
+ObjectMapper::readTree(InputStream* sourceRef)
 {
     StringBuilder content;
     unsigned char buffer[512];
     int count;
-    while ( (count = source->read(buffer, 0, (int)sizeof(buffer))) > 0 ) {
+    while ( (count = sourceRef->read(buffer, 0, (int)sizeof(buffer))) > 0 ) {
         content.append((const char*)buffer, 0, count);
     }
     JsonNode root = readTree(content.toString());

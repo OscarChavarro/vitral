@@ -33,7 +33,8 @@ private:
     ArrayList<DoomMapVertexPick> modelVertices;
 
     BOOLEAN isOfTheMap(const Vector3Dd& position) const;
-    static double squaredDistance(Camera* camera, const Vector3Dd& position,
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static double squaredDistance(Camera* cameraRef, const Vector3Dd& position,
                                   double x, double y);
 
 public:
@@ -49,14 +50,15 @@ public:
     void addSurface(const DoomSurface& surface);
 
     /**
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
-    @param outPick receives the nearest vertex to the pointer, if any
+    @param outPickRef receives the nearest vertex to the pointer, if any
     @return FALSE when no vertex is near (Java: null)
     */
-    BOOLEAN pick(Camera* camera, double x, double y,
-              DoomMapVertexPick* outPick) const;
+    /// BORROW: `cameraRef`, `outPickRef`: valid during the call; never deleted here.
+    BOOLEAN pick(Camera* cameraRef, double x, double y,
+              DoomMapVertexPick* outPickRef) const;
 };
 
 #endif

@@ -11,6 +11,8 @@ class CsgExpression;
 // only during a query. The lists are used as stacks by the recursive queries.
 class CsgPointWorkspace {
 private:
+    /// BORROW: expressions being visited by the current query; valid during that query; never
+    /// deleted here.
     ArrayList<const CsgExpression*> path;
     ArrayList<GeometryContainment::Value> results;
     ArrayList<CsgRayEventReference> events;

@@ -10,8 +10,10 @@ class Vector3Dd;
 // axis-aligned child box, which is tighter under anisotropic placement.
 class AffineToleranceMap {
 public:
+    /// BORROW: `childInnerToleranceRef`, `childHalfWidthsRef`: valid during the call; never deleted
+    /// here.
     static AffinePlacementStatus::Value map(const Matrix4x4d& forward, const Vector3Dd& point,
         double tolerance, Vector3Dd& childPoint, double& childTolerance,
-        double* childInnerTolerance = NULL, Vector3Dd* childHalfWidths = NULL);
+        double* childInnerToleranceRef = NULL, Vector3Dd* childHalfWidthsRef = NULL);
 };
 #endif

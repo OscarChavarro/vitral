@@ -11,30 +11,32 @@ const ColorRgb DoomSectorReachPairPainter::RED(1.0, 0.45, 0.40);
 const ColorRgb DoomSectorReachPairPainter::GREEN(0.55, 1.0, 0.55);
 const ColorRgb DoomSectorReachPairPainter::GRAY(0.75, 0.75, 0.75);
 
-void DoomSectorReachPairPainter::paintHud(Gizmo2DDrawList *out, const DoomSectorReachPair &pair)
+void DoomSectorReachPairPainter::paintHud(Gizmo2DDrawList *outRef, const DoomSectorReachPair &pair)
 {
     const ArrayList<String> rows = getHudRows(pair);
-    const ColorRgb *bitColor = &GREEN;
+    /// BORROW: `GRAY`, `GREEN`, `RED`; valid in this function; never deleted here.
+    const ColorRgb *bitColorRef = &GREEN;
     long i;
 
     if (!pair.isCovered())
     {
-        bitColor = &GRAY;
+        bitColorRef = &GRAY;
     }
     else if (pair.isRejected())
     {
-        bitColor = &RED;
+        bitColorRef = &RED;
     }
     for (i = 0; i < rows.size(); i++)
     {
-        const ColorRgb *color = bitColor;
+        /// BORROW: `bitColorRef`, `WHITE`; valid in this function; never deleted here.
+        const ColorRgb *colorRef = bitColorRef;
         if (i == 0)
         {
-            color = &WHITE;
+            colorRef = &WHITE;
         }
-        out->addOverlayLabel(DoomBspLeafPainter::HUD_MARGIN,
+        outRef->addOverlayLabel(DoomBspLeafPainter::HUD_MARGIN,
                              DoomBspLeafPainter::HUD_TOP + (i + 1) * DoomBspLeafPainter::HUD_ROW_HEIGHT, rows.get(i),
-                             *color, DoomBspLeafPainter::HUD_FONT_SIZE, Gizmo2DDrawList::Alignment::LOWER_LEFT);
+                             *colorRef, DoomBspLeafPainter::HUD_FONT_SIZE, Gizmo2DDrawList::Alignment::LOWER_LEFT);
     }
 }
 

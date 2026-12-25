@@ -58,24 +58,31 @@ private:
 
     Md2ViewerSelectionGeometry();
 
-    static Md2ViewerSelectionGeometry *triangle(const Md2Mesh *mesh,
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Md2ViewerSelectionGeometry *triangle(const Md2Mesh *meshRef,
                                                 const Md2ViewerSelection &selection,
                                                 const _Md2ViewerPose &pose);
-    static Md2ViewerSelectionGeometry *command(const Md2Mesh *mesh,
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Md2ViewerSelectionGeometry *command(const Md2Mesh *meshRef,
                                                const Md2ViewerSelection &selection,
                                                const _Md2ViewerPose &pose);
     /**
     @param triangleVertices the vertex indices of each triangle, three by three
     @param vertices the vertex indices whose mean is the center
     */
+    /// OWN (return): new object; the caller deletes it.
     static Md2ViewerSelectionGeometry *of(const _Md2ViewerPose &pose,
                                           const ArrayList<int> &triangleVertices,
                                           const ArrayList<int> &vertices,
                                           const ArrayList<Md2ViewerCornerLabel> &corners,
                                           const String &description);
-    static Vector3Dd outerNormal(const _Md2ViewerPose &pose, const int triangle[3],
-                                 const Vector3Dd points[3]);
-    static void put(ArrayList<float> *target, const Vector3Dd &p);
+    /// BORROW: `triangleRef`, `pointsRef`: valid during the call; never deleted here.
+    static Vector3Dd outerNormal(const _Md2ViewerPose &pose, const int triangleRef[3],
+                                 const Vector3Dd pointsRef[3]);
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    static void put(ArrayList<float> *targetRef, const Vector3Dd &p);
     static String join(const ArrayList<int> &values);
 
 public:
@@ -107,13 +114,16 @@ public:
     @return the geometry of the selection in the current pose (new, owned by
     the caller), or NULL when the model has no frames
     */
-    static Md2ViewerSelectionGeometry *build(Md2Mesh *mesh, const Md2ViewerSelection &selection);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static Md2ViewerSelectionGeometry *build(Md2Mesh *meshRef, const Md2ViewerSelection &selection);
 
     /**
     Which strip or fan an OpenGL command is: its kind and its index in the
     list of that kind.
     */
-    static CommandList commandList(const Md2Mesh *mesh, int command);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    static CommandList commandList(const Md2Mesh *meshRef, int command);
 };
 
 #endif

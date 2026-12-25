@@ -6,6 +6,7 @@ class RGBAImageHDRUncompressed {
   private:
     int xSize;
     int ySize;
+    /// OWN: array deleted in the destructor, and in `allocate` when it is replaced.
     RGBAPixelHDR *data;
 
   public:
@@ -17,12 +18,17 @@ class RGBAImageHDRUncompressed {
 
     void allocate(int w, int h);
 
-    void getPixel(int x, int y, RGBAPixelHDR *pixel) const;
+    /// BORROW: `pixelRef`: valid during the call; never deleted here.
+    void getPixel(int x, int y, RGBAPixelHDR *pixelRef) const;
     void setPixel(int x, int y, const RGBAPixelHDR &pixel);
+private:
+    // Not copyable: declared and not defined
+    RGBAImageHDRUncompressed(const RGBAImageHDRUncompressed&);
+    RGBAImageHDRUncompressed& operator=(const RGBAImageHDRUncompressed&);
 };
 
-inline void RGBAImageHDRUncompressed::getPixel(int x, int y, RGBAPixelHDR *pixel) const {
-    *pixel = data[y * xSize + x];
+inline void RGBAImageHDRUncompressed::getPixel(int x, int y, RGBAPixelHDR *pixelRef) const {
+    *pixelRef = data[y * xSize + x];
 }
 
 inline void RGBAImageHDRUncompressed::setPixel(int x, int y, const RGBAPixelHDR &pixel) {

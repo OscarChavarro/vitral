@@ -8,11 +8,11 @@ SampledInstrumentBank::SampledInstrumentBank(const SampledInstrumentMap &inMap) 
 
     for (i = 0; i < GeneralMidi::PROGRAMS; i++)
     {
-        programs[i] = NULL;
+        programsRef[i] = NULL;
     }
     for (i = 0; i < GeneralMidi::KEYS; i++)
     {
-        percussions[i] = NULL;
+        percussionsRef[i] = NULL;
     }
 }
 
@@ -50,14 +50,14 @@ void SampledInstrumentBank::addInstrument(const String &file, SampledInstrument 
     {
         if (map.getProgramFile(i).equals(file))
         {
-            programs[i] = instrument;
+            programsRef[i] = instrument;
         }
     }
     for (i = 0; i < GeneralMidi::KEYS; i++)
     {
         if (map.getPercussionFile(i).equals(file))
         {
-            percussions[i] = instrument;
+            percussionsRef[i] = instrument;
         }
     }
 }

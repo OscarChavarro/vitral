@@ -21,7 +21,9 @@ class DoomTextScreenPersistence
     The screen of the lump, owned by the caller; the bytes after SIZE are not read into it. Throws
     java::IOException when the lump can not be read or is shorter than SIZE.
     */
-    static DoomTextScreen *importTextScreen(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static DoomTextScreen *importTextScreen(PersistenceElement &in, long length, String *outProblemRef);
 };
 
 #endif

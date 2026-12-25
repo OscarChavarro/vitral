@@ -44,29 +44,35 @@ static double distanceSquared2D(const Vector3Dd& a, const Vector3Dd& b)
 /**
 Vertices labeled together, with the position of the first one.
 */
-struct HudVertexLabelGroup {
+class HudVertexLabelGroup {
+private:
+    /// ARENA: vertex of the solid's `verticesList`; deleted with the solid.
     ArrayList<_PolyhedralBoundedSolidVertex*> vertices;
     ArrayList<Vector3Dd> projectedPositions;
     Vector3Dd projectedPosition;
 
+public:
     // Only used by ArrayList
     HudVertexLabelGroup() {}
 
-    HudVertexLabelGroup(_PolyhedralBoundedSolidVertex* vertex,
+    /// ARENA: `vertexRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    HudVertexLabelGroup(_PolyhedralBoundedSolidVertex* vertexRef,
                      const Vector3Dd& projectedPosition)
         : projectedPosition(projectedPosition)
     {
-        add(vertex, projectedPosition);
+        add(vertexRef, projectedPosition);
     }
 
-    void add(_PolyhedralBoundedSolidVertex* vertex,
+    /// ARENA: `vertexRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    void add(_PolyhedralBoundedSolidVertex* vertexRef,
              const Vector3Dd& projectedPosition)
     {
-        vertices.add(vertex);
+        vertices.add(vertexRef);
         projectedPositions.add(projectedPosition);
     }
 
-    BOOLEAN containsCloseVertex(_PolyhedralBoundedSolidVertex* vertex,
+    /// BORROW: `vertexRef`: valid during the call; never deleted here.
+    BOOLEAN containsCloseVertex(_PolyhedralBoundedSolidVertex* vertexRef,
                              const Vector3Dd& projectedPosition,
                              double spatialTolerance) const
     {
@@ -77,7 +83,7 @@ struct HudVertexLabelGroup {
 
         for ( long i = 0; i < (long)vertices.size(); i++ ) {
             if ( distanceSquared3D(vertices.get(i)->getPosition(),
-                 vertex->getPosition()) <= spatialToleranceSquared ) {
+                 vertexRef->getPosition()) <= spatialToleranceSquared ) {
                 return TRUE;
             }
             if ( distanceSquared2D(projectedPositions.get(i),
@@ -87,6 +93,10 @@ struct HudVertexLabelGroup {
         }
         return FALSE;
     }
+
+    /// ARENA (return): vertices of the solid's `verticesList`; deleted with the solid.
+    const ArrayList<_PolyhedralBoundedSolidVertex*>& getVertices() const { return vertices; }
+    const Vector3Dd& getProjectedPosition() const { return projectedPosition; }
 };
 
 /**
@@ -94,15 +104,16 @@ struct HudVertexLabelGroup {
 in [0, 1] of the point
 @return FALSE if the point is outside the view volume (Java returns null)
 */
-static BOOLEAN projectVertexToViewport(const Vector3Dd& worldPosition, Camera* camera,
+/// BORROW: `cameraRef`: valid during the call; never deleted here.
+static BOOLEAN projectVertexToViewport(const Vector3Dd& worldPosition, Camera* cameraRef,
                              int viewportWidth, int viewportHeight,
                              Vector3Dd& out)
 {
-    if ( camera == NULL ) {
+    if ( cameraRef == NULL ) {
         return FALSE;
     }
 
-    Matrix4x4d projection = camera->calculateProjectionMatrix();
+    Matrix4x4d projection = cameraRef->calculateProjectionMatrix();
     Vector4Dd clip = projection.multiply(Vector4Dd(worldPosition.x(),
         worldPosition.y(), worldPosition.z(), 1.0));
     if ( fabs(clip.w()) <= VSDK::EPSILON ) {
@@ -126,97 +137,110 @@ static BOOLEAN projectVertexToViewport(const Vector3Dd& worldPosition, Camera* c
     return TRUE;
 }
 
+/// BORROW: `solidRef`, `cameraRef`: valid during the call; never deleted here.
 static ArrayList<HudVertexLabelGroup> buildVertexGroups(
-    PolyhedralBoundedSolid* solid, Camera* camera,
+    PolyhedralBoundedSolid* solidRef, Camera* cameraRef,
     int viewportWidth, int viewportHeight)
 {
     ArrayList<HudVertexLabelGroup> vertexGroups;
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext =
-        PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solidRef);
     double spatialTolerance = numericContext.bigEpsilon() * SCREEN_DISTANCE_DELTA;
 
-    for ( long i = 0; i < solid->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* vertex = solid->getVerticesList().get(i);
+    for ( long i = 0; i < solidRef->getVerticesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vertexRef = solidRef->getVerticesList().get(i);
         Vector3Dd projectedPosition;
 
-        if ( !projectVertexToViewport(vertex->getPosition(), camera,
+        if ( !projectVertexToViewport(vertexRef->getPosition(), cameraRef,
                  viewportWidth, viewportHeight, projectedPosition) ) {
             continue;
         }
-        HudVertexLabelGroup* group = NULL;
+        /// BORROW: `get`; valid in this function; never deleted here.
+        HudVertexLabelGroup* groupRef = NULL;
         for ( long j = 0; j < (long)vertexGroups.size(); j++ ) {
-            if ( vertexGroups.get(j).containsCloseVertex(vertex,
+            if ( vertexGroups.get(j).containsCloseVertex(vertexRef,
                      projectedPosition, spatialTolerance) ) {
-                group = &vertexGroups.get(j);
+                groupRef = &vertexGroups.get(j);
                 break;
             }
         }
-        if ( group == NULL ) {
-            vertexGroups.add(HudVertexLabelGroup(vertex, projectedPosition));
+        if ( groupRef == NULL ) {
+            vertexGroups.add(HudVertexLabelGroup(vertexRef, projectedPosition));
         }
         else {
-            group->add(vertex, projectedPosition);
+            groupRef->add(vertexRef, projectedPosition);
         }
     }
     return vertexGroups;
 }
 
+/// BORROW: `faceRef`, `cameraRef`: valid during the call; never deleted here.
 static ArrayList<Vector3Dd> collectProjectedFaceVertices(
-    _PolyhedralBoundedSolidFace* face, Camera* camera,
+    _PolyhedralBoundedSolidFace* faceRef, Camera* cameraRef,
     int viewportWidth, int viewportHeight)
 {
     ArrayList<Vector3Dd> projected;
     TreeSet<int> visitedVertexIds;
 
-    for ( long i = 0; i < face->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
-        if ( loop == NULL || loop->getBoundaryStartHalfEdge() == NULL ) {
+    for ( long i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        if ( loopRef == NULL || loopRef->getBoundaryStartHalfEdge() == NULL ) {
             continue;
         }
 
-        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge* he = start;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef = loopRef->getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
         do {
-            _PolyhedralBoundedSolidVertex* vertex = he->getStartingVertex();
-            if ( vertex != NULL &&
-                 visitedVertexIds.add(vertex->getId()) ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in
+            /// this function; never deleted here.
+            _PolyhedralBoundedSolidVertex* vertexRef = heRef->getStartingVertex();
+            if ( vertexRef != NULL &&
+                 visitedVertexIds.add(vertexRef->getId()) ) {
                 Vector3Dd projectedVertex;
-                if ( projectVertexToViewport(vertex->getPosition(), camera,
+                if ( projectVertexToViewport(vertexRef->getPosition(), cameraRef,
                          viewportWidth, viewportHeight, projectedVertex) ) {
                     projected.add(projectedVertex);
                 }
             }
-            he = he->next();
-        } while ( he != start );
+            heRef = heRef->next();
+        } while ( heRef != startRef );
     }
     return projected;
 }
 
-static BOOLEAN isVertexLabelVisible(_PolyhedralBoundedSolidVertex* vertex,
-                          PolyhedralBoundedSolid* solid, Camera* camera)
+/// BORROW: `vertexRef`, `solidRef`, `cameraRef`: valid during the call; never deleted here.
+static BOOLEAN isVertexLabelVisible(_PolyhedralBoundedSolidVertex* vertexRef,
+                          PolyhedralBoundedSolid* solidRef, Camera* cameraRef)
 {
-    if ( vertex == NULL || camera == NULL ) {
+    if ( vertexRef == NULL || cameraRef == NULL ) {
         return TRUE;
     }
 
-    Ray visibilityRay(camera->getPosition(),
-        vertex->getPosition().subtract(camera->getPosition()));
-    double vertexRayT = vertex->getPosition().subtract(visibilityRay.getOrigin())
+    Ray visibilityRay(cameraRef->getPosition(),
+        vertexRef->getPosition().subtract(cameraRef->getPosition()));
+    double vertexRayT = vertexRef->getPosition().subtract(visibilityRay.getOrigin())
         .dotProduct(visibilityRay.getDirection());
     if ( vertexRayT <= VSDK::EPSILON ) {
         return TRUE;
     }
 
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext =
-        PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solidRef);
     Vector3Dd closestPointOnRay = visibilityRay.getOrigin().add(
         visibilityRay.getDirection().multiply(vertexRayT));
-    if ( closestPointOnRay.subtract(vertex->getPosition()).length() >=
+    if ( closestPointOnRay.subtract(vertexRef->getPosition()).length() >=
          numericContext.bigEpsilon() ) {
         return TRUE;
     }
 
-    Ray* hit = solid->doIntersectionFirstHit(visibilityRay);
+    /// OWN: deleted in this function.
+    Ray* hit = solidRef->doIntersectionFirstHit(visibilityRay);
     if ( hit == NULL ) {
         return TRUE;
     }
@@ -226,14 +250,15 @@ static BOOLEAN isVertexLabelVisible(_PolyhedralBoundedSolidVertex* vertex,
     return !(vertexRayT - hitT >= numericContext.bigEpsilon());
 }
 
+/// BORROW: `solidRef`, `cameraRef`: valid during the call; never deleted here.
 static ArrayList<_PolyhedralBoundedSolidVertex*> filterVisibleVertices(
     const ArrayList<_PolyhedralBoundedSolidVertex*>& vertices,
-    PolyhedralBoundedSolid* solid, Camera* camera)
+    PolyhedralBoundedSolid* solidRef, Camera* cameraRef)
 {
     ArrayList<_PolyhedralBoundedSolidVertex*> visibleVertices;
 
     for ( long i = 0; i < (long)vertices.size(); i++ ) {
-        if ( isVertexLabelVisible(vertices.get(i), solid, camera) ) {
+        if ( isVertexLabelVisible(vertices.get(i), solidRef, cameraRef) ) {
             visibleVertices.add(vertices.get(i));
         }
     }
@@ -288,57 +313,58 @@ PolyhedralBoundedSolidDebugHUDPainter::PolyhedralBoundedSolidDebugHUDPainter()
 }
 
 void PolyhedralBoundedSolidDebugHUDPainter::paintSelectedFaceLabel(
-    Gizmo2DDrawList* out,
-    PolyhedralBoundedSolid* solid,
+    Gizmo2DDrawList* outRef,
+    PolyhedralBoundedSolid* solidRef,
     int faceIndex,
-    Camera* camera,
+    Camera* cameraRef,
     int viewportWidth,
     int viewportHeight,
     int fontSize)
 {
-    if ( out == NULL || solid == NULL || faceIndex < 0 ||
-         faceIndex >= solid->getPolygonsList().size() ) {
+    if ( outRef == NULL || solidRef == NULL || faceIndex < 0 ||
+         faceIndex >= solidRef->getPolygonsList().size() ) {
         return;
     }
 
-    _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(faceIndex);
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(faceIndex);
     ArrayList<Vector3Dd> projectedVertices = collectProjectedFaceVertices(
-        face, camera, viewportWidth, viewportHeight);
+        faceRef, cameraRef, viewportWidth, viewportHeight);
     if ( projectedVertices.isEmpty() ) {
         return;
     }
 
     Vector3Dd projectedMidpoint = averageProjectedPosition(projectedVertices);
-    out->addOverlayLabel(roundToInt(projectedMidpoint.x()),
+    outRef->addOverlayLabel(roundToInt(projectedMidpoint.x()),
         roundToInt(projectedMidpoint.y()),
-        String::valueOf(face->getId()),
+        String::valueOf(faceRef->getId()),
         FACE_LABEL_COLOR, fontSize, Gizmo2DDrawList::Alignment::LOWER_LEFT);
 }
 
 void PolyhedralBoundedSolidDebugHUDPainter::paintDebugVertexLabels(
-    Gizmo2DDrawList* out,
-    PolyhedralBoundedSolid* solid,
-    Camera* camera,
+    Gizmo2DDrawList* outRef,
+    PolyhedralBoundedSolid* solidRef,
+    Camera* cameraRef,
     int viewportWidth,
     int viewportHeight,
     int fontSize)
 {
-    if ( out == NULL || solid == NULL ) {
+    if ( outRef == NULL || solidRef == NULL ) {
         return;
     }
 
-    ArrayList<HudVertexLabelGroup> vertexGroups = buildVertexGroups(solid,
-        camera, viewportWidth, viewportHeight);
+    ArrayList<HudVertexLabelGroup> vertexGroups = buildVertexGroups(solidRef,
+        cameraRef, viewportWidth, viewportHeight);
 
     for ( long i = 0; i < (long)vertexGroups.size(); i++ ) {
         const HudVertexLabelGroup& group = vertexGroups.get(i);
         ArrayList<_PolyhedralBoundedSolidVertex*> visibleVertices =
-            filterVisibleVertices(group.vertices, solid, camera);
+            filterVisibleVertices(group.getVertices(), solidRef, cameraRef);
 
         if ( !visibleVertices.isEmpty() ) {
-            out->addOverlayLabel(
-                roundToInt(group.projectedPosition.x()) + VERTEX_LABEL_OFFSET,
-                roundToInt(group.projectedPosition.y()) + VERTEX_LABEL_OFFSET,
+            outRef->addOverlayLabel(
+                roundToInt(group.getProjectedPosition().x()) + VERTEX_LABEL_OFFSET,
+                roundToInt(group.getProjectedPosition().y()) + VERTEX_LABEL_OFFSET,
                 buildVertexIdsLabel(visibleVertices), VERTEX_LABEL_COLOR,
                 fontSize, Gizmo2DDrawList::Alignment::LOWER_LEFT);
         }

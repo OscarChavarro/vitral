@@ -52,67 +52,92 @@ class DmxInstrumentBankPersistence
     enum { SCALING_BITS = 0xC0 };
     enum { INSTRUMENTS = GeneralMidi::PROGRAMS + PERCUSSIONS };
     enum { NAMES_POSITION = HEADER_SIZE + INSTRUMENTS * INSTRUMENT_SIZE };
+    /// BORROW: string constant; never deleted.
     static const char *const BANK_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const INSTRUMENTS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const INSTRUMENT_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const VOICES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const VOICE_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const OPERATOR_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const NAMES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const REGISTER_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const FIELD_TYPE;
 
     DmxInstrumentBankPersistence();
 
-    static BOOLEAN check(int status, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN check(int status, String *outProblemRef);
 
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static FmInstrumentBank *importInstrumentBankFields(PersistenceElement &in, long length, long start,
-                                                        String *outProblem);
+                                                        String *outProblemRef);
 
-    static BOOLEAN importNames(PersistenceElement &in, ArrayList<String> *outNames, String *outProblem);
+    /// BORROW: `outNamesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importNames(PersistenceElement &in, ArrayList<String> *outNamesRef, String *outProblemRef);
 
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static FmInstrumentBank *importInstruments(PersistenceElement &in, const ArrayList<String> &names,
-                                               String *outProblem);
+                                               String *outProblemRef);
 
+    /// BORROW: `outInstrumentsRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importInstrument(PersistenceElement &in, const String &name, int percussionKey,
-                                    ArrayList<FmInstrument> *outInstruments, String *outProblem);
+                                    ArrayList<FmInstrument> *outInstrumentsRef, String *outProblemRef);
 
     /**
     The flags, the fine tuning, the fixed note and the two voices
     @param percussionKey the key that plays it in the channel of the percussion, or -1 for a program
     */
-    static BOOLEAN importInstrumentFields(PersistenceElement &in, PersistenceLabel *instrumentLabel, const String &name,
-                                          int percussionKey, ArrayList<FmInstrument> *outInstruments,
-                                          String *outProblem);
+    /// BORROW: `instrumentLabelRef`, `outInstrumentsRef`, `outProblemRef`: valid during the call;
+    /// never deleted here.
+    static BOOLEAN importInstrumentFields(PersistenceElement &in, PersistenceLabel *instrumentLabelRef, const String &name,
+                                          int percussionKey, ArrayList<FmInstrument> *outInstrumentsRef,
+                                          String *outProblemRef);
 
     static String describeFlags(int flags);
 
-    static BOOLEAN importVoice(PersistenceElement &in, BOOLEAN fixedNote, BOOLEAN played, ArrayList<FmVoice> *outVoices,
-                               String *outProblem);
+    /// BORROW: `outVoicesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importVoice(PersistenceElement &in, BOOLEAN fixedNote, BOOLEAN played, ArrayList<FmVoice> *outVoicesRef,
+                               String *outProblemRef);
 
     /**
     The modulator, the register of the feedback, the carrier, a byte not used and the offset of the notes
     */
-    static BOOLEAN importVoiceFields(PersistenceElement &in, BOOLEAN fixedNote, ArrayList<FmVoice> *outVoices,
-                                     String *outProblem);
+    /// BORROW: `outVoicesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importVoiceFields(PersistenceElement &in, BOOLEAN fixedNote, ArrayList<FmVoice> *outVoicesRef,
+                                     String *outProblemRef);
 
-    static BOOLEAN importOperator(PersistenceElement &in, const char *name, BOOLEAN hasLevel, FmOperator *outOperator,
-                                  String *outProblem);
+    /// BORROW: `nameRef`, `outOperatorRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    static BOOLEAN importOperator(PersistenceElement &in, const char *nameRef, BOOLEAN hasLevel, FmOperator *outOperatorRef,
+                                  String *outProblemRef);
 
     /**
     An operator from its bytes: the register 0x20, the 0x60, the 0x80, the 0xE0, and the two parts of the 0x40, the
     scaling and the level
     @param hasLevel false for the carriers, whose level DMX does not use
     */
-    static BOOLEAN importOperatorFields(PersistenceElement &in, BOOLEAN hasLevel, FmOperator *outOperator,
-                                        String *outProblem);
+    /// BORROW: `outOperatorRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importOperatorFields(PersistenceElement &in, BOOLEAN hasLevel, FmOperator *outOperatorRef,
+                                        String *outProblemRef);
 
   public:
     /**
     The instruments of a lump, owned by the caller, or null when the lump does not start with the header. Throws
     java::IOException when the lump can not be read or is shorter than the instruments and their names.
     */
-    static FmInstrumentBank *importInstrumentBank(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static FmInstrumentBank *importInstrumentBank(PersistenceElement &in, long length, String *outProblemRef);
 };
 
 #endif

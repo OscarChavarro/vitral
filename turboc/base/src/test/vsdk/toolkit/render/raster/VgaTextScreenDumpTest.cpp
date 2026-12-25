@@ -45,7 +45,7 @@ static long rgbAt(const RGBImageUncompressed& image, int x, int y)
 {
     RGBPixel p;
     image.getPixelRgb(x, y, &p);
-    return (((long)(p.r & 0xFF)) << 16) | ((long)(p.g & 0xFF) << 8) | (long)(p.b & 0xFF);
+    return (((long)(p.getR() & 0xFF)) << 16) | ((long)(p.getG() & 0xFF) << 8) | (long)(p.getB() & 0xFF);
 }
 
 TEST(VgaTextScreenDumpTest, given_dump_when_cellsRead_then_theirCharactersAndColors)

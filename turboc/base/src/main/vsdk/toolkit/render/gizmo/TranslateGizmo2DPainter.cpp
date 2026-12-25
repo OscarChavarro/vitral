@@ -26,6 +26,7 @@ enum {
 };
 
 /// Axis colors and labels, created on first use
+/// OWN: made on first use; lives until the program ends.
 static ReferenceFrameGizmo* translateAxes = NULL;
 
 static const ReferenceFrameGizmo& axes()
@@ -40,59 +41,62 @@ TranslateGizmo2DPainter::TranslateGizmo2DPainter()
 {
 }
 
-void TranslateGizmo2DPainter::paint(Gizmo2DDrawList* out,
-    TranslateGizmo* gizmo, const Camera* camera,
-    const ViewportElementScaler* scaler)
+void TranslateGizmo2DPainter::paint(Gizmo2DDrawList* outRef,
+    TranslateGizmo* gizmoRef, const Camera* cameraRef,
+    const ViewportElementScaler* scalerRef)
 {
-    if ( out == NULL || gizmo == NULL || camera == NULL ) {
+    if ( outRef == NULL || gizmoRef == NULL || cameraRef == NULL ) {
         return;
     }
-    Gizmo2DProjector projector(camera, out);
-    TranslateGizmo3DPainter::paint(&projector, gizmo);
-    paintLabels(projector, gizmo, scaler);
+    Gizmo2DProjector projector(cameraRef, outRef);
+    TranslateGizmo3DPainter::paint(&projector, gizmoRef);
+    paintLabels(projector, gizmoRef, scalerRef);
 }
 
-void TranslateGizmo2DPainter::paintLabels(Gizmo2DDrawList* out,
-    TranslateGizmo* gizmo, const Camera* camera,
-    const ViewportElementScaler* scaler)
+void TranslateGizmo2DPainter::paintLabels(Gizmo2DDrawList* outRef,
+    TranslateGizmo* gizmoRef, const Camera* cameraRef,
+    const ViewportElementScaler* scalerRef)
 {
-    if ( out == NULL || gizmo == NULL || camera == NULL ) {
+    if ( outRef == NULL || gizmoRef == NULL || cameraRef == NULL ) {
         return;
     }
-    Gizmo2DProjector projector(camera, out);
-    paintLabels(projector, gizmo, scaler);
+    Gizmo2DProjector projector(cameraRef, outRef);
+    paintLabels(projector, gizmoRef, scalerRef);
 }
 
 void TranslateGizmo2DPainter::paintLabels(Gizmo2DProjector& projector,
-    TranslateGizmo* gizmo, const ViewportElementScaler* scaler)
+    TranslateGizmo* gizmoRef, const ViewportElementScaler* scalerRef)
 {
-    int fontSize = scaler->scaleSize(BASE_LABEL_FONT_SIZE);
-    double offsetX = floor(scaler->scaleLength(BASE_LABEL_OFFSET_X) + 0.5);
-    double offsetY = floor(scaler->scaleLength(BASE_LABEL_OFFSET_Y) + 0.5);
-    ArrayList<SimpleBody*>& things = gizmo->getElements();
+    int fontSize = scalerRef->scaleSize(BASE_LABEL_FONT_SIZE);
+    double offsetX = floor(scalerRef->scaleLength(BASE_LABEL_OFFSET_X) + 0.5);
+    double offsetY = floor(scalerRef->scaleLength(BASE_LABEL_OFFSET_Y) + 0.5);
+    ArrayList<SimpleBody*>& things = gizmoRef->getElements();
     ColorRgb highlightColor(1, 1, 0);
     int i;
 
     for ( i = 0; i < things.size() &&
               i < ReferenceFrameGizmo::NUMBER_OF_AXES; i++ ) {
-        SimpleBody* r = things.get(i);
-        Geometry* g = r->getGeometry();
+        /// BORROW: element of `things`; valid in this function; never deleted here.
+        SimpleBody* rRef = things.get(i);
+        /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+        Geometry* gRef = rRef->getGeometry();
 
-        if ( g == NULL ) {
+        if ( gRef == NULL ) {
             continue;
         }
         double tip = 1;
-        if ( g->instanceOf(Arrow::CLASS) ) {
-            Arrow* a = (Arrow*)g;
-            tip = (a->getHeadLength() + a->getBaseLength()) * 1.1;
+        if ( gRef->instanceOf(Arrow::CLASS) ) {
+            /// BORROW: `gRef`; valid in this function; never deleted here.
+            Arrow* aRef = (Arrow*)gRef;
+            tip = (aRef->getHeadLength() + aRef->getBaseLength()) * 1.1;
         }
-        Matrix4x4d R = Matrix4x4d().translation(r->getPosition())
-            .multiply(r->getRotation());
+        Matrix4x4d R = Matrix4x4d().translation(rRef->getPosition())
+            .multiply(rRef->getRotation());
         double p[2];
 
         if ( projector.projectPoint(R.multiply(Vector3Dd(0, 0, tip)), p) ) {
             BOOLEAN highlighted = highlightColor.distance(
-                r->getMaterial()->getDiffuse()) < VSDK::EPSILON;
+                rRef->getMaterial()->getDiffuse()) < VSDK::EPSILON;
             ColorRgb color = axes().getAxisColor(i);
             if ( highlighted ) {
                 color = highlightColor;

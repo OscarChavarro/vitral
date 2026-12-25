@@ -45,6 +45,7 @@ MatrixNxM::~MatrixNxM()
 MatrixNxM& MatrixNxM::operator=(const MatrixNxM& other)
 {
     if ( this == &other ) return *this;
+    /// OWN: handed to `m_`.
     double* replacement = new double[other.numRows_ * other.numColumns_];
     for ( int i = 0; i < other.numRows_ * other.numColumns_; ++i ) replacement[i] = other.m_[i];
     delete[] m_;

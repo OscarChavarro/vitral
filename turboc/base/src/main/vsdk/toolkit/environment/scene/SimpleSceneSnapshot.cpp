@@ -5,9 +5,9 @@
 SimpleSceneSnapshot::SimpleSceneSnapshot(
     ArrayList<SimpleBody*>& inSimpleBodies,
     ArrayList<Light*>& inLights,
-    Background* inBackground,
+    Background* inBackgroundRef,
     CameraSnapshot* inCameraSnapshot)
-    : background(inBackground), cameraSnapshot(inCameraSnapshot), preparedScene(0)
+    : backgroundRef(inBackgroundRef), cameraSnapshot(inCameraSnapshot), preparedScene(0)
 {
     long int i;
     for (i = 0; i < inSimpleBodies.size(); i++) simpleBodies.add(inSimpleBodies.get(i));
@@ -26,7 +26,7 @@ SimpleSceneSnapshot::~SimpleSceneSnapshot()
 
 ArrayList<SimpleBody*>& SimpleSceneSnapshot::getSimpleBodies() { return simpleBodies; }
 ArrayList<Light*>& SimpleSceneSnapshot::getLights() { return lights; }
-Background* SimpleSceneSnapshot::getBackground() const { return background; }
+Background* SimpleSceneSnapshot::getBackground() const { return backgroundRef; }
 CameraSnapshot* SimpleSceneSnapshot::getCameraSnapshot() const { return cameraSnapshot; }
 
 void SimpleSceneSnapshot::prepare()

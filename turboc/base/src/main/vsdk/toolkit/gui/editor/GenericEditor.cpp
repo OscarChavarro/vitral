@@ -26,21 +26,22 @@ Reads the value of a text for a supported type.
 C++ port note: an invalid text is reported with the result instead of a
 java::NumberFormatException, as Turbo C++ 3.0 has no exceptions (there a
 throw would end the program).
-@param outValue the value, as a double
+@param outValueRef the value, as a double
 @return false if the text is not a value of the type
 */
+/// BORROW: `outValueRef`: valid during the call; never deleted here.
 static BOOLEAN parseValue(const String &type, const String &text,
-    double *outValue)
+    double *outValueRef)
 {
     if ( type.equals("double") ) {
-        return Double::parseDouble(text, outValue);
+        return Double::parseDouble(text, outValueRef);
     }
     if ( type.equals("float") ) {
         float value = 0.0f;
         if ( !Float::parseFloat(text, &value) ) {
             return FALSE;
         }
-        *outValue = value;
+        *outValueRef = value;
         return TRUE;
     }
     if ( type.equals("int") ) {
@@ -48,7 +49,7 @@ static BOOLEAN parseValue(const String &type, const String &text,
         if ( !Integer::parseInt(text, &value) ) {
             return FALSE;
         }
-        *outValue = value;
+        *outValueRef = value;
         return TRUE;
     }
     if ( type.equals("long") ) {
@@ -56,7 +57,7 @@ static BOOLEAN parseValue(const String &type, const String &text,
         if ( !Long::parseLong(text, &value) ) {
             return FALSE;
         }
-        *outValue = (double)value;
+        *outValueRef = (double)value;
         return TRUE;
     }
     return FALSE;
@@ -64,7 +65,7 @@ static BOOLEAN parseValue(const String &type, const String &text,
 
 
 GenericEditor::GenericEditor() :
-    listener(NULL), entityDeleted(FALSE), entity(NULL)
+    listenerRef(NULL), entityDeleted(FALSE), entityRef(NULL)
 {
 }
 
@@ -75,9 +76,9 @@ GenericEditor::~GenericEditor()
 }
 
 void
-GenericEditor::setListener(GenericEditorListener *listener)
+GenericEditor::setListener(GenericEditorListener *listenerRef)
 {
-    this->listener = listener;
+    this->listenerRef = listenerRef;
 }
 
 void
@@ -90,13 +91,13 @@ GenericEditor::clearSpecifications()
 }
 
 void
-GenericEditor::build(Entity *entity)
+GenericEditor::build(Entity *entityRef)
 {
     detach();
-    this->entity = entity;
+    this->entityRef = entityRef;
     clearSpecifications();
 
-    if ( entity == NULL ) {
+    if ( entityRef == NULL ) {
         Logger::reportMessage("GenericEditor", Logger::WARNING,
             "GenericEditor.build",
             "Null entity received, building an empty editor.");
@@ -106,13 +107,15 @@ GenericEditor::build(Entity *entity)
         return;
     }
 
-    entity->addEntityListener(this);
-    entityClassName = getSimpleClassName(*entity);
+    entityRef->addEntityListener(this);
+    entityClassName = getSimpleClassName(*entityRef);
     beginBuild(entityClassName);
 
-    ArrayList<String> &texts = entity->getControlSpecifications();
+    ArrayList<String> &texts = entityRef->getControlSpecifications();
     for ( long int i = 0; i < texts.size(); i++ ) {
         const String &text = texts.get(i);
+        /// OWN: handed to list `fieldSpecifications`, handed to list `specifications`, deleted in
+        /// this function.
         ControlSpecification *specification = ControlSpecification::parse(text);
         if ( specification == NULL ) {
             continue;
@@ -149,10 +152,10 @@ GenericEditor::build(Entity *entity)
 void
 GenericEditor::detach()
 {
-    if ( entity != NULL ) {
-        entity->removeEntityListener(this);
+    if ( entityRef != NULL ) {
+        entityRef->removeEntityListener(this);
     }
-    entity = NULL;
+    entityRef = NULL;
     entityDeleted = FALSE;
 }
 
@@ -165,15 +168,15 @@ GenericEditor::isEntityDeleted() const
 void
 GenericEditor::notifyEntityEvent(const EntityEvent &event)
 {
-    if ( event.getSource() != entity || entity == NULL ) {
+    if ( event.getSource() != entityRef || entityRef == NULL ) {
         return;
     }
     if ( event.getType() == EntityEvent::DELETED ) {
         // Also emitted by the destructor of the entity, when only its
         // Entity part is alive: the class name is the one known at build
         String className = entityClassName;
-        entity->removeEntityListener(this);
-        entity = NULL;
+        entityRef->removeEntityListener(this);
+        entityRef = NULL;
         clearSpecifications();
         entityDeleted = TRUE;
         clearControls(String("Entity deleted (") + className + ").");
@@ -191,18 +194,19 @@ GenericEditor::notifyEntityEvent(const EntityEvent &event)
 Entity *
 GenericEditor::getEntity() const
 {
-    return entity;
+    return entityRef;
 }
 
 BOOLEAN
 GenericEditor::readValue(const ControlSpecification &specification,
                          String &outValue) const
 {
-    const EntityControlAccessor *getter = findGetter(specification);
-    if ( getter == NULL ) {
+    /// BORROW: result of `GenericEditor::findGetter`; valid in this function; never deleted here.
+    const EntityControlAccessor *getterRef = findGetter(specification);
+    if ( getterRef == NULL ) {
         return FALSE;
     }
-    if ( !getter->readValue(*entity, outValue) ) {
+    if ( !getterRef->readValue(*entityRef, outValue) ) {
         Logger::reportMessage("GenericEditor", Logger::WARNING,
             "GenericEditor.readValue",
             String("Cannot call get") + specification.getLabel() +
@@ -213,10 +217,10 @@ GenericEditor::readValue(const ControlSpecification &specification,
 }
 
 BOOLEAN
-GenericEditor::updateValue(const ControlSpecification *specification,
+GenericEditor::updateValue(const ControlSpecification *specificationRef,
                            const String &text)
 {
-    if ( entity == NULL || specification == NULL ) {
+    if ( entityRef == NULL || specificationRef == NULL ) {
         return FALSE;
     }
 
@@ -231,39 +235,41 @@ GenericEditor::updateValue(const ControlSpecification *specification,
     String trimmed = text.substring(begin, end);
 
     double numeric = 0.0;
-    if ( !parseValue(specification->getType(), trimmed, &numeric) ) {
-        showValidationMessage((specification->getLabel() + ": \"" + text +
-            "\" is not a valid " + specification->getType() + ".").c_str());
+    if ( !parseValue(specificationRef->getType(), trimmed, &numeric) ) {
+        showValidationMessage((specificationRef->getLabel() + ": \"" + text +
+            "\" is not a valid " + specificationRef->getType() + ".").c_str());
         return FALSE;
     }
 
-    if ( !specification->contains(numeric) ) {
-        showValidationMessage((specification->getLabel() + " must be in " +
-            specification->getIntervalText() + ".").c_str());
+    if ( !specificationRef->contains(numeric) ) {
+        showValidationMessage((specificationRef->getLabel() + " must be in " +
+            specificationRef->getIntervalText() + ".").c_str());
         return FALSE;
     }
 
-    const EntityControlAccessor *setter = findSetter(*specification);
-    if ( setter == NULL ) {
-        showValidationMessage((specification->getLabel() +
+    /// BORROW: result of `GenericEditor::findSetter`; valid in this function; never deleted here.
+    const EntityControlAccessor *setterRef = findSetter(*specificationRef);
+    if ( setterRef == NULL ) {
+        showValidationMessage((specificationRef->getLabel() +
             " cannot be changed.").c_str());
         return FALSE;
     }
-    if ( !setter->writeValue(*entity, trimmed) ) {
+    if ( !setterRef->writeValue(*entityRef, trimmed) ) {
         Logger::reportMessage("GenericEditor", Logger::WARNING,
             "GenericEditor.updateValue",
-            String("Cannot call set") + specification->getLabel() +
+            String("Cannot call set") + specificationRef->getLabel() +
             " on an object of class " + entityClassName + ".");
-        showValidationMessage((specification->getLabel() +
+        showValidationMessage((specificationRef->getLabel() +
             " could not be changed.").c_str());
         return FALSE;
     }
 
     showValidationMessage(NULL);
-    Entity *changed = entity;
-    changed->update();
-    if ( listener != NULL ) {
-        listener->notifyEntityChanged(changed);
+    /// BORROW: `entityRef`; valid in this function; never deleted here.
+    Entity *changedRef = entityRef;
+    changedRef->update();
+    if ( listenerRef != NULL ) {
+        listenerRef->notifyEntityChanged(changedRef);
     }
     return TRUE;
 }
@@ -272,33 +278,35 @@ const EntityControlAccessor *
 GenericEditor::findGetter(const ControlSpecification &specification) const
 {
     String methodName = String("get") + specification.getLabel();
-    const EntityControlAccessor *accessor =
-        entity->getControlAccessor(specification.getName());
-    if ( accessor == NULL ) {
+    /// BORROW: result of `Entity::getControlAccessor`; valid in this function; never deleted here.
+    const EntityControlAccessor *accessorRef =
+        entityRef->getControlAccessor(specification.getName());
+    if ( accessorRef == NULL ) {
         reportMissingAccessor(specification, methodName + "()");
         return NULL;
     }
-    if ( !specification.getType().equals(accessor->getType()) ) {
+    if ( !specification.getType().equals(accessorRef->getType()) ) {
         reportMissingAccessor(specification, methodName + "() returning " +
             specification.getType());
         return NULL;
     }
-    return accessor;
+    return accessorRef;
 }
 
 const EntityControlAccessor *
 GenericEditor::findSetter(const ControlSpecification &specification) const
 {
     String methodName = String("set") + specification.getLabel();
-    const EntityControlAccessor *accessor =
-        entity->getControlAccessor(specification.getName());
-    if ( accessor == NULL ||
-         !specification.getType().equals(accessor->getType()) ) {
+    /// BORROW: result of `Entity::getControlAccessor`; valid in this function; never deleted here.
+    const EntityControlAccessor *accessorRef =
+        entityRef->getControlAccessor(specification.getName());
+    if ( accessorRef == NULL ||
+         !specification.getType().equals(accessorRef->getType()) ) {
         reportMissingAccessor(specification, methodName + "(" +
             specification.getType() + ")");
         return NULL;
     }
-    return accessor;
+    return accessorRef;
 }
 
 void

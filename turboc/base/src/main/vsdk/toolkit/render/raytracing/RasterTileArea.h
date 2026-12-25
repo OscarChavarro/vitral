@@ -5,7 +5,8 @@ class Image;
 
 class RasterTileArea {
 private:
-    Image* image;
+    /// BORROW: image of the caller; must outlive this object; never deleted here.
+    Image* imageRef;
     int startX;
     int startY;
     int width;
@@ -14,8 +15,10 @@ private:
 public:
     // Only used by ArrayList
     RasterTileArea();
-    RasterTileArea(Image* image, int startX, int startY, int width, int height);
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner); never deleted here.
+    RasterTileArea(Image* imageRef, int startX, int startY, int width, int height);
 
+    /// BORROW (return): attribute `imageRef`; never deleted by the caller.
     Image* getImage() const;
     int getStartX() const;
     int getStartY() const;

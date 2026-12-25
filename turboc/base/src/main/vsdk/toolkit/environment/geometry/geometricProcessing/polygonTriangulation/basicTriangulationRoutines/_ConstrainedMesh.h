@@ -51,7 +51,9 @@ void insertInteriorConstraints(const _InteriorConstraints& interior, double edge
 void markDomain(const ArrayList<_BoundaryEdge>& boundary, const _InteriorConstraints& interior,
     _ConstrainedMesh& mesh);
 
-double signedArea(const _ConstrainedMesh& mesh, _ConstrainedMesh::FaceHandle face);
+/// ARENA: `faceRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+/// erased.
+double signedArea(const _ConstrainedMesh& mesh, _ConstrainedMesh::FaceHandle faceRef);
 double interiorArea(const _ConstrainedMesh& mesh);
 
 #endif

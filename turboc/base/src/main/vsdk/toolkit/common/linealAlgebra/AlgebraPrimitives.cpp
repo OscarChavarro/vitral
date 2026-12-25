@@ -154,6 +154,7 @@ String* Bounds2Di::toString() const
 
 float* Vector3Dd::exportToFloatArrayVector() const
 {
+    /// OWN: returned to the caller.
     float* out = new float[4];
     out[0] = (float)x_;
     out[1] = (float)y_;
@@ -174,9 +175,11 @@ String* Vector4Dd::toString() const
 
 String* Quaterniond::toString() const
 {
+    /// OWN: deleted in this function.
     String* d = direction_.toString();
     char buf[256];
     snprintf(buf, sizeof(buf), "%s / %s", d->c_str(), VSDK::formatDouble(magnitude_).c_str());
+    /// OWN: returned to the caller.
     String* out = new String(buf);
     delete d;
     return out;

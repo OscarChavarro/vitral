@@ -15,16 +15,20 @@ class _ReaderObjLines {
 
     // The token at the place of the line; FALSE when the line has no token
     // there.
+    /// BORROW: `valueRef`, `problemRef`: valid during the call; never deleted here.
     static BOOLEAN token(const ArrayList<String>& tokens, int at, const String& line,
-                         String* value, String* problem);
+                         String* valueRef, String* problemRef);
 
     // FALSE, with the problem of the malformed line.
-    static BOOLEAN malformed(const String& line, String* problem);
+    /// BORROW: `problemRef`: valid during the call; never deleted here.
+    static BOOLEAN malformed(const String& line, String* problemRef);
 
     // `Double.parseDouble` and `Integer.parseInt` without exceptions: FALSE
     // when the text is not a number.
-    static BOOLEAN parseDouble(const String& text, double* value);
-    static BOOLEAN parseInt(const String& text, int* value);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static BOOLEAN parseDouble(const String& text, double* valueRef);
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    static BOOLEAN parseInt(const String& text, int* valueRef);
 };
 
 #endif

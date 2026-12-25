@@ -29,6 +29,7 @@ Vector3Dd DoomSkyFaces::directionOf(long face, double u, double v)
 
 DoomSkyFaces::DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palette, long size)
 {
+    /// OWN: deleted in this function.
     RGBImageUncompressed *image = sky.isEmpty() ? NULL : sky.exportToRgbImage(palette);
     const double pi = acos(-1.0);
     for (long face = 0; face < FACES; face++)
@@ -61,7 +62,7 @@ DoomSkyFaces::DoomSkyFaces(const DoomPicture &sky, const RGBColorPalette &palett
                 r = r < 0 ? 0 : (r >= sky.getHeight() ? sky.getHeight() - 1 : r);
                 RGBPixel texel;
                 image->getPixelRgb(column, r, &texel);
-                faces[face]->putPixel(x, y, texel.r, texel.g, texel.b, ((char)(255)));
+                faces[face]->putPixel(x, y, texel.getR(), texel.getG(), texel.getB(), ((char)(255)));
             }
         }
     }

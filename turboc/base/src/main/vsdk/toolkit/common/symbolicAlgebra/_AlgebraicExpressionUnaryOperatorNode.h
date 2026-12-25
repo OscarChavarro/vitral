@@ -7,8 +7,11 @@ class AlgebraicExpression;
 
 class _AlgebraicExpressionUnaryOperatorNode : public _AlgebraicExpressionNode {
 private:
-    const AlgebraicExpression* parent;
+    /// BORROW: expression that owns the tree of this node, and outlives it; never deleted here.
+    const AlgebraicExpression* parentRef;
     String operatorName;
+    /// OWN: deleted in `_AlgebraicExpressionUnaryOperatorNode::setOperand`,
+    /// `_AlgebraicExpressionUnaryOperatorNode::~_AlgebraicExpressionUnaryOperatorNode`.
     _AlgebraicExpressionNode* operand;
 
     _AlgebraicExpressionUnaryOperatorNode(
@@ -17,13 +20,17 @@ private:
         const _AlgebraicExpressionUnaryOperatorNode& other);
 
 public:
-    _AlgebraicExpressionUnaryOperatorNode(const AlgebraicExpression* parent,
+    /// BORROW: `parentRef`: expression that owns the tree of this node, and outlives it; never
+    /// deleted here.
+    _AlgebraicExpressionUnaryOperatorNode(const AlgebraicExpression* parentRef,
                                           const String& operatorName);
     virtual ~_AlgebraicExpressionUnaryOperatorNode();
 
     /**
     @param operand operand of the operator, owned by this node
     */
+    /// OWN: `operand`: ownership passes to this node; deleted in the destructor, or when it is
+    /// replaced.
     void setOperand(_AlgebraicExpressionNode* operand);
     virtual double eval() const;
     virtual String toString() const;

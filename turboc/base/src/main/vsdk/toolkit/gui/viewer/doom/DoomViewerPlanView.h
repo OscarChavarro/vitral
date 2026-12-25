@@ -23,11 +23,12 @@ public:
     /**
     Puts a camera over the center of a box, looking down, with the orthogonal
     zoom that frames the box in the viewport of the camera.
-    @param camera the camera to move
+    @param cameraRef the camera to move
     @param minimum the lower corner of the box, in map units
     @param maximum the upper corner of the box, in map units
     */
-    static void frame(Camera* camera, const Vector3Dd& minimum,
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static void frame(Camera* cameraRef, const Vector3Dd& minimum,
                       const Vector3Dd& maximum);
 };
 

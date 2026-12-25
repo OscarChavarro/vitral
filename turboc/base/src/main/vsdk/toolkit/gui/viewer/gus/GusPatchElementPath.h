@@ -26,6 +26,7 @@ C++ port of Java's `vsdk.toolkit.gui.viewer.gus.GusPatchElementPath`.
 class GusPatchElementPath
 {
   public:
+    /// BORROW: string constant; never deleted.
     static const char *const INSTRUMENT;
 
   private:

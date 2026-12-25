@@ -26,9 +26,11 @@ class DoomPicturePersistence
     // The largest width and height of a picture
     enum { MAXIMUM_SIZE = 4096 };
 
-    static BOOLEAN importPicture(PersistenceElement &in, long length, DoomPicture *outPicture,
-                                 String *outProblem);
-    static BOOLEAN importFlat(PersistenceElement &in, long length, DoomPicture *outPicture, String *outProblem);
+    /// BORROW: `outPictureRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importPicture(PersistenceElement &in, long length, DoomPicture *outPictureRef,
+                                 String *outProblemRef);
+    /// BORROW: `outPictureRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importFlat(PersistenceElement &in, long length, DoomPicture *outPictureRef, String *outProblemRef);
 };
 
 #endif

@@ -64,28 +64,36 @@ public:
     /**
     Adds to the scene a body for each triangle mesh of the 3DS data, read
     from their start, with the texture images of a folder.
-    @param source the 3DS data; the caller closes it
+    @param sourceRef the 3DS data; the caller closes it
     @param pathname folder of the texture images
     @param sourcename name of the data, for error messages
     @return FALSE when the data are not a 3DS file, a mesh is not
     consistent or the data cannot be read
     */
-    BOOLEAN importEnvironment(PersistenceElement *source, const String &pathname,
-                              const String &sourcename, SimpleScene *inoutSimpleScene);
+    /// BORROW: `sourceRef`: data of the caller, valid during the read; never deleted here.
+    /// BORROW: `inoutSimpleSceneRef`: scene of the caller, which receives the imported elements;
+    /// valid during the import.
+    BOOLEAN importEnvironment(PersistenceElement *sourceRef, const String &pathname,
+                              const String &sourcename, SimpleScene *inoutSimpleSceneRef);
 
     /**
     Adds to the scene a body for each triangle mesh of the 3DS data, read
     from their start: from the current position of an element that cannot
     seek, which then must be at the start.
-    @param source the 3DS data; the caller closes it
+    @param sourceRef the 3DS data; the caller closes it
     @param sourceName name of the data, for error messages
-    @param textures gives a new image of a texture map from the name of its
+    @param texturesRef gives a new image of a texture map from the name of its
     file, or NULL (not owned); with no function (NULL), the meshes have no
     textures
     @return FALSE as `importEnvironment`
     */
-    BOOLEAN read(PersistenceElement *source, const String &sourceName,
-                 Function<const String &, Image *> *textures, SimpleScene *inoutSimpleScene);
+    /// BORROW: `sourceRef`: data of the caller, valid during the read; never deleted here.
+    /// BORROW: `texturesRef`: kept in attribute `textureImagesRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inoutSimpleSceneRef`: scene of the caller, which receives the imported elements;
+    /// valid during the import.
+    BOOLEAN read(PersistenceElement *sourceRef, const String &sourceName,
+                 Function<const String &, Image *> *texturesRef, SimpleScene *inoutSimpleSceneRef);
 
     /**
     @return the `PersistenceStatus` of the failure of the last read, or
@@ -100,15 +108,21 @@ private:
     int readStatus;
     String readProblem;
 
+    /// BORROW: `materialsRef`, `sceneRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
     static int readMain(const _Reader3dsChunk &main,
-                        _Reader3dsMaterialLibrary *materials,
-                        SimpleScene *scene, String *outProblem);
+                        _Reader3dsMaterialLibrary *materialsRef,
+                        SimpleScene *sceneRef, String *outProblemRef);
+    /// BORROW: `materialsRef`, `sceneRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
     static int readMesh(const _Reader3dsChunk &mesh,
-                        _Reader3dsMaterialLibrary *materials,
-                        SimpleScene *scene, String *outProblem);
+                        _Reader3dsMaterialLibrary *materialsRef,
+                        SimpleScene *sceneRef, String *outProblemRef);
+    /// BORROW: `materialsRef`, `sceneRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
     static int readObjectBlock(const _Reader3dsChunk &objectBlock,
-                               _Reader3dsMaterialLibrary *materials,
-                               SimpleScene *scene, String *outProblem);
+                               _Reader3dsMaterialLibrary *materialsRef,
+                               SimpleScene *sceneRef, String *outProblemRef);
     void fail(int status, const String &problem);
 };
 

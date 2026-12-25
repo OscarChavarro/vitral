@@ -32,7 +32,7 @@ public:
     call this entry point; only the on-disk format changed from Aquynza .gui
     text to JSON.
 
-    @param source JSON definition (not closed)
+    @param sourceRef JSON definition (not closed)
     @param globalDataPath folder the paths of the icons are relative to
     @return a new context, owned by the caller; or null (Java throws) if the
     source is not JSON (`JsonProcessingException`), a part lacks its
@@ -40,7 +40,9 @@ public:
     range (`UnsupportedOperationException`, as its range is fixed), or there
     is no memory for it
     */
-    static Widget* importAquynzaGui(InputStream* source,
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it, and with it all its parts.
+    static Widget* importAquynzaGui(InputStream* sourceRef,
                                     const String& globalDataPath);
 
 private:

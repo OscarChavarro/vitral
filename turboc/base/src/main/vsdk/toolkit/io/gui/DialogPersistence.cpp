@@ -21,8 +21,9 @@ static void invalid(const String& message)
 
 static BOOLEAN isBlank(const String& text)
 {
-    for ( const char* c = text.c_str(); *c != '\0'; c++ ) {
-        if ( strchr(" \t\r\n", *c) == NULL ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    for ( const char* cRef = text.c_str(); *cRef != '\0'; cRef++ ) {
+        if ( strchr(" \t\r\n", *cRef) == NULL ) {
             return FALSE;
         }
     }
@@ -33,33 +34,37 @@ static BOOLEAN isBlank(const String& text)
 @return the text of a non blank string field, or an empty string (null in
 Java)
 */
-static String optional(const JsonNode& node, const char* field)
+/// BORROW: `fieldRef`: valid during the call; never deleted here.
+static String optional(const JsonNode& node, const char* fieldRef)
 {
-    const JsonNode* value = node.get(field);
-    if ( value == NULL || !value->isString() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* valueRef = node.get(fieldRef);
+    if ( valueRef == NULL || !valueRef->isString() ) {
         return "";
     }
-    String text = value->asText();
+    String text = valueRef->asText();
     if ( isBlank(text) ) {
         return "";
     }
     return text;
 }
 
-static String required(const JsonNode& node, const char* field,
+/// BORROW: `fieldRef`: valid during the call; never deleted here.
+static String required(const JsonNode& node, const char* fieldRef,
                        const String& path)
 {
-    String value = optional(node, field);
+    String value = optional(node, fieldRef);
     if ( value.isEmpty() ) {
-        invalid(path + ": missing " + field);
+        invalid(path + ": missing " + fieldRef);
     }
     return value;
 }
 
-static BOOLEAN isOneOf(const String& kind, const char* const* kinds)
+/// BORROW: `kindsRef`: valid during the call; never deleted here.
+static BOOLEAN isOneOf(const String& kind, const char* const* kindsRef)
 {
-    for ( int i = 0; kinds[i] != NULL; i++ ) {
-        if ( kind.equals(kinds[i]) ) {
+    for ( int i = 0; kindsRef[i] != NULL; i++ ) {
+        if ( kind.equals(kindsRef[i]) ) {
             return TRUE;
         }
     }
@@ -69,11 +74,14 @@ static BOOLEAN isOneOf(const String& kind, const char* const* kinds)
 static WidgetDialogElement element(const JsonNode& node, const String& path,
                                    TreeSet<String>& ids)
 {
+    /// BORROW: string constants; never deleted.
     static const char* const KINDS[] = { "column", "row", "textInput",
         "button", "tree", "action", "fileChooser", "fileFilter", "slider",
         "label", "checkbox", NULL };
+    /// BORROW: string constants; never deleted.
     static const char* const BOUND_KINDS[] = { "textInput", "tree",
         "fileFilter", "slider", "label", "checkbox", NULL };
+    /// BORROW: string constants; never deleted.
     static const char* const ACTION_KINDS[] = { "button", "action", NULL };
 
     String kind = required(node, "kind", path);
@@ -108,19 +116,20 @@ static WidgetDialogElement element(const JsonNode& node, const String& path,
 As `ObjectMapper.readTree`, but a source that is not JSON is an
 `IllegalArgumentException`, as the other errors of the definitions.
 */
-static JsonNode readTree(InputStream* source)
+/// BORROW: `sourceRef`: valid during the call; never deleted here.
+static JsonNode readTree(InputStream* sourceRef)
 {
     ObjectMapper json;
-    JsonNode root = json.readTree(source);
+    JsonNode root = json.readTree(sourceRef);
     if ( !json.getReadProblem().isEmpty() ) {
         invalid("dialogs.json: " + json.getReadProblem());
     }
     return root;
 }
 
-void DialogPersistence::importDialogs(InputStream* source, Widget* widget)
+void DialogPersistence::importDialogs(InputStream* sourceRef, Widget* widgetRef)
 {
-    JsonNode root = readTree(source);
+    JsonNode root = readTree(sourceRef);
     if ( root.path("schemaVersion").asInt(-1) != 1 ) {
         invalid("dialogs.json: unsupported schemaVersion");
     }
@@ -135,7 +144,7 @@ void DialogPersistence::importDialogs(InputStream* source, Widget* widget)
         const JsonNode& node = *dialogs.get(i);
         String id = required(node, "id", path);
         if ( !ids.add(id) ||
-             widget->getDialogById(id) != NULL ) {
+             widgetRef->getDialogById(id) != NULL ) {
             invalid(path + ": duplicate dialog id " + id);
         }
         String titleKey = required(node, "titleKey", path);
@@ -154,6 +163,7 @@ void DialogPersistence::importDialogs(InputStream* source, Widget* widget)
                 path + ".content[" + Cpp98Support::toString(j) + "]", elementIds));
         }
 
+        /// OWN: handed to list `dialogList`.
         WidgetDialog* dialog = new WidgetDialog();
         dialog->setId(id);
         dialog->setTitleKey(titleKey);
@@ -161,6 +171,6 @@ void DialogPersistence::importDialogs(InputStream* source, Widget* widget)
         for ( j = 0; j < elements.size(); j++ ) {
             dialog->addElement(elements.get(j));
         }
-        widget->addDialog(dialog);
+        widgetRef->addDialog(dialog);
     }
 }

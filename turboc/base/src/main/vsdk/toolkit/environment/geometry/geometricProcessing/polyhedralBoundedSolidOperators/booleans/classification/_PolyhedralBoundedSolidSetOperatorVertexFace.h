@@ -21,18 +21,24 @@ without using it).
 */
 class _PolyhedralBoundedSolidSetOperatorVertexFace {
 private:
-    _PolyhedralBoundedSolidVertex* v;
-    _PolyhedralBoundedSolidFace* f;
+    /// ARENA: vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex* vRef;
+    /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* fRef;
 
 public:
-    _PolyhedralBoundedSolidSetOperatorVertexFace() : v(NULL), f(NULL) {}
+    _PolyhedralBoundedSolidSetOperatorVertexFace() : vRef(NULL), fRef(NULL) {}
 
     String toString() const;
 
-    _PolyhedralBoundedSolidVertex *getV() const { return v; }
-    void setV(_PolyhedralBoundedSolidVertex *value) { v = value; }
-    _PolyhedralBoundedSolidFace *getF() const { return f; }
-    void setF(_PolyhedralBoundedSolidFace *value) { f = value; }
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex *getV() const { return vRef; }
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    void setV(_PolyhedralBoundedSolidVertex *valueRef) { vRef = valueRef; }
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace *getF() const { return fRef; }
+    /// ARENA: `valueRef`: face of the solid's `polygonsList`; deleted with the solid.
+    void setF(_PolyhedralBoundedSolidFace *valueRef) { fRef = valueRef; }
 };
 
 #endif

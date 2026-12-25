@@ -59,6 +59,17 @@ static RGBAImageUncompressed* importCubemapFace(const char* fileName)
     return ImagePersistence::importRGBA(File(fileName));
 }
 
+// The groups only refer to their bodies (see `ProjectedViewsDebugger`)
+/// BORROW: `groupRef`: group whose bodies are deleted; the caller deletes the group.
+static void deleteBodies(SimpleBodyGroup* groupRef)
+{
+    ArrayList<SimpleBody*>& bodies = groupRef->getBodies();
+    for ( long i = 0; i < bodies.size(); i++ ) {
+        delete bodies.get(i);
+    }
+    bodies.clear();
+}
+
 ParallelRaytracer* Scene::getRaytracer()
 {
     static ParallelRaytracer raytracer;
@@ -91,6 +102,7 @@ Scene::Scene() : acumObject(1), importedMitScene(FALSE),
 
     cubemapBackground = NULL;
     fixedBackground = NULL;
+    fixedImage = NULL;
 
     selectedBackground = 0;
 
@@ -110,24 +122,63 @@ Scene::~Scene()
     delete selectedLights;
     delete selectedDebugThingGroups;
 
-    // Backgrounds are owned by this scene, not by the vitral scene
-    scene->getBackgrounds().clear();
+    detachEditorBackgrounds();
     delete scene;
     delete camera;
     delete simpleBackground;
-    delete cubemapBackground;
-    delete fixedBackground;
-    // Debug groups own their bodies (see `ProjectedViewsDebugger`)
-    for ( i = 0; i < debugThingGroups.size(); i++ ) {
-        ArrayList<SimpleBody*>& bodies =
-            debugThingGroups.get(i)->getBodies();
-        long j;
-        for ( j = 0; j < bodies.size(); j++ ) {
-            delete bodies.get(j);
+    deleteEditorBackgrounds();
+    for ( i = 0; i < cubemapImages.size(); i++ ) {
+        delete cubemapImages.get(i);
+    }
+    delete fixedImage;
+    deleteDebugThingGroups();
+    for ( i = 0; i < retiredElements.size(); i++ ) {
+        /// ARENA: element of `retiredElements`; deleted below.
+        Entity* elementRef = retiredElements.get(i);
+        if ( elementRef->instanceOf(SimpleBodyGroup::CLASS) ) {
+            deleteBodies((SimpleBodyGroup*)elementRef);
         }
-        delete debugThingGroups.get(i);
+        delete elementRef;
     }
     delete qualityTemplate;
+}
+
+void Scene::retire(Entity* element)
+{
+    retiredElements.add(element);
+}
+
+BOOLEAN Scene::isEditorBackground(const Background* backgroundRef) const
+{
+    return backgroundRef == simpleBackground ||
+        backgroundRef == cubemapBackground || backgroundRef == fixedBackground;
+}
+
+void Scene::detachEditorBackgrounds()
+{
+    ArrayList<Background*>& current = scene->getBackgrounds();
+    for ( long i = current.size() - 1; i >= 0; i-- ) {
+        if ( isEditorBackground(current.get(i)) ) {
+            current.remove(i);
+        }
+    }
+}
+
+void Scene::deleteEditorBackgrounds()
+{
+    delete cubemapBackground;
+    cubemapBackground = NULL;
+    delete fixedBackground;
+    fixedBackground = NULL;
+}
+
+void Scene::deleteDebugThingGroups()
+{
+    for ( long i = 0; i < debugThingGroups.size(); i++ ) {
+        deleteBodies(debugThingGroups.get(i));
+        delete debugThingGroups.get(i);
+    }
+    debugThingGroups.clear();
 }
 
 double Scene::getLightGizmoScale() const
@@ -148,6 +199,13 @@ BOOLEAN Scene::buildCubemap()
     RGBAImageUncompressed* left;
     RGBAImageUncompressed* down;
     RGBAImageUncompressed* up;
+
+    if ( cubemapImages.size() == 6 ) {
+        cubemapBackground = new CubemapBackground(camera,
+            cubemapImages.get(0), cubemapImages.get(1), cubemapImages.get(2),
+            cubemapImages.get(3), cubemapImages.get(4), cubemapImages.get(5));
+        return TRUE;
+    }
 
     System::out.print("Loading background: 1");
     front = importCubemapFace("../../../../etc/cubemaps/dorise1/entorno0.jpg");
@@ -175,8 +233,13 @@ BOOLEAN Scene::buildCubemap()
     }
     System::out.println(" OK!");
 
-    // C++ port note: the images are referenced by the background, and kept
-    // for the rest of the program (as done by the Java garbage collector)
+    // C++ port note: the background only refers to the images
+    cubemapImages.add(front);
+    cubemapImages.add(right);
+    cubemapImages.add(back);
+    cubemapImages.add(left);
+    cubemapImages.add(down);
+    cubemapImages.add(up);
     cubemapBackground =
         new CubemapBackground(camera, front, right, back, left, down, up);
     return TRUE;
@@ -186,6 +249,11 @@ BOOLEAN Scene::buildFixedmap()
 {
     RGBAImageUncompressed* img;
 
+    if ( fixedImage != NULL ) {
+        fixedBackground = new FixedBackground(camera, fixedImage);
+        return TRUE;
+    }
+
     System::out.print("Loading background: ");
     img = importCubemapFace("../../../../etc/cubemaps/dorise1/entorno0.jpg");
     if ( img == NULL ) {
@@ -194,6 +262,7 @@ BOOLEAN Scene::buildFixedmap()
     }
     System::out.println("OK!");
 
+    fixedImage = img;
     fixedBackground = new FixedBackground(camera, img);
     return TRUE;
 }
@@ -329,6 +398,10 @@ void Scene::activateSelectedBackground()
         list.add(currentBackground);
     }
     else {
+        if ( !isEditorBackground(list.get(0)) ) {
+            // An imported one, that no list will refer any more
+            retire(list.get(0));
+        }
         list.remove((long)0);
         list.add((long)0, currentBackground);
     }
@@ -344,18 +417,7 @@ void Scene::importMitScene(const File& file)
     // Do not replace `scene`: OpenGL renderers own a reference to this
     // instance for their complete lifetime.  Transfer the imported elements
     // instead, carefully detaching them from the temporary owner.
-    // The backgrounds of this editor that activateSelectedBackground put in
-    // the list are owned here, not by `scene`: take them out first.
-    long i;
-    ArrayList<Background*>& current = scene->getBackgrounds();
-    for ( i = current.size() - 1; i >= 0; i-- ) {
-        Background* background = current.get(i);
-        if ( background == simpleBackground ||
-             background == cubemapBackground ||
-             background == fixedBackground ) {
-            current.remove(i);
-        }
-    }
+    detachEditorBackgrounds();
     scene->clearOwnedElements();
     int activeCameraIndex = imported.getActiveCameraIndex();
     int activeBackgroundIndex = imported.getActiveBackgroundIndex();
@@ -367,22 +429,13 @@ void Scene::importMitScene(const File& file)
     hiddenBodies.clear();
 
     activeCamera = scene->getActiveCamera();
-    delete cubemapBackground;
-    cubemapBackground = NULL;
-    delete fixedBackground;
-    fixedBackground = NULL;
+    deleteEditorBackgrounds();
     importedMitScene = TRUE;
     importedSceneBackground = scene->getBackgrounds().size() > 0;
     selectedBackground = 0;
     // Debug groups are editor-owned, unlike bodies owned by SimpleScene.
     // Release them before replacing their selection domain.
-    for ( i = 0; i < debugThingGroups.size(); i++ ) {
-        ArrayList<SimpleBody*>& debugBodies =
-            debugThingGroups.get(i)->getBodies();
-        for ( long j = 0; j < debugBodies.size(); j++ ) delete debugBodies.get(j);
-        delete debugThingGroups.get(i);
-    }
-    debugThingGroups.clear();
+    deleteDebugThingGroups();
     selectedThings->sync(); selectedThings->unselectAll();
     selectedLights->sync(); selectedLights->unselectAll();
     selectedDebugThingGroups->sync(); selectedDebugThingGroups->unselectAll();

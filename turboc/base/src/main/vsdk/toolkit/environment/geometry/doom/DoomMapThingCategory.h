@@ -40,6 +40,7 @@ class DoomMapThingCategory {
     /**
     @return the name of the constant (i.e. "MONSTER"), as Java's `name()`
     */
+    /// BORROW (return): string constant; never deleted by the caller.
     const char* name() const;
 
   private:

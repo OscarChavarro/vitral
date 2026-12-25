@@ -50,12 +50,14 @@ public:
     `_PolyhedralBoundedSolidFaceValidator::isSurfaceDegenerate`) and has a
     containing plane
     */
-    static BOOLEAN isShadedFace(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static BOOLEAN isShadedFace(_PolyhedralBoundedSolidFace* faceRef);
 
     /**
     @return the unit normal of the containing plane of a shaded face
     */
-    static Vector3Dd calculateFaceNormal(_PolyhedralBoundedSolidFace* face);
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static Vector3Dd calculateFaceNormal(_PolyhedralBoundedSolidFace* faceRef);
 
     /**
     @return the key of a vertex: its quantized coordinates, as "x,y,z"
@@ -63,16 +65,17 @@ public:
     static String vertexKey(double x, double y, double z);
 
     /**
-    @param solid a solid
+    @param solidRef a solid
     @return for each vertex key (see `vertexKey`), the unit normals of the
     shaded faces with a non null normal whose loops pass through the vertex,
     once per pass, in the order of the faces
     */
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
     static VertexNormals buildSmoothedVertexNormals(
-        PolyhedralBoundedSolid* solid);
+        PolyhedralBoundedSolid* solidRef);
 
     /**
-    @param vertexNormals normals of `buildSmoothedVertexNormals`, or null for
+    @param vertexNormalsRef normals of `buildSmoothedVertexNormals`, or null for
     flat normals
     @param fallback unit normal of the face being drawn
     @param smoothingThresholdDegrees largest angle between the face and the
@@ -80,7 +83,8 @@ public:
     @return the normalized sum of the normals at the vertex within the
     threshold of the fallback, or the fallback if there are none
     */
-    static Vector3Dd resolveVertexNormal(const VertexNormals* vertexNormals,
+    /// BORROW: `vertexNormalsRef`: valid during the call; never deleted here.
+    static Vector3Dd resolveVertexNormal(const VertexNormals* vertexNormalsRef,
                                          double x, double y, double z,
                                          const Vector3Dd& fallback,
                                          double smoothingThresholdDegrees);
@@ -111,19 +115,20 @@ public:
     @param modelMatrix transformation from solid space to world space
     @param modelMatrixInverseTranspose transformation of the normals
     @param material material of the solid
-    @param lights lights of the scene, or null
-    @param cameraPosition viewer position, or null to look along -z
+    @param lightsRef lights of the scene, or null
+    @param cameraPositionRef viewer position, or null to look along -z
     @return the triangles, each with the color of `evaluateFlatColor` at its
     centroid; none if there is not a triangle
     */
+    /// BORROW: `lightsRef`, `cameraPositionRef`: valid during the call; never deleted here.
     static FlatShadedTriangles buildFlatShadedTriangles(
         const ArrayList<float>& positions,
         const ArrayList<float>& normals,
         const Matrix4x4d& modelMatrix,
         const Matrix4x4d& modelMatrixInverseTranspose,
         const SimpleMaterial& material,
-        const ArrayList<Light*>* lights,
-        const Vector3Dd* cameraPosition);
+        const ArrayList<Light*>* lightsRef,
+        const Vector3Dd* cameraPositionRef);
 
     /**
     @return the Phong color of a point: the ambient color of the material
@@ -131,11 +136,12 @@ public:
     times the specular color times (r.v)^phongExponent, with the normal n
     turned to the viewer; each channel clamped to [0, 1]
     */
+    /// BORROW: `lightsRef`, `cameraPositionRef`: valid during the call; never deleted here.
     static ColorRgb evaluateFlatColor(const Vector3Dd& pointGlobal,
                                       const Vector3Dd& normalGlobal,
                                       const SimpleMaterial& material,
-                                      const ArrayList<Light*>* lights,
-                                      const Vector3Dd* cameraPosition);
+                                      const ArrayList<Light*>* lightsRef,
+                                      const Vector3Dd* cameraPositionRef);
 
 private:
     PolyhedralBoundedSolidShading();

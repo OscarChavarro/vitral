@@ -27,13 +27,14 @@ static BOOLEAN areCollinear(const Vertex2D& a, const Vertex2D& b, const Vertex2D
     return fabs(cross) <= epsilon;
 }
 
-static ArrayList<Vertex2D> normalizeContour(_Polygon2DContour* contour, double epsilon)
+/// BORROW: `contourRef`: valid during the call; never deleted here.
+static ArrayList<Vertex2D> normalizeContour(_Polygon2DContour* contourRef, double epsilon)
 {
     ArrayList<Vertex2D> withoutDuplicates;
     ArrayList<Vertex2D> simplified;
     long i;
-    for (i = 0; i < contour->getVertices().size(); ++i) {
-        Vertex2D v = contour->getVertices().get(i);
+    for (i = 0; i < contourRef->getVertices().size(); ++i) {
+        Vertex2D v = contourRef->getVertices().get(i);
         if (withoutDuplicates.size() == 0 ||
             !samePoint(withoutDuplicates.get(withoutDuplicates.size() - 1), v, epsilon)) {
             withoutDuplicates.add(copyVertex(v));
@@ -75,21 +76,27 @@ static BOOLEAN areEquivalentContours(const ArrayList<Vertex2D>& a, const ArrayLi
     return FALSE;
 }
 
-struct PointKey {
+class PointKey {
+private:
     long long quantizedX;
     long long quantizedY;
+
+public:
     explicit PointKey(const Vertex2D& p, double epsilon)
         : quantizedX(((long long)(Cpp98Support::llround(p.getX() / epsilon)))),
           quantizedY(((long long)(Cpp98Support::llround(p.getY() / epsilon)))) {}
     BOOLEAN operator==(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
+
+    long long getQuantizedX() const { return quantizedX; }
+    long long getQuantizedY() const { return quantizedY; }
 };
 
 static int compareKeys(const PointKey& a, const PointKey& b)
 {
-    if (a.quantizedX < b.quantizedX) return -1;
-    if (a.quantizedX > b.quantizedX) return 1;
-    if (a.quantizedY < b.quantizedY) return -1;
-    if (a.quantizedY > b.quantizedY) return 1;
+    if (a.getQuantizedX() < b.getQuantizedX()) return -1;
+    if (a.getQuantizedX() > b.getQuantizedX()) return 1;
+    if (a.getQuantizedY() < b.getQuantizedY()) return -1;
+    if (a.getQuantizedY() > b.getQuantizedY()) return 1;
     return 0;
 }
 
@@ -107,14 +114,15 @@ static void addOutgoingIndex(
     HashMap<PointKey, ArrayList<int> >& outgoing,
     const PointKey& key, int index)
 {
-    ArrayList<int>* values = outgoing.get(key);
-    if (values == 0) {
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    ArrayList<int>* valuesRef = outgoing.get(key);
+    if (valuesRef == 0) {
         ArrayList<int> newValues;
         newValues.add(index);
         outgoing.put(key, newValues);
         return;
     }
-    values->add(index);
+    valuesRef->add(index);
 }
 
 /**
@@ -122,29 +130,44 @@ Cells of the ends of an edge, the same for both directions. It only has the
 cells and not the points: a hash map uses all the bytes of its keys, and the
 same point can come with different rounding errors.
 */
-struct EdgeKey {
+class EdgeKey {
+private:
     PointKey startKey;
     PointKey endKey;
+
+public:
     EdgeKey(const PointKey& a, const PointKey& b)
         : startKey(compareKeys(a, b) <= 0 ? a : b), endKey(compareKeys(a, b) <= 0 ? b : a) {}
     BOOLEAN operator==(const EdgeKey& o) const { return startKey == o.startKey && endKey == o.endKey; }
 };
 
-struct Segment2D {
+class Segment2D {
+private:
     Vertex2D start;
     Vertex2D end;
+
+public:
     // Only used by ArrayList
     Segment2D() : start(), end() {}
     Segment2D(const Vertex2D& startIn, const Vertex2D& endIn) : start(startIn), end(endIn) {}
+
+    const Vertex2D& getStart() const { return start; }
+    const Vertex2D& getEnd() const { return end; }
 };
 
-struct SplitPoint {
+class SplitPoint {
+private:
     double segmentParameter;
     Vertex2D point;
+
+public:
     // Only used by ArrayList
     SplitPoint() : segmentParameter(0.0), point() {}
     SplitPoint(double segmentParameterIn, const Vertex2D& pointIn) : segmentParameter(segmentParameterIn), point(pointIn) {}
     BOOLEAN operator<(const SplitPoint& o) const { return segmentParameter < o.segmentParameter; }
+
+    double getSegmentParameter() const { return segmentParameter; }
+    const Vertex2D& getPoint() const { return point; }
 };
 
 static void sortSplitPoints(ArrayList<SplitPoint>& values)
@@ -160,26 +183,32 @@ static void sortSplitPoints(ArrayList<SplitPoint>& values)
     }
 }
 
-struct DirectedEdge {
+class DirectedEdge {
+private:
     Vertex2D start;
     Vertex2D end;
+
+public:
     // Only used by ArrayList
     DirectedEdge() : start(), end() {}
     DirectedEdge(const Vertex2D& s, const Vertex2D& e) : start(s), end(e) {}
+
+    const Vertex2D& getStart() const { return start; }
+    const Vertex2D& getEnd() const { return end; }
 };
 
 static double parameterOnSegment(const Segment2D& seg, const Vertex2D& p, double epsilon)
 {
-    double dx = seg.end.getX() - seg.start.getX();
-    double dy = seg.end.getY() - seg.start.getY();
+    double dx = seg.getEnd().getX() - seg.getStart().getX();
+    double dy = seg.getEnd().getY() - seg.getStart().getY();
     double len2 = dx * dx + dy * dy;
     if (len2 <= epsilon * epsilon) return -1.0;
-    double t = ((p.getX() - seg.start.getX()) * dx + (p.getY() - seg.start.getY()) * dy) / len2;
+    double t = ((p.getX() - seg.getStart().getX()) * dx + (p.getY() - seg.getStart().getY()) * dy) / len2;
     if (t < -epsilon || t > 1.0 + epsilon) return -1.0;
     if (t < 0.0) t = 0.0;
     else if (t > 1.0) t = 1.0;
-    double projx = seg.start.getX() + t * dx;
-    double projy = seg.start.getY() + t * dy;
+    double projx = seg.getStart().getX() + t * dx;
+    double projy = seg.getStart().getY() + t * dy;
     double dist2 = (p.getX() - projx) * (p.getX() - projx) + (p.getY() - projy) * (p.getY() - projy);
     if (dist2 > epsilon * epsilon) return -1.0;
     return t;
@@ -198,8 +227,8 @@ static ArrayList<SplitPoint> dedupSplitPoints(const ArrayList<SplitPoint>& in, d
     for (size_t i = 0; i < (size_t)in.size(); ++i) {
         const SplitPoint& cur = in.get(i);
         if (out.size() == 0
-            || fabs(out.get(out.size() - 1).segmentParameter - cur.segmentParameter) > epsilon
-            || !samePoint(out.get(out.size() - 1).point, cur.point, epsilon)) {
+            || fabs(out.get(out.size() - 1).getSegmentParameter() - cur.getSegmentParameter()) > epsilon
+            || !samePoint(out.get(out.size() - 1).getPoint(), cur.getPoint(), epsilon)) {
             out.add(cur);
         }
     }
@@ -218,33 +247,34 @@ static void splitAndAccumulateSegments(
     for (size_t i = 0; i < (size_t)segments.size(); ++i) {
         const Segment2D& seg = segments.get(i);
         ArrayList<SplitPoint> splitPoints;
-        splitPoints.add(SplitPoint(0.0, seg.start));
-        splitPoints.add(SplitPoint(1.0, seg.end));
+        splitPoints.add(SplitPoint(0.0, seg.getStart()));
+        splitPoints.add(SplitPoint(1.0, seg.getEnd()));
         size_t j;
         for (j = 0; j < (size_t)segments.size(); ++j) {
-            maybeAddPointOnSegment(seg, segments.get(j).start, epsilon, splitPoints);
-            maybeAddPointOnSegment(seg, segments.get(j).end, epsilon, splitPoints);
+            maybeAddPointOnSegment(seg, segments.get(j).getStart(), epsilon, splitPoints);
+            maybeAddPointOnSegment(seg, segments.get(j).getEnd(), epsilon, splitPoints);
         }
         sortSplitPoints(splitPoints);
         ArrayList<SplitPoint> dedup = dedupSplitPoints(splitPoints, epsilon);
         for (j = 0; j + 1 < (size_t)dedup.size(); ++j) {
-            const Vertex2D& p0 = dedup.get(j).point;
-            const Vertex2D& p1 = dedup.get(j + 1).point;
+            const Vertex2D& p0 = dedup.get(j).getPoint();
+            const Vertex2D& p1 = dedup.get(j + 1).getPoint();
             if (samePoint(p0, p1, epsilon)) continue;
             const PointKey key0(p0, epsilon);
             const PointKey key1(p1, epsilon);
             const EdgeKey key(key0, key1);
-            const int *position = positions.get(key);
-            if (position == 0) {
+            /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+            const int *positionRef = positions.get(key);
+            if (positionRef == 0) {
                 positions.put(key, (int)edges.size());
                 edges.add(DirectedEdge(p0, p1));
                 balances.add(1);
             }
-            else if (samePoint(edges.get(*position).start, p0, epsilon)) {
-                balances.get(*position) += 1;
+            else if (samePoint(edges.get(*positionRef).getStart(), p0, epsilon)) {
+                balances.get(*positionRef) += 1;
             }
             else {
-                balances.get(*position) -= 1;
+                balances.get(*positionRef) -= 1;
             }
         }
     }
@@ -260,8 +290,8 @@ static int chooseNextEdge(
         int idx = candidates.get(i);
         if (containsIndex(used, idx)) continue;
         const DirectedEdge& e = edges.get(idx);
-        double dx = e.end.getX() - e.start.getX();
-        double dy = e.end.getY() - e.start.getY();
+        double dx = e.getEnd().getX() - e.getStart().getX();
+        double dy = e.getEnd().getY() - e.getStart().getY();
         double cross = prevDx * dy - prevDy * dx;
         double dot = prevDx * dx + prevDy * dy;
         double angle = atan2(cross, dot);
@@ -281,10 +311,10 @@ static ArrayList<Vertex2D> traceLoop(
 {
     ArrayList<Vertex2D> loop;
     const DirectedEdge& startEdge = edges.get(startEdgeIndex);
-    Vertex2D start = startEdge.start;
-    Vertex2D current = startEdge.end;
-    double prevDx = startEdge.end.getX() - startEdge.start.getX();
-    double prevDy = startEdge.end.getY() - startEdge.start.getY();
+    Vertex2D start = startEdge.getStart();
+    Vertex2D current = startEdge.getEnd();
+    double prevDx = startEdge.getEnd().getX() - startEdge.getStart().getX();
+    double prevDy = startEdge.getEnd().getY() - startEdge.getStart().getY();
     int guard = ((int)(edges.size())) * 2 + 4;
 
     used.add(startEdgeIndex);
@@ -294,16 +324,17 @@ static ArrayList<Vertex2D> traceLoop(
     while (!samePoint(current, start, epsilon) && guard > 0) {
         PointKey key(current, epsilon);
         int nextEdge = -1;
-        const ArrayList<int>* candidates = outgoing.get(key);
-        if (candidates != 0) {
-            nextEdge = chooseNextEdge(edges, *candidates, used, prevDx, prevDy);
+        /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+        const ArrayList<int>* candidatesRef = outgoing.get(key);
+        if (candidatesRef != 0) {
+            nextEdge = chooseNextEdge(edges, *candidatesRef, used, prevDx, prevDy);
         }
         if (nextEdge < 0) break;
         used.add(nextEdge);
         const DirectedEdge& e = edges.get(nextEdge);
-        prevDx = e.end.getX() - e.start.getX();
-        prevDy = e.end.getY() - e.start.getY();
-        current = e.end;
+        prevDx = e.getEnd().getX() - e.getStart().getX();
+        prevDy = e.getEnd().getY() - e.getStart().getY();
+        current = e.getEnd();
         if (!samePoint(current, start, epsilon)) {
             loop.add(copyVertex(current));
         }
@@ -323,7 +354,7 @@ static ArrayList< ArrayList<Vertex2D> > extractLoopsFromBoundaryEdges(
     ArrayList< ArrayList<Vertex2D> > loops;
     size_t i;
     for (i = 0; i < (size_t)edges.size(); ++i) {
-        PointKey key(edges.get(i).start, epsilon);
+        PointKey key(edges.get(i).getStart(), epsilon);
         addOutgoingIndex(outgoing, key, ((int)(i)));
     }
     for (i = 0; i < (size_t)edges.size(); ++i) {
@@ -358,23 +389,24 @@ static ArrayList< ArrayList<Vertex2D> > weldInternalEdges(
     for (i = 0; i < (size_t)edges.size(); ++i) {
         const DirectedEdge& edge = edges.get(i);
         if (balances.get(i) > 0) boundaryEdges.add(edge);
-        else if (balances.get(i) < 0) boundaryEdges.add(DirectedEdge(edge.end, edge.start));
+        else if (balances.get(i) < 0) boundaryEdges.add(DirectedEdge(edge.getEnd(), edge.getStart()));
     }
     if (boundaryEdges.size() == 0) return ArrayList< ArrayList<Vertex2D> >();
     return extractLoopsFromBoundaryEdges(boundaryEdges, epsilon);
 }
 
-void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon) { mergeInPlace(polygon, 1E-9); }
+void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygonRef) { mergeInPlace(polygonRef, 1E-9); }
 
-void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
+void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygonRef, double epsilon)
 {
-    if (polygon == 0) return;
+    if (polygonRef == 0) return;
     ArrayList< ArrayList<Vertex2D> > canonicalContours;
 
     long i;
-    for (i = 0; i < polygon->getLoops().size(); ++i) {
-        _Polygon2DContour* contour = polygon->getLoops().get(i);
-        ArrayList<Vertex2D> normalized = normalizeContour(contour, epsilon);
+    for (i = 0; i < polygonRef->getLoops().size(); ++i) {
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContour* contourRef = polygonRef->getLoops().get(i);
+        ArrayList<Vertex2D> normalized = normalizeContour(contourRef, epsilon);
         if (normalized.size() < 3) continue;
 
         BOOLEAN duplicate = FALSE;
@@ -389,19 +421,19 @@ void PolygonTopologicalMerger::mergeInPlace(Polygon2D* polygon, double epsilon)
 
     canonicalContours = weldInternalEdges(canonicalContours, epsilon);
 
-    for (i = 0; i < polygon->getLoops().size(); ++i) {
-        delete polygon->getLoops().get(i);
+    for (i = 0; i < polygonRef->getLoops().size(); ++i) {
+        delete polygonRef->getLoops().get(i);
     }
-    polygon->getLoops().clear();
+    polygonRef->getLoops().clear();
 
     for (i = 0; i < canonicalContours.size(); ++i) {
-        polygon->nextLoop();
+        polygonRef->nextLoop();
         const ArrayList<Vertex2D>& contour = canonicalContours.get(i);
         for (size_t j = 0; j < (size_t)contour.size(); ++j) {
             const Vertex2D& v = contour.get(j);
-            polygon->addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
+            polygonRef->addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
         }
     }
 
-    if (polygon->getLoops().size() == 0) polygon->nextLoop();
+    if (polygonRef->getLoops().size() == 0) polygonRef->nextLoop();
 }

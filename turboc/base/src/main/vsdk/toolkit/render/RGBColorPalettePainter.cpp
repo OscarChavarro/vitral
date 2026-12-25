@@ -11,8 +11,8 @@ const double RGBColorPalettePainter::HEIGHT_FRACTION = 0.8;
 const double RGBColorPalettePainter::BAR_WIDTH_FRACTION = 0.04;
 const double RGBColorPalettePainter::BORDER_WIDTH = 2.0;
 
-void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
-                                   const RGBColorPalette* palette,
+void RGBColorPalettePainter::paint(Gizmo2DDrawList* outRef,
+                                   const RGBColorPalette* paletteRef,
                                    const String& name,
                                    int selectedColor, int viewportWidth,
                                    int viewportHeight,
@@ -27,10 +27,10 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
     BOOLEAN selected;
     double y;
 
-    if ( out == NULL || palette == NULL ) {
+    if ( outRef == NULL || paletteRef == NULL ) {
         return;
     }
-    count = palette->size();
+    count = paletteRef->size();
     if ( count <= 0 ) {
         return;
     }
@@ -42,21 +42,22 @@ void RGBColorPalettePainter::paint(Gizmo2DDrawList* out,
     left = viewportWidth - RIGHT_MARGIN - barWidth;
     band = barHeight / count;
 
-    paintBar(out, palette, left, top, barWidth, barHeight);
+    paintBar(outRef, paletteRef, left, top, barWidth, barHeight);
     selected = selectedColor >= 0 && selectedColor < count;
     y = top + (selectedColor + 0.5) * band;
     if ( selected ) {
-        addPointers(out, left, barWidth, y);
+        addPointers(outRef, left, barWidth, y);
     }
-    out->addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, white,
+    outRef->addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, white,
         FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
     if ( selected ) {
-        ColorRgb* color = palette->getColorAt(selectedColor);
+        /// OWN: deleted in this function.
+        ColorRgb* color = paletteRef->getColorAt(selectedColor);
         const String code = colorCode(color != NULL ? *color : black);
         delete color;
         const double right = left - BORDER_GAP - TRIANGLE_GAP - TRIANGLE_SIZE -
             CODE_GAP;
-        out->addOverlayLabel(
+        outRef->addOverlayLabel(
             right - measurer.getTextWidth(code, FONT_SIZE) / 2.0, y, code,
             white, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
     }
@@ -73,8 +74,8 @@ int RGBColorPalettePainter::getBarWidth(int viewportHeight)
         Math::round(viewportHeight * BAR_WIDTH_FRACTION));
 }
 
-void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* out,
-                                      const RGBColorPalette* palette,
+void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* outRef,
+                                      const RGBColorPalette* paletteRef,
                                       int left, double top, int barWidth,
                                       double barHeight)
 {
@@ -82,10 +83,10 @@ void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* out,
     int i;
     double band;
 
-    if ( out == NULL || palette == NULL ) {
+    if ( outRef == NULL || paletteRef == NULL ) {
         return;
     }
-    count = palette->size();
+    count = paletteRef->size();
     if ( count <= 0 ) {
         return;
     }
@@ -94,16 +95,17 @@ void RGBColorPalettePainter::paintBar(Gizmo2DDrawList* out,
     for ( i = 0; i < count; i++ ) {
         const long y0 = Math::round(top + i * band);
         const long y1 = Math::round(top + (i + 1) * band);
-        ColorRgb* color = palette->getColorAt(i);
+        /// OWN: deleted in this function.
+        ColorRgb* color = paletteRef->getColorAt(i);
         double height = 1.0;
         if ( y1 - y0 > 1 ) {
             height = (double)(y1 - y0);
         }
-        out->addOverlayRectangle(left, (double)y0, barWidth, height,
+        outRef->addOverlayRectangle(left, (double)y0, barWidth, height,
             color != NULL ? *color : black);
         delete color;
     }
-    addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
+    addFrame(outRef, left - BORDER_GAP, top - BORDER_GAP,
         barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
 }
 
@@ -118,7 +120,7 @@ String RGBColorPalettePainter::colorCode(const ColorRgb& color)
     return String(code);
 }
 
-void RGBColorPalettePainter::hexByte(double component, char* out)
+void RGBColorPalettePainter::hexByte(double component, char* outRef)
 {
     static const char digits[] = "0123456789ABCDEF";
     long value = Math::round(component * 255.0);
@@ -128,23 +130,23 @@ void RGBColorPalettePainter::hexByte(double component, char* out)
     if ( value > 255 ) {
         value = 255;
     }
-    out[0] = digits[value / 16];
-    out[1] = digits[value % 16];
+    outRef[0] = digits[value / 16];
+    outRef[1] = digits[value % 16];
 }
 
-void RGBColorPalettePainter::addFrame(Gizmo2DDrawList* out, double x,
+void RGBColorPalettePainter::addFrame(Gizmo2DDrawList* outRef, double x,
                                       double y, double width, double height)
 {
     const ColorRgb white(1.0, 1.0, 1.0);
     const double right = x + width;
     const double bottom = y + height;
-    out->addOverlayLine(x, y, right, y, white, BORDER_WIDTH);
-    out->addOverlayLine(right, y, right, bottom, white, BORDER_WIDTH);
-    out->addOverlayLine(right, bottom, x, bottom, white, BORDER_WIDTH);
-    out->addOverlayLine(x, bottom, x, y, white, BORDER_WIDTH);
+    outRef->addOverlayLine(x, y, right, y, white, BORDER_WIDTH);
+    outRef->addOverlayLine(right, y, right, bottom, white, BORDER_WIDTH);
+    outRef->addOverlayLine(right, bottom, x, bottom, white, BORDER_WIDTH);
+    outRef->addOverlayLine(x, bottom, x, y, white, BORDER_WIDTH);
 }
 
-void RGBColorPalettePainter::addPointers(Gizmo2DDrawList* out, int left,
+void RGBColorPalettePainter::addPointers(Gizmo2DDrawList* outRef, int left,
                                          int barWidth, double y)
 {
     const ColorRgb white(1.0, 1.0, 1.0);
@@ -159,10 +161,10 @@ void RGBColorPalettePainter::addPointers(Gizmo2DDrawList* out, int left,
     beforeXs.add(before - TRIANGLE_SIZE);
     beforeXs.add(before);
     beforeXs.add(before - TRIANGLE_SIZE);
-    out->addPolygon(beforeXs, ys, 0.0, white, 1.0);
+    outRef->addPolygon(beforeXs, ys, 0.0, white, 1.0);
     ArrayList<double> afterXs;
     afterXs.add(after + TRIANGLE_SIZE);
     afterXs.add(after);
     afterXs.add(after + TRIANGLE_SIZE);
-    out->addPolygon(afterXs, ys, 0.0, white, 1.0);
+    outRef->addPolygon(afterXs, ys, 0.0, white, 1.0);
 }

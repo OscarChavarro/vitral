@@ -67,7 +67,8 @@ class FmSynthesizerVoice : public FmPlayedVoice
     /**
     Adds a block of samples of the note to the ones of both sides
     */
-    void addTo(double *leftSide, double *rightSide, int samples, double left, double right, double tremolo,
+    /// BORROW: `leftSideRef`, `rightSideRef`: valid during the call; never deleted here.
+    void addTo(double *leftSideRef, double *rightSideRef, int samples, double left, double right, double tremolo,
                double vibrato);
 };
 

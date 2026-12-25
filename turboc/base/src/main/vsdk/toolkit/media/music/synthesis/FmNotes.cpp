@@ -6,14 +6,14 @@
 #include "vsdk/toolkit/media/music/synthesis/FmPlayedVoice.h"
 #include "vsdk/toolkit/media/music/synthesis/FmSynthesizer.h"
 
-FmNotes::FmNotes(const FmInstrumentBank &inBank, FmPlayedVoice *const *inVoices, int inVoiceCount)
-    : MidiNotes(inVoiceCount), bank(inBank), voices(inVoices)
+FmNotes::FmNotes(const FmInstrumentBank &inBank, FmPlayedVoice *const *inVoicesRef, int inVoiceCount)
+    : MidiNotes(inVoiceCount), bank(inBank), voicesRef(inVoicesRef)
 {
 }
 
 PlayedVoice &FmNotes::getPlayedVoice(int index) const
 {
-    return *voices[index];
+    return *voicesRef[index];
 }
 
 void FmNotes::startNote(int channel, int key, int velocity)
@@ -38,6 +38,6 @@ void FmNotes::startVoice(const FmInstrument &instrument, int index, int channel,
     {
         return;
     }
-    voices[place]->start(instrument.getVoice(index), FmSynthesizer::pitchOf(instrument, index, key), getBend(channel));
+    voicesRef[place]->start(instrument.getVoice(index), FmSynthesizer::pitchOf(instrument, index, key), getBend(channel));
     settleVoice(place);
 }

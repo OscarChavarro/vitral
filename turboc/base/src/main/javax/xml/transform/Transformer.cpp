@@ -53,31 +53,33 @@ for ( i = 0; i < level; i++ ) {
 }
 }
 
-static void writeNode(String& out, const Node* node,
+/// BORROW: `nodeRef`: valid during the call; never deleted here.
+static void writeNode(String& out, const Node* nodeRef,
            BOOLEAN indent, int level)
 {
-if ( node->getNodeType() == Node::TEXT_NODE ) {
-    out += escape(node->getNodeValue(), FALSE);
+if ( nodeRef->getNodeType() == Node::TEXT_NODE ) {
+    out += escape(nodeRef->getNodeValue(), FALSE);
     return;
 }
-if ( node->getNodeType() != Node::ELEMENT_NODE ) {
+if ( nodeRef->getNodeType() != Node::ELEMENT_NODE ) {
     return;
 }
 
 writeIndent(out, indent, level);
 out += "<";
-out += node->getNodeName();
-const NamedNodeMap* attributes = node->getAttributes();
+out += nodeRef->getNodeName();
+/// BORROW: result of `Node::getAttributes`; valid in this function; never deleted here.
+const NamedNodeMap* attributesRef = nodeRef->getAttributes();
 int i;
-for ( i = 0; attributes != NULL && i < attributes->getLength(); i++ ) {
+for ( i = 0; attributesRef != NULL && i < attributesRef->getLength(); i++ ) {
     out += " ";
-    out += attributes->item(i)->getNodeName();
+    out += attributesRef->item(i)->getNodeName();
     out += "=\"";
-    out += escape(attributes->item(i)->getNodeValue(), TRUE);
+    out += escape(attributesRef->item(i)->getNodeValue(), TRUE);
     out += "\"";
 }
 
-NodeList children = node->getChildNodes();
+NodeList children = nodeRef->getChildNodes();
 if ( children.getLength() == 0 ) {
     out += "/>";
     if ( indent ) {
@@ -110,7 +112,7 @@ else {
     writeIndent(out, indent, level);
 }
 out += "</";
-out += node->getNodeName();
+out += nodeRef->getNodeName();
 out += ">";
 if ( indent ) {
     out += "\n";
@@ -138,22 +140,24 @@ void Transformer::setOutputProperty(const String& name,
 }
 
 String Transformer::toXmlText(
-    const Document* document) const
+    const Document* documentRef) const
 {
     String out;
     out += "<?xml version=\"1.0\" encoding=\"";
     out += encoding;
     out += "\" standalone=\"no\"?>";
-    const Element* root = NULL;
-    if ( document != NULL ) {
-        root = document->getDocumentElement();
+    /// BORROW: result of `Document::getDocumentElement`; valid in this function; never deleted
+    /// here.
+    const Element* rootRef = NULL;
+    if ( documentRef != NULL ) {
+        rootRef = documentRef->getDocumentElement();
     }
-    if ( root != NULL && !doctypeSystem.isEmpty() ) {
+    if ( rootRef != NULL && !doctypeSystem.isEmpty() ) {
         if ( indent ) {
             out += "\n";
         }
         out += "<!DOCTYPE ";
-        out += root->getNodeName();
+        out += rootRef->getNodeName();
         out += " SYSTEM \"";
         out += doctypeSystem;
         out += "\">";
@@ -161,24 +165,25 @@ String Transformer::toXmlText(
     if ( indent ) {
         out += "\n";
     }
-    if ( root != NULL ) {
-        writeNode(out, root, indent, 0);
+    if ( rootRef != NULL ) {
+        writeNode(out, rootRef, indent, 0);
     }
     return out;
 }
 
-BOOLEAN Transformer::transform(const Document* document,
+BOOLEAN Transformer::transform(const Document* documentRef,
                             const File& file) const
 {
-    String xmlText = toXmlText(document);
+    String xmlText = toXmlText(documentRef);
     const String platformName = File::toPlatformName(file.getPath());
-    FILE* fd = fopen(platformName.c_str(), "wb");
-    if ( fd == NULL ) {
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* fdRef = fopen(platformName.c_str(), "wb");
+    if ( fdRef == NULL ) {
         return FALSE;
     }
     size_t n = (size_t)xmlText.length();
-    BOOLEAN ok = fwrite(xmlText.c_str(), 1, n, fd) == n;
-    fclose(fd);
+    BOOLEAN ok = fwrite(xmlText.c_str(), 1, n, fdRef) == n;
+    fclose(fdRef);
     return ok;
 }
 

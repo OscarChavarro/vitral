@@ -22,12 +22,15 @@ class _ReaderObjMaterialLibrary {
     // Reads the library; a file that cannot be opened gives an empty
     // library. FALSE, with the problem, where Java throws: a line has fewer
     // numbers than its keyword needs, or a number is malformed.
-    static BOOLEAN read(const String& path, _ReaderObjMaterialLibrary* library,
-                        String* problem);
+    /// BORROW: `libraryRef`, `problemRef`: valid during the call; never deleted here.
+    static BOOLEAN read(const String& path, _ReaderObjMaterialLibrary* libraryRef,
+                        String* problemRef);
 
     BOOLEAN isEmpty() const;
 
     // The material with the name, or NULL.
+    /// BORROW (return): material held by value in this library; valid while it lives and does not
+    /// change; null if absent.
     const SimpleMaterial* get(const String& name) const;
 
     // The first material of the file.

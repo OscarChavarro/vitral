@@ -18,6 +18,7 @@ interval part may be omitted, meaning that any value is valid.
 */
 class ControlSpecification {
 public:
+    /// BORROW: string constant; never deleted.
     static const char *const INFINITE;
 
 private:
@@ -33,8 +34,9 @@ private:
         const String &intervalText, double lowerBound,
         double upperBound, BOOLEAN lowerInclusive, BOOLEAN upperInclusive);
 
+    /// BORROW: `reasonRef`: valid during the call; never deleted here.
     static void reportMalformed(const String &specification,
-                                const char *reason);
+                                const char *reasonRef);
 
 public:
     /**
@@ -43,6 +45,7 @@ public:
     @return the parsed specification (owned by the caller), or null if the
     string is malformed
     */
+    /// OWN (return): new object; the caller deletes it.
     static ControlSpecification *parse(const String &specification);
 
     /**

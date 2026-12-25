@@ -19,24 +19,35 @@ class _TreapNode {
 private:
   T value;
   int priority;
-  _TreapNode<T>* parent;
-  _TreapNode<T>* left;
-  _TreapNode<T>* right;
+  /// ARENA: node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  _TreapNode<T>* parentRef;
+  /// ARENA: node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  _TreapNode<T>* leftRef;
+  /// ARENA: node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  _TreapNode<T>* rightRef;
 
 public:
-  _TreapNode(const T& v, int p, _TreapNode<T>* parentNode)
-    : value(v), priority(p), parent(parentNode), left(NULL), right(NULL) {}
+  /// ARENA: `parentNodeRef`: node of the same treap; deleted in `_Treap::remove` or
+  /// `_Treap::clear`.
+  _TreapNode(const T& v, int p, _TreapNode<T>* parentNodeRef)
+    : value(v), priority(p), parentRef(parentNodeRef), leftRef(NULL), rightRef(NULL) {}
 
   const T &getValue() const { return value; }
   void setValue(const T &value) { this->value = value; }
   int getPriority() const { return priority; }
   void setPriority(int value) { priority = value; }
-  _TreapNode<T> *getParent() const { return parent; }
-  void setParent(_TreapNode<T> *value) { parent = value; }
-  _TreapNode<T> *getLeft() const { return left; }
-  void setLeft(_TreapNode<T> *value) { left = value; }
-  _TreapNode<T> *getRight() const { return right; }
-  void setRight(_TreapNode<T> *value) { right = value; }
+  /// ARENA (return): node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  _TreapNode<T> *getParent() const { return parentRef; }
+  /// ARENA: `valueRef`: node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  void setParent(_TreapNode<T> *valueRef) { parentRef = valueRef; }
+  /// ARENA (return): node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  _TreapNode<T> *getLeft() const { return leftRef; }
+  /// ARENA: `valueRef`: node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  void setLeft(_TreapNode<T> *valueRef) { leftRef = valueRef; }
+  /// ARENA (return): node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  _TreapNode<T> *getRight() const { return rightRef; }
+  /// ARENA: `valueRef`: node of the same treap; deleted in `_Treap::remove` or `_Treap::clear`.
+  void setRight(_TreapNode<T> *valueRef) { rightRef = valueRef; }
 };
 
 // Order that gives the place of a value when it is added to a _Treap.
@@ -81,16 +92,19 @@ public:
   }
 
   // The sequence must not be empty.
+  /// ARENA (return): node of this treap, null when there is none; deleted in `remove` or `clear`.
   _TreapNode<T>* first() const { return leftmost(root); }
 
   // Null for the last node.
-  _TreapNode<T>* next(_TreapNode<T>* node) const
+  /// BORROW: `nodeRef`: valid during the call; never deleted here.
+  /// ARENA (return): node of this treap, null when there is none; deleted in `remove` or `clear`.
+  _TreapNode<T>* next(_TreapNode<T>* nodeRef) const
   {
-    if(node->getRight() != NULL)
-      return leftmost(node->getRight());
-    while(node->getParent() != NULL && node == node->getParent()->getRight())
-      node = node->getParent();
-    return node->getParent();
+    if(nodeRef->getRight() != NULL)
+      return leftmost(nodeRef->getRight());
+    while(nodeRef->getParent() != NULL && nodeRef == nodeRef->getParent()->getRight())
+      nodeRef = nodeRef->getParent();
+    return nodeRef->getParent();
   }
 
   /**
@@ -98,15 +112,18 @@ public:
    * end. It must also be true for all the ones that follow it. It is the search of the leaf
    * position of section [SEID1996].5.2.
    */
+  /// ARENA (return): node of this treap; deleted in `remove` or `clear`.
   _TreapNode<T>* add(const T& value, const _TreapOrder<T>& order)
   {
-    _TreapNode<T>* parent = NULL;
+    /// BORROW: `nodeRef`; valid in this function; never deleted here.
+    _TreapNode<T>* parentRef = NULL;
     BOOLEAN atLeft = FALSE;
-    for(_TreapNode<T>* node = root; node != NULL; node = atLeft ? node->getLeft() : node->getRight()) {
-      parent = node;
-      atLeft = order.goesBefore(value, node->getValue());
+    /// ARENA: node of this treap; deleted in `remove` or `clear`.
+    for(_TreapNode<T>* nodeRef = root; nodeRef != NULL; nodeRef = atLeft ? nodeRef->getLeft() : nodeRef->getRight()) {
+      parentRef = nodeRef;
+      atLeft = order.goesBefore(value, nodeRef->getValue());
     }
-    return addLeaf(value, parent, atLeft);
+    return addLeaf(value, parentRef, atLeft);
   }
 
   /**
@@ -114,14 +131,17 @@ public:
    * section [SEID1996].5.3: when the node already has a left subtree, the leaf position is at the
    * end of the right spine of that subtree.
    */
-  _TreapNode<T>* addBefore(const T& value, _TreapNode<T>* position)
+  /// ARENA: `positionRef`: node of this treap; deleted in `remove` or `clear`.
+  /// ARENA (return): node of this treap; deleted in `remove` or `clear`.
+  _TreapNode<T>* addBefore(const T& value, _TreapNode<T>* positionRef)
   {
-    if(position->getLeft() == NULL)
-      return addLeaf(value, position, TRUE);
-    _TreapNode<T>* previous = position->getLeft();
-    while(previous->getRight() != NULL)
-      previous = previous->getRight();
-    return addLeaf(value, previous, FALSE);
+    if(positionRef->getLeft() == NULL)
+      return addLeaf(value, positionRef, TRUE);
+    /// ARENA: node of this treap; deleted in `remove` or `clear`.
+    _TreapNode<T>* previousRef = positionRef->getLeft();
+    while(previousRef->getRight() != NULL)
+      previousRef = previousRef->getRight();
+    return addLeaf(value, previousRef, FALSE);
   }
 
   /**
@@ -129,6 +149,7 @@ public:
    * is rotated down until it is a leaf, and then it is clipped. At each rotation, the child with
    * the larger priority goes up (section [SEID1996].5.2).
    */
+  /// OWN: `node`: deleted by the callee.
   void remove(_TreapNode<T>* node)
   {
     while(node->getLeft() != NULL || node->getRight() != NULL) {
@@ -146,13 +167,16 @@ private:
   _Treap(const _Treap<T>&);
   _Treap<T>& operator=(const _Treap<T>&);
 
-  static _TreapNode<T>* leftmost(_TreapNode<T>* node)
+  /// ARENA: `nodeRef`: node of this treap; deleted in `remove` or `clear`.
+  /// ARENA (return): node of this treap; deleted in `remove` or `clear`.
+  static _TreapNode<T>* leftmost(_TreapNode<T>* nodeRef)
   {
-    while(node->getLeft() != NULL)
-      node = node->getLeft();
-    return node;
+    while(nodeRef->getLeft() != NULL)
+      nodeRef = nodeRef->getLeft();
+    return nodeRef;
   }
 
+  /// OWN: `node`: deleted by the callee.
   static void removeAll(_TreapNode<T>* node)
   {
     if(node == NULL)
@@ -166,31 +190,36 @@ private:
    * Second part of an insertion, from sections [SEID1996].2 and [SEID1996].5.2: the new leaf is
    * rotated up while its parent has a smaller priority.
    */
-  _TreapNode<T>* addLeaf(const T& value, _TreapNode<T>* parent, BOOLEAN atLeft)
+  /// ARENA: `parentRef`: node of this treap; deleted in `remove` or `clear`.
+  /// ARENA (return): node of this treap; deleted in `remove` or `clear`.
+  _TreapNode<T>* addLeaf(const T& value, _TreapNode<T>* parentRef, BOOLEAN atLeft)
   {
-    _TreapNode<T>* node = new _TreapNode<T>(value, random.nextInt(), parent);
-    if(parent == NULL)
+    /// OWN: linked to the tree of this treap; deleted in `remove` or `clear`.
+    _TreapNode<T>* node = new _TreapNode<T>(value, random.nextInt(), parentRef);
+    if(parentRef == NULL)
       root = node;
     else if(atLeft)
-      parent->setLeft(node);
+      parentRef->setLeft(node);
     else
-      parent->setRight(node);
+      parentRef->setRight(node);
 
     while(node->getParent() != NULL && node->getParent()->getPriority() < node->getPriority())
       rotateUp(node);
     return node;
   }
 
-  void replaceChild(_TreapNode<T>* parent, _TreapNode<T>* child, _TreapNode<T>* replacement)
+  /// ARENA: `parentRef`, `replacementRef`: node of this treap; deleted in `remove` or `clear`.
+  /// BORROW: `childRef`: valid during the call; never deleted here.
+  void replaceChild(_TreapNode<T>* parentRef, _TreapNode<T>* childRef, _TreapNode<T>* replacementRef)
   {
-    if(parent == NULL)
-      root = replacement;
-    else if(parent->getLeft() == child)
-      parent->setLeft(replacement);
+    if(parentRef == NULL)
+      root = replacementRef;
+    else if(parentRef->getLeft() == childRef)
+      parentRef->setLeft(replacementRef);
     else
-      parent->setRight(replacement);
-    if(replacement != NULL)
-      replacement->setParent(parent);
+      parentRef->setRight(replacementRef);
+    if(replacementRef != NULL)
+      replacementRef->setParent(parentRef);
   }
 
   /**
@@ -198,25 +227,30 @@ private:
    * [SEID1996].1. The nodes have a pointer to their parent, that the operations with handles need
    * (section [SEID1996].5.3).
    */
-  void rotateUp(_TreapNode<T>* node)
+  /// ARENA: `nodeRef`: node of this treap; deleted in `remove` or `clear`.
+  void rotateUp(_TreapNode<T>* nodeRef)
   {
-    _TreapNode<T>* parent = node->getParent();
-    _TreapNode<T>* moved = node == parent->getLeft() ? node->getRight() : node->getLeft();
+    /// ARENA: node of this treap; deleted in `remove` or `clear`.
+    _TreapNode<T>* parentRef = nodeRef->getParent();
+    /// ARENA: node of this treap; deleted in `remove` or `clear`.
+    _TreapNode<T>* movedRef = nodeRef == parentRef->getLeft() ? nodeRef->getRight() : nodeRef->getLeft();
 
-    replaceChild(parent->getParent(), parent, node);
-    if(node == parent->getLeft()) {
-      parent->setLeft(moved);
-      node->setRight(parent);
+    replaceChild(parentRef->getParent(), parentRef, nodeRef);
+    if(nodeRef == parentRef->getLeft()) {
+      parentRef->setLeft(movedRef);
+      nodeRef->setRight(parentRef);
     }
     else {
-      parent->setRight(moved);
-      node->setLeft(parent);
+      parentRef->setRight(movedRef);
+      nodeRef->setLeft(parentRef);
     }
-    if(moved != NULL)
-      moved->setParent(parent);
-    parent->setParent(node);
+    if(movedRef != NULL)
+      movedRef->setParent(parentRef);
+    parentRef->setParent(nodeRef);
   }
 
+  /// OWN: root of the tree; every node is deleted in `remove` or `clear`, also called by the
+  /// destructor.
   _TreapNode<T>* root;
   Random random;
 };

@@ -59,7 +59,7 @@ GeometryContainment::Value CsgPointClassification::classifyWithAttribution(const
 
 GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgExpression& expression,
     const Vector3Dd& point, double tolerance, ArrayList<const CsgExpression*>& path,
-    CsgPointWitness* witness, CsgPointProof* proof, CsgPointAttribution* attribution)
+    CsgPointWitness* witnessRef, CsgPointProof* proofRef, CsgPointAttribution* attributionRef)
 { long int i;
     if (path.contains(&expression)) return GeometryContainment::InvalidInput;
     const long int count = expression.getOperandCount();
@@ -79,19 +79,23 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
     BOOLEAN subtractsSelf=FALSE, hasConflict=FALSE;
     ArrayList<CsgPointCandidate> candidates;
     for (i = 0; i < count; ++i) {
-        const CsgOperandView* operand = expression.getOperand(i);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef = expression.getOperand(i);
         GeometryContainment::Value result = GeometryContainment::InvalidInput;
         CsgPointWitness candidate;
         CsgPointProof candidateProof;
         CsgPointAttribution candidateAttribution;
-        if (operand) {
-            const CsgExpression* child = operand->getChildExpression();
-            if (child && (!operand->isStructuralTraversalSafe() || !child->isStructuralTraversalSafe())) {
+        if (operandRef) {
+            /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function;
+            /// never deleted here.
+            const CsgExpression* childRef = operandRef->getChildExpression();
+            if (childRef && (!operandRef->isStructuralTraversalSafe() || !childRef->isStructuralTraversalSafe())) {
                 result=GeometryContainment::Unsupported;
             }
-            else if (child) {
+            else if (childRef) {
                 Matrix4x4d forward, inverse;
-                const AffinePlacementStatus::Value placement = operand->queryAffinePlacement(forward, inverse);
+                const AffinePlacementStatus::Value placement = operandRef->queryAffinePlacement(forward, inverse);
                 if (placement == AffinePlacementStatus::Invalid) result = GeometryContainment::InvalidInput;
                 else if (placement == AffinePlacementStatus::Unsupported) result = GeometryContainment::Unsupported;
                 else if (placement != AffinePlacementStatus::Valid) result = GeometryContainment::Indeterminate;
@@ -99,7 +103,7 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
                     BOOLEAN identity = TRUE;
                     for (int row = 0; row < 4; ++row) for (int column = 0; column < 4; ++column)
                         if (forward.get(row,column) != (row == column ? 1.0 : 0.0)) identity = FALSE;
-                    if (identity) result=classifyExpression(*child,point,tolerance,path,&candidate,&candidateProof,&candidateAttribution);
+                    if (identity) result=classifyExpression(*childRef,point,tolerance,path,&candidate,&candidateProof,&candidateAttribution);
                     else {
                         Vector3Dd childPoint;
                         double childTolerance=0, childInnerTolerance=-1;
@@ -109,7 +113,7 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
                         else if (mapped==AffinePlacementStatus::Unsupported) result=GeometryContainment::Unsupported;
                         else if (mapped!=AffinePlacementStatus::Valid) result=GeometryContainment::Indeterminate;
                         else {
-                            result=classifyExpression(*child,childPoint,childTolerance,path,&candidate,&candidateProof,&candidateAttribution);
+                            result=classifyExpression(*childRef,childPoint,childTolerance,path,&candidate,&candidateProof,&candidateAttribution);
                             // An outer-ball boundary is insufficient. A boundary
                             // within the certified inner ball is also within the
                             // original parent-space tolerance ball.
@@ -121,7 +125,7 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
                                     CsgPointWitness innerWitness;
                                     CsgPointProof innerProof;
                                     CsgPointAttribution innerAttribution;
-                                    const GeometryContainment::Value inner=classifyExpression(*child,childPoint,
+                                    const GeometryContainment::Value inner=classifyExpression(*childRef,childPoint,
                                         childInnerTolerance,path,&innerWitness,&innerProof,&innerAttribution);
                                     if (inner==GeometryContainment::Boundary) {
                                         result=inner;
@@ -143,12 +147,12 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
                 // Conservative culling: a solid whose certified bounds miss the
                 // tolerance ball is outside; uncertain bounds never cull.
                 GeometryBounds bounds;
-                operand->getSolidBounds(bounds);
+                operandRef->getSolidBounds(bounds);
                 result = bounds.excludesBall(point,tolerance) ? GeometryContainment::Outside :
-                    operand->classifyPointCertified(point,tolerance);
+                    operandRef->classifyPointCertified(point,tolerance);
                 if (result==GeometryContainment::Inside || result==GeometryContainment::Outside ||
                     result==GeometryContainment::Boundary) {
-                    if (candidate.prepend(operand)) {
+                    if (candidate.prepend(operandRef)) {
                         candidateProof.begin();
                         candidateProof.add(CsgPointEvidence(candidate,result,point,tolerance));
                         if (result==GeometryContainment::Boundary) {
@@ -157,9 +161,9 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
                     }
                 }
             }
-            if (child && candidate.isAvailable() && !candidate.prepend(operand)) candidate.clear();
-            if (child && candidateProof.isAvailable() && !candidateProof.prepend(operand)) candidateProof.clear();
-            if (child && candidateAttribution.isComplete() && !candidateAttribution.prepend(operand)) candidateAttribution.clear();
+            if (childRef && candidate.isAvailable() && !candidate.prepend(operandRef)) candidate.clear();
+            if (childRef && candidateProof.isAvailable() && !candidateProof.prepend(operandRef)) candidateProof.clear();
+            if (childRef && candidateAttribution.isComplete() && !candidateAttribution.prepend(operandRef)) candidateAttribution.clear();
         }
         if (result != GeometryContainment::Inside && result != GeometryContainment::Outside &&
             result != GeometryContainment::Boundary && result != GeometryContainment::Unsupported &&
@@ -176,24 +180,32 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
     // must be independently resolved. Invalid or opaque views are never used.
     for (i =0;i<count;++i) {
         CsgPointCandidate& target=candidates.get(i);
-        const CsgOperandView* destination=expression.getOperand(i);
-        if ((target.getResult()!=GeometryContainment::Unsupported && target.getResult()!=GeometryContainment::Indeterminate) || !destination) continue;
-        const CsgExpression* destinationChild=destination->getChildExpression();
-        if (destinationChild ? (!destination->isStructuralTraversalSafe() || !destinationChild->isStructuralTraversalSafe()) : !destination->getGeometry()) continue;
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* destinationRef=expression.getOperand(i);
+        if ((target.getResult()!=GeometryContainment::Unsupported && target.getResult()!=GeometryContainment::Indeterminate) || !destinationRef) continue;
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* destinationChildRef=destinationRef->getChildExpression();
+        if (destinationChildRef ? (!destinationRef->isStructuralTraversalSafe() || !destinationChildRef->isStructuralTraversalSafe()) : !destinationRef->getGeometry()) continue;
         for (long int j=0;j<count;++j) {
-            const CsgOperandView* source=expression.getOperand(j);
+            /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+            /// here.
+            const CsgOperandView* sourceRef=expression.getOperand(j);
             const CsgPointCandidate& known=candidates.get(j);
-            if (i==j || !source || (known.getResult()!=GeometryContainment::Inside && known.getResult()!=GeometryContainment::Outside &&
+            if (i==j || !sourceRef || (known.getResult()!=GeometryContainment::Inside && known.getResult()!=GeometryContainment::Outside &&
                  known.getResult()!=GeometryContainment::Boundary) || !known.getProof().isAvailable() ||
-                !destination->isSameSolid(*source) || !source->isSameSolid(*destination)) continue;
-            const CsgExpression* sourceChild=source->getChildExpression();
-            if (sourceChild ? (!source->isStructuralTraversalSafe() || !sourceChild->isStructuralTraversalSafe()) : !source->getGeometry()) continue;
+                !destinationRef->isSameSolid(*sourceRef) || !sourceRef->isSameSolid(*destinationRef)) continue;
+            /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function;
+            /// never deleted here.
+            const CsgExpression* sourceChildRef=sourceRef->getChildExpression();
+            if (sourceChildRef ? (!sourceRef->isStructuralTraversalSafe() || !sourceChildRef->isStructuralTraversalSafe()) : !sourceRef->getGeometry()) continue;
             CsgPointWitness sourceView,recipient;
-            if (!sourceView.prepend(source) || !recipient.prepend(destination)) break;
+            if (!sourceView.prepend(sourceRef) || !recipient.prepend(destinationRef)) break;
             target.setProof(known.getProof());
             if (!target.getProof().add(CsgPointEvidence(sourceView,recipient,point,tolerance))) { target.getProof().clear(); break; }
             target.setResult(known.getResult());
-            if (!destinationChild) {
+            if (!destinationChildRef) {
                 target.setWitness(recipient);
                 if (target.getResult()==GeometryContainment::Boundary) {
                     target.getAttribution().begin(); target.getAttribution().add(recipient);
@@ -203,7 +215,9 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
         }
     }
     for (i =0;i<count;++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
         GeometryContainment::Value result=candidates.get(i).getResult();
         CsgPointWitness candidate=candidates.get(i).getWitness();
         CsgPointProof candidateProof=candidates.get(i).getProof();
@@ -211,8 +225,10 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
         if (i == 0) { first = result; firstWitness=candidate; firstProof=candidateProof; firstAttribution=candidateAttribution; }
         BOOLEAN samePriorBoundary=FALSE, matchesFirst=FALSE;
         for (long int j=0;j<i;++j) {
-            const CsgOperandView* earlier=expression.getOperand(j);
-            if (operand && earlier && operand->isSameSolid(*earlier) && earlier->isSameSolid(*operand)) {
+            /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+            /// here.
+            const CsgOperandView* earlierRef=expression.getOperand(j);
+            if (operandRef && earlierRef && operandRef->isSameSolid(*earlierRef) && earlierRef->isSameSolid(*operandRef)) {
                 if (priorResults.get(j)!=result) hasConflict=TRUE;
                 if (result==GeometryContainment::Boundary && priorResults.get(j)==result) samePriorBoundary=TRUE;
                 if (operation==CsgOperation::DIFFERENCE && j==0 && priorResults.get(j)==result &&
@@ -258,23 +274,23 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
     path.remove(path.size()-1);
     if (hasInvalid) return GeometryContainment::InvalidInput;
     if (hasConflict) return GeometryContainment::Indeterminate;
-    if (subtractsSelf) { if (proof && selfProof.isAvailable()) *proof=selfProof; return GeometryContainment::Outside; }
+    if (subtractsSelf) { if (proofRef && selfProof.isAvailable()) *proofRef=selfProof; return GeometryContainment::Outside; }
     if (count == 1) {
-        if (witness) *witness=firstWitness;
-        if (proof) *proof=firstProof;
-        if (attribution && first==GeometryContainment::Boundary) *attribution=firstAttribution;
+        if (witnessRef) *witnessRef=firstWitness;
+        if (proofRef) *proofRef=firstProof;
+        if (attributionRef && first==GeometryContainment::Boundary) *attributionRef=firstAttribution;
         return first;
     }
     // A definite result requires a full tolerance ball in or out of the solid.
     // A boundary of one operand need not be a boundary of the composition.
     if (operation == CsgOperation::UNION && hasInside) {
-        if (witness) *witness=decisiveWitness;
-        if (proof) *proof=decisiveProof;
+        if (witnessRef) *witnessRef=decisiveWitness;
+        if (proofRef) *proofRef=decisiveProof;
         return GeometryContainment::Inside;
     }
     if (operation != CsgOperation::UNION && hasOutside) {
-        if (witness) *witness=decisiveWitness;
-        if (proof) *proof=decisiveProof;
+        if (witnessRef) *witnessRef=decisiveWitness;
+        if (proofRef) *proofRef=decisiveProof;
         return GeometryContainment::Outside;
     }
     if (hasUnsupported) return GeometryContainment::Unsupported;
@@ -284,13 +300,13 @@ GeometryContainment::Value CsgPointClassification::classifyExpression(const CsgE
     // boundary is exposed in the composite. Multiple boundaries can coincide
     // or hide one another, so their combination remains indeterminate.
     if (boundaryCount==1) {
-        if (witness) *witness=boundaryWitness;
-        if (proof) *proof=allProof;
-        if (attribution) *attribution=boundaryAttribution;
+        if (witnessRef) *witnessRef=boundaryWitness;
+        if (proofRef) *proofRef=allProof;
+        if (attributionRef) *attributionRef=boundaryAttribution;
         return GeometryContainment::Boundary;
     }
     if (boundaryCount>1) return GeometryContainment::Indeterminate;
-    if (proof) *proof=allProof;
+    if (proofRef) *proofRef=allProof;
     return operation == CsgOperation::UNION ? GeometryContainment::Outside : GeometryContainment::Inside;
 }
 
@@ -322,17 +338,19 @@ void CsgPointClassification::truncate(CsgPointWorkspace& workspace, long int res
 }
 
 // Mirrors the operand step of classifyExpression.
-GeometryContainment::Value CsgPointClassification::containmentOfOperand(const CsgOperandView* operand,
+GeometryContainment::Value CsgPointClassification::containmentOfOperand(const CsgOperandView* operandRef,
     const Vector3Dd& point, double tolerance, CsgPointWorkspace& workspace)
 {
-    if (!operand) return GeometryContainment::InvalidInput;
+    if (!operandRef) return GeometryContainment::InvalidInput;
     GeometryContainment::Value result=GeometryContainment::InvalidInput;
-    const CsgExpression* child=operand->getChildExpression();
-    if (child && (!operand->isStructuralTraversalSafe() || !child->isStructuralTraversalSafe()))
+    /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+    /// deleted here.
+    const CsgExpression* childRef=operandRef->getChildExpression();
+    if (childRef && (!operandRef->isStructuralTraversalSafe() || !childRef->isStructuralTraversalSafe()))
         result=GeometryContainment::Unsupported;
-    else if (child) {
+    else if (childRef) {
         Matrix4x4d forward, inverse;
-        const AffinePlacementStatus::Value placement=operand->queryAffinePlacement(forward,inverse);
+        const AffinePlacementStatus::Value placement=operandRef->queryAffinePlacement(forward,inverse);
         if (placement==AffinePlacementStatus::Invalid) result=GeometryContainment::InvalidInput;
         else if (placement==AffinePlacementStatus::Unsupported) result=GeometryContainment::Unsupported;
         else if (placement!=AffinePlacementStatus::Valid) result=GeometryContainment::Indeterminate;
@@ -340,7 +358,7 @@ GeometryContainment::Value CsgPointClassification::containmentOfOperand(const Cs
             BOOLEAN identity=TRUE;
             for (int row=0;row<4;++row) for (int column=0;column<4;++column)
                 if (forward.get(row,column)!=(row==column ? 1.0 : 0.0)) identity=FALSE;
-            if (identity) result=containmentOfExpression(*child,point,tolerance,workspace);
+            if (identity) result=containmentOfExpression(*childRef,point,tolerance,workspace);
             else {
                 Vector3Dd childPoint;
                 double childTolerance=0, childInnerTolerance=-1;
@@ -350,12 +368,12 @@ GeometryContainment::Value CsgPointClassification::containmentOfOperand(const Cs
                 else if (mapped==AffinePlacementStatus::Unsupported) result=GeometryContainment::Unsupported;
                 else if (mapped!=AffinePlacementStatus::Valid) result=GeometryContainment::Indeterminate;
                 else {
-                    result=containmentOfExpression(*child,childPoint,childTolerance,workspace);
+                    result=containmentOfExpression(*childRef,childPoint,childTolerance,workspace);
                     // Only a boundary within the certified inner ball is a
                     // boundary within the parent-space tolerance ball.
                     if (result==GeometryContainment::Boundary || result==GeometryContainment::Indeterminate) {
                         if (childInnerTolerance>0) {
-                            const GeometryContainment::Value inner=containmentOfExpression(*child,childPoint,
+                            const GeometryContainment::Value inner=containmentOfExpression(*childRef,childPoint,
                                 childInnerTolerance,workspace);
                             if (inner==GeometryContainment::Boundary || inner==GeometryContainment::InvalidInput ||
                                 inner==GeometryContainment::Unsupported) result=inner;
@@ -369,9 +387,9 @@ GeometryContainment::Value CsgPointClassification::containmentOfOperand(const Cs
     }
     else {
         GeometryBounds bounds;
-        operand->getSolidBounds(bounds);
+        operandRef->getSolidBounds(bounds);
         result=bounds.excludesBall(point,tolerance) ? GeometryContainment::Outside :
-            operand->classifyPointCertified(point,tolerance);
+            operandRef->classifyPointCertified(point,tolerance);
     }
     if (result!=GeometryContainment::Inside && result!=GeometryContainment::Outside &&
         result!=GeometryContainment::Boundary && result!=GeometryContainment::Unsupported &&
@@ -403,18 +421,26 @@ GeometryContainment::Value CsgPointClassification::containmentOfExpression(const
     ArrayList<GeometryContainment::Value>& results=workspace.getResults();
     for (i =0;i<count;++i) {
         const GeometryContainment::Value target=results.get(base+i);
-        const CsgOperandView* destination=expression.getOperand(i);
-        if ((target!=GeometryContainment::Unsupported && target!=GeometryContainment::Indeterminate) || !destination) continue;
-        const CsgExpression* destinationChild=destination->getChildExpression();
-        if (destinationChild ? (!destination->isStructuralTraversalSafe() || !destinationChild->isStructuralTraversalSafe()) : !destination->getGeometry()) continue;
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* destinationRef=expression.getOperand(i);
+        if ((target!=GeometryContainment::Unsupported && target!=GeometryContainment::Indeterminate) || !destinationRef) continue;
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* destinationChildRef=destinationRef->getChildExpression();
+        if (destinationChildRef ? (!destinationRef->isStructuralTraversalSafe() || !destinationChildRef->isStructuralTraversalSafe()) : !destinationRef->getGeometry()) continue;
         for (long int j=0;j<count;++j) {
-            const CsgOperandView* source=expression.getOperand(j);
+            /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+            /// here.
+            const CsgOperandView* sourceRef=expression.getOperand(j);
             const GeometryContainment::Value known=results.get(base+j);
-            if (i==j || !source || (known!=GeometryContainment::Inside && known!=GeometryContainment::Outside &&
+            if (i==j || !sourceRef || (known!=GeometryContainment::Inside && known!=GeometryContainment::Outside &&
                  known!=GeometryContainment::Boundary) ||
-                !destination->isSameSolid(*source) || !source->isSameSolid(*destination)) continue;
-            const CsgExpression* sourceChild=source->getChildExpression();
-            if (sourceChild ? (!source->isStructuralTraversalSafe() || !sourceChild->isStructuralTraversalSafe()) : !source->getGeometry()) continue;
+                !destinationRef->isSameSolid(*sourceRef) || !sourceRef->isSameSolid(*destinationRef)) continue;
+            /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function;
+            /// never deleted here.
+            const CsgExpression* sourceChildRef=sourceRef->getChildExpression();
+            if (sourceChildRef ? (!sourceRef->isStructuralTraversalSafe() || !sourceChildRef->isStructuralTraversalSafe()) : !sourceRef->getGeometry()) continue;
             results.get(base+i)=known;
             break;
         }
@@ -424,13 +450,17 @@ GeometryContainment::Value CsgPointClassification::containmentOfExpression(const
     long int boundaryCount=0;
     const GeometryContainment::Value first=results.get(base);
     for (i =0;i<count;++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
         GeometryContainment::Value result=results.get(base+i);
         BOOLEAN samePriorBoundary=FALSE;
         for (long int j=0;j<i;++j) {
-            const CsgOperandView* earlier=expression.getOperand(j);
+            /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+            /// here.
+            const CsgOperandView* earlierRef=expression.getOperand(j);
             const GeometryContainment::Value prior=results.get(base+j);
-            if (operand && earlier && operand->isSameSolid(*earlier) && earlier->isSameSolid(*operand)) {
+            if (operandRef && earlierRef && operandRef->isSameSolid(*earlierRef) && earlierRef->isSameSolid(*operandRef)) {
                 if (prior!=result) hasConflict=TRUE;
                 if (result==GeometryContainment::Boundary && prior==result) samePriorBoundary=TRUE;
                 if (operation==CsgOperation::DIFFERENCE && j==0 && prior==result &&

@@ -26,11 +26,13 @@ class DoomSoundLumpPersistence
     by the caller, or null when DMX does not play it.
 
     C++ port note: without exceptions (Turbo C++ 3.0), NULL with the message
-    of the IOException of the cpp port in `outProblem` when they can not be
-    read; NULL with `outProblem` unchanged when DMX does not play it.
+    of the IOException of the cpp port in `outProblemRef` when they can not be
+    read; NULL with `outProblemRef` unchanged when DMX does not play it.
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomSoundLump *importSoundLump(PersistenceElement &in, long length, const String &name,
-                                          String *outProblem);
+                                          String *outProblemRef);
 };
 
 #endif

@@ -30,24 +30,27 @@ class DepthBufferEncoder {
     Vector3Dd eyePosition;
     Vector3Dd front;
 
-    void init(DepthBufferMode mode, const CameraSnapshot* camera,
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    void init(DepthBufferMode mode, const CameraSnapshot* cameraRef,
               double depthRangeNear, double depthRangeFar);
 
   public:
     /**
     Encoder with the default OpenGL depth range [0, 1].
     @param mode kind of depth buffer to produce
-    @param camera camera that generates the primary rays
+    @param cameraRef camera that generates the primary rays
     */
-    DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* camera);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* cameraRef);
 
     /**
     @param mode kind of depth buffer to produce
-    @param camera camera that generates the primary rays
+    @param cameraRef camera that generates the primary rays
     @param depthRangeNear near value of `glDepthRange`
     @param depthRangeFar far value of `glDepthRange`
     */
-    DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* camera,
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    DepthBufferEncoder(DepthBufferMode mode, const CameraSnapshot* cameraRef,
                        double depthRangeNear, double depthRangeFar);
 
     /**

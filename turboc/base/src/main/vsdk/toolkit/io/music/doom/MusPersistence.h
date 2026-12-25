@@ -68,9 +68,13 @@ class MusPersistence
     /// The wheel of MIDI moves 64 for each step of the one of MUS
     enum { WHEEL_STEP = 64 };
 
+    /// BORROW: string constant; never deleted.
     static const char *const HEADER_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const INSTRUMENTS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const TRACK_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const EVENT_TYPE;
 
     /// The last velocity of each MIDI channel
@@ -80,49 +84,60 @@ class MusPersistence
     Whether the status of an operation of the element is not a failure, which has the IOException of the Java element
     as its problem
     */
-    static BOOLEAN check(int status, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN check(int status, String *outProblemRef);
 
-    static BOOLEAN importHeader(PersistenceElement &in, long length, MusHeader *outHeader, String *outProblem);
-    static BOOLEAN importHeaderFields(PersistenceElement &in, long length, MusHeader *outHeader, String *outProblem);
-    static BOOLEAN importInstruments(PersistenceElement &in, long count, ArrayList<int> *outInstruments,
-                                     String *outProblem);
+    /// BORROW: `outHeaderRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importHeader(PersistenceElement &in, long length, MusHeader *outHeaderRef, String *outProblemRef);
+    /// BORROW: `outHeaderRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importHeaderFields(PersistenceElement &in, long length, MusHeader *outHeaderRef, String *outProblemRef);
+    /// BORROW: `outInstrumentsRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importInstruments(PersistenceElement &in, long count, ArrayList<int> *outInstrumentsRef,
+                                     String *outProblemRef);
 
     /**
     The events of the score, up to its end or to one that is not valid
     */
-    BOOLEAN importTrack(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    BOOLEAN importTrack(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblemRef);
 
     /**
     The label of an event says what the event is and what time goes after it; an element that ignores the labels needs
     no text
     */
-    static void describe(PersistenceLabel *label, const _MusPersistenceConversion &conversion);
+    /// BORROW: `labelRef`: valid during the call; never deleted here.
+    static void describe(PersistenceLabel *labelRef, const _MusPersistenceConversion &conversion);
 
     /**
     The next event, with the delay after it when it is the last one of its time
     */
-    BOOLEAN importEvent(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    BOOLEAN importEvent(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblemRef);
 
     /**
     What is inside the label of the event
     */
-    BOOLEAN importEventFields(PersistenceElement &in, PersistenceLabel *label, _MusPersistenceConversion &conversion,
-                              String *outProblem);
+    /// BORROW: `labelRef`, `outProblemRef`: valid during the call; never deleted here.
+    BOOLEAN importEventFields(PersistenceElement &in, PersistenceLabel *labelRef, _MusPersistenceConversion &conversion,
+                              String *outProblemRef);
 
     /**
     The data of an event of a kind
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     BOOLEAN importEventData(PersistenceElement &in, int kind, int channel, _MusPersistenceConversion &conversion,
-                            String *outProblem);
+                            String *outProblemRef);
 
     /**
     The ticks up to the next events, 7 bits in each byte from the high ones
     */
-    static BOOLEAN importDelay(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importDelay(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblemRef);
 
     static void addSystemMessage(_MusPersistenceConversion &conversion, int channel, int controller);
     static void addControllerMessage(_MusPersistenceConversion &conversion, int channel, int controller, int value);
-    static BOOLEAN skipTheRest(PersistenceElement &in, long count, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN skipTheRest(PersistenceElement &in, long count, String *outProblemRef);
 
   public:
     MusPersistence();
@@ -131,14 +146,18 @@ class MusPersistence
     The music of a lump, owned by the caller, or null when it is not valid MUS data. Throws java::IOException
     when the lump can not be read.
     */
-    MidiSequence *importMus(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    MidiSequence *importMus(PersistenceElement &in, long length, String *outProblemRef);
 
     /**
     The music of a lump with its header, owned by the caller, or null when it is not valid MUS data:
     the bytes after what was read of it are then skipped. Throws java::IOException when
     the lump can not be read.
     */
-    MusScore *importScore(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    MusScore *importScore(PersistenceElement &in, long length, String *outProblemRef);
 };
 
 #endif

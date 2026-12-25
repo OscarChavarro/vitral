@@ -13,9 +13,13 @@ BOOLEAN CsgExpressionEquivalence::same(const CsgOperandView& a, const CsgOperand
 BOOLEAN CsgExpressionEquivalence::sameView(const CsgOperandView& a, const CsgOperandView& b,
     ArrayList<const CsgExpression*>& pathA, ArrayList<const CsgExpression*>& pathB)
 {
-    const CsgExpression* childA=a.getChildExpression();
-    const CsgExpression* childB=b.getChildExpression();
-    if (!childA || !childB) return !childA && !childB && a.isSameSolid(b) && b.isSameSolid(a);
+    /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+    /// deleted here.
+    const CsgExpression* childARef=a.getChildExpression();
+    /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+    /// deleted here.
+    const CsgExpression* childBRef=b.getChildExpression();
+    if (!childARef || !childBRef) return !childARef && !childBRef && a.isSameSolid(b) && b.isSameSolid(a);
     // Arbitrary application views may add inversion, clipping or other
     // semantics not represented by their child and placement. Only the known
     // shared structural views can be compared by unpacking their children.
@@ -27,14 +31,16 @@ BOOLEAN CsgExpressionEquivalence::sameView(const CsgOperandView& a, const CsgOpe
         b.queryAffinePlacement(forwardB,inverseB)!=AffinePlacementStatus::Valid) return FALSE;
     for (int i=0;i<4;++i) for (int j=0;j<4;++j)
         if (forwardA.get(i,j)!=forwardB.get(i,j)) return FALSE;
-    return sameExpression(*childA,*childB,pathA,pathB);
+    return sameExpression(*childARef,*childBRef,pathA,pathB);
 }
 BOOLEAN CsgExpressionEquivalence::collectOperand(const CsgOperandView& view, CsgOperation::Value operation,
     ArrayList<const CsgExpression*>& path, ArrayList<const CsgOperandView*>& output)
 { long i;
-    const CsgExpression* child=view.getChildExpression();
+    /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+    /// deleted here.
+    const CsgExpression* childRef=view.getChildExpression();
     const BOOLEAN knownView=view.getClass()==&CsgTree::CLASS || view.getClass()==&CsgPlacedExpression::CLASS;
-    if (!child || !knownView || child->getClass()!=&CsgTree::CLASS || child->getOperation()!=operation)
+    if (!childRef || !knownView || childRef->getClass()!=&CsgTree::CLASS || childRef->getOperation()!=operation)
         return output.add(&view);
     Matrix4x4d forward,inverse;
     if (view.queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid) return FALSE;
@@ -42,11 +48,13 @@ BOOLEAN CsgExpressionEquivalence::collectOperand(const CsgOperandView& view, Csg
     for (i =0;i<4;++i) for (int j=0;j<4;++j)
         if (forward.get(i,j)!=(i==j ? 1.0 : 0.0)) identity=FALSE;
     if (!identity) return output.add(&view);
-    if (path.contains(child) || child->getOperandCount()<=0 || !path.add(child)) return FALSE;
+    if (path.contains(childRef) || childRef->getOperandCount()<=0 || !path.add(childRef)) return FALSE;
     BOOLEAN valid=TRUE;
-    for (i =0;i<child->getOperandCount() && valid;++i) {
-        const CsgOperandView* item=child->getOperand(i);
-        valid=item && collectOperand(*item,operation,path,output);
+    for (i =0;i<childRef->getOperandCount() && valid;++i) {
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* itemRef=childRef->getOperand(i);
+        valid=itemRef && collectOperand(*itemRef,operation,path,output);
     }
     path.remove(path.size()-1);
     return valid;
@@ -83,19 +91,25 @@ BOOLEAN CsgExpressionEquivalence::sameExpression(const CsgExpression& a, const C
     BOOLEAN equal=TRUE;
     long int start=0;
     if (op==CsgOperation::DIFFERENCE) {
-        const CsgOperandView* firstA=a.getOperand(0); const CsgOperandView* firstB=b.getOperand(0);
-        equal=firstA && firstB && sameView(*firstA,*firstB,pathA,pathB);
+        /// BORROW: `firstARef`, `firstBRef`: result of `CsgExpression::getOperand`; valid in this
+        /// function; never deleted here.
+        const CsgOperandView* firstARef=a.getOperand(0); const CsgOperandView* firstBRef=b.getOperand(0);
+        equal=firstARef && firstBRef && sameView(*firstARef,*firstBRef,pathA,pathB);
         start=1;
     }
     ArrayList<const CsgOperandView*> itemsA,itemsB;
     const CsgOperation::Value associative=op==CsgOperation::DIFFERENCE ? CsgOperation::UNION : op;
     for (i =start;equal && i<a.getOperandCount();++i) {
-        const CsgOperandView* item=a.getOperand(i);
-        equal=item && collectOperand(*item,associative,pathA,itemsA);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* itemRef=a.getOperand(i);
+        equal=itemRef && collectOperand(*itemRef,associative,pathA,itemsA);
     }
     for (i =start;equal && i<b.getOperandCount();++i) {
-        const CsgOperandView* item=b.getOperand(i);
-        equal=item && collectOperand(*item,associative,pathB,itemsB);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* itemRef=b.getOperand(i);
+        equal=itemRef && collectOperand(*itemRef,associative,pathB,itemsB);
     }
     if (equal) equal=sameSets(itemsA,itemsB,pathA,pathB);
     pathA.remove(pathA.size()-1); pathB.remove(pathB.size()-1);

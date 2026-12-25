@@ -4,10 +4,10 @@
 #include "vsdk/toolkit/io/geometry/vrml/WrlPrototypeExpander.h"
 
 WrlPrototypeExpander::WrlPrototypeExpander(
-    WrlResourceProvider *inProvider,
-    ArrayList<WrlDiagnostic> *inDiagnostics):
-    provider(inProvider),
-    diagnostics(inDiagnostics),
+    WrlResourceProvider *inProviderRef,
+    ArrayList<WrlDiagnostic> *inDiagnosticsRef):
+    providerRef(inProviderRef),
+    diagnosticsRef(inDiagnosticsRef),
     nodes(),
     routes(),
     instances(),
@@ -39,27 +39,31 @@ WrlDocument *
 WrlPrototypeExpander::expand(
     const WrlDocument &document,
     const String &baseUrl,
-    WrlResourceProvider *provider,
-    ArrayList<WrlDiagnostic> *diagnostics)
+    WrlResourceProvider *providerRef,
+    ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
-    WrlPrototypeExpander expander(provider, diagnostics);
+    WrlPrototypeExpander expander(providerRef, diagnosticsRef);
     expander.registerPrototypes(document, baseUrl);
     NodeCopies copies;
     ArrayList<WrlStatement> statements;
     for ( int i = 0; i < document.getStatementCount(); i++ ) {
         const WrlStatement &statement = document.getStatement(i);
         if ( statement.getKind() == WRL_NODE_STATEMENT ) {
-            const WrlNode *copy = expander.copyNode(statement.getNode(), NULL, &copies, 0, String());
-            if ( copy != NULL ) {
-                statements.add(WrlStatement::ofNode(copy));
+            /// ARENA: node of the `nodes` list of the expander; deleted with the expanded document.
+            const WrlNode *copyRef = expander.copyNode(statement.getNode(), NULL, &copies, 0, String());
+            if ( copyRef != NULL ) {
+                statements.add(WrlStatement::ofNode(copyRef));
             }
         } else if ( statement.getKind() == WRL_ROUTE_STATEMENT ) {
-            WrlRoute *route = expander.copyRoute(statement.getRoute(), &copies);
-            if ( route != NULL ) {
-                statements.add(WrlStatement::ofRoute(route));
+            /// ARENA: route of the `routes` list of the expander; deleted with the expanded
+            /// document; null if left out.
+            WrlRoute *routeRef = expander.copyRoute(statement.getRoute(), &copies);
+            if ( routeRef != NULL ) {
+                statements.add(WrlStatement::ofRoute(routeRef));
             }
         }
     }
+    /// OWN: returned to the caller.
     WrlDocument *expanded = new WrlDocument(document.getHeader(), statements, expander.nodes,
         ArrayList<WrlPrototype *>(), expander.routes);
     expander.nodes.clear();
@@ -70,8 +74,8 @@ WrlPrototypeExpander::expand(
 void
 WrlPrototypeExpander::report(WrlDiagnosticSeverity severity, int line, const String &message)
 {
-    if ( diagnostics != NULL ) {
-        diagnostics->add(WrlDiagnostic(severity, line, message));
+    if ( diagnosticsRef != NULL ) {
+        diagnosticsRef->add(WrlDiagnostic(severity, line, message));
     }
 }
 
@@ -93,16 +97,19 @@ with their line in that document
 const WrlDocument *
 WrlPrototypeExpander::loadLibrary(const String &url, int line)
 {
-    const WrlDocument *const *known = librariesByUrl.get(url);
-    if ( known != NULL ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlDocument *const *knownRef = librariesByUrl.get(url);
+    if ( knownRef != NULL ) {
+        return *knownRef;
     }
     librariesByUrl.put(url, (const WrlDocument *)NULL);
-    PersistenceElement *source = provider == NULL ? NULL : provider->open(url);
+    /// OWN: deleted in this function after the read.
+    PersistenceElement *source = providerRef == NULL ? NULL : providerRef->open(url);
     if ( source == NULL ) {
         return NULL;
     }
     ArrayList<WrlDiagnostic> found;
+    /// OWN: handed to list `libraries`, handed to list `librariesByUrl`, returned to the caller.
     WrlDocument *library = ReaderWrl::readDocument(source, &found);
     delete source;
     if ( library == NULL ) {
@@ -130,48 +137,57 @@ can be read, the PROTO named by the fragment, or the first PROTO of the
 file without fragment. Its interface must hold the EXTERNPROTO's.
 */
 const WrlPrototype *
-WrlPrototypeExpander::resolve(const WrlPrototype *external, int line)
+WrlPrototypeExpander::resolve(const WrlPrototype *externalRef, int line)
 {
-    const WrlPrototype *const *known = resolutions.get(external);
-    if ( known != NULL ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlPrototype *const *knownRef = resolutions.get(externalRef);
+    if ( knownRef != NULL ) {
+        return *knownRef;
     }
-    const String *base = baseUrls.get(external);
-    const WrlPrototype *found = NULL;
-    for ( int i = 0; i < external->getUrlCount() && found == NULL; i++ ) {
-        const String &url = external->getUrl(i);
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const String *baseRef = baseUrls.get(externalRef);
+    /// BORROW: result of `WrlStatement::getPrototype`; valid in this function; never deleted here.
+    const WrlPrototype *foundRef = NULL;
+    for ( int i = 0; i < externalRef->getUrlCount() && foundRef == NULL; i++ ) {
+        const String &url = externalRef->getUrl(i);
         String baseUrl;
-        if ( base != NULL ) {
-            baseUrl = *base;
+        if ( baseRef != NULL ) {
+            baseUrl = *baseRef;
         }
-        const WrlDocument *library = loadLibrary(
+        /// BORROW: document of the `libraries` list, deleted with this expander; null when it can
+        /// not be read.
+        const WrlDocument *libraryRef = loadLibrary(
             WrlResourceProvider::resolve(url, baseUrl), line);
         String name = WrlResourceProvider::getFragment(url);
-        for ( int j = 0; library != NULL && j < library->getStatementCount() && found == NULL; j++ ) {
-            const WrlStatement &statement = library->getStatement(j);
+        for ( int j = 0; libraryRef != NULL && j < libraryRef->getStatementCount() && foundRef == NULL; j++ ) {
+            const WrlStatement &statement = libraryRef->getStatement(j);
             if ( statement.getKind() == WRL_PROTO_STATEMENT && !statement.getPrototype()->isExternal() &&
                  (name.isEmpty() || statement.getPrototype()->getName().equals(name)) ) {
-                found = statement.getPrototype();
+                foundRef = statement.getPrototype();
             }
         }
     }
-    if ( found == NULL ) {
-        report(WRL_WARNING, line, String("EXTERNPROTO ") + external->getName() +
+    if ( foundRef == NULL ) {
+        report(WRL_WARNING, line, String("EXTERNPROTO ") + externalRef->getName() +
             " is not found at any of its URLs; its instances are left out");
     } else {
-        const WrlNodeType *outer = external->getNodeType();
-        for ( int i = 0; i < outer->getDeclarationCount(); i++ ) {
-            const WrlFieldDeclaration &declaration = outer->getDeclaration(i);
-            const WrlFieldDeclaration *inner = found->getNodeType()->findDeclaration(declaration.getName());
-            if ( inner == NULL || inner->getType() != declaration.getType() ||
-                 inner->getAccess() != declaration.getAccess() ) {
-                report(WRL_WARNING, line, String("EXTERNPROTO ") + external->getName() + " declares " +
+        /// BORROW: result of `WrlPrototype::getNodeType`; valid in this function; never deleted
+        /// here.
+        const WrlNodeType *outerRef = externalRef->getNodeType();
+        for ( int i = 0; i < outerRef->getDeclarationCount(); i++ ) {
+            const WrlFieldDeclaration &declaration = outerRef->getDeclaration(i);
+            /// BORROW: result of `WrlNodeType::findDeclaration`; valid in this function; never
+            /// deleted here.
+            const WrlFieldDeclaration *innerRef = foundRef->getNodeType()->findDeclaration(declaration.getName());
+            if ( innerRef == NULL || innerRef->getType() != declaration.getType() ||
+                 innerRef->getAccess() != declaration.getAccess() ) {
+                report(WRL_WARNING, line, String("EXTERNPROTO ") + externalRef->getName() + " declares " +
                     declaration.getName() + ", which its PROTO does not declare the same way");
             }
         }
     }
-    resolutions.put(external, found);
-    return found;
+    resolutions.put(externalRef, foundRef);
+    return foundRef;
 }
 
 /**
@@ -180,43 +196,47 @@ the same copy as its DEF; nullptr for a node that is left out
 */
 const WrlNode *
 WrlPrototypeExpander::copyNode(
-    const WrlNode *node,
-    const WrlNode *instance,
-    NodeCopies *copies,
+    const WrlNode *nodeRef,
+    const WrlNode *instanceRef,
+    NodeCopies *copiesRef,
     int depth,
     const String &rename)
 {
-    const WrlNode *const *known = copies->get(node);
-    if ( known != NULL ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNode *const *knownRef = copiesRef->get(nodeRef);
+    if ( knownRef != NULL ) {
+        return *knownRef;
     }
-    const WrlNode *copy = node->getType()->getPrototype() != NULL ?
-        expandInstance(node, instance, copies, depth, rename) :
-        copyBuiltIn(node, instance, copies, depth, rename);
-    copies->put(node, copy);
-    return copy;
+    /// ARENA: node of the `nodes` list of the expander; deleted with the expanded document.
+    const WrlNode *copyRef = nodeRef->getType()->getPrototype() != NULL ?
+        expandInstance(nodeRef, instanceRef, copiesRef, depth, rename) :
+        copyBuiltIn(nodeRef, instanceRef, copiesRef, depth, rename);
+    copiesRef->put(nodeRef, copyRef);
+    return copyRef;
 }
 
 const WrlNode *
 WrlPrototypeExpander::copyBuiltIn(
-    const WrlNode *node,
-    const WrlNode *instance,
-    NodeCopies *copies,
+    const WrlNode *nodeRef,
+    const WrlNode *instanceRef,
+    NodeCopies *copiesRef,
     int depth,
     const String &rename)
 {
     ArrayList<WrlNodeField> fields;
     int i;
-    for ( i = 0; i < node->getFieldCount(); i++ ) {
-        const WrlNodeField &field = node->getField(i);
+    for ( i = 0; i < nodeRef->getFieldCount(); i++ ) {
+        const WrlNodeField &field = nodeRef->getField(i);
         if ( !field.isMapped() ) {
-            fields.add(WrlNodeField(field.getName(), copyValue(field.getValue(), instance, copies, depth)));
+            fields.add(WrlNodeField(field.getName(), copyValue(field.getValue(), instanceRef, copiesRef, depth)));
             continue;
         }
         // An IS of a field takes the value of the instance; an IS of an event has nothing to copy
-        const WrlFieldDeclaration *declaration = node->findDeclaration(field.getName());
-        if ( declaration != NULL && declaration->holdsValue() && instance != NULL ) {
-            WrlFieldValue value = instance->getValue(field.getIsTarget());
+        /// BORROW: result of `WrlNode::findDeclaration`; valid in this function; never deleted
+        /// here.
+        const WrlFieldDeclaration *declarationRef = nodeRef->findDeclaration(field.getName());
+        if ( declarationRef != NULL && declarationRef->holdsValue() && instanceRef != NULL ) {
+            WrlFieldValue value = instanceRef->getValue(field.getIsTarget());
             if ( value.isKnown() ) {
                 fields.add(WrlNodeField(field.getName(), value));
             }
@@ -224,17 +244,17 @@ WrlPrototypeExpander::copyBuiltIn(
     }
 
     ArrayList<WrlFieldDeclaration> interfaceDeclarations;
-    for ( i = 0; i < node->getInterfaceDeclarationCount(); i++ ) {
-        const WrlFieldDeclaration &declaration = node->getInterfaceDeclaration(i);
+    for ( i = 0; i < nodeRef->getInterfaceDeclarationCount(); i++ ) {
+        const WrlFieldDeclaration &declaration = nodeRef->getInterfaceDeclaration(i);
         WrlFieldValue value;
         BOOLEAN withValue = FALSE;
         if ( declaration.isMapped() ) {
-            if ( declaration.holdsValue() && instance != NULL ) {
-                value = instance->getValue(declaration.getIsTarget());
+            if ( declaration.holdsValue() && instanceRef != NULL ) {
+                value = instanceRef->getValue(declaration.getIsTarget());
                 withValue = value.isKnown();
             }
         } else if ( declaration.hasValue() ) {
-            value = copyValue(declaration.getValue(), instance, copies, depth);
+            value = copyValue(declaration.getValue(), instanceRef, copiesRef, depth);
             withValue = TRUE;
         }
         interfaceDeclarations.add(WrlFieldDeclaration(declaration.getAccess(), declaration.getType(),
@@ -243,18 +263,21 @@ WrlPrototypeExpander::copyBuiltIn(
 
     // Routes written among fields are kept outside PROTO bodies only
     ArrayList<WrlStatement> statements;
-    for ( i = 0; i < node->getStatementCount() && instance == NULL; i++ ) {
-        const WrlStatement &statement = node->getStatement(i);
+    for ( i = 0; i < nodeRef->getStatementCount() && instanceRef == NULL; i++ ) {
+        const WrlStatement &statement = nodeRef->getStatement(i);
         if ( statement.getKind() == WRL_ROUTE_STATEMENT ) {
-            WrlRoute *route = copyRoute(statement.getRoute(), copies);
-            if ( route != NULL ) {
-                statements.add(WrlStatement::ofRoute(route));
+            /// ARENA: route of the `routes` list of the expander; deleted with the expanded
+            /// document; null if left out.
+            WrlRoute *routeRef = copyRoute(statement.getRoute(), copiesRef);
+            if ( routeRef != NULL ) {
+                statements.add(WrlStatement::ofRoute(routeRef));
             }
         }
     }
 
-    WrlNode *copy = new WrlNode(node->getType(), rename.isEmpty() ? node->getDefName() : rename,
-        fields, interfaceDeclarations, statements, node->getLine());
+    /// OWN: handed to list `nodes`, returned to the caller.
+    WrlNode *copy = new WrlNode(nodeRef->getType(), rename.isEmpty() ? nodeRef->getDefName() : rename,
+        fields, interfaceDeclarations, statements, nodeRef->getLine());
     nodes.add(copy);
     return copy;
 }
@@ -265,71 +288,77 @@ node of the body copied with them, in a new scope of names
 */
 const WrlNode *
 WrlPrototypeExpander::expandInstance(
-    const WrlNode *node,
-    const WrlNode *instance,
-    NodeCopies *copies,
+    const WrlNode *nodeRef,
+    const WrlNode *instanceRef,
+    NodeCopies *copiesRef,
     int depth,
     const String &rename)
 {
     if ( depth >= MAXIMUM_DEPTH ) {
-        report(WRL_ERROR, node->getLine(), String("prototypes nest more than ") +
-            String::valueOf(MAXIMUM_DEPTH) + " deep at " + node->getTypeName() +
+        report(WRL_ERROR, nodeRef->getLine(), String("prototypes nest more than ") +
+            String::valueOf(MAXIMUM_DEPTH) + " deep at " + nodeRef->getTypeName() +
             "; the instance is left out");
         return NULL;
     }
-    const WrlPrototype *prototype = node->getType()->getPrototype();
-    if ( prototype->isExternal() ) {
-        prototype = resolve(prototype, node->getLine());
+    /// BORROW: result of `WrlNodeType::getPrototype`, result of `WrlPrototypeExpander::resolve`;
+    /// valid in this function; never deleted here.
+    const WrlPrototype *prototypeRef = nodeRef->getType()->getPrototype();
+    if ( prototypeRef->isExternal() ) {
+        prototypeRef = resolve(prototypeRef, nodeRef->getLine());
     }
-    if ( prototype == NULL || prototype->getFirstNode() == NULL ) {
+    if ( prototypeRef == NULL || prototypeRef->getFirstNode() == NULL ) {
         return NULL;
     }
 
-    const WrlNodeType *type = prototype->getNodeType();
+    /// BORROW: result of `WrlPrototype::getNodeType`; valid in this function; never deleted here.
+    const WrlNodeType *typeRef = prototypeRef->getNodeType();
     ArrayList<WrlNodeField> values;
-    for ( int i = 0; i < type->getDeclarationCount(); i++ ) {
-        const WrlFieldDeclaration &declaration = type->getDeclaration(i);
+    for ( int i = 0; i < typeRef->getDeclarationCount(); i++ ) {
+        const WrlFieldDeclaration &declaration = typeRef->getDeclaration(i);
         if ( !declaration.holdsValue() ) {
             continue;
         }
-        const WrlNodeField *field = node->findField(declaration.getName());
+        /// BORROW: result of `WrlNode::findField`; valid in this function; never deleted here.
+        const WrlNodeField *fieldRef = nodeRef->findField(declaration.getName());
         WrlFieldValue value;
-        if ( field == NULL ) {
+        if ( fieldRef == NULL ) {
             NodeCopies defaults;
             value = copyValue(declaration.getValue(), NULL, &defaults, depth + 1);
-        } else if ( field->isMapped() ) {
-            if ( instance == NULL ) {
+        } else if ( fieldRef->isMapped() ) {
+            if ( instanceRef == NULL ) {
                 value = WrlFieldValue();
             } else {
-                value = instance->getValue(field->getIsTarget());
+                value = instanceRef->getValue(fieldRef->getIsTarget());
             }
-        } else if ( field->getValue().getType() == declaration.getType() ) {
-            value = copyValue(field->getValue(), instance, copies, depth);
+        } else if ( fieldRef->getValue().getType() == declaration.getType() ) {
+            value = copyValue(fieldRef->getValue(), instanceRef, copiesRef, depth);
         }
         if ( value.isKnown() ) {
             values.add(WrlNodeField(declaration.getName(), value));
         }
     }
-    WrlNode *resolved = new WrlNode(type, String(), values, ArrayList<WrlFieldDeclaration>(),
-        ArrayList<WrlStatement>(), node->getLine());
+    /// OWN: handed to list `instances`.
+    WrlNode *resolved = new WrlNode(typeRef, String(), values, ArrayList<WrlFieldDeclaration>(),
+        ArrayList<WrlStatement>(), nodeRef->getLine());
     instances.add(resolved);
 
     NodeCopies body;
-    return copyNode(prototype->getFirstNode(), resolved, &body, depth + 1,
-        node->hasDefName() ? node->getDefName() : rename);
+    return copyNode(prototypeRef->getFirstNode(), resolved, &body, depth + 1,
+        nodeRef->hasDefName() ? nodeRef->getDefName() : rename);
 }
 
 WrlFieldValue
-WrlPrototypeExpander::copyValue(const WrlFieldValue &value, const WrlNode *instance, NodeCopies *copies, int depth)
+WrlPrototypeExpander::copyValue(const WrlFieldValue &value, const WrlNode *instanceRef, NodeCopies *copiesRef, int depth)
 {
     if ( value.getNodeCount() == 0 ) {
         return value;
     }
     ArrayList<const WrlNode *> copied;
     for ( int i = 0; i < value.getNodeCount(); i++ ) {
-        const WrlNode *copy = copyNode(value.getNode(i), instance, copies, depth, String());
-        if ( copy != NULL ) {
-            copied.add(copy);
+        /// ARENA: node of the `nodes` list of the expander; deleted with the expanded document.
+        const WrlNode *copyRef = copyNode(value.getNode(i), instanceRef, copiesRef, depth, String());
+        if ( copyRef != NULL ) {
+            copied.add(copyRef);
         }
     }
     return WrlFieldValue::ofNodes(value.getType(), copied);
@@ -337,18 +366,21 @@ WrlPrototypeExpander::copyValue(const WrlFieldValue &value, const WrlNode *insta
 
 /// The route between the copies of its nodes; nullptr when a node is left out or is a PROTO instance
 WrlRoute *
-WrlPrototypeExpander::copyRoute(const WrlRoute *route, NodeCopies *copies)
+WrlPrototypeExpander::copyRoute(const WrlRoute *routeRef, NodeCopies *copiesRef)
 {
-    const WrlNode *const *from = copies->get(route->getFromNode());
-    const WrlNode *const *to = copies->get(route->getToNode());
-    if ( from == NULL || to == NULL || *from == NULL || *to == NULL ||
-         route->getFromNode()->getType()->getPrototype() != NULL ||
-         route->getToNode()->getType()->getPrototype() != NULL ) {
-        report(WRL_WARNING, route->getLine(), String("ROUTE ") + route->getFromEvent() + " TO " +
-            route->getToEvent() + " involves a PROTO instance or a left out node, and is left out");
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNode *const *fromRef = copiesRef->get(routeRef->getFromNode());
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const WrlNode *const *toRef = copiesRef->get(routeRef->getToNode());
+    if ( fromRef == NULL || toRef == NULL || *fromRef == NULL || *toRef == NULL ||
+         routeRef->getFromNode()->getType()->getPrototype() != NULL ||
+         routeRef->getToNode()->getType()->getPrototype() != NULL ) {
+        report(WRL_WARNING, routeRef->getLine(), String("ROUTE ") + routeRef->getFromEvent() + " TO " +
+            routeRef->getToEvent() + " involves a PROTO instance or a left out node, and is left out");
         return NULL;
     }
-    WrlRoute *copy = new WrlRoute(*from, route->getFromEvent(), *to, route->getToEvent(), route->getLine());
+    /// OWN: handed to list `routes`, returned to the caller.
+    WrlRoute *copy = new WrlRoute(*fromRef, routeRef->getFromEvent(), *toRef, routeRef->getToEvent(), routeRef->getLine());
     routes.add(copy);
     return copy;
 }

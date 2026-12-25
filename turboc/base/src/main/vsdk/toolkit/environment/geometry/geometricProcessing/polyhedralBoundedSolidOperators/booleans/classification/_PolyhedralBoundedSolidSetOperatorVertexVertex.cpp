@@ -4,7 +4,7 @@
 
 String _PolyhedralBoundedSolidSetOperatorVertexVertex::toString() const
 {
-    String msg = "(" + String(va->toString().c_str()) + ") / (" +
-        vb->toString().c_str() + "}";
+    String msg = "(" + String(vaRef->toString().c_str()) + ") / (" +
+        vbRef->toString().c_str() + "}";
     return String(msg.c_str());
 }

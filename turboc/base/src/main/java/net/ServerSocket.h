@@ -16,6 +16,7 @@ public:
     ~ServerSocket() { close(); }
 
     // Blocks until a client connects. Caller owns the returned Socket*.
+    /// OWN (return): new object; the caller deletes it.
     Socket* accept();
     void close();
     /**

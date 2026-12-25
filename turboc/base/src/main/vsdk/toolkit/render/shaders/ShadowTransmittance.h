@@ -22,11 +22,12 @@ acceleration profiling counters (`RaytraceStatistics`).
 */
 class ShadowTransmittance {
 public:
+    /// BORROW: `workspaceRef`: valid during the call; never deleted here.
     static double evaluate(
         const Ray& shadowRay,
         double maxShadowDistance,
         const PreparedSimpleScene& scene,
-        TraceWorkspace* workspace,
+        TraceWorkspace* workspaceRef,
         BOOLEAN recordStatistics);
 };
 

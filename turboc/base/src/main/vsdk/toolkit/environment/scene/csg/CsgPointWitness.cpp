@@ -15,11 +15,11 @@ CsgPointWitness& CsgPointWitness::operator=(const CsgPointWitness& other)
 }
 CsgPointWitness::~CsgPointWitness() {}
 void CsgPointWitness::clear() { path.clear(); reversed=FALSE; }
-BOOLEAN CsgPointWitness::prepend(const CsgOperandView* operand)
+BOOLEAN CsgPointWitness::prepend(const CsgOperandView* operandRef)
 {
-    if (!operand || !path.add(operand)) return FALSE;
+    if (!operandRef || !path.add(operandRef)) return FALSE;
     for (long int i=path.size()-1;i>0;--i) path.get(i)=path.get(i-1);
-    path.get(0)=operand;
+    path.get(0)=operandRef;
     return TRUE;
 }
 void CsgPointWitness::reverseOrientation() { reversed=!reversed; }

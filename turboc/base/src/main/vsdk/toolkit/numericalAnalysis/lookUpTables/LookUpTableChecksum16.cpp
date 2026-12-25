@@ -32,12 +32,12 @@ const unsigned short LookUpTableChecksum16::table[256] = {
 };
 
 int
-LookUpTableChecksum16::eval(const char *buf, int count) const
+LookUpTableChecksum16::eval(const char *bufRef, int count) const
 {
     unsigned short crc = 0;
 
     while (count--) {
-        crc = (crc >> 8) ^ table[(unsigned char)(crc ^ *buf++)];
+        crc = (crc >> 8) ^ table[(unsigned char)(crc ^ *bufRef++)];
     }
 
     return ((int)crc);

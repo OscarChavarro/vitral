@@ -14,9 +14,9 @@ References:
 #include "vsdk/toolkit/media/solidTexture/TextureUtils.h"
 
 BumpTextureFixture::BumpTextureFixture(
-    const ProceduralNoise *proceduralNoise,
-    TextureUtils *textureUtils)
-    : proceduralNoise(proceduralNoise), textureUtils(textureUtils)
+    const ProceduralNoise *inProceduralNoiseRef,
+    TextureUtils *inTextureUtilsRef)
+    : proceduralNoiseRef(inProceduralNoiseRef), textureUtilsRef(inTextureUtilsRef)
 {
 }
 
@@ -27,7 +27,7 @@ Implements: normal += wave(point - center), wave(v) = direction(v) * cycloid(nor
 void
 BumpTextureFixture::ripples(
     double x, double y, double z, double bumpAmount, double frequency,
-    double phase, int numberOfWaves, Vector3Dd *normal) const
+    double phase, int numberOfWaves, Vector3Dd *normalRef) const
 {
     int i;
     Vector3Dd point;
@@ -37,7 +37,7 @@ BumpTextureFixture::ripples(
 
     for (i = 0; i < numberOfWaves; i++) {
         point = Vector3Dd(x, y, z);
-        point = point.subtract(textureUtils->waveSources()[i]);
+        point = point.subtract(textureUtilsRef->waveSources()[i]);
         length = point.dotProduct(point);
         if (length == 0.0) {
             length = 1.0;
@@ -45,12 +45,12 @@ BumpTextureFixture::ripples(
 
         length = Math::sqrt(length);
         index = length * frequency + phase;
-        scalar = proceduralNoise->cycloidal(index) * bumpAmount;
+        scalar = proceduralNoiseRef->cycloidal(index) * bumpAmount;
 
         point = point.multiply(scalar / length / (double)numberOfWaves);
-        *normal = normal->add(point);
+        *normalRef = normalRef->add(point);
     }
-    *normal = (*normal).normalizedFast();
+    *normalRef = (*normalRef).normalizedFast();
 }
 
 /**
@@ -60,7 +60,7 @@ Implements: wave(v) = direction((point-c)*f)/f with per-source frequency scaling
 void
 BumpTextureFixture::waves(
     double x, double y, double z, double bumpAmount, double frequency,
-    double phase, int numberOfWaves, Vector3Dd *normal) const
+    double phase, int numberOfWaves, Vector3Dd *normalRef) const
 {
     int i;
     Vector3Dd point;
@@ -71,21 +71,21 @@ BumpTextureFixture::waves(
 
     for (i = 0; i < numberOfWaves; i++) {
         point = Vector3Dd(x, y, z);
-        point = point.subtract(textureUtils->waveSources()[i]);
+        point = point.subtract(textureUtilsRef->waveSources()[i]);
         length = point.dotProduct(point);
         if (length == 0.0) {
             length = 1.0;
         }
 
         length = Math::sqrt(length);
-        index = (length * frequency * textureUtils->waveFrequency()[i]) + phase;
-        sinValue = proceduralNoise->cycloidal(index);
+        index = (length * frequency * textureUtilsRef->waveFrequency()[i]) + phase;
+        sinValue = proceduralNoiseRef->cycloidal(index);
 
-        scalar = sinValue * bumpAmount / textureUtils->waveFrequency()[i];
+        scalar = sinValue * bumpAmount / textureUtilsRef->waveFrequency()[i];
         point = point.multiply(scalar / length / (double)numberOfWaves);
-        *normal = normal->add(point);
+        *normalRef = normalRef->add(point);
     }
-    *normal = (*normal).normalizedFast();
+    *normalRef = (*normalRef).normalizedFast();
 }
 
 /**
@@ -94,7 +94,7 @@ Implements: normal += DNoise(point).
 */
 void
 BumpTextureFixture::bumps(
-    double x, double y, double z, double bumpAmount, Vector3Dd *normal) const
+    double x, double y, double z, double bumpAmount, Vector3Dd *normalRef) const
 {
     Vector3Dd bumpTurbulence;
 
@@ -102,10 +102,10 @@ BumpTextureFixture::bumps(
         return; // why are we here?
     }
 
-    proceduralNoise->differentialNoise(&bumpTurbulence, x, y, z); // Get Normal Displacement value
+    proceduralNoiseRef->differentialNoise(&bumpTurbulence, x, y, z); // Get Normal Displacement value
     bumpTurbulence = bumpTurbulence.multiply(bumpAmount);
-    *normal = normal->add(bumpTurbulence); // Displace "normal"
-    *normal = (*normal).normalizedFast(); // Normalize normal
+    *normalRef = normalRef->add(bumpTurbulence); // Displace "normal"
+    *normalRef = (*normalRef).normalizedFast(); // Normalize normal
 }
 
 /**
@@ -114,7 +114,7 @@ Similar to bumps but uses Noise() to gate the amount of DNoise() perturbation.
 */
 void
 BumpTextureFixture::dents(
-    double x, double y, double z, double bumpAmount, Vector3Dd *normal) const
+    double x, double y, double z, double bumpAmount, Vector3Dd *normalRef) const
 {
     Vector3Dd stuccoTurbulence;
     double noise;
@@ -123,15 +123,15 @@ BumpTextureFixture::dents(
         return; // Why are we here?
     }
 
-    noise = proceduralNoise->noise(x, y, z);
+    noise = proceduralNoiseRef->noise(x, y, z);
 
     noise = noise * noise * noise * bumpAmount;
 
-    proceduralNoise->differentialNoise(&stuccoTurbulence, x, y, z); // Get Normal Displacement value
+    proceduralNoiseRef->differentialNoise(&stuccoTurbulence, x, y, z); // Get Normal Displacement value
 
     stuccoTurbulence = stuccoTurbulence.multiply(noise);
-    *normal = normal->add(stuccoTurbulence); // Displace "normal"
-    *normal = (*normal).normalizedFast(); // Normalize normal!
+    *normalRef = normalRef->add(stuccoTurbulence); // Displace "normal"
+    *normalRef = (*normalRef).normalizedFast(); // Normalize normal!
 }
 
 /**
@@ -142,7 +142,7 @@ Vector-valued turbulence: sum over octaves of |DNoise(p*scale)| / scale.
 */
 void
 BumpTextureFixture::wrinkles(
-    double x, double y, double z, double bumpAmount, Vector3Dd *normal) const
+    double x, double y, double z, double bumpAmount, Vector3Dd *normalRef) const
 {
     int i;
     double scale = 1.0;
@@ -158,7 +158,7 @@ BumpTextureFixture::wrinkles(
     double rz = 0.0;
 
     for (i = 0; i < 10; scale *= 2.0, i++) {
-        proceduralNoise->differentialNoise(&value, x * scale, y * scale, z * scale); // scale
+        proceduralNoiseRef->differentialNoise(&value, x * scale, y * scale, z * scale); // scale
         rx += TextureUtils::fabsInline(value.x() / scale);
         ry += TextureUtils::fabsInline(value.y() / scale);
         rz += TextureUtils::fabsInline(value.z() / scale);
@@ -166,6 +166,6 @@ BumpTextureFixture::wrinkles(
     result = Vector3Dd(rx, ry, rz);
 
     result = result.multiply(bumpAmount);
-    *normal = normal->add(result); // Displace "normal"
-    *normal = (*normal).normalizedFast(); // Normalize normal!
+    *normalRef = normalRef->add(result); // Displace "normal"
+    *normalRef = (*normalRef).normalizedFast(); // Normalize normal!
 }

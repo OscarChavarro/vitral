@@ -8,22 +8,23 @@
 
 BOOLEAN
 PersistenceWrl::importEnvironment(
-    PersistenceElement *source,
+    PersistenceElement *sourceRef,
     const String &baseUrl,
-    WrlResourceProvider *provider,
-    SimpleScene *scene,
-    ArrayList<WrlDiagnostic> *diagnostics)
+    WrlResourceProvider *providerRef,
+    SimpleScene *sceneRef,
+    ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
     ArrayList<WrlDiagnostic> found;
-    WrlDocument *document = ReaderWrl::readDocument(source, &found);
+    /// OWN: deleted in this function.
+    WrlDocument *document = ReaderWrl::readDocument(sourceRef, &found);
     BOOLEAN readable = document != NULL && !ReaderWrl::hasErrors(found);
     if ( readable ) {
-        WrlSceneImporter::importScene(*document, baseUrl, provider, scene, &found);
+        WrlSceneImporter::importScene(*document, baseUrl, providerRef, sceneRef, &found);
     }
     delete document;
-    if ( diagnostics != NULL ) {
+    if ( diagnosticsRef != NULL ) {
         for ( long i = 0; i < found.size(); i++ ) {
-            diagnostics->add(found.get(i));
+            diagnosticsRef->add(found.get(i));
         }
     }
     return readable;
@@ -31,13 +32,14 @@ PersistenceWrl::importEnvironment(
 
 BOOLEAN
 PersistenceWrl::exportEnvironment(
-    PersistenceElement *destination,
+    PersistenceElement *destinationRef,
     const SimpleScene &scene,
     const WrlExportConfiguration &configuration,
-    ArrayList<WrlDiagnostic> *diagnostics)
+    ArrayList<WrlDiagnostic> *diagnosticsRef)
 {
-    WrlDocument *document = WrlSceneExporter::exportScene(scene, configuration, diagnostics);
-    BOOLEAN written = WriterWrl::writeDocument(*document, destination, configuration.getSignificantDigits());
+    /// OWN: deleted in this function.
+    WrlDocument *document = WrlSceneExporter::exportScene(scene, configuration, diagnosticsRef);
+    BOOLEAN written = WriterWrl::writeDocument(*document, destinationRef, configuration.getSignificantDigits());
     delete document;
     return written;
 }

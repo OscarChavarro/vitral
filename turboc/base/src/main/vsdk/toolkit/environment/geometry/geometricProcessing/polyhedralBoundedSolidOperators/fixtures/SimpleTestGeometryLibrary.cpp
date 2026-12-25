@@ -12,6 +12,7 @@
 
 PolyhedralBoundedSolid* SimpleTestGeometryLibrary::createTestObjectMANT1986_1()
 {
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid;
 
     solid = new PolyhedralBoundedSolid();
@@ -33,12 +34,14 @@ PolyhedralBoundedSolid* SimpleTestGeometryLibrary::createTestObjectMANT1986_1()
 }
 
 
+/// OWN (return): new solid; the caller deletes it.
 static PolyhedralBoundedSolid* translatedBox(double sx, double sy, double sz,
     double tx, double ty, double tz)
 {
     Matrix4x4d T;
     T = T.translation(tx, ty, tz);
     Box box(Vector3Dd(sx, sy, sz));
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid = box.exportToPolyhedralBoundedSolid();
     PolyhedralBoundedSolidModeler::applyTransformation(solid, T);
     PolyhedralBoundedSolidValidationEngine::validateIntermediate(solid, FALSE);
@@ -48,11 +51,24 @@ static PolyhedralBoundedSolid* translatedBox(double sx, double sy, double sz,
 /**
 C++ ownership: the operands of a set operation stay owned by the caller.
 */
+/// OWN: `a`, `b`: deleted by the callee.
+/// OWN (return): new solid; the caller deletes it.
 static PolyhedralBoundedSolid* unionAndRelease(PolyhedralBoundedSolid* a,
     PolyhedralBoundedSolid* b)
 {
-    PolyhedralBoundedSolid* result = PolyhedralBoundedSolidModeler::setOp(
-        a, b, PolyhedralBoundedSolidModeler::UNION);
+    /// OWN: new solid; returned to the caller.
+    PolyhedralBoundedSolid* result;
+    try {
+        result = PolyhedralBoundedSolidModeler::setOp(
+            a, b, PolyhedralBoundedSolidModeler::UNION);
+    }
+#ifndef VSDK_WITHOUT_EXCEPTIONS
+    catch ( ... ) {
+        delete a;
+        delete b;
+        throw;
+    }
+#endif
     delete a;
     delete b;
     return result;
@@ -61,7 +77,9 @@ static PolyhedralBoundedSolid* unionAndRelease(PolyhedralBoundedSolid* a,
 
 PolyhedralBoundedSolid* SimpleTestGeometryLibrary::createTestObjectAPPE1967_3()
 {
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* a;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* b;
 
     a = createTestObjectAPPE1967_1();
@@ -72,11 +90,17 @@ PolyhedralBoundedSolid* SimpleTestGeometryLibrary::createTestObjectAPPE1967_3()
 
 PolyhedralBoundedSolid* SimpleTestGeometryLibrary::createTestObjectAPPE1967_2()
 {
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* a;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* b;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* c;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* d;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* ab;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* cd;
 
     a = translatedBox(0.6, 0.2, 0.2, 0.3, 0.1+0.4, 0.1+0.4);
@@ -92,19 +116,33 @@ PolyhedralBoundedSolid* SimpleTestGeometryLibrary::createTestObjectAPPE1967_2()
 
 PolyhedralBoundedSolid* SimpleTestGeometryLibrary::createTestObjectAPPE1967_1()
 {
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* a;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* b;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* c;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* d;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* e;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* f;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* g;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* h;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* ac;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* bd;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* eg;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* fh;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* abcd;
+    /// OWN: new solid; passes to `unionAndRelease`, which deletes it.
     PolyhedralBoundedSolid* efgh;
 
     a = translatedBox(1, 0.2, 0.2, 0.5, 0.1, 0.1);
@@ -143,7 +181,9 @@ ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestObjectPa
 ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestObjectPairMANT1988_3()
 {
     ArrayList<PolyhedralBoundedSolid*> operands;
+    /// OWN: handed to list `operands`, handed to `parentSolidRef`.
     PolyhedralBoundedSolid* a;
+    /// OWN: new solid; passes to the list of operands, whose caller deletes it.
     PolyhedralBoundedSolid* b;
 
     //-----------------------------------------------------------------
@@ -179,6 +219,7 @@ ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestObjectPa
     Matrix4x4d T;
 
     //-----------------------------------------------------------------
+    /// OWN: handed to list `operands`, handed to `parentSolidRef`.
     PolyhedralBoundedSolid* leftView = new PolyhedralBoundedSolid();
     PolyhedralBoundedSolidEulerOperators::mvfs(leftView, Vector3Dd(0, 1, 0), 1, 1);
     PolyhedralBoundedSolidEulerOperators::smev(leftView, 1, 1, 2, Vector3Dd(3.1/3.7, 1, 0));
@@ -193,6 +234,7 @@ ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestObjectPa
         leftView, leftView->findFace(1), T);
 
     //-----------------------------------------------------------------
+    /// OWN: handed to list `operands`, handed to `parentSolidRef`.
     PolyhedralBoundedSolid* frontView = new PolyhedralBoundedSolid();
     PolyhedralBoundedSolidEulerOperators::mvfs(frontView, Vector3Dd(0, 0, 0), 1, 1);
     PolyhedralBoundedSolidEulerOperators::smev(frontView, 1, 1, 2, Vector3Dd(0, 1, 0));
@@ -220,6 +262,7 @@ ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestObjectPa
     Matrix4x4d T;
 
     //-----------------------------------------------------------------
+    /// OWN: handed to list `operands`, handed to `parentSolidRef`.
     PolyhedralBoundedSolid* leftView = new PolyhedralBoundedSolid();
     PolyhedralBoundedSolidEulerOperators::mvfs(leftView, Vector3Dd(0, 1, 0), 1, 1);
     PolyhedralBoundedSolidEulerOperators::smev(leftView, 1, 1, 2, Vector3Dd(1, 1, 0));
@@ -235,6 +278,7 @@ ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestObjectPa
         leftView, leftView->findFace(1), T);
 
     //-----------------------------------------------------------------
+    /// OWN: handed to list `operands`, handed to `parentSolidRef`.
     PolyhedralBoundedSolid* frontView = new PolyhedralBoundedSolid();
     PolyhedralBoundedSolidEulerOperators::mvfs(frontView, Vector3Dd(0, 0, 0), 1, 1);
     PolyhedralBoundedSolidEulerOperators::smev(frontView, 1, 1, 2, Vector3Dd(0, 1, 0));
@@ -260,11 +304,13 @@ ArrayList<PolyhedralBoundedSolid*> SimpleTestGeometryLibrary::createTestObjectPa
     ArrayList<PolyhedralBoundedSolid*> operands;
 
     //-----------------------------------------------------------------
+    /// OWN: new solid; passes to the list of operands, whose caller deletes it.
     PolyhedralBoundedSolid* block = translatedBox(0.5, 1, 0.6,
         0.25 + 0.1375, 0.5, 0.3);
 
     //-----------------------------------------------------------------
     double facesModelDelta = 0.05;
+    /// OWN: handed to list `operands`, handed to `parentSolidRef`.
     PolyhedralBoundedSolid* wedge = new PolyhedralBoundedSolid();
 
     if ( situation == -1 ) {

@@ -4,16 +4,16 @@
 #include "vsdk/toolkit/environment/scene/csg/CsgExactArithmetic.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactTransform.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactQuadric.h"
-BOOLEAN CsgExactQuadric::world(const double* local, const Matrix4x4d& forward, double* result)
+BOOLEAN CsgExactQuadric::world(const double* localRef, const Matrix4x4d& forward, double* resultRef)
 { int i; int k; int j;
-    if (!local || !result) return FALSE;
-    for (i =0;i<10;++i) if (!Double::isFinite(local[i])) return FALSE;
+    if (!localRef || !resultRef) return FALSE;
+    for (i =0;i<10;++i) if (!Double::isFinite(localRef[i])) return FALSE;
     double inverse[4][4]; if (!CsgExactTransform::inverseNumerator(forward,inverse)) return FALSE;
-    double q[4][4]={{local[0],0,0,0},{0,local[1],0,0},{0,0,local[2],0},{0,0,0,local[9]}};
+    double q[4][4]={{localRef[0],0,0,0},{0,localRef[1],0,0},{0,0,localRef[2],0},{0,0,0,localRef[9]}};
     const int row[6]={0,0,1,0,1,2}, col[6]={1,2,2,3,3,3};
     for (k =0;k<6;++k) {
-        const double half=local[3+k]*0.5;
-        if (!CsgExactArithmetic::equalProducts(local[3+k],0.5,half,1)) return FALSE;
+        const double half=localRef[3+k]*0.5;
+        if (!CsgExactArithmetic::equalProducts(localRef[3+k],0.5,half,1)) return FALSE;
         q[row[k]][col[k]]=q[col[k]][row[k]]=half;
     }
     double intermediate[4][4], world[4][4];
@@ -31,6 +31,6 @@ BOOLEAN CsgExactQuadric::world(const double* local, const Matrix4x4d& forward, d
         candidate[3+k]=world[row[k]][col[k]]*2;
         if (!CsgExactArithmetic::equalProducts(world[row[k]][col[k]],2,candidate[3+k],1)) return FALSE;
     }
-    for (i =0;i<10;++i) result[i]=candidate[i];
+    for (i =0;i<10;++i) resultRef[i]=candidate[i];
     return TRUE;
 }

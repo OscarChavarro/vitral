@@ -9,6 +9,7 @@
 class ParametricCurve : public Curve {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -37,6 +38,7 @@ public:
     void addPoint(const ArrayList<Vector3Dd>& point, int type);
     void addPointAt(const ArrayList<Vector3Dd>& point, int type, int position);
     const ArrayList<Vector3Dd>& getPointVector(int pos) const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     virtual const Vector3Dd* getPoint(int idx) const;
     int getPointSize() const;
     /**
@@ -54,6 +56,7 @@ public:
     BOOLEAN evaluate(int endingSegment, double t, Vector3Dd& outPoint) const;
     ArrayList<Vector3Dd> calculatePoints(int endingPointForSegment, BOOLEAN withBrokenRects) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
 
@@ -66,6 +69,7 @@ public:
     @return a new buffer with the segments approximating the curve, owned by
     the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual Calligraphic3DBuffer* exportToCalligraphic3DBuffer();
 
 private:

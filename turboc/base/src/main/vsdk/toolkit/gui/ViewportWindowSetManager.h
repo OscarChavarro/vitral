@@ -28,20 +28,24 @@ private:
     int globalViewportYSize;
     int viewOrderStyle;
     BOOLEAN fullViewport;
+    /// OWN: elements deleted in `ViewportWindowSetManager::~ViewportWindowSetManager`.
     ArrayList<ViewportWindow*> views;
 
     ViewportWindowSetManager(const ViewportWindowSetManager& other);
     ViewportWindowSetManager& operator=(const ViewportWindowSetManager& other);
 
-    static void place(ViewportWindow* view, const double rectangle[4]);
+    /// BORROW: `viewRef`, `rectangleRef`: valid during the call; never deleted here.
+    static void place(ViewportWindow* viewRef, const double rectangleRef[4]);
+    /// BORROW: `layoutsRef`: valid during the call; never deleted here.
     static void placeAll(ArrayList<ViewportWindow*>& views,
-        const double (*layouts)[4], int count, int styles, int style);
+        const double (*layoutsRef)[4], int count, int styles, int style);
     static int keepOneSelected(ArrayList<ViewportWindow*>& views);
     static int doLayout(ArrayList<ViewportWindow*>& views,
         int selectedForFullScreen, int style);
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     ViewportWindowSetManager();
@@ -68,6 +72,8 @@ public:
     several overlap) becomes the selected one and the others are deselected
     @return the view under the position, or null if no active view is there
     */
+    /// BORROW (return): view of `views` under the pointer, or null; owned by this manager; never
+    /// deleted by the caller.
     ViewportWindow* getSelectedViewFromPointerPosition(int x, int y,
         BOOLEAN changeSelection);
 

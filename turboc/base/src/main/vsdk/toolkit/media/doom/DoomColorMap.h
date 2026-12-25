@@ -24,7 +24,8 @@ class DoomColorMap
     */
     explicit DoomColorMap(const ArrayList<unsigned char> &inIndexes);
     long getIndex(long color) const;
-    void remap(const RGBColorPalette &palette, RGBColorPalette *outRemapped) const;
+    /// BORROW: `outRemappedRef`: valid during the call; never deleted here.
+    void remap(const RGBColorPalette &palette, RGBColorPalette *outRemappedRef) const;
 };
 
 inline DoomColorMap::DoomColorMap()

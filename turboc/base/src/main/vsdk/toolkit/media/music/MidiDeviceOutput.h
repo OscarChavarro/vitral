@@ -29,6 +29,7 @@ class MidiDeviceOutput : public MidiOutput
 
     virtual String getName() const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual MidiEngine *createEngine(const MidiSequence &sequence);
 };
 

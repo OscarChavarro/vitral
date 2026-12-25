@@ -46,33 +46,57 @@ class WrlSceneImporter {
   private:
     enum { MAXIMUM_INLINE_DEPTH = 32 };
 
-    SimpleScene *scene;
-    ArrayList<WrlDiagnostic> *diagnostics;
-    WrlResourceProvider *provider;
+    /// BORROW: scene of the caller, which owns what is imported; must outlive this importer; never
+    /// deleted here.
+    SimpleScene *sceneRef;
+    /// BORROW: list of the caller, where the problems are added; may be null; never deleted here.
+    ArrayList<WrlDiagnostic> *diagnosticsRef;
+    /// BORROW: provider of the caller, or null; must outlive this importer; never deleted here.
+    WrlResourceProvider *providerRef;
     /// The URL of the document whose nodes are being imported
     String baseUrl;
     /// The URLs of the documents being imported: the given one, then the Inline documents inside it
     ArrayList<String> inlineUrls;
     /// The expanded Inline documents, kept until the end: their nodes are keys of `geometries` and `images`
+    /// OWN: elements deleted in `WrlSceneImporter::~WrlSceneImporter`.
     ArrayList<WrlDocument *> inlineDocuments;
     /// The line of the outermost Inline being imported, where what happens inside it is reported
     int inlineLine;
+    /// BORROW: elements owned by the scene (`SimpleScene::addGeometry`); null for a geometry not
+    /// imported.
     HashMap<const WrlNode *, Geometry *> geometries;
+    /// BORROW: elements owned by the scene; null for an image that is not imported.
     HashMap<const WrlNode *, Image *> images;
     BOOLEAN backgroundFound;
 
+    /// BORROW: `inSceneRef`: scene of the caller, which owns what is imported; must outlive this
+    /// importer; never deleted here.
+    /// BORROW: `inDiagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
+    /// BORROW: `inProviderRef`: provider of the caller, or null; must outlive this importer; never
+    /// deleted here.
     WrlSceneImporter(
-        SimpleScene *inScene, ArrayList<WrlDiagnostic> *inDiagnostics, WrlResourceProvider *inProvider,
+        SimpleScene *inSceneRef, ArrayList<WrlDiagnostic> *inDiagnosticsRef, WrlResourceProvider *inProviderRef,
         const String &inBaseUrl);
     ~WrlSceneImporter();
 
-    void report(const WrlNode *node, const String &message);
-    void importNode(const WrlNode *node, const Matrix4x4d &placement, BOOLEAN topLevel);
-    void importChildren(const WrlNode *node, const char *field, const Matrix4x4d &placement);
-    void importInline(const WrlNode *node, const Matrix4x4d &placement);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    void report(const WrlNode *nodeRef, const String &message);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    void importNode(const WrlNode *nodeRef, const Matrix4x4d &placement, BOOLEAN topLevel);
+    /// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
+    void importChildren(const WrlNode *nodeRef, const char *fieldRef, const Matrix4x4d &placement);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    void importInline(const WrlNode *nodeRef, const Matrix4x4d &placement);
     BOOLEAN isBeingInlined(const String &url) const;
-    void importShape(const WrlNode *shape, const Matrix4x4d &placement);
-    Geometry *importGeometry(const WrlNode *node, Matrix4x4d *local);
+    /// BORROW: `shapeRef`: valid during the call; never deleted here.
+    void importShape(const WrlNode *shapeRef, const Matrix4x4d &placement);
+    /// ARENA: `nodeRef`: node of the expanded document; also a key of the geometry map during the
+    /// import.
+    /// BORROW: `localRef`: valid during the call; never deleted here.
+    /// BORROW (return): geometry of the scene, the same for every call with a node; may be null;
+    /// never deleted by the caller.
+    Geometry *importGeometry(const WrlNode *nodeRef, Matrix4x4d *localRef);
 
     /**
     The inverse of an affine matrix, also affine: `Matrix4x4d::inverse` may
@@ -80,21 +104,40 @@ class WrlSceneImporter {
     scale), which an affine placement does not accept
     */
     static Matrix4x4d affineInverse(const Matrix4x4d &forward);
-    SimpleMaterial importMaterial(const WrlNode *shape, BOOLEAN textured, BOOLEAN unlit);
-    Image *importTexture(const WrlNode *shape);
+    /// BORROW: `shapeRef`: valid during the call; never deleted here.
+    SimpleMaterial importMaterial(const WrlNode *shapeRef, BOOLEAN textured, BOOLEAN unlit);
+    /// BORROW: `shapeRef`: valid during the call; never deleted here.
+    /// BORROW (return): image owned by the scene, or null; never deleted by the caller.
+    Image *importTexture(const WrlNode *shapeRef);
+    /// OWN (return): new image, or null when none can be read; the caller deletes it.
     Image *readImage(const WrlFieldValue &urls);
-    Background *importPanorama(const WrlNode *node);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    /// OWN (return): new background, or null; the caller gives it to the scene; its images belong
+    /// to the scene.
+    Background *importPanorama(const WrlNode *nodeRef);
     /// The image with an alpha channel: itself, or an opaque copy that replaces it (deleted)
+    /// OWN: `image`: ownership passes to this function, which returns it or deletes it after the
+    /// copy.
+    /// OWN (return): the image given or its new copy; the caller owns it.
     static RGBAImageUncompressed *withAlpha(Image *image);
-    void importLight(const WrlNode *node, const Matrix4x4d &placement, BOOLEAN topLevel);
-    void importViewpoint(const WrlNode *node, const Matrix4x4d &placement);
-    void importBackground(const WrlNode *node);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    void importLight(const WrlNode *nodeRef, const Matrix4x4d &placement, BOOLEAN topLevel);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    void importViewpoint(const WrlNode *nodeRef, const Matrix4x4d &placement);
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    void importBackground(const WrlNode *nodeRef);
 
-    static Matrix4x4d transformOf(const WrlNode *transform);
-    static Vector3Dd vectorOf(const WrlNode *node, const char *field);
-    static ColorRgb colorOf(const WrlNode *node, const char *field, double factor);
-    static double numberOf(const WrlNode *node, const char *field);
-    static const WrlNode *nodeOf(const WrlNode *node, const char *field);
+    /// BORROW: `transformRef`: valid during the call; never deleted here.
+    static Matrix4x4d transformOf(const WrlNode *transformRef);
+    /// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
+    static Vector3Dd vectorOf(const WrlNode *nodeRef, const char *fieldRef);
+    /// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
+    static ColorRgb colorOf(const WrlNode *nodeRef, const char *fieldRef, double factor);
+    /// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
+    static double numberOf(const WrlNode *nodeRef, const char *fieldRef);
+    /// BORROW: `nodeRef`, `fieldRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the document tables; deleted with its `WrlDocument`; may be null.
+    static const WrlNode *nodeOf(const WrlNode *nodeRef, const char *fieldRef);
 
   public:
   private:
@@ -106,16 +149,22 @@ class WrlSceneImporter {
     Adds the bodies, lights, cameras, background and images of the
     document to the scene, which owns them.
     @param baseUrl the URL of the document, for the URLs it names
-    @param provider gives the files and images the document names; may be
-    nullptr: then they are reported and left out
-    @param diagnostics where losses and problems are added; may be nullptr
+    @param providerRef gives the files and images the document names; may be
+    NULL: then they are reported and left out
+    @param diagnosticsRef where losses and problems are added; may be NULL
     */
+    /// BORROW: `providerRef`: provider of the caller, or null; valid during the import; never
+    /// deleted here.
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during
+    /// the import.
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
     static void importScene(
         const WrlDocument &document,
         const String &baseUrl,
-        WrlResourceProvider *provider,
-        SimpleScene *scene,
-        ArrayList<WrlDiagnostic> *diagnostics);
+        WrlResourceProvider *providerRef,
+        SimpleScene *sceneRef,
+        ArrayList<WrlDiagnostic> *diagnosticsRef);
 
     /// From VRML coordinates (Y up) to VITRAL ones (Z up): +90 degrees about X
     static Matrix4x4d getYUpToZUp();

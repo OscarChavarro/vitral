@@ -72,7 +72,8 @@ private:
     BOOLEAN isInside(long node) const;
     int edgeVertex(long inside, long outside);
     void polygonizeTetrahedron(long n0, long n1, long n2, long n3);
-    Vector3Dd centroid(const long* nodes, int count) const;
+    /// BORROW: `nodesRef`: valid during the call; never deleted here.
+    Vector3Dd centroid(const long* nodesRef, int count) const;
     Vector3Dd newellNormal(const ArrayList<int>& polygon) const;
     BOOLEAN isPlanar(const ArrayList<int>& quad) const;
     static void reverse(ArrayList<int>& polygon);
@@ -80,6 +81,7 @@ private:
 public:
     _PBSPolygonizer(int nodesX, int nodesY, int nodesZ, const Vector3Dd& origin,
         const Vector3Dd& spacing, const ArrayList<double>& values);
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* build();
 };
 
@@ -177,9 +179,11 @@ ArrayList<double> _PBSPolygonizer::separateFromZero(
                 }
                 double largestDifference = 0;
                 for ( n = 0; n < 14; n++ ) {
-                    const int* offset = TETRAHEDRA_NEIGHBORS[n];
-                    double w = original.get(nodeIndex(i + offset[0],
-                        j + offset[1], k + offset[2]));
+                    /// BORROW: element of `TETRAHEDRA_NEIGHBORS`; valid in this function; never
+                    /// deleted here.
+                    const int* offsetRef = TETRAHEDRA_NEIGHBORS[n];
+                    double w = original.get(nodeIndex(i + offsetRef[0],
+                        j + offsetRef[1], k + offsetRef[2]));
                     if ( Double::isFinite(w) ) {
                         largestDifference = Math::max(largestDifference,
                             Math::abs(w - v));
@@ -237,9 +241,10 @@ int _PBSPolygonizer::edgeVertex(
 {
     long key = Math::min(inside, outside) * values.size() +
         Math::max(inside, outside);
-    const int* known = edgeVertices.get(key);
-    if ( known != NULL ) {
-        return *known;
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const int* knownRef = edgeVertices.get(key);
+    if ( knownRef != NULL ) {
+        return *knownRef;
     }
     double a = values.get(inside);
     double b = values.get(outside);
@@ -282,10 +287,11 @@ PolyhedralBoundedSolid* _PBSPolygonizer::build()
                         j + ((c >> 1) & 1), k + ((c >> 2) & 1));
                 }
                 for ( t = 0; t < 6; t++ ) {
-                    const int* tetrahedron = TETRAHEDRA[t];
-                    polygonizeTetrahedron(corners[tetrahedron[0]],
-                        corners[tetrahedron[1]], corners[tetrahedron[2]],
-                        corners[tetrahedron[3]]);
+                    /// BORROW: element of `TETRAHEDRA`; valid in this function; never deleted here.
+                    const int* tetrahedronRef = TETRAHEDRA[t];
+                    polygonizeTetrahedron(corners[tetrahedronRef[0]],
+                        corners[tetrahedronRef[1]], corners[tetrahedronRef[2]],
+                        corners[tetrahedronRef[3]]);
                 }
             }
         }
@@ -366,12 +372,12 @@ void _PBSPolygonizer::polygonizeTetrahedron(
 }
 
 Vector3Dd _PBSPolygonizer::centroid(
-    const long* nodes, int count) const
+    const long* nodesRef, int count) const
 {
     Vector3Dd sum(0, 0, 0);
     int i;
     for ( i = 0; i < count; i++ ) {
-        sum = sum.add(nodePosition(nodes[i]));
+        sum = sum.add(nodePosition(nodesRef[i]));
     }
     return sum.multiply(1.0 / count);
 }

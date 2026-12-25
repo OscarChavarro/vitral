@@ -31,7 +31,8 @@ public:
     As `readTree(String)`, with the content of the stream (that is not
     closed).
     */
-    JsonNode readTree(InputStream* source);
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
+    JsonNode readTree(InputStream* sourceRef);
 
     /**
     @return why the content of the last `readTree` is not JSON, as "<problem>

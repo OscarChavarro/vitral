@@ -37,6 +37,7 @@ public:
 
     void setPlane(const InfinitePlane& plane, const Vector3Dd& point, const Vector3Dd& normal);
     void setPlane(const Vector3Dd& point, const Vector3Dd& normal);
+    /// BORROW (return): attribute `currentSnapshot`, or null; never deleted by the caller.
     PlaneSnapshot* acquireSnapshot();
     void update();
     InfinitePlane getPlane() const;
@@ -58,16 +59,21 @@ public:
     and sized so it covers a fixed fraction of the area of the viewport (the
     more the plane is seen edge-on, the larger it is, up to a limit).
 
-    @param camera camera that views the gizmo; its vectors are updated
-    @param outCorners the 4 corners of the frame, in the order they are drawn
+    @param cameraRef camera that views the gizmo; its vectors are updated
+    @param outCornersRef the 4 corners of the frame, in the order they are drawn
     as a closed contour
     @return FALSE if the plane is degenerate (the Java version returns null)
     */
-    BOOLEAN buildFrameCorners(Camera* camera, Vector3Dd outCorners[4]) const;
+    /// BORROW: `cameraRef`, `outCornersRef`: valid during the call; never deleted here.
+    BOOLEAN buildFrameCorners(Camera* cameraRef, Vector3Dd outCornersRef[4]) const;
 
 private:
     pthread_mutex_t pendingMutex;
+    /// OWN: deleted in `InfinitePlaneGizmo::setPlane`, `InfinitePlaneGizmo::~InfinitePlaneGizmo`.
     PlaneSnapshot* pendingSnapshot;
+    /// OWN: deleted in `InfinitePlaneGizmo::acquireSnapshot`,
+    /// `InfinitePlaneGizmo::~InfinitePlaneGizmo`.
+    PlaneSnapshot* currentSnapshot;
 
     InfinitePlane currentPlane;
     Vector3Dd currentPoint;
@@ -87,9 +93,11 @@ private:
     /// without bound when the plane is seen edge-on
     static const double MIN_PROJECTED_COSINE;
 
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
     static Vector3Dd buildTangent(const Vector3Dd& normal,
-                                  const Camera* camera);
-    static double calculateHalfSide(const Camera* camera,
+                                  const Camera* cameraRef);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static double calculateHalfSide(const Camera* cameraRef,
                                     const Vector3Dd& center,
                                     const Vector3Dd& normal);
     void recordDataArrival();

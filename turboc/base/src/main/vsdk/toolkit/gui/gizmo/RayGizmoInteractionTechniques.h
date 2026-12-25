@@ -22,7 +22,8 @@ private:
     static const double ORIGIN_STEP;
     static const double ANGLE_STEP_DEGREES;
 
-    RayGizmo* gizmo;
+    /// BORROW: gizmo of the caller, may be null; must outlive this object; never deleted here.
+    RayGizmo* gizmoRef;
     ArrayList<int> activationKeys;
     BOOLEAN active;
     Vector3Dd origin;
@@ -41,17 +42,22 @@ private:
     void clampPitch();
 
 public:
-    RayGizmoInteractionTechniques(RayGizmo* gizmo);
-    RayGizmoInteractionTechniques(RayGizmo* gizmo, int activationKey1);
-    RayGizmoInteractionTechniques(RayGizmo* gizmo, int activationKey1,
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner); never deleted here.
+    RayGizmoInteractionTechniques(RayGizmo* gizmoRef);
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner); never deleted here.
+    RayGizmoInteractionTechniques(RayGizmo* gizmoRef, int activationKey1);
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner); never deleted here.
+    RayGizmoInteractionTechniques(RayGizmo* gizmoRef, int activationKey1,
                                   int activationKey2);
     ~RayGizmoInteractionTechniques();
 
     BOOLEAN isActive() const;
     void setActive(BOOLEAN active);
+    /// BORROW (return): result of `RayGizmo::getInputGizmo`; never deleted by the caller.
     InputGizmo* getInputGizmo();
     BOOLEAN processKeyPressedEvent(const KeyEvent& event);
-    void setRay(const Ray* ray);
+    /// BORROW: `rayRef`: valid during the call; never deleted here.
+    void setRay(const Ray* rayRef);
 };
 
 #endif

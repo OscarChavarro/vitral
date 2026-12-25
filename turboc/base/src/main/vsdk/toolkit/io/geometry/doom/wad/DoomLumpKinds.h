@@ -46,10 +46,13 @@ class DoomLumpKinds
   private:
     /// The lumps that follow the lump of a map
     enum { MAP_DATA_COUNT = 10 };
+    /// BORROW: string constant; never deleted.
     static const char *const MAP_DATA_NAMES[MAP_DATA_COUNT];
     /// The pictures of the whole screen that belong to the GUI
     enum { GUI_SCREEN_COUNT = 7 };
+    /// BORROW: string constant; never deleted.
     static const char *const GUI_SCREEN_NAMES[GUI_SCREEN_COUNT];
+    /// BORROW: string constant; never deleted.
     static const char *const KIND_NAMES[KINDS];
 
     static BOOLEAN isMapName(const String &name);

@@ -15,12 +15,15 @@ class CsgPointWorkspace;
 // composite boundary only when every other operand is certified non-interfering.
 class CsgPointClassification {
 private:
+    /// BORROW: `witnessRef`, `proofRef`, `attributionRef`: valid during the call; never deleted
+    /// here.
     static GeometryContainment::Value classifyExpression(const CsgExpression& expression,
         const Vector3Dd& point, double tolerance, ArrayList<const CsgExpression*>& path,
-        CsgPointWitness* witness, CsgPointProof* proof, CsgPointAttribution* attribution);
+        CsgPointWitness* witnessRef, CsgPointProof* proofRef, CsgPointAttribution* attributionRef);
     static GeometryContainment::Value containmentOfExpression(const CsgExpression& expression,
         const Vector3Dd& point, double tolerance, CsgPointWorkspace& workspace);
-    static GeometryContainment::Value containmentOfOperand(const CsgOperandView* operand,
+    /// BORROW: `operandRef`: valid during the call; never deleted here.
+    static GeometryContainment::Value containmentOfOperand(const CsgOperandView* operandRef,
         const Vector3Dd& point, double tolerance, CsgPointWorkspace& workspace);
     static void truncate(CsgPointWorkspace& workspace, long int resultCount);
 public:

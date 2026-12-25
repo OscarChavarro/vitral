@@ -1,9 +1,9 @@
 #include <stddef.h>
 #include "java/lang/String.h"
 #include "vsdk/toolkit/media/shapeDescriptor/ShapeDescriptor.h"
-ShapeDescriptor::ShapeDescriptor(const String* label_) {
-    if (label_ != NULL) {
-        label = new String(*label_);
+ShapeDescriptor::ShapeDescriptor(const String* labelRef) {
+    if (labelRef != NULL) {
+        label = new String(*labelRef);
     } else {
         label = NULL;
     }
@@ -23,12 +23,12 @@ String* ShapeDescriptor::getLabel() const {
     return NULL;
 }
 
-void ShapeDescriptor::setLabel(const String* label_) {
+void ShapeDescriptor::setLabel(const String* labelRef) {
     if (label != NULL) {
         delete label;
     }
-    if (label_ != NULL) {
-        label = new String(*label_);
+    if (labelRef != NULL) {
+        label = new String(*labelRef);
     } else {
         label = NULL;
     }

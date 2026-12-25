@@ -32,28 +32,32 @@ public:
     Adds a point for each point of the grid, row by row along the major
     circle.
     */
-    static void paintPoints(Gizmo3DDrawList* out, const Torus* torus,
+    /// BORROW: `outRef`, `torusRef`: valid during the call; never deleted here.
+    static void paintPoints(Gizmo3DDrawList* outRef, const Torus* torusRef,
                             int majorSegments, int minorSegments);
 
     /**
     Adds, for each point (i, j) of the grid, the segment to (i, j + 1) along
     the minor circle, then the segment to (i + 1, j) along the major circle.
     */
-    static void paintWires(GizmoPrimitiveSink* out, const Torus* torus,
+    /// BORROW: `outRef`, `torusRef`: valid during the call; never deleted here.
+    static void paintWires(GizmoPrimitiveSink* outRef, const Torus* torusRef,
                            int majorSegments, int minorSegments);
 
     /**
     Adds, for each point of the grid, a segment of `NORMAL_LENGTH` along its
     unit normal.
     */
-    static void paintVertexNormals(GizmoPrimitiveSink* out,
-                                   const Torus* torus, int majorSegments,
+    /// BORROW: `outRef`, `torusRef`: valid during the call; never deleted here.
+    static void paintVertexNormals(GizmoPrimitiveSink* outRef,
+                                   const Torus* torusRef, int majorSegments,
                                    int minorSegments);
 
 private:
     TorusPainter();
 
-    static Vector3Dd pointAt(const Torus* torus, int i, int j,
+    /// BORROW: `torusRef`: valid during the call; never deleted here.
+    static Vector3Dd pointAt(const Torus* torusRef, int i, int j,
                              int majorSegments, int minorSegments);
 };
 

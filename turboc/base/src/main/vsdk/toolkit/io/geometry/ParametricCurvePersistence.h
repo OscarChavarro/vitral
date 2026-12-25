@@ -28,38 +28,46 @@ not.
 */
 class ParametricCurvePersistence {
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const rootName;
 
     /**
-    @param nodeRoot a `ParametricCurve` element
+    @param nodeRootRef a `ParametricCurve` element
     @return a new curve with the points of the element, owned by the caller
     @throws XmlException if the node is not a curve, or an attribute or a
     vector is malformed
     */
+    /// BORROW: `nodeRootRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static ParametricCurve* nodeToParametricCurve(
-        const Node* nodeRoot);
+        const Node* nodeRootRef);
 
     /**
-    @param curve curve to write
-    @param document document that creates the nodes
+    @param curveRef curve to write
+    @param documentRef document that creates the nodes
     @return a new `ParametricCurve` element, not yet in the document
     */
-    static Element* toElement(ParametricCurve* curve,
-                                            Document* document);
+    /// BORROW: `curveRef`, `documentRef`: valid during the call; never deleted here.
+    /// OWN (return): new element without parent; the caller deletes it or appends it to a node.
+    static Element* toElement(ParametricCurve* curveRef,
+                                            Document* documentRef);
 
     /** True when the node is an element with the name. */
-    static BOOLEAN isElement(const Node* node,
+    /// BORROW: `nodeRef`: valid during the call; never deleted here.
+    static BOOLEAN isElement(const Node* nodeRef,
                           const String& name);
 
     /** The child elements of the element with the name, in order. */
+    /// BORROW: `parentRef`: valid during the call; never deleted here.
     static ArrayList<Element*> childElements(
-        const Element* parent, const String& name);
+        const Element* parentRef, const String& name);
 
     /**
     The value of an attribute of the element as an integer.
     @throws XmlException if it is not an integer
     */
-    static int integerAttribute(const Element* element,
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    static int integerAttribute(const Element* elementRef,
                                 const String& name);
 };
 

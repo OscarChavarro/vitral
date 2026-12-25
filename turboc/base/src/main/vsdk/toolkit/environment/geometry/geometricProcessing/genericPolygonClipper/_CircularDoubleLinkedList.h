@@ -8,6 +8,7 @@
 template <class E>
 class _CircularDoubleLinkedList {
 private:
+    /// OWN: the ring of nodes; each one is deleted in `remove`, also called by the destructor.
     _DoubleLinkedListNode<E>* head;
     int currentSize;
 
@@ -21,6 +22,8 @@ public:
     int size() const { return currentSize; }
 
     void add(const E& data) {
+        /// OWN: handed to the ring of this list; deleted in `remove`, also called by the
+        /// destructor.
         _DoubleLinkedListNode<E>* newNode = new _DoubleLinkedListNode<E>();
         newNode->setData(data);
         if (head == 0) {
@@ -41,6 +44,8 @@ public:
 
     void add(int ind, const E& data) {
         if (head == 0 || ind >= currentSize) { add(data); return; }
+        /// OWN: handed to the ring of this list; deleted in `remove`, also called by the
+        /// destructor.
         _DoubleLinkedListNode<E>* newNode = new _DoubleLinkedListNode<E>();
         newNode->setData(data);
         if (ind == 0) {
@@ -54,12 +59,13 @@ public:
             ++currentSize;
             return;
         }
-        _DoubleLinkedListNode<E>* iterator = head;
-        for (int i = 0; i < ind; ++i) iterator = iterator->getNext();
-        iterator->getPrevious()->setNext(newNode);
-        newNode->setPrevious(iterator->getPrevious());
-        newNode->setNext(iterator);
-        iterator->setPrevious(newNode);
+        /// ARENA: node of this list; deleted in `remove`, also called by the destructor.
+        _DoubleLinkedListNode<E>* iteratorRef = head;
+        for (int i = 0; i < ind; ++i) iteratorRef = iteratorRef->getNext();
+        iteratorRef->getPrevious()->setNext(newNode);
+        newNode->setPrevious(iteratorRef->getPrevious());
+        newNode->setNext(iteratorRef);
+        iteratorRef->setPrevious(newNode);
         ++currentSize;
     }
 
@@ -75,6 +81,7 @@ public:
             currentSize = 0;
             return;
         }
+        /// OWN: node taken out of the ring; deleted here.
         _DoubleLinkedListNode<E>* target;
         if (ind == 0) {
             target = head;
@@ -93,15 +100,19 @@ public:
         --currentSize;
     }
 
-    _DoubleLinkedListNode<E>* insertBefore(const E& data, _DoubleLinkedListNode<E>* node) {
-        if (((node->isHead()) && node != head) || head == 0) {
+    /// ARENA: `nodeRef`: node of this list; deleted in `remove`, also called by the destructor.
+    /// ARENA (return): node of this list; deleted in `remove`, also called by the destructor.
+    _DoubleLinkedListNode<E>* insertBefore(const E& data, _DoubleLinkedListNode<E>* nodeRef) {
+        if (((nodeRef->isHead()) && nodeRef != head) || head == 0) {
             Logger::reportMessage("_CircularDoubleLinkedList", Logger::FATAL_ERROR,
                 "insertBefore", "Circ double linked list error: node not in this list.");
             return 0;
         }
+        /// OWN: handed to the ring of this list; deleted in `remove`, also called by the
+        /// destructor.
         _DoubleLinkedListNode<E>* newNode = new _DoubleLinkedListNode<E>();
         newNode->setData(data);
-        if (node == head) {
+        if (nodeRef == head) {
             head->getPrevious()->setNext(newNode);
             newNode->setHead(TRUE);
             newNode->setPrevious(head->getPrevious());
@@ -111,16 +122,21 @@ public:
             head = newNode;
         }
         else {
-            node->getPrevious()->setNext(newNode);
-            newNode->setPrevious(node->getPrevious());
-            newNode->setNext(node);
-            node->setPrevious(newNode);
+            nodeRef->getPrevious()->setNext(newNode);
+            newNode->setPrevious(nodeRef->getPrevious());
+            newNode->setNext(nodeRef);
+            nodeRef->setPrevious(newNode);
         }
         ++currentSize;
         return newNode;
     }
 
+    /// ARENA (return): node of this list; deleted in `remove`, also called by the destructor.
     _DoubleLinkedListNode<E>* getHead() const { return head; }
+private:
+    // Not copyable: declared and not defined
+    _CircularDoubleLinkedList(const _CircularDoubleLinkedList&);
+    _CircularDoubleLinkedList& operator=(const _CircularDoubleLinkedList&);
 };
 
 #endif

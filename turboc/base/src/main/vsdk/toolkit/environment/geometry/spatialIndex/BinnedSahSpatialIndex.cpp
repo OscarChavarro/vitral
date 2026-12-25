@@ -41,9 +41,10 @@ class _BinnedSahQueryVisitor {
         return FALSE;
     }
 
-    inline BOOLEAN visitLeaf(const int *order, int first, int count, double &inOutBestT, long int &entryTests)
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the call.
+    inline BOOLEAN visitLeaf(const int *orderRef, int first, int count, double &inOutBestT, long int &entryTests)
     {
-        return BinnedSahTraversal<_BinnedSahQueryVisitor>::visitPrimitives(*this, order, first, count, inOutBestT, entryTests);
+        return BinnedSahTraversal<_BinnedSahQueryVisitor>::visitPrimitives(*this, orderRef, first, count, inOutBestT, entryTests);
     }
 
     const SpatialQueryResult &getResult() const { return result; }
@@ -83,14 +84,14 @@ BinnedSahSpatialIndex::BinnedSahSpatialIndex(
     const ArrayList<double> &boxes,
     const ArrayList<int> &inUnboundedPrimitives,
     const int maximumLeafSize,
-    ArrayAllocator *inArrayAllocator) :
+    ArrayAllocator *inArrayAllocatorRef) :
     hierarchy(),
     unboundedPrimitives(),
     unbounded(),
     numberOfPrimitives((int)(boxes.size() / 6))
 {
-    if ( inArrayAllocator != 0 ) {
-        hierarchy.setArrayAllocator(inArrayAllocator);
+    if ( inArrayAllocatorRef != 0 ) {
+        hierarchy.setArrayAllocator(inArrayAllocatorRef);
     }
     int i;
     for ( i = 0; i < numberOfPrimitives; i++ ) {

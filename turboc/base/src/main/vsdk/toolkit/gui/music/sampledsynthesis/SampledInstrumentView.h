@@ -133,6 +133,8 @@ class SampledInstrumentView : public InstrumentView
     /**
     The instrument of a file that was missing, which is owned by the view
     */
+    /// OWN: `instrument`: ownership passes to `bank`; deleted here when the bank already has the
+    /// file, or with the bank.
     void addInstrument(const String &file, SampledInstrument *instrument);
 
     /**
@@ -159,6 +161,8 @@ class SampledInstrumentView : public InstrumentView
     /**
     The instrument shown, or null when its file is not there
     */
+    /// BORROW (return): result of `SampledInstrumentBank::getProgram`, result of
+    /// `SampledInstrumentBank::getPercussion`; never deleted by the caller.
     const SampledInstrument *getInstrument() const;
 
     /**
@@ -183,6 +187,7 @@ class SampledInstrumentView : public InstrumentView
     /**
     The region shown, or null when its file is not there
     */
+    /// BORROW (return): address of `getRegion`; never deleted by the caller.
     const SampledRegion *getRegion() const;
 
     virtual int getTabCount() const;

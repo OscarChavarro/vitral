@@ -3,8 +3,8 @@
 #include "java/lang/Exception.h"
 
 
-PrintWriter::PrintWriter(OutputStream *out, BOOLEAN autoFlush) :
-    out(out), autoFlush(autoFlush), error(FALSE)
+PrintWriter::PrintWriter(OutputStream *outRef, BOOLEAN autoFlush) :
+    outRef(outRef), autoFlush(autoFlush), error(FALSE)
 {
 }
 
@@ -12,7 +12,7 @@ void
 PrintWriter::print(const String &text)
 {
     try {
-        out->write(((const unsigned char *)(text.c_str())), 0,
+        outRef->write(((const unsigned char *)(text.c_str())), 0,
                    text.length());
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -36,7 +36,7 @@ void
 PrintWriter::flush()
 {
     try {
-        out->flush();
+        outRef->flush();
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const Exception & ) {

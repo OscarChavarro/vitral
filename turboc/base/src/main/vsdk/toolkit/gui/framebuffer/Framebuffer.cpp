@@ -4,18 +4,19 @@
 // Scanline fill: for every row the crossings of the edges at the row's center, sorted, are paired into spans. The
 // edges themselves are then drawn, so that thin and horizontal parts are not lost.
 void
-Framebuffer::fillPolygon(const int *xy, int count, unsigned long color)
+Framebuffer::fillPolygon(const int *xyRef, int count, unsigned long color)
 {
-    if ( !xy || count < 2 ) {
+    if ( !xyRef || count < 2 ) {
         return;
     }
-    int top = xy[1];
-    int bottom = xy[1];
+    int top = xyRef[1];
+    int bottom = xyRef[1];
     int i;
     for ( i = 1; i < count; i++ ) {
-        top = xy[2 * i + 1] < top ? xy[2 * i + 1] : top;
-        bottom = xy[2 * i + 1] > bottom ? xy[2 * i + 1] : bottom;
+        top = xyRef[2 * i + 1] < top ? xyRef[2 * i + 1] : top;
+        bottom = xyRef[2 * i + 1] > bottom ? xyRef[2 * i + 1] : bottom;
     }
+    /// OWN: deleted in this function.
     int *crossings = count >= 3 ? new int[count] : (int *)NULL;
     int y;
     for ( y = top; crossings && y <= bottom; y++ ) {
@@ -24,13 +25,13 @@ Framebuffer::fillPolygon(const int *xy, int count, unsigned long color)
         long center = 2L * y + 1;
         for ( i = 0; i < count; i++ ) {
             int j = (i + 1) % count;
-            long y0 = 2L * xy[2 * i + 1];
-            long y1 = 2L * xy[2 * j + 1];
+            long y0 = 2L * xyRef[2 * i + 1];
+            long y1 = 2L * xyRef[2 * j + 1];
             if ( (y0 <= center) == (y1 <= center) ) {
                 continue;
             }
-            long x0 = xy[2 * i];
-            long x1 = xy[2 * j];
+            long x0 = xyRef[2 * i];
+            long x1 = xyRef[2 * j];
             crossings[found++] = (int)(x0 + (x1 - x0) * (center - y0) / (y1 - y0));
         }
         for ( i = 1; i < found; i++ ) {
@@ -49,21 +50,21 @@ Framebuffer::fillPolygon(const int *xy, int count, unsigned long color)
     delete[] crossings;
     for ( i = 0; i < count; i++ ) {
         int j = (i + 1) % count;
-        line(xy[2 * i], xy[2 * i + 1], xy[2 * j], xy[2 * j + 1], color);
+        line(xyRef[2 * i], xyRef[2 * i + 1], xyRef[2 * j], xyRef[2 * j + 1], color);
     }
 }
 
 void
-Framebuffer::putImage(int x, int y, int width, int height, const unsigned long *rgb)
+Framebuffer::putImage(int x, int y, int width, int height, const unsigned long *rgbRef)
 {
-    if ( !rgb ) {
+    if ( !rgbRef ) {
         return;
     }
     int row;
     for ( row = 0; row < height; row++ ) {
         int column;
         for ( column = 0; column < width; column++ ) {
-            pixel(x + column, y + row, rgb[(long)row * width + column]);
+            pixel(x + column, y + row, rgbRef[(long)row * width + column]);
         }
     }
 }

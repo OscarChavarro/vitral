@@ -21,6 +21,7 @@
 class SubdividedBezierPatch : public Surface {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     // Hits a single ray query can report.
     enum { MAXIMUM_HITS = 32 };
@@ -44,23 +45,31 @@ private:
     ArrayList<Vector3Dd> gridSmoothNormals;
     ArrayList<SubdividedBezierPatchNode> nodes;
 
-    static void sphereAround(int count, const Vector3Dd* points, Vector3Dd& center, double& radiusSquared);
-    static void netSphere(const Vector3Dd net[4][4], Vector3Dd& center, double& radiusSquared);
+    /// BORROW: `pointsRef`: valid during the call; never deleted here.
+    static void sphereAround(int count, const Vector3Dd* pointsRef, Vector3Dd& center, double& radiusSquared);
+    /// BORROW: `netRef`: valid during the call; never deleted here.
+    static void netSphere(const Vector3Dd netRef[4][4], Vector3Dd& center, double& radiusSquared);
     static BOOLEAN trianglePlane(const Vector3Dd& v1, const Vector3Dd& v2, const Vector3Dd& v3,
         Vector3Dd& normal, double& offset);
     static double planeDistance(const Vector3Dd& p, const Vector3Dd& n, double d);
     static BOOLEAN rayMeetsSphere(const Vector3Dd& origin, const Vector3Dd& direction,
         const Vector3Dd& center, double radiusSquared);
-    static void splitLeftRight(const Vector3Dd net[4][4], Vector3Dd left[4][4], Vector3Dd right[4][4]);
-    static void splitUpDown(const Vector3Dd net[4][4], Vector3Dd top[4][4], Vector3Dd bottom[4][4]);
-    static double netFlatness(const Vector3Dd net[4][4]);
-    BOOLEAN isFlatEnough(const Vector3Dd net[4][4]) const;
+    /// BORROW: `netRef`, `leftRef`, `rightRef`: valid during the call; never deleted here.
+    static void splitLeftRight(const Vector3Dd netRef[4][4], Vector3Dd leftRef[4][4], Vector3Dd rightRef[4][4]);
+    /// BORROW: `netRef`, `topRef`, `bottomRef`: valid during the call; never deleted here.
+    static void splitUpDown(const Vector3Dd netRef[4][4], Vector3Dd topRef[4][4], Vector3Dd bottomRef[4][4]);
+    /// BORROW: `netRef`: valid during the call; never deleted here.
+    static double netFlatness(const Vector3Dd netRef[4][4]);
+    /// BORROW: `netRef`: valid during the call; never deleted here.
+    BOOLEAN isFlatEnough(const Vector3Dd netRef[4][4]) const;
+    /// BORROW: `n1Ref`, `n2Ref`, `n3Ref`: valid during the call; never deleted here.
     BOOLEAN intersectTriangle(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
         BOOLEAN orientNormal,
         const Vector3Dd& v1, const Vector3Dd& v2, const Vector3Dd& v3, const Vector3Dd& n, double d,
-        const Vector3Dd* n1, const Vector3Dd* n2, const Vector3Dd* n3,
+        const Vector3Dd* n1Ref, const Vector3Dd* n2Ref, const Vector3Dd* n3Ref,
         double& depth, Vector3Dd& point, Vector3Dd& normal) const;
-    long buildTree(const Vector3Dd net[4][4], int depth);
+    /// BORROW: `netRef`: valid during the call; never deleted here.
+    long buildTree(const Vector3Dd netRef[4][4], int depth);
     void precompute();
     long gridIndex(int i, int j) const { return (long)i*(vSteps + 1) + j; }
     long planeIndex(int i, int j) const { return (long)i*2*(vSteps + 1) + j; }
@@ -71,32 +80,42 @@ private:
         int used;
         int maximum;
         int count;
-        double* depths;
-        Vector3Dd* points;
-        Vector3Dd* normals;
+        /// BORROW: output array of the caller; valid during the query.
+        double* depthsRef;
+        /// BORROW: output array of the caller; valid during the query.
+        Vector3Dd* pointsRef;
+        /// BORROW: output array of the caller; valid during the query.
+        Vector3Dd* normalsRef;
         BOOLEAN orientNormals;
         BOOLEAN add(double depth, const Vector3Dd& point, const Vector3Dd& normal);
         BOOLEAN isFull() const { return used + count >= maximum; }
     };
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     int intersectWith(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
-        BOOLEAN orient, int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points,
-        Vector3Dd* normals) const;
+        BOOLEAN orient, int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef,
+        Vector3Dd* normalsRef) const;
     int intersectUniform(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth, HitList& hits) const;
     int intersectGrid(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth, HitList& hits) const;
     int intersectSmooth(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth, HitList& hits) const;
+    /// BORROW: `netRef`: valid during the call; never deleted here.
     void subdivide(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
-        const Vector3Dd net[4][4], int depth, HitList& hits) const;
+        const Vector3Dd netRef[4][4], int depth, HitList& hits) const;
     void intersectPiece(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
         const Vector3Dd& c0, const Vector3Dd& c1, const Vector3Dd& c2, const Vector3Dd& c3, HitList& hits) const;
     void walkTree(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
         long node, HitList& hits) const;
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     RayFirstHitStatus::Value collectHits(const Ray& ray, const RayCrossingQuery& query, int& count,
-        double* depths, Vector3Dd* normals) const;
+        double* depthsRef, Vector3Dd* normalsRef) const;
 public:
     // Throws java::IllegalArgumentException for steps below 1 (or, for the
     // adaptive subdivisions, below 0) or a non-finite control point.
+    /// BORROW: `controlPointsRef`: valid during the call; never deleted here.
     SubdividedBezierPatch(BezierPatchSubdivision::Value subdivision, int uSteps, int vSteps,
-        double flatness, const Vector3Dd controlPoints[4][4]);
+        double flatness, const Vector3Dd controlPointsRef[4][4]);
     SubdividedBezierPatch(const SubdividedBezierPatch& other);
     SubdividedBezierPatch& operator=(const SubdividedBezierPatch& other);
     virtual ~SubdividedBezierPatch();
@@ -115,26 +134,38 @@ public:
     // SmoothGrid, interpolated) normal. alreadyUsed hits of a shared budget of
     // maximumHits are already spent; returns how many were added, at most
     // maximumHits - alreadyUsed, written from index 0 of the arrays.
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     int intersect(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
-        int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points, Vector3Dd* normals) const;
+        int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef, Vector3Dd* normalsRef) const;
     // As intersect, with every normal turned to the u x v side of its
     // triangle; the PovRay SmoothGrid interpolation can leave it reversed or,
     // dividing by zero, not finite, and then the triangle normal is used.
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner); never deleted here.
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner); never deleted here.
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner); never deleted here.
     int intersectOriented(const Vector3Dd& origin, const Vector3Dd& direction, double minimumDepth,
-        int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points, Vector3Dd* normals) const;
+        int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef, Vector3Dd* normalsRef) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
     virtual void getBounds(GeometryBounds& result) const;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = NULL) const;
+        RayHit* hitRef, RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const;
+        RayHit* hitRef) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
     // Like PovRay, ignores hits nearer than POVRAY_MINIMUM_DEPTH: the
     // overlapping pieces of an adaptive subdivision would shadow themselves.
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit) const;
-    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 };
 #endif

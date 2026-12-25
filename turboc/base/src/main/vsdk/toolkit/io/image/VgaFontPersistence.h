@@ -19,6 +19,7 @@ class VgaFontPersistence
     enum { MAXIMUM_GLYPH_HEIGHT = 32 };
 
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const FONT_TYPE;
 
     VgaFontPersistence();
@@ -29,9 +30,11 @@ class VgaFontPersistence
     java::IOException when length is not that of a font of 1 to
     MAXIMUM_GLYPH_HEIGHT rows, or the font can not be read.
     C++ port note: NULL, with the message of the IOException of the cpp port
-    in `outProblem`, when it fails (Turbo C++ 3.0 has no exceptions)
+    in `outProblemRef`, when it fails (Turbo C++ 3.0 has no exceptions)
     */
-    static VgaFont *importFont(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static VgaFont *importFont(PersistenceElement &in, long length, String *outProblemRef);
 };
 
 #endif

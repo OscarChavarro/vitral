@@ -4,18 +4,18 @@
 #include "vsdk/toolkit/gui/dialog/components/DialogTreeNode.h"
 #include "vsdk/toolkit/gui/dialog/components/DialogTreeRows.h"
 
-DialogTreeRows::Row::Row() : node(NULL), depth(0)
+DialogTreeRows::Row::Row() : nodeRef(NULL), depth(0)
 {
 }
 
-DialogTreeRows::Row::Row(const DialogTreeNode* node, int depth) :
-    node(node), depth(depth)
+DialogTreeRows::Row::Row(const DialogTreeNode* nodeRef, int depth) :
+    nodeRef(nodeRef), depth(depth)
 {
 }
 
 const DialogTreeNode* DialogTreeRows::Row::getNode() const
 {
-    return node;
+    return nodeRef;
 }
 
 int DialogTreeRows::Row::getDepth() const
@@ -24,28 +24,29 @@ int DialogTreeRows::Row::getDepth() const
 }
 
 ArrayList<DialogTreeRows::Row> DialogTreeRows::flatten(
-    const DialogTreeNode* root,
-    const TreeSet<const DialogTreeNode*>* expanded)
+    const DialogTreeNode* rootRef,
+    const TreeSet<const DialogTreeNode*>* expandedRef)
 {
     ArrayList<Row> rows;
 
-    if ( root != NULL ) {
-        addRows(root, 0, expanded, rows);
+    if ( rootRef != NULL ) {
+        addRows(rootRef, 0, expandedRef, rows);
     }
     return rows;
 }
 
 void DialogTreeRows::addRows(
-    const DialogTreeNode* node, int depth,
-    const TreeSet<const DialogTreeNode*>* expanded,
+    const DialogTreeNode* nodeRef, int depth,
+    const TreeSet<const DialogTreeNode*>* expandedRef,
     ArrayList<Row>& rows)
 {
-    const ArrayList<DialogTreeNode>& children = node->getChildren();
+    const ArrayList<DialogTreeNode>& children = nodeRef->getChildren();
     for ( long i = 0; i < children.size(); i++ ) {
-        const DialogTreeNode* child = &children.get(i);
-        rows.add(Row(child, depth));
-        if ( expanded != NULL && expanded->contains(child) ) {
-            addRows(child, depth + 1, expanded, rows);
+        /// BORROW: a member, `get`; valid in this function; never deleted here.
+        const DialogTreeNode* childRef = &children.get(i);
+        rows.add(Row(childRef, depth));
+        if ( expandedRef != NULL && expandedRef->contains(childRef) ) {
+            addRows(childRef, depth + 1, expandedRef, rows);
         }
     }
 }

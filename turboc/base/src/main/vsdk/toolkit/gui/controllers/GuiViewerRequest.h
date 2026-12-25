@@ -31,14 +31,19 @@ private:
     String elementName;
     String type;
 
-    GuiViewerRequest(const char *request, const String &elementName, const String &type);
-    static GuiViewerRequest *reject(const String &line, const char *reason);
+    /// BORROW: `requestRef`: valid during the call; never deleted here.
+    GuiViewerRequest(const char *requestRef, const String &elementName, const String &type);
+    /// BORROW: `reasonRef`: valid during the call; never deleted here.
+    /// BORROW (return): always null.
+    static GuiViewerRequest *reject(const String &line, const char *reasonRef);
 
 public:
     /** The name of `GuiViewerListener::unselectAllElementsRequested` in the messages */
-    static const char *UNSELECT_ALL_ELEMENTS_REQUESTED;
+    /// BORROW: string constant; never deleted.
+    static const char *const UNSELECT_ALL_ELEMENTS_REQUESTED;
     /** The name of `GuiViewerListener::selectElementRequested` in the messages */
-    static const char *SELECT_ELEMENT_REQUESTED;
+    /// BORROW: string constant; never deleted.
+    static const char *const SELECT_ELEMENT_REQUESTED;
 
     /** An `UNSELECT_ALL_ELEMENTS_REQUESTED` request */
     GuiViewerRequest();
@@ -59,7 +64,8 @@ public:
     const String &getType() const;
 
     /** Calls the method of the listener this request names */
-    void applyTo(GuiViewerListener *listener) const;
+    /// BORROW: `listenerRef`: valid during the call; never deleted here.
+    void applyTo(GuiViewerListener *listenerRef) const;
 
     /** The request as a JSON object in one line, without its line end */
     String toJson() const;
@@ -70,6 +76,7 @@ public:
     a warning in `Logger`) when it is not a JSON object, has no textual
     request, names an unknown request or lacks a field
     */
+    /// OWN (return): new object; the caller deletes it.
     static GuiViewerRequest *fromJson(const String &line);
 
     BOOLEAN equals(const GuiViewerRequest &other) const;

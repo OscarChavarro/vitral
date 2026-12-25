@@ -17,26 +17,40 @@ It only points to its parts, any of which may be null.
 */
 class SurfaceAppearance {
   private:
-    SimpleMaterial* material;
-    Image* texture;
-    NormalMap* normalMap;
+    /// BORROW: material of the body described, may be null; valid while the body keeps it; never
+    /// deleted here.
+    SimpleMaterial* materialRef;
+    /// BORROW: texture of the body described, may be null; valid while the body keeps it; never
+    /// deleted here.
+    Image* textureRef;
+    /// BORROW: normal map of the body described, may be null; valid while the body keeps it; never
+    /// deleted here.
+    NormalMap* normalMapRef;
 
   public:
-    explicit SurfaceAppearance(SimpleMaterial* inMaterial = 0, Image* inTexture = 0, NormalMap* inNormalMap = 0) :
-        material(inMaterial), texture(inTexture), normalMap(inNormalMap)
+    /// BORROW: `inMaterialRef`: kept in attribute `materialRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inTextureRef`: kept in attribute `textureRef` (see its owner); never deleted here.
+    /// BORROW: `inNormalMapRef`: kept in attribute `normalMapRef` (see its owner); never deleted
+    /// here.
+    explicit SurfaceAppearance(SimpleMaterial* inMaterialRef = 0, Image* inTextureRef = 0, NormalMap* inNormalMapRef = 0) :
+        materialRef(inMaterialRef), textureRef(inTextureRef), normalMapRef(inNormalMapRef)
     {
     }
 
-    SimpleMaterial* getMaterial() const { return material; }
-    Image* getTexture() const { return texture; }
-    NormalMap* getNormalMap() const { return normalMap; }
+    /// BORROW (return): attribute `materialRef`; never deleted by the caller.
+    SimpleMaterial* getMaterial() const { return materialRef; }
+    /// BORROW (return): attribute `textureRef`; never deleted by the caller.
+    Image* getTexture() const { return textureRef; }
+    /// BORROW (return): attribute `normalMapRef`; never deleted by the caller.
+    NormalMap* getNormalMap() const { return normalMapRef; }
 
     /** @return this appearance, with the parts of `other` where it has none */
     SurfaceAppearance completedWith(const SurfaceAppearance& other) const
     {
-        return SurfaceAppearance(material != 0 ? material : other.material,
-            texture != 0 ? texture : other.texture,
-            normalMap != 0 ? normalMap : other.normalMap);
+        return SurfaceAppearance(materialRef != 0 ? materialRef : other.materialRef,
+            textureRef != 0 ? textureRef : other.textureRef,
+            normalMapRef != 0 ? normalMapRef : other.normalMapRef);
     }
 };
 

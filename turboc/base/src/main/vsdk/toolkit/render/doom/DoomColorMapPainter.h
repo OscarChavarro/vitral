@@ -34,20 +34,22 @@ public:
 
     /**
     Adds the bars of a palette and of the palette that a map gives it.
-    @param out list that receives the primitives, in pixels of the viewport
+    @param outRef list that receives the primitives, in pixels of the viewport
     from its upper left corner
-    @param original the palette A (one of PLAYPAL)
-    @param map the light map applied to it
+    @param originalRef the palette A (one of PLAYPAL)
+    @param mapRef the light map applied to it
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     */
-    static void paint(Gizmo2DDrawList* out, const RGBColorPalette* original,
-                      const DoomColorMap* map, int viewportWidth,
+    /// BORROW: `outRef`, `originalRef`, `mapRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, const RGBColorPalette* originalRef,
+                      const DoomColorMap* mapRef, int viewportWidth,
                       int viewportHeight);
 
 private:
     /** The outline of a hollow arrow that points to the right, centered at (x, y). */
-    static void addArrow(Gizmo2DDrawList* out, double x, double y);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addArrow(Gizmo2DDrawList* outRef, double x, double y);
 };
 
 #endif

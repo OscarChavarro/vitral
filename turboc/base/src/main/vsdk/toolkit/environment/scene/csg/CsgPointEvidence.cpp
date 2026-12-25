@@ -14,7 +14,7 @@ CsgPointEvidence::CsgPointEvidence(const CsgPointWitness& source, const CsgPoint
     classification(GeometryContainment::Indeterminate), point(q), tolerance(t) {}
 BOOLEAN CsgPointEvidence::isEquivalence() const { return equivalence; }
 const CsgPointWitness& CsgPointEvidence::getEquivalentPath() const { return equivalentPath; }
-BOOLEAN CsgPointEvidence::prepend(const CsgOperandView* operand)
-{ return path.prepend(operand) && (!equivalence || equivalentPath.prepend(operand)); }
+BOOLEAN CsgPointEvidence::prepend(const CsgOperandView* operandRef)
+{ return path.prepend(operandRef) && (!equivalence || equivalentPath.prepend(operandRef)); }
 void CsgPointEvidence::reverseOrientation()
 { path.reverseOrientation(); if (equivalence) equivalentPath.reverseOrientation(); }

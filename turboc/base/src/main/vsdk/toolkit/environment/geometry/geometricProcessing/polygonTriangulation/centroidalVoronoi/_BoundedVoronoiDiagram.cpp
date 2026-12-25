@@ -54,13 +54,13 @@ tagFacesBlind()
 
 void
 _BoundedVoronoiDiagram::
-tagFaceBlind(FaceHandle& f, const Edge& constraint)
+tagFaceBlind(FaceHandle& fRef, const Edge& constraint)
 {
   if(segmentHidesCircumcenter(cdt.segment(constraint),
-                              cdt.triangle(f)))
+                              cdt.triangle(fRef)))
   {
-    f->setBlind(TRUE);
-    f->setBlindingConstraint(constraint);
+    fRef->setBlind(TRUE);
+    fRef->setBlindingConstraint(constraint);
   }
 }
 
@@ -76,53 +76,56 @@ void
 _BoundedVoronoiDiagram::
 tagNeighborsBlind(const Edge& constraint)
 {
-  FaceHandle seed = constraint.getFirst();
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle seedRef = constraint.getFirst();
 
-  if(!cdt.isInfinite(seed)
-     && !seed->isBlind()
-     && cdt.orientation(seed->vertex(0)->point(),
-                        seed->vertex(1)->point(),
-                        seed->vertex(2)->point()) != COLLINEAR )
+  if(!cdt.isInfinite(seedRef)
+     && !seedRef->isBlind()
+     && cdt.orientation(seedRef->vertex(0)->point(),
+                        seedRef->vertex(1)->point(),
+                        seedRef->vertex(2)->point()) != COLLINEAR )
      //to avoid flat triangles outside the domain
   {
     ArrayDeque<_DelaunayMeshFaceBase2*> faces;
-    faces.push(seed);
+    faces.push(seedRef);
 
     while(!faces.isEmpty())
     {
-      FaceHandle f = faces.pop();
-      tagFaceBlind(f, constraint);
-      if(f->isBlind())
-        pushUnvisitedNeighbors(f, faces);
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      FaceHandle fRef = faces.pop();
+      tagFaceBlind(fRef, constraint);
+      if(fRef->isBlind())
+        pushUnvisitedNeighbors(fRef, faces);
     }
   }
 }
 
 void
 _BoundedVoronoiDiagram::
-pushUnvisitedNeighbors(const FaceHandle& f,
+pushUnvisitedNeighbors(const FaceHandle& fRef,
                        ArrayDeque<_DelaunayMeshFaceBase2*>& faces) const
 {
   for(int i=0; i<3; ++i)
   {
-    FaceHandle fi = f->neighbor(i);
-    Edge edgeI = Edge(f, i);
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle fiRef = fRef->neighbor(i);
+    Edge edgeI = Edge(fRef, i);
     if(!cdt.isConstrained(edgeI) &&
-        !fi->isBlind() &&
-        !cdt.isInfinite(fi))
-      faces.push(fi);
+        !fiRef->isBlind() &&
+        !cdt.isInfinite(fiRef))
+      faces.push(fiRef);
   }
 }
 
 ArrayList<Vector2Dd>
 _BoundedVoronoiDiagram::
-boundedCell(VertexHandle v) const
+boundedCell(VertexHandle vRef) const
 {
   ArrayList<Vector2Dd> polygon;
-  if(isCellUnbounded(v))
+  if(isCellUnbounded(vRef))
     return polygon;
 
-  FaceCirculator face = cdt.incidentFaces(v);
+  FaceCirculator face = cdt.incidentFaces(vRef);
   FaceCirculator end = face;
   FaceCirculator next = face;
 
@@ -174,9 +177,9 @@ intersect(const _PlanarLine& line, const Edge& constraint) const
 
 BOOLEAN
 _BoundedVoronoiDiagram::
-isCellUnbounded(const VertexHandle generator) const
+isCellUnbounded(const VertexHandle generatorRef) const
 {
-  FaceCirculator face = cdt.incidentFaces(generator);
+  FaceCirculator face = cdt.incidentFaces(generatorRef);
   FaceCirculator begin = face;
   do {
     if(cdt.isInfinite((FaceHandle)face))

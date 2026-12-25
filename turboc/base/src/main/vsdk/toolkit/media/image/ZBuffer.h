@@ -21,12 +21,15 @@ class ZBuffer : public MediaEntity {
 private:
     ArrayList<float> depth;
     // Allocates the depth array (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: the `HeapArrayAllocator` singleton, or the allocator of the caller, which must
+    /// outlive this buffer; never deleted.
+    ArrayAllocator *arrayAllocatorRef;
     int xSize;
     int ySize;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**
@@ -40,11 +43,12 @@ public:
     /**
     Creates a z buffer given the z buffer's raw data. The stored z buffer will have
     an inverse row order than that of the parameter's data
-    @param dep The z buffer data to store in this z buffer
+    @param depRef The z buffer data to store in this z buffer
     @param width The width of the z buffer and the parameter input data
     @param height The height of the z buffer and the parameter input data
     */
-    ZBuffer(float* dep, int width, int height);
+    /// BORROW: `depRef`: valid during the call; never deleted here.
+    ZBuffer(float* depRef, int width, int height);
 
     virtual ~ZBuffer();
 
@@ -53,8 +57,12 @@ public:
     given allocator now (the constructors allocate them, with the heap; not
     owned)
     */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this buffer; never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator, `HeapArrayAllocator` by default */
+    /// BORROW (return): the `HeapArrayAllocator` singleton, or the allocator of the caller of the
+    /// setter; never deleted here.
     ArrayAllocator *getArrayAllocator() const;
     virtual int getSizeInBytes() const;
 
@@ -74,6 +82,7 @@ public:
     This method returns the Z buffer data stored in this depth map
     @return The Z buffer data stored in this depth map
     */
+    /// OWN (return): new array, or null when it is empty; the caller releases it with `delete[]`.
     float* getZBuffer() const;
 
     /**
@@ -82,6 +91,8 @@ public:
     the Java version).
     @return the depth values of this map, owned by it
     */
+    /// BORROW (return): storage of this object, or null; valid until it changes its size or ends;
+    /// never deleted by the caller.
     float* getZBufferDirectBuffer();
 
     /**
@@ -104,6 +115,7 @@ public:
     Returns a copy of this z buffer
     @return a new copy of this z buffer
     */
+    /// OWN (return): new object; the caller deletes it.
     ZBuffer* clone() const;
 
     /**
@@ -111,25 +123,30 @@ public:
     clamped to [0, 1].
     @return a new image, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     IndexedColorImageUncompressed* exportIndexedColorImage() const;
 
     /**
     This method converts this Z buffer into an RGBImageUncompressed using the
     specified ColorPalette
-    @param p The color palete used to convert this z buffer into an
+    @param pRef The color palete used to convert this z buffer into an
     RGBImageUncompressed
     @return a new image that represents this z buffer, owned by the caller
     */
-    RGBImageUncompressed* exportRGBImage(const RGBColorPalette* p) const;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    RGBImageUncompressed* exportRGBImage(const RGBColorPalette* pRef) const;
 
     /**
     This method converts this Z buffer into an RGBAImageUncompressed using
     the specified ColorPalette
-    @param p The color palete used to convert this Z buffer into an
+    @param pRef The color palete used to convert this Z buffer into an
     RGBAImageUncompressed
     @return a new image that represents this Z buffer, owned by the caller
     */
-    RGBAImageUncompressed* exportRGBAImage(const RGBColorPalette* p) const;
+    /// BORROW: `pRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    RGBAImageUncompressed* exportRGBAImage(const RGBColorPalette* pRef) const;
 };
 
 #endif

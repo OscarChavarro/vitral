@@ -17,10 +17,11 @@ public:
     /**
     Writes the transmitted direction for relative index eta = n1 / n2 and
     returns true, or returns false when the angle exceeds the critical
-    angle (total internal reflection) and leaves `outDirection` untouched.
+    angle (total internal reflection) and leaves `outDirectionRef` untouched.
     */
+    /// BORROW: `outDirectionRef`: valid during the call; never deleted here.
     static BOOLEAN refract(const Vector3Dd& towardViewer, const Vector3Dd& normal,
-                        double eta, Vector3Dd* outDirection);
+                        double eta, Vector3Dd* outDirectionRef);
 
     /** Mirror direction of `towardViewer` about `normal`. */
     static Vector3Dd reflect(const Vector3Dd& towardViewer, const Vector3Dd& normal);

@@ -5,10 +5,11 @@
 #include "vsdk/toolkit/render/LabelImageProvider.h"
 
 /// Text whose image gives the height of the labels of a font size
+/// BORROW: string constant; never deleted.
 static const char* const HEIGHT_REFERENCE_TEXT = "0";
 
-LabelImageCache::LabelImageCache(LabelImageProvider* provider)
-    : provider(provider)
+LabelImageCache::LabelImageCache(LabelImageProvider* providerRef)
+    : providerRef(providerRef)
 {
 }
 
@@ -60,7 +61,7 @@ RGBAImageUncompressed* LabelImageCache::get(const String& text,
         }
     }
     if ( entry.image == NULL ) {
-        entry.image = provider->createLabelImage(visibleText(text), color,
+        entry.image = providerRef->createLabelImage(visibleText(text), color,
                                                  fontSize);
     }
     usedImages.add(entry);
@@ -92,7 +93,9 @@ const LabelImageCache::SizeEntry& LabelImageCache::size(
         }
     }
     if ( !found ) {
-        RGBAImageUncompressed* image = provider->createLabelImage(
+        /// OWN: new image of the provider, made only to measure it; deleted at the end of this
+        /// block.
+        RGBAImageUncompressed* image = providerRef->createLabelImage(
             visibleText(text), ColorRgb(1, 1, 1), fontSize);
         if ( image != NULL ) {
             entry.width = image->getXSize();

@@ -7,37 +7,44 @@
 #include "vsdk/toolkit/environment/geometry/surface/TriangleMeshGroup.h"
 #include "vsdk/toolkit/environment/geometry/surface/TriangleStripMesh.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/GeometryTriangulator.h"
-BOOLEAN GeometryTriangulator::exportToTriangleMeshGroup(Geometry* geometry, TriangleMeshGroup& outGroup)
+BOOLEAN GeometryTriangulator::exportToTriangleMeshGroup(Geometry* geometryRef, TriangleMeshGroup& outGroup)
 {
-    if ( geometry == 0 ) {
+    if ( geometryRef == 0 ) {
         return FALSE;
     }
 
-    if ( geometry->instanceOf(TriangleMeshGroup::CLASS) ) {
-        TriangleMeshGroup* group = (TriangleMeshGroup*)geometry;
-        outGroup = *group;
+    if ( geometryRef->instanceOf(TriangleMeshGroup::CLASS) ) {
+        /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+        TriangleMeshGroup* groupRef = (TriangleMeshGroup*)geometryRef;
+        // Its materials and textures stay owned by `groupRef`
+        outGroup.setMeshes(groupRef->getMeshes());
         return TRUE;
     }
 
-    if ( geometry->instanceOf(TriangleMesh::CLASS) ) {
-        TriangleMesh* mesh = (TriangleMesh*)geometry;
+    if ( geometryRef->instanceOf(TriangleMesh::CLASS) ) {
+        /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+        TriangleMesh* meshRef = (TriangleMesh*)geometryRef;
         outGroup.getMeshes().clear();
-        outGroup.addMesh(*mesh);
+        outGroup.addMesh(*meshRef);
         return TRUE;
     }
 
-    if ( geometry->instanceOf(QuadMesh::CLASS) ) {
-        QuadMesh* quadMesh = (QuadMesh*)geometry;
-        TriangleMeshGroup* tmp = quadMesh->exportToTriangleMeshGroup();
+    if ( geometryRef->instanceOf(QuadMesh::CLASS) ) {
+        /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+        QuadMesh* quadMeshRef = (QuadMesh*)geometryRef;
+        /// OWN: deleted in this function.
+        TriangleMeshGroup* tmp = quadMeshRef->exportToTriangleMeshGroup();
         if ( tmp == 0 ) return FALSE;
-        outGroup = *tmp;
+        outGroup.setMeshes(tmp->getMeshes());
         delete tmp;
         return TRUE;
     }
 
-    if ( geometry->instanceOf(TriangleStripMesh::CLASS) ) {
-        TriangleStripMesh* strips = (TriangleStripMesh*)geometry;
-        TriangleMesh* mesh = strips->exportToTriangleMesh();
+    if ( geometryRef->instanceOf(TriangleStripMesh::CLASS) ) {
+        /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+        TriangleStripMesh* stripsRef = (TriangleStripMesh*)geometryRef;
+        /// OWN: deleted in this function.
+        TriangleMesh* mesh = stripsRef->exportToTriangleMesh();
         if ( mesh == 0 ) return FALSE;
         outGroup.getMeshes().clear();
         outGroup.addMesh(*mesh);
@@ -45,12 +52,15 @@ BOOLEAN GeometryTriangulator::exportToTriangleMeshGroup(Geometry* geometry, Tria
         return TRUE;
     }
 
-    if ( geometry->instanceOf(FunctionalExplicitSurface::CLASS) ) {
-        FunctionalExplicitSurface* surface = (FunctionalExplicitSurface*)geometry;
-        TriangleMesh* mesh = surface->getInternalTriangleMesh();
-        if ( mesh == 0 ) return FALSE;
+    if ( geometryRef->instanceOf(FunctionalExplicitSurface::CLASS) ) {
+        /// BORROW: parameter `geometryRef`; valid in this function; never deleted here.
+        FunctionalExplicitSurface* surfaceRef = (FunctionalExplicitSurface*)geometryRef;
+        /// BORROW: result of `FunctionalExplicitSurface::getInternalTriangleMesh`; valid in this
+        /// function; never deleted here.
+        TriangleMesh* meshRef = surfaceRef->getInternalTriangleMesh();
+        if ( meshRef == 0 ) return FALSE;
         outGroup.getMeshes().clear();
-        outGroup.addMesh(*mesh);
+        outGroup.addMesh(*meshRef);
         return TRUE;
     }
 

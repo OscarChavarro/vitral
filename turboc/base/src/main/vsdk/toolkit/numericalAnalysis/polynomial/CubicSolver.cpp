@@ -15,7 +15,7 @@ they are obtained from the quadratic equation which remains after dividing by
 the large one. The lowest root goes first, as in the general case.
 */
 int
-CubicSolver::solveWithDominantRoot(double a, double b, double c, double *roots)
+CubicSolver::solveWithDominantRoot(double a, double b, double c, double *rootsRef)
 {
     int i;
     // The large root is a * u, so there are no powers of a which can overflow
@@ -34,37 +34,37 @@ CubicSolver::solveWithDominantRoot(double a, double b, double c, double *roots)
     int smallRootCount = QuadraticSolver::solve(quadratic, smallRoots);
     int rootCount = 0;
     if (dominantRoot < 0.0) {
-        roots[rootCount++] = dominantRoot;
+        rootsRef[rootCount++] = dominantRoot;
     }
     for (i = smallRootCount - 1; i >= 0; i--) {
-        roots[rootCount++] = smallRoots[i];
+        rootsRef[rootCount++] = smallRoots[i];
     }
     if (dominantRoot >= 0.0) {
-        roots[rootCount++] = dominantRoot;
+        rootsRef[rootCount++] = dominantRoot;
     }
     return rootCount;
 }
 
 int
-CubicSolver::solve(const double *coefficients, double *roots)
+CubicSolver::solve(const double *coefficientsRef, double *rootsRef)
 {
     double scaleFactor;
     double angle;
     double firstNormalizedCoefficient;
     double secondNormalizedCoefficient;
     double thirdNormalizedCoefficient;
-    double leadingCoefficient = coefficients[0];
+    double leadingCoefficient = coefficientsRef[0];
     if (leadingCoefficient == 0.0) {
-        return QuadraticSolver::solve(&coefficients[1], roots);
+        return QuadraticSolver::solve(&coefficientsRef[1], rootsRef);
     }
     if (leadingCoefficient != 1.0) {
-        firstNormalizedCoefficient = coefficients[1] / leadingCoefficient;
-        secondNormalizedCoefficient = coefficients[2] / leadingCoefficient;
-        thirdNormalizedCoefficient = coefficients[3] / leadingCoefficient;
+        firstNormalizedCoefficient = coefficientsRef[1] / leadingCoefficient;
+        secondNormalizedCoefficient = coefficientsRef[2] / leadingCoefficient;
+        thirdNormalizedCoefficient = coefficientsRef[3] / leadingCoefficient;
     } else {
-        firstNormalizedCoefficient = coefficients[1];
-        secondNormalizedCoefficient = coefficients[2];
-        thirdNormalizedCoefficient = coefficients[3];
+        firstNormalizedCoefficient = coefficientsRef[1];
+        secondNormalizedCoefficient = coefficientsRef[2];
+        thirdNormalizedCoefficient = coefficientsRef[3];
     }
     double magnitude = CubicSolver::absoluteValue(firstNormalizedCoefficient);
     if (CubicSolver::absoluteValue(secondNormalizedCoefficient) / magnitude <
@@ -72,7 +72,7 @@ CubicSolver::solve(const double *coefficients, double *roots)
         CubicSolver::absoluteValue(thirdNormalizedCoefficient) / magnitude / magnitude <
             DOMINANT_ROOT_CONSTANT_LIMIT * magnitude) {
         return CubicSolver::solveWithDominantRoot(firstNormalizedCoefficient,
-            secondNormalizedCoefficient, thirdNormalizedCoefficient, roots);
+            secondNormalizedCoefficient, thirdNormalizedCoefficient, rootsRef);
     }
     double firstCoefficientSquared = firstNormalizedCoefficient * firstNormalizedCoefficient;
     double quadraticTerm = (firstCoefficientSquared - 3.0 * secondNormalizedCoefficient) / 9.0;
@@ -87,17 +87,17 @@ CubicSolver::solve(const double *coefficients, double *roots)
     if (discriminant >= 0.0) {
         if (quadraticTermCubed == 0.0) {
             // Triple root
-            roots[0] = -offset;
-            roots[1] = -offset;
-            roots[2] = -offset;
+            rootsRef[0] = -offset;
+            rootsRef[1] = -offset;
+            rootsRef[2] = -offset;
             return 3;
         }
         discriminant = Math::max(-1.0, Math::min(1.0, cubicTerm / Math::sqrt(quadraticTermCubed)));
         angle = Math::acos(discriminant) / 3.0;
         scaleFactor = -2.0 * Math::sqrt(quadraticTerm);
-        roots[0] = scaleFactor * Math::cos(angle) - offset;
-        roots[1] = scaleFactor * Math::cos(angle + TWO_PI_3) - offset;
-        roots[2] = scaleFactor * Math::cos(angle + TWO_PI_43) - offset;
+        rootsRef[0] = scaleFactor * Math::cos(angle) - offset;
+        rootsRef[1] = scaleFactor * Math::cos(angle + TWO_PI_3) - offset;
+        rootsRef[2] = scaleFactor * Math::cos(angle + TWO_PI_43) - offset;
         return 3;
     }
     scaleFactor = Math::pow(
@@ -105,14 +105,14 @@ CubicSolver::solve(const double *coefficients, double *roots)
             CubicSolver::absoluteValue(cubicTerm),
         1.0 / 3.0);
     if (cubicTerm < 0) {
-        roots[0] = (scaleFactor + quadraticTerm / scaleFactor) - offset;
+        rootsRef[0] = (scaleFactor + quadraticTerm / scaleFactor) - offset;
     } else {
-        roots[0] = -(scaleFactor + quadraticTerm / scaleFactor) - offset;
+        rootsRef[0] = -(scaleFactor + quadraticTerm / scaleFactor) - offset;
     }
     if (-discriminant <= DOUBLE_ROOT_TOLERANCE * cubicTermSquared) {
         // Double root, whose discriminant is negative only by rounding
-        roots[1] = -0.5 * (roots[0] + offset) - offset;
-        roots[2] = roots[1];
+        rootsRef[1] = -0.5 * (rootsRef[0] + offset) - offset;
+        rootsRef[2] = rootsRef[1];
         return 3;
     }
     return 1;

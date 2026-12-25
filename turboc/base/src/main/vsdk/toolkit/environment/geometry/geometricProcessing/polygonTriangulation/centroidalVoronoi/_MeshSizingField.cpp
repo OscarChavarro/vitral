@@ -22,15 +22,16 @@
 
 double
 _MeshSizingField::
-operator()(const Point2& p, const FaceHandle& c) const
+operator()(const Point2& p, const FaceHandle& cRef) const
 {
-  const FaceHandle fh = triangulation.locate(p,c);
-  ((_MeshSizingField*)this)->lastFace = fh;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const FaceHandle fhRef = triangulation.locate(p,cRef);
+  ((_MeshSizingField*)this)->lastFaceRef = fhRef;
 
-  if ( !triangulation.isInfinite(fh) )
-    return interpolateOnFaceVertices(p,fh);
+  if ( !triangulation.isInfinite(fhRef) )
+    return interpolateOnFaceVertices(p,fhRef);
   else
-    return interpolateOnEdgeVertices(p,fh);
+    return interpolateOnEdgeVertices(p,fhRef);
 }
 
 void
@@ -49,12 +50,12 @@ init()
 double
 _MeshSizingField::
 interpolateOnFaceVertices(const Point2&
-                         , const FaceHandle& f) const
+                         , const FaceHandle& fRef) const
 {
   // Interpolate value using tet vertices values
-  const double& sa = f->vertex(0)->getSizingInfo();
-  const double& sb = f->vertex(1)->getSizingInfo();
-  const double& sc = f->vertex(2)->getSizingInfo();
+  const double& sa = fRef->vertex(0)->getSizingInfo();
+  const double& sb = fRef->vertex(1)->getSizingInfo();
+  const double& sc = fRef->vertex(2)->getSizingInfo();
 
   return ((sa + sb + sc) / 3.);
 }
@@ -62,26 +63,26 @@ interpolateOnFaceVertices(const Point2&
 double
 _MeshSizingField::
 interpolateOnEdgeVertices(const Point2&
-                         , const FaceHandle& f) const
+                         , const FaceHandle& fRef) const
 {
   int finiteI = -1;
   for(int i = 0; i < 3; ++i)
   {
-    if(!triangulation.isInfinite(f, i))
+    if(!triangulation.isInfinite(fRef, i))
       finiteI = i;
   }
 
-  const double& sa = f->vertex(triangulation.cw(finiteI))->getSizingInfo();
-  const double& sb = f->vertex(triangulation.ccw(finiteI))->getSizingInfo();
+  const double& sa = fRef->vertex(triangulation.cw(finiteI))->getSizingInfo();
+  const double& sb = fRef->vertex(triangulation.ccw(finiteI))->getSizingInfo();
 
   return 0.5 * (sa + sb);
 }
 
 double
 _MeshSizingField::
-averageIncidentEdgeLength(const VertexHandle& v) const
+averageIncidentEdgeLength(const VertexHandle& vRef) const
 {
-  _TriangulationDsEdgeCirculator2 ec = triangulation.incidentEdges(v);
+  _TriangulationDsEdgeCirculator2 ec = triangulation.incidentEdges(vRef);
   _TriangulationDsEdgeCirculator2 end = ec;
 
   double sumOfLengths = 0.;
@@ -92,9 +93,11 @@ averageIncidentEdgeLength(const VertexHandle& v) const
     if(triangulation.isInfinite(e))
       continue;
 
-    FaceHandle f1 = e.getFirst();
-    FaceHandle f2 = e.getFirst()->neighbor(e.getSecond());
-    if(f1->isInDomain() || f2->isInDomain())
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle f1Ref = e.getFirst();
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    FaceHandle f2Ref = e.getFirst()->neighbor(e.getSecond());
+    if(f1Ref->isInDomain() || f2Ref->isInDomain())
     {
       sumOfLengths += length(e);
       ++nb;

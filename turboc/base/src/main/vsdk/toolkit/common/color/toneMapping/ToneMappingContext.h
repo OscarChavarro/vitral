@@ -35,6 +35,7 @@ class ToneMappingContext {
     // cpp port: the three tables (96 KB) exceed both a 64 KB segment and
     // the stack of the DOS programs (32 KB). Copies of the context get
     // tables of their own
+    /// OWN: tables deleted in `ToneMappingContext::~ToneMappingContext`.
     double *gammaTab[3];
 
   public:

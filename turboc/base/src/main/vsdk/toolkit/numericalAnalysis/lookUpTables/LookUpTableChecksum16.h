@@ -13,7 +13,8 @@ class LookUpTableChecksum16 {
 
   public:
     unsigned short eval(int index) const;
-    int eval(const char *buf, int count) const;
+    /// BORROW: `bufRef`: valid during the call; never deleted here.
+    int eval(const char *bufRef, int count) const;
 };
 
 /**

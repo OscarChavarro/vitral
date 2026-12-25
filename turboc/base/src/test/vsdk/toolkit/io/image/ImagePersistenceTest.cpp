@@ -38,8 +38,8 @@ static BOOLEAN
 hasRgb(RGBImageUncompressed *image, int x, int y, int r, int g, int b)
 {
     RGBPixel *p = image->getPixelRgb(x, y);
-    const BOOLEAN equal = ((p->r & 0xff) == r && (p->g & 0xff) == g &&
-        (p->b & 0xff) == b) ? TRUE : FALSE;
+    const BOOLEAN equal = ((p->getR() & 0xff) == r && (p->getG() & 0xff) == g &&
+        (p->getB() & 0xff) == b) ? TRUE : FALSE;
     delete p;
     return equal;
 }
@@ -50,8 +50,8 @@ hasRgba(RGBAImageUncompressed *image, int x, int y, int r, int g, int b, int a)
 {
     RGBAPixel p;
     image->getPixelRgba(x, y, &p);
-    return ((p.r & 0xff) == r && (p.g & 0xff) == g && (p.b & 0xff) == b &&
-        (p.a & 0xff) == a) ? TRUE : FALSE;
+    return ((p.getR() & 0xff) == r && (p.getG() & 0xff) == g && (p.getB() & 0xff) == b &&
+        (p.getA() & 0xff) == a) ? TRUE : FALSE;
 }
 
 // A targa header: no identification text unless given, no color map
@@ -262,7 +262,10 @@ TEST(ImagePersistenceTest, given_ddsFiles_when_importing_then_keepsTheirCompress
     EXPECT_EQ(8, compressed->getXSize());
     EXPECT_EQ(4, compressed->getYSize());
     EXPECT_EQ((int)RGBAImageCompressed::COMPRESSION_DXT5, compressed->getCompressionFormat());
-    EXPECT_EQ(7, compressed->getRawImage()[0]);
+    /// OWN: deleted in this test.
+    char *raw = compressed->getRawImage();
+    EXPECT_EQ(7, raw[0]);
+    delete[] raw;
     delete image;
     remove(path.c_str());
 }

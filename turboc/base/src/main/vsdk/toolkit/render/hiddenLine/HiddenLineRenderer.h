@@ -13,47 +13,57 @@ class _PolyhedralBoundedSolidFace;
 
 class HiddenLineQuerySolid {
 private:
-    SimpleBody* body;
-    PolyhedralBoundedSolid* solid;
-    BOOLEAN ownsSolid;
+    /// BORROW: body of the scene of the caller; must outlive the rendering; never deleted here.
+    SimpleBody* bodyRef;
+    /// BORROW: geometry of the body or solid of the list `ownedSolids` of
+    /// `HiddenLineRenderer::runAppelAlgorithm`; must outlive the rendering; never deleted here.
+    PolyhedralBoundedSolid* solidRef;
 
 public:
     HiddenLineQuerySolid()
-        : body(0), solid(0), ownsSolid(FALSE)
+        : bodyRef(0), solidRef(0)
     {
     }
 
-    SimpleBody *getBody() const { return body; }
-    void setBody(SimpleBody *value) { body = value; }
-    PolyhedralBoundedSolid *getSolid() const { return solid; }
-    void setSolid(PolyhedralBoundedSolid *value) { solid = value; }
-    BOOLEAN isOwnsSolid() const { return ownsSolid; }
-    void setOwnsSolid(BOOLEAN value) { ownsSolid = value; }
+    /// BORROW (return): attribute `bodyRef`; never deleted by the caller.
+    SimpleBody *getBody() const { return bodyRef; }
+    /// BORROW: `valueRef`: kept in attribute `bodyRef` (see its owner); never deleted here.
+    void setBody(SimpleBody *valueRef) { bodyRef = valueRef; }
+    /// BORROW (return): attribute `solidRef`; never deleted by the caller.
+    PolyhedralBoundedSolid *getSolid() const { return solidRef; }
+    /// BORROW: `valueRef`: kept in attribute `solidRef` (see its owner); never deleted here.
+    void setSolid(PolyhedralBoundedSolid *valueRef) { solidRef = valueRef; }
 };
 
 class HiddenLineRenderer : public RenderingElement {
 private:
+    /// BORROW: `inCameraRef`, `outVisibleContourLineSetRef`, `outVisibleNonContourLineSetRef`,
+    /// `outHiddenLineSetRef`, `inFreeLineSetsRef`, `outVisibleFreeLineSetsRef`,
+    /// `outHiddenFreeLineSetsRef`: valid during the call; never deleted here.
     static void runAppelAlgorithm(
         ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
-        ArrayList<Calligraphic3DBuffer*>* inFreeLineSets,
-        ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSets,
-        ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSets);
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
+        ArrayList<Calligraphic3DBuffer*>* inFreeLineSetsRef,
+        ArrayList<Calligraphic2DBuffer*>* outVisibleFreeLineSetsRef,
+        ArrayList<Calligraphic2DBuffer*>* outHiddenFreeLineSetsRef);
 
 public:
+    /// BORROW: `faceRef`, `cameraRef`: valid during the call; never deleted here.
     static int isFaceVisibleFromCamera(
-        _PolyhedralBoundedSolidFace* face,
-        const Camera* camera);
+        _PolyhedralBoundedSolidFace* faceRef,
+        const Camera* cameraRef);
 
+    /// BORROW: `inCameraRef`, `outVisibleContourLineSetRef`, `outVisibleNonContourLineSetRef`,
+    /// `outHiddenLineSetRef`: valid during the call; never deleted here.
     static void executeAppelAlgorithm(
         ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet);
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef);
 
     /**
     As `executeAppelAlgorithm`, also presenting sets of free lines: lines
@@ -64,12 +74,14 @@ public:
     `outHiddenFreeLineSets[i]`, so each set can be drawn with its own
     style.
     */
+    /// BORROW: `inCameraRef`, `outVisibleContourLineSetRef`, `outVisibleNonContourLineSetRef`,
+    /// `outHiddenLineSetRef`: valid during the call; never deleted here.
     static void executeAppelAlgorithm(
         ArrayList<SimpleBody*>& inSimpleBodyArray,
-        const Camera* inCamera,
-        Calligraphic2DBuffer* outVisibleContourLineSet,
-        Calligraphic2DBuffer* outVisibleNonContourLineSet,
-        Calligraphic2DBuffer* outHiddenLineSet,
+        const Camera* inCameraRef,
+        Calligraphic2DBuffer* outVisibleContourLineSetRef,
+        Calligraphic2DBuffer* outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer* outHiddenLineSetRef,
         ArrayList<Calligraphic3DBuffer*>& inFreeLineSets,
         ArrayList<Calligraphic2DBuffer*>& outVisibleFreeLineSets,
         ArrayList<Calligraphic2DBuffer*>& outHiddenFreeLineSets);

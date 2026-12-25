@@ -6,38 +6,38 @@
 #include "vsdk/toolkit/gui/viewport/ViewportSetInteractionTechniques.h"
 
 ViewportSetInteractionTechniques::ViewportSetInteractionTechniques(
-    ViewportSet* viewportSet)
-    : viewportSet(viewportSet), listener(NULL), titlePressArmed(FALSE)
+    ViewportSet* viewportSetRef)
+    : viewportSetRef(viewportSetRef), listenerRef(NULL), titlePressArmed(FALSE)
 {
 }
 
 void ViewportSetInteractionTechniques::setListener(
-    ViewportSetInteractionListener* listener)
+    ViewportSetInteractionListener* listenerRef)
 {
-    this->listener = listener;
+    this->listenerRef = listenerRef;
 }
 
 ViewportSet* ViewportSetInteractionTechniques::getViewportSet() const
 {
-    return viewportSet;
+    return viewportSetRef;
 }
 
 BOOLEAN ViewportSetInteractionTechniques::processCommand(
     const String& command)
 {
-    return processCommand(command, viewportSet->getSelectedViewport());
+    return processCommand(command, viewportSetRef->getSelectedViewport());
 }
 
 BOOLEAN ViewportSetInteractionTechniques::processCommand(
-    const String& command, Viewport* viewport)
+    const String& command, Viewport* viewportRef)
 {
-    if ( viewport == NULL ) {
+    if ( viewportRef == NULL ) {
         return FALSE;
     }
-    if ( viewport->selectProjectionLocation(command) ) return TRUE;
+    if ( viewportRef->selectProjectionLocation(command) ) return TRUE;
     int mode = Viewport::renderModeForCommand(command);
-    if ( mode == 0 || !viewportSet->isRenderModeAvailable(mode) ) return FALSE;
-    viewport->setRenderMode(mode);
+    if ( mode == 0 || !viewportSetRef->isRenderModeAvailable(mode) ) return FALSE;
+    viewportRef->setRenderMode(mode);
     return TRUE;
 }
 
@@ -46,14 +46,14 @@ BOOLEAN ViewportSetInteractionTechniques::processKeyPressedEvent(
 {
     switch ( event.getUnicodeId() ) {
       case ';':
-        viewportSet->selectNextViewport();
+        viewportSetRef->selectNextViewport();
         return TRUE;
       case ',':
-        viewportSet->selectNextLayoutStyle();
+        viewportSetRef->selectNextLayoutStyle();
         return TRUE;
       case 'w':
         if ( (event.getModifierMask() & KeyEvent::MASK_ALT) != 0 ) {
-            viewportSet->toggleFullViewport();
+            viewportSetRef->toggleFullViewport();
             return TRUE;
         }
         return FALSE;
@@ -65,45 +65,47 @@ BOOLEAN ViewportSetInteractionTechniques::processKeyPressedEvent(
 BOOLEAN ViewportSetInteractionTechniques::processSelectedViewportCommand(
     const KeyEvent& event)
 {
-    Viewport* viewport = viewportSet->getSelectedViewport();
+    /// BORROW: result of `ViewportSet::getSelectedViewport`; valid in this function; never deleted
+    /// here.
+    Viewport* viewportRef = viewportSetRef->getSelectedViewport();
 
-    if ( viewport == NULL ) {
+    if ( viewportRef == NULL ) {
         return FALSE;
     }
 
     if ( event.getKeycode() == KeyEvent::KEY_9 ) {
-        viewport->toggleRenderMode();
+        viewportRef->toggleRenderMode();
         return TRUE;
     }
     if ( event.getKeycode() == KeyEvent::KEY_NUM0 ) {
-        viewport->cycleRequestedSize();
+        viewportRef->cycleRequestedSize();
         return TRUE;
     }
 
     switch ( event.getUnicodeId() ) {
       case '.':
-        viewport->toggleRenderMode();
+        viewportRef->toggleRenderMode();
         return TRUE;
       case 'g':
-        viewport->toggleGrid();
+        viewportRef->toggleGrid();
         return TRUE;
       case 't':
-        viewport->setActiveCamera(viewport->getTopCamera());
+        viewportRef->setActiveCamera(viewportRef->getTopCamera());
         return TRUE;
       case 'l':
-        viewport->setActiveCamera(viewport->getLeftCamera());
+        viewportRef->setActiveCamera(viewportRef->getLeftCamera());
         return TRUE;
       case 'f':
-        viewport->setActiveCamera(viewport->getFrontCamera());
+        viewportRef->setActiveCamera(viewportRef->getFrontCamera());
         return TRUE;
       case 'b':
-        viewport->setActiveCamera(viewport->getBottomCamera());
+        viewportRef->setActiveCamera(viewportRef->getBottomCamera());
         return TRUE;
       case 'p':
-        viewport->setActiveCamera(viewport->getPerspectiveCamera());
+        viewportRef->setActiveCamera(viewportRef->getPerspectiveCamera());
         return TRUE;
       case '0':
-        viewport->cycleRequestedSize();
+        viewportRef->cycleRequestedSize();
         return TRUE;
       default:
         return FALSE;
@@ -113,27 +115,31 @@ BOOLEAN ViewportSetInteractionTechniques::processSelectedViewportCommand(
 Viewport* ViewportSetInteractionTechniques::findViewportAt(
     const MouseEvent& event) const
 {
-    return viewportSet->findViewportAt(event.getX(), event.getY());
+    return viewportSetRef->findViewportAt(event.getX(), event.getY());
 }
 
 BOOLEAN ViewportSetInteractionTechniques::isPointerOverTitle(
     const MouseEvent& event) const
 {
-    Viewport* viewport = findViewportAt(event);
+    /// BORROW: result of `ViewportSetInteractionTechniques::findViewportAt`; valid in this
+    /// function; never deleted here.
+    Viewport* viewportRef = findViewportAt(event);
 
-    return viewport != NULL && isOverTitle(event, viewport);
+    return viewportRef != NULL && isOverTitle(event, viewportRef);
 }
 
 BOOLEAN ViewportSetInteractionTechniques::processMousePressedEvent(
     const MouseEvent& event)
 {
-    Viewport* viewport = findViewportAt(event);
+    /// BORROW: result of `ViewportSetInteractionTechniques::findViewportAt`; valid in this
+    /// function; never deleted here.
+    Viewport* viewportRef = findViewportAt(event);
 
     // Must be evaluated before the selection changes
-    titlePressArmed = viewport != NULL &&
+    titlePressArmed = viewportRef != NULL &&
         event.getButton() == MouseEvent::BUTTON1 &&
-        viewportSet->isSelected(viewport) &&
-        isOverTitle(event, viewport);
+        viewportSetRef->isSelected(viewportRef) &&
+        isOverTitle(event, viewportRef);
 
     return selectViewportUnderPointer(event);
 }
@@ -142,20 +148,22 @@ BOOLEAN ViewportSetInteractionTechniques::processMouseReleasedEvent(
     const MouseEvent& event)
 {
     BOOLEAN titleClick = titlePressArmed;
-    Viewport* viewport = findViewportAt(event);
+    /// BORROW: result of `ViewportSetInteractionTechniques::findViewportAt`; valid in this
+    /// function; never deleted here.
+    Viewport* viewportRef = findViewportAt(event);
 
     titlePressArmed = FALSE;
     BOOLEAN selected = selectViewportUnderPointer(event);
 
-    if ( titleClick && viewport != NULL && listener != NULL &&
-         viewportSet->isSelected(viewport) && isOverTitle(event, viewport) ) {
+    if ( titleClick && viewportRef != NULL && listenerRef != NULL &&
+         viewportSetRef->isSelected(viewportRef) && isOverTitle(event, viewportRef) ) {
         // Just below the title, aligned with it
-        int x = viewport->getPixelStartX() + viewport->getTitleAreaStartX();
-        int viewportTop = viewportSet->getSizeYInPixels() -
-            (viewport->getPixelStartY() + viewport->getPixelSizeY());
-        int y = viewportTop + viewport->getTitleAreaStartY() +
-            viewport->getTitleAreaSizeY();
-        listener->projectionLocationMenuRequested(viewport, x, y);
+        int x = viewportRef->getPixelStartX() + viewportRef->getTitleAreaStartX();
+        int viewportTop = viewportSetRef->getSizeYInPixels() -
+            (viewportRef->getPixelStartY() + viewportRef->getPixelSizeY());
+        int y = viewportTop + viewportRef->getTitleAreaStartY() +
+            viewportRef->getTitleAreaSizeY();
+        listenerRef->projectionLocationMenuRequested(viewportRef, x, y);
     }
     return selected;
 }
@@ -176,29 +184,31 @@ BOOLEAN ViewportSetInteractionTechniques::processMouseDraggedEvent(
 BOOLEAN ViewportSetInteractionTechniques::selectViewportUnderPointer(
     const MouseEvent& event)
 {
-    Viewport* viewport = findViewportAt(event);
+    /// BORROW: result of `ViewportSetInteractionTechniques::findViewportAt`; valid in this
+    /// function; never deleted here.
+    Viewport* viewportRef = findViewportAt(event);
 
-    if ( viewport == NULL ) {
+    if ( viewportRef == NULL ) {
         return FALSE;
     }
-    return viewportSet->selectViewport(viewport);
+    return viewportSetRef->selectViewport(viewportRef);
 }
 
 BOOLEAN ViewportSetInteractionTechniques::isOverTitle(
-    const MouseEvent& event, const Viewport* viewport) const
+    const MouseEvent& event, const Viewport* viewportRef) const
 {
-    return viewport->isOverTitle(
-        viewportSet->toViewportX(viewport, event.getX()),
-        viewportSet->toViewportY(viewport, event.getY()));
+    return viewportRef->isOverTitle(
+        viewportSetRef->toViewportX(viewportRef, event.getX()),
+        viewportSetRef->toViewportY(viewportRef, event.getY()));
 }
 
 MouseEvent ViewportSetInteractionTechniques::toViewportEvent(
-    const MouseEvent& event, const Viewport* viewport) const
+    const MouseEvent& event, const Viewport* viewportRef) const
 {
     MouseEvent translated;
 
-    translated.setX(viewportSet->toViewportX(viewport, event.getX()));
-    translated.setY(viewportSet->toViewportY(viewport, event.getY()));
+    translated.setX(viewportSetRef->toViewportX(viewportRef, event.getX()));
+    translated.setY(viewportSetRef->toViewportY(viewportRef, event.getY()));
     translated.setButton(event.getButton());
     translated.setModifiers(event.getModifiers());
     translated.setClicks(event.getClicks());

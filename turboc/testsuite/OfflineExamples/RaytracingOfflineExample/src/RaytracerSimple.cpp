@@ -78,9 +78,9 @@ static BOOLEAN matchesReference(RGBImageUncompressed* image, const String& refer
             reference->getPixelRgb(x, y, &expected);
             image->getPixelRgb(x, y, &actual);
             int differences[3];
-            differences[0] = (int)(unsigned char)expected.r - (int)(unsigned char)actual.r;
-            differences[1] = (int)(unsigned char)expected.g - (int)(unsigned char)actual.g;
-            differences[2] = (int)(unsigned char)expected.b - (int)(unsigned char)actual.b;
+            differences[0] = (int)(unsigned char)expected.getR() - (int)(unsigned char)actual.getR();
+            differences[1] = (int)(unsigned char)expected.getG() - (int)(unsigned char)actual.getG();
+            differences[2] = (int)(unsigned char)expected.getB() - (int)(unsigned char)actual.getB();
             BOOLEAN different = FALSE;
             for ( int i = 0; i < 3; i++ ) {
                 int difference = differences[i] < 0 ? -differences[i] : differences[i];

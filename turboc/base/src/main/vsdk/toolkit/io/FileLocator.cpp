@@ -11,9 +11,9 @@ FileLocator::clearSearchPaths()
 }
 
 void
-FileLocator::addSearchPath(const char *path)
+FileLocator::addSearchPath(const char *pathRef)
 {
-    searchPaths.add(String(path));
+    searchPaths.add(String(pathRef));
 }
 
 const ArrayList<String> &
@@ -23,9 +23,10 @@ FileLocator::getSearchPaths() const
 }
 
 File *
-FileLocator::locate(const char *filename) const
+FileLocator::locate(const char *filenameRef) const
 {
-    File *candidate = new File(filename);
+    /// OWN: deleted in this function, returned to the caller.
+    File *candidate = new File(filenameRef);
     if (candidate->canRead()) {
         return candidate;
     }
@@ -33,7 +34,7 @@ FileLocator::locate(const char *filename) const
 
     for (long int i = 0; i < searchPaths.size(); i++) {
         // Without a limit to the length of the path
-        const String pathname = searchPaths.get(i) + "/" + filename;
+        const String pathname = searchPaths.get(i) + "/" + filenameRef;
         candidate = new File(pathname.c_str());
         if (candidate->canRead()) {
             return candidate;

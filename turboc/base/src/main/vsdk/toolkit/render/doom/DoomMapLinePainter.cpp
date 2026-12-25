@@ -21,7 +21,7 @@ const double DoomMapLinePainter::EMPHASIZED_MARK_LENGTH = 24.0;
 const double DoomMapLinePainter::MARK_PROPORTION = 0.4;
 const double DoomMapLinePainter::LABEL_GAP = 10.0;
 
-void DoomMapLinePainter::paintFrames(Gizmo3DDrawList* out,
+void DoomMapLinePainter::paintFrames(Gizmo3DDrawList* outRef,
                                      const ArrayList<DoomMapLineFrame>& frames,
                                      const Camera& camera, BOOLEAN emphasized)
 {
@@ -34,11 +34,11 @@ void DoomMapLinePainter::paintFrames(Gizmo3DDrawList* out,
     for ( i = 0; i < frames.size(); i++ ) {
         addFrame(&triangles, frames.get(i), view, nearPlane, width);
     }
-    out->addTriangles(triangles, ColorRgb(1.0, 1.0, 0.0), 1.0);
+    outRef->addTriangles(triangles, ColorRgb(1.0, 1.0, 0.0), 1.0);
 }
 
 void DoomMapLinePainter::paintSides(
-    Gizmo3DDrawList* out, const ArrayList<DoomMapLineSideFrame>& sides,
+    Gizmo3DDrawList* outRef, const ArrayList<DoomMapLineSideFrame>& sides,
     const Camera& camera, double width, double markLength)
 {
     long i;
@@ -51,10 +51,10 @@ void DoomMapLinePainter::paintSides(
         addMarks(&triangles, sides.get(i).getFrame(), view, nearPlane, width,
             markLength);
     }
-    out->addTriangles(triangles, ColorRgb(1.0, 1.0, 0.0), 1.0);
+    outRef->addTriangles(triangles, ColorRgb(1.0, 1.0, 0.0), 1.0);
 }
 
-void DoomMapLinePainter::addFrame(ArrayList<Vector3Dd>* triangles,
+void DoomMapLinePainter::addFrame(ArrayList<Vector3Dd>* trianglesRef,
                                   const DoomMapLineFrame& frame,
                                   const CameraRaySampler& view,
                                   double nearPlane, double width)
@@ -64,16 +64,16 @@ void DoomMapLinePainter::addFrame(ArrayList<Vector3Dd>* triangles,
     const DoomMapVertexColumn& end = frame.getEnd();
 
     for ( i = 0; i < frame.getHeightCount(); i++ ) {
-        addLine(triangles, pointOf(start, start.getHeight(i)),
+        addLine(trianglesRef, pointOf(start, start.getHeight(i)),
             pointOf(end, end.getHeight(i)), view, nearPlane, width);
     }
-    addLine(triangles, pointOf(start, start.getLowest()),
+    addLine(trianglesRef, pointOf(start, start.getLowest()),
         pointOf(start, start.getHighest()), view, nearPlane, width);
-    addLine(triangles, pointOf(end, end.getLowest()),
+    addLine(trianglesRef, pointOf(end, end.getLowest()),
         pointOf(end, end.getHighest()), view, nearPlane, width);
 }
 
-void DoomMapLinePainter::addMarks(ArrayList<Vector3Dd>* triangles,
+void DoomMapLinePainter::addMarks(ArrayList<Vector3Dd>* trianglesRef,
                                   const DoomMapLineFrame& frame,
                                   const CameraRaySampler& view,
                                   double nearPlane, double width,
@@ -103,7 +103,7 @@ void DoomMapLinePainter::addMarks(ArrayList<Vector3Dd>* triangles,
             Math::min(markLength * pixel, MARK_PROPORTION * edgeLength);
         const Vector3Dd right(along.y() / edgeLength, -along.x() / edgeLength,
             0.0);
-        addLine(triangles, middle, middle.add(right.multiply(length)), view,
+        addLine(trianglesRef, middle, middle.add(right.multiply(length)), view,
             nearPlane, width);
     }
 }
@@ -115,7 +115,7 @@ Vector3Dd DoomMapLinePainter::pointOf(const DoomMapVertexColumn& column,
         height);
 }
 
-void DoomMapLinePainter::addLine(ArrayList<Vector3Dd>* triangles,
+void DoomMapLinePainter::addLine(ArrayList<Vector3Dd>* trianglesRef,
                                  const Vector3Dd& start, const Vector3Dd& end,
                                  const CameraRaySampler& view,
                                  double nearPlane, double width)
@@ -160,26 +160,26 @@ void DoomMapLinePainter::addLine(ArrayList<Vector3Dd>* triangles,
     const Vector3Dd fromAcross = across.multiply(orthogonal ? 1.0 : startDepth);
     const Vector3Dd toAcross = across.multiply(orthogonal ? 1.0 : endDepth);
 
-    triangles->add(from.subtract(fromAcross));
-    triangles->add(to.subtract(toAcross));
-    triangles->add(to.add(toAcross));
-    triangles->add(from.subtract(fromAcross));
-    triangles->add(to.add(toAcross));
-    triangles->add(from.add(fromAcross));
+    trianglesRef->add(from.subtract(fromAcross));
+    trianglesRef->add(to.subtract(toAcross));
+    trianglesRef->add(to.add(toAcross));
+    trianglesRef->add(from.subtract(fromAcross));
+    trianglesRef->add(to.add(toAcross));
+    trianglesRef->add(from.add(fromAcross));
 }
 
 void DoomMapLinePainter::paintLabels(
-    Gizmo2DDrawList* out, const DoomMapLineFrame& frame, Camera* camera,
-    const InputGizmo2DPainter::TextMeasurer* measurer)
+    Gizmo2DDrawList* outRef, const DoomMapLineFrame& frame, Camera* cameraRef,
+    const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     const DoomMapVertexColumn& start = frame.getStart();
     const DoomMapVertexColumn& end = frame.getEnd();
     Vector3Dd startPixel;
     Vector3Dd endPixel;
     const BOOLEAN startSeen =
-        camera->projectPoint(pointOf(start, start.getHighest()), &startPixel);
+        cameraRef->projectPoint(pointOf(start, start.getHighest()), &startPixel);
     const BOOLEAN endSeen =
-        camera->projectPoint(pointOf(end, end.getHighest()), &endPixel);
+        cameraRef->projectPoint(pointOf(end, end.getHighest()), &endPixel);
     Vector3Dd outwards(0.0, 0.0, 0.0);
 
     if ( startSeen && endSeen &&
@@ -187,18 +187,18 @@ void DoomMapLinePainter::paintLabels(
         outwards = endPixel.subtract(startPixel).normalized();
     }
     if ( startSeen ) {
-        addLabel(out, start.getIndex(), startPixel, outwards.multiply(-1.0),
-            measurer);
+        addLabel(outRef, start.getIndex(), startPixel, outwards.multiply(-1.0),
+            measurerRef);
     }
     if ( endSeen ) {
-        addLabel(out, end.getIndex(), endPixel, outwards, measurer);
+        addLabel(outRef, end.getIndex(), endPixel, outwards, measurerRef);
     }
 }
 
 void DoomMapLinePainter::addLabel(
-    Gizmo2DDrawList* out, long vertex, const Vector3Dd& pixel,
+    Gizmo2DDrawList* outRef, long vertex, const Vector3Dd& pixel,
     const Vector3Dd& outwards,
-    const InputGizmo2DPainter::TextMeasurer* measurer)
+    const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     const String text = String::valueOf(vertex);
     Vector3Dd direction(0.0, -1.0, 0.0);
@@ -207,9 +207,9 @@ void DoomMapLinePainter::addLabel(
         direction = outwards;
     }
     const double distance = LABEL_GAP +
-        Math::abs(direction.x()) * measurer->getTextWidth(text, FONT_SIZE) / 2.0 +
-        Math::abs(direction.y()) * measurer->getTextHeight(FONT_SIZE) / 2.0;
-    out->addOverlayLabel(pixel.x() + distance * direction.x(),
+        Math::abs(direction.x()) * measurerRef->getTextWidth(text, FONT_SIZE) / 2.0 +
+        Math::abs(direction.y()) * measurerRef->getTextHeight(FONT_SIZE) / 2.0;
+    outRef->addOverlayLabel(pixel.x() + distance * direction.x(),
         pixel.y() + distance * direction.y(), text, ColorRgb(1.0, 1.0, 0.0),
         FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
 }

@@ -9,26 +9,26 @@
 
 DoomTextureCompositionLayout::DoomTextureCompositionLayout(const DoomTextureComposition& inComposition,
                                                            int viewportWidth, int viewportHeight,
-                                                           const InputGizmo2DPainter::TextMeasurer* measurer)
-    : composition(&inComposition), columnWidth(0), lineWidths(), numberWidths(), roomWidth(1), roomHeight(1),
+                                                           const InputGizmo2DPainter::TextMeasurer* measurerRef)
+    : compositionRef(&inComposition), columnWidth(0), lineWidths(), numberWidths(), roomWidth(1), roomHeight(1),
       tiles(), textureScale(1), patchScale(1.0), detailed(FALSE), beside(TRUE), rowsWidth(0), rowsHeight(0)
 {
     const long margin = DoomTextureLumpPainter::MARGIN;
     const long gap = DoomTextureLumpPainter::GAP;
-    const long count = composition->getPatchCount();
-    double widest = widestOf(DoomTextureCompositionPainter::getLabels(*composition),
-        DoomTextureLumpPainter::FONT_SIZE, measurer);
+    const long count = compositionRef->getPatchCount();
+    double widest = widestOf(DoomTextureCompositionPainter::getLabels(*compositionRef),
+        DoomTextureLumpPainter::FONT_SIZE, measurerRef);
     long p;
     long i;
 
     for ( p = 0; p < count; p++ ) {
         // The lines of the selected patch are in the column: it does not change of width with the selection
-        widest = Math::max(widest, widestOf(DoomTextureCompositionPainter::getPatchLabels(*composition, p),
-            DoomTextureLumpPainter::FONT_SIZE, measurer));
-        lineWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*composition, p, TRUE),
-            TILE_FONT_SIZE, measurer));
-        numberWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*composition, p, FALSE),
-            TILE_FONT_SIZE, measurer));
+        widest = Math::max(widest, widestOf(DoomTextureCompositionPainter::getPatchLabels(*compositionRef, p),
+            DoomTextureLumpPainter::FONT_SIZE, measurerRef));
+        lineWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*compositionRef, p, TRUE),
+            TILE_FONT_SIZE, measurerRef));
+        numberWidths.add(widestOf(DoomTextureCompositionPainter::getTileLabels(*compositionRef, p, FALSE),
+            TILE_FONT_SIZE, measurerRef));
     }
     columnWidth = (long)Math::ceil(widest);
     roomWidth = Math::max(1L, viewportWidth - 2 * margin - columnWidth - gap);
@@ -36,8 +36,8 @@ DoomTextureCompositionLayout::DoomTextureCompositionLayout(const DoomTextureComp
     chooseScales();
 
     fits(textureScale, patchScale, detailed, beside);
-    const long textureWidth = textureScale * composition->getTexture().getWidth();
-    const long textureHeight = textureScale * composition->getTexture().getHeight();
+    const long textureWidth = textureScale * compositionRef->getTexture().getWidth();
+    const long textureHeight = textureScale * compositionRef->getTexture().getHeight();
     const long textureBlock = textureHeight + DoomTextureLumpPainter::LINE_HEIGHT;
     const long totalWidth = beside ? textureWidth + gap + rowsWidth : Math::max(textureWidth, rowsWidth);
     const long totalHeight = beside ? Math::max(textureBlock, rowsHeight) : textureBlock + gap + rowsHeight;
@@ -57,20 +57,20 @@ DoomTextureCompositionLayout::DoomTextureCompositionLayout(const DoomTextureComp
 }
 
 double DoomTextureCompositionLayout::widestOf(const ArrayList<String>& labels, int fontSize,
-                                              const InputGizmo2DPainter::TextMeasurer* measurer)
+                                              const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     double width = 0.0;
     long i;
 
     for ( i = 0; i < labels.size(); i++ ) {
-        width = Math::max(width, (double)measurer->getTextWidth(labels.get(i), fontSize));
+        width = Math::max(width, (double)measurerRef->getTextWidth(labels.get(i), fontSize));
     }
     return width;
 }
 
 void DoomTextureCompositionLayout::chooseScales()
 {
-    const DoomPicture& picture = composition->getTexture();
+    const DoomPicture& picture = compositionRef->getTexture();
     long largest = 1;
     long scale;
     int lines;
@@ -123,8 +123,8 @@ BOOLEAN DoomTextureCompositionLayout::choose(long scale, double ofPatches, BOOLE
 
 BOOLEAN DoomTextureCompositionLayout::fits(long scale, double ofPatches, BOOLEAN withLines, BOOLEAN atTheSide)
 {
-    const long width = scale * composition->getTexture().getWidth();
-    const long height = scale * composition->getTexture().getHeight() + DoomTextureLumpPainter::LINE_HEIGHT;
+    const long width = scale * compositionRef->getTexture().getWidth();
+    const long height = scale * compositionRef->getTexture().getHeight() + DoomTextureLumpPainter::LINE_HEIGHT;
     const long gap = DoomTextureLumpPainter::GAP;
     const long freeWidth = atTheSide ? roomWidth - width - gap : roomWidth;
     const long freeHeight = atTheSide ? roomHeight : roomHeight - height - gap;
@@ -144,8 +144,8 @@ BOOLEAN DoomTextureCompositionLayout::arrange(long width, double scale, BOOLEAN 
 
     tiles.clear();
     rowsWidth = 0;
-    for ( p = 0; p < composition->getPatchCount(); p++ ) {
-        const DoomPicture& picture = composition->getPatchPicture(p);
+    for ( p = 0; p < compositionRef->getPatchCount(); p++ ) {
+        const DoomPicture& picture = compositionRef->getPatchPicture(p);
         const long pictureWidth = (long)Math::ceil(scale * picture.getWidth());
         const long pictureHeight = (long)Math::ceil(scale * picture.getHeight());
         const double linesWidth = withLines ? lineWidths.get(p) : numberWidths.get(p);
@@ -168,40 +168,40 @@ BOOLEAN DoomTextureCompositionLayout::arrange(long width, double scale, BOOLEAN 
     return narrow;
 }
 
-void DoomTextureCompositionLayout::getTextureRectangle(long outRectangle[4]) const
+void DoomTextureCompositionLayout::getTextureRectangle(long outRectangleRef[4]) const
 {
     int i;
 
     for ( i = 0; i < 4; i++ ) {
-        outRectangle[i] = texture[i];
+        outRectangleRef[i] = texture[i];
     }
 }
 
-void DoomTextureCompositionLayout::getPatchRectangle(long patch, long outRectangle[4]) const
+void DoomTextureCompositionLayout::getPatchRectangle(long patch, long outRectangleRef[4]) const
 {
     int i;
 
     for ( i = 0; i < 4; i++ ) {
-        outRectangle[i] = tiles.get(4 * patch + i);
+        outRectangleRef[i] = tiles.get(4 * patch + i);
     }
 }
 
-BOOLEAN DoomTextureCompositionLayout::getPatchFrame(long patch, long outRectangle[4]) const
+BOOLEAN DoomTextureCompositionLayout::getPatchFrame(long patch, long outRectangleRef[4]) const
 {
-    const DoomPicture& picture = composition->getPatchPicture(patch);
-    const long x = composition->getPlacement(patch).getOriginX();
-    const long y = composition->getPlacement(patch).getOriginY();
+    const DoomPicture& picture = compositionRef->getPatchPicture(patch);
+    const long x = compositionRef->getPlacement(patch).getOriginX();
+    const long y = compositionRef->getPlacement(patch).getOriginY();
     const long left = Math::max(0L, x);
     const long top = Math::max(0L, y);
-    const long right = Math::min(composition->getTexture().getWidth(), x + picture.getWidth());
-    const long bottom = Math::min(composition->getTexture().getHeight(), y + picture.getHeight());
+    const long right = Math::min(compositionRef->getTexture().getWidth(), x + picture.getWidth());
+    const long bottom = Math::min(compositionRef->getTexture().getHeight(), y + picture.getHeight());
 
     if ( right <= left || bottom <= top ) {
         return FALSE;
     }
-    outRectangle[0] = texture[0] + textureScale * left;
-    outRectangle[1] = texture[1] + textureScale * top;
-    outRectangle[2] = texture[0] + textureScale * right;
-    outRectangle[3] = texture[1] + textureScale * bottom;
+    outRectangleRef[0] = texture[0] + textureScale * left;
+    outRectangleRef[1] = texture[1] + textureScale * top;
+    outRectangleRef[2] = texture[0] + textureScale * right;
+    outRectangleRef[3] = texture[1] + textureScale * bottom;
     return TRUE;
 }

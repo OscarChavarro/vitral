@@ -30,13 +30,13 @@ TriangleArrayBuilder::TriangleArrayBuilder(double inCharacteristicSize,
 {
 }
 
-double TriangleArrayBuilder::characteristicSize(const double* minmax)
+double TriangleArrayBuilder::characteristicSize(const double* minmaxRef)
 {
     double size = 1.0;
-    if ( minmax != NULL ) {
-        size = Math::max(Math::abs(minmax[3] - minmax[0]),
-            Math::max(Math::abs(minmax[4] - minmax[1]),
-                      Math::abs(minmax[5] - minmax[2])));
+    if ( minmaxRef != NULL ) {
+        size = Math::max(Math::abs(minmaxRef[3] - minmaxRef[0]),
+            Math::max(Math::abs(minmaxRef[4] - minmaxRef[1]),
+                      Math::abs(minmaxRef[5] - minmaxRef[2])));
     }
     return size;
 }
@@ -201,22 +201,23 @@ TriangleArrayBuilder::TriangleArrays TriangleArrayBuilder::buildArrays() const
 
         for ( j = 0; j < n; j++ ) {
             int i = pass == 0 ? j : (j / 3) * 3 + 2 - j % 3;
-            const float* v = &vertices.get((long)i * size);
+            /// BORROW: `get`; valid in this function; never deleted here.
+            const float* vRef = &vertices.get((long)i * size);
 
             for ( c = 0; c < 3; c++ ) {
-                positions.add(v[c]);
+                positions.add(vRef[c]);
             }
             for ( c = 3; c < 6; c++ ) {
-                normals.add(sign * v[c]);
+                normals.add(sign * vRef[c]);
             }
-            uvs.add(v[6]);
-            uvs.add(v[7]);
+            uvs.add(vRef[6]);
+            uvs.add(vRef[7]);
             if ( withTangentFrames ) {
                 for ( c = 8; c < 11; c++ ) {
-                    tangents.add(sign * v[c]);
+                    tangents.add(sign * vRef[c]);
                 }
                 for ( c = 11; c < 14; c++ ) {
-                    biNormals.add(sign * v[c]);
+                    biNormals.add(sign * vRef[c]);
                 }
             }
         }

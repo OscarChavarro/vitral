@@ -11,10 +11,12 @@ void
 HashMap<K, V>::copyFrom(const HashMap<K, V> &other) {
     initialize(other.bucketCount <= 0 ? 16 : other.bucketCount);
     for ( long i = 0; i < other.bucketCount; i++ ) {
-        Entry *current = other.buckets[i];
-        while ( current != NULL ) {
-            put(current->getKey(), current->getValue());
-            current = current->getNext();
+        /// BORROW: entry of `other`, or null at the end of its bucket; valid in this function;
+        /// never deleted here.
+        Entry *currentRef = other.buckets[i];
+        while ( currentRef != NULL ) {
+            put(currentRef->getKey(), currentRef->getValue());
+            currentRef = currentRef->getNext();
         }
     }
 }
@@ -43,8 +45,10 @@ void
 HashMap<K, V>::clear() {
     if ( buckets != NULL ) {
         for ( long i = 0; i < bucketCount; i++ ) {
+            /// OWN: entry of a bucket of this map; deleted in this loop.
             Entry *current = buckets[i];
             while ( current != NULL ) {
+                /// OWN: next entry of the bucket; deleted in the next turn of the loop.
                 Entry *next = current->getNext();
                 delete current;
                 current = next;
@@ -95,12 +99,13 @@ HashMap<K, V>::get(const K &key) {
     }
 
     const long index = bucketIndexFor(key);
-    Entry *current = buckets[index];
-    while ( current != NULL ) {
-        if ( Objects<K>::equals(current->getKey(), key) ) {
-            return &current->getValue();
+    /// ARENA: entry of a bucket of this map; valid in this function.
+    Entry *currentRef = buckets[index];
+    while ( currentRef != NULL ) {
+        if ( Objects<K>::equals(currentRef->getKey(), key) ) {
+            return &currentRef->getValue();
         }
-        current = current->getNext();
+        currentRef = currentRef->getNext();
     }
 
     return NULL;
@@ -114,12 +119,13 @@ HashMap<K, V>::get(const K &key) const {
     }
 
     const long index = bucketIndexFor(key);
-    Entry *current = buckets[index];
-    while ( current != NULL ) {
-        if ( Objects<K>::equals(current->getKey(), key) ) {
-            return &current->getValue();
+    /// ARENA: entry of a bucket of this map; valid in this function.
+    Entry *currentRef = buckets[index];
+    while ( currentRef != NULL ) {
+        if ( Objects<K>::equals(currentRef->getKey(), key) ) {
+            return &currentRef->getValue();
         }
-        current = current->getNext();
+        currentRef = currentRef->getNext();
     }
 
     return NULL;
@@ -127,21 +133,22 @@ HashMap<K, V>::get(const K &key) const {
 
 template <class K, class V>
 BOOLEAN
-HashMap<K, V>::tryGet(const K &key, V *valueOut) const {
+HashMap<K, V>::tryGet(const K &key, V *valueOutRef) const {
     if ( buckets == NULL || bucketCount <= 0 ) {
         return FALSE;
     }
 
     const long index = bucketIndexFor(key);
-    Entry *current = buckets[index];
-    while ( current != NULL ) {
-        if ( Objects<K>::equals(current->getKey(), key) ) {
-            if ( valueOut != NULL ) {
-                *valueOut = current->getValue();
+    /// ARENA: entry of a bucket of this map; valid in this function.
+    Entry *currentRef = buckets[index];
+    while ( currentRef != NULL ) {
+        if ( Objects<K>::equals(currentRef->getKey(), key) ) {
+            if ( valueOutRef != NULL ) {
+                *valueOutRef = currentRef->getValue();
             }
             return TRUE;
         }
-        current = current->getNext();
+        currentRef = currentRef->getNext();
     }
 
     return FALSE;
@@ -164,6 +171,7 @@ HashMap<K, V>::rehash(long newBucketCount) {
         return;
     }
 
+    /// OWN: handed to `buckets`.
     Entry **newBuckets = new Entry *[newBucketCount];
     if ( newBuckets == NULL ) {
         return;
@@ -174,14 +182,17 @@ HashMap<K, V>::rehash(long newBucketCount) {
     }
 
     for ( i = 0; i < bucketCount; i++ ) {
-        Entry *current = buckets[i];
-        while ( current != NULL ) {
-            Entry *next = current->getNext();
-            const size_t hashValue = hashMapKey(current->getKey());
+        /// BORROW: `nextRef`, element of `buckets`; valid in this function; never deleted here.
+        Entry *currentRef = buckets[i];
+        while ( currentRef != NULL ) {
+            /// ARENA: next entry of the old bucket, moved in the next turn; still owned by this
+            /// map.
+            Entry *nextRef = currentRef->getNext();
+            const size_t hashValue = hashMapKey(currentRef->getKey());
             const long newIndex = ((long)(hashValue % ((size_t)(newBucketCount))));
-            current->setNext(newBuckets[newIndex]);
-            newBuckets[newIndex] = current;
-            current = next;
+            currentRef->setNext(newBuckets[newIndex]);
+            newBuckets[newIndex] = currentRef;
+            currentRef = nextRef;
         }
     }
 
@@ -201,15 +212,17 @@ HashMap<K, V>::put(const K &key, const V &value) {
     }
 
     const long index = bucketIndexFor(key);
-    Entry *current = buckets[index];
-    while ( current != NULL ) {
-        if ( Objects<K>::equals(current->getKey(), key) ) {
-            current->setValue(value);
+    /// ARENA: entry of a bucket of this map; valid in this function.
+    Entry *currentRef = buckets[index];
+    while ( currentRef != NULL ) {
+        if ( Objects<K>::equals(currentRef->getKey(), key) ) {
+            currentRef->setValue(value);
             return TRUE;
         }
-        current = current->getNext();
+        currentRef = currentRef->getNext();
     }
 
+    /// OWN: handed to its bucket in `buckets`; deleted in `HashMap::clear` or `HashMap::remove`.
     Entry *entry = new Entry(key, value, buckets[index]);
     if ( entry == NULL ) {
         return FALSE;
@@ -232,20 +245,22 @@ HashMap<K, V>::remove(const K &key) {
     }
 
     const long index = bucketIndexFor(key);
+    /// OWN: entry of a bucket of this map; deleted in this function when it has the key.
     Entry *current = buckets[index];
-    Entry *previous = NULL;
+    /// BORROW: `current`; valid in this function; never deleted here.
+    Entry *previousRef = NULL;
     while ( current != NULL ) {
         if ( Objects<K>::equals(current->getKey(), key) ) {
-            if ( previous == NULL ) {
+            if ( previousRef == NULL ) {
                 buckets[index] = current->getNext();
             } else {
-                previous->setNext(current->getNext());
+                previousRef->setNext(current->getNext());
             }
             delete current;
             elementCount--;
             return TRUE;
         }
-        previous = current;
+        previousRef = current;
         current = current->getNext();
     }
 

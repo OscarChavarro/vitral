@@ -56,8 +56,8 @@ static double toDegrees(double radians)
     return radians * 180.0 / M_PI;
 }
 
-RotateGizmo::RotateGizmo(Camera* cam)
-    : camera(NULL),
+RotateGizmo::RotateGizmo(Camera* camRef)
+    : cameraRef(NULL),
       baseApparentSizeInPixels(DEFAULT_APPARENT_SIZE_IN_PIXELS),
       apparentSizeInPixels(DEFAULT_APPARENT_SIZE_IN_PIXELS),
       currentScale(1.0), arcRing(-1), arcStartAngle(0.0), arcSweep(0.0),
@@ -70,20 +70,20 @@ RotateGizmo::RotateGizmo(Camera* cam)
     for ( int ring = 0; ring < RING_COUNT; ring++ ) {
         axisColors[ring] = axisColorSource.getAxisColor(ring);
         inputGizmo.setFieldColor(ring, axisColors[ring]);
-        ringModels[ring] = new Torus(RING_RADIUS, PICK_TOLERANCE);
+        ringModelsRef[ring] = new Torus(RING_RADIUS, PICK_TOLERANCE);
         ringInstances[ring] = new SimpleBody();
-        ringInstances[ring]->setGeometry(ringModels[ring]);
+        ringInstances[ring]->setGeometry(ringModelsRef[ring]);
         baseRingLineWidths[ring] = DEFAULT_LINE_WIDTH;
         ringLineWidths[ring] = DEFAULT_LINE_WIDTH;
     }
     inputGizmo.setFieldColor(CAMERA_INPUT_FIELD_INDEX, CAMERA_RING_COLOR);
     baseCameraRingLineWidth = DEFAULT_LINE_WIDTH;
     cameraRingLineWidth = DEFAULT_LINE_WIDTH;
-    cameraRingModel = new Torus(RING_RADIUS * CAMERA_RING_RADIUS_FACTOR,
+    cameraRingModelRef = new Torus(RING_RADIUS * CAMERA_RING_RADIUS_FACTOR,
                                 PICK_TOLERANCE);
     cameraRingInstance = new SimpleBody();
-    cameraRingInstance->setGeometry(cameraRingModel);
-    setCamera(cam);
+    cameraRingInstance->setGeometry(cameraRingModelRef);
+    setCamera(camRef);
 }
 
 RotateGizmo::~RotateGizmo()
@@ -97,14 +97,14 @@ RotateGizmo::~RotateGizmo()
 
 //= Camera, size and line widths ==========================================
 
-void RotateGizmo::setCamera(Camera* cam)
+void RotateGizmo::setCamera(Camera* camRef)
 {
-    camera = cam;
+    cameraRef = camRef;
 }
 
 Camera* RotateGizmo::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }
 
 int RotateGizmo::getApparentSizeInPixels() const
@@ -181,16 +181,16 @@ void RotateGizmo::setBaseCameraRingLineWidth(double lineWidth)
     }
 }
 
-void RotateGizmo::applyScale(const ViewportElementScaler* scaler)
+void RotateGizmo::applyScale(const ViewportElementScaler* scalerRef)
 {
-    if ( scaler == NULL ) {
+    if ( scalerRef == NULL ) {
         return;
     }
-    setApparentSizeInPixels(scaler->scaleSize(baseApparentSizeInPixels));
+    setApparentSizeInPixels(scalerRef->scaleSize(baseApparentSizeInPixels));
     for ( int ring = 0; ring < RING_COUNT; ring++ ) {
-        ringLineWidths[ring] = scaler->scaleLength(baseRingLineWidths[ring]);
+        ringLineWidths[ring] = scalerRef->scaleLength(baseRingLineWidths[ring]);
     }
-    cameraRingLineWidth = scaler->scaleLength(baseCameraRingLineWidth);
+    cameraRingLineWidth = scalerRef->scaleLength(baseCameraRingLineWidth);
 }
 
 double RotateGizmo::getCurrentScale() const
@@ -245,7 +245,7 @@ Matrix4x4d RotateGizmo::getTransformationMatrix() const
 
 void RotateGizmo::updateGeometryState()
 {
-    if ( camera == NULL ) {
+    if ( cameraRef == NULL ) {
         return;
     }
     updateScale();
@@ -259,13 +259,14 @@ void RotateGizmo::updateGeometryState()
         double tubeRadius = Cpp98Support::fmax(PICK_TOLERANCE * currentScale,
             getRingLineWidthInWorldUnits(ring) / 2);
 
-        ringModels[ring]->setMajorRadius(ringRadius);
-        ringModels[ring]->setMinorRadius(
+        ringModelsRef[ring]->setMajorRadius(ringRadius);
+        ringModelsRef[ring]->setMinorRadius(
             Cpp98Support::fmin(tubeRadius, ringRadius * MAX_TUBE_TO_RING_RADIUS_RATIO));
 
-        const double* tilt = RING_TILT[ring];
+        /// BORROW: element of `RING_TILT`; valid in this function; never deleted here.
+        const double* tiltRef = RING_TILT[ring];
         Matrix4x4d ringRotation = rotation.multiply(
-            Matrix4x4d().axisRotation(tilt[0], tilt[1], tilt[2], tilt[3]));
+            Matrix4x4d().axisRotation(tiltRef[0], tiltRef[1], tiltRef[2], tiltRef[3]));
 
         ringInstances[ring]->setRotation(ringRotation);
         ringInstances[ring]->setPosition(position);
@@ -280,8 +281,8 @@ void RotateGizmo::updateGeometryState()
     Vector3Dd up = getCameraPlaneUpDirection();
     Vector3Dd front = getCameraAxisDirection();
 
-    cameraRingModel->setMajorRadius(cameraRingRadius);
-    cameraRingModel->setMinorRadius(
+    cameraRingModelRef->setMajorRadius(cameraRingRadius);
+    cameraRingModelRef->setMinorRadius(
         Cpp98Support::fmin(cameraTubeRadius,
                   cameraRingRadius * MAX_TUBE_TO_RING_RADIUS_RATIO));
     cameraRingInstance->setRotation(rotationFromBasis(right, up, front));
@@ -293,15 +294,15 @@ void RotateGizmo::updateScale()
     // Calculates the scale that makes the gizmo look as big as its apparent
     // size, from its camera. It is kept as it was if the size in pixels can
     // not be measured.
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     Vector3Dd p = getPosition();
-    Vector3Dd right = camera->getLeft().multiply(-1).normalized();
+    Vector3Dd right = cameraRef->getLeft().multiply(-1).normalized();
     Vector3Dd a;
     Vector3Dd b;
 
-    if ( camera->projectPointUsingRayMethod(p, &a) &&
-         camera->projectPointUsingRayMethod(p.add(right), &b) ) {
+    if ( cameraRef->projectPointUsingRayMethod(p, &a) &&
+         cameraRef->projectPointUsingRayMethod(p.add(right), &b) ) {
         double factor = a.subtract(b).length();
 
         if ( factor > VSDK::EPSILON ) {
@@ -315,7 +316,7 @@ void RotateGizmo::updateScale()
 Torus* RotateGizmo::getRingModel(int ring) const
 {
     checkRing(ring);
-    return ringModels[ring];
+    return ringModelsRef[ring];
 }
 
 SimpleBody* RotateGizmo::getRingInstance(int ring) const
@@ -326,7 +327,7 @@ SimpleBody* RotateGizmo::getRingInstance(int ring) const
 
 Torus* RotateGizmo::getCameraRingModel() const
 {
-    return cameraRingModel;
+    return cameraRingModelRef;
 }
 
 SimpleBody* RotateGizmo::getCameraRingInstance() const
@@ -345,13 +346,13 @@ Vector3Dd RotateGizmo::getAxisDirection(int ring) const
 
 Vector3Dd RotateGizmo::getCameraAxisDirection() const
 {
-    return camera->getFront().normalized();
+    return cameraRef->getFront().normalized();
 }
 
 Vector3Dd RotateGizmo::getCameraPlaneRightDirection() const
 {
     Vector3Dd front = getCameraAxisDirection();
-    Vector3Dd approximateUp = camera->getUp().normalized();
+    Vector3Dd approximateUp = cameraRef->getUp().normalized();
 
     return approximateUp.crossProduct(front).normalized();
 }
@@ -371,8 +372,8 @@ BOOLEAN RotateGizmo::needsHemisphereClipping(const Vector3Dd& axis,
                                           const Vector3Dd& center) const
 {
     Vector3Dd viewDirection =
-        camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ?
-        camera->getFront() : center.subtract(camera->getPosition()).normalized();
+        cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ?
+        cameraRef->getFront() : center.subtract(cameraRef->getPosition()).normalized();
 
     return fabs(axis.normalized().dotProduct(viewDirection)) <
         AXIS_VIEW_ALIGNMENT_THRESHOLD;
@@ -390,8 +391,8 @@ double RotateGizmo::visibilityMetric(const Vector3Dd& point,
     normal = normal.multiply(1.0 / length);
 
     Vector3Dd viewDirection =
-        camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ?
-        camera->getFront() : point.subtract(camera->getPosition()).normalized();
+        cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ?
+        cameraRef->getFront() : point.subtract(cameraRef->getPosition()).normalized();
 
     return normal.dotProduct(viewDirection);
 }
@@ -551,11 +552,11 @@ Vector3Dd RotateGizmo::sideAcross(const Vector3Dd& point,
 {
     Vector3Dd view;
 
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        view = camera->getFront();
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+        view = cameraRef->getFront();
     }
     else {
-        view = point.subtract(camera->getPosition());
+        view = point.subtract(cameraRef->getPosition());
     }
 
     Vector3Dd side = tangent.crossProduct(view);
@@ -595,6 +596,7 @@ int RotateGizmo::pickRing(const Ray& ray) const
     Vector3Dd center = getPosition();
 
     for ( int ring = 0; ring < RING_COUNT; ring++ ) {
+        /// OWN: deleted in this function.
         Ray* hit = ringInstances[ring]->doIntersectionFirstHit(
             ray.withT(DBL_MAX));
 
@@ -616,6 +618,7 @@ int RotateGizmo::pickRing(const Ray& ray) const
         nearestRing = groupOfRing(ring);
     }
 
+    /// OWN: deleted in this function.
     Ray* cameraHit = cameraRingInstance->doIntersectionFirstHit(
         ray.withT(DBL_MAX));
 
@@ -752,12 +755,12 @@ ArrayList<Vector3Dd> RotateGizmo::buildArcFan() const
     return fan;
 }
 
-BOOLEAN RotateGizmo::getArcLabelPosition(Vector3Dd* outPosition) const
+BOOLEAN RotateGizmo::getArcLabelPosition(Vector3Dd* outPositionRef) const
 {
     if ( !isArcVisible() ) {
         return FALSE;
     }
-    *outPosition = pointOfArc(arcStartAngle + arcSweep / 2,
+    *outPositionRef = pointOfArc(arcStartAngle + arcSweep / 2,
                               ARC_LABEL_DISTANCE);
     return TRUE;
 }
@@ -805,7 +808,7 @@ Matrix4x4d RotateGizmo::createRotationFromAnglesInDegrees(double xDegrees,
 }
 
 void RotateGizmo::extractAnglesInDegrees(const Matrix4x4d& rotation,
-                                         double outAngles[3])
+                                         double outAnglesRef[3])
 {
     double sinY = Cpp98Support::fmax(-1.0, Cpp98Support::fmin(1.0, -rotation.get(2, 0)));
     double y = asin(sinY);
@@ -820,9 +823,9 @@ void RotateGizmo::extractAnglesInDegrees(const Matrix4x4d& rotation,
         x = atan2(-rotation.get(1, 2), rotation.get(1, 1));
         z = 0;
     }
-    outAngles[0] = toDegrees(x);
-    outAngles[1] = toDegrees(y);
-    outAngles[2] = toDegrees(z);
+    outAnglesRef[0] = toDegrees(x);
+    outAnglesRef[1] = toDegrees(y);
+    outAnglesRef[2] = toDegrees(z);
 }
 
 void RotateGizmo::checkRing(int ring)

@@ -20,11 +20,13 @@ class DoomSpriteFramesPersistence
     The frames of the sprites of the names (4 letters each: PISG), owned by the caller
 
     C++ port note: NULL, with the message of the IOException of the cpp
-    port in `outProblem`, when a lump can not be read (Turbo C++ 3.0 has no
+    port in `outProblemRef`, when a lump can not be read (Turbo C++ 3.0 has no
     exceptions)
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomSpriteFrames *importSpriteFrames(PersistenceElement &wad, const WadDirectory &directory,
-                                                const ArrayList<String> &sprites, String *outProblem);
+                                                const ArrayList<String> &sprites, String *outProblemRef);
 };
 
 #endif

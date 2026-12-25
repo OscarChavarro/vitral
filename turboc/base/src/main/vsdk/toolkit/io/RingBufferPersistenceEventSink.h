@@ -14,6 +14,7 @@ does.
 */
 class RingBufferPersistenceEventSink : public PersistenceEventSink {
   private:
+    /// OWN: deleted in `RingBufferPersistenceEventSink::~RingBufferPersistenceEventSink`.
     PersistenceEvent *events;
     int capacity;
     int first;
@@ -26,7 +27,8 @@ class RingBufferPersistenceEventSink : public PersistenceEventSink {
 
     virtual void accept(const PersistenceEvent &event);
     /// The oldest event; FALSE when the buffer is empty
-    BOOLEAN poll(PersistenceEvent *event);
+    /// BORROW: `eventRef`: valid during the call; never deleted here.
+    BOOLEAN poll(PersistenceEvent *eventRef);
     BOOLEAN isEmpty() const;
     int getSize() const;
     int getCapacity() const;

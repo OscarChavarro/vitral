@@ -16,6 +16,7 @@ class PriorityQueue : public Object {
     int currentSize;
     int maxSize;
     int activeLimit;
+    /// OWN: heap of the elements; deleted in `releaseStorage`, called by the destructor.
     T *data;
 
     void init(int initialCapacity);
@@ -27,8 +28,10 @@ class PriorityQueue : public Object {
     BOOLEAN lessThan(const T& a, const T& b) const;
 
     // The functions of `iterator()`
-    static long iteratorSize(const void *queue);
-    static const T &iteratorElement(const void *queue, long index);
+    /// BORROW: `queueRef`: valid during the call; never deleted here.
+    static long iteratorSize(const void *queueRef);
+    /// BORROW: `queueRef`: valid during the call; never deleted here.
+    static const T &iteratorElement(const void *queueRef, long index);
 
   public:
     PriorityQueue();
@@ -53,8 +56,15 @@ class PriorityQueue : public Object {
 
     BOOLEAN contains(const T& elem) const;
     BOOLEAN remove(const T& elem);
+    /// OWN (return): new object; the caller deletes it.
     T* toArray() const;
-    T* toArray(T* target) const;
+    /// BORROW: `targetRef`: can be returned to the caller; never deleted here.
+    /// BORROW (return): parameter `targetRef`; never deleted by the caller.
+    T* toArray(T* targetRef) const;
+private:
+    // Not copyable: declared and not defined
+    PriorityQueue(const PriorityQueue&);
+    PriorityQueue& operator=(const PriorityQueue&);
 };
 
 

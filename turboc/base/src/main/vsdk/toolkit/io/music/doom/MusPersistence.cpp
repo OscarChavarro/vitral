@@ -32,7 +32,6 @@ class _MusPersistenceConversion
     */
     int allocateMidiChannel() const;
 
-  public:
     long remaining;
     MidiTrack track;
     ArrayList<long> eventIndexes;
@@ -42,7 +41,20 @@ class _MusPersistenceConversion
     BOOLEAN ended;
     BOOLEAN valid;
 
+  public:
     explicit _MusPersistenceConversion(long inRemaining);
+
+    long getRemaining() const { return remaining; }
+    const MidiTrack &getTrack() const { return track; }
+    const ArrayList<long> &getEventIndexes() const { return eventIndexes; }
+    long getTick() const { return tick; }
+    void setTick(long value) { tick = value; }
+    long getDelay() const { return delay; }
+    void setDelay(long value) { delay = value; }
+    BOOLEAN isEnded() const { return ended; }
+    void setEnded(BOOLEAN value) { ended = value; }
+    BOOLEAN isValid() const { return valid; }
+    void setValid(BOOLEAN value) { valid = value; }
 
     /**
     Whether the lump has the next bytes of the score, which are then taken; without them it is not valid
@@ -125,11 +137,11 @@ void _MusPersistenceConversion::addMessage(MidiEventCommand command, int channel
     addEvent(MidiEvent::ofChannel(tick, command, channel, first, second));
 }
 
-BOOLEAN MusPersistence::check(int status, String *outProblem)
+BOOLEAN MusPersistence::check(int status, String *outProblemRef)
 {
     if (status != PERSISTENCE_OK)
     {
-        *outProblem = "MusPersistence: can not read the lump";
+        *outProblemRef = "MusPersistence: can not read the lump";
         return FALSE;
     }
     return TRUE;
@@ -145,9 +157,11 @@ MusPersistence::MusPersistence()
     }
 }
 
-MidiSequence *MusPersistence::importMus(PersistenceElement &in, long length, String *outProblem)
+MidiSequence *MusPersistence::importMus(PersistenceElement &in, long length, String *outProblemRef)
 {
-    const MusScore *score = importScore(in, length, outProblem);
+    /// OWN: deleted in this function.
+    const MusScore *score = importScore(in, length, outProblemRef);
+    /// OWN: returned to the caller.
     MidiSequence *sequence = NULL;
 
     if (score != NULL)
@@ -158,58 +172,60 @@ MidiSequence *MusPersistence::importMus(PersistenceElement &in, long length, Str
     return sequence;
 }
 
-MusScore *MusPersistence::importScore(PersistenceElement &in, long length, String *outProblem)
+MusScore *MusPersistence::importScore(PersistenceElement &in, long length, String *outProblemRef)
 {
     MusHeader header(0, 0, 0, 0, ArrayList<int>());
     long read;
 
     if (length < 0)
     {
-        *outProblem = "MusPersistence: negative length";
+        *outProblemRef = "MusPersistence: negative length";
         return NULL;
     }
     if (length < HEADER_SIZE)
     {
-        skipTheRest(in, length, outProblem);
+        skipTheRest(in, length, outProblemRef);
         return NULL;
     }
-    if (!importHeader(in, length, &header, outProblem))
+    if (!importHeader(in, length, &header, outProblemRef))
     {
         return NULL;
     }
     read = HEADER_SIZE + 2 * header.getInstrumentCount();
     if (header.getScoreStart() < read || header.getScoreStart() >= length)
     {
-        skipTheRest(in, length - read, outProblem);
+        skipTheRest(in, length - read, outProblemRef);
         return NULL;
     }
-    if (!skipTheRest(in, header.getScoreStart() - read, outProblem))
+    if (!skipTheRest(in, header.getScoreStart() - read, outProblemRef))
     {
         return NULL;
     }
     _MusPersistenceConversion conversion(length - header.getScoreStart());
-    if (!importTrack(in, conversion, outProblem) || !skipTheRest(in, conversion.remaining, outProblem) ||
-        !conversion.valid)
+    if (!importTrack(in, conversion, outProblemRef) || !skipTheRest(in, conversion.getRemaining(), outProblemRef) ||
+        !conversion.isValid())
     {
         return NULL;
     }
     ArrayList<MidiTrack> tracks;
-    tracks.add(conversion.track);
+    tracks.add(conversion.getTrack());
     const MidiSequence sequence(MidiSequence::ONE_TRACK, DIVISION, tracks);
-    return new MusScore(header, sequence, conversion.eventIndexes);
+    return new MusScore(header, sequence, conversion.getEventIndexes());
 }
 
-BOOLEAN MusPersistence::importHeader(PersistenceElement &in, long length, MusHeader *outHeader, String *outProblem)
+BOOLEAN MusPersistence::importHeader(PersistenceElement &in, long length, MusHeader *outHeaderRef, String *outProblemRef)
 {
-    PersistenceLabel *label = in.startLabel(HEADER_TYPE, "header");
-    const BOOLEAN imported = importHeaderFields(in, length, outHeader, outProblem);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(HEADER_TYPE, "header");
+    const BOOLEAN imported = importHeaderFields(in, length, outHeaderRef, outProblemRef);
 
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return imported;
 }
 
-BOOLEAN MusPersistence::importHeaderFields(PersistenceElement &in, long length, MusHeader *outHeader,
-                                           String *outProblem)
+BOOLEAN MusPersistence::importHeaderFields(PersistenceElement &in, long length, MusHeader *outHeaderRef,
+                                           String *outProblemRef)
 {
     ArrayList<int> instruments;
     String id;
@@ -221,23 +237,25 @@ BOOLEAN MusPersistence::importHeaderFields(PersistenceElement &in, long length, 
     // Two bytes that are not used
     long padding = 0;
 
-    if (!check(in.readFixedSizeAsciiString(4, &id), outProblem) || !check(in.readUInt16LE(&scoreLength), outProblem) ||
-        !check(in.readUInt16LE(&scoreStart), outProblem) || !check(in.readUInt16LE(&primaryChannels), outProblem) ||
-        !check(in.readUInt16LE(&secondaryChannels), outProblem) ||
-        !check(in.readUInt16LE(&instrumentCount), outProblem) || !check(in.readUInt16LE(&padding), outProblem) ||
+    if (!check(in.readFixedSizeAsciiString(4, &id), outProblemRef) || !check(in.readUInt16LE(&scoreLength), outProblemRef) ||
+        !check(in.readUInt16LE(&scoreStart), outProblemRef) || !check(in.readUInt16LE(&primaryChannels), outProblemRef) ||
+        !check(in.readUInt16LE(&secondaryChannels), outProblemRef) ||
+        !check(in.readUInt16LE(&instrumentCount), outProblemRef) || !check(in.readUInt16LE(&padding), outProblemRef) ||
         !importInstruments(in, Math::min(instrumentCount, (Math::min(scoreStart, length) - HEADER_SIZE) / 2),
-                           &instruments, outProblem))
+                           &instruments, outProblemRef))
     {
         return FALSE;
     }
-    *outHeader = MusHeader(scoreLength, scoreStart, primaryChannels, secondaryChannels, instruments);
+    *outHeaderRef = MusHeader(scoreLength, scoreStart, primaryChannels, secondaryChannels, instruments);
     return TRUE;
 }
 
-BOOLEAN MusPersistence::importInstruments(PersistenceElement &in, long count, ArrayList<int> *outInstruments,
-                                          String *outProblem)
+BOOLEAN MusPersistence::importInstruments(PersistenceElement &in, long count, ArrayList<int> *outInstrumentsRef,
+                                          String *outProblemRef)
 {
-    PersistenceLabel *label;
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef;
     BOOLEAN imported = TRUE;
     long i;
 
@@ -245,68 +263,72 @@ BOOLEAN MusPersistence::importInstruments(PersistenceElement &in, long count, Ar
     {
         return TRUE;
     }
-    label = in.startLabel(INSTRUMENTS_TYPE, "instruments");
+    labelRef = in.startLabel(INSTRUMENTS_TYPE, "instruments");
     for (i = 0; i < count && imported; i++)
     {
         long instrument = 0;
-        imported = check(in.readUInt16LE(&instrument), outProblem);
-        outInstruments->add((int)instrument);
+        imported = check(in.readUInt16LE(&instrument), outProblemRef);
+        outInstrumentsRef->add((int)instrument);
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return imported;
 }
 
-BOOLEAN MusPersistence::importTrack(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblem)
+BOOLEAN MusPersistence::importTrack(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblemRef)
 {
-    PersistenceLabel *trackLabel = in.startLabel(TRACK_TYPE, "track");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *trackLabelRef = in.startLabel(TRACK_TYPE, "track");
     BOOLEAN imported = TRUE;
 
-    while (imported && conversion.valid && !conversion.ended)
+    while (imported && conversion.isValid() && !conversion.isEnded())
     {
-        imported = importEvent(in, conversion, outProblem);
+        imported = importEvent(in, conversion, outProblemRef);
     }
-    in.endLabel(trackLabel);
+    in.endLabel(trackLabelRef);
     return imported;
 }
 
-void MusPersistence::describe(PersistenceLabel *label, const _MusPersistenceConversion &conversion)
+void MusPersistence::describe(PersistenceLabel *labelRef, const _MusPersistenceConversion &conversion)
 {
-    const MidiTrack &track = conversion.track;
+    const MidiTrack &track = conversion.getTrack();
 
-    if (label == &PersistenceLabel::NONE)
+    if (labelRef == &PersistenceLabel::NONE)
     {
         return;
     }
     String text = track.getEvent(track.getEventCount() - 1).describe();
-    if (conversion.delay > 0)
+    if (conversion.getDelay() > 0)
     {
         text += ", then ";
-        text += String::valueOf(conversion.delay);
+        text += String::valueOf(conversion.getDelay());
         text += " ticks";
     }
-    label->setText(text);
+    labelRef->setText(text);
 }
 
-BOOLEAN MusPersistence::importEvent(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblem)
+BOOLEAN MusPersistence::importEvent(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblemRef)
 {
-    PersistenceLabel *label = in.startLabel(EVENT_TYPE, "event");
-    const BOOLEAN imported = importEventFields(in, label, conversion, outProblem);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(EVENT_TYPE, "event");
+    const BOOLEAN imported = importEventFields(in, labelRef, conversion, outProblemRef);
 
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return imported;
 }
 
-BOOLEAN MusPersistence::importEventFields(PersistenceElement &in, PersistenceLabel *label,
-                                          _MusPersistenceConversion &conversion, String *outProblem)
+BOOLEAN MusPersistence::importEventFields(PersistenceElement &in, PersistenceLabel *labelRef,
+                                          _MusPersistenceConversion &conversion, String *outProblemRef)
 {
     int descriptor = 0;
 
-    conversion.delay = 0;
+    conversion.setDelay(0);
     if (!conversion.take(1))
     {
         return TRUE;
     }
-    if (!check(in.readUInt8(&descriptor), outProblem))
+    if (!check(in.readUInt8(&descriptor), outProblemRef))
     {
         return FALSE;
     }
@@ -314,43 +336,43 @@ BOOLEAN MusPersistence::importEventFields(PersistenceElement &in, PersistenceLab
     const int kind = descriptor & KIND_MASK;
     if (kind == SCORE_END)
     {
-        conversion.addEvent(MidiEvent::ofMeta(conversion.tick, MidiEventMetaType::END_OF_TRACK, ArrayList<int>()));
-        conversion.ended = TRUE;
+        conversion.addEvent(MidiEvent::ofMeta(conversion.getTick(), MidiEventMetaType::END_OF_TRACK, ArrayList<int>()));
+        conversion.setEnded(TRUE);
     }
     else if (kind > CHANGE_CONTROLLER)
     {
-        conversion.valid = FALSE;
+        conversion.setValid(FALSE);
         return TRUE;
     }
     else if (!conversion.take(kind == CHANGE_CONTROLLER ? 2 : 1))
     {
         return TRUE;
     }
-    if (!importEventData(in, kind, channel, conversion, outProblem))
+    if (!importEventData(in, kind, channel, conversion, outProblemRef))
     {
         return FALSE;
     }
-    if (conversion.valid && !conversion.ended && (descriptor & LAST_OF_ITS_TIME) != 0 &&
-        !importDelay(in, conversion, outProblem))
+    if (conversion.isValid() && !conversion.isEnded() && (descriptor & LAST_OF_ITS_TIME) != 0 &&
+        !importDelay(in, conversion, outProblemRef))
     {
         return FALSE;
     }
-    if (conversion.valid)
+    if (conversion.isValid())
     {
-        describe(label, conversion);
+        describe(labelRef, conversion);
     }
     return TRUE;
 }
 
 BOOLEAN MusPersistence::importEventData(PersistenceElement &in, int kind, int channel,
-                                        _MusPersistenceConversion &conversion, String *outProblem)
+                                        _MusPersistenceConversion &conversion, String *outProblemRef)
 {
     switch (kind)
     {
     case RELEASE_KEY:
     {
         int key = 0;
-        if (!check(in.readUInt8(&key), outProblem))
+        if (!check(in.readUInt8(&key), outProblemRef))
         {
             return FALSE;
         }
@@ -360,7 +382,7 @@ BOOLEAN MusPersistence::importEventData(PersistenceElement &in, int kind, int ch
     case PRESS_KEY:
     {
         int key = 0;
-        if (!check(in.readUInt8(&key), outProblem))
+        if (!check(in.readUInt8(&key), outProblemRef))
         {
             return FALSE;
         }
@@ -371,7 +393,7 @@ BOOLEAN MusPersistence::importEventData(PersistenceElement &in, int kind, int ch
             {
                 return TRUE;
             }
-            if (!check(in.readUInt8(&velocity), outProblem))
+            if (!check(in.readUInt8(&velocity), outProblemRef))
             {
                 return FALSE;
             }
@@ -383,7 +405,7 @@ BOOLEAN MusPersistence::importEventData(PersistenceElement &in, int kind, int ch
     case PITCH_WHEEL:
     {
         int wheel = 0;
-        if (!check(in.readUInt8(&wheel), outProblem))
+        if (!check(in.readUInt8(&wheel), outProblemRef))
         {
             return FALSE;
         }
@@ -394,7 +416,7 @@ BOOLEAN MusPersistence::importEventData(PersistenceElement &in, int kind, int ch
     case SYSTEM_EVENT:
     {
         int controller = 0;
-        if (!check(in.readUInt8(&controller), outProblem))
+        if (!check(in.readUInt8(&controller), outProblemRef))
         {
             return FALSE;
         }
@@ -405,7 +427,7 @@ BOOLEAN MusPersistence::importEventData(PersistenceElement &in, int kind, int ch
     {
         int controller = 0;
         int value = 0;
-        if (!check(in.readUInt8(&controller), outProblem) || !check(in.readUInt8(&value), outProblem))
+        if (!check(in.readUInt8(&controller), outProblemRef) || !check(in.readUInt8(&value), outProblemRef))
         {
             return FALSE;
         }
@@ -419,7 +441,7 @@ BOOLEAN MusPersistence::importEventData(PersistenceElement &in, int kind, int ch
     return TRUE;
 }
 
-BOOLEAN MusPersistence::importDelay(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblem)
+BOOLEAN MusPersistence::importDelay(PersistenceElement &in, _MusPersistenceConversion &conversion, String *outProblemRef)
 {
     BOOLEAN more = TRUE;
 
@@ -430,17 +452,16 @@ BOOLEAN MusPersistence::importDelay(PersistenceElement &in, _MusPersistenceConve
         {
             return TRUE;
         }
-        if (!check(in.readUInt8(&delay), outProblem))
+        if (!check(in.readUInt8(&delay), outProblemRef))
         {
             return FALSE;
         }
         // C++ port note: the delay stays in 32 bits, as the one of the cpp port
-        conversion.delay =
-            (long)((((unsigned long)conversion.delay << 7) | (unsigned long)(delay & GeneralMidi::LAST_VALUE)) &
-                   0xFFFFFFFFUL);
+        conversion.setDelay((long)((((unsigned long)conversion.getDelay() << 7) | (unsigned long)(delay & GeneralMidi::LAST_VALUE)) &
+                   0xFFFFFFFFUL));
         more = (delay & MORE) != 0;
     }
-    conversion.tick += conversion.delay;
+    conversion.setTick(conversion.getTick() + conversion.getDelay());
     return TRUE;
 }
 
@@ -448,7 +469,7 @@ void MusPersistence::addSystemMessage(_MusPersistenceConversion &conversion, int
 {
     if (controller < FIRST_SYSTEM_CONTROLLER || controller > LAST_SYSTEM_CONTROLLER)
     {
-        conversion.valid = FALSE;
+        conversion.setValid(FALSE);
         return;
     }
     conversion.addMessage(MidiEventCommand::CONTROL_CHANGE, channel, CONTROLLERS[controller], 0);
@@ -458,7 +479,7 @@ void MusPersistence::addControllerMessage(_MusPersistenceConversion &conversion,
 {
     if (controller > LAST_VALUE_CONTROLLER)
     {
-        conversion.valid = FALSE;
+        conversion.setValid(FALSE);
         return;
     }
     if (controller == PROGRAM_CONTROLLER)
@@ -473,7 +494,7 @@ void MusPersistence::addControllerMessage(_MusPersistenceConversion &conversion,
     }
 }
 
-BOOLEAN MusPersistence::skipTheRest(PersistenceElement &in, long count, String *outProblem)
+BOOLEAN MusPersistence::skipTheRest(PersistenceElement &in, long count, String *outProblemRef)
 {
-    return count <= 0 || check(in.skip(count), outProblem);
+    return count <= 0 || check(in.skip(count), outProblemRef);
 }

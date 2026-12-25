@@ -14,8 +14,8 @@ InputStreamReader::read() {
 }
 
 int
-InputStreamReader::read(char *buffer, int offset, int length) {
-    return source.read(((unsigned char *)(buffer)), offset, length);
+InputStreamReader::read(char *bufferRef, int offset, int length) {
+    return source.read(((unsigned char *)(bufferRef)), offset, length);
 }
 
 void

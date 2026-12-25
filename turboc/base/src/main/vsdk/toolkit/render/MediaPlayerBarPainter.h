@@ -29,7 +29,8 @@ public:
 private:
     MediaPlayerBarPainter();
 
-    static void addText(Gizmo2DDrawList* out, const InputGizmo2DPainter::TextMeasurer& measurer,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addText(Gizmo2DDrawList* outRef, const InputGizmo2DPainter::TextMeasurer& measurer,
                         const String& text, double left, double middle);
 
 public:
@@ -47,7 +48,8 @@ public:
     Adds the texts at the right of the view of the scene, centered on its height
     @param measurer measures the text as the backend draws it, to start the texts at the same left side
     */
-    static void paint(Gizmo2DDrawList* out, const MediaPlayerBar& bar,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, const MediaPlayerBar& bar,
                       const InputGizmo2DPainter::TextMeasurer& measurer);
 };
 

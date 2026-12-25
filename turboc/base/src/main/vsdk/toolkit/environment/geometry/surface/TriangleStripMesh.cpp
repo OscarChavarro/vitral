@@ -13,6 +13,7 @@ TriangleStripMesh::TriangleStripMesh() : name("default") {}
 
 double* TriangleStripMesh::calculateMinMaxPositions() const
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     double minX = 1e308, minY = 1e308, minZ = 1e308;
     double maxX = -1e308, maxY = -1e308, maxZ = -1e308;
@@ -101,28 +102,28 @@ BOOLEAN TriangleStripMesh::findTriangle(const Ray& ray, double nearT, double& ou
     return found;
 }
 
-BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     double bestT = 0;
     Vector3Dd bestN;
 
     if (!findTriangle(inRay, 0, bestT, bestN)) return FALSE;
-    if (outHit != NULL) {
-        if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(bestT));
-        else outHit->setHitDistance(bestT);
-        if (outHit->needsPoint()) outHit->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT)));
-        if (outHit->needsNormal()) outHit->setNormal(bestN);
+    if (outHitRef != NULL) {
+        if (outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData()) outHitRef->setRay(inRay.withT(bestT));
+        else outHitRef->setHitDistance(bestT);
+        if (outHitRef->needsPoint()) outHitRef->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT)));
+        if (outHitRef->needsNormal()) outHitRef->setNormal(bestN);
     }
     return TRUE;
 }
 
-void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
-    if (outData == NULL) return;
-    outData->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
+    if (outDataRef == NULL) return;
+    outDataRef->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
     double t = 0;
     Vector3Dd normal;
-    if (outData->needsNormal() && findTriangle(inRay, inT, t, normal)) outData->setNormal(normal);
+    if (outDataRef->needsNormal() && findTriangle(inRay, inT, t, normal)) outDataRef->setNormal(normal);
 }
 
 /**
@@ -134,6 +135,7 @@ TriangleMesh* TriangleStripMesh::exportToTriangleMesh() const
     if ( vertexes.size() == 0 || strips.size() == 0 ) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     TriangleMesh* mesh = new TriangleMesh();
     long count = 0;
     long i;

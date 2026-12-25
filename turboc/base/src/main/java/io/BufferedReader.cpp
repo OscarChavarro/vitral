@@ -5,8 +5,8 @@
 #include "java/lang/StringBuilder.h"
 
 
-BufferedReader::BufferedReader(Reader *in) :
-    in(in), position(0), count(0), skipLF(FALSE)
+BufferedReader::BufferedReader(Reader *inRef) :
+    inRef(inRef), position(0), count(0), skipLF(FALSE)
 {
 }
 
@@ -20,7 +20,7 @@ BufferedReader::fill()
 {
     for ( ;; ) {
         if ( position >= count ) {
-            count = in->read(buffer, 0, ((int)(sizeof(buffer))));
+            count = inRef->read(buffer, 0, ((int)(sizeof(buffer))));
             position = 0;
             if ( count <= 0 ) {
                 count = 0;
@@ -45,7 +45,7 @@ BufferedReader::read()
 }
 
 int
-BufferedReader::read(char *outBuffer, int offset, int length)
+BufferedReader::read(char *outBufferRef, int offset, int length)
 {
     if ( length == 0 ) {
         return 0;
@@ -55,7 +55,7 @@ BufferedReader::read(char *outBuffer, int offset, int length)
     }
     const int available = count - position;
     const int copied = length < available ? length : available;
-    memcpy(outBuffer + offset, buffer + position, ((size_t)(copied)));
+    memcpy(outBufferRef + offset, buffer + position, ((size_t)(copied)));
     position += copied;
     return copied;
 }
@@ -83,5 +83,5 @@ BufferedReader::readLine(String &outLine)
 void
 BufferedReader::close()
 {
-    in->close();
+    inRef->close();
 }

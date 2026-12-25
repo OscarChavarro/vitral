@@ -65,7 +65,9 @@ class DmxGusPatchMapPersistence
     patch is not a number.
     @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
-    static SampledInstrumentMap *importPatchMap(PersistenceElement &in, long length, int memory, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static SampledInstrumentMap *importPatchMap(PersistenceElement &in, long length, int memory, String *outProblemRef);
 };
 
 #endif

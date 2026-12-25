@@ -40,12 +40,15 @@ public:
     @param characterAndItsContext the character (UTF-8), possibly with context
     @return a new curve owned by the caller, or null
     */
+    /// OWN (return): new object; the caller deletes it.
     virtual ParametricCurve* extractGlyph(const String& fontFile,
         const String& characterAndItsContext);
 
 private:
     /** FreeType handles, kept opaque to spare clients the FreeType headers. */
+    /// OWN: FreeType library; released with `FT_Done_FreeType` in the destructor.
     void* library;
+    /// OWN: FreeType face; released with `FT_Done_Face` in `releaseFace`, also from the destructor.
     void* currentFace;
     String fileName;
 

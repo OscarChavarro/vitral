@@ -23,7 +23,8 @@ class VirtualSoundDevice : public SoundDevice, public SoundSource
   private:
     SoundMixer &mixer;
     /// The source, not owned, or NULL when the device is closed
-    SoundSource *source;
+    /// BORROW: source of the caller; must live until `close`; null when closed; never deleted here.
+    SoundSource *sourceRef;
     /**
     The format of the mixer when the device was opened: to ask for it again
     would take the lock of the mixer, which its thread has while it waits for
@@ -48,14 +49,16 @@ class VirtualSoundDevice : public SoundDevice, public SoundSource
     /**
     FALSE when the mixer is closed or the source is not stereo
     */
-    virtual BOOLEAN open(long rate, int channels, int periodFrames, SoundSource *inSource);
+    /// BORROW: `inSourceRef`: source of the caller; must live until `close`; never deleted here.
+    virtual BOOLEAN open(long rate, int channels, int periodFrames, SoundSource *inSourceRef);
     virtual void close();
     virtual BOOLEAN isOpen() const;
     virtual long getSampleRate() const;
     virtual int getChannels() const;
     virtual int getFramesPerPeriod() const;
 
-    virtual void fill(short *samples, int frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void fill(short *samplesRef, int frames);
 
     /**
     As the mixer: it is heard with sounds that start while they are heard

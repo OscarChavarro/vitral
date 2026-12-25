@@ -109,6 +109,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**
@@ -139,6 +140,7 @@ public:
     BOOLEAN isSolid() const;
     double getCreaseAngle() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const;
 
     /**
@@ -146,6 +148,7 @@ public:
     (see the class), owned by the caller, or nullptr when the faces are
     degenerate or do not make an oriented 2-manifold
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const;
 };
 

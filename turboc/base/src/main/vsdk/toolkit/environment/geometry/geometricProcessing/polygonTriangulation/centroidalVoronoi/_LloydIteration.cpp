@@ -129,16 +129,17 @@ computeMoves(VertexList& movingVertices)
   VertexList stillMoving;
   for(i = 0; i < movingVertices.size(); ++i)
   {
-    VertexHandle oldv = movingVertices.get(i);
-    Vector2Dd move = computeMove(oldv);
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle oldvRef = movingVertices.get(i);
+    Vector2Dd move = computeMove(oldvRef);
 
     if ( ! move.equals(Vector2Dd()) )
     {
-      moves.add(Move(oldv, oldv->point().add(move)));
-      stillMoving.add(oldv);
+      moves.add(Move(oldvRef, oldvRef->point().add(move)));
+      stillMoving.add(oldvRef);
     }
     else if(!(squaredFreezeRatio > 0.)) //freezing OFF
-      stillMoving.add(oldv);
+      stillMoving.add(oldvRef);
   }
   movingVertices = stillMoving;
   return moves;
@@ -146,12 +147,12 @@ computeMoves(VertexList& movingVertices)
 
 Vector2Dd
 _LloydIteration::
-computeMove(const VertexHandle& v)
+computeMove(const VertexHandle& vRef)
 {
   // Get move from move function
-  Vector2Dd move = moveFunction(v, cdt, sizingField);
+  Vector2Dd move = moveFunction(vRef, cdt, sizingField);
 
-  double squaredLocalSize = minimumSquaredCircumradius(v);
+  double squaredLocalSize = minimumSquaredCircumradius(vRef);
   if ( 0 == squaredLocalSize )
     return Vector2Dd();
 
@@ -169,9 +170,9 @@ computeMove(const VertexHandle& v)
 
 double
 _LloydIteration::
-minimumSquaredCircumradius(const VertexHandle& v) const
+minimumSquaredCircumradius(const VertexHandle& vRef) const
 {
-  FaceCirculator face = cdt.incidentFaces(v);
+  FaceCirculator face = cdt.incidentFaces(vRef);
   FaceCirculator end = face;
 
   // Get first face sq_circumradius_length
@@ -230,16 +231,18 @@ updateMesh(const MoveList& moves)
   // Apply moves in triangulation
   for(long i = 0; i < moves.size(); ++i)
   {
-    const VertexHandle v = moves.get(i).vertex;
-    const Point2& newPosition = moves.get(i).position;
-    const double size = v->getSizingInfo();
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const VertexHandle vRef = moves.get(i).getVertex();
+    const Point2& newPosition = moves.get(i).getPosition();
+    const double size = vRef->getSizingInfo();
 
     //cdt.move(v, newPosition);
     //function not available, see _ConstrainedTriangulation2
-    cdt.remove(v);
-    VertexHandle newV = cdt.insert(newPosition);
+    cdt.remove(vRef);
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle newVRef = cdt.insert(newPosition);
 
-    newV->setSizingInfo(size);
+    newVRef->setSizingInfo(size);
   }
 }
 

@@ -32,26 +32,33 @@ protected:
     Changes the detail of a hit on polygon `face` after the mesh filled it.
     The default changes nothing.
     */
-    virtual void refineDetail(int face, BOOLEAN normalReversed, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual void refineDetail(int face, BOOLEAN normalReversed, RayHit* hitRef) const;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     virtual ~PolygonalSurface() {}
 
     int getPolygonCount() const;
 
-    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const;
     RayCrossingSupport::Value emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus::Value queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = NULL) const;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const;
+        const RayBoundary& boundary, RayHit* hitRef) const;
     void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const;
 
     /**
@@ -59,6 +66,7 @@ public:
     `PolygonMesh::exportToPolyhedralBoundedSolid`), owned by the caller, or
     nullptr
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const;
 };
 

@@ -7,14 +7,14 @@ PolynomialSolver::PolynomialSolver() : order(0)
     }
 }
 
-PolynomialSolver::PolynomialSolver(int order, const double *coefficients) : order(order)
+PolynomialSolver::PolynomialSolver(int order, const double *coefficientsRef) : order(order)
 {
     int coefficientIndex;
     for (coefficientIndex = 0; coefficientIndex <= MAX_ORDER; coefficientIndex++) {
         this->coefficients[coefficientIndex] = 0.0;
     }
     for (coefficientIndex = 0; coefficientIndex <= order; coefficientIndex++) {
-        this->coefficients[order - coefficientIndex] = coefficients[coefficientIndex];
+        this->coefficients[order - coefficientIndex] = coefficientsRef[coefficientIndex];
     }
 }
 
@@ -26,76 +26,79 @@ is 1 or -1
 */
 int
 PolynomialSolver::polynomialRemainder(
-    const PolynomialSolver &divisor, PolynomialSolver *remainder) const
+    const PolynomialSolver &divisor, PolynomialSolver *remainderRef) const
 {
     int quotientIndex;
     int coefficientIndex;
     int dividendIndex;
     for (dividendIndex = 0; dividendIndex <= order; dividendIndex++) {
-        remainder->coefficients[dividendIndex] = coefficients[dividendIndex];
+        remainderRef->coefficients[dividendIndex] = coefficients[dividendIndex];
     }
     for (dividendIndex = order + 1; dividendIndex <= MAX_ORDER; dividendIndex++) {
-        remainder->coefficients[dividendIndex] = 0.0;
+        remainderRef->coefficients[dividendIndex] = 0.0;
     }
 
     double quotientSign = divisor.coefficients[divisor.order] < 0.0 ? -1.0 : 1.0;
     for (quotientIndex = order - divisor.order; quotientIndex >= 0;
         quotientIndex--) {
-        double quotient = quotientSign * remainder->coefficients[divisor.order + quotientIndex];
+        double quotient = quotientSign * remainderRef->coefficients[divisor.order + quotientIndex];
         for (coefficientIndex = divisor.order + quotientIndex - 1;
             coefficientIndex >= quotientIndex;
             coefficientIndex--) {
-            remainder->coefficients[coefficientIndex] -=
+            remainderRef->coefficients[coefficientIndex] -=
                 quotient * divisor.coefficients[coefficientIndex - quotientIndex];
         }
     }
 
     quotientIndex = divisor.order - 1;
     while (quotientIndex >= 0 &&
-        Math::abs(remainder->coefficients[quotientIndex]) <
+        Math::abs(remainderRef->coefficients[quotientIndex]) <
                COEFFICIENT_LIMIT) {
-        remainder->coefficients[quotientIndex] = 0.0;
+        remainderRef->coefficients[quotientIndex] = 0.0;
         quotientIndex--;
     }
-    remainder->order = (quotientIndex < 0) ? 0 : quotientIndex;
-    return remainder->order;
+    remainderRef->order = (quotientIndex < 0) ? 0 : quotientIndex;
+    return remainderRef->order;
 }
 
 /**
 Build the Sturmian sequence for a Polynomial
 */
 int
-PolynomialSolver::buildSturmSequence(PolynomialSolver *sturmSequence) const
+PolynomialSolver::buildSturmSequence(PolynomialSolver *sturmSequenceRef) const
 {
-    PolynomialSolver *sequenceTerm;
+    /// BORROW: parameter `sturmSequenceRef`; valid in this function; never deleted here.
+    PolynomialSolver *sequenceTermRef;
 
-    sturmSequence[0] = *this;
-    sturmSequence[1].order = order - 1;
+    sturmSequenceRef[0] = *this;
+    sturmSequenceRef[1].order = order - 1;
 
     // Calculate the derivative and normalize the leading coefficient
     double normalizationFactor =
-        Math::abs(sturmSequence[0].coefficients[order] * order);
-    double *normalizedCoefficient = sturmSequence[1].coefficients;
-    double *sourceCoefficient = sturmSequence[0].coefficients + 1;
+        Math::abs(sturmSequenceRef[0].coefficients[order] * order);
+    /// BORROW: a member, array `coefficients`; valid in this function; never deleted here.
+    double *normalizedCoefficientRef = sturmSequenceRef[1].coefficients;
+    /// BORROW: array `coefficients`; valid in this function; never deleted here.
+    double *sourceCoefficientRef = sturmSequenceRef[0].coefficients + 1;
     for (int coefficientIndex = 1; coefficientIndex <= order; coefficientIndex++) {
-        *normalizedCoefficient++ = *sourceCoefficient++ * coefficientIndex /
+        *normalizedCoefficientRef++ = *sourceCoefficientRef++ * coefficientIndex /
             normalizationFactor;
     }
 
     // Construct the rest of the Sturm sequence
-    for (sequenceTerm = sturmSequence + 2;
-        (sequenceTerm - 2)->polynomialRemainder(*(sequenceTerm - 1), sequenceTerm);
-        sequenceTerm++) {
+    for (sequenceTermRef = sturmSequenceRef + 2;
+        (sequenceTermRef - 2)->polynomialRemainder(*(sequenceTermRef - 1), sequenceTermRef);
+        sequenceTermRef++) {
         // Reverse the sign and normalize
-        normalizationFactor = -Math::abs(sequenceTerm->coefficients[sequenceTerm->order]);
-        for (normalizedCoefficient = &sequenceTerm->coefficients[sequenceTerm->order];
-            normalizedCoefficient >= sequenceTerm->coefficients;
-            normalizedCoefficient--) {
-            *normalizedCoefficient /= normalizationFactor;
+        normalizationFactor = -Math::abs(sequenceTermRef->coefficients[sequenceTermRef->order]);
+        for (normalizedCoefficientRef = &sequenceTermRef->coefficients[sequenceTermRef->order];
+            normalizedCoefficientRef >= sequenceTermRef->coefficients;
+            normalizedCoefficientRef--) {
+            *normalizedCoefficientRef /= normalizationFactor;
         }
     }
-    sequenceTerm->coefficients[0] = -sequenceTerm->coefficients[0];
-    return sequenceTerm - sturmSequence;
+    sequenceTermRef->coefficients[0] = -sequenceTermRef->coefficients[0];
+    return sequenceTermRef - sturmSequenceRef;
 }
 
 /**
@@ -103,37 +106,38 @@ Find out how many visible intersections there are
 */
 int
 PolynomialSolver::countVisibleRoots(
-    int sequenceLength, const PolynomialSolver *sturmSequence, int *atZero,
-    int *atPositive) const
+    int sequenceLength, const PolynomialSolver *sturmSequenceRef, int *atZeroRef,
+    int *atPositiveRef) const
 {
-    const PolynomialSolver *sequenceTerm;
+    /// BORROW: parameter `sturmSequenceRef`; valid in this function; never deleted here.
+    const PolynomialSolver *sequenceTermRef;
     double currentValue;
     double lastValue;
     int changesAtPositiveInfinity = 0;
     int changesAtZero = 0;
 
-    lastValue = sturmSequence[0].coefficients[sturmSequence[0].order];
-    for (sequenceTerm = sturmSequence + 1; sequenceTerm <= sturmSequence + sequenceLength;
-        sequenceTerm++) {
-        currentValue = sequenceTerm->coefficients[sequenceTerm->order];
+    lastValue = sturmSequenceRef[0].coefficients[sturmSequenceRef[0].order];
+    for (sequenceTermRef = sturmSequenceRef + 1; sequenceTermRef <= sturmSequenceRef + sequenceLength;
+        sequenceTermRef++) {
+        currentValue = sequenceTermRef->coefficients[sequenceTermRef->order];
         if (lastValue == 0.0 || lastValue * currentValue < 0) {
             changesAtPositiveInfinity++;
         }
         lastValue = currentValue;
     }
 
-    lastValue = sturmSequence[0].coefficients[0];
-    for (sequenceTerm = sturmSequence + 1; sequenceTerm <= sturmSequence + sequenceLength;
-        sequenceTerm++) {
-        currentValue = sequenceTerm->coefficients[0];
+    lastValue = sturmSequenceRef[0].coefficients[0];
+    for (sequenceTermRef = sturmSequenceRef + 1; sequenceTermRef <= sturmSequenceRef + sequenceLength;
+        sequenceTermRef++) {
+        currentValue = sequenceTermRef->coefficients[0];
         if (lastValue == 0.0 || lastValue * currentValue < 0) {
             changesAtZero++;
         }
         lastValue = currentValue;
     }
 
-    *atZero = changesAtZero;
-    *atPositive = changesAtPositiveInfinity;
+    *atZeroRef = changesAtZero;
+    *atPositiveRef = changesAtPositiveInfinity;
     return changesAtZero - changesAtPositiveInfinity;
 }
 
@@ -143,16 +147,17 @@ sseq at the value a.
 */
 int
 PolynomialSolver::countSignChanges(
-    int sequenceLength, const PolynomialSolver *sturmSequence, double value) const
+    int sequenceLength, const PolynomialSolver *sturmSequenceRef, double value) const
 {
     double currentValue;
-    const PolynomialSolver *sequenceTerm;
+    /// BORROW: parameter `sturmSequenceRef`; valid in this function; never deleted here.
+    const PolynomialSolver *sequenceTermRef;
     int signChanges = 0;
-    double lastValue = sturmSequence[0].evaluatePolynomial(value);
-    for (sequenceTerm = sturmSequence + 1;
-        sequenceTerm <= sturmSequence + sequenceLength;
-        sequenceTerm++) {
-        currentValue = sequenceTerm->evaluatePolynomial(value);
+    double lastValue = sturmSequenceRef[0].evaluatePolynomial(value);
+    for (sequenceTermRef = sturmSequenceRef + 1;
+        sequenceTermRef <= sturmSequenceRef + sequenceLength;
+        sequenceTermRef++) {
+        currentValue = sequenceTermRef->evaluatePolynomial(value);
         if (lastValue == 0.0 || lastValue * currentValue < 0) {
             signChanges++;
         }
@@ -173,9 +178,9 @@ than the one inside.
 */
 void
 PolynomialSolver::bisectRoots(
-    int sequenceLength, const PolynomialSolver *sturmSequence,
+    int sequenceLength, const PolynomialSolver *sturmSequenceRef,
     double minimumValue, double maximumValue, int changesAtMinimum,
-    int changesAtMaximum, double epsilon, double *roots) const
+    int changesAtMaximum, double epsilon, double *rootsRef) const
 {
     double midpoint;
     int rootsInLeftHalf;
@@ -185,21 +190,21 @@ PolynomialSolver::bisectRoots(
     int rootCountInInterval = changesAtMinimum - changesAtMaximum;
 
     if (rootCountInInterval == 1) {
-        if (sturmSequence->solveByRegulaFalsi(minimumValue, maximumValue, epsilon, roots)) {
+        if (sturmSequenceRef->solveByRegulaFalsi(minimumValue, maximumValue, epsilon, rootsRef)) {
             return;
         }
 
         for (iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
             midpoint = (minimumValue + maximumValue) / 2;
             changesAtMidpoint =
-                countSignChanges(sequenceLength, sturmSequence, midpoint);
+                countSignChanges(sequenceLength, sturmSequenceRef, midpoint);
             if (Math::abs(midpoint) > epsilon) {
                 if (Math::abs((maximumValue - minimumValue) / midpoint) < epsilon) {
-                    roots[0] = midpoint;
+                    rootsRef[0] = midpoint;
                     return;
                 }
             } else if (Math::abs(maximumValue - minimumValue) < epsilon) {
-                roots[0] = midpoint;
+                rootsRef[0] = midpoint;
                 return;
             }
             if ((changesAtMinimum - changesAtMidpoint) == 0) {
@@ -209,22 +214,22 @@ PolynomialSolver::bisectRoots(
             }
         }
 
-        roots[0] = midpoint;
+        rootsRef[0] = midpoint;
         return;
     }
 
     for (iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
         midpoint = (minimumValue + maximumValue) / 2;
         changesAtMidpoint =
-            countSignChanges(sequenceLength, sturmSequence, midpoint);
+            countSignChanges(sequenceLength, sturmSequenceRef, midpoint);
         rootsInLeftHalf = changesAtMinimum - changesAtMidpoint;
         rootsInRightHalf = changesAtMidpoint - changesAtMaximum;
         if (rootsInLeftHalf != 0 && rootsInRightHalf != 0) {
-            bisectRoots(sequenceLength, sturmSequence, minimumValue, midpoint,
-                changesAtMinimum, changesAtMidpoint, epsilon, roots);
-            bisectRoots(sequenceLength, sturmSequence, midpoint, maximumValue,
+            bisectRoots(sequenceLength, sturmSequenceRef, minimumValue, midpoint,
+                changesAtMinimum, changesAtMidpoint, epsilon, rootsRef);
+            bisectRoots(sequenceLength, sturmSequenceRef, midpoint, maximumValue,
                 changesAtMidpoint, changesAtMaximum, epsilon,
-                &roots[rootsInLeftHalf]);
+                &rootsRef[rootsInLeftHalf]);
             return;
         }
         if (rootsInLeftHalf == 0) {
@@ -236,7 +241,7 @@ PolynomialSolver::bisectRoots(
 
     for (rootsInLeftHalf = changesAtMaximum; rootsInLeftHalf < changesAtMinimum;
         rootsInLeftHalf++) {
-        roots[rootsInLeftHalf - changesAtMaximum] = midpoint;
+        rootsRef[rootsInLeftHalf - changesAtMaximum] = midpoint;
     }
 }
 
@@ -255,7 +260,7 @@ Close in on a root by using regula-falsa
 */
 int
 PolynomialSolver::solveByRegulaFalsi(
-    double a, double b, double epsilon, double *root) const
+    double a, double b, double epsilon, double *rootRef) const
 {
     double estimatedRoot;
     double valueAtRoot;
@@ -267,12 +272,12 @@ PolynomialSolver::solveByRegulaFalsi(
     }
 
     if (Math::abs(valueAtA) < COEFFICIENT_LIMIT) {
-        *root = a;
+        *rootRef = a;
         return 1;
     }
 
     if (Math::abs(valueAtB) < COEFFICIENT_LIMIT) {
-        *root = b;
+        *rootRef = b;
         return 1;
     }
 
@@ -283,11 +288,11 @@ PolynomialSolver::solveByRegulaFalsi(
 
         if (Math::abs(estimatedRoot) > epsilon) {
             if (Math::abs(valueAtRoot / estimatedRoot) < epsilon) {
-                *root = estimatedRoot;
+                *rootRef = estimatedRoot;
                 return 1;
             }
         } else if (Math::abs(valueAtRoot) < epsilon) {
-            *root = estimatedRoot;
+            *rootRef = estimatedRoot;
             return 1;
         }
 
@@ -319,7 +324,7 @@ PolynomialSolver::solveByRegulaFalsi(
             }
         }
         if (Math::abs(b - a) < epsilon) {
-            *root = estimatedRoot;
+            *rootRef = estimatedRoot;
             return 1;
         }
         lastValueAtRoot = valueAtRoot;
@@ -331,7 +336,7 @@ PolynomialSolver::solveByRegulaFalsi(
 Root solver based on the Sturm sequences for a Polynomial
 */
 int
-PolynomialSolver::solve(double *roots, double minValue, double epsilon) const
+PolynomialSolver::solve(double *rootsRef, double minValue, double epsilon) const
 {
     PolynomialSolver sturmSequence[MAX_ORDER + 1];
     int rootCount;
@@ -356,7 +361,7 @@ PolynomialSolver::solve(double *roots, double minValue, double epsilon) const
     }
 
     bisectRoots(sequenceLength, sturmSequence, minValue, maximumValue, changesAtMinimum,
-        changesAtMaximum, epsilon, roots);
+        changesAtMaximum, epsilon, rootsRef);
 
     return rootCount;
 }

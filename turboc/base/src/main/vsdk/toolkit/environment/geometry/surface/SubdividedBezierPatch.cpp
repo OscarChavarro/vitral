@@ -11,9 +11,11 @@
 #include "vsdk/toolkit/environment/geometry/surface/SubdividedBezierPatch.h"
 
 // C++ port note: `new double[6]{...}` of the cpp version
+/// OWN (return): new object; the caller deletes it.
 static double*
 newMinMax6(double x0, double y0, double z0, double x1, double y1, double z1)
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     minMax[0] = x0; minMax[1] = y0; minMax[2] = z0;
     minMax[3] = x1; minMax[4] = y1; minMax[5] = z1;
@@ -23,15 +25,15 @@ newMinMax6(double x0, double y0, double z0, double x1, double y1, double z1)
 BOOLEAN SubdividedBezierPatch::HitList::add(double depth, const Vector3Dd& point, const Vector3Dd& normal)
 {
     if (used + count >= maximum) return FALSE;
-    depths[count] = depth;
-    points[count] = point;
-    normals[count] = normal;
+    depthsRef[count] = depth;
+    pointsRef[count] = point;
+    normalsRef[count] = normal;
     count++;
     return TRUE;
 }
 
 SubdividedBezierPatch::SubdividedBezierPatch(BezierPatchSubdivision::Value subdivisionValue, int uStepsValue,
-    int vStepsValue, double flatnessValue, const Vector3Dd net[4][4]) :
+    int vStepsValue, double flatnessValue, const Vector3Dd netRef[4][4]) :
     subdivision(subdivisionValue), uSteps(uStepsValue), vSteps(vStepsValue), flatness(flatnessValue),
     boundingCenter(), boundingRadiusSquared(0), gridPoints(), gridPlaneNormals(), gridPlaneOffsets(),
     gridSmoothNormals(), nodes()
@@ -43,7 +45,7 @@ SubdividedBezierPatch::SubdividedBezierPatch(BezierPatchSubdivision::Value subdi
     }
     for (int i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            const Vector3Dd& p = net[i][j];
+            const Vector3Dd& p = netRef[i][j];
             if (!Double::isFinite(p.x()) || !Double::isFinite(p.y()) || !Double::isFinite(p.z())) {
                 throw IllegalArgumentException("SubdividedBezierPatch: control points must be finite");
             }
@@ -210,25 +212,25 @@ Vector3Dd SubdividedBezierPatch::evaluateNormal(double u, double v) const
     return uVec.crossProduct(vVec);
 }
 
-void SubdividedBezierPatch::sphereAround(int count, const Vector3Dd* points, Vector3Dd& center,
+void SubdividedBezierPatch::sphereAround(int count, const Vector3Dd* pointsRef, Vector3Dd& center,
     double& radiusSquared)
 { int i;
     double xc = 0;
     double yc = 0;
     double zc = 0;
     for (i = 0; i < count; i++) {
-        xc += points[i].x();
-        yc += points[i].y();
-        zc += points[i].z();
+        xc += pointsRef[i].x();
+        yc += pointsRef[i].y();
+        zc += pointsRef[i].z();
     }
     xc /= (double)count;
     yc /= (double)count;
     zc /= (double)count;
     double r0 = 0.0;
     for (i = 0; i < count; i++) {
-        const double x0 = points[i].x() - xc;
-        const double y0 = points[i].y() - yc;
-        const double z0 = points[i].z() - zc;
+        const double x0 = pointsRef[i].x() - xc;
+        const double y0 = pointsRef[i].y() - yc;
+        const double z0 = pointsRef[i].z() - zc;
         const double r1 = x0 * x0 + y0 * y0 + z0 * z0;
         if (r1 > r0) {
             r0 = r1;
@@ -238,16 +240,16 @@ void SubdividedBezierPatch::sphereAround(int count, const Vector3Dd* points, Vec
     radiusSquared = r0;
 }
 
-void SubdividedBezierPatch::netSphere(const Vector3Dd net[4][4], Vector3Dd& center, double& radiusSquared)
+void SubdividedBezierPatch::netSphere(const Vector3Dd netRef[4][4], Vector3Dd& center, double& radiusSquared)
 { int i;
     double xc = 0;
     double yc = 0;
     double zc = 0;
     for (i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            xc += net[i][j].x();
-            yc += net[i][j].y();
-            zc += net[i][j].z();
+            xc += netRef[i][j].x();
+            yc += netRef[i][j].y();
+            zc += netRef[i][j].z();
         }
     }
     xc /= 16.0;
@@ -256,9 +258,9 @@ void SubdividedBezierPatch::netSphere(const Vector3Dd net[4][4], Vector3Dd& cent
     double r0 = 0.0;
     for (i = 0; i < 4; i++) {
         for (int j = 0; j < 4; j++) {
-            const double x0 = net[i][j].x() - xc;
-            const double y0 = net[i][j].y() - yc;
-            const double z0 = net[i][j].z() - zc;
+            const double x0 = netRef[i][j].x() - xc;
+            const double y0 = netRef[i][j].y() - yc;
+            const double z0 = netRef[i][j].z() - zc;
             const double r1 = x0 * x0 + y0 * y0 + z0 * z0;
             if (r1 > r0) {
                 r0 = r1;
@@ -321,67 +323,67 @@ BOOLEAN SubdividedBezierPatch::rayMeetsSphere(const Vector3Dd& origin, const Vec
     return dist1 - (projection * projection) / directionLengthSquared < radiusSquared;
 }
 
-void SubdividedBezierPatch::splitLeftRight(const Vector3Dd net[4][4], Vector3Dd left[4][4],
-    Vector3Dd right[4][4])
+void SubdividedBezierPatch::splitLeftRight(const Vector3Dd netRef[4][4], Vector3Dd leftRef[4][4],
+    Vector3Dd rightRef[4][4])
 {
     Vector3Dd temp1[4];
     Vector3Dd temp2[4];
     for (int i = 0; i < 4; i++) {
-        temp1[0] = net[i][0];
-        temp1[1] = net[i][0].midpoint(net[i][1]);
-        const Vector3Dd half = net[i][1].midpoint(net[i][2]);
+        temp1[0] = netRef[i][0];
+        temp1[1] = netRef[i][0].midpoint(netRef[i][1]);
+        const Vector3Dd half = netRef[i][1].midpoint(netRef[i][2]);
         temp1[2] = temp1[1].midpoint(half);
-        temp2[2] = net[i][2].midpoint(net[i][3]);
+        temp2[2] = netRef[i][2].midpoint(netRef[i][3]);
         temp2[1] = half.midpoint(temp2[2]);
         temp1[3] = temp1[2].midpoint(temp2[1]);
         temp2[0] = temp1[3];
-        temp2[3] = net[i][3];
+        temp2[3] = netRef[i][3];
         for (int j = 0; j < 4; j++) {
-            left[i][j] = temp1[j];
-            right[i][j] = temp2[j];
+            leftRef[i][j] = temp1[j];
+            rightRef[i][j] = temp2[j];
         }
     }
 }
 
 // Splits in u: bottom receives the first half and top the second. The net
 // may alias either output; each column is read before it is written.
-void SubdividedBezierPatch::splitUpDown(const Vector3Dd net[4][4], Vector3Dd top[4][4],
-    Vector3Dd bottom[4][4])
+void SubdividedBezierPatch::splitUpDown(const Vector3Dd netRef[4][4], Vector3Dd topRef[4][4],
+    Vector3Dd bottomRef[4][4])
 {
     Vector3Dd temp1[4];
     Vector3Dd temp2[4];
     for (int i = 0; i < 4; i++) {
-        temp1[0] = net[0][i];
-        temp1[1] = net[0][i].midpoint(net[1][i]);
-        const Vector3Dd half = net[1][i].midpoint(net[2][i]);
+        temp1[0] = netRef[0][i];
+        temp1[1] = netRef[0][i].midpoint(netRef[1][i]);
+        const Vector3Dd half = netRef[1][i].midpoint(netRef[2][i]);
         temp1[2] = temp1[1].midpoint(half);
-        temp2[2] = net[2][i].midpoint(net[3][i]);
+        temp2[2] = netRef[2][i].midpoint(netRef[3][i]);
         temp2[1] = half.midpoint(temp2[2]);
         temp1[3] = temp1[2].midpoint(temp2[1]);
         temp2[0] = temp1[3];
-        temp2[3] = net[3][i];
+        temp2[3] = netRef[3][i];
         for (int j = 0; j < 4; j++) {
-            bottom[j][i] = temp1[j];
-            top[j][i] = temp2[j];
+            bottomRef[j][i] = temp1[j];
+            topRef[j][i] = temp2[j];
         }
     }
 }
 
 // Largest distance of the net from the plane of three distinct corners, or
 // a negative value when no three distinct corners are found.
-double SubdividedBezierPatch::netFlatness(const Vector3Dd net[4][4])
+double SubdividedBezierPatch::netFlatness(const Vector3Dd netRef[4][4])
 {
     Vector3Dd vertices[3];
-    vertices[0] = net[0][0];
-    vertices[1] = net[0][3];
+    vertices[0] = netRef[0][0];
+    vertices[1] = netRef[0][3];
     double temp1 = vertices[0].subtract(vertices[1]).length();
     if (Math::abs(temp1) < DEGENERACY_EPSILON) {
-        vertices[1] = net[3][3];
+        vertices[1] = netRef[3][3];
         temp1 = vertices[0].subtract(vertices[1]).length();
         if (Math::abs(temp1) < DEGENERACY_EPSILON) {
             return -1.0;
         }
-        vertices[2] = net[3][0];
+        vertices[2] = netRef[3][0];
         temp1 = vertices[0].subtract(vertices[1]).length();
         if (Math::abs(temp1) < DEGENERACY_EPSILON) {
             return -1.0;
@@ -391,10 +393,10 @@ double SubdividedBezierPatch::netFlatness(const Vector3Dd net[4][4])
             return -1.0;
         }
     } else {
-        vertices[2] = net[3][0];
+        vertices[2] = netRef[3][0];
         temp1 = vertices[0].subtract(vertices[1]).length();
         if (Math::abs(temp1) < DEGENERACY_EPSILON) {
-            vertices[2] = net[3][3];
+            vertices[2] = netRef[3][3];
             temp1 = vertices[0].subtract(vertices[2]).length();
             if (Math::abs(temp1) < DEGENERACY_EPSILON) {
                 return -1.0;
@@ -416,7 +418,7 @@ double SubdividedBezierPatch::netFlatness(const Vector3Dd net[4][4])
         double dist = 0.0;
         for (int i = 0; i < 4; i++) {
             for (int j = 0; j < 4; j++) {
-                temp1 = Math::abs(planeDistance(net[i][j], n, d));
+                temp1 = Math::abs(planeDistance(netRef[i][j], n, d));
                 if (temp1 > dist) {
                     dist = temp1;
                 }
@@ -427,9 +429,9 @@ double SubdividedBezierPatch::netFlatness(const Vector3Dd net[4][4])
     return -1.0;
 }
 
-BOOLEAN SubdividedBezierPatch::isFlatEnough(const Vector3Dd net[4][4]) const
+BOOLEAN SubdividedBezierPatch::isFlatEnough(const Vector3Dd netRef[4][4]) const
 {
-    const double dist = netFlatness(net);
+    const double dist = netFlatness(netRef);
     if (dist < 0.0) {
         return FALSE;
     }
@@ -440,7 +442,7 @@ BOOLEAN SubdividedBezierPatch::isFlatEnough(const Vector3Dd net[4][4]) const
 // count in its dominant projection.
 BOOLEAN SubdividedBezierPatch::intersectTriangle(const Vector3Dd& origin, const Vector3Dd& direction,
     double minimumDepth, BOOLEAN orientNormal, const Vector3Dd& v1, const Vector3Dd& v2, const Vector3Dd& v3,
-    const Vector3Dd& n, double d, const Vector3Dd* n1, const Vector3Dd* n2, const Vector3Dd* n3,
+    const Vector3Dd& n, double d, const Vector3Dd* n1Ref, const Vector3Dd* n2Ref, const Vector3Dd* n3Ref,
     double& depth, Vector3Dd& point, Vector3Dd& normal) const
 {
     double s = direction.dotProduct(n);
@@ -542,7 +544,7 @@ BOOLEAN SubdividedBezierPatch::intersectTriangle(const Vector3Dd& origin, const 
     tempV1 = ip.subtract(v1);
     s = tempV1.dotProduct(perp);
     if (s < DEGENERACY_EPSILON) {
-        normal = *n1;
+        normal = *n1Ref;
         if (orientNormal && normal.dotProduct(n) < 0) normal = normal.multiply(-1.0);
         return TRUE;
     }
@@ -561,8 +563,8 @@ BOOLEAN SubdividedBezierPatch::intersectTriangle(const Vector3Dd& origin, const 
     } else {
         t = (tempV1.z() / s + v1.z() - v2.z()) / tempV1.z();
     }
-    tempV1 = n2->subtract(*n1).multiply(s).add(*n1);
-    tempV2 = n3->subtract(*n1).multiply(s).add(*n1);
+    tempV1 = n2Ref->subtract(*n1Ref).multiply(s).add(*n1Ref);
+    tempV2 = n3Ref->subtract(*n1Ref).multiply(s).add(*n1Ref);
     normal = tempV2.subtract(tempV1).multiply(t).add(tempV1).normalizedFast();
     if (orientNormal) {
         // The interpolation can divide by zero; then use the triangle normal.
@@ -573,13 +575,13 @@ BOOLEAN SubdividedBezierPatch::intersectTriangle(const Vector3Dd& origin, const 
     return TRUE;
 }
 
-long SubdividedBezierPatch::buildTree(const Vector3Dd net[4][4], int depth)
+long SubdividedBezierPatch::buildTree(const Vector3Dd netRef[4][4], int depth)
 {
     const long index = nodes.size();
     nodes.add(SubdividedBezierPatchNode());
     Vector3Dd center;
     double radiusSquared;
-    netSphere(net, center, radiusSquared);
+    netSphere(netRef, center, radiusSquared);
     nodes.get(index).setCenter(center);
     nodes.get(index).setRadiusSquared(radiusSquared);
     Vector3Dd lowerLeft[4][4];
@@ -588,26 +590,26 @@ long SubdividedBezierPatch::buildTree(const Vector3Dd net[4][4], int depth)
     Vector3Dd upperRight[4][4];
     long children[4] = {-1, -1, -1, -1};
     int count = 0;
-    if (isFlatEnough(net) || (depth >= uSteps && depth >= vSteps)) {
+    if (isFlatEnough(netRef) || (depth >= uSteps && depth >= vSteps)) {
         nodes.get(index).setLeaf(TRUE);
-        nodes.get(index).getCorners()[0] = net[0][0];
-        nodes.get(index).getCorners()[1] = net[0][3];
-        nodes.get(index).getCorners()[2] = net[3][3];
-        nodes.get(index).getCorners()[3] = net[3][0];
+        nodes.get(index).getCorners()[0] = netRef[0][0];
+        nodes.get(index).getCorners()[1] = netRef[0][3];
+        nodes.get(index).getCorners()[2] = netRef[3][3];
+        nodes.get(index).getCorners()[3] = netRef[3][0];
         return index;
     }
     if (depth >= uSteps) {
-        splitUpDown(net, lowerLeft, upperLeft);
+        splitUpDown(netRef, lowerLeft, upperLeft);
         children[0] = buildTree(lowerLeft, depth + 1);
         children[1] = buildTree(upperLeft, depth + 1);
         count = 2;
     } else if (depth >= vSteps) {
-        splitLeftRight(net, lowerLeft, lowerRight);
+        splitLeftRight(netRef, lowerLeft, lowerRight);
         children[0] = buildTree(lowerLeft, depth + 1);
         children[1] = buildTree(lowerRight, depth + 1);
         count = 2;
     } else {
-        splitLeftRight(net, lowerLeft, lowerRight);
+        splitLeftRight(netRef, lowerLeft, lowerRight);
         splitUpDown(lowerLeft, lowerLeft, upperLeft);
         splitUpDown(lowerRight, lowerRight, upperRight);
         children[0] = buildTree(lowerLeft, depth + 1);
@@ -837,20 +839,20 @@ void SubdividedBezierPatch::intersectPiece(const Vector3Dd& origin, const Vector
 }
 
 void SubdividedBezierPatch::subdivide(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDepth, const Vector3Dd net[4][4], int depth, HitList& hits) const
+    double minimumDepth, const Vector3Dd netRef[4][4], int depth, HitList& hits) const
 {
     if (hits.used >= hits.maximum) {
         return;
     }
     Vector3Dd center;
     double radiusSquared;
-    netSphere(net, center, radiusSquared);
+    netSphere(netRef, center, radiusSquared);
     if (!rayMeetsSphere(origin, direction, center, radiusSquared)) {
         return;
     }
     // PovRay tests a flat piece and still subdivides it.
-    if (isFlatEnough(net) && !hits.isFull()) {
-        intersectPiece(origin, direction, minimumDepth, net[0][0], net[0][3], net[3][3], net[3][0], hits);
+    if (isFlatEnough(netRef) && !hits.isFull()) {
+        intersectPiece(origin, direction, minimumDepth, netRef[0][0], netRef[0][3], netRef[3][3], netRef[3][0], hits);
     }
     Vector3Dd lowerLeft[4][4];
     Vector3Dd lowerRight[4][4];
@@ -859,19 +861,19 @@ void SubdividedBezierPatch::subdivide(const Vector3Dd& origin, const Vector3Dd& 
     if (depth >= uSteps) {
         if (depth >= vSteps) {
             if (!hits.isFull()) {
-                intersectPiece(origin, direction, minimumDepth, net[0][0], net[0][3], net[3][3], net[3][0], hits);
+                intersectPiece(origin, direction, minimumDepth, netRef[0][0], netRef[0][3], netRef[3][3], netRef[3][0], hits);
             }
         } else {
-            splitUpDown(net, lowerLeft, upperLeft);
+            splitUpDown(netRef, lowerLeft, upperLeft);
             subdivide(origin, direction, minimumDepth, lowerLeft, depth + 1, hits);
             subdivide(origin, direction, minimumDepth, upperLeft, depth + 1, hits);
         }
     } else if (depth >= vSteps) {
-        splitLeftRight(net, lowerLeft, lowerRight);
+        splitLeftRight(netRef, lowerLeft, lowerRight);
         subdivide(origin, direction, minimumDepth, lowerLeft, depth + 1, hits);
         subdivide(origin, direction, minimumDepth, lowerRight, depth + 1, hits);
     } else {
-        splitLeftRight(net, lowerLeft, lowerRight);
+        splitLeftRight(netRef, lowerLeft, lowerRight);
         splitUpDown(lowerLeft, lowerLeft, upperLeft);
         splitUpDown(lowerRight, lowerRight, upperRight);
         subdivide(origin, direction, minimumDepth, lowerLeft, depth + 1, hits);
@@ -902,32 +904,32 @@ void SubdividedBezierPatch::walkTree(const Vector3Dd& origin, const Vector3Dd& d
 }
 
 int SubdividedBezierPatch::intersect(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDepth, int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points,
-    Vector3Dd* normals) const
+    double minimumDepth, int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef,
+    Vector3Dd* normalsRef) const
 {
-    return intersectWith(origin, direction, minimumDepth, FALSE, alreadyUsed, maximumHits, depths,
-        points, normals);
+    return intersectWith(origin, direction, minimumDepth, FALSE, alreadyUsed, maximumHits, depthsRef,
+        pointsRef, normalsRef);
 }
 
 int SubdividedBezierPatch::intersectOriented(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDepth, int alreadyUsed, int maximumHits, double* depths, Vector3Dd* points,
-    Vector3Dd* normals) const
+    double minimumDepth, int alreadyUsed, int maximumHits, double* depthsRef, Vector3Dd* pointsRef,
+    Vector3Dd* normalsRef) const
 {
-    return intersectWith(origin, direction, minimumDepth, TRUE, alreadyUsed, maximumHits, depths,
-        points, normals);
+    return intersectWith(origin, direction, minimumDepth, TRUE, alreadyUsed, maximumHits, depthsRef,
+        pointsRef, normalsRef);
 }
 
 int SubdividedBezierPatch::intersectWith(const Vector3Dd& origin, const Vector3Dd& direction,
-    double minimumDepth, BOOLEAN orient, int alreadyUsed, int maximumHits, double* depths,
-    Vector3Dd* points, Vector3Dd* normals) const
+    double minimumDepth, BOOLEAN orient, int alreadyUsed, int maximumHits, double* depthsRef,
+    Vector3Dd* pointsRef, Vector3Dd* normalsRef) const
 {
     HitList hits;
     hits.used = alreadyUsed;
     hits.maximum = maximumHits;
     hits.count = 0;
-    hits.depths = depths;
-    hits.points = points;
-    hits.normals = normals;
+    hits.depthsRef = depthsRef;
+    hits.pointsRef = pointsRef;
+    hits.normalsRef = normalsRef;
     hits.orientNormals = orient;
     switch (subdivision) {
     case BezierPatchSubdivision::UniformGrid:
@@ -947,7 +949,7 @@ int SubdividedBezierPatch::intersectWith(const Vector3Dd& origin, const Vector3D
 }
 
 RayFirstHitStatus::Value SubdividedBezierPatch::collectHits(const Ray& ray, const RayCrossingQuery& query,
-    int& count, double* depths, Vector3Dd* normals) const
+    int& count, double* depthsRef, Vector3Dd* normalsRef) const
 {
     count = 0;
     const Vector3Dd& o = ray.getOrigin();
@@ -961,21 +963,21 @@ RayFirstHitStatus::Value SubdividedBezierPatch::collectHits(const Ray& ray, cons
     if (!(query.getMinT() >= 0) || query.getMinimumChordSquared() != 0 ||
         query.getMinimumExteriorApproach() != Double::NEGATIVE_INFINITY) return RayFirstHitStatus::Unsupported;
     Vector3Dd points[MAXIMUM_HITS];
-    const int found = intersectOriented(o, d, query.getMinT(), 0, MAXIMUM_HITS, depths, points, normals);
+    const int found = intersectOriented(o, d, query.getMinT(), 0, MAXIMUM_HITS, depthsRef, points, normalsRef);
     // A full budget may have hidden further hits.
     if (found >= MAXIMUM_HITS) return RayFirstHitStatus::Indeterminate;
     for (int i = 0; i < found; i++) {
-        if (!Double::isFinite(depths[i])) return RayFirstHitStatus::Indeterminate;
+        if (!Double::isFinite(depthsRef[i])) return RayFirstHitStatus::Indeterminate;
     }
     count = found;
     return RayFirstHitStatus::Hit;
 }
 
 RayFirstHitStatus::Value SubdividedBezierPatch::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const
+    RayHit* hitRef, RayBoundary* boundaryRef) const
 {
-    if (hit) hit->clear();
-    if (boundary) *boundary = RayBoundary();
+    if (hitRef) hitRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     double depths[MAXIMUM_HITS];
     Vector3Dd normals[MAXIMUM_HITS];
     int count = 0;
@@ -986,19 +988,19 @@ RayFirstHitStatus::Value SubdividedBezierPatch::queryFirstHit(const Ray& ray, co
         if (depths[i] <= query.getMaxT() && (best < 0 || depths[i] < depths[best])) best = i;
     }
     if (best < 0) return RayFirstHitStatus::Miss;
-    if (boundary) *boundary = RayBoundary(depths[best], this, FALSE, best);
-    if (hit) {
-        hit->setHitDistance(depths[best]);
-        if (hit->shouldStoreRay()) hit->setRay(ray.withT(depths[best]));
-        if (hit->needsAnySurfaceData()) {
-            hit->beginDetailEvaluation();
-            if (hit->needsPoint()) {
-                hit->setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best])));
-                hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    if (boundaryRef) *boundaryRef = RayBoundary(depths[best], this, FALSE, best);
+    if (hitRef) {
+        hitRef->setHitDistance(depths[best]);
+        if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(depths[best]));
+        if (hitRef->needsAnySurfaceData()) {
+            hitRef->beginDetailEvaluation();
+            if (hitRef->needsPoint()) {
+                hitRef->setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best])));
+                hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
             }
-            if (hit->needsNormal()) {
-                hit->setNormal(normals[best]);
-                hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            if (hitRef->needsNormal()) {
+                hitRef->setNormal(normals[best]);
+                hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
             }
         }
     }
@@ -1006,10 +1008,10 @@ RayFirstHitStatus::Value SubdividedBezierPatch::queryFirstHit(const Ray& ray, co
 }
 
 RayFirstHitStatus::Value SubdividedBezierPatch::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()) ||
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()) ||
         boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() >= MAXIMUM_HITS)
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
@@ -1021,16 +1023,16 @@ RayFirstHitStatus::Value SubdividedBezierPatch::querySurfaceDetail(const Ray& ra
     if (status != RayFirstHitStatus::Hit) return status;
     const int index = (int)boundary.getSurfaceIndex();
     if (index >= count || depths[index] != boundary.getT()) return RayFirstHitStatus::Indeterminate;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    hit->beginDetailEvaluation();
-    if (hit->needsPoint()) {
-        hit->setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
-        hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    hitRef->beginDetailEvaluation();
+    if (hitRef->needsPoint()) {
+        hitRef->setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
+        hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if (hit->needsNormal()) {
-        hit->setNormal(boundary.isNormalReversed() ? normals[index].multiply(-1.0) : normals[index]);
-        hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    if (hitRef->needsNormal()) {
+        hitRef->setNormal(boundary.isNormalReversed() ? normals[index].multiply(-1.0) : normals[index]);
+        hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
     return RayFirstHitStatus::Hit;
 }
@@ -1081,21 +1083,21 @@ void SubdividedBezierPatch::getBounds(GeometryBounds& result) const
     if (!result.setFinite(low, high)) result.setIndeterminate();
 }
 
-BOOLEAN SubdividedBezierPatch::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
+BOOLEAN SubdividedBezierPatch::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const
 {
-    return queryFirstHit(ray, RayCrossingQuery(POVRAY_MINIMUM_DEPTH, Double::POSITIVE_INFINITY), hit) ==
+    return queryFirstHit(ray, RayCrossingQuery(POVRAY_MINIMUM_DEPTH, Double::POSITIVE_INFINITY), hitRef) ==
         RayFirstHitStatus::Hit;
 }
 
-void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
+void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const
 {
-    if (!hit) return;
-    hit->beginDetailEvaluation();
-    if (hit->needsPoint()) {
-        hit->setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
-        hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    if (!hitRef) return;
+    hitRef->beginDetailEvaluation();
+    if (hitRef->needsPoint()) {
+        hitRef->setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
+        hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if (!hit->needsNormal()) return;
+    if (!hitRef->needsNormal()) return;
     double depths[MAXIMUM_HITS];
     Vector3Dd normals[MAXIMUM_HITS];
     int count = 0;
@@ -1107,8 +1109,8 @@ void SubdividedBezierPatch::doExtraInformation(const Ray& ray, double t, RayHit*
         if (best < 0 || Math::abs(depths[i] - t) < Math::abs(depths[best] - t)) best = i;
     }
     if (best >= 0 && Math::abs(depths[best] - t) <= 1.0e-6*(1.0 + Math::abs(t))) {
-        hit->setNormal(normals[best]);
-        hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+        hitRef->setNormal(normals[best]);
+        hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
 }
 

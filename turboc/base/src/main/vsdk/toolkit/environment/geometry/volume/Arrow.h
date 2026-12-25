@@ -23,15 +23,20 @@ private:
     double baseRadius;
     double headRadius;
 
+    /// OWN: deleted in `Arrow::~Arrow`.
     Cone* baseCylinder;
+    /// OWN: deleted in `Arrow::~Arrow`.
     Cone* headCone;
 
-    BOOLEAN doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    BOOLEAN doIntersectionDistanceOnly(const Ray& inRay, RayHit* outHitRef) const;
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* buildPolyhedralBoundedSolid(
         int nsides, int heightDivisions);
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     Arrow(double baseLength, double headLength, double baseRadius, double headRadius);
@@ -46,13 +51,24 @@ public:
     double getHeadRadius() const;
     void setHeadRadius(double val);
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(
         int circumferenceDivisions, int heightDivisions);
+private:
+    // Not copyable: declared and not defined
+    Arrow(const Arrow&);
+    Arrow& operator=(const Arrow&);
 };
 
 #endif

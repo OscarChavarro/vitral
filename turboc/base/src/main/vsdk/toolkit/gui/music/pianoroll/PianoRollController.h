@@ -41,6 +41,7 @@ class PianoRollController : public Controller
 {
   public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /// How far the pointer goes between its press and its release in a click, in pixels
@@ -48,12 +49,17 @@ class PianoRollController : public Controller
 
   private:
     PianoRoll &roll;
-    MidiPlayer *player;
+    /// BORROW: player of the caller, may be null; must outlive this controller; never deleted here.
+    MidiPlayer *playerRef;
+    /// BORROW: outputs of the caller, who deletes them; they must outlive this controller; never
+    /// deleted here.
     ArrayList<MidiOutput *> outputs;
     int selectedOutput;
     /// Whether the listener may know other outputs
     BOOLEAN moreOutputs;
-    PianoRollListener *listener;
+    /// BORROW: listener of the caller, may be null; must outlive this controller or be replaced
+    /// before; never deleted here.
+    PianoRollListener *listenerRef;
     PianoRollPart pressed;
     double pressX;
     double pressY;
@@ -146,14 +152,17 @@ class PianoRollController : public Controller
 
   public:
     /**
-    @param inPlayer plays the music of the roll, or null for a music that is
+    @param inPlayerRef plays the music of the roll, or null for a music that is
     only seen
     */
-    PianoRollController(PianoRoll &inRoll, MidiPlayer *inPlayer);
+    /// BORROW: `inPlayerRef`: kept in attribute `playerRef` (see its owner); never deleted here.
+    PianoRollController(PianoRoll &inRoll, MidiPlayer *inPlayerRef);
 
     PianoRoll &getRoll() const;
 
-    void setListener(PianoRollListener *inListener);
+    /// BORROW: `inListenerRef`: kept in attribute `listenerRef` (see its owner); never deleted
+    /// here.
+    void setListener(PianoRollListener *inListenerRef);
 
     /**
     Where the player may be heard. The output selected goes on when there is

@@ -22,11 +22,13 @@ class DmxPcSpeakerPersistence
     the lump has. Throws java::IOException when the lump can not be read.
 
     C++ port note: without exceptions (Turbo C++ 3.0), NULL with the message
-    of the IOException of the cpp port in `outProblem` when the lump can not
-    be read; NULL with `outProblem` unchanged when DMX does not play it, as
+    of the IOException of the cpp port in `outProblemRef` when the lump can not
+    be read; NULL with `outProblemRef` unchanged when DMX does not play it, as
     the cpp port
     */
-    static PcSpeakerSound *importSound(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static PcSpeakerSound *importSound(PersistenceElement &in, long length, String *outProblemRef);
 };
 
 #endif

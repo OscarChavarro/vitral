@@ -49,6 +49,7 @@ Box::Box(const Vector3Dd& minimum, const Vector3Dd& maximum)
 void Box::addControlSpecifications()
 {
     // Turbo C++ 3.0 crashes with the new of a template class as an argument
+    /// OWN: handed to list `controlAccessors`.
     MemberEntityControlAccessor<Box, double> *accessor;
     accessor = new MemberEntityControlAccessor<Box, double>(
         &Box::getSizeX, &Box::setSizeX);
@@ -213,9 +214,9 @@ RayCrossingSupport::Value Box::emitRayCrossings(const Ray& ray, const RayCrossin
 }
 
 RayFirstHitStatus::Value Box::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const {
-    if (result) result->clear();
-    if (boundary) *boundary = RayBoundary();
+    RayHit* resultRef, RayBoundary* boundaryRef) const {
+    if (resultRef) resultRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     double entry, exit;
     const RayFirstHitStatus::Value status = clipRay(ray, query, entry, exit);
     if (status != RayFirstHitStatus::Hit) return status;
@@ -224,29 +225,29 @@ RayFirstHitStatus::Value Box::queryFirstHit(const Ray& ray, const RayCrossingQue
     const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
     if (!Double::isFinite(point.x()) || !Double::isFinite(point.y()) ||
         !Double::isFinite(point.z())) return RayFirstHitStatus::Indeterminate;
-    if (boundary) *boundary = RayBoundary(t, this);
-    if (result) {
-        result->setHitDistance(t);
-        if (result->shouldStoreRay()) result->setRay(ray.withT(t));
-        if (result->needsAnySurfaceData()) ((Box*)(this))->doExtraInformation(ray, t, result);
+    if (boundaryRef) *boundaryRef = RayBoundary(t, this);
+    if (resultRef) {
+        resultRef->setHitDistance(t);
+        if (resultRef->shouldStoreRay()) resultRef->setRay(ray.withT(t));
+        if (resultRef->needsAnySurfaceData()) ((Box*)(this))->doExtraInformation(ray, t, resultRef);
     }
     return RayFirstHitStatus::Hit;
 }
 
 RayFirstHitStatus::Value Box::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
+    RayHit* hitRef) const {
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     const RayFirstHitStatus::Value status = queryFirstHit(ray, RayCrossingQuery(boundary.getT(), boundary.getT()), NULL);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    ((Box*)(this))->doExtraInformation(ray, boundary.getT(), hit);
-    if (boundary.isNormalReversed() && hit->needsNormal() &&
-        (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->setNormal(hit->getNormal().multiply(-1));
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    ((Box*)(this))->doExtraInformation(ray, boundary.getT(), hitRef);
+    if (boundary.isNormalReversed() && hitRef->needsNormal() &&
+        (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 
@@ -283,7 +284,7 @@ Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) const {
     return NULL;
 }
 
-BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
+BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const {
     // A ray that leaves a face starts on it: that face is not a hit, and the
     // next one has to be found
     double minT = 1e308;
@@ -338,50 +339,50 @@ BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
     }
 
     if (minT == 1e308) return FALSE;
-    if (outHit == NULL) return TRUE;
+    if (outHitRef == NULL) return TRUE;
 
-    if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(minT));
-    else outHit->setHitDistance(minT);
+    if (outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData()) outHitRef->setRay(inRay.withT(minT));
+    else outHitRef->setHitDistance(minT);
 
-    if (outHit->needsAnySurfaceData()) {
+    if (outHitRef->needsAnySurfaceData()) {
         double hitX = ox + dx*minT, hitY = oy + dy*minT, hitZ = oz + dz*minT;
-        if (outHit->needsPoint()) outHit->setPoint(Vector3Dd(hitX, hitY, hitZ).add(center));
-        if (outHit->needsTextureCoordinates()) {
-            outHit->setU(0); outHit->setV(0);
+        if (outHitRef->needsPoint()) outHitRef->setPoint(Vector3Dd(hitX, hitY, hitZ).add(center));
+        if (outHitRef->needsTextureCoordinates()) {
+            outHitRef->setU(0); outHitRef->setV(0);
             switch (hitPlane) {
-                case 1: outHit->setU(hitY / size.y() - 0.5); outHit->setV(1-(hitX / size.x() - 0.5)); break;
-                case 2: outHit->setU(hitY / size.y() - 0.5); outHit->setV(hitX / size.x() - 0.5); break;
-                case 3: outHit->setU(1-(hitX / size.x() - 0.5)); outHit->setV(hitZ / size.z() - 0.5); break;
-                case 4: outHit->setU(hitX / size.x() - 0.5); outHit->setV(hitZ / size.z() - 0.5); break;
-                case 5: outHit->setU(hitY / size.y() - 0.5); outHit->setV(hitZ / size.z() - 0.5); break;
-                case 6: outHit->setU(1-(hitY / size.y() - 0.5)); outHit->setV(hitZ / size.z() - 0.5); break;
+                case 1: outHitRef->setU(hitY / size.y() - 0.5); outHitRef->setV(1-(hitX / size.x() - 0.5)); break;
+                case 2: outHitRef->setU(hitY / size.y() - 0.5); outHitRef->setV(hitX / size.x() - 0.5); break;
+                case 3: outHitRef->setU(1-(hitX / size.x() - 0.5)); outHitRef->setV(hitZ / size.z() - 0.5); break;
+                case 4: outHitRef->setU(hitX / size.x() - 0.5); outHitRef->setV(hitZ / size.z() - 0.5); break;
+                case 5: outHitRef->setU(hitY / size.y() - 0.5); outHitRef->setV(hitZ / size.z() - 0.5); break;
+                case 6: outHitRef->setU(1-(hitY / size.y() - 0.5)); outHitRef->setV(hitZ / size.z() - 0.5); break;
             }
         }
-        if (outHit->needsNormal()) outHit->setNormal(planeNormal(hitPlane));
-        if (outHit->needsTangent()) outHit->setTangent(planeTangent(hitPlane));
+        if (outHitRef->needsNormal()) outHitRef->setNormal(planeNormal(hitPlane));
+        if (outHitRef->needsTangent()) outHitRef->setTangent(planeTangent(hitPlane));
     }
     return TRUE;
 }
 
-void Box::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const {
-    if (outData == NULL) return;
-    outData->beginDetailEvaluation();
+void Box::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const {
+    if (outDataRef == NULL) return;
+    outDataRef->beginDetailEvaluation();
     double hitX = inRay.getOrigin().x() + inRay.getDirection().x()*inT;
     double hitY = inRay.getOrigin().y() + inRay.getDirection().y()*inT;
     double hitZ = inRay.getOrigin().z() + inRay.getDirection().z()*inT;
     const Vector3Dd center = getCenter();
     int hitPlane = classifyHitPlane(hitX-center.x(), hitY-center.y(), hitZ-center.z());
-    if (outData->needsPoint()) {
-        outData->setPoint(Vector3Dd(hitX, hitY, hitZ));
-        outData->markDetailAvailable(RayHit::DETAIL_POINT);
+    if (outDataRef->needsPoint()) {
+        outDataRef->setPoint(Vector3Dd(hitX, hitY, hitZ));
+        outDataRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
-    if (outData->needsNormal()) {
-        outData->setNormal(planeNormal(hitPlane));
-        outData->markDetailAvailable(RayHit::DETAIL_NORMAL);
+    if (outDataRef->needsNormal()) {
+        outDataRef->setNormal(planeNormal(hitPlane));
+        outDataRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
-    if (outData->needsTangent()) {
-        outData->setTangent(planeTangent(hitPlane));
-        outData->markDetailAvailable(RayHit::DETAIL_TANGENT);
+    if (outDataRef->needsTangent()) {
+        outDataRef->setTangent(planeTangent(hitPlane));
+        outDataRef->markDetailAvailable(RayHit::DETAIL_TANGENT);
     }
 }
 
@@ -425,6 +426,7 @@ int Box::doContainmentTest(const Vector3Dd& p, double distanceTolerance)
     return inside ? INSIDE : LIMIT;
 }
 
+/// OWN: `m`: returned to the caller.
 double* Box::getMinMax() const { double* m=new double[6]; m[0]=bounds[0].x(); m[1]=bounds[0].y(); m[2]=bounds[0].z(); m[3]=bounds[1].x(); m[4]=bounds[1].y(); m[5]=bounds[1].z(); return m; }
 void Box::setSize(double dx,double dy,double dz){ setSize(Vector3Dd(dx,dy,dz)); }
 void Box::setSize(const Vector3Dd& s){
@@ -440,6 +442,7 @@ PolyhedralBoundedSolid* Box::exportToPolyhedralBoundedSolid()
 
 PolyhedralBoundedSolid* Box::buildPolyhedralBoundedSolid()
 {
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
     PolyhedralBoundedSolidEulerOperators::mvfs(
         solid, Vector3Dd(bounds[0].x(), bounds[0].y(), bounds[0].z()), 1, 1);

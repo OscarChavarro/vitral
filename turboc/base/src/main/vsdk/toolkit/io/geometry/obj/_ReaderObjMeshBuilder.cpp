@@ -28,6 +28,14 @@ void _ReaderObjMeshBuilder::setName(const String& newName)
     name = newName;
 }
 
+void _ReaderObjMeshBuilder::releaseMaterials()
+{
+    for ( long int i = 0; i < materials.size(); i++ ) {
+        delete materials.get(i);
+    }
+    materials.clear();
+}
+
 int _ReaderObjMeshBuilder::numTriangles() const
 {
     return (int)(corners.size() / 3);
@@ -43,9 +51,9 @@ void _ReaderObjMeshBuilder::addPolygon(const ArrayList<_ReaderObjVertex>& polygo
     }
 }
 
-void _ReaderObjMeshBuilder::useMaterial(const SimpleMaterial* material)
+void _ReaderObjMeshBuilder::useMaterial(const SimpleMaterial* materialRef)
 {
-    materials.add(material == 0 ? (SimpleMaterial*)0 : new SimpleMaterial(*material));
+    materials.add(materialRef == 0 ? (SimpleMaterial*)0 : new SimpleMaterial(*materialRef));
     materialSelections.add(pairOf(numTriangles(), (int)materials.size() - 1));
 }
 
@@ -57,13 +65,13 @@ void _ReaderObjMeshBuilder::useFirstMaterialOf(const _ReaderObjMaterialLibrary& 
     }
 }
 
-void _ReaderObjMeshBuilder::useTexture(Image* texture)
+void _ReaderObjMeshBuilder::useTexture(Image* textureRef)
 {
     int index = 0;
-    if ( texture != 0 ) {
-        index = (int)textures.indexOf(texture) + 1;
+    if ( textureRef != 0 ) {
+        index = (int)textures.indexOf(textureRef) + 1;
         if ( index == 0 ) {
-            textures.add(texture);
+            textures.add(textureRef);
             textureSelections.add(0);
             index = (int)textures.size();
         }
@@ -108,9 +116,10 @@ TriangleMesh _ReaderObjMeshBuilder::build(const ArrayList<Vector3Dd>& positions,
     long int i;
     for ( i = 0; i < corners.size(); i++ ) {
         String key = corners.get(i).key();
-        const int* index = vertexIndexes.get(key);
-        if ( index != 0 ) {
-            points.add(*index);
+        /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+        const int* indexRef = vertexIndexes.get(key);
+        if ( indexRef != 0 ) {
+            points.add(*indexRef);
             continue;
         }
         vertexIndexes.put(key, (int)vertexes.size());
@@ -139,6 +148,7 @@ TriangleMesh _ReaderObjMeshBuilder::build(const ArrayList<Vector3Dd>& positions,
     mesh.setMaterialRanges(materialRanges());
     mesh.setTextures(textures);
     mesh.setTextureRanges(textureRanges());
+    materials.clear();
     return mesh;
 }
 

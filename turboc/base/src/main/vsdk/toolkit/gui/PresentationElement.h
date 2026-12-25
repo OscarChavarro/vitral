@@ -14,6 +14,7 @@ public:
     /**
     @return the descriptor of the class of this object (Java `getClass()`)
     */
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**

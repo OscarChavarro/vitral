@@ -23,7 +23,7 @@ Enzmann.
 */
 void
 ImageTexture::imageMap(
-    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *image, ColorRgba *color,
+    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *imageRef, ColorRgba *colorRef,
     double smallTolerance) const
 {
     SolidTextureCoordinateMapper coordinateMapper;
@@ -31,11 +31,11 @@ ImageTexture::imageMap(
     double yCoordinate = 0.0;
     int regNumber;
 
-    if (coordinateMapper.map(x, y, z, image, &xCoordinate, &yCoordinate, smallTolerance)) {
-        color->setR(1.0); color->setG(1.0); color->setB(1.0); color->setA(1.0);
+    if (coordinateMapper.map(x, y, z, imageRef, &xCoordinate, &yCoordinate, smallTolerance)) {
+        colorRef->setR(1.0); colorRef->setG(1.0); colorRef->setB(1.0); colorRef->setA(1.0);
         return;
     }
-    imageColorAt(image, xCoordinate, yCoordinate, color, &regNumber);
+    imageColorAt(imageRef, xCoordinate, yCoordinate, colorRef, &regNumber);
 }
 
 /**
@@ -44,9 +44,9 @@ the index/color of that point in an image/getMaterials map.
 */
 int
 ImageTexture::materialMap(
-    const Vector3Dd *intersectionPoint,
-    const Matrix4x4d *textureTransformationInverse,
-    const ControlledRGBAImageHDRUncompressed *materialImage,
+    const Vector3Dd *intersectionPointRef,
+    const Matrix4x4d *textureTransformationInverseRef,
+    const ControlledRGBAImageHDRUncompressed *materialImageRef,
     int numberOfMaterials,
     double smallTolerance) const
 {
@@ -60,11 +60,11 @@ ImageTexture::materialMap(
     int regNumber = 0;
     ColorRgba color(0.0, 0.0, 0.0, 0.0);
 
-    if (textureTransformationInverse) {
-        transformedPoint = textureTransformationInverse->transpose().multiply(
-            *intersectionPoint);
+    if (textureTransformationInverseRef) {
+        transformedPoint = textureTransformationInverseRef->transpose().multiply(
+            *intersectionPointRef);
     } else {
-        transformedPoint = *intersectionPoint;
+        transformedPoint = *intersectionPointRef;
     }
 
     x = transformedPoint.x();
@@ -74,12 +74,12 @@ ImageTexture::materialMap(
     // Now we have transformed x, y, z: use image mapping to determine texture index
     int materialNumber;
 
-    if (coordinateMapper.map(x, y, z, materialImage, &xCoordinate, &yCoordinate, smallTolerance)) {
+    if (coordinateMapper.map(x, y, z, materialImageRef, &xCoordinate, &yCoordinate, smallTolerance)) {
         materialNumber = 0;
     } else {
-        imageColorAt(materialImage, xCoordinate, yCoordinate, &color, &regNumber);
+        imageColorAt(materialImageRef, xCoordinate, yCoordinate, &color, &regNumber);
 
-        if (materialImage->getIndexedData() == NULL) {
+        if (materialImageRef->getIndexedData() == NULL) {
             materialNumber = (int)(color.getR() * 255.0 + 0.5);
         } else {
             materialNumber = regNumber;
@@ -97,8 +97,8 @@ ImageTexture::materialMap(
 
 void
 ImageTexture::bumpMap(
-    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *bumpImage, double bumpAmount,
-    Vector3Dd *normal, double smallTolerance) const
+    double x, double y, double z, const ControlledRGBAImageHDRUncompressed *bumpImageRef, double bumpAmount,
+    Vector3Dd *normalRef, double smallTolerance) const
 {
     SolidTextureCoordinateMapper coordinateMapper;
     double xCoordinate = 0.0;
@@ -122,40 +122,40 @@ ImageTexture::bumpMap(
     // going to have to change this
     // need to know if bump point is off of image for all 3 points
 
-    if (coordinateMapper.map(x, y, z, bumpImage, &xCoordinate, &yCoordinate, smallTolerance)) {
+    if (coordinateMapper.map(x, y, z, bumpImageRef, &xCoordinate, &yCoordinate, smallTolerance)) {
         color.setR(1.0); color.setG(1.0); color.setB(1.0); color.setA(1.0);
         index = 255;
         return;
     }
-    imageColorAt(bumpImage, xCoordinate, yCoordinate, &color, &index);
+    imageColorAt(bumpImageRef, xCoordinate, yCoordinate, &color, &index);
 
     xCoordinate--;
     yCoordinate++;
     if (xCoordinate < 0.0) {
-        xCoordinate += (double)bumpImage->getXSize();
-    } else if (xCoordinate >= bumpImage->getXSize()) {
-        xCoordinate -= (double)bumpImage->getXSize();
+        xCoordinate += (double)bumpImageRef->getXSize();
+    } else if (xCoordinate >= bumpImageRef->getXSize()) {
+        xCoordinate -= (double)bumpImageRef->getXSize();
     }
     if (yCoordinate < 0.0) {
-        yCoordinate += (double)bumpImage->getYSize();
-    } else if (yCoordinate >= (double)bumpImage->getYSize()) {
-        yCoordinate -= (double)bumpImage->getYSize();
+        yCoordinate += (double)bumpImageRef->getYSize();
+    } else if (yCoordinate >= (double)bumpImageRef->getYSize()) {
+        yCoordinate -= (double)bumpImageRef->getYSize();
     }
     imageColorAt(
-        bumpImage, xCoordinate, yCoordinate, &color2, &index2);
+        bumpImageRef, xCoordinate, yCoordinate, &color2, &index2);
 
     xCoordinate += 2.0;
     if (xCoordinate < 0.0) {
-        xCoordinate += (double)bumpImage->getXSize();
-    } else if (xCoordinate >= bumpImage->getXSize()) {
-        xCoordinate -= (double)bumpImage->getXSize();
+        xCoordinate += (double)bumpImageRef->getXSize();
+    } else if (xCoordinate >= bumpImageRef->getXSize()) {
+        xCoordinate -= (double)bumpImageRef->getXSize();
     }
 
     imageColorAt(
-        bumpImage, xCoordinate, yCoordinate, &color3, &index3);
+        bumpImageRef, xCoordinate, yCoordinate, &color3, &index3);
 
-    if (bumpImage->getIndexedData() == NULL ||
-        bumpImage->getUseColorFlag()) {
+    if (bumpImageRef->getIndexedData() == NULL ||
+        bumpImageRef->getUseColorFlag()) {
         p1 = Vector3Dd(0,
             bumpAmount *
                 (0.299 * color.getR() + 0.587 * color.getG() + 0.114 * color.getB()),
@@ -182,12 +182,12 @@ ImageTexture::bumpMap(
     bumpNormal = yPrime.crossProduct(xPrime);
     bumpNormal = bumpNormal.normalizedFast();
 
-    *&yPrime = Vector3Dd(normal->x(), normal->y(), normal->z());
+    *&yPrime = Vector3Dd(normalRef->x(), normalRef->y(), normalRef->z());
     *&temp = Vector3Dd(0.0, 1.0, 0.0);
     xPrime = yPrime.crossProduct(temp);
     length = xPrime.length();
     if (length < 1.0e-9) {
-        if (Math::abs(normal->y() - 1.0) < smallTolerance) {
+        if (Math::abs(normalRef->y() - 1.0) < smallTolerance) {
             *&yPrime = Vector3Dd(0.0, 1.0, 0.0);
             *&xPrime = Vector3Dd(1.0, 0.0, 0.0);
             length = 1.0;
@@ -204,59 +204,62 @@ ImageTexture::bumpMap(
     yPrime = yPrime.multiply(bumpNormal.y());
     zPrime = zPrime.multiply(bumpNormal.z());
     temp = xPrime.add(yPrime);
-    *normal = temp.add(zPrime);
-    *normal = (*normal).normalizedFast();
+    *normalRef = temp.add(zPrime);
+    *normalRef = (*normalRef).normalizedFast();
 }
 
 void
 ImageTexture::imageColorAt(
-    const ControlledRGBAImageHDRUncompressed *image, double xCoordinate, double yCoordinate, ColorRgba *color, int *index) const
+    const ControlledRGBAImageHDRUncompressed *imageRef, double xCoordinate, double yCoordinate, ColorRgba *colorRef, int *indexRef) const
 {
-    switch (image->getInterpolationType()) {
+    switch (imageRef->getInterpolationType()) {
       case (int)NO_INTERPOLATION:
-        noInterpolation(image, xCoordinate, yCoordinate, color, index);
+        noInterpolation(imageRef, xCoordinate, yCoordinate, colorRef, indexRef);
         break;
       default:
-        interp(image, xCoordinate, yCoordinate, color, index);
+        interp(imageRef, xCoordinate, yCoordinate, colorRef, indexRef);
         break;
     }
 }
 
 void
 ImageTexture::noInterpolation(
-    const ControlledRGBAImageHDRUncompressed *image, double xCoordinate, double yCoordinate, ColorRgba *color, int *index) const
+    const ControlledRGBAImageHDRUncompressed *imageRef, double xCoordinate, double yCoordinate, ColorRgba *colorRef, int *indexRef) const
 {
     while (xCoordinate < 0.0) {
-        xCoordinate += (double)image->getXSize();
+        xCoordinate += (double)imageRef->getXSize();
     }
-    while (xCoordinate >= (double)image->getXSize()) {
-        xCoordinate -= (double)image->getXSize();
+    while (xCoordinate >= (double)imageRef->getXSize()) {
+        xCoordinate -= (double)imageRef->getXSize();
     }
     while (yCoordinate < 0.0) {
-        yCoordinate += (double)image->getYSize();
+        yCoordinate += (double)imageRef->getYSize();
     }
-    while (yCoordinate >= (double)image->getYSize()) {
-        yCoordinate -= (double)image->getYSize();
+    while (yCoordinate >= (double)imageRef->getYSize()) {
+        yCoordinate -= (double)imageRef->getYSize();
     }
 
     const int x = (int)xCoordinate;
     const int y = (int)yCoordinate;
 
-    if (image->getIndexedData() == NULL) {
+    if (imageRef->getIndexedData() == NULL) {
         RGBAPixelHDR pixel;
-        image->getPixel(x, y, &pixel);
-        color->setR(color->getR() + (double)pixel.r / 255.0);
-        color->setG(color->getG() + (double)pixel.g / 255.0);
-        color->setB(color->getB() + (double)pixel.b / 255.0);
-        *index = -1;
+        imageRef->getPixel(x, y, &pixel);
+        colorRef->setR(colorRef->getR() + (double)pixel.getR() / 255.0);
+        colorRef->setG(colorRef->getG() + (double)pixel.getG() / 255.0);
+        colorRef->setB(colorRef->getB() + (double)pixel.getB() / 255.0);
+        *indexRef = -1;
     } else {
-        const IndexedColorImageHDRUncompressed *idx = image->getIndexedData();
-        *index = idx->getPixel(x, y);
-        const RGBAPixelHDR *mapColor = &idx->getColorTable()[*index];
-        color->setR(color->getR() + (double)mapColor->r / 255.0);
-        color->setG(color->getG() + (double)mapColor->g / 255.0);
-        color->setB(color->getB() + (double)mapColor->b / 255.0);
-        color->setA(color->getA() + (double)mapColor->a / 255.0);
+        /// BORROW: result of `ControlledRGBAImageHDRUncompressed::getIndexedData`; valid in this
+        /// function; never deleted here.
+        const IndexedColorImageHDRUncompressed *idxRef = imageRef->getIndexedData();
+        *indexRef = idxRef->getPixel(x, y);
+        /// BORROW: a member; valid in this function; never deleted here.
+        const RGBAPixelHDR *mapColorRef = &idxRef->getColorTable()[*indexRef];
+        colorRef->setR(colorRef->getR() + (double)mapColorRef->getR() / 255.0);
+        colorRef->setG(colorRef->getG() + (double)mapColorRef->getG() / 255.0);
+        colorRef->setB(colorRef->getB() + (double)mapColorRef->getB() / 255.0);
+        colorRef->setA(colorRef->getA() + (double)mapColorRef->getA() / 255.0);
     }
 }
 
@@ -265,7 +268,7 @@ Interpolates color and alpha values when mapping.
 */
 void
 ImageTexture::interp(
-    const ControlledRGBAImageHDRUncompressed *image, double xCoordinate, double yCoordinate, ColorRgba *color, int *index) const
+    const ControlledRGBAImageHDRUncompressed *imageRef, double xCoordinate, double yCoordinate, ColorRgba *colorRef, int *indexRef) const
 {
     int cornersIndex[4];
     double indexCrn[4];
@@ -288,14 +291,14 @@ ImageTexture::interp(
     int i;
 
     // Sample the four surrounding pixels
-    if (image->getInterpolationType() == BI_LINEAR) {
-        noInterpolation(image, (double)x + 1, (double)y,
+    if (imageRef->getInterpolationType() == BI_LINEAR) {
+        noInterpolation(imageRef, (double)x + 1, (double)y,
             &cornerColor[0], &cornersIndex[0]);
-        noInterpolation(image, (double)x, (double)y, &cornerColor[1],
+        noInterpolation(imageRef, (double)x, (double)y, &cornerColor[1],
             &cornersIndex[1]);
-        noInterpolation(image, (double)x + 1, (double)y - 1,
+        noInterpolation(imageRef, (double)x + 1, (double)y - 1,
             &cornerColor[2], &cornersIndex[2]);
-        noInterpolation(image, (double)x, (double)y - 1,
+        noInterpolation(imageRef, (double)x, (double)y - 1,
             &cornerColor[3], &cornersIndex[3]);
         for (i = 0; i < 4; i++) {
             redCrn[i] = cornerColor[i].getR();
@@ -309,14 +312,14 @@ ImageTexture::interp(
         val3 = biLinear(blueCrn, xCoordinate, yCoordinate);
         val4 = biLinear(alphaCrn, xCoordinate, yCoordinate);
     }
-    if (image->getInterpolationType() == (int)NORMALIZED_DIST) {
-        noInterpolation(image, (double)x, (double)y - 1,
+    if (imageRef->getInterpolationType() == (int)NORMALIZED_DIST) {
+        noInterpolation(imageRef, (double)x, (double)y - 1,
             &cornerColor[0], &cornersIndex[0]);
-        noInterpolation(image, (double)x + 1, (double)y - 1,
+        noInterpolation(imageRef, (double)x + 1, (double)y - 1,
             &cornerColor[1], &cornersIndex[1]);
-        noInterpolation(image, (double)x, (double)y, &cornerColor[2],
+        noInterpolation(imageRef, (double)x, (double)y, &cornerColor[2],
             &cornersIndex[2]);
-        noInterpolation(image, (double)x + 1, (double)y,
+        noInterpolation(imageRef, (double)x + 1, (double)y,
             &cornerColor[3], &cornersIndex[3]);
         for (i = 0; i < 4; i++) {
             redCrn[i] = cornerColor[i].getR();
@@ -331,14 +334,14 @@ ImageTexture::interp(
         val4 = normDist(alphaCrn, xCoordinate, yCoordinate);
     }
 
-    if (image->getInterpolationType() == (int)NEAREST_NEIGHBOR ||
-        image->getInterpolationType() == (int)CUBIC_SPLINE) {
+    if (imageRef->getInterpolationType() == (int)NEAREST_NEIGHBOR ||
+        imageRef->getInterpolationType() == (int)CUBIC_SPLINE) {
         // The pixel (i, j) is at the position (i, j + 1), as in the other cases
         ColorRgba value(0.0, 0.0, 0.0, 0.0);
-        noInterpolation(image, floor(xCoordinate + 0.5),
-            floor(yCoordinate + 0.5) - 1.0, &value, index);
-        if (image->getInterpolationType() == (int)CUBIC_SPLINE) {
-            cubicSpline(image, xCoordinate, yCoordinate, &value);
+        noInterpolation(imageRef, floor(xCoordinate + 0.5),
+            floor(yCoordinate + 0.5) - 1.0, &value, indexRef);
+        if (imageRef->getInterpolationType() == (int)CUBIC_SPLINE) {
+            cubicSpline(imageRef, xCoordinate, yCoordinate, &value);
         }
         val1 = value.getR();
         val2 = value.getG();
@@ -346,34 +349,35 @@ ImageTexture::interp(
         val4 = value.getA();
     }
 
-    color->setR(color->getR() + val1);
-    color->setG(color->getG() + val2);
-    color->setB(color->getB() + val3);
-    color->setA(color->getA() + val4);
+    colorRef->setR(colorRef->getR() + val1);
+    colorRef->setG(colorRef->getG() + val2);
+    colorRef->setB(colorRef->getB() + val3);
+    colorRef->setA(colorRef->getA() + val4);
 
     // Use bi-linear for index; try average later
-    if (image->getInterpolationType() == (int)BI_LINEAR) {
+    if (imageRef->getInterpolationType() == (int)BI_LINEAR) {
         for (i = 0; i < 4; i++) {
             indexCrn[i] = (double)cornersIndex[i];
         }
-        *index = (int)(biLinear(indexCrn, xCoordinate, yCoordinate) + 0.5);
+        *indexRef = (int)(biLinear(indexCrn, xCoordinate, yCoordinate) + 0.5);
     }
-    if (image->getInterpolationType() == (int)NORMALIZED_DIST) {
+    if (imageRef->getInterpolationType() == (int)NORMALIZED_DIST) {
         for (i = 0; i < 4; i++) {
             indexCrn[i] = (double)cornersIndex[i];
         }
-        *index = (int)(normDist(indexCrn, xCoordinate, yCoordinate) + 0.5);
+        *indexRef = (int)(normDist(indexCrn, xCoordinate, yCoordinate) + 0.5);
     }
 }
 
-static void cubicWeights(double t, double *weights)
+/// BORROW: `weightsRef`: valid during the call; never deleted here.
+static void cubicWeights(double t, double *weightsRef)
 {
     double t2 = t * t;
     double t3 = t2 * t;
-    weights[0] = 0.5 * (2.0 * t2 - t - t3);
-    weights[1] = 0.5 * (2.0 - 5.0 * t2 + 3.0 * t3);
-    weights[2] = 0.5 * (t + 4.0 * t2 - 3.0 * t3);
-    weights[3] = 0.5 * (t3 - t2);
+    weightsRef[0] = 0.5 * (2.0 * t2 - t - t3);
+    weightsRef[1] = 0.5 * (2.0 - 5.0 * t2 + 3.0 * t3);
+    weightsRef[2] = 0.5 * (t + 4.0 * t2 - 3.0 * t3);
+    weightsRef[3] = 0.5 * (t3 - t2);
 }
 
 static double clampToUnit(double value)
@@ -389,7 +393,7 @@ Catmull-Rom spline over the 4x4 pixels around the given position.
 */
 void
 ImageTexture::cubicSpline(
-    const ControlledRGBAImageHDRUncompressed *image, double xCoordinate, double yCoordinate, ColorRgba *color) const
+    const ControlledRGBAImageHDRUncompressed *imageRef, double xCoordinate, double yCoordinate, ColorRgba *colorRef) const
 {
     int x = (int)xCoordinate;
     int y = (int)yCoordinate;
@@ -407,7 +411,7 @@ ImageTexture::cubicSpline(
             ColorRgba pixelColor(0.0, 0.0, 0.0, 0.0);
             int pixelIndex;
             double weight = xWeights[i] * yWeights[j];
-            noInterpolation(image, x + i - 1.0, y + j - 2.0, &pixelColor, &pixelIndex);
+            noInterpolation(imageRef, x + i - 1.0, y + j - 2.0, &pixelColor, &pixelIndex);
             r += weight * pixelColor.getR();
             g += weight * pixelColor.getG();
             b += weight * pixelColor.getB();
@@ -415,10 +419,10 @@ ImageTexture::cubicSpline(
         }
     }
     // The spline can go out of the range of the pixels
-    color->setR(clampToUnit(r));
-    color->setG(clampToUnit(g));
-    color->setB(clampToUnit(b));
-    color->setA(clampToUnit(a));
+    colorRef->setR(clampToUnit(r));
+    colorRef->setG(clampToUnit(g));
+    colorRef->setB(clampToUnit(b));
+    colorRef->setA(clampToUnit(a));
 }
 
 /**
@@ -426,7 +430,7 @@ Bi-linear interpolation. From an article by Girish T. Hagan in
 C Programmer's Journal V 9 No. 8; adapted for POV-Ray by CdW.
 */
 double
-ImageTexture::biLinear(const double *corners, double x, double y) const
+ImageTexture::biLinear(const double *cornersRef, double x, double y) const
 {
     double p;
     double q;
@@ -434,8 +438,8 @@ ImageTexture::biLinear(const double *corners, double x, double y) const
     p = x - (int)x;
     q = y - (int)y;
 
-    return (p * q * *corners) + (q * (1 - p) * *(corners + 1)) +
-          (p * (1 - q) * *(corners + 2)) + ((1 - p) * (1 - q) * *(corners + 3));
+    return (p * q * *cornersRef) + (q * (1 - p) * *(cornersRef + 1)) +
+          (p * (1 - q) * *(cornersRef + 2)) + ((1 - p) * (1 - q) * *(cornersRef + 3));
 }
 
 inline double
@@ -445,7 +449,7 @@ ImageTexture::pythagoreanSq(double a, double b) const
 }
 
 double
-ImageTexture::normDist(const double *corners, double x, double y) const
+ImageTexture::normDist(const double *cornersRef, double x, double y) const
 {
     double p;
     double q;
@@ -457,7 +461,7 @@ ImageTexture::normDist(const double *corners, double x, double y) const
     q = y - (int)y;
 
     if ((p == 0.0) && (q == 0.0)) {
-        return (*corners); // Upper left
+        return (*cornersRef); // Upper left
     }
 
     wts[0] = pythagoreanSq(p, q);
@@ -467,7 +471,7 @@ ImageTexture::normDist(const double *corners, double x, double y) const
 
     for (int i = 0; i < MAX_PTS; i++) {
         sumInvWts += 1 / wts[i];
-        sumI += *(corners + i) / wts[i];
+        sumI += *(cornersRef + i) / wts[i];
     }
 
     return sumI / sumInvWts;

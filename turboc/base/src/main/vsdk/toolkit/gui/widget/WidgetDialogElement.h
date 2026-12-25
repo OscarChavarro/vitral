@@ -50,6 +50,7 @@ public:
     @return this element or the first of its descendants with the given
     action, or null
     */
+    /// BORROW (return): this element or one stored inside it, or null; never deleted by the caller.
     const WidgetDialogElement* findAction(const String& action) const;
 };
 

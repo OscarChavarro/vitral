@@ -13,11 +13,12 @@ Builds the providers of the indirect illumination schemes that a
 class IndirectIlluminationSelector {
   public:
     /**
-    @return one provider per scheme set in `configuration`, in the order of
+    @return one provider per scheme set in `configurationRef`, in the order of
     `IndirectIlluminationModel`; a `NoIndirectIlluminationProvider` when no
-    scheme is set; the constant ambient term when `configuration` is null
+    scheme is set; the constant ambient term when `configurationRef` is null
     */
-    static IndirectIlluminationComposition select(const RendererConfiguration* configuration);
+    /// BORROW: `configurationRef`: valid during the call; never deleted here.
+    static IndirectIlluminationComposition select(const RendererConfiguration* configurationRef);
 
     /** @return the composition of the bits of `models` (see `IndirectIlluminationModelUtil::bit`) */
     static IndirectIlluminationComposition select(int models);

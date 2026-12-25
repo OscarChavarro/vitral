@@ -20,6 +20,7 @@ static const double NARROW_ARROW_WIDTH = 22.0;
 /// The pixels over the boxes of the diagram, for the feedback, and under them, for a modulator that is heard
 static const double FEEDBACK_HEIGHT = 26.0;
 static const double BELOW_BOXES = 18.0;
+/// BORROW: string constant; never deleted.
 static const char *const FIELD_TITLES[] = {"Flags",    "Attack, decay", "Sustain, release",
                                            "Waveform", "Scaling",       "Level"};
 

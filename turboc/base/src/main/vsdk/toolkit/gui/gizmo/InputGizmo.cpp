@@ -317,25 +317,27 @@ ArrayList<double> InputGizmo::getValuesWithEdits() const
     return result;
 }
 
-BOOLEAN InputGizmo::parse(const String& text, double* outValue)
+BOOLEAN InputGizmo::parse(const String& text, double* outValueRef)
 {
     if ( text.isEmpty() ) {
         return FALSE;
     }
-    const char* start = text.c_str();
-    char* end = NULL;
-    double value = strtod(start, &end);
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    /// BORROW: points into the parsed text; valid during this call.
+    char* endRef = NULL;
+    double value = strtod(startRef, &endRef);
 
-    if ( end == start ) {
+    if ( endRef == startRef ) {
         return FALSE;
     }
-    while ( *end == ' ' || *end == '\t' ) {
-        end++;
+    while ( *endRef == ' ' || *endRef == '\t' ) {
+        endRef++;
     }
-    if ( *end != '\0' || Cpp98Support::isNaN(value) || Cpp98Support::isInfinite(value) ) {
+    if ( *endRef != '\0' || Cpp98Support::isNaN(value) || Cpp98Support::isInfinite(value) ) {
         return FALSE;
     }
-    *outValue = value;
+    *outValueRef = value;
     return TRUE;
 }
 

@@ -13,14 +13,20 @@
 class CsgExactArithmetic {
 private:
     enum { LIMBS = 280 };
-    static BOOLEAN decompose(double value, unsigned short* significand, int& exponent);
-    static BOOLEAN addProduct(unsigned short* positive, unsigned short* negative,
+    /// BORROW: `significandRef`: valid during the call; never deleted here.
+    static BOOLEAN decompose(double value, unsigned short* significandRef, int& exponent);
+    /// BORROW: `positiveRef`, `negativeRef`: valid during the call; never deleted here.
+    static BOOLEAN addProduct(unsigned short* positiveRef, unsigned short* negativeRef,
         double a, double b, BOOLEAN negate);
-    static BOOLEAN addWord(unsigned short* target, int index, unsigned long word);
-    static void clear(unsigned short* positive, unsigned short* negative);
-    static BOOLEAN same(const unsigned short* positive, const unsigned short* negative);
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    static BOOLEAN addWord(unsigned short* targetRef, int index, unsigned long word);
+    /// BORROW: `positiveRef`, `negativeRef`: valid during the call; never deleted here.
+    static void clear(unsigned short* positiveRef, unsigned short* negativeRef);
+    /// BORROW: `positiveRef`, `negativeRef`: valid during the call; never deleted here.
+    static BOOLEAN same(const unsigned short* positiveRef, const unsigned short* negativeRef);
 public:
-    static BOOLEAN equalSumProducts(const double* a, const double* b, const double* c, const double* d, int count);
+    /// BORROW: `aRef`, `bRef`, `cRef`, `dRef`: valid during the call; never deleted here.
+    static BOOLEAN equalSumProducts(const double* aRef, const double* bRef, const double* cRef, const double* dRef, int count);
     static BOOLEAN equalProducts(double a, double b, double c, double d);
     static BOOLEAN equalAffine(double a, double b, double c, double d, double e, double f);
 };

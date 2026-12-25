@@ -23,6 +23,7 @@ class AabbBoundingVolume : public BoundingVolumeHierarchy {
     virtual BOOLEAN containsPoint(const Vector3Dd &point, double tolerance) const;
     virtual BOOLEAN isUnbounded() const;
     virtual AxisAlignedBoundingBox axisAlignedExtent() const;
+    /// OWN (return): new object; the caller deletes it.
     virtual BoundingVolumeHierarchy *copy() const;
 };
 

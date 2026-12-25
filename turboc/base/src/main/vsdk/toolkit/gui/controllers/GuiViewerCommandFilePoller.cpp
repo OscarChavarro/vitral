@@ -33,10 +33,12 @@ GuiViewerCommandFilePoller::getLastStatus() const
 }
 
 /** Pushes the command of a complete line, without its `\n`; TRUE when it is one */
+/// BORROW: `queueRef`: valid during the call; never deleted here.
 static BOOLEAN
-pushLine(const String &text, GuiViewerCommandQueue *queue)
+pushLine(const String &text, GuiViewerCommandQueue *queueRef)
 {
     String line = text.trim();
+    /// OWN: deleted in this function.
     GuiViewerCommand *command;
 
     if ( line.isEmpty() ) {
@@ -46,17 +48,18 @@ pushLine(const String &text, GuiViewerCommandQueue *queue)
     if ( command == NULL ) {
         return FALSE;
     }
-    if ( queue != NULL ) {
-        queue->push(*command);
+    if ( queueRef != NULL ) {
+        queueRef->push(*command);
     }
     delete command;
     return TRUE;
 }
 
 int
-GuiViewerCommandFilePoller::poll(GuiViewerCommandQueue *queue)
+GuiViewerCommandFilePoller::poll(GuiViewerCommandQueue *queueRef)
 {
     File file(fileName);
+    /// OWN: deleted in this function.
     FilePersistenceElement *input;
     unsigned char block[BLOCK_SIZE];
     StringBuilder line;
@@ -98,7 +101,7 @@ GuiViewerCommandFilePoller::poll(GuiViewerCommandQueue *queue)
                 continue;
             }
             line.append((const char *)block, start, i - start);
-            if ( pushLine(line.toString(), queue) ) {
+            if ( pushLine(line.toString(), queueRef) ) {
                 pushed++;
             }
             line.setLength(0);

@@ -18,8 +18,9 @@ PolyhedralBoundedSolidStructuralCopy::PolyhedralBoundedSolidStructuralCopy()
 }
 
 PolyhedralBoundedSolid* PolyhedralBoundedSolidStructuralCopy::copy(
-    PolyhedralBoundedSolid* source)
+    PolyhedralBoundedSolid* sourceRef)
 {
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* target;
     TreeMap<_PolyhedralBoundedSolidVertex*,
         _PolyhedralBoundedSolidVertex*> vertices;
@@ -31,77 +32,92 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidStructuralCopy::copy(
     long j;
     long k;
 
-    if ( source == NULL ) {
+    if ( sourceRef == NULL ) {
         return NULL;
     }
 
     target = new PolyhedralBoundedSolid();
 
-    for ( i = 0; i < source->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* v = source->getVerticesList().get(i);
+    for ( i = 0; i < sourceRef->getVerticesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vRef = sourceRef->getVerticesList().get(i);
+        /// OWN: handed to list `getVerticesList`.
         _PolyhedralBoundedSolidVertex* c = new _PolyhedralBoundedSolidVertex(
-            v->getPosition(), v->getId());
+            vRef->getPosition(), vRef->getId());
         target->getVerticesList().add(c);
-        c->setDebugColor(v->getDebugColor());
-        vertices.put(v, c);
+        c->setDebugColor(vRef->getDebugColor());
+        vertices.put(vRef, c);
     }
-    for ( i = 0; i < source->getEdgesList().size(); i++ ) {
-        _PolyhedralBoundedSolidEdge* e = source->getEdgesList().get(i);
+    for ( i = 0; i < sourceRef->getEdgesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* eRef = sourceRef->getEdgesList().get(i);
+        /// OWN: handed to list `getEdgesList`.
         _PolyhedralBoundedSolidEdge* c = new _PolyhedralBoundedSolidEdge();
         target->getEdgesList().add(c);
-        c->setId(e->getId());
-        c->setDebugColor(e->getDebugColor());
-        edges.put(e, c);
+        c->setId(eRef->getId());
+        c->setDebugColor(eRef->getDebugColor());
+        edges.put(eRef, c);
     }
-    for ( i = 0; i < source->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* f = source->getPolygonsList().get(i);
+    for ( i = 0; i < sourceRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* fRef = sourceRef->getPolygonsList().get(i);
+        /// OWN: handed to list `getPolygonsList`, handed to `parentFaceRef`.
         _PolyhedralBoundedSolidFace* cf = new _PolyhedralBoundedSolidFace(
-            target, f->getId());
+            target, fRef->getId());
         target->getPolygonsList().add(cf);
-        for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* l = f->getBoundariesList().get(j);
+        for ( j = 0; j < fRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* lRef = fRef->getBoundariesList().get(j);
+            /// OWN: handed to `parentLoopRef`.
             _PolyhedralBoundedSolidLoop* cl = new _PolyhedralBoundedSolidLoop(
                 cf);
-            for ( k = 0; k < l->getHalfEdgesList().size(); k++ ) {
-                _PolyhedralBoundedSolidHalfEdge* he = l->getHalfEdgesList().get(k);
+            for ( k = 0; k < lRef->getHalfEdgesList().size(); k++ ) {
+                /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                /// deleted here.
+                _PolyhedralBoundedSolidHalfEdge* heRef = lRef->getHalfEdgesList().get(k);
+                /// OWN: handed to list `getHalfEdgesList`.
                 _PolyhedralBoundedSolidHalfEdge* ch =
                     new _PolyhedralBoundedSolidHalfEdge(
-                        mapVertex(vertices, target, he->getStartingVertex()), cl);
-                ch->setId(he->getId());
-                if ( he->getParentEdge() == NULL ) {
+                        mapVertex(vertices, target, heRef->getStartingVertex()), cl);
+                ch->setId(heRef->getId());
+                if ( heRef->getParentEdge() == NULL ) {
                     ch->setParentEdge(NULL);
                 }
                 else {
-                    ch->setParentEdge(mapEdge(edges, target, he->getParentEdge()));
+                    ch->setParentEdge(mapEdge(edges, target, heRef->getParentEdge()));
                 }
                 cl->getHalfEdgesList().add(ch);
-                halfEdges.put(he, ch);
+                halfEdges.put(heRef, ch);
             }
             cl->setBoundaryStartHalfEdge(halfEdges.getOrDefault(
-                l->getBoundaryStartHalfEdge(), (_PolyhedralBoundedSolidHalfEdge*)NULL));
+                lRef->getBoundaryStartHalfEdge(), (_PolyhedralBoundedSolidHalfEdge*)NULL));
         }
     }
     TreeSet<_PolyhedralBoundedSolidEdge*> edgeSet = edges.keySet();
     ArrayList<_PolyhedralBoundedSolidEdge*> edgeKeys(edgeSet.iterator());
     for ( i = 0; i < edgeKeys.size(); i++ ) {
-        _PolyhedralBoundedSolidEdge* key = edgeKeys.get(i);
-        _PolyhedralBoundedSolidEdge* value = *edges.get(key);
-        value->setRightHalf(halfEdges.getOrDefault(
-            key->getRightHalf(), (_PolyhedralBoundedSolidHalfEdge*)NULL));
-        value->setLeftHalf(halfEdges.getOrDefault(
-            key->getLeftHalf(), (_PolyhedralBoundedSolidHalfEdge*)NULL));
+        /// BORROW: element of `edgeKeys`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* keyRef = edgeKeys.get(i);
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* valueRef = *edges.get(keyRef);
+        valueRef->setRightHalf(halfEdges.getOrDefault(
+            keyRef->getRightHalf(), (_PolyhedralBoundedSolidHalfEdge*)NULL));
+        valueRef->setLeftHalf(halfEdges.getOrDefault(
+            keyRef->getLeftHalf(), (_PolyhedralBoundedSolidHalfEdge*)NULL));
     }
     TreeSet<_PolyhedralBoundedSolidVertex*> vertexSet = vertices.keySet();
     ArrayList<_PolyhedralBoundedSolidVertex*> vertexKeys(
         vertexSet.iterator());
     for ( i = 0; i < vertexKeys.size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* vertexKey = vertexKeys.get(i);
-        (*vertices.get(vertexKey))->setEmanatingHalfEdge(halfEdges.getOrDefault(vertexKey->getEmanatingHalfEdge(),
+        /// BORROW: element of `vertexKeys`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vertexKeyRef = vertexKeys.get(i);
+        (*vertices.get(vertexKeyRef))->setEmanatingHalfEdge(halfEdges.getOrDefault(vertexKeyRef->getEmanatingHalfEdge(),
                 (_PolyhedralBoundedSolidHalfEdge*)NULL));
     }
-    target->setMaxVertexId(source->getMaxVertexId());
-    target->setMaxFaceId(source->getMaxFaceId());
-    target->setValidationState(source->isValid());
+    target->setMaxVertexId(sourceRef->getMaxVertexId());
+    target->setMaxFaceId(sourceRef->getMaxFaceId());
+    target->setValidationState(sourceRef->isValid());
     return target;
 }
 
@@ -109,15 +125,16 @@ PolyhedralBoundedSolid* PolyhedralBoundedSolidStructuralCopy::copy(
 _PolyhedralBoundedSolidVertex* PolyhedralBoundedSolidStructuralCopy::mapVertex(
     TreeMap<_PolyhedralBoundedSolidVertex*,
         _PolyhedralBoundedSolidVertex*>& vertices,
-    PolyhedralBoundedSolid* target,
-    _PolyhedralBoundedSolidVertex* v)
+    PolyhedralBoundedSolid* targetRef,
+    _PolyhedralBoundedSolidVertex* vRef)
 {
-    _PolyhedralBoundedSolidVertex* c = vertices.getOrDefault(v,
+    /// OWN: handed to list `getVerticesList`, returned to the caller.
+    _PolyhedralBoundedSolidVertex* c = vertices.getOrDefault(vRef,
         (_PolyhedralBoundedSolidVertex*)NULL);
-    if ( c == NULL && v != NULL ) {
-        c = new _PolyhedralBoundedSolidVertex(v->getPosition(), v->getId());
-        target->getVerticesList().add(c);
-        vertices.put(v, c);
+    if ( c == NULL && vRef != NULL ) {
+        c = new _PolyhedralBoundedSolidVertex(vRef->getPosition(), vRef->getId());
+        targetRef->getVerticesList().add(c);
+        vertices.put(vRef, c);
     }
     return c;
 }
@@ -126,16 +143,17 @@ _PolyhedralBoundedSolidVertex* PolyhedralBoundedSolidStructuralCopy::mapVertex(
 _PolyhedralBoundedSolidEdge* PolyhedralBoundedSolidStructuralCopy::mapEdge(
     TreeMap<_PolyhedralBoundedSolidEdge*,
         _PolyhedralBoundedSolidEdge*>& edges,
-    PolyhedralBoundedSolid* target,
-    _PolyhedralBoundedSolidEdge* e)
+    PolyhedralBoundedSolid* targetRef,
+    _PolyhedralBoundedSolidEdge* eRef)
 {
-    _PolyhedralBoundedSolidEdge* c = edges.getOrDefault(e,
+    /// OWN: handed to list `getEdgesList`, returned to the caller.
+    _PolyhedralBoundedSolidEdge* c = edges.getOrDefault(eRef,
         (_PolyhedralBoundedSolidEdge*)NULL);
     if ( c == NULL ) {
         c = new _PolyhedralBoundedSolidEdge();
-        target->getEdgesList().add(c);
-        c->setId(e->getId());
-        edges.put(e, c);
+        targetRef->getEdgesList().add(c);
+        c->setId(eRef->getId());
+        edges.put(eRef, c);
     }
     return c;
 }

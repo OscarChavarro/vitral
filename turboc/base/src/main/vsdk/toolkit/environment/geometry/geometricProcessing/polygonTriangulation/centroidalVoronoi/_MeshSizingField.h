@@ -49,7 +49,7 @@ public:
    */
   _MeshSizingField(_ConstrainedMesh& tr)
   : triangulation(tr)
-  , lastFace(NULL)
+  , lastFaceRef(NULL)
   {
     init();
   }
@@ -58,12 +58,13 @@ public:
    * Returns size at point `p`.
    */
   virtual double operator()(const Point2& p) const
-  { return this->operator()(p, lastFace); }
+  { return this->operator()(p, lastFaceRef); }
 
   /**
    * Returns size at point `p`.
    */
-  double operator()(const Point2& p, const FaceHandle& c) const;
+  /// ARENA: `cRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  double operator()(const Point2& p, const FaceHandle& cRef) const;
 
   /**
    * Fill sizing field with actual size inside the triangulation
@@ -74,17 +75,21 @@ private:
   /**
    * Returns size at point `p`, by interpolation inside facet.
    */
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
   double interpolateOnFaceVertices(const Point2&
-                                  , const FaceHandle& f) const;
+                                  , const FaceHandle& fRef) const;
 
   /**
    * Returns size at point `p`, by interpolation inside edge
-   * (`f` is assumed to be an infinite face)
+   * (`fRef` is assumed to be an infinite face)
    */
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
   double interpolateOnEdgeVertices(const Point2&
-                                  , const FaceHandle& f) const;
+                                  , const FaceHandle& fRef) const;
 
-  double averageIncidentEdgeLength(const VertexHandle& v) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  double averageIncidentEdgeLength(const VertexHandle& vRef) const;
 
   double length(const Edge& e) const;
 
@@ -92,7 +97,8 @@ private:
   /// The triangulation
   _ConstrainedMesh& triangulation;
   /// A face_handle that is used to accelerate location queries
-  FaceHandle lastFace;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle lastFaceRef;
 };
 
 #endif // CGAL_MESH_2_MESH_SIZING_FIELD_H

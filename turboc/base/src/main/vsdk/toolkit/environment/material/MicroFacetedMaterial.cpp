@@ -7,7 +7,8 @@
 #include "java/lang/String.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/material/MicroFacetedMaterial.h"
-struct MicrofacetConfig {
+class MicrofacetConfig {
+private:
     String name;
     ColorRgb ambient;
     ColorRgb diffuse;
@@ -28,6 +29,7 @@ struct MicrofacetConfig {
     int ndfModel;
     int geometryModel;
 
+public:
     // C++ port note: an explicit copy constructor, as gcc 2.7.2 crashes on
     // the implicit one
     MicrofacetConfig()
@@ -56,6 +58,45 @@ struct MicrofacetConfig {
         geometryModel(other.geometryModel)
     {
     }
+
+    const String& getName() const { return name; }
+    void setName(const String& value) { name = value; }
+    const ColorRgb& getAmbient() const { return ambient; }
+    void setAmbient(const ColorRgb& value) { ambient = value; }
+    const ColorRgb& getDiffuse() const { return diffuse; }
+    void setDiffuse(const ColorRgb& value) { diffuse = value; }
+    const ColorRgb& getSpecular() const { return specular; }
+    void setSpecular(const ColorRgb& value) { specular = value; }
+    BOOLEAN isDoubleSided() const { return doubleSided; }
+    void setDoubleSided(BOOLEAN value) { doubleSided = value; }
+    double getReflectionCoefficient() const { return reflectionCoefficient; }
+    void setReflectionCoefficient(double value) { reflectionCoefficient = value; }
+    double getRefractionCoefficient() const { return refractionCoefficient; }
+    void setRefractionCoefficient(double value) { refractionCoefficient = value; }
+    double getOpacity() const { return opacity; }
+    void setOpacity(double value) { opacity = value; }
+    double getPhongExponent() const { return phongExponent; }
+    void setPhongExponent(double value) { phongExponent = value; }
+    double getRoughness() const { return roughness; }
+    void setRoughness(double value) { roughness = value; }
+    double getAlpha() const { return alpha; }
+    void setAlpha(double value) { alpha = value; }
+    const ColorRgb& getFresnelF0() const { return fresnelF0; }
+    void setFresnelF0(const ColorRgb& value) { fresnelF0 = value; }
+    const ColorRgb& getEta() const { return eta; }
+    void setEta(const ColorRgb& value) { eta = value; }
+    const ColorRgb& getKappa() const { return kappa; }
+    void setKappa(const ColorRgb& value) { kappa = value; }
+    double getKd() const { return kd; }
+    void setKd(double value) { kd = value; }
+    double getKs() const { return ks; }
+    void setKs(double value) { ks = value; }
+    int getFresnelModel() const { return fresnelModel; }
+    void setFresnelModel(int value) { fresnelModel = value; }
+    int getNdfModel() const { return ndfModel; }
+    void setNdfModel(int value) { ndfModel = value; }
+    int getGeometryModel() const { return geometryModel; }
+    void setGeometryModel(int value) { geometryModel = value; }
 };
 
 static String trim(const String& s)
@@ -82,20 +123,24 @@ static double clamp01(double v)
 static double parseDoubleOr(const String& s, double fallback)
 {
     const String trimmed = trim(s);
-    const char* str = trimmed.c_str();
-    char* endptr = NULL;
-    double val = strtod(str, &endptr);
-    if (endptr == str) return fallback;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* strRef = trimmed.c_str();
+    /// BORROW: points into the parsed text; valid during this call.
+    char* endptrRef = NULL;
+    double val = strtod(strRef, &endptrRef);
+    if (endptrRef == strRef) return fallback;
     return val;
 }
 
 static int parseIntOr(const String& s, int fallback)
 {
     const String trimmed = trim(s);
-    const char* str = trimmed.c_str();
-    char* endptr = NULL;
-    long val = strtol(str, &endptr, 10);
-    if (endptr == str) return fallback;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* strRef = trimmed.c_str();
+    /// BORROW: points into the parsed text; valid during this call.
+    char* endptrRef = NULL;
+    long val = strtol(strRef, &endptrRef, 10);
+    if (endptrRef == strRef) return fallback;
     return (int)val;
 }
 
@@ -122,25 +167,25 @@ static int columnIndex(const ArrayList<String>& header, const String& n)
 static MicrofacetConfig defaultConfig()
 {
     MicrofacetConfig c;
-    c.name = "Copper";
-    c.ambient = ColorRgb(0.1, 0.1, 0.1);
-    c.diffuse = ColorRgb(0.955008, 0.637427, 0.538163);
-    c.specular = ColorRgb(0.955008, 0.637427, 0.538163);
-    c.doubleSided = TRUE;
-    c.reflectionCoefficient = 0.0;
-    c.refractionCoefficient = 0.0;
-    c.opacity = 1.0;
-    c.phongExponent = 40.0;
-    c.roughness = 0.35;
-    c.alpha = c.roughness * c.roughness;
-    c.fresnelF0 = c.specular;
-    c.eta = ColorRgb(0.2, 0.9, 1.1);
-    c.kappa = ColorRgb(3.9, 2.5, 2.4);
-    c.kd = 1.0;
-    c.ks = 1.0;
-    c.fresnelModel = MicroFacetedMaterial::FRESNEL_MODEL_SCHLICK;
-    c.ndfModel = MicroFacetedMaterial::NDF_MODEL_BECKMANN;
-    c.geometryModel = MicroFacetedMaterial::GEOMETRY_MODEL_SMITH;
+    c.setName("Copper");
+    c.setAmbient(ColorRgb(0.1, 0.1, 0.1));
+    c.setDiffuse(ColorRgb(0.955008, 0.637427, 0.538163));
+    c.setSpecular(ColorRgb(0.955008, 0.637427, 0.538163));
+    c.setDoubleSided(TRUE);
+    c.setReflectionCoefficient(0.0);
+    c.setRefractionCoefficient(0.0);
+    c.setOpacity(1.0);
+    c.setPhongExponent(40.0);
+    c.setRoughness(0.35);
+    c.setAlpha(c.getRoughness() * c.getRoughness());
+    c.setFresnelF0(c.getSpecular());
+    c.setEta(ColorRgb(0.2, 0.9, 1.1));
+    c.setKappa(ColorRgb(3.9, 2.5, 2.4));
+    c.setKd(1.0);
+    c.setKs(1.0);
+    c.setFresnelModel(MicroFacetedMaterial::FRESNEL_MODEL_SCHLICK);
+    c.setNdfModel(MicroFacetedMaterial::NDF_MODEL_BECKMANN);
+    c.setGeometryModel(MicroFacetedMaterial::GEOMETRY_MODEL_SMITH);
     return c;
 }
 
@@ -150,11 +195,12 @@ static MicrofacetConfig loadFromCsv(const String& csvFileName, const String& mat
     if ( csvFileName.isEmpty() || materialName.isEmpty() ) return d;
 
     const String platformName = File::toPlatformName(csvFileName);
-    FILE* in = fopen(platformName.c_str(), "r");
-    if ( !in ) return d;
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* inRef = fopen(platformName.c_str(), "r");
+    if ( !inRef ) return d;
 
     char headerLineStr[4096];
-    if ( !fgets(headerLineStr, sizeof(headerLineStr), in) ) { fclose(in); return d; }
+    if ( !fgets(headerLineStr, sizeof(headerLineStr), inRef) ) { fclose(inRef); return d; }
     String headerLine(headerLineStr);
     ArrayList<String> header;
     splitCsv(headerLine, header);
@@ -183,7 +229,7 @@ static MicrofacetConfig loadFromCsv(const String& csvFileName, const String& mat
 
     const String target = lower(trim(materialName));
     char lineStr[4096];
-    while ( fgets(lineStr, sizeof(lineStr), in) ) {
+    while ( fgets(lineStr, sizeof(lineStr), inRef) ) {
         String line(lineStr);
         if ( trim(line).isEmpty() ) continue;
         ArrayList<String> cols;
@@ -192,59 +238,59 @@ static MicrofacetConfig loadFromCsv(const String& csvFileName, const String& mat
         const String rowName = trim(cols.get((long int)iName));
         if ( !lower(rowName).equals(target) ) continue;
 
-        d.name = rowName;
-        if ( iRoughness >= 0 && iRoughness < (int)cols.size() ) d.roughness = clamp01(parseDoubleOr(cols.get((long int)iRoughness), d.roughness));
-        d.alpha = d.roughness * d.roughness;
-        if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.alpha = clamp01(parseDoubleOr(cols.get((long int)iAlpha), d.alpha));
-        if ( iKd >= 0 && iKd < (int)cols.size() ) d.kd = clamp01(parseDoubleOr(cols.get((long int)iKd), d.kd));
-        if ( iKs >= 0 && iKs < (int)cols.size() ) d.ks = clamp01(parseDoubleOr(cols.get((long int)iKs), d.ks));
-        d.diffuse = ColorRgb(
-            (iDr >= 0 && iDr < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDr), d.diffuse.r()) : d.diffuse.r(),
-            (iDg >= 0 && iDg < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDg), d.diffuse.g()) : d.diffuse.g(),
-            (iDb >= 0 && iDb < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDb), d.diffuse.b()) : d.diffuse.b());
-        d.fresnelF0 = ColorRgb(
-            (iF0r >= 0 && iF0r < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0r), d.fresnelF0.r()) : d.fresnelF0.r(),
-            (iF0g >= 0 && iF0g < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0g), d.fresnelF0.g()) : d.fresnelF0.g(),
-            (iF0b >= 0 && iF0b < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0b), d.fresnelF0.b()) : d.fresnelF0.b());
-        d.specular = d.fresnelF0;
-        d.eta = ColorRgb(
-            (iEtaR >= 0 && iEtaR < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaR), d.eta.r()) : d.eta.r(),
-            (iEtaG >= 0 && iEtaG < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaG), d.eta.g()) : d.eta.g(),
-            (iEtaB >= 0 && iEtaB < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaB), d.eta.b()) : d.eta.b());
-        d.kappa = ColorRgb(
-            (iKappaR >= 0 && iKappaR < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaR), d.kappa.r()) : d.kappa.r(),
-            (iKappaG >= 0 && iKappaG < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaG), d.kappa.g()) : d.kappa.g(),
-            (iKappaB >= 0 && iKappaB < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaB), d.kappa.b()) : d.kappa.b());
-        if ( iFModel >= 0 && iFModel < (int)cols.size() ) d.fresnelModel = parseIntOr(cols.get((long int)iFModel), d.fresnelModel);
-        if ( iNdf >= 0 && iNdf < (int)cols.size() ) d.ndfModel = parseIntOr(cols.get((long int)iNdf), d.ndfModel);
-        if ( iGeo >= 0 && iGeo < (int)cols.size() ) d.geometryModel = parseIntOr(cols.get((long int)iGeo), d.geometryModel);
-        fclose(in);
+        d.setName(rowName);
+        if ( iRoughness >= 0 && iRoughness < (int)cols.size() ) d.setRoughness(clamp01(parseDoubleOr(cols.get((long int)iRoughness), d.getRoughness())));
+        d.setAlpha(d.getRoughness() * d.getRoughness());
+        if ( iAlpha >= 0 && iAlpha < (int)cols.size() ) d.setAlpha(clamp01(parseDoubleOr(cols.get((long int)iAlpha), d.getAlpha())));
+        if ( iKd >= 0 && iKd < (int)cols.size() ) d.setKd(clamp01(parseDoubleOr(cols.get((long int)iKd), d.getKd())));
+        if ( iKs >= 0 && iKs < (int)cols.size() ) d.setKs(clamp01(parseDoubleOr(cols.get((long int)iKs), d.getKs())));
+        d.setDiffuse(ColorRgb(
+            (iDr >= 0 && iDr < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDr), d.getDiffuse().r()) : d.getDiffuse().r(),
+            (iDg >= 0 && iDg < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDg), d.getDiffuse().g()) : d.getDiffuse().g(),
+            (iDb >= 0 && iDb < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iDb), d.getDiffuse().b()) : d.getDiffuse().b()));
+        d.setFresnelF0(ColorRgb(
+            (iF0r >= 0 && iF0r < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0r), d.getFresnelF0().r()) : d.getFresnelF0().r(),
+            (iF0g >= 0 && iF0g < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0g), d.getFresnelF0().g()) : d.getFresnelF0().g(),
+            (iF0b >= 0 && iF0b < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iF0b), d.getFresnelF0().b()) : d.getFresnelF0().b()));
+        d.setSpecular(d.getFresnelF0());
+        d.setEta(ColorRgb(
+            (iEtaR >= 0 && iEtaR < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaR), d.getEta().r()) : d.getEta().r(),
+            (iEtaG >= 0 && iEtaG < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaG), d.getEta().g()) : d.getEta().g(),
+            (iEtaB >= 0 && iEtaB < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iEtaB), d.getEta().b()) : d.getEta().b()));
+        d.setKappa(ColorRgb(
+            (iKappaR >= 0 && iKappaR < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaR), d.getKappa().r()) : d.getKappa().r(),
+            (iKappaG >= 0 && iKappaG < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaG), d.getKappa().g()) : d.getKappa().g(),
+            (iKappaB >= 0 && iKappaB < (int)cols.size()) ? parseDoubleOr(cols.get((long int)iKappaB), d.getKappa().b()) : d.getKappa().b()));
+        if ( iFModel >= 0 && iFModel < (int)cols.size() ) d.setFresnelModel(parseIntOr(cols.get((long int)iFModel), d.getFresnelModel()));
+        if ( iNdf >= 0 && iNdf < (int)cols.size() ) d.setNdfModel(parseIntOr(cols.get((long int)iNdf), d.getNdfModel()));
+        if ( iGeo >= 0 && iGeo < (int)cols.size() ) d.setGeometryModel(parseIntOr(cols.get((long int)iGeo), d.getGeometryModel()));
+        fclose(inRef);
         return d;
     }
-    fclose(in);
+    fclose(inRef);
     return d;
 }
 MicroFacetedMaterial::MicroFacetedMaterial()
     : SimpleMaterial(
-        defaultConfig().name,
-        defaultConfig().ambient,
-        defaultConfig().diffuse,
-        defaultConfig().specular,
-        defaultConfig().doubleSided,
-        defaultConfig().reflectionCoefficient,
-        defaultConfig().refractionCoefficient,
-        defaultConfig().opacity,
-        defaultConfig().phongExponent),
-      roughness(defaultConfig().roughness),
-      alpha(defaultConfig().alpha),
-      fresnelF0(defaultConfig().fresnelF0),
-      eta(defaultConfig().eta),
-      kappa(defaultConfig().kappa),
-      kd(defaultConfig().kd),
-      ks(defaultConfig().ks),
-      fresnelModel(defaultConfig().fresnelModel),
-      ndfModel(defaultConfig().ndfModel),
-      geometryModel(defaultConfig().geometryModel)
+        defaultConfig().getName(),
+        defaultConfig().getAmbient(),
+        defaultConfig().getDiffuse(),
+        defaultConfig().getSpecular(),
+        defaultConfig().isDoubleSided(),
+        defaultConfig().getReflectionCoefficient(),
+        defaultConfig().getRefractionCoefficient(),
+        defaultConfig().getOpacity(),
+        defaultConfig().getPhongExponent()),
+      roughness(defaultConfig().getRoughness()),
+      alpha(defaultConfig().getAlpha()),
+      fresnelF0(defaultConfig().getFresnelF0()),
+      eta(defaultConfig().getEta()),
+      kappa(defaultConfig().getKappa()),
+      kd(defaultConfig().getKd()),
+      ks(defaultConfig().getKs()),
+      fresnelModel(defaultConfig().getFresnelModel()),
+      ndfModel(defaultConfig().getNdfModel()),
+      geometryModel(defaultConfig().getGeometryModel())
 {
 }
 
@@ -279,19 +325,19 @@ MicroFacetedMaterial::MicroFacetedMaterial(const String& csvFileName, const Stri
     MicrofacetConfig c = loadFromCsv(csvFileName, materialName);
     *this = MicroFacetedMaterial();
     SimpleMaterial tmp(
-        c.name, c.ambient, c.diffuse, c.specular, c.doubleSided,
-        c.reflectionCoefficient, c.refractionCoefficient, c.opacity, c.phongExponent);
+        c.getName(), c.getAmbient(), c.getDiffuse(), c.getSpecular(), c.isDoubleSided(),
+        c.getReflectionCoefficient(), c.getRefractionCoefficient(), c.getOpacity(), c.getPhongExponent());
     *((SimpleMaterial*)this) = tmp;
-    roughness = c.roughness;
-    alpha = c.alpha;
-    fresnelF0 = c.fresnelF0;
-    eta = c.eta;
-    kappa = c.kappa;
-    kd = c.kd;
-    ks = c.ks;
-    fresnelModel = c.fresnelModel;
-    ndfModel = c.ndfModel;
-    geometryModel = c.geometryModel;
+    roughness = c.getRoughness();
+    alpha = c.getAlpha();
+    fresnelF0 = c.getFresnelF0();
+    eta = c.getEta();
+    kappa = c.getKappa();
+    kd = c.getKd();
+    ks = c.getKs();
+    fresnelModel = c.getFresnelModel();
+    ndfModel = c.getNdfModel();
+    geometryModel = c.getGeometryModel();
 }
 
 Material *MicroFacetedMaterial::copy() const { return new MicroFacetedMaterial(*this); }

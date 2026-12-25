@@ -32,28 +32,28 @@ PlanarClipping::doubleSignedArea(const ArrayList<Vector2Dd> &polygon) {
 }
 
 void
-PlanarClipping::makeCounterClockwise(ArrayList<Vector2Dd> *polygon) {
-    if ( doubleSignedArea(*polygon) >= 0.0 ) {
+PlanarClipping::makeCounterClockwise(ArrayList<Vector2Dd> *polygonRef) {
+    if ( doubleSignedArea(*polygonRef) >= 0.0 ) {
         return;
     }
-    const long n = polygon->size();
+    const long n = polygonRef->size();
     for ( long i = 0; i < n / 2; i++ ) {
-        const Vector2Dd t = polygon->get(i);
-        polygon->set(i, polygon->get(n - 1 - i));
-        polygon->set(n - 1 - i, t);
+        const Vector2Dd t = polygonRef->get(i);
+        polygonRef->set(i, polygonRef->get(n - 1 - i));
+        polygonRef->set(n - 1 - i, t);
     }
 }
 
 BOOLEAN
 PlanarClipping::clipSegmentToConvex(
     const ArrayList<Vector2Dd> &convex,
-    Vector2Dd *a,
-    Vector2Dd *b,
+    Vector2Dd *aRef,
+    Vector2Dd *bRef,
     double tolerance)
 {
     double tIn = 0.0;
     double tOut = 1.0;
-    const Vector2Dd d = b->subtract(*a);
+    const Vector2Dd d = bRef->subtract(*aRef);
     const long n = convex.size();
     for ( long i = 0; i < n; i++ ) {
         const Vector2Dd &p = convex.get(i);
@@ -63,7 +63,7 @@ PlanarClipping::clipSegmentToConvex(
             continue;
         }
         // Inside is on the left: cross(edge, x - p) >= -tolerance * |edge|
-        const double f0 = cross(edge, a->subtract(p)) + tolerance * edgeLength;
+        const double f0 = cross(edge, aRef->subtract(p)) + tolerance * edgeLength;
         const double df = cross(edge, d);
         if ( df == 0.0 ) {
             if ( f0 < 0.0 ) {
@@ -83,10 +83,10 @@ PlanarClipping::clipSegmentToConvex(
             return FALSE;
         }
     }
-    const Vector2Dd start = a->add(d.multiply(tIn));
-    const Vector2Dd end = a->add(d.multiply(tOut));
-    *a = start;
-    *b = end;
+    const Vector2Dd start = aRef->add(d.multiply(tIn));
+    const Vector2Dd end = aRef->add(d.multiply(tOut));
+    *aRef = start;
+    *bRef = end;
     return TRUE;
 }
 
@@ -94,7 +94,7 @@ void
 PlanarClipping::clipToConvex(
     const ArrayList<Vector2Dd> &subject,
     const ArrayList<Vector2Dd> &convex,
-    ArrayList<Vector2Dd> *clipped)
+    ArrayList<Vector2Dd> *clippedRef)
 {
     ArrayList<Vector2Dd> current;
     long i;
@@ -126,9 +126,9 @@ PlanarClipping::clipToConvex(
             current.add(next.get(i));
         }
     }
-    clipped->clear();
+    clippedRef->clear();
     for ( i = 0; i < current.size(); i++ ) {
-        clipped->add(current.get(i));
+        clippedRef->add(current.get(i));
     }
 }
 
@@ -196,7 +196,7 @@ PlanarClipping::clipSegmentToClosedPolygon(
     const Vector2Dd &a,
     const Vector2Dd &b,
     double tolerance,
-    ArrayList<Vector2Dd> *pieces)
+    ArrayList<Vector2Dd> *piecesRef)
 {
     const Vector2Dd d = b.subtract(a);
     const double length = d.length();
@@ -257,26 +257,26 @@ PlanarClipping::clipSegmentToClosedPolygon(
             }
             end = cuts[i + 1];
         } else if ( open ) {
-            pieces->add(a.add(d.multiply(start)));
-            pieces->add(a.add(d.multiply(end)));
+            piecesRef->add(a.add(d.multiply(start)));
+            piecesRef->add(a.add(d.multiply(end)));
             open = FALSE;
         }
     }
     if ( open ) {
-        pieces->add(a.add(d.multiply(start)));
-        pieces->add(a.add(d.multiply(end)));
+        piecesRef->add(a.add(d.multiply(start)));
+        piecesRef->add(a.add(d.multiply(end)));
     }
 }
 
 void
-PlanarClipping::setPolygon(const ArrayList<Vector2Dd> &points, Polygon2D *target) {
+PlanarClipping::setPolygon(const ArrayList<Vector2Dd> &points, Polygon2D *targetRef) {
     for ( long i = 0; i < points.size(); i++ ) {
-        target->addVertex(points.get(i).x(), points.get(i).y());
+        targetRef->addVertex(points.get(i).x(), points.get(i).y());
     }
 }
 
 void
-PlanarClipping::copyPolygon(const Polygon2D &source, Polygon2D *target) {
+PlanarClipping::copyPolygon(const Polygon2D &source, Polygon2D *targetRef) {
     BOOLEAN first = TRUE;
     for ( long l = 0; l < source.getLoops().size(); l++ ) {
         const ArrayList<Vertex2D> &loop = source.getLoops().get(l)->getVertices();
@@ -284,17 +284,17 @@ PlanarClipping::copyPolygon(const Polygon2D &source, Polygon2D *target) {
             continue;
         }
         if ( !first ) {
-            target->nextLoop();
+            targetRef->nextLoop();
         }
         first = FALSE;
         for ( long i = 0; i < loop.size(); i++ ) {
-            target->addVertex(loop.get(i).getX(), loop.get(i).getY());
+            targetRef->addVertex(loop.get(i).getX(), loop.get(i).getY());
         }
     }
 }
 
 void
-PlanarClipping::sanitizePolygon(const Polygon2D &source, double mergeDistance, double minimumWidth, Polygon2D *target) {
+PlanarClipping::sanitizePolygon(const Polygon2D &source, double mergeDistance, double minimumWidth, Polygon2D *targetRef) {
     BOOLEAN first = TRUE;
     ArrayList<Vector2Dd> loop;
     for ( long l = 0; l < source.getLoops().size(); l++ ) {
@@ -342,11 +342,11 @@ PlanarClipping::sanitizePolygon(const Polygon2D &source, double mergeDistance, d
             continue;
         }
         if ( !first ) {
-            target->nextLoop();
+            targetRef->nextLoop();
         }
         first = FALSE;
         for ( i = 0; i < n; i++ ) {
-            target->addVertex(loop.get(i).x(), loop.get(i).y());
+            targetRef->addVertex(loop.get(i).x(), loop.get(i).y());
         }
     }
 }
@@ -357,8 +357,8 @@ PlanarClipping::lexicographicallyBefore(const Vector2Dd &a, const Vector2Dd &b) 
 }
 
 void
-PlanarClipping::convexHull(const ArrayList<Vector2Dd> &points, ArrayList<Vector2Dd> *hull) {
-    hull->clear();
+PlanarClipping::convexHull(const ArrayList<Vector2Dd> &points, ArrayList<Vector2Dd> *hullRef) {
+    hullRef->clear();
     const long n = points.size();
     // Bottom-up merge sort by x, then y
     ArrayList<Vector2Dd> sorted;
@@ -388,7 +388,7 @@ PlanarClipping::convexHull(const ArrayList<Vector2Dd> &points, ArrayList<Vector2
     }
     if ( n < 3 ) {
         for ( long i = 0; i < n; i++ ) {
-            hull->add(sorted.get(i));
+            hullRef->add(sorted.get(i));
         }
         return;
     }
@@ -409,6 +409,6 @@ PlanarClipping::convexHull(const ArrayList<Vector2Dd> &points, ArrayList<Vector2
         chain.remove(chain.size() - 1);
     }
     for ( i = 0; i < chain.size(); i++ ) {
-        hull->add(chain.get(i));
+        hullRef->add(chain.get(i));
     }
 }

@@ -12,9 +12,11 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.h"
 
 // C++ port note: `new double[6]{...}` of the cpp version
+/// OWN (return): new object; the caller deletes it.
 static double*
 newMinMax6(double x0, double y0, double z0, double x1, double y1, double z1)
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     minMax[0] = x0; minMax[1] = y0; minMax[2] = z0;
     minMax[3] = x1; minMax[4] = y1; minMax[5] = z1;
@@ -32,6 +34,7 @@ void QuadricSurface::addControlSpecifications()
     // C++ port note: one accessor pair per coefficient, as there is no
     // reflection to find them from the names
     // Turbo C++ 3.0 crashes with the new of a template class as an argument
+    /// OWN: handed to list `controlAccessors`.
     MemberEntityControlAccessor<QuadricSurface, double> *accessor;
     accessor = new MemberEntityControlAccessor<QuadricSurface, double>(
         &QuadricSurface::getSquareX, &QuadricSurface::setSquareX);
@@ -238,34 +241,34 @@ GeometryContainment::Value QuadricSurface::classifyPoint(const Vector3Dd& point,
     return value < 0 ? GeometryContainment::Inside : value > 0 ? GeometryContainment::Outside : GeometryContainment::Boundary;
 }
 RayFirstHitStatus::Value QuadricSurface::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const {
-    if (hit) hit->clear();
-    if (boundary) *boundary = RayBoundary();
+    RayHit* hitRef, RayBoundary* boundaryRef) const {
+    if (hitRef) hitRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     double a,b; const RayFirstHitStatus::Value status=roots(ray,query,a,b);
     if (status != RayFirstHitStatus::Hit) return status;
     const double t=a>=query.getMinT() ? a : b;
     if (t<query.getMinT() || t>query.getMaxT()) return RayFirstHitStatus::Miss;
-    if (boundary) *boundary=RayBoundary(t,this);
-    if (hit) { hit->setHitDistance(t); if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
-        if (hit->needsAnySurfaceData()) ((QuadricSurface*)(this))->doExtraInformation(ray,t,hit); }
+    if (boundaryRef) *boundaryRef=RayBoundary(t,this);
+    if (hitRef) { hitRef->setHitDistance(t); if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(t));
+        if (hitRef->needsAnySurfaceData()) ((QuadricSurface*)(this))->doExtraInformation(ray,t,hitRef); }
     return RayFirstHitStatus::Hit;
 }
 RayFirstHitStatus::Value QuadricSurface::querySurfaceDetail(const Ray& ray,
-    const RayBoundary& boundary, RayHit* hit) const
+    const RayBoundary& boundary, RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
     const RayFirstHitStatus::Value status = queryFirstHit(ray,
         RayCrossingQuery(boundary.getT(), boundary.getT()), NULL);
     if (status != RayFirstHitStatus::Hit) return status;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    ((QuadricSurface*)(this))->doExtraInformation(ray, boundary.getT(), hit);
-    if (boundary.isNormalReversed() && hit->needsNormal() &&
-        (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->setNormal(hit->getNormal().multiply(-1));
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    ((QuadricSurface*)(this))->doExtraInformation(ray, boundary.getT(), hitRef);
+    if (boundary.isNormalReversed() && hitRef->needsNormal() &&
+        (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 RayCrossingSupport::Value QuadricSurface::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
@@ -349,18 +352,18 @@ RaySolidQueryStatus::Value QuadricSurface::classifyRay(const Ray& ray,
     }
     return RaySolidQueryStatus::Supported;
 }
-BOOLEAN QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const {
-    return queryFirstHit(ray,RayCrossingQuery(1e-9,Double::POSITIVE_INFINITY),hit)==RayFirstHitStatus::Hit;
+BOOLEAN QuadricSurface::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const {
+    return queryFirstHit(ray,RayCrossingQuery(1e-9,Double::POSITIVE_INFINITY),hitRef)==RayFirstHitStatus::Hit;
 }
-void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hit) const {
-    if (!hit) return;
-    hit->beginDetailEvaluation();
+void QuadricSurface::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const {
+    if (!hitRef) return;
+    hitRef->beginDetailEvaluation();
     const Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit->needsPoint()) { hit->setPoint(point); hit->markDetailAvailable(RayHit::DETAIL_POINT); }
-    if (hit->needsNormal()) {
+    if (hitRef->needsPoint()) { hitRef->setPoint(point); hitRef->markDetailAvailable(RayHit::DETAIL_POINT); }
+    if (hitRef->needsNormal()) {
         const Vector3Dd normal=gradient(point); const double length=normal.length();
         if (Double::isFinite(length) && length>0) {
-            hit->setNormal(normal.multiply(1.0/length)); hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            hitRef->setNormal(normal.multiply(1.0/length)); hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
 }
@@ -389,12 +392,15 @@ C++ port note: the field given to `PolyhedralBoundedSolidFieldConstructions`
 */
 class _QuadricSurfaceField : public ToDoubleFunction<Vector3Dd> {
 private:
-    const QuadricSurface* quadric;
+    /// BORROW: surface that is being exported; valid while this field is evaluated; never deleted
+    /// here.
+    const QuadricSurface* quadricRef;
 public:
-    _QuadricSurfaceField(const QuadricSurface* quadric) : quadric(quadric) {}
+    /// BORROW: `quadricRef`: kept in attribute `quadricRef` (see its owner); never deleted here.
+    _QuadricSurfaceField(const QuadricSurface* quadricRef) : quadricRef(quadricRef) {}
     virtual double applyAsDouble(Vector3Dd point)
     {
-        return quadric->evaluate(point);
+        return quadricRef->evaluate(point);
     }
 };
 

@@ -24,9 +24,13 @@ class _VertexChain {
     const Vector2Dd &getPoint() const { return point; }
     Vector2Dd &getPoint() { return point; }
     void setPoint(const Vector2Dd &value) { point = value; }
+    /// BORROW (return): array `adjacentVertexIndices`; never deleted by the caller.
     const int *getAdjacentVertexIndices() const { return adjacentVertexIndices; }
+    /// BORROW (return): array `adjacentVertexIndices`; never deleted by the caller.
     int *getAdjacentVertexIndices() { return adjacentVertexIndices; }
+    /// BORROW (return): array `chainNodeIndicesByAdjacency`; never deleted by the caller.
     const int *getChainNodeIndicesByAdjacency() const { return chainNodeIndicesByAdjacency; }
+    /// BORROW (return): array `chainNodeIndicesByAdjacency`; never deleted by the caller.
     int *getChainNodeIndicesByAdjacency() { return chainNodeIndicesByAdjacency; }
     int getAdjacencySlotCount() const { return adjacencySlotCount; }
     void setAdjacencySlotCount(int value) { adjacencySlotCount = value; }

@@ -69,35 +69,36 @@ const char *const DoomWadPersistence::SOUNDS = "Sounds";
 const char *const DoomWadPersistence::MIDI = "MIDI";
 const char *const DoomWadPersistence::PATCHES = "Patches";
 
-BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblem)
+BOOLEAN DoomWadPersistence::seek(PersistenceElement &wad, long position, String *outProblemRef)
 {
     const int status = wad.seek(position);
 
     if (status != PERSISTENCE_OK)
     {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        *outProblem = "DoomWadPersistence: can not seek ";
-        *outProblem += String::valueOf(position);
-        *outProblem += " (status ";
-        *outProblem += String::valueOf((long)status);
-        *outProblem += ")";
+        *outProblemRef = "DoomWadPersistence: can not seek ";
+        *outProblemRef += String::valueOf(position);
+        *outProblemRef += " (status ";
+        *outProblemRef += String::valueOf((long)status);
+        *outProblemRef += ")";
         return FALSE;
     }
     return TRUE;
 }
 
-BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *outDirectory, String *outProblem)
+BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *outDirectoryRef, String *outProblemRef)
 {
     WadHeader header;
     WadDirectory directory;
-    PersistenceLabel *contentsLabel;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *contentsLabelRef;
     long patchNamesLump;
     long i;
     long k;
 
-    if (!WadArchivePersistence::importHeader(wad, &header, outProblem) ||
-        !seek(wad, header.getDirectoryPosition(), outProblem) ||
-        !WadArchivePersistence::importEntries(wad, header, &directory, outProblem))
+    if (!WadArchivePersistence::importHeader(wad, &header, outProblemRef) ||
+        !seek(wad, header.getDirectoryPosition(), outProblemRef) ||
+        !WadArchivePersistence::importEntries(wad, header, &directory, outProblemRef))
     {
         return FALSE;
     }
@@ -119,23 +120,26 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
 
     DoomPatchNames patchNames;
     ArrayList<String> foldersRead;
-    contentsLabel = wad.startLabel(CONTENTS_TYPE, "contents");
+    contentsLabelRef = wad.startLabel(CONTENTS_TYPE, "contents");
     for (k = 0; k < order.size(); k++)
     {
         const long index = order.get(k);
         const long kind = kinds.get(index);
-        const char *const folder = folderOf(kind);
-        PersistenceLabel *label;
+        /// BORROW: result of `DoomWadPersistence::folderOf`; valid in this function; never deleted
+        /// here.
+        const char *const folderRef = folderOf(kind);
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef;
         String type;
         String name;
 
-        if (!isRead(directory, kinds, index) || (folder != NULL && foldersRead.contains(String(folder))))
+        if (!isRead(directory, kinds, index) || (folderRef != NULL && foldersRead.contains(String(folderRef))))
         {
             continue;
         }
         // C++ port note: the type and the name of the label are chosen before, without class temporaries in a
         // conditional expression (Turbo C++ 3.0)
-        if (folder == NULL)
+        if (folderRef == NULL)
         {
             type = labelType(kind);
             name = directory.getLump(index).getName();
@@ -143,23 +147,23 @@ BOOLEAN DoomWadPersistence::importWad(PersistenceElement &wad, WadDirectory *out
         else
         {
             type = folderType(kind);
-            name = folder;
+            name = folderRef;
         }
         // One label per entry of contents, opened here, so that each entry is an iteration of this loop
-        label = wad.startLabel(type.c_str(), name.c_str());
-        if (folder == NULL)
+        labelRef = wad.startLabel(type.c_str(), name.c_str());
+        if (folderRef == NULL)
         {
             tryImportLump(wad, directory, index, kind, patchNames);
         }
         else
         {
-            foldersRead.add(String(folder));
+            foldersRead.add(String(folderRef));
             importFolder(wad, directory, kinds, order, k, patchNames);
         }
-        wad.endLabel(label);
+        wad.endLabel(labelRef);
     }
-    wad.endLabel(contentsLabel);
-    *outDirectory = directory;
+    wad.endLabel(contentsLabelRef);
+    *outDirectoryRef = directory;
     return TRUE;
 }
 
@@ -167,20 +171,25 @@ void DoomWadPersistence::importFolder(PersistenceElement &wad, const WadDirector
                                       const ArrayList<long> &kinds, const ArrayList<long> &order,
                                       long first, DoomPatchNames &patchNames)
 {
-    const char *const folder = folderOf(kinds.get(order.get(first)));
+    /// BORROW: result of `DoomWadPersistence::folderOf`; valid in this function; never deleted
+    /// here.
+    const char *const folderRef = folderOf(kinds.get(order.get(first)));
     long k;
 
     for (k = first; k < order.size(); k++)
     {
         const long i = order.get(k);
-        const char *const lumpFolder = folderOf(kinds.get(i));
+        /// BORROW: result of `DoomWadPersistence::folderOf`; valid in this function; never deleted
+        /// here.
+        const char *const lumpFolderRef = folderOf(kinds.get(i));
 
-        if (isRead(directory, kinds, i) && lumpFolder != NULL && String(folder).equals(lumpFolder))
+        if (isRead(directory, kinds, i) && lumpFolderRef != NULL && String(folderRef).equals(lumpFolderRef))
         {
             const String type = labelType(kinds.get(i));
-            PersistenceLabel *label = wad.startLabel(type.c_str(), directory.getLump(i).getName().c_str());
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel *labelRef = wad.startLabel(type.c_str(), directory.getLump(i).getName().c_str());
             tryImportLump(wad, directory, i, kinds.get(i), patchNames);
-            wad.endLabel(label);
+            wad.endLabel(labelRef);
         }
     }
 }
@@ -294,7 +303,7 @@ String DoomWadPersistence::labelType(long kind)
 }
 
 BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                                       DoomPatchNames &patchNames, String *outProblem)
+                                       DoomPatchNames &patchNames, String *outProblemRef)
 {
     const WadLump &lump = directory.getLump(index);
     const long size = lump.getSize();
@@ -302,9 +311,9 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
 
     if (kind == DoomLumpKinds::MAP)
     {
-        return importMapLumps(wad, directory, index, outProblem);
+        return importMapLumps(wad, directory, index, outProblemRef);
     }
-    if (!seek(wad, lump.getPosition(), outProblem))
+    if (!seek(wad, lump.getPosition(), outProblemRef))
     {
         return FALSE;
     }
@@ -314,7 +323,7 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     {
         ArrayList<RGBColorPalette *> palettes;
         long k;
-        imported = DoomPalettePersistence::importPalettes(wad, size, &palettes, outProblem);
+        imported = DoomPalettePersistence::importPalettes(wad, size, &palettes, outProblemRef);
         for (k = 0; k < palettes.size(); k++)
         {
             delete palettes.get(k);
@@ -323,14 +332,16 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     }
     case DoomLumpKinds::COLOR_MAPS:
     {
-        DoomColorMaps *colorMaps = DoomColorMapPersistence::importColorMaps(wad, size, outProblem);
+        /// OWN: deleted in this function.
+        DoomColorMaps *colorMaps = DoomColorMapPersistence::importColorMaps(wad, size, outProblemRef);
         imported = colorMaps != NULL;
         delete colorMaps;
         break;
     }
     case DoomLumpKinds::TEXT_SCREEN:
     {
-        DoomTextScreen *screen = DoomTextScreenPersistence::importTextScreen(wad, size, outProblem);
+        /// OWN: deleted in this function.
+        DoomTextScreen *screen = DoomTextScreenPersistence::importTextScreen(wad, size, outProblemRef);
         imported = screen != NULL;
         delete screen;
         break;
@@ -339,13 +350,13 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     {
         ArrayList<DoomTextureDefinition> textures;
         imported = DoomTextureDefinitionPersistence::importTextureDefinitions(wad, size, patchNames, &textures,
-                                                                              outProblem);
+                                                                              outProblemRef);
         break;
     }
     case DoomLumpKinds::PATCH_NAMES:
     {
         DoomPatchNames names;
-        imported = DoomTextureDefinitionPersistence::importPatchNames(wad, size, &names, outProblem);
+        imported = DoomTextureDefinitionPersistence::importPatchNames(wad, size, &names, outProblemRef);
         if (imported)
         {
             patchNames.addAll(names);
@@ -355,19 +366,21 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     case DoomLumpKinds::FLAT:
     {
         DoomPicture flat;
-        imported = DoomPicturePersistence::importFlat(wad, size, &flat, outProblem);
+        imported = DoomPicturePersistence::importFlat(wad, size, &flat, outProblemRef);
         break;
     }
     case DoomLumpKinds::SOUND:
     {
-        PcmSound *sound = DmxSoundPersistence::importSound(wad, size, outProblem);
+        /// OWN: deleted in this function.
+        PcmSound *sound = DmxSoundPersistence::importSound(wad, size, outProblemRef);
         imported = sound != NULL;
         delete sound;
         break;
     }
     case DoomLumpKinds::PC_SPEAKER_SOUND:
     {
-        PcSpeakerSound *sound = DmxPcSpeakerPersistence::importSound(wad, size, outProblem);
+        /// OWN: deleted in this function.
+        PcSpeakerSound *sound = DmxPcSpeakerPersistence::importSound(wad, size, outProblemRef);
         imported = sound != NULL;
         delete sound;
         break;
@@ -375,29 +388,33 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     case DoomLumpKinds::MUSIC:
     {
         MusPersistence reader;
-        MidiSequence *music = reader.importMus(wad, size, outProblem);
+        /// OWN: deleted in this function.
+        MidiSequence *music = reader.importMus(wad, size, outProblemRef);
         imported = music != NULL;
         delete music;
         break;
     }
     case DoomLumpKinds::DEMO:
     {
-        DoomDemo *demo = DoomDemoPersistence::importDemo(wad, size, outProblem);
+        /// OWN: deleted in this function.
+        DoomDemo *demo = DoomDemoPersistence::importDemo(wad, size, outProblemRef);
         imported = demo != NULL;
         delete demo;
         break;
     }
     case DoomLumpKinds::INSTRUMENT_BANK:
     {
-        FmInstrumentBank *bank = DmxInstrumentBankPersistence::importInstrumentBank(wad, size, outProblem);
+        /// OWN: deleted in this function.
+        FmInstrumentBank *bank = DmxInstrumentBankPersistence::importInstrumentBank(wad, size, outProblemRef);
         imported = bank != NULL;
         delete bank;
         break;
     }
     case DoomLumpKinds::GUS_PATCHES:
     {
+        /// OWN: deleted in this function.
         SampledInstrumentMap *patches = DmxGusPatchMapPersistence::importPatchMap(
-            wad, size, DmxGusPatchMapPersistence::WHOLE_MEMORY, outProblem);
+            wad, size, DmxGusPatchMapPersistence::WHOLE_MEMORY, outProblemRef);
         imported = patches != NULL;
         delete patches;
         break;
@@ -405,7 +422,7 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
     default:
     {
         DoomPicture picture;
-        imported = DoomPicturePersistence::importPicture(wad, size, &picture, outProblem);
+        imported = DoomPicturePersistence::importPicture(wad, size, &picture, outProblemRef);
         break;
     }
     }
@@ -413,35 +430,35 @@ BOOLEAN DoomWadPersistence::importLump(PersistenceElement &wad, const WadDirecto
 }
 
 BOOLEAN DoomWadPersistence::seekMapLump(PersistenceElement &wad, const WadDirectory &directory, long marker,
-                                        long distance, long *outSize, String *outProblem)
+                                        long distance, long *outSizeRef, String *outProblemRef)
 {
     const WadLump &lump = directory.getLump(marker + distance);
 
-    if (!seek(wad, lump.getPosition(), outProblem))
+    if (!seek(wad, lump.getPosition(), outProblemRef))
     {
         return FALSE;
     }
-    *outSize = lump.getSize();
+    *outSizeRef = lump.getSize();
     return TRUE;
 }
 
 BOOLEAN DoomWadPersistence::importMapLumps(PersistenceElement &wad, const WadDirectory &directory, long marker,
-                                           String *outProblem)
+                                           String *outProblemRef)
 {
     const long behavior = marker + DoomMapPersistence::BEHAVIOR_LUMP;
     long size;
 
     if (!DoomMapPersistence::isMapMarker(directory, marker))
     {
-        *outProblem = "DoomWadPersistence: no map at lump ";
-        *outProblem += String::valueOf(marker);
+        *outProblemRef = "DoomWadPersistence: no map at lump ";
+        *outProblemRef += String::valueOf(marker);
         return FALSE;
     }
     if (behavior < directory.getLumpCount() && directory.getLump(behavior).getName().equalsIgnoreCase("BEHAVIOR"))
     {
-        *outProblem = "DoomWadPersistence: ";
-        *outProblem += directory.getLump(marker).getName();
-        *outProblem += " is a map of Hexen";
+        *outProblemRef = "DoomWadPersistence: ";
+        *outProblemRef += directory.getLump(marker).getName();
+        *outProblemRef += " is a map of Hexen";
         return FALSE;
     }
 
@@ -456,40 +473,42 @@ BOOLEAN DoomWadPersistence::importMapLumps(PersistenceElement &wad, const WadDir
     DoomSectorReachRejectionTable reject;
     DoomLineBlockGrid blockMap;
 
-    PersistenceLabel *geometryLabel;
-    PersistenceLabel *bspLabel;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *geometryLabelRef;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *bspLabelRef;
 
-    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::THINGS_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importThings(wad, size, &things, outProblem))
+    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::THINGS_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importThings(wad, size, &things, outProblemRef))
     {
         return FALSE;
     }
-    geometryLabel = wad.startLabel(GEOMETRY_TYPE, GEOMETRY);
-    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::LINE_DEFS_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importLineDefs(wad, size, &lines, outProblem) ||
-        !seekMapLump(wad, directory, marker, DoomMapPersistence::SIDE_DEFS_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importSideDefs(wad, size, &sides, outProblem) ||
-        !seekMapLump(wad, directory, marker, DoomMapPersistence::VERTEXES_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importVertices(wad, size, &vertices, outProblem) ||
-        !seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importSectors(wad, size, &sectors, outProblem))
+    geometryLabelRef = wad.startLabel(GEOMETRY_TYPE, GEOMETRY);
+    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::LINE_DEFS_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importLineDefs(wad, size, &lines, outProblemRef) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::SIDE_DEFS_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importSideDefs(wad, size, &sides, outProblemRef) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::VERTEXES_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importVertices(wad, size, &vertices, outProblemRef) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::SECTORS_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importSectors(wad, size, &sectors, outProblemRef))
     {
         return FALSE;
     }
-    wad.endLabel(geometryLabel);
-    bspLabel = wad.startLabel(BSP_2D_TYPE, BSP_2D);
-    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::SEGS_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importSegs(wad, size, &segs, outProblem) ||
-        !seekMapLump(wad, directory, marker, DoomMapPersistence::SUB_SECTORS_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importSubSectors(wad, size, &subSectors, outProblem) ||
-        !seekMapLump(wad, directory, marker, DoomMapPersistence::NODES_LUMP, &size, outProblem) ||
-        !DoomMapPersistence::importNodes(wad, size, &nodes, outProblem))
+    wad.endLabel(geometryLabelRef);
+    bspLabelRef = wad.startLabel(BSP_2D_TYPE, BSP_2D);
+    if (!seekMapLump(wad, directory, marker, DoomMapPersistence::SEGS_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importSegs(wad, size, &segs, outProblemRef) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::SUB_SECTORS_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importSubSectors(wad, size, &subSectors, outProblemRef) ||
+        !seekMapLump(wad, directory, marker, DoomMapPersistence::NODES_LUMP, &size, outProblemRef) ||
+        !DoomMapPersistence::importNodes(wad, size, &nodes, outProblemRef))
     {
         return FALSE;
     }
-    wad.endLabel(bspLabel);
-    return seekMapLump(wad, directory, marker, DoomMapPersistence::REJECT_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importReject(wad, size, sectors.size(), &reject, outProblem) &&
-           seekMapLump(wad, directory, marker, DoomMapPersistence::BLOCK_MAP_LUMP, &size, outProblem) &&
-           DoomMapPersistence::importBlockMap(wad, size, &blockMap, outProblem);
+    wad.endLabel(bspLabelRef);
+    return seekMapLump(wad, directory, marker, DoomMapPersistence::REJECT_LUMP, &size, outProblemRef) &&
+           DoomMapPersistence::importReject(wad, size, sectors.size(), &reject, outProblemRef) &&
+           seekMapLump(wad, directory, marker, DoomMapPersistence::BLOCK_MAP_LUMP, &size, outProblemRef) &&
+           DoomMapPersistence::importBlockMap(wad, size, &blockMap, outProblemRef);
 }

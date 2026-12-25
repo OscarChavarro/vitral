@@ -35,29 +35,32 @@ public:
 private:
     DoomBspLineSegmentElevationPainter();
 
-    static void addVeil(Gizmo2DDrawList* out, double left, double top,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addVeil(Gizmo2DDrawList* outRef, double left, double top,
                         double right, double bottom);
 
 public:
     /**
     The place of the span in the viewport
-    @param outRectangle receives left, top, right and bottom, in pixels from
+    @param outRectangleRef receives left, top, right and bottom, in pixels from
     the upper left corner of the viewport
     */
+    /// BORROW: `outRectangleRef`: valid during the call; never deleted here.
     static void calculateSpanRectangle(
         const DoomBspLineSegmentElevation& elevation, int viewportWidth,
-        int viewportHeight, double outRectangle[4]);
+        int viewportHeight, double outRectangleRef[4]);
 
     /**
     Adds the veil, the cuts, the frame of the span and the name of the line
     segment
-    @param measurer measures the text as the backend draws it, to keep it in
+    @param measurerRef measures the text as the backend draws it, to keep it in
     the viewport
     */
-    static void paintSpan(Gizmo2DDrawList* out,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void paintSpan(Gizmo2DDrawList* outRef,
                           const DoomBspLineSegmentElevation& elevation,
                           int viewportWidth, int viewportHeight,
-                          const InputGizmo2DPainter::TextMeasurer* measurer);
+                          const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     The name of the line segment, its offset and its length in map units,

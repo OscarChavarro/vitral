@@ -13,53 +13,53 @@ MediaPlayerBarController::getClass() const
 }
 
 MediaPlayerBarController::MediaPlayerBarController(MediaPlayerBar& inBar)
-    : bar(inBar), player(NULL), pressed(FALSE), resumeAfterScrub(FALSE)
+    : bar(inBar), playerRef(NULL), pressed(FALSE), resumeAfterScrub(FALSE)
 {
 }
 
-void MediaPlayerBarController::showPlayer(PcmSoundPlayer* inPlayer, const String& title)
+void MediaPlayerBarController::showPlayer(PcmSoundPlayer* inPlayerRef, const String& title)
 {
-    if ( player != NULL && player != inPlayer ) {
-        player->dispose();
+    if ( playerRef != NULL && playerRef != inPlayerRef ) {
+        playerRef->dispose();
     }
-    player = inPlayer;
+    playerRef = inPlayerRef;
     pressed = FALSE;
     resumeAfterScrub = FALSE;
     bar.setTitle(title);
-    bar.setDuration(player == NULL ? 0.0 : player->getDuration());
+    bar.setDuration(playerRef == NULL ? 0.0 : playerRef->getDuration());
     update();
 }
 
 void MediaPlayerBarController::update()
 {
-    if ( player == NULL ) {
+    if ( playerRef == NULL ) {
         bar.setPosition(0.0);
         bar.setState(PcmSoundPlayer::STOPPED);
         return;
     }
     if ( !bar.isScrubbing() ) {
-        bar.setPosition(player->getPosition());
+        bar.setPosition(playerRef->getPosition());
     }
-    bar.setState(player->getState());
+    bar.setState(playerRef->getState());
 }
 
 BOOLEAN MediaPlayerBarController::isAnimated() const
 {
-    return player != NULL &&
-        (player->getState() == PcmSoundPlayer::PLAYING || bar.getState() != player->getState());
+    return playerRef != NULL &&
+        (playerRef->getState() == PcmSoundPlayer::PLAYING || bar.getState() != playerRef->getState());
 }
 
 BOOLEAN MediaPlayerBarController::processMousePressedEvent(const MouseEvent& e)
 {
-    if ( player == NULL || e.getButton() != MouseEvent::BUTTON1 ||
+    if ( playerRef == NULL || e.getButton() != MouseEvent::BUTTON1 ||
          bar.press(e.getX(), e.getY()) == MediaPlayerBar::NONE ) {
         return FALSE;
     }
     pressed = TRUE;
     if ( bar.isScrubbing() ) {
-        resumeAfterScrub = player->getState() == PcmSoundPlayer::PLAYING;
-        player->pause();
-        player->seek(bar.getPosition());
+        resumeAfterScrub = playerRef->getState() == PcmSoundPlayer::PLAYING;
+        playerRef->pause();
+        playerRef->seek(bar.getPosition());
     }
     return TRUE;
 }
@@ -70,7 +70,7 @@ BOOLEAN MediaPlayerBarController::processMouseDraggedEvent(const MouseEvent& e)
         return FALSE;
     }
     if ( bar.drag(e.getX(), e.getY()) ) {
-        player->seek(bar.getPosition());
+        playerRef->seek(bar.getPosition());
     }
     return TRUE;
 }
@@ -83,21 +83,21 @@ BOOLEAN MediaPlayerBarController::processMouseReleasedEvent(const MouseEvent& e)
     pressed = FALSE;
     switch ( bar.release(e.getX(), e.getY()) ) {
         case MediaPlayerBar::PLAY_PAUSE:
-            if ( player->getState() == PcmSoundPlayer::PLAYING ) {
-                player->pause();
+            if ( playerRef->getState() == PcmSoundPlayer::PLAYING ) {
+                playerRef->pause();
             }
             else {
-                player->play();
+                playerRef->play();
             }
             break;
         case MediaPlayerBar::STOP:
-            player->stop();
+            playerRef->stop();
             break;
         case MediaPlayerBar::TRACK:
         case MediaPlayerBar::KNOB:
-            player->seek(bar.getPosition());
+            playerRef->seek(bar.getPosition());
             if ( resumeAfterScrub ) {
-                player->play();
+                playerRef->play();
             }
             break;
         default:
@@ -110,7 +110,7 @@ BOOLEAN MediaPlayerBarController::processMouseReleasedEvent(const MouseEvent& e)
 
 BOOLEAN MediaPlayerBarController::processMouseMovedEvent(const MouseEvent& e)
 {
-    if ( player == NULL ) {
+    if ( playerRef == NULL ) {
         return FALSE;
     }
     bar.hover(e.getX(), e.getY());

@@ -30,8 +30,8 @@ static double toRadians(double degrees)
     return degrees * M_PI / 180.0;
 }
 
-TranslateGizmo::TranslateGizmo(Camera* cam)
-    : hasTransformationMatrix(FALSE), camera(NULL),
+TranslateGizmo::TranslateGizmo(Camera* camRef)
+    : hasTransformationMatrix(FALSE), cameraRef(NULL),
       lineModel3dsmax(NULL), segmentModel3dsmax(NULL),
       baseApparentSizeInPixels(DEFAULT_APPARENT_SIZE_IN_PIXELS),
       apparentSizeInPixels(DEFAULT_APPARENT_SIZE_IN_PIXELS),
@@ -60,7 +60,7 @@ TranslateGizmo::TranslateGizmo(Camera* cam)
         elementInstances3dsmax.add(new SimpleBody());
     }
 
-    setCamera(cam);
+    setCamera(camRef);
     selectedResizing = TRUE;
     currentScale = 1.0;
 }
@@ -116,13 +116,13 @@ void TranslateGizmo::setLineWidth(double lineWidth)
     }
 }
 
-void TranslateGizmo::applyScale(const ViewportElementScaler* scaler)
+void TranslateGizmo::applyScale(const ViewportElementScaler* scalerRef)
 {
-    if ( scaler == NULL ) {
+    if ( scalerRef == NULL ) {
         return;
     }
-    setApparentSizeInPixels(scaler->scaleSize(baseApparentSizeInPixels));
-    setLineWidth(scaler->scaleLength(DEFAULT_LINE_WIDTH));
+    setApparentSizeInPixels(scalerRef->scaleSize(baseApparentSizeInPixels));
+    setLineWidth(scalerRef->scaleLength(DEFAULT_LINE_WIDTH));
 }
 
 double TranslateGizmo::getLineWidthInWorldUnits() const
@@ -138,26 +138,28 @@ TranslateGizmo::getLineSegments() const
     long i;
 
     for ( i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements.get(i);
-        Geometry* g = element->getGeometry();
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* elementRef = elements.get(i);
+        /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+        Geometry* gRef = elementRef->getGeometry();
         double length;
 
-        if ( g == arrowModel ) {
+        if ( gRef == arrowModel ) {
             length = currentScale*0.5* ARROW_LENGTH;
         }
-        else if ( g == cylinderModel ) {
+        else if ( gRef == cylinderModel ) {
             length = currentScale* SEGMENT_LENGTH;
         }
         else {
             continue;
         }
 
-        Vector3Dd start = element->getPosition();
+        Vector3Dd start = elementRef->getPosition();
         Vector3Dd end = start.add(
-            element->getRotation().multiply(zAxis).multiply(length));
+            elementRef->getRotation().multiply(zAxis).multiply(length));
         ColorRgb color;
-        if ( element->getMaterial() != NULL ) {
-            color = element->getMaterial()->getDiffuse();
+        if ( elementRef->getMaterial() != NULL ) {
+            color = elementRef->getMaterial()->getDiffuse();
         }
 
         segments.add(TranslateGizmoLineSegment(start, end, color));
@@ -166,12 +168,12 @@ TranslateGizmo::getLineSegments() const
 }
 
 BOOLEAN TranslateGizmo::buildLineStrip(const TranslateGizmoLineSegment& segment,
-                                    Vector3Dd outStrip[4]) const
+                                    Vector3Dd outStripRef[4]) const
 {
     Vector3Dd direction = segment.end().subtract(segment.start());
     double length = direction.length();
 
-    if ( length < VSDK::EPSILON || camera == NULL ) {
+    if ( length < VSDK::EPSILON || cameraRef == NULL ) {
         return FALSE;
     }
     direction = direction.multiply(1/length);
@@ -179,19 +181,19 @@ BOOLEAN TranslateGizmo::buildLineStrip(const TranslateGizmoLineSegment& segment,
     // Direction from the eye to the line, to face the camera
     Vector3Dd view;
 
-    if ( camera->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
-        view = camera->getFront();
+    if ( cameraRef->getProjectionMode() == Camera::PROJECTION_MODE_ORTHOGONAL ) {
+        view = cameraRef->getFront();
     }
     else {
         view = segment.start().add(segment.end()).multiply(0.5).subtract(
-            camera->getPosition());
+            cameraRef->getPosition());
     }
 
     Vector3Dd side = direction.crossProduct(view);
 
     if ( side.length() < VSDK::EPSILON ) {
         // Line pointing to the viewer: any direction in screen is valid
-        side = camera->getUp();
+        side = cameraRef->getUp();
     }
 
     double halfWidth = getLineWidthInWorldUnits()/2;
@@ -200,10 +202,10 @@ BOOLEAN TranslateGizmo::buildLineStrip(const TranslateGizmoLineSegment& segment,
     Vector3Dd start = segment.start().subtract(direction.multiply(halfWidth));
     Vector3Dd end = segment.end().add(direction.multiply(halfWidth));
 
-    outStrip[0] = start.add(side);
-    outStrip[1] = start.subtract(side);
-    outStrip[2] = end.add(side);
-    outStrip[3] = end.subtract(side);
+    outStripRef[0] = start.add(side);
+    outStripRef[1] = start.subtract(side);
+    outStripRef[2] = end.add(side);
+    outStripRef[3] = end.subtract(side);
     return TRUE;
 }
 
@@ -212,14 +214,14 @@ double TranslateGizmo::getCurrentScale() const
     return currentScale;
 }
 
-void TranslateGizmo::setCamera(Camera* cam)
+void TranslateGizmo::setCamera(Camera* camRef)
 {
-    camera = cam;
+    cameraRef = camRef;
 }
 
 Camera* TranslateGizmo::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }
 
 ArrayList<SimpleBody*>& TranslateGizmo::getElements()
@@ -230,10 +232,14 @@ ArrayList<SimpleBody*>& TranslateGizmo::getElements()
 ArrayList<SimpleBody*>& TranslateGizmo::getElements3dsmax()
 {
     int i;
-    SimpleBody* r;
-    SimpleBody* o;
-    SimpleBody* r2;
-    Geometry* g;
+    /// BORROW: element of `elementInstances3dsmax`; valid in this function; never deleted here.
+    SimpleBody* rRef;
+    /// BORROW: element of `elements`; valid in this function; never deleted here.
+    SimpleBody* oRef;
+    /// BORROW: element of `elementInstances3dsmax`; valid in this function; never deleted here.
+    SimpleBody* r2Ref;
+    /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+    Geometry* gRef;
     SimpleMaterial red = createMaterial(0.78, 0, 0);
     SimpleMaterial green = createMaterial(0, 0.61, 0);
     SimpleMaterial blue = createMaterial(0, 0, 0.76);
@@ -250,7 +256,9 @@ ArrayList<SimpleBody*>& TranslateGizmo::getElements3dsmax()
                       currentScale*(BOX_SIDE+0.025), currentScale*BOX_HEIGHT);
 
     //-----------------------------------------------------------------
+    /// OWN: handed to `geometry`, handed to `lineModel3dsmax`.
     ParametricCurve* lineModel;
+    /// OWN: handed to `geometry`, handed to `segmentModel3dsmax`.
     ParametricCurve* segmentModel;
 
     lineModel = CurveModeler::createLine(0, 0, 0,
@@ -261,71 +269,71 @@ ArrayList<SimpleBody*>& TranslateGizmo::getElements3dsmax()
 
     //-----------------------------------------------------------------
     for ( i = 0; i < elements.size(); i++ ) {
-        r = elementInstances3dsmax.get(i);
-        o = elements.get(i);
+        rRef = elementInstances3dsmax.get(i);
+        oRef = elements.get(i);
 
-        r->setMaterial(o->getMaterial() != NULL ?
-            new SimpleMaterial(*o->getMaterial()) : (SimpleMaterial *)NULL);
-        r->setRotation(o->getRotation());
-        r->setRotationInverse(o->getRotationInverse());
+        rRef->setMaterial(oRef->getMaterial() != NULL ?
+            new SimpleMaterial(*oRef->getMaterial()) : (SimpleMaterial *)NULL);
+        rRef->setRotation(oRef->getRotation());
+        rRef->setRotationInverse(oRef->getRotationInverse());
 
-        g = o->getGeometry();
-        if ( g != NULL && g->instanceOf(Arrow::CLASS) ) {
-            r->setGeometryReference(coneModel);
+        gRef = oRef->getGeometry();
+        if ( gRef != NULL && gRef->instanceOf(Arrow::CLASS) ) {
+            rRef->setGeometryReference(coneModel);
             switch ( i ) {
               case 0:
                 // Rotation
                 subR = subR.axisRotation(toRadians(90.0), 0, 1, 0);
                 eleR = R.multiply(subR);
-                r->setRotation(eleR);
-                r->setRotationInverse(eleR.invert());
+                rRef->setRotation(eleR);
+                rRef->setRotationInverse(eleR.invert());
                 // Translation
                 subP = Vector3Dd(0, 0, currentScale*0.7* ARROW_LENGTH);
                 eleP = eleR.multiply(subP).add(getPosition());
-                r->setPosition(eleP);
-                r->setMaterial(new SimpleMaterial(red));
+                rRef->setPosition(eleP);
+                rRef->setMaterial(new SimpleMaterial(red));
                 break;
               case 1:
                 // Rotation
                 subR = subR.axisRotation(toRadians(90.0), -1, 0, 0);
                 eleR = R.multiply(subR);
-                r->setRotation(eleR);
-                r->setRotationInverse(eleR.invert());
+                rRef->setRotation(eleR);
+                rRef->setRotationInverse(eleR.invert());
                 // Translation
                 subP = Vector3Dd(0, 0, currentScale*0.7* ARROW_LENGTH);
                 eleP = eleR.multiply(subP).add(getPosition());
-                r->setPosition(eleP);
-                r->setMaterial(new SimpleMaterial(green));
+                rRef->setPosition(eleP);
+                rRef->setMaterial(new SimpleMaterial(green));
                 break;
               case 2:
                 // Rotation
                 subR = Matrix4x4d();
                 eleR = R.multiply(subR);
-                r->setRotation(eleR);
-                r->setRotationInverse(eleR.invert());
+                rRef->setRotation(eleR);
+                rRef->setRotationInverse(eleR.invert());
                 // Translation
                 subP = Vector3Dd(0, 0, currentScale*0.7* ARROW_LENGTH);
                 eleP = eleR.multiply(subP).add(getPosition());
-                r->setPosition(eleP);
-                r->setMaterial(new SimpleMaterial(blue));
+                rRef->setPosition(eleP);
+                rRef->setMaterial(new SimpleMaterial(blue));
                 break;
             }
 
-            r2 = elementInstances3dsmax.get(i+12);
-            r2->setMaterial(o->getMaterial() != NULL ?
-                new SimpleMaterial(*o->getMaterial()) : (SimpleMaterial *)NULL);
-            r2->setRotation(o->getRotation());
-            r2->setRotationInverse(o->getRotationInverse());
-            r2->setPosition(o->getPosition());
-            r2->setGeometryReference(lineModel);
+            r2Ref = elementInstances3dsmax.get(i+12);
+            r2Ref->setMaterial(oRef->getMaterial() != NULL ?
+                new SimpleMaterial(*oRef->getMaterial()) : (SimpleMaterial *)NULL);
+            r2Ref->setRotation(oRef->getRotation());
+            r2Ref->setRotationInverse(oRef->getRotationInverse());
+            r2Ref->setPosition(oRef->getPosition());
+            r2Ref->setGeometryReference(lineModel);
         }
-        else if ( g != NULL && g->instanceOf(Cone::CLASS) ) {
-            r->setPosition(o->getPosition());
-            r->setGeometryReference(segmentModel);
+        else if ( gRef != NULL && gRef->instanceOf(Cone::CLASS) ) {
+            rRef->setPosition(oRef->getPosition());
+            rRef->setGeometryReference(segmentModel);
         }
         else {
-            r->setPosition(o->getPosition());
-            r->setGeometryReference(g);
+            rRef->setPosition(oRef->getPosition());
+            rRef->setGeometryReference(gRef);
         }
     }
 
@@ -334,14 +342,14 @@ ArrayList<SimpleBody*>& TranslateGizmo::getElements3dsmax()
     // to the previous curves; in Java the garbage collector keeps those
     // alive, here they are moved to the new ones before deleting the old
     for ( i = 0; i < elementInstances3dsmax.size(); i++ ) {
-        r = elementInstances3dsmax.get(i);
+        rRef = elementInstances3dsmax.get(i);
         if ( lineModel3dsmax != NULL &&
-             r->getGeometry() == lineModel3dsmax ) {
-            r->setGeometryReference(lineModel);
+             rRef->getGeometry() == lineModel3dsmax ) {
+            rRef->setGeometryReference(lineModel);
         }
         else if ( segmentModel3dsmax != NULL &&
-                  r->getGeometry() == segmentModel3dsmax ) {
-            r->setGeometryReference(segmentModel);
+                  rRef->getGeometry() == segmentModel3dsmax ) {
+            rRef->setGeometryReference(segmentModel);
         }
     }
     delete lineModel3dsmax;
@@ -362,14 +370,14 @@ SimpleMaterial TranslateGizmo::createMaterial(double r, double g, double b)
     return m;
 }
 
-void TranslateGizmo::placeElement(SimpleBody* r, const Matrix4x4d& rotation,
+void TranslateGizmo::placeElement(SimpleBody* rRef, const Matrix4x4d& rotation,
                                   const Matrix4x4d& subR,
                                   const Vector3Dd& subP,
                                   BOOLEAN positionFromElementRotation) const
 {
     Matrix4x4d eleR = rotation.multiply(subR);
-    r->setRotation(eleR);
-    r->setRotationInverse(eleR.invert());
+    rRef->setRotation(eleR);
+    rRef->setRotationInverse(eleR.invert());
     Vector3Dd eleP;
     if ( positionFromElementRotation ) {
         eleP = eleR.multiply(subP).add(getPosition());
@@ -377,13 +385,13 @@ void TranslateGizmo::placeElement(SimpleBody* r, const Matrix4x4d& rotation,
     else {
         eleP = rotation.multiply(subP).add(getPosition());
     }
-    r->setPosition(eleP);
+    rRef->setPosition(eleP);
 }
 
 void TranslateGizmo::calculateGeometryState(const Vector3Dd& /*translation*/,
                                             const Matrix4x4d& /*rotation*/,
                                             BOOLEAN /*autosize*/,
-                                            int initialdu, Camera* camera)
+                                            int initialdu, Camera* cameraRef)
 {
     //-----------------------------------------------------------------
     int i;
@@ -395,7 +403,7 @@ void TranslateGizmo::calculateGeometryState(const Vector3Dd& /*translation*/,
 
     yellowTransparent = yellowTransparent.withOpacity(0.2);
 
-    if ( camera == NULL ) {
+    if ( cameraRef == NULL ) {
         return;
     }
 
@@ -410,19 +418,19 @@ void TranslateGizmo::calculateGeometryState(const Vector3Dd& /*translation*/,
     Matrix4x4d R = transformationMatrix.withoutTranslation();
     Matrix4x4d subR;
 
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     if ( selectedResizing ) {
         Vector3Dd p = getPosition();
-        Vector3Dd right = camera->getLeft().multiply(-1);
+        Vector3Dd right = cameraRef->getLeft().multiply(-1);
 
         right = right.normalized();
         Vector3Dd a;
         Vector3Dd b;
 
         // Keeps the last scale if the size in pixels can not be measured
-        if ( camera->projectPointUsingRayMethod(p, &a) &&
-             camera->projectPointUsingRayMethod(p.add(right), &b) ) {
+        if ( cameraRef->projectPointUsingRayMethod(p, &a) &&
+             cameraRef->projectPointUsingRayMethod(p.add(right), &b) ) {
             double factor = a.subtract(b).length();
 
             if ( factor > VSDK::EPSILON ) {
@@ -442,7 +450,7 @@ void TranslateGizmo::calculateGeometryState(const Vector3Dd& /*translation*/,
     boxModel->setSize(scale*BOX_SIDE, scale*BOX_SIDE, scale*BOX_HEIGHT);
 
     //-----------------------------------------------------------------
-    Vector3Dd front = camera->getFront();
+    Vector3Dd front = cameraRef->getFront();
     Vector3Dd axisI(1, 0, 0);
     Vector3Dd axisJ(0, 1, 0);
     Vector3Dd axisK(0, 0, 1);
@@ -451,7 +459,7 @@ void TranslateGizmo::calculateGeometryState(const Vector3Dd& /*translation*/,
     BOOLEAN jPar;
     BOOLEAN kPar;
 
-    orthogonalCamera = (camera->getProjectionMode() ==
+    orthogonalCamera = (cameraRef->getProjectionMode() ==
                         Camera::PROJECTION_MODE_ORTHOGONAL);
     iPar = (fabs(front.dotProduct(axisI)) > 1.0-VSDK::EPSILON);
     jPar = (fabs(front.dotProduct(axisJ)) > 1.0-VSDK::EPSILON);
@@ -466,177 +474,178 @@ void TranslateGizmo::calculateGeometryState(const Vector3Dd& /*translation*/,
     for ( i = 0, index = 1;
           index <= 12 && i < elements.size();
           index++, i++ ) {
-        SimpleBody* r = elements.get(i);
-        r->setGeometryReference(NULL);
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* rRef = elements.get(i);
+        rRef->setGeometryReference(NULL);
         switch ( index ) {
           case X_AXIS_ELEMENT:
             if ( !(orthogonalCamera && iPar) ) {
                 // Basic model
-                r->setGeometryReference(arrowModel);
+                rRef->setGeometryReference(arrowModel);
                 if ( currentSelection == X_AXIS_GROUP ||
                      currentSelection == XY_PLANE_GROUP ||
                      currentSelection == XZ_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(red));
+                    rRef->setMaterial(new SimpleMaterial(red));
                 }
-                placeElement(r, R, rotY,
+                placeElement(rRef, R, rotY,
                     Vector3Dd(0, 0, scale*0.2* ARROW_LENGTH), TRUE);
             }
             break;
           case Y_AXIS_ELEMENT:
             if ( !(orthogonalCamera && jPar) ) {
                 // Basic model
-                r->setGeometryReference(arrowModel);
+                rRef->setGeometryReference(arrowModel);
                 if ( currentSelection == Y_AXIS_GROUP ||
                      currentSelection == XY_PLANE_GROUP ||
                      currentSelection == YZ_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(green));
+                    rRef->setMaterial(new SimpleMaterial(green));
                 }
-                placeElement(r, R, rotMinusX,
+                placeElement(rRef, R, rotMinusX,
                     Vector3Dd(0, 0, scale*0.2* ARROW_LENGTH), TRUE);
             }
             break;
           case Z_AXIS_ELEMENT:
             if ( !(orthogonalCamera && kPar) ) {
                 // Basic model
-                r->setGeometryReference(arrowModel);
+                rRef->setGeometryReference(arrowModel);
                 if ( currentSelection == Z_AXIS_GROUP ||
                      currentSelection == YZ_PLANE_GROUP ||
                      currentSelection == XZ_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(blue));
+                    rRef->setMaterial(new SimpleMaterial(blue));
                 }
-                placeElement(r, R, identity,
+                placeElement(rRef, R, identity,
                     Vector3Dd(0, 0, scale*0.2* ARROW_LENGTH), TRUE);
             }
             break;
           case XYY_SEGMENT_ELEMENT:
             if ( !(orthogonalCamera && (iPar || jPar)) ) {
                 // Basic model
-                r->setGeometryReference(cylinderModel);
+                rRef->setGeometryReference(cylinderModel);
                 if ( currentSelection == XY_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(green));
+                    rRef->setMaterial(new SimpleMaterial(green));
                 }
-                placeElement(r, R, rotY,
+                placeElement(rRef, R, rotY,
                     Vector3Dd(0, scale* SEGMENT_LENGTH, 0), TRUE);
             }
             break;
           case XYX_SEGMENT_ELEMENT:
             if ( !(orthogonalCamera && (iPar || jPar)) ) {
                 // Basic model
-                r->setGeometryReference(cylinderModel);
+                rRef->setGeometryReference(cylinderModel);
                 if ( currentSelection == XY_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(red));
+                    rRef->setMaterial(new SimpleMaterial(red));
                 }
-                placeElement(r, R, rotMinusX,
+                placeElement(rRef, R, rotMinusX,
                     Vector3Dd(scale* SEGMENT_LENGTH, 0, 0), TRUE);
             }
             break;
           case YZZ_SEGMENT_ELEMENT:
             // Basic model
             if ( !(orthogonalCamera && (jPar || kPar)) ) {
-                r->setGeometryReference(cylinderModel);
+                rRef->setGeometryReference(cylinderModel);
                 if ( currentSelection == YZ_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(blue));
+                    rRef->setMaterial(new SimpleMaterial(blue));
                 }
-                placeElement(r, R, rotMinusX,
+                placeElement(rRef, R, rotMinusX,
                     Vector3Dd(0, 0, scale* SEGMENT_LENGTH), FALSE);
             }
             break;
           case YZY_SEGMENT_ELEMENT:
             if ( !(orthogonalCamera && (jPar || kPar)) ) {
                 // Basic model
-                r->setGeometryReference(cylinderModel);
+                rRef->setGeometryReference(cylinderModel);
                 if ( currentSelection == YZ_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(green));
+                    rRef->setMaterial(new SimpleMaterial(green));
                 }
-                placeElement(r, R, identity,
+                placeElement(rRef, R, identity,
                     Vector3Dd(0, scale* SEGMENT_LENGTH, 0), FALSE);
             }
             break;
           case XZZ_SEGMENT_ELEMENT:
             if ( !(orthogonalCamera && (iPar || kPar)) ) {
                 // Basic model
-                r->setGeometryReference(cylinderModel);
+                rRef->setGeometryReference(cylinderModel);
                 if ( currentSelection == XZ_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(blue));
+                    rRef->setMaterial(new SimpleMaterial(blue));
                 }
-                placeElement(r, R, rotY,
+                placeElement(rRef, R, rotY,
                     Vector3Dd(0, 0, scale* SEGMENT_LENGTH), FALSE);
             }
             break;
           case XZX_SEGMENT_ELEMENT:
             if ( !(orthogonalCamera && (iPar || kPar)) ) {
                 // Basic model
-                r->setGeometryReference(cylinderModel);
+                rRef->setGeometryReference(cylinderModel);
                 if ( currentSelection == XZ_PLANE_GROUP ) {
-                    r->setMaterial(new SimpleMaterial(yellow));
+                    rRef->setMaterial(new SimpleMaterial(yellow));
                 }
                 else {
-                    r->setMaterial(new SimpleMaterial(red));
+                    rRef->setMaterial(new SimpleMaterial(red));
                 }
-                placeElement(r, R, identity,
+                placeElement(rRef, R, identity,
                     Vector3Dd(scale* SEGMENT_LENGTH, 0, 0), FALSE);
             }
             break;
           case XY_BOX_ELEMENT:
             if ( !(orthogonalCamera && (iPar || jPar)) ) {
                 // Basic model
-                r->setGeometryReference(NULL);
+                rRef->setGeometryReference(NULL);
                 if ( currentSelection != XY_PLANE_GROUP ) {
                     break;
                 }
-                r->setGeometryReference(boxModel);
-                r->setMaterial(new SimpleMaterial(yellowTransparent));
-                placeElement(r, R, identity,
+                rRef->setGeometryReference(boxModel);
+                rRef->setMaterial(new SimpleMaterial(yellowTransparent));
+                placeElement(rRef, R, identity,
                     Vector3Dd(scale*BOX_SIDE/2, scale*BOX_SIDE/2, 0), FALSE);
             }
             break;
           case YZ_BOX_ELEMENT:
             if ( !(orthogonalCamera && (jPar || kPar)) ) {
                 // Basic model
-                r->setGeometryReference(NULL);
+                rRef->setGeometryReference(NULL);
                 if ( currentSelection != YZ_PLANE_GROUP ) {
                     break;
                 }
-                r->setGeometryReference(boxModel);
-                r->setMaterial(new SimpleMaterial(yellowTransparent));
-                placeElement(r, R, rotY,
+                rRef->setGeometryReference(boxModel);
+                rRef->setMaterial(new SimpleMaterial(yellowTransparent));
+                placeElement(rRef, R, rotY,
                     Vector3Dd(0, scale*BOX_SIDE/2, scale*BOX_SIDE/2), FALSE);
             }
             break;
           case XZ_BOX_ELEMENT:
             if ( !(orthogonalCamera && (iPar || kPar)) ) {
                 // Basic model
-                r->setGeometryReference(NULL);
+                rRef->setGeometryReference(NULL);
                 if ( currentSelection != XZ_PLANE_GROUP ) {
                     break;
                 }
-                r->setGeometryReference(boxModel);
-                r->setMaterial(new SimpleMaterial(yellowTransparent));
-                placeElement(r, R, rotX,
+                rRef->setGeometryReference(boxModel);
+                rRef->setMaterial(new SimpleMaterial(yellowTransparent));
+                placeElement(rRef, R, rotX,
                     Vector3Dd(scale*BOX_SIDE/2, 0, scale*BOX_SIDE/2), FALSE);
             }
             break;
@@ -664,7 +673,7 @@ void TranslateGizmo::setTransformationMatrix(
     Matrix4x4d R = transformationMatrix.withoutTranslation();
     calculateGeometryState(getPosition(),
                            R, selectedResizing, apparentSizeInPixels,
-                           camera);
+                           cameraRef);
 }
 
 Matrix4x4d TranslateGizmo::getTransformationMatrix() const
@@ -677,7 +686,7 @@ void TranslateGizmo::updateGeometryState()
     Matrix4x4d R = transformationMatrix.withoutTranslation();
 
     calculateGeometryState(getPosition(), R, selectedResizing,
-        apparentSizeInPixels, camera);
+        apparentSizeInPixels, cameraRef);
 }
 
 int TranslateGizmo::getPersistentSelection() const

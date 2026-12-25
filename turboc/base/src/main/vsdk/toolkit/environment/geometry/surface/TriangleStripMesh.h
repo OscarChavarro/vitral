@@ -17,6 +17,7 @@ private:
     ArrayList<Vertex> vertexes;
     ArrayList< ArrayList<int> > strips;
 
+    /// OWN (return): new object; the caller deletes it.
     double* calculateMinMaxPositions() const;
 
     /**
@@ -31,10 +32,12 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     TriangleStripMesh();
 
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     const ArrayList<Vertex>& getVertexes() const;
@@ -53,11 +56,15 @@ public:
     @return a new mesh with positions and triangles only, owned by the
     caller, or null if there are no vertexes or strips
     */
+    /// OWN (return): new object; the caller deletes it.
     TriangleMesh* exportToTriangleMesh() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
 };
 
 #endif

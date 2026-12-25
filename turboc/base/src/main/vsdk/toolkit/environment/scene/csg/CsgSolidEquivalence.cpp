@@ -33,7 +33,7 @@ BOOLEAN CsgSolidEquivalence::sameTranslation(const Matrix4x4d& a, const Matrix4x
 { for (int i=0;i<3;++i) if (a.get(i,3)!=b.get(i,3)) return FALSE; return TRUE; }
 
 BOOLEAN CsgSolidEquivalence::signedPermutation(const Matrix4x4d& a, const Matrix4x4d& b,
-    int* axes, int* signs)
+    int* axesRef, int* signsRef)
 {
     if (!sameTranslation(a,b)) return FALSE;
     BOOLEAN used[3]={FALSE,FALSE,FALSE};
@@ -45,31 +45,33 @@ BOOLEAN CsgSolidEquivalence::signedPermutation(const Matrix4x4d& a, const Matrix
                 if (a.get(i,k)!=b.get(i,j)) same=FALSE;
                 if (a.get(i,k)!=-b.get(i,j)) reverse=FALSE;
             }
-            if (same || reverse) { axes[j]=k; signs[j]=same?1:-1; used[k]=TRUE; found=TRUE; }
+            if (same || reverse) { axesRef[j]=k; signsRef[j]=same?1:-1; used[k]=TRUE; found=TRUE; }
         }
         if (!found) return FALSE;
     }
     return TRUE;
 }
 
-BOOLEAN CsgSolidEquivalence::proportional(const double* a, const double* b, int count)
+BOOLEAN CsgSolidEquivalence::proportional(const double* aRef, const double* bRef, int count)
 { int i;
     int pivot=-1;
     for (i =0;i<count;++i) {
-        if (!Double::isFinite(a[i]) || !Double::isFinite(b[i])) return FALSE;
-        if (pivot<0 && (a[i]!=0 || b[i]!=0)) pivot=i;
+        if (!Double::isFinite(aRef[i]) || !Double::isFinite(bRef[i])) return FALSE;
+        if (pivot<0 && (aRef[i]!=0 || bRef[i]!=0)) pivot=i;
     }
-    if (pivot<0 || a[pivot]==0 || b[pivot]==0 || (a[pivot]<0)!=(b[pivot]<0)) return FALSE;
+    if (pivot<0 || aRef[pivot]==0 || bRef[pivot]==0 || (aRef[pivot]<0)!=(bRef[pivot]<0)) return FALSE;
     for (i =0;i<count;++i)
-        if (!CsgExactArithmetic::equalProducts(a[i],b[pivot],b[i],a[pivot])) return FALSE;
+        if (!CsgExactArithmetic::equalProducts(aRef[i],bRef[pivot],bRef[i],aRef[pivot])) return FALSE;
     return TRUE;
 }
 
 BOOLEAN CsgSolidEquivalence::sameBox(const Box& a, const Matrix4x4d& pa, const Box& b, const Matrix4x4d& pb)
 { int i;
-    const Vector3Dd* ab=a.getRawBounds(); const Vector3Dd* bb=b.getRawBounds();
-    const double amin[3]={ab[0].x(),ab[0].y(),ab[0].z()}, amax[3]={ab[1].x(),ab[1].y(),ab[1].z()};
-    const double bmin[3]={bb[0].x(),bb[0].y(),bb[0].z()}, bmax[3]={bb[1].x(),bb[1].y(),bb[1].z()};
+    /// BORROW: `abRef`, `bbRef`: result of `Box::getRawBounds`; valid in this function; never
+    /// deleted here.
+    const Vector3Dd* abRef=a.getRawBounds(); const Vector3Dd* bbRef=b.getRawBounds();
+    const double amin[3]={abRef[0].x(),abRef[0].y(),abRef[0].z()}, amax[3]={abRef[1].x(),abRef[1].y(),abRef[1].z()};
+    const double bmin[3]={bbRef[0].x(),bbRef[0].y(),bbRef[0].z()}, bmax[3]={bbRef[1].x(),bbRef[1].y(),bbRef[1].z()};
     for (i =0;i<3;++i)
         if (!Double::isFinite(amin[i]) || !Double::isFinite(amax[i]) ||
             !Double::isFinite(bmin[i]) || !Double::isFinite(bmax[i]) ||
@@ -133,12 +135,12 @@ BOOLEAN CsgSolidEquivalence::sameBox(const Box& a, const Matrix4x4d& pa, const B
     return TRUE;
 }
 
-BOOLEAN CsgSolidEquivalence::axisPlane(const double* coefficients, const Matrix4x4d& placement,
+BOOLEAN CsgSolidEquivalence::axisPlane(const double* coefficientsRef, const Matrix4x4d& placement,
     int& axis, double& scale, double& offset, double& root, BOOLEAN& positive)
 { int i;
     int local=-1;
-    for (i =0;i<4;++i) if (!Double::isFinite(coefficients[i])) return FALSE;
-    for (i =0;i<3;++i) if (coefficients[i]!=0) { if (local>=0) return FALSE; local=i; }
+    for (i =0;i<4;++i) if (!Double::isFinite(coefficientsRef[i])) return FALSE;
+    for (i =0;i<3;++i) if (coefficientsRef[i]!=0) { if (local>=0) return FALSE; local=i; }
     if (local<0) return FALSE;
     axis=-1;
     for (int row=0;row<3;++row) {
@@ -149,30 +151,30 @@ BOOLEAN CsgSolidEquivalence::axisPlane(const double* coefficients, const Matrix4
         if (single) { if (axis>=0) return FALSE; axis=row; }
     }
     if (axis<0) return FALSE;
-    const double candidate=-coefficients[3]/coefficients[local];
+    const double candidate=-coefficientsRef[3]/coefficientsRef[local];
     if (!Double::isFinite(candidate) ||
-        !CsgExactArithmetic::equalProducts(candidate,coefficients[local],-coefficients[3],1)) return FALSE;
+        !CsgExactArithmetic::equalProducts(candidate,coefficientsRef[local],-coefficientsRef[3],1)) return FALSE;
     scale=placement.get(axis,local); offset=placement.get(axis,3); root=candidate;
-    positive=(coefficients[local]<0)==(scale<0);
+    positive=(coefficientsRef[local]<0)==(scale<0);
     return TRUE;
 }
 
-BOOLEAN CsgSolidEquivalence::sameOrientedPlane(const double* a, const Matrix4x4d& pa,
-    const double* b, const Matrix4x4d& pb)
+BOOLEAN CsgSolidEquivalence::sameOrientedPlane(const double* aRef, const Matrix4x4d& pa,
+    const double* bRef, const Matrix4x4d& pb)
 {
     int axisA=-1,axisB=-1; double scaleA=0,scaleB=0,offsetA=0,offsetB=0,rootA=0,rootB=0;
     BOOLEAN positiveA=FALSE,positiveB=FALSE;
-    if (axisPlane(a,pa,axisA,scaleA,offsetA,rootA,positiveA) &&
-        axisPlane(b,pb,axisB,scaleB,offsetB,rootB,positiveB))
+    if (axisPlane(aRef,pa,axisA,scaleA,offsetA,rootA,positiveA) &&
+        axisPlane(bRef,pb,axisB,scaleB,offsetB,rootB,positiveB))
         return axisA==axisB && positiveA==positiveB &&
             CsgExactArithmetic::equalAffine(scaleA,rootA,offsetA,scaleB,rootB,offsetB);
     double worldA[4],worldB[4];
-    if (CsgExactPlane::world(a,pa,worldA) && CsgExactPlane::world(b,pb,worldB))
+    if (CsgExactPlane::world(aRef,pa,worldA) && CsgExactPlane::world(bRef,pb,worldB))
         return proportional(worldA,worldB,4);
     int axes[3],signs[3];
-    if (!signedPermutation(pa,pb,axes,signs)) return CsgDyadicSolid::samePlanes(a,pa,b,pb);
-    const double transformed[4]={signs[0]*a[axes[0]],signs[1]*a[axes[1]],signs[2]*a[axes[2]],a[3]};
-    return proportional(transformed,b,4);
+    if (!signedPermutation(pa,pb,axes,signs)) return CsgDyadicSolid::samePlanes(aRef,pa,bRef,pb);
+    const double transformed[4]={signs[0]*aRef[axes[0]],signs[1]*aRef[axes[1]],signs[2]*aRef[axes[2]],aRef[3]};
+    return proportional(transformed,bRef,4);
 }
 
 BOOLEAN CsgSolidEquivalence::sameHalfSpace(const PlanarHalfSpace& a, const Matrix4x4d& pa,
@@ -228,11 +230,11 @@ BOOLEAN CsgSolidEquivalence::halfSpaceQuadric(const PlanarHalfSpace& plane, cons
     return sameOrientedPlane(a,pp,b,pq);
 }
 
-BOOLEAN CsgSolidEquivalence::worldQuadric(const QuadricSurface& quadric, const Matrix4x4d& placement, double* result)
+BOOLEAN CsgSolidEquivalence::worldQuadric(const QuadricSurface& quadric, const Matrix4x4d& placement, double* resultRef)
 {
     const Vector3Dd sq=quadric.squareCoefficients(), mixed=quadric.mixedCoefficients(), lin=quadric.linearCoefficients();
     const double local[10]={sq.x(),sq.y(),sq.z(),mixed.x(),mixed.y(),mixed.z(),lin.x(),lin.y(),lin.z(),quadric.constantCoefficient()};
-    return CsgExactQuadric::world(local,placement,result);
+    return CsgExactQuadric::world(local,placement,resultRef);
 }
 
 BOOLEAN CsgSolidEquivalence::sameQuadric(const QuadricSurface& a, const Matrix4x4d& pa,
@@ -260,15 +262,21 @@ BOOLEAN CsgSolidEquivalence::same(const SceneSolid& a, const SceneSolid& b)
 {
     if (&a==&b) return TRUE;
     // Each scene specialization explicitly exposes its unmodified core solid.
-    const Geometry* ga=a.getSolidEquivalenceGeometry();
-    const Geometry* gb=b.getSolidEquivalenceGeometry();
-    if (!ga || !gb) return FALSE;
+    /// BORROW: result of `SceneSolid::getSolidEquivalenceGeometry`; valid in this function; never
+    /// deleted here.
+    const Geometry* gaRef=a.getSolidEquivalenceGeometry();
+    /// BORROW: result of `SceneSolid::getSolidEquivalenceGeometry`; valid in this function; never
+    /// deleted here.
+    const Geometry* gbRef=b.getSolidEquivalenceGeometry();
+    if (!gaRef || !gbRef) return FALSE;
     Matrix4x4d pa,ia,pb,ib;
     if (a.queryAffinePlacement(pa,ia)!=AffinePlacementStatus::Valid ||
         b.queryAffinePlacement(pb,ib)!=AffinePlacementStatus::Valid) return FALSE;
-    const Sphere* sa=(ga!=NULL && ga->instanceOf(Sphere::CLASS) ? (const Sphere*)ga : (const Sphere*)NULL); const Sphere* sb=(gb!=NULL && gb->instanceOf(Sphere::CLASS) ? (const Sphere*)gb : (const Sphere*)NULL);
-    if (sa && sb && sa->getClass()==&Sphere::CLASS && sb->getClass()==&Sphere::CLASS) {
-        const double ra=sa->getRadius(), rb=sb->getRadius();
+    /// BORROW: `gaRef`; valid in this function; never deleted here.
+    /// BORROW: `gbRef`; valid in this function; never deleted here.
+    const Sphere* saRef=(gaRef!=NULL && gaRef->instanceOf(Sphere::CLASS) ? (const Sphere*)gaRef : (const Sphere*)NULL); const Sphere* sbRef=(gbRef!=NULL && gbRef->instanceOf(Sphere::CLASS) ? (const Sphere*)gbRef : (const Sphere*)NULL);
+    if (saRef && sbRef && saRef->getClass()==&Sphere::CLASS && sbRef->getClass()==&Sphere::CLASS) {
+        const double ra=saRef->getRadius(), rb=sbRef->getRadius();
         if (!Double::isFinite(ra) || !Double::isFinite(rb) || ra<=0 || rb<=0 || !sameTranslation(pa,pb)) return FALSE;
         BOOLEAN used[3]={FALSE,FALSE,FALSE};
         for (int j=0;j<3;++j) {
@@ -285,15 +293,21 @@ BOOLEAN CsgSolidEquivalence::same(const SceneSolid& a, const SceneSolid& b)
         }
         return TRUE;
     }
-    const Box* ba=(ga!=NULL && ga->instanceOf(Box::CLASS) ? (const Box*)ga : (const Box*)NULL); const Box* bb=(gb!=NULL && gb->instanceOf(Box::CLASS) ? (const Box*)gb : (const Box*)NULL);
-    if (ba && bb && ba->getClass()==&Box::CLASS && bb->getClass()==&Box::CLASS) return sameBox(*ba,pa,*bb,pb);
-    const PlanarHalfSpace* ha=(ga!=NULL && ga->instanceOf(PlanarHalfSpace::CLASS) ? (const PlanarHalfSpace*)ga : (const PlanarHalfSpace*)NULL); const PlanarHalfSpace* hb=(gb!=NULL && gb->instanceOf(PlanarHalfSpace::CLASS) ? (const PlanarHalfSpace*)gb : (const PlanarHalfSpace*)NULL);
-    if (ha && hb && ha->getClass()==&PlanarHalfSpace::CLASS && hb->getClass()==&PlanarHalfSpace::CLASS) return sameHalfSpace(*ha,pa,*hb,pb);
-    const QuadricSurface* qa=(ga!=NULL && ga->instanceOf(QuadricSurface::CLASS) ? (const QuadricSurface*)ga : (const QuadricSurface*)NULL); const QuadricSurface* qb=(gb!=NULL && gb->instanceOf(QuadricSurface::CLASS) ? (const QuadricSurface*)gb : (const QuadricSurface*)NULL);
-    if (qa && qb && qa->getClass()==&QuadricSurface::CLASS && qb->getClass()==&QuadricSurface::CLASS) return sameQuadric(*qa,pa,*qb,pb);
-    if (sa && qb && sa->getClass()==&Sphere::CLASS && qb->getClass()==&QuadricSurface::CLASS) return sphereQuadric(*sa,pa,*qb,pb);
-    if (sb && qa && sb->getClass()==&Sphere::CLASS && qa->getClass()==&QuadricSurface::CLASS) return sphereQuadric(*sb,pb,*qa,pa);
-    if (ha && qb && ha->getClass()==&PlanarHalfSpace::CLASS && qb->getClass()==&QuadricSurface::CLASS) return halfSpaceQuadric(*ha,pa,*qb,pb);
-    if (hb && qa && hb->getClass()==&PlanarHalfSpace::CLASS && qa->getClass()==&QuadricSurface::CLASS) return halfSpaceQuadric(*hb,pb,*qa,pa);
+    /// BORROW: `gaRef`; valid in this function; never deleted here.
+    /// BORROW: `gbRef`; valid in this function; never deleted here.
+    const Box* baRef=(gaRef!=NULL && gaRef->instanceOf(Box::CLASS) ? (const Box*)gaRef : (const Box*)NULL); const Box* bbRef=(gbRef!=NULL && gbRef->instanceOf(Box::CLASS) ? (const Box*)gbRef : (const Box*)NULL);
+    if (baRef && bbRef && baRef->getClass()==&Box::CLASS && bbRef->getClass()==&Box::CLASS) return sameBox(*baRef,pa,*bbRef,pb);
+    /// BORROW: `gaRef`; valid in this function; never deleted here.
+    /// BORROW: `gbRef`; valid in this function; never deleted here.
+    const PlanarHalfSpace* haRef=(gaRef!=NULL && gaRef->instanceOf(PlanarHalfSpace::CLASS) ? (const PlanarHalfSpace*)gaRef : (const PlanarHalfSpace*)NULL); const PlanarHalfSpace* hbRef=(gbRef!=NULL && gbRef->instanceOf(PlanarHalfSpace::CLASS) ? (const PlanarHalfSpace*)gbRef : (const PlanarHalfSpace*)NULL);
+    if (haRef && hbRef && haRef->getClass()==&PlanarHalfSpace::CLASS && hbRef->getClass()==&PlanarHalfSpace::CLASS) return sameHalfSpace(*haRef,pa,*hbRef,pb);
+    /// BORROW: `gaRef`; valid in this function; never deleted here.
+    /// BORROW: `gbRef`; valid in this function; never deleted here.
+    const QuadricSurface* qaRef=(gaRef!=NULL && gaRef->instanceOf(QuadricSurface::CLASS) ? (const QuadricSurface*)gaRef : (const QuadricSurface*)NULL); const QuadricSurface* qbRef=(gbRef!=NULL && gbRef->instanceOf(QuadricSurface::CLASS) ? (const QuadricSurface*)gbRef : (const QuadricSurface*)NULL);
+    if (qaRef && qbRef && qaRef->getClass()==&QuadricSurface::CLASS && qbRef->getClass()==&QuadricSurface::CLASS) return sameQuadric(*qaRef,pa,*qbRef,pb);
+    if (saRef && qbRef && saRef->getClass()==&Sphere::CLASS && qbRef->getClass()==&QuadricSurface::CLASS) return sphereQuadric(*saRef,pa,*qbRef,pb);
+    if (sbRef && qaRef && sbRef->getClass()==&Sphere::CLASS && qaRef->getClass()==&QuadricSurface::CLASS) return sphereQuadric(*sbRef,pb,*qaRef,pa);
+    if (haRef && qbRef && haRef->getClass()==&PlanarHalfSpace::CLASS && qbRef->getClass()==&QuadricSurface::CLASS) return halfSpaceQuadric(*haRef,pa,*qbRef,pb);
+    if (hbRef && qaRef && hbRef->getClass()==&PlanarHalfSpace::CLASS && qaRef->getClass()==&QuadricSurface::CLASS) return halfSpaceQuadric(*hbRef,pb,*qaRef,pa);
     return FALSE;
 }

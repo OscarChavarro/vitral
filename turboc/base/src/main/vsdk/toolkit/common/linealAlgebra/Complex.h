@@ -24,6 +24,7 @@ public:
     Complex cos() const;
     Complex tan() const;
     static Complex plus(const Complex& a, const Complex& b);
+    /// OWN (return): new object; the caller deletes it.
     String* toString() const;
 
     double getR() const { return r; }

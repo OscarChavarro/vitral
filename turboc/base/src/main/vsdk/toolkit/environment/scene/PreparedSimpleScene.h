@@ -30,6 +30,8 @@ class PreparedSimpleScene {
     enum { CACHE_LINE_BYTES = 64 };
     char isolationBefore[CACHE_LINE_BYTES];
     PreparedScene scene;
+    /// ARENA: bodies of the list given to the constructor, owned by the scene; they must outlive
+    /// this table; never deleted here.
     ArrayList<SimpleBody*> bodies;
     ArrayList<long long> bodyVersions;
     ArrayList<SurfaceAppearance> appearances;
@@ -48,6 +50,7 @@ class PreparedSimpleScene {
 
     const PreparedScene& getScene() const { return scene; }
     int getNumberOfBodies() const { return (int)bodies.size(); }
+    /// BORROW (return): element of `bodies`; never deleted by the caller.
     SimpleBody* getBody(int i) const { return bodies.get(i); }
     /** @return true if a body of type SPHERE is hit in [0, infinity), at `t` */
     BOOLEAN hitSphere(int body, const Ray& ray, double& t) const;
@@ -69,29 +72,35 @@ class PreparedSimpleScene {
     Nearest body along a ray.
     @param minimumDistance hits up to this distance are ignored: the
     tolerance of the integrator against self intersections
-    @param outHit receives the distance and the body, mesh and triangle
+    @param outHitRef receives the distance and the body, mesh and triangle
     indices of the hit (see `resolveSurface` for its surface data)
-    @param candidateHit scratch
+    @param candidateHitRef scratch
     @return true if there is a hit
     */
-    BOOLEAN closestHit(const Ray& ray, double minimumDistance, RayHit* outHit, RayHit* candidateHit,
-        RayQueryWorkspace* workspace) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `candidateHitRef`, `workspaceRef`: storage of the calling thread; valid during this
+    /// call; never deleted here.
+    BOOLEAN closestHit(const Ray& ray, double minimumDistance, RayHit* outHitRef, RayHit* candidateHitRef,
+        RayQueryWorkspace* workspaceRef) const;
 
     /**
     Computes the surface data of a hit of `closestHit`.
     @param hitRay the traced ray, with the distance of the hit
     @param detailMask data to compute (`RayHit::DETAIL_*`)
-    @param outHit receives the data, with a material index of this scene
+    @param outHitRef receives the data, with a material index of this scene
     */
-    void resolveSurface(const Ray& hitRay, const RayHit& firstHit, int detailMask, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void resolveSurface(const Ray& hitRay, const RayHit& firstHit, int detailMask, RayHit* outHitRef) const;
 
     /**
     Fraction of the light that crosses the bodies found between two distances
     of a ray: 0 as soon as one is opaque, and otherwise the product of the
     transmission coefficients of the bodies.
     */
+    /// BORROW: `candidateHitRef`, `workspaceRef`: storage of the calling thread; valid during this
+    /// call; never deleted here.
     double transmittance(const Ray& ray, double minimumDistance, double maximumDistance,
-        RayHit* candidateHit, RayQueryWorkspace* workspace, BOOLEAN recordStatistics) const;
+        RayHit* candidateHitRef, RayQueryWorkspace* workspaceRef, BOOLEAN recordStatistics) const;
 };
 
 #endif

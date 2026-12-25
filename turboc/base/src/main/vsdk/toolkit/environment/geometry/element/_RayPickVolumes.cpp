@@ -26,34 +26,34 @@ collect(const Ray& ray, int count, const _RayPickVolumes& volumes,
 }
 
 void
-_RayPickVolumes::fillDetail(int index, const Ray& ray, double t, BOOLEAN normalReversed, RayHit* hit) const
+_RayPickVolumes::fillDetail(int index, const Ray& ray, double t, BOOLEAN normalReversed, RayHit* hitRef) const
 {
-    if ( hit == NULL || !hit->needsAnySurfaceData() ) {
+    if ( hitRef == NULL || !hitRef->needsAnySurfaceData() ) {
         return;
     }
-    hit->beginDetailEvaluation();
+    hitRef->beginDetailEvaluation();
     Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if ( hit->needsPoint() ) {
-        hit->setPoint(p);
-        hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    if ( hitRef->needsPoint() ) {
+        hitRef->setPoint(p);
+        hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
     Vector3Dd normal = pickNormal(index, p);
-    if ( hit->needsNormal() && normal.length() > 0 ) {
+    if ( hitRef->needsNormal() && normal.length() > 0 ) {
         normal = normal.normalized();
-        hit->setNormal(normalReversed ? normal.multiply(-1) : normal);
-        hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+        hitRef->setNormal(normalReversed ? normal.multiply(-1) : normal);
+        hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
 }
 
 RayFirstHitStatus::Value
-_RayPickVolumes::queryPickFirstHit(const Geometry* owner, const Ray& ray,
-    const RayCrossingQuery& query, RayHit* result, RayBoundary* boundary) const
+_RayPickVolumes::queryPickFirstHit(const Geometry* ownerRef, const Ray& ray,
+    const RayCrossingQuery& query, RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    if ( result != NULL ) {
-        result->clear();
+    if ( resultRef != NULL ) {
+        resultRef->clear();
     }
-    if ( boundary != NULL ) {
-        *boundary = RayBoundary();
+    if ( boundaryRef != NULL ) {
+        *boundaryRef = RayBoundary();
     }
     RayFirstHitStatus::Value status = _RayPickIntervals::validate(ray, query);
     if ( status != RayFirstHitStatus::Hit ) {
@@ -76,15 +76,15 @@ _RayPickVolumes::queryPickFirstHit(const Geometry* owner, const Ray& ray,
             return RayFirstHitStatus::Indeterminate;
         }
         int index = intervals.getBoundaryOwner(k);
-        if ( boundary != NULL ) {
-            *boundary = RayBoundary(t, owner, FALSE, index);
+        if ( boundaryRef != NULL ) {
+            *boundaryRef = RayBoundary(t, ownerRef, FALSE, index);
         }
-        if ( result != NULL ) {
-            result->setHitDistance(t);
-            if ( result->shouldStoreRay() ) {
-                result->setRay(ray.withT(t));
+        if ( resultRef != NULL ) {
+            resultRef->setHitDistance(t);
+            if ( resultRef->shouldStoreRay() ) {
+                resultRef->setRay(ray.withT(t));
             }
-            fillDetail(index, ray, t, FALSE, result);
+            fillDetail(index, ray, t, FALSE, resultRef);
         }
         return RayFirstHitStatus::Hit;
     }
@@ -92,29 +92,29 @@ _RayPickVolumes::queryPickFirstHit(const Geometry* owner, const Ray& ray,
 }
 
 RayFirstHitStatus::Value
-_RayPickVolumes::queryPickSurfaceDetail(const Geometry* owner, const Ray& ray,
-    const RayBoundary& boundary, RayHit* hit) const
+_RayPickVolumes::queryPickSurfaceDetail(const Geometry* ownerRef, const Ray& ray,
+    const RayBoundary& boundary, RayHit* hitRef) const
 {
-    if ( hit != NULL ) {
-        hit->clear();
+    if ( hitRef != NULL ) {
+        hitRef->clear();
     }
-    if ( hit == NULL || boundary.getGeometry() != owner || boundary.getSurfaceIndex() < 0 ||
+    if ( hitRef == NULL || boundary.getGeometry() != ownerRef || boundary.getSurfaceIndex() < 0 ||
          boundary.getSurfaceIndex() >= getPickVolumeCount() || !Double::isFinite(boundary.getT()) ) {
         return RayFirstHitStatus::InvalidInput;
     }
     if ( boundary.getInstanceCount() != 0 ) {
         return RayFirstHitStatus::Unsupported;
     }
-    hit->setHitDistance(boundary.getT());
-    if ( hit->shouldStoreRay() ) {
-        hit->setRay(ray.withT(boundary.getT()));
+    hitRef->setHitDistance(boundary.getT());
+    if ( hitRef->shouldStoreRay() ) {
+        hitRef->setRay(ray.withT(boundary.getT()));
     }
-    fillDetail((int)boundary.getSurfaceIndex(), ray, boundary.getT(), boundary.isNormalReversed(), hit);
+    fillDetail((int)boundary.getSurfaceIndex(), ray, boundary.getT(), boundary.isNormalReversed(), hitRef);
     return RayFirstHitStatus::Hit;
 }
 
 RayCrossingSupport::Value
-_RayPickVolumes::emitPickCrossings(const Geometry* owner, const Ray& ray,
+_RayPickVolumes::emitPickCrossings(const Geometry* ownerRef, const Ray& ray,
     const RayCrossingQuery& query, RayCrossingSink& sink) const
 {
     RayFirstHitStatus::Value status = _RayPickIntervals::validate(ray, query);
@@ -135,7 +135,7 @@ _RayPickVolumes::emitPickCrossings(const Geometry* owner, const Ray& ray,
     for ( k = 0; k < intervals.getBoundaryCount(); k++ ) {
         double t = intervals.getBoundary(k);
         if ( t >= query.getMinT() && t <= query.getMaxT() ) {
-            RayCrossing event(t, owner, RayCrossingKind::Unclassified);
+            RayCrossing event(t, ownerRef, RayCrossingKind::Unclassified);
             event.setSurfaceIndex(intervals.getBoundaryOwner(k));
             sink.crossing(event);
         }

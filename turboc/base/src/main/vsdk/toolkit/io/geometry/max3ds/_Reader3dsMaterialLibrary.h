@@ -24,6 +24,7 @@ pattern.
 class _Reader3dsFolderImages : public Function<const String &, Image *> {
 public:
     explicit _Reader3dsFolderImages(const String &folder);
+    /// OWN (return): new image; the caller deletes it.
     virtual Image *apply(const String &filename);
 
 private:
@@ -45,26 +46,37 @@ the images of the texture maps are given to the scene, which owns them
 class _Reader3dsMaterialLibrary {
 public:
     /**
-    @param textureImages gives a new image of a texture map from the name of
+    @param textureImagesRef gives a new image of a texture map from the name of
     its file (not owned); NULL for no textures
-    @param scene receives the images of the texture maps
+    @param sceneRef receives the images of the texture maps
     */
-    _Reader3dsMaterialLibrary(Function<const String &, Image *> *textureImages, SimpleScene *scene);
+    /// BORROW: `textureImagesRef`: kept in attribute `textureImagesRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `sceneRef`: scene of the caller, which receives and owns the images; must outlive
+    /// this library.
+    _Reader3dsMaterialLibrary(Function<const String &, Image *> *textureImagesRef, SimpleScene *sceneRef);
     ~_Reader3dsMaterialLibrary();
 
     int read(const _Reader3dsChunk &materialChunk);
 
     /// A copy of the material with the name, or of the default material
+    /// OWN (return): new object; the caller deletes it.
     SimpleMaterial *material(const String &name) const;
 
     /// The texture image of the material with the name, or NULL
+    /// BORROW (return): image owned by the scene, or null; never deleted by the caller.
     Image *texture(const String &name);
 
 private:
-    Function<const String &, Image *> *textureImages;
-    SimpleScene *scene;
+    /// BORROW: function of the caller, or null; must outlive this library; never deleted here.
+    Function<const String &, Image *> *textureImagesRef;
+    /// BORROW: scene of the caller, which receives and owns the images; must outlive this library.
+    SimpleScene *sceneRef;
+    /// OWN: elements deleted in `_Reader3dsMaterialLibrary::~_Reader3dsMaterialLibrary`.
     ArrayList<SimpleMaterial *> materials;
     ArrayList<String> textureFilenames;
+    /// BORROW: elements owned by the scene that received them with `addImage`; null for an image
+    /// not found.
     HashMap<String, Image *> images;
     BOOLEAN bumpMapReported;
     BOOLEAN secondTextureReported;
@@ -72,16 +84,24 @@ private:
     _Reader3dsMaterialLibrary(const _Reader3dsMaterialLibrary &other);
     _Reader3dsMaterialLibrary &operator=(const _Reader3dsMaterialLibrary &other);
 
-    int readProperty(const _Reader3dsChunk &chunk, SimpleMaterial *material, String *textureFilename);
+    /// BORROW: `materialRef`, `textureFilenameRef`: valid during the call; never deleted here.
+    int readProperty(const _Reader3dsChunk &chunk, SimpleMaterial *materialRef, String *textureFilenameRef);
     int indexOf(const String &name) const;
-    BOOLEAN reportOnce(BOOLEAN reported, const char *feature);
-    static int readName(const _Reader3dsChunk &chunk, String *outName);
-    static int readColor(const _Reader3dsChunk &colorChunk, const char *role, ColorRgb *outColor);
-    static int readColorBytes(PersistenceElement *data, ColorRgb *outColor);
-    static int readColorFloats(PersistenceElement *data, ColorRgb *outColor);
-    static int readPercentage(const _Reader3dsChunk &percentageChunk, const char *role,
-                              long *outPercentage);
-    static int readMapFilename(const _Reader3dsChunk &mapChunk, String *outFilename);
+    /// BORROW: `featureRef`: valid during the call; never deleted here.
+    BOOLEAN reportOnce(BOOLEAN reported, const char *featureRef);
+    /// BORROW: `outNameRef`: valid during the call; never deleted here.
+    static int readName(const _Reader3dsChunk &chunk, String *outNameRef);
+    /// BORROW: `roleRef`, `outColorRef`: valid during the call; never deleted here.
+    static int readColor(const _Reader3dsChunk &colorChunk, const char *roleRef, ColorRgb *outColorRef);
+    /// BORROW: `dataRef`, `outColorRef`: valid during the call; never deleted here.
+    static int readColorBytes(PersistenceElement *dataRef, ColorRgb *outColorRef);
+    /// BORROW: `dataRef`, `outColorRef`: valid during the call; never deleted here.
+    static int readColorFloats(PersistenceElement *dataRef, ColorRgb *outColorRef);
+    /// BORROW: `roleRef`, `outPercentageRef`: valid during the call; never deleted here.
+    static int readPercentage(const _Reader3dsChunk &percentageChunk, const char *roleRef,
+                              long *outPercentageRef);
+    /// BORROW: `outFilenameRef`: valid during the call; never deleted here.
+    static int readMapFilename(const _Reader3dsChunk &mapChunk, String *outFilenameRef);
 };
 
 #endif

@@ -20,22 +20,28 @@ class DoomPalettePersistence
     enum { PALETTE_SIZE = 3 * COLORS };
 
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const PALETTES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PALETTE_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const COLOR_TYPE;
 
   public:
     /**
     The first palette, owned by the caller; throws java::IOException for a lump shorter than a palette
     */
-    static RGBColorPalette *importPalette(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static RGBColorPalette *importPalette(PersistenceElement &in, long length, String *outProblemRef);
     /**
     All the whole palettes of the lump, owned by the caller; throws java::IOException for a lump shorter than a
     palette
-    C++ port note: FALSE, with the message in `outProblem` and no palettes added, when they can not be read
+    C++ port note: FALSE, with the message in `outProblemRef` and no palettes added, when they can not be read
     */
-    static BOOLEAN importPalettes(PersistenceElement &in, long length, ArrayList<RGBColorPalette *> *outPalettes,
-                                  String *outProblem);
+    /// BORROW: `outPalettesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importPalettes(PersistenceElement &in, long length, ArrayList<RGBColorPalette *> *outPalettesRef,
+                                  String *outProblemRef);
 };
 
 #endif

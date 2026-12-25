@@ -3,8 +3,8 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/common/commandLineOptions/FileListOption.h"
 
-FileListOption::FileListOption(const char *name, const char *description):
-    CommandLineOption(name, 1, "FILE", description),
+FileListOption::FileListOption(const char *nameRef, const char *descriptionRef):
+    CommandLineOption(nameRef, 1, "FILE", descriptionRef),
     files(),
     openEnded(FALSE)
 {
@@ -21,8 +21,8 @@ FileListOption::isOpenEnded() const {
 }
 
 BOOLEAN
-FileListOption::parseValues(const String *values, CommandLineDiagnostics & /*diagnostics*/) {
-    files.add(values[0]);
+FileListOption::parseValues(const String *valuesRef, CommandLineDiagnostics & /*diagnostics*/) {
+    files.add(valuesRef[0]);
     return TRUE;
 }
 

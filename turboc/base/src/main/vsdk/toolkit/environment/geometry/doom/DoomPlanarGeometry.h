@@ -64,13 +64,15 @@ class DoomPlanarGeometry
     /**
     Side of a line where the point (x, y) is: 0 (front) or 1 (back)
     */
-    static long pointOnDivlineSide(fixed_t x, fixed_t y, const DoomDirectedLine *line);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    static long pointOnDivlineSide(fixed_t x, fixed_t y, const DoomDirectedLine *lineRef);
 
     /**
     The fraction of the first line where it crosses the second one; 0 when
     they are parallel
     */
-    static fixed_t interceptVector(const DoomDirectedLine *v2, const DoomDirectedLine *v1);
+    /// BORROW: `v2Ref`, `v1Ref`: valid during the call; never deleted here.
+    static fixed_t interceptVector(const DoomDirectedLine *v2Ref, const DoomDirectedLine *v1Ref);
 };
 
 #endif

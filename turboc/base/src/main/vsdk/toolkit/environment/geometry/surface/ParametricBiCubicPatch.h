@@ -16,6 +16,7 @@ class RayHit;
 class ParametricBiCubicPatch : public Surface {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
 private:
@@ -29,6 +30,7 @@ public:
 private:
     /// Note that the contourCurve must have 4 points with its respective
     /// control parameters.
+    /// OWN: deleted in the destructor and when it is replaced; may be null.
     ParametricCurve* contourCurve;
 
 private:
@@ -55,20 +57,25 @@ private:
     // patch, as it is immutable
     SharedPointer<const _ParametricBiCubicPatchIntersector> rayIntersector;
 
+    /// BORROW (return): result of `SharedPointer::get`; never deleted by the caller.
     const _ParametricBiCubicPatchIntersector* getRayIntersector() const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     static void fillHitInformation(
         const _ParametricBiCubicPatchIntersector& intersector,
         const _ParametricBiCubicPatchIntersector::PatchHit& hit,
-        const Ray& inRay, RayHit* outData);
+        const Ray& inRay, RayHit* outDataRef);
 
 private:
     int type;
 
 public:
     ParametricBiCubicPatch();
+    virtual ~ParametricBiCubicPatch();
 
+    /// OWN: `curve`: kept in attribute `contourCurve`; deleted by this patch.
     void buildFergusonPatch(ParametricCurve* curve);
-    void buildBezierPatch(const Vector3Dd controlMeshPoints[4][4]);
+    /// BORROW: `controlMeshPointsRef`: valid during the call; never deleted here.
+    void buildBezierPatch(const Vector3Dd controlMeshPointsRef[4][4]);
 
     /**
     Returns the control point of the Bezier patch equivalent to current
@@ -95,9 +102,13 @@ public:
     Vector3Dd evaluateBinormal(double s, double t);
     Vector3Dd evaluateNormal(double s, double t);
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& r) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double intT, RayHit* outDataRef) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     /**
@@ -107,6 +118,7 @@ public:
     [0, 1], so the lines of the mesh are isoparametric lines of the patch.
     @return a new mesh, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     QuadMesh* exportToQuadMesh();
 
 private:
@@ -121,8 +133,18 @@ public:
     const Matrix4x4d &getGeometryMatrixX() const { return geometryMatrixX; }
     const Matrix4x4d &getGeometryMatrixY() const { return geometryMatrixY; }
     const Matrix4x4d &getGeometryMatrixZ() const { return geometryMatrixZ; }
+    /// BORROW (return): attribute `contourCurve`; never deleted by the caller.
     ParametricCurve *getContourCurve() const { return contourCurve; }
-    void setContourCurve(ParametricCurve *value) { contourCurve = value; }
+    /**
+    Replaces the contour curve and deletes the previous one, unless it is the
+    same curve.
+    */
+    /// OWN: `value`: kept in attribute `contourCurve`; deleted by this patch; may be null.
+    void setContourCurve(ParametricCurve *value);
+private:
+    // Not copyable: declared and not defined
+    ParametricBiCubicPatch(const ParametricBiCubicPatch&);
+    ParametricBiCubicPatch& operator=(const ParametricBiCubicPatch&);
 };
 
 #endif

@@ -54,46 +54,50 @@ public:
 
     /**
     Adds the box of a column.
-    @param out list that receives the edges, in map units
+    @param outRef list that receives the edges, in map units
     @param boxSize the width of the box, in map units
     */
-    static void paintBox(Gizmo3DDrawList* out,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintBox(Gizmo3DDrawList* outRef,
                          const DoomMapVertexColumn& column, double boxSize,
                          BOOLEAN emphasized);
 
     /**
     Adds the points of a column, one for each of its 3D vertices.
-    @param out list that receives the points, in map units
+    @param outRef list that receives the points, in map units
     */
-    static void paintPoints(Gizmo3DDrawList* out,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintPoints(Gizmo3DDrawList* outRef,
                             const DoomMapVertexColumn& column,
                             BOOLEAN emphasized);
 
     /**
     Adds the index of a column beside its highest vertex, or nothing when that
     vertex is out of the view.
-    @param out list that receives the label, in pixels of the viewport from
+    @param outRef list that receives the label, in pixels of the viewport from
     its upper left corner
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param boxSize the width of the box, in map units
     */
-    static void paintLabel(Gizmo2DDrawList* out,
-                           const DoomMapVertexColumn& column, Camera* camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintLabel(Gizmo2DDrawList* outRef,
+                           const DoomMapVertexColumn& column, Camera* cameraRef,
                            double boxSize, BOOLEAN emphasized);
 
     /**
     Adds a note about a vertex of the 3D model, centered over it (under it
     near the top of the view) and moved to be whole inside the view, or
     nothing when the vertex is out of the view.
-    @param out list that receives the note, in pixels of the viewport from
+    @param outRef list that receives the note, in pixels of the viewport from
     its upper left corner
     @param position where the vertex is, in map units
-    @param camera the camera that shows the map, with its vectors updated
-    @param measurer the measurer of the texts of the adapter
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param measurerRef the measurer of the texts of the adapter
     */
-    static void paintNote(Gizmo2DDrawList* out, const Vector3Dd& position,
-                          const String& text, Camera* camera,
-                          const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `outRef`, `cameraRef`, `measurerRef`: valid during the call; never deleted here.
+    static void paintNote(Gizmo2DDrawList* outRef, const Vector3Dd& position,
+                          const String& text, Camera* cameraRef,
+                          const InputGizmo2DPainter::TextMeasurer* measurerRef);
 };
 
 #endif

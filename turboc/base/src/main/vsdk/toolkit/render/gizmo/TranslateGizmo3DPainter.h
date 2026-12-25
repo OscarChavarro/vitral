@@ -24,18 +24,20 @@ private:
     A cone whose base is at the position of the element, pointing to the
     local +Z direction of the element: its side and its darker base.
     */
-    static void addCone(GizmoPrimitiveSink* out, const SimpleBody* element,
-                        const Cone* cone);
+    /// BORROW: `outRef`, `elementRef`, `coneRef`: valid during the call; never deleted here.
+    static void addCone(GizmoPrimitiveSink* outRef, const SimpleBody* elementRef,
+                        const Cone* coneRef);
 
 public:
     /// Factor of the color of a cone that gives the color of its base
     static const double CONE_BASE_SHADE;
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
     */
-    static void paint(GizmoPrimitiveSink* out, TranslateGizmo* gizmo);
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call; never deleted here.
+    static void paint(GizmoPrimitiveSink* outRef, TranslateGizmo* gizmoRef);
 };
 
 #endif

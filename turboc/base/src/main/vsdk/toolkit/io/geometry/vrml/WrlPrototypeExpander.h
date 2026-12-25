@@ -30,34 +30,70 @@ class WrlPrototypeExpander {
 
     typedef HashMap<const WrlNode *, const WrlNode *> NodeCopies;
 
-    WrlResourceProvider *provider;
-    ArrayList<WrlDiagnostic> *diagnostics;
+    /// BORROW: provider of the caller of `expand`, or null; valid during the expansion; never
+    /// deleted here.
+    WrlResourceProvider *providerRef;
+    /// BORROW: list of the caller, where the problems are added; may be null; never deleted here.
+    ArrayList<WrlDiagnostic> *diagnosticsRef;
+    /// OWN: elements handed by `expand` to the expanded document; the rest deleted in the
+    /// destructor.
     ArrayList<WrlNode *> nodes;
+    /// OWN: elements handed by `expand` to the expanded document; the rest deleted in the
+    /// destructor.
     ArrayList<WrlRoute *> routes;
+    /// OWN: elements deleted in `WrlPrototypeExpander::~WrlPrototypeExpander`.
     ArrayList<WrlNode *> instances;
+    /// OWN: elements deleted in `WrlPrototypeExpander::~WrlPrototypeExpander`.
     ArrayList<WrlDocument *> libraries;
+    /// BORROW: elements owned by the `libraries` list; null for a document that can not be read.
     HashMap<String, const WrlDocument *> librariesByUrl;
     HashMap<const WrlPrototype *, String> baseUrls;
+    /// BORROW: elements owned by the documents of `libraries`; null for a prototype not found.
     HashMap<const WrlPrototype *, const WrlPrototype *> resolutions;
 
-    WrlPrototypeExpander(WrlResourceProvider *inProvider, ArrayList<WrlDiagnostic> *inDiagnostics);
+    /// BORROW: `inProviderRef`: provider of the caller of `expand`, or null; must outlive this
+    /// expander; never deleted here.
+    /// BORROW: `inDiagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
+    WrlPrototypeExpander(WrlResourceProvider *inProviderRef, ArrayList<WrlDiagnostic> *inDiagnosticsRef);
 
     void report(WrlDiagnosticSeverity severity, int line, const String &message);
     void registerPrototypes(const WrlDocument &document, const String &url);
+    /// BORROW (return): document of the `libraries` list, or null; valid while this expander lives;
+    /// never deleted by the caller.
     const WrlDocument *loadLibrary(const String &url, int line);
-    const WrlPrototype *resolve(const WrlPrototype *external, int line);
+    /// BORROW: `externalRef`: prototype owned by its document; also a key of `resolutions` during
+    /// the expansion.
+    /// BORROW (return): prototype of a document of `libraries`, or null; valid while this expander
+    /// lives; never deleted by the caller.
+    const WrlPrototype *resolve(const WrlPrototype *externalRef, int line);
 
+    /// ARENA: `nodeRef`: node of the source document, or of a document of `libraries`; valid during
+    /// the expansion.
+    /// BORROW: `instanceRef`, `copiesRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodes` list of the expander; deleted with the expanded
+    /// document; may be null.
     const WrlNode *copyNode(
-        const WrlNode *node, const WrlNode *instance, NodeCopies *copies, int depth,
+        const WrlNode *nodeRef, const WrlNode *instanceRef, NodeCopies *copiesRef, int depth,
         const String &rename);
+    /// BORROW: `nodeRef`, `instanceRef`, `copiesRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodes` list of the expander; deleted with the expanded
+    /// document.
     const WrlNode *copyBuiltIn(
-        const WrlNode *node, const WrlNode *instance, NodeCopies *copies, int depth,
+        const WrlNode *nodeRef, const WrlNode *instanceRef, NodeCopies *copiesRef, int depth,
         const String &rename);
+    /// BORROW: `nodeRef`, `instanceRef`, `copiesRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodes` list of the expander; deleted with the expanded
+    /// document; may be null.
     const WrlNode *expandInstance(
-        const WrlNode *node, const WrlNode *instance, NodeCopies *copies, int depth,
+        const WrlNode *nodeRef, const WrlNode *instanceRef, NodeCopies *copiesRef, int depth,
         const String &rename);
-    WrlFieldValue copyValue(const WrlFieldValue &value, const WrlNode *instance, NodeCopies *copies, int depth);
-    WrlRoute *copyRoute(const WrlRoute *route, NodeCopies *copies);
+    /// BORROW: `instanceRef`, `copiesRef`: valid during the call; never deleted here.
+    WrlFieldValue copyValue(const WrlFieldValue &value, const WrlNode *instanceRef, NodeCopies *copiesRef, int depth);
+    /// BORROW: `routeRef`, `copiesRef`: valid during the call; never deleted here.
+    /// ARENA (return): route of the `routes` list; deleted with the expanded document; null if left
+    /// out.
+    WrlRoute *copyRoute(const WrlRoute *routeRef, NodeCopies *copiesRef);
 
   public:
     ~WrlPrototypeExpander();
@@ -69,16 +105,21 @@ class WrlPrototypeExpander {
     /**
     @param baseUrl the URL of the document, to resolve the relative URLs of
     its EXTERNPROTOs
-    @param provider may be nullptr: then no EXTERNPROTO is expanded
-    @param diagnostics where problems are added; may be nullptr
+    @param providerRef may be nullptr: then no EXTERNPROTO is expanded
+    @param diagnosticsRef where problems are added; may be nullptr
     @return the expanded document, to be deleted by the caller; it shares
     nothing with the given one
     */
+    /// BORROW: `providerRef`: provider of the caller, or null; valid during the expansion; never
+    /// deleted here.
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null;
+    /// never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static WrlDocument *expand(
         const WrlDocument &document,
         const String &baseUrl,
-        WrlResourceProvider *provider,
-        ArrayList<WrlDiagnostic> *diagnostics);
+        WrlResourceProvider *providerRef,
+        ArrayList<WrlDiagnostic> *diagnosticsRef);
 };
 
 #endif

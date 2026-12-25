@@ -31,6 +31,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     Calligraphic3DBuffer();
@@ -54,9 +55,10 @@ public:
 
     /**
     @param i index of the line, from 0 to `getNumLines() - 1`
-    @param outEnds receives the two end points of the line
+    @param outEndsRef receives the two end points of the line
     */
-    void get3DLine(int i, Vector3Dd outEnds[2]) const;
+    /// BORROW: `outEndsRef`: valid during the call; never deleted here.
+    void get3DLine(int i, Vector3Dd outEndsRef[2]) const;
 
     int getNumLines() const;
 };

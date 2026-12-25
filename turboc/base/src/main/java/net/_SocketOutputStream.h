@@ -12,7 +12,8 @@ class _SocketOutputStream : public OutputStream {
 public:
     explicit _SocketOutputStream(int fd) : fd_(fd) {}
     void write(int value);
-    void write(const unsigned char* buffer, int offset, int length);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    void write(const unsigned char* bufferRef, int offset, int length);
     void flush() {}
     void close();
 };

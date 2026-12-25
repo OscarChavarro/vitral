@@ -10,115 +10,119 @@ const char *const WadArchivePersistence::LUMP_TYPE = "vsdk.toolkit.common.archiv
 // C++ port note: the most bytes of one call to PersistenceElement::readBytes
 static const int READ_PIECE = 0x4000;
 
-BOOLEAN WadArchivePersistence::check(int status, const char *what, String *outProblem)
+BOOLEAN WadArchivePersistence::check(int status, const char *whatRef, String *outProblemRef)
 {
     if (status != PERSISTENCE_OK)
     {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        *outProblem = "WadArchivePersistence: can not ";
-        *outProblem += what;
-        *outProblem += " (status ";
-        *outProblem += String::valueOf((long)status);
-        *outProblem += ")";
+        *outProblemRef = "WadArchivePersistence: can not ";
+        *outProblemRef += whatRef;
+        *outProblemRef += " (status ";
+        *outProblemRef += String::valueOf((long)status);
+        *outProblemRef += ")";
         return FALSE;
     }
     return TRUE;
 }
 
-BOOLEAN WadArchivePersistence::readInt(PersistenceElement &in, long *outValue, String *outProblem)
+BOOLEAN WadArchivePersistence::readInt(PersistenceElement &in, long *outValueRef, String *outProblemRef)
 {
     long value = 0;
 
-    if (!check(in.readInt32LE(&value), "read the directory", outProblem))
+    if (!check(in.readInt32LE(&value), "read the directory", outProblemRef))
     {
         return FALSE;
     }
-    *outValue = value;
+    *outValueRef = value;
     return TRUE;
 }
 
-BOOLEAN WadArchivePersistence::writeText(PersistenceElement &out, const String &text, long size, String *outProblem)
+BOOLEAN WadArchivePersistence::writeText(PersistenceElement &out, const String &text, long size, String *outProblemRef)
 {
     unsigned char bytes[WadArchivePersistence::NAME_SIZE];
     const long length = text.length() < size ? text.length() : size;
 
     memset(bytes, 0, sizeof(bytes));
     memcpy(bytes, text.c_str(), (size_t)length);
-    return check(out.writeBytes(bytes, 0, (int)size), "write the directory", outProblem);
+    return check(out.writeBytes(bytes, 0, (int)size), "write the directory", outProblemRef);
 }
 
-BOOLEAN WadArchivePersistence::importDirectory(PersistenceElement &in, WadDirectory *outDirectory, String *outProblem)
+BOOLEAN WadArchivePersistence::importDirectory(PersistenceElement &in, WadDirectory *outDirectoryRef, String *outProblemRef)
 {
     WadHeader header;
 
-    return importHeader(in, &header, outProblem) &&
-           check(in.seek(header.getDirectoryPosition()), "seek the directory", outProblem) &&
-           importEntries(in, header, outDirectory, outProblem);
+    return importHeader(in, &header, outProblemRef) &&
+           check(in.seek(header.getDirectoryPosition()), "seek the directory", outProblemRef) &&
+           importEntries(in, header, outDirectoryRef, outProblemRef);
 }
 
-BOOLEAN WadArchivePersistence::importHeader(PersistenceElement &in, WadHeader *outHeader, String *outProblem)
+BOOLEAN WadArchivePersistence::importHeader(PersistenceElement &in, WadHeader *outHeaderRef, String *outProblemRef)
 {
     String identification;
     long count;
     long directoryPosition;
-    PersistenceLabel *directoryLabel;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *directoryLabelRef;
 
-    if (!check(in.seek(0), "seek the header", outProblem))
+    if (!check(in.seek(0), "seek the header", outProblemRef))
     {
         return FALSE;
     }
 
-    directoryLabel = in.startLabel(DIRECTORY_TYPE, "header");
-    if (!check(in.readFixedSizeAsciiString(IDENTIFICATION_SIZE, &identification), "read the header", outProblem) ||
-        !readInt(in, &count, outProblem) || !readInt(in, &directoryPosition, outProblem))
+    directoryLabelRef = in.startLabel(DIRECTORY_TYPE, "header");
+    if (!check(in.readFixedSizeAsciiString(IDENTIFICATION_SIZE, &identification), "read the header", outProblemRef) ||
+        !readInt(in, &count, outProblemRef) || !readInt(in, &directoryPosition, outProblemRef))
     {
         return FALSE;
     }
-    in.endLabel(directoryLabel);
+    in.endLabel(directoryLabelRef);
 
     if (count < 0 || directoryPosition < 0)
     {
-        *outProblem = "WadArchivePersistence: not a WAD file";
+        *outProblemRef = "WadArchivePersistence: not a WAD file";
         return FALSE;
     }
-    *outHeader = WadHeader(identification, count, directoryPosition);
+    *outHeaderRef = WadHeader(identification, count, directoryPosition);
     return TRUE;
 }
 
 BOOLEAN WadArchivePersistence::importEntries(PersistenceElement &in, const WadHeader &header,
-                                             WadDirectory *outDirectory, String *outProblem)
+                                             WadDirectory *outDirectoryRef, String *outProblemRef)
 {
     const long count = header.getLumpCount();
-    PersistenceLabel *lumpsLabel;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *lumpsLabelRef;
     long i;
 
     ArrayList<WadLump> lumps(count);
-    lumpsLabel = in.startLabel(DIRECTORY_TYPE, "lumps");
+    lumpsLabelRef = in.startLabel(DIRECTORY_TYPE, "lumps");
     for (i = 0; i < count; i++)
     {
-        PersistenceLabel *label = in.startLabel(LUMP_TYPE, "lump");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel *labelRef = in.startLabel(LUMP_TYPE, "lump");
         long position;
         long size;
         String name;
 
-        if (!readInt(in, &position, outProblem) || !readInt(in, &size, outProblem) ||
-            !check(in.readFixedSizeAsciiString(NAME_SIZE, &name), "read the directory", outProblem))
+        if (!readInt(in, &position, outProblemRef) || !readInt(in, &size, outProblemRef) ||
+            !check(in.readFixedSizeAsciiString(NAME_SIZE, &name), "read the directory", outProblemRef))
         {
             return FALSE;
         }
         lumps.add(WadLump(name, position, size));
-        in.endLabel(label);
+        in.endLabel(labelRef);
     }
-    in.endLabel(lumpsLabel);
+    in.endLabel(lumpsLabelRef);
 
-    *outDirectory = WadDirectory(header.getIdentification(), lumps);
+    *outDirectoryRef = WadDirectory(header.getIdentification(), lumps);
     return TRUE;
 }
 
 BOOLEAN WadArchivePersistence::importLump(PersistenceElement &in, const WadLump &lump,
-                                          ArrayList<unsigned char> *outBytes, String *outProblem)
+                                          ArrayList<unsigned char> *outBytesRef, String *outProblemRef)
 {
     ArrayList<unsigned char> bytes(lump.getSize() > 0 ? lump.getSize() : 0);
+    /// OWN: deleted in this function.
     unsigned char *data;
     int read;
     long done;
@@ -126,13 +130,13 @@ BOOLEAN WadArchivePersistence::importLump(PersistenceElement &in, const WadLump 
 
     if (lump.getSize() <= 0)
     {
-        *outBytes = bytes;
+        *outBytesRef = bytes;
         return TRUE;
     }
     data = new unsigned char[READ_PIECE];
     if (data == NULL)
     {
-        return check(PERSISTENCE_IO_ERROR, "read a lump", outProblem);
+        return check(PERSISTENCE_IO_ERROR, "read a lump", outProblemRef);
     }
     read = in.seek(lump.getPosition());
     for (done = 0; read == PERSISTENCE_OK && done < lump.getSize(); done += READ_PIECE)
@@ -149,24 +153,24 @@ BOOLEAN WadArchivePersistence::importLump(PersistenceElement &in, const WadLump 
         }
     }
     delete[] data;
-    if (!check(read, "read a lump", outProblem))
+    if (!check(read, "read a lump", outProblemRef))
     {
         return FALSE;
     }
-    *outBytes = bytes;
+    *outBytesRef = bytes;
     return TRUE;
 }
 
 BOOLEAN WadArchivePersistence::exportHeader(PersistenceElement &out, const WadDirectory &directory,
-                                            long directoryPosition, String *outProblem)
+                                            long directoryPosition, String *outProblemRef)
 {
-    return writeText(out, directory.getIdentification(), IDENTIFICATION_SIZE, outProblem) &&
-           check(out.writeInt32LE(directory.getLumpCount()), "write the header", outProblem) &&
-           check(out.writeInt32LE(directoryPosition), "write the header", outProblem);
+    return writeText(out, directory.getIdentification(), IDENTIFICATION_SIZE, outProblemRef) &&
+           check(out.writeInt32LE(directory.getLumpCount()), "write the header", outProblemRef) &&
+           check(out.writeInt32LE(directoryPosition), "write the header", outProblemRef);
 }
 
 BOOLEAN WadArchivePersistence::exportDirectory(PersistenceElement &out, const WadDirectory &directory,
-                                               String *outProblem)
+                                               String *outProblemRef)
 {
     long i;
 
@@ -174,9 +178,9 @@ BOOLEAN WadArchivePersistence::exportDirectory(PersistenceElement &out, const Wa
     {
         const WadLump &lump = directory.getLump(i);
 
-        if (!check(out.writeInt32LE(lump.getPosition()), "write the directory", outProblem) ||
-            !check(out.writeInt32LE(lump.getSize()), "write the directory", outProblem) ||
-            !writeText(out, lump.getName(), NAME_SIZE, outProblem))
+        if (!check(out.writeInt32LE(lump.getPosition()), "write the directory", outProblemRef) ||
+            !check(out.writeInt32LE(lump.getSize()), "write the directory", outProblemRef) ||
+            !writeText(out, lump.getName(), NAME_SIZE, outProblemRef))
         {
             return FALSE;
         }

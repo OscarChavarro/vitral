@@ -16,12 +16,15 @@ private:
 
 public:
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo, with its camera, transformation matrix and scale set
-    @param camera camera of the viewport, with its viewport size updated
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo, with its camera, transformation matrix and scale set
+    @param cameraRef camera of the viewport, with its viewport size updated
     */
-    static void paint(Gizmo2DDrawList* out, ScaleGizmo* gizmo,
-                      const Camera* camera);
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `gizmoRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, ScaleGizmo* gizmoRef,
+                      const Camera* cameraRef);
 };
 
 #endif

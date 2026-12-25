@@ -25,6 +25,7 @@ private:
     C++ port note: in the heap, not a member as in the cpp port, to keep
     the traversal stacks off the stack (32 KB in the DOS programs); a copy
     of the workspace gets new scratch */
+    /// OWN: deleted in `TraceWorkspace::~TraceWorkspace`.
     RayQueryWorkspace* rayQuery;
     /** Rays traced with this workspace, by purpose (always counted) */
     RenderRayStatistics rayStatistics;
@@ -36,6 +37,7 @@ public:
     TraceWorkspace& operator=(const TraceWorkspace& other);
     ~TraceWorkspace();
 
+    /// BORROW (return): address of `shadowCandidateHitObj`; never deleted by the caller.
     RayHit* shadowCandidateHit();
 
 private:
@@ -54,6 +56,7 @@ public:
     const ArrayList<ColorRgb> &getReflectionColors() const { return reflectionColors; }
     const ArrayList<double> &getMediumIndices() const { return mediumIndices; }
     ArrayList<double> &getMediumIndices() { return mediumIndices; }
+    /// BORROW (return): attribute `rayQuery`; never deleted by the caller.
     RayQueryWorkspace *getRayQuery() const { return rayQuery; }
     const RenderRayStatistics &getRayStatistics() const { return rayStatistics; }
     RenderRayStatistics &getRayStatistics() { return rayStatistics; }

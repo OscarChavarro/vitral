@@ -1,11 +1,14 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/media/doom/DoomMapSong.h"
 
+/// BORROW: string constant; never deleted.
 static const char *const PREFIX = "D_";
 static const char REPEATED_EPISODE = '4';
 static const int SONG_COUNT = 32;
+/// BORROW: string constants; never deleted.
 static const char *const SONGS_OF_THE_REPEATED_EPISODE[] = {"E3M4", "E3M2", "E3M3", "E1M5", "E2M7",
                                                             "E2M4", "E2M6", "E2M5", "E1M9"};
+/// BORROW: string constants; never deleted.
 static const char *const SONGS_WITHOUT_EPISODES[SONG_COUNT] = {
     "RUNNIN", "STALKS", "COUNTD", "BETWEE", "DOOM",   "THE_DA", "SHAWN",  "DDTBLU", "IN_CIT", "DEAD",   "STLKS2",
     "THEDA2", "DOOM2",  "DDTBL2", "RUNNI2", "DEAD2",  "STLKS3", "ROMERO", "SHAWN2", "MESSAG", "COUNT2", "DDTBL3",

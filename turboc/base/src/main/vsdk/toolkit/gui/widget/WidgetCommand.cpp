@@ -50,10 +50,10 @@ RGBImageUncompressed* WidgetCommand::getIconTransparency() const
     return iconTransparency;
 }
 
-void WidgetCommand::applyTransparency(RGBAImageUncompressed* target,
-                                      RGBImageUncompressed* mask)
+void WidgetCommand::applyTransparency(RGBAImageUncompressed* targetRef,
+                                      RGBImageUncompressed* maskRef)
 {
-    if ( target == NULL || mask == NULL ) {
+    if ( targetRef == NULL || maskRef == NULL ) {
         return;
     }
 
@@ -62,10 +62,10 @@ void WidgetCommand::applyTransparency(RGBAImageUncompressed* target,
     int x;
     int y;
 
-    xlimit = target->getXSize() < mask->getXSize() ?
-        target->getXSize() : mask->getXSize();
-    ylimit = target->getYSize() < mask->getYSize() ?
-        target->getYSize() : mask->getYSize();
+    xlimit = targetRef->getXSize() < maskRef->getXSize() ?
+        targetRef->getXSize() : maskRef->getXSize();
+    ylimit = targetRef->getYSize() < maskRef->getYSize() ?
+        targetRef->getYSize() : maskRef->getYSize();
 
     RGBPixel in;
     RGBAPixel out;
@@ -76,14 +76,14 @@ void WidgetCommand::applyTransparency(RGBAImageUncompressed* target,
 
     for ( y = 0; y < ylimit; y++ ) {
         for ( x = 0; x < xlimit; x++ ) {
-            mask->getPixelRgb(x, y, &in);
-            r = (unsigned char)in.r;
-            g = (unsigned char)in.g;
-            b = (unsigned char)in.b;
+            maskRef->getPixelRgb(x, y, &in);
+            r = (unsigned char)in.getR();
+            g = (unsigned char)in.getG();
+            b = (unsigned char)in.getB();
             a = (r + g + b) / 3;
-            target->getPixelRgba(x, y, &out);
-            out.a = (char)a;
-            target->putPixel(x, y, &out);
+            targetRef->getPixelRgba(x, y, &out);
+            out.setA((char)a);
+            targetRef->putPixel(x, y, &out);
         }
     }
 }

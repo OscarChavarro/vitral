@@ -71,7 +71,8 @@ class DoomPlayerMotion
     /**
     P_XYMovement
     */
-    void moveOnThePlane(const WalkCommand &command, DoomWallCrossings *crossings);
+    /// BORROW: `crossingsRef`: valid during the call; never deleted here.
+    void moveOnThePlane(const WalkCommand &command, DoomWallCrossings *crossingsRef);
     /**
     P_ZMovement
     */
@@ -101,7 +102,8 @@ class DoomPlayerMotion
     the tic.  The crossings, when they are not null, hear of the walls
     crossed
     */
-    void move(const WalkCommand &command, DoomWallCrossings *crossings);
+    /// BORROW: `crossingsRef`: valid during the call; never deleted here.
+    void move(const WalkCommand &command, DoomWallCrossings *crossingsRef);
     /**
     A whole tic: think() and move() with no crossings
     */

@@ -49,6 +49,7 @@ class DoomLineSideElevation {
     The elevation of a side, by its index in DoomMap::getLineSides(), in the first line that has it, owned by the
     caller; NULL when none has
     */
+    /// OWN (return): new object; the caller deletes it.
     static DoomLineSideElevation *ofLineSide(const DoomMap &map, const DoomMapMedia &media, long lineSide);
 
     /**

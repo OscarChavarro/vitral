@@ -30,7 +30,9 @@ public:
     Socket(const String& host, int port);
     virtual ~Socket() { close(); }
 
+    /// BORROW (return): address of `in_`; never deleted by the caller.
     InputStream*  getInputStream()  { return &in_;  }
+    /// BORROW (return): address of `out_`; never deleted by the caller.
     OutputStream* getOutputStream() { return &out_; }
     BOOLEAN isConnected() const { return fd_ >= 0; }
     BOOLEAN isClosed() const { return fd_ < 0; }

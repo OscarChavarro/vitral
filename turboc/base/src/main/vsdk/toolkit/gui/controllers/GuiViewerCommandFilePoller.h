@@ -49,7 +49,8 @@ public:
     @return how many commands were pushed; a failure to read the file stops
     the poll after the lines read before it (see `getLastStatus`)
     */
-    int poll(GuiViewerCommandQueue *queue);
+    /// BORROW: `queueRef`: valid during the call; never deleted here.
+    int poll(GuiViewerCommandQueue *queueRef);
 };
 
 #endif

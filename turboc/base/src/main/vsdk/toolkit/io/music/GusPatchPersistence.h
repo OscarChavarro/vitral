@@ -33,6 +33,7 @@ C++ port note: without exceptions (Turbo C++ 3.0), NULL or FALSE with the messag
 class GusPatchPersistence
 {
   public:
+    /// BORROW: string constant; never deleted.
     static const char *const EXTENSION;
 
   private:
@@ -41,38 +42,52 @@ class GusPatchPersistence
     /**
     @return FALSE, with its problem, when the status of an operation is not PERSISTENCE_OK
     */
-    static BOOLEAN check(int status, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN check(int status, String *outProblemRef);
 
     /**
     What the label of the patch has
-    @param outText what the label says
+    @param outTextRef what the label says
     */
-    static SampledInstrument *importFields(PersistenceElement &in, long length, String *outText, String *outProblem);
+    /// BORROW: `outTextRef`, `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static SampledInstrument *importFields(PersistenceElement &in, long length, String *outTextRef, String *outProblemRef);
 
-    static BOOLEAN importHeader(PersistenceElement &in, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importHeader(PersistenceElement &in, String *outProblemRef);
 
     /**
     The regions of the layer are added to the ones of the layers before it
     @param room the bytes up to the end of the file
-    @param outRegionCount the count of the regions of the layer
+    @param outRegionCountRef the count of the regions of the layer
     */
-    static BOOLEAN importLayer(PersistenceElement &in, long room, ArrayList<SampledRegion> *outRegions,
-                               int *outRegionCount, String *outProblem);
+    /// BORROW: `outRegionsRef`, `outRegionCountRef`, `outProblemRef`: valid during the call; never
+    /// deleted here.
+    static BOOLEAN importLayer(PersistenceElement &in, long room, ArrayList<SampledRegion> *outRegionsRef,
+                               int *outRegionCountRef, String *outProblemRef);
 
     /**
-    @param label the one of the region, which gets its text
+    @param labelRef the one of the region, which gets its text
     */
-    static BOOLEAN importRegion(PersistenceElement &in, long room, PersistenceLabel *label,
-                                ArrayList<SampledRegion> *outRegions, String *outProblem);
+    /// BORROW: `labelRef`, `outRegionsRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    static BOOLEAN importRegion(PersistenceElement &in, long room, PersistenceLabel *labelRef,
+                                ArrayList<SampledRegion> *outRegionsRef, String *outProblemRef);
 
-    static BOOLEAN importByte(PersistenceElement &in, const char *name, String (*describe)(long), int *outValue,
-                              String *outProblem);
+    /// BORROW: `nameRef`, `outValueRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    static BOOLEAN importByte(PersistenceElement &in, const char *nameRef, String (*describe)(long), int *outValueRef,
+                              String *outProblemRef);
 
-    static BOOLEAN importShort(PersistenceElement &in, const char *name, String (*describe)(long), long *outValue,
-                               String *outProblem);
+    /// BORROW: `nameRef`, `outValueRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    static BOOLEAN importShort(PersistenceElement &in, const char *nameRef, String (*describe)(long), long *outValueRef,
+                               String *outProblemRef);
 
-    static BOOLEAN importFrequency(PersistenceElement &in, const char *name, unsigned long *outFrequency,
-                                   String *outProblem);
+    /// BORROW: `nameRef`, `outFrequencyRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    static BOOLEAN importFrequency(PersistenceElement &in, const char *nameRef, unsigned long *outFrequencyRef,
+                                   String *outProblemRef);
 
     static String describeRegion(const SampledRegion &region);
 
@@ -118,8 +133,9 @@ class GusPatchPersistence
     /**
     The samples of a region, read at once, as the ones of 16 bits with a sign
     */
-    static BOOLEAN importSamples(PersistenceElement &in, long size, int modes, ArrayList<short> *outSamples,
-                                 String *outProblem);
+    /// BORROW: `outSamplesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importSamples(PersistenceElement &in, long size, int modes, ArrayList<short> *outSamplesRef,
+                                 String *outProblemRef);
 
     static ArrayList<short> samplesOf(const ArrayList<unsigned char> &data, int modes);
 
@@ -127,13 +143,16 @@ class GusPatchPersistence
     The six points of an envelope: the speeds of the ways to them, and then their volumes. Whether the key holds it is
     in the modes, which come later.
     */
-    static BOOLEAN importEnvelope(PersistenceElement &in, SampledEnvelope *outEnvelope, String *outProblem);
+    /// BORROW: `outEnvelopeRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importEnvelope(PersistenceElement &in, SampledEnvelope *outEnvelopeRef, String *outProblemRef);
 
     /**
     @param wholeDepth the depth of its maximum
     */
-    static BOOLEAN importOscillation(PersistenceElement &in, const char *name, double wholeDepth,
-                                     SampledOscillation *outOscillation, String *outProblem);
+    /// BORROW: `nameRef`, `outOscillationRef`, `outProblemRef`: valid during the call; never
+    /// deleted here.
+    static BOOLEAN importOscillation(PersistenceElement &in, const char *nameRef, double wholeDepth,
+                                     SampledOscillation *outOscillationRef, String *outProblemRef);
 
     static double pitchOf(unsigned long frequency);
 
@@ -142,14 +161,17 @@ class GusPatchPersistence
     The instrument of a patch, owned by the caller. Throws java::IOException when it can not be read or it is not a
     patch.
     */
-    static SampledInstrument *importPatch(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static SampledInstrument *importPatch(PersistenceElement &in, long length, String *outProblemRef);
 
     /**
     Adds to a bank the instruments of some files of its map, without their extension, from a folder; the ones that it
     has are left alone. Throws java::IOException when one can not be read.
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importFiles(const String &folder, const ArrayList<String> &files, SampledInstrumentBank &bank,
-                               String *outProblem);
+                               String *outProblemRef);
 };
 
 #endif

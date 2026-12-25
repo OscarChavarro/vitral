@@ -230,25 +230,25 @@ PolygonMesh::meanValueWeights(int face, const Vector3Dd& p,
 
 void
 PolygonMesh::fillDetail(const Ray& ray, double t, int face,
-    BOOLEAN normalReversed, RayHit* hit) const
+    BOOLEAN normalReversed, RayHit* hitRef) const
 {
-    if ( hit == NULL || !hit->needsAnySurfaceData() ) {
+    if ( hitRef == NULL || !hitRef->needsAnySurfaceData() ) {
         return;
     }
-    hit->beginDetailEvaluation();
+    hitRef->beginDetailEvaluation();
     Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if ( hit->needsPoint() ) {
-        hit->setPoint(p);
-        hit->markDetailAvailable(RayHit::DETAIL_POINT);
+    if ( hitRef->needsPoint() ) {
+        hitRef->setPoint(p);
+        hitRef->markDetailAvailable(RayHit::DETAIL_POINT);
     }
     ArrayList<double> weights;
-    BOOLEAN interpolate = (hit->needsNormal() && hasNormals()) ||
-        (hit->needsTextureCoordinates() && hasUvs());
+    BOOLEAN interpolate = (hitRef->needsNormal() && hasNormals()) ||
+        (hitRef->needsTextureCoordinates() && hasUvs());
     if ( interpolate ) {
         meanValueWeights(face, p, weights);
     }
     const ArrayList<int>& indexes = faces.get(face);
-    if ( hit->needsNormal() ) {
+    if ( hitRef->needsNormal() ) {
         Vector3Dd normal = faceNormals.get(face);
         if ( hasNormals() ) {
             Vector3Dd sum(0, 0, 0);
@@ -258,11 +258,11 @@ PolygonMesh::fillDetail(const Ray& ray, double t, int face,
             normal = sum.length() > 0 ? sum.normalized() : normal;
         }
         if ( normal.length() > 0 && Double::isFinite(normal.length()) ) {
-            hit->setNormal(normalReversed ? normal.multiply(-1) : normal);
-            hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            hitRef->setNormal(normalReversed ? normal.multiply(-1) : normal);
+            hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
-    if ( hit->needsTextureCoordinates() && hasUvs() ) {
+    if ( hitRef->needsTextureCoordinates() && hasUvs() ) {
         double u = 0;
         double v = 0;
         for ( long i = 0; i < indexes.size(); i++ ) {
@@ -270,9 +270,9 @@ PolygonMesh::fillDetail(const Ray& ray, double t, int face,
             v += uvs.get(indexes.get(i)).y() * weights.get(i);
         }
         if ( Double::isFinite(u) && Double::isFinite(v) ) {
-            hit->setU(u);
-            hit->setV(v);
-            hit->markDetailAvailable(RayHit::DETAIL_UV);
+            hitRef->setU(u);
+            hitRef->setV(v);
+            hitRef->markDetailAvailable(RayHit::DETAIL_UV);
         }
     }
 }
@@ -303,26 +303,26 @@ PolygonMesh::validateQuery(const Ray& ray, const RayCrossingQuery& query) const
 }
 
 BOOLEAN
-PolygonMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+PolygonMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     RayHit local;
     RayFirstHitStatus::Value status = queryFirstHit(inRay,
         RayCrossingQuery(VSDK::EPSILON, Double::POSITIVE_INFINITY),
-        outHit != NULL ? outHit : &local);
+        outHitRef != NULL ? outHitRef : &local);
     return status == RayFirstHitStatus::Hit;
 }
 
 void
 PolygonMesh::doExtraInformation(const Ray& inRay, double inT,
-    RayHit* outHit) const
+    RayHit* outHitRef) const
 {
-    if ( outHit == NULL || !valid ) {
+    if ( outHitRef == NULL || !valid ) {
         return;
     }
     double t = 0;
     const int face = getFaceNear(inRay, inT, t);
     if ( face >= 0 ) {
-        fillDetail(inRay, t, face, FALSE, outHit);
+        fillDetail(inRay, t, face, FALSE, outHitRef);
     }
 }
 
@@ -384,13 +384,13 @@ PolygonMesh::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus::Value
 PolygonMesh::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    if ( result != NULL ) {
-        result->clear();
+    if ( resultRef != NULL ) {
+        resultRef->clear();
     }
-    if ( boundary != NULL ) {
-        *boundary = RayBoundary();
+    if ( boundaryRef != NULL ) {
+        *boundaryRef = RayBoundary();
     }
     RayFirstHitStatus::Value status = validateQuery(ray, query);
     if ( status != RayFirstHitStatus::Hit ) {
@@ -412,27 +412,27 @@ PolygonMesh::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
     if ( !Double::isFinite(bestT) ) {
         return RayFirstHitStatus::Indeterminate;
     }
-    if ( boundary != NULL ) {
-        *boundary = RayBoundary(bestT, this, FALSE, best);
+    if ( boundaryRef != NULL ) {
+        *boundaryRef = RayBoundary(bestT, this, FALSE, best);
     }
-    if ( result != NULL ) {
-        result->setHitDistance(bestT);
-        if ( result->shouldStoreRay() ) {
-            result->setRay(ray.withT(bestT));
+    if ( resultRef != NULL ) {
+        resultRef->setHitDistance(bestT);
+        if ( resultRef->shouldStoreRay() ) {
+            resultRef->setRay(ray.withT(bestT));
         }
-        fillDetail(ray, bestT, best, FALSE, result);
+        fillDetail(ray, bestT, best, FALSE, resultRef);
     }
     return RayFirstHitStatus::Hit;
 }
 
 RayFirstHitStatus::Value
 PolygonMesh::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    if ( hit != NULL ) {
-        hit->clear();
+    if ( hitRef != NULL ) {
+        hitRef->clear();
     }
-    if ( hit == NULL || boundary.getGeometry() != this ||
+    if ( hitRef == NULL || boundary.getGeometry() != this ||
          boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() >= faces.size() ||
          !Double::isFinite(boundary.getT()) ) {
         return RayFirstHitStatus::InvalidInput;
@@ -450,11 +450,11 @@ PolygonMesh::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
     if ( !faceHit(face, ray, boundary.getT(), boundary.getT(), t) ) {
         return RayFirstHitStatus::Miss;
     }
-    hit->setHitDistance(t);
-    if ( hit->shouldStoreRay() ) {
-        hit->setRay(ray.withT(t));
+    hitRef->setHitDistance(t);
+    if ( hitRef->shouldStoreRay() ) {
+        hitRef->setRay(ray.withT(t));
     }
-    fillDetail(ray, t, face, boundary.isNormalReversed(), hit);
+    fillDetail(ray, t, face, boundary.isNormalReversed(), hitRef);
     return RayFirstHitStatus::Hit;
 }
 
@@ -477,6 +477,7 @@ PolygonMesh::getBounds(GeometryBounds& result) const
 double*
 PolygonMesh::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* m = new double[6];
     m[0] = minimum.x();
     m[1] = minimum.y();
@@ -583,6 +584,7 @@ PolygonMesh::exportToPolyhedralBoundedSolid() const
     if ( !closedPolygonMesh(meshPositions, meshFaces) ) {
         return NULL;
     }
+    /// OWN: new solid of `createFromPolygonMesh`; returned to the caller.
     PolyhedralBoundedSolid* result = NULL;
     try {
         result = PolyhedralBoundedSolidMeshConstructions::createFromPolygonMesh(

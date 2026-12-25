@@ -13,9 +13,11 @@
 #include "vsdk/toolkit/environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolidFieldConstructions.h"
 
 // C++ port note: `new double[6]{...}` of the cpp version
+/// OWN (return): new object; the caller deletes it.
 static double*
 newMinMax6(double x0, double y0, double z0, double x1, double y1, double z1)
 {
+    /// OWN: returned to the caller.
     double* minMax = new double[6];
     minMax[0] = x0; minMax[1] = y0; minMax[2] = z0;
     minMax[3] = x1; minMax[4] = y1; minMax[5] = z1;
@@ -163,10 +165,10 @@ RayCrossingSupport::Value ImplicitSolid::emitRayCrossings(const Ray& ray, const 
 }
 
 RayFirstHitStatus::Value ImplicitSolid::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const
+    RayHit* hitRef, RayBoundary* boundaryRef) const
 {
-    if (hit) hit->clear();
-    if (boundary) *boundary = RayBoundary();
+    if (hitRef) hitRef->clear();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     ArrayList<double> distances;
     Vector3Dd start, unit;
     double length = 0, maximumDistance = 0;
@@ -175,28 +177,28 @@ RayFirstHitStatus::Value ImplicitSolid::queryFirstHit(const Ray& ray, const RayC
     if (status != RayFirstHitStatus::Hit) return status;
     const double t = query.getMinT() + distances.get(0)/length;
     if (t > query.getMaxT()) return RayFirstHitStatus::Miss;
-    if (boundary) *boundary = RayBoundary(t, this);
-    if (hit) {
-        hit->setHitDistance(t);
-        if (hit->shouldStoreRay()) hit->setRay(ray.withT(t));
-        if (hit->needsAnySurfaceData()) ((ImplicitSolid*)(this))->doExtraInformation(ray, t, hit);
+    if (boundaryRef) *boundaryRef = RayBoundary(t, this);
+    if (hitRef) {
+        hitRef->setHitDistance(t);
+        if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(t));
+        if (hitRef->needsAnySurfaceData()) ((ImplicitSolid*)(this))->doExtraInformation(ray, t, hitRef);
     }
     return RayFirstHitStatus::Hit;
 }
 
 RayFirstHitStatus::Value ImplicitSolid::querySurfaceDetail(const Ray& ray,
-    const RayBoundary& boundary, RayHit* hit) const
+    const RayBoundary& boundary, RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    hit->setHitDistance(boundary.getT());
-    if (hit->shouldStoreRay()) hit->setRay(ray.withT(boundary.getT()));
-    ((ImplicitSolid*)(this))->doExtraInformation(ray, boundary.getT(), hit);
-    if (boundary.isNormalReversed() && hit->needsNormal() &&
-        (hit->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
-        hit->setNormal(hit->getNormal().multiply(-1));
+    hitRef->setHitDistance(boundary.getT());
+    if (hitRef->shouldStoreRay()) hitRef->setRay(ray.withT(boundary.getT()));
+    ((ImplicitSolid*)(this))->doExtraInformation(ray, boundary.getT(), hitRef);
+    if (boundary.isNormalReversed() && hitRef->needsNormal() &&
+        (hitRef->getAvailableDetailMask() & RayHit::DETAIL_NORMAL))
+        hitRef->setNormal(hitRef->getNormal().multiply(-1));
     return RayFirstHitStatus::Hit;
 }
 
@@ -298,24 +300,24 @@ GeometryContainment::Value ImplicitSolid::classifyPoint(const Vector3Dd& point, 
         GeometryContainment::Outside : GeometryContainment::Boundary;
 }
 
-BOOLEAN ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
+BOOLEAN ImplicitSolid::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const
 {
-    return queryFirstHit(ray, RayCrossingQuery(1e-9, Double::POSITIVE_INFINITY), hit) ==
+    return queryFirstHit(ray, RayCrossingQuery(1e-9, Double::POSITIVE_INFINITY), hitRef) ==
         RayFirstHitStatus::Hit;
 }
 
-void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
+void ImplicitSolid::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const
 {
-    if (!hit) return;
-    hit->beginDetailEvaluation();
+    if (!hitRef) return;
+    hitRef->beginDetailEvaluation();
     const Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit->needsPoint()) { hit->setPoint(point); hit->markDetailAvailable(RayHit::DETAIL_POINT); }
-    if (hit->needsNormal()) {
+    if (hitRef->needsPoint()) { hitRef->setPoint(point); hitRef->markDetailAvailable(RayHit::DETAIL_POINT); }
+    if (hitRef->needsNormal()) {
         const Vector3Dd normal = evaluateFieldGradient(point);
         const double length = normal.length();
         if (Double::isFinite(length) && length > 0) {
-            hit->setNormal(normal.multiply(1.0/length));
-            hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+            hitRef->setNormal(normal.multiply(1.0/length));
+            hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
         }
     }
 }
@@ -350,12 +352,15 @@ C++ port note: the field given to `PolyhedralBoundedSolidFieldConstructions`
 */
 class _ImplicitSolidField : public ToDoubleFunction<Vector3Dd> {
 private:
-    const ImplicitSolid* solid;
+    /// BORROW: solid that is being exported; valid while this field is evaluated; never deleted
+    /// here.
+    const ImplicitSolid* solidRef;
 public:
-    _ImplicitSolidField(const ImplicitSolid* solid) : solid(solid) {}
+    /// BORROW: `solidRef`: kept in attribute `solidRef` (see its owner); never deleted here.
+    _ImplicitSolidField(const ImplicitSolid* solidRef) : solidRef(solidRef) {}
     virtual double applyAsDouble(Vector3Dd point)
     {
-        return solid->evaluateField(point);
+        return solidRef->evaluateField(point);
     }
 };
 

@@ -23,12 +23,12 @@ RingBufferPersistenceEventSink::accept(const PersistenceEvent &event)
 }
 
 BOOLEAN
-RingBufferPersistenceEventSink::poll(PersistenceEvent *event)
+RingBufferPersistenceEventSink::poll(PersistenceEvent *eventRef)
 {
-    if ( size == 0 || event == NULL ) {
+    if ( size == 0 || eventRef == NULL ) {
         return FALSE;
     }
-    *event = events[first];
+    *eventRef = events[first];
     first = (first + 1) % capacity;
     size--;
     return TRUE;

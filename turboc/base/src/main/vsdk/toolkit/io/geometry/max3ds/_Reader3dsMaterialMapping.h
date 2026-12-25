@@ -23,7 +23,8 @@ public:
     _Reader3dsMaterialMapping();
 
     /// Reads the mapping of the chunk; answers a `PersistenceStatus`
-    static int read(const _Reader3dsChunk &chunk, _Reader3dsMaterialMapping *outMapping);
+    /// BORROW: `outMappingRef`: valid during the call; never deleted here.
+    static int read(const _Reader3dsChunk &chunk, _Reader3dsMaterialMapping *outMappingRef);
 
     const String &getMaterialName() const { return materialName; }
     const ArrayList<long> &getTriangles() const { return triangles; }

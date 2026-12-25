@@ -49,9 +49,9 @@ static String color(const RGBImageUncompressed& image, int x, int y)
 {
     RGBPixel p;
     image.getPixelRgb(x, y, &p);
-    return String::valueOf((int)(unsigned char)p.r) + "," +
-        String::valueOf((int)(unsigned char)p.g) + "," +
-        String::valueOf((int)(unsigned char)p.b);
+    return String::valueOf((int)(unsigned char)p.getR()) + "," +
+        String::valueOf((int)(unsigned char)p.getG()) + "," +
+        String::valueOf((int)(unsigned char)p.getB());
 }
 
 /**

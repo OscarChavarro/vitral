@@ -358,6 +358,7 @@ ArrayList<Vector3Dd> ParametricCurve::calculatePoints(int endingPointForSegment,
 
 double* ParametricCurve::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* minmax = new double[6];
     minmax[0] = minmax[1] = minmax[2] = DBL_MAX;
     minmax[3] = minmax[4] = minmax[5] = -DBL_MAX;
@@ -414,6 +415,7 @@ int ParametricCurve::doContainmentTest(const Vector3Dd& p, double distanceTolera
 
 Calligraphic3DBuffer* ParametricCurve::exportToCalligraphic3DBuffer()
 {
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
     int i;
     long j;

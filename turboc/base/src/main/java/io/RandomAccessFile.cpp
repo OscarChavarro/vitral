@@ -78,12 +78,14 @@ RandomAccessFile::getChannel() {
 
 int
 RandomAccessFile::read() {
-    FILE *file = openStream();
+    /// BORROW: result of `RandomAccessFile::openStream`; valid in this function; never deleted
+    /// here.
+    FILE *fileRef = openStream();
     switchTo(1);
-    const int c = fgetc(file);
+    const int c = fgetc(fileRef);
     if ( c == EOF ) {
-        if ( ferror(file) ) {
-            clearerr(file);
+        if ( ferror(fileRef) ) {
+            clearerr(fileRef);
             throw IOException("Read error");
         }
         return -1;
@@ -92,18 +94,20 @@ RandomAccessFile::read() {
 }
 
 int
-RandomAccessFile::read(unsigned char *buffer, int offset, int length) {
-    FILE *file = openStream();
-    if ( buffer == NULL || offset < 0 || length < 0 ) {
+RandomAccessFile::read(unsigned char *bufferRef, int offset, int length) {
+    /// BORROW: result of `RandomAccessFile::openStream`; valid in this function; never deleted
+    /// here.
+    FILE *fileRef = openStream();
+    if ( bufferRef == NULL || offset < 0 || length < 0 ) {
         throw IndexOutOfBoundsException();
     }
     if ( length == 0 ) {
         return 0;
     }
     switchTo(1);
-    const size_t n = fread(buffer + offset, 1, ((size_t)(length)), file);
-    if ( n < ((size_t)(length)) && ferror(file) ) {
-        clearerr(file);
+    const size_t n = fread(bufferRef + offset, 1, ((size_t)(length)), fileRef);
+    if ( n < ((size_t)(length)) && ferror(fileRef) ) {
+        clearerr(fileRef);
         throw IOException("Read error");
     }
     return n == 0 ? -1 : ((int)(n));
@@ -126,32 +130,36 @@ RandomAccessFile::skipBytes(int count) {
 
 void
 RandomAccessFile::write(int value) {
-    FILE *file = openStream();
+    /// BORROW: result of `RandomAccessFile::openStream`; valid in this function; never deleted
+    /// here.
+    FILE *fileRef = openStream();
     if ( !writable ) {
         throw IOException("Bad file descriptor");
     }
     switchTo(2);
-    if ( fputc(((unsigned char)(value & 0xff)), file) == EOF ) {
-        clearerr(file);
+    if ( fputc(((unsigned char)(value & 0xff)), fileRef) == EOF ) {
+        clearerr(fileRef);
         throw IOException("Write error");
     }
 }
 
 void
-RandomAccessFile::write(const unsigned char *buffer, int offset, int length) {
-    FILE *file = openStream();
+RandomAccessFile::write(const unsigned char *bufferRef, int offset, int length) {
+    /// BORROW: result of `RandomAccessFile::openStream`; valid in this function; never deleted
+    /// here.
+    FILE *fileRef = openStream();
     if ( !writable ) {
         throw IOException("Bad file descriptor");
     }
-    if ( buffer == NULL || offset < 0 || length < 0 ) {
+    if ( bufferRef == NULL || offset < 0 || length < 0 ) {
         throw IndexOutOfBoundsException();
     }
     if ( length == 0 ) {
         return;
     }
     switchTo(2);
-    if ( fwrite(buffer + offset, 1, ((size_t)(length)), file) != ((size_t)(length)) ) {
-        clearerr(file);
+    if ( fwrite(bufferRef + offset, 1, ((size_t)(length)), fileRef) != ((size_t)(length)) ) {
+        clearerr(fileRef);
         throw IOException("Write error");
     }
 }
@@ -180,7 +188,9 @@ RandomAccessFile::length() {
 
 void
 RandomAccessFile::setLength(long newLength) {
-    FILE *file = openStream();
+    /// BORROW: result of `RandomAccessFile::openStream`; valid in this function; never deleted
+    /// here.
+    FILE *fileRef = openStream();
     if ( !writable ) {
         throw IOException("Bad file descriptor");
     }
@@ -188,14 +198,14 @@ RandomAccessFile::setLength(long newLength) {
         throw IOException("Negative length");
     }
 #ifdef __TURBOC__
-    BOOLEAN truncated = fflush(file) == 0 &&
-        chsize(fileno(file), newLength) == 0;
+    BOOLEAN truncated = fflush(fileRef) == 0 &&
+        chsize(fileno(fileRef), newLength) == 0;
 #else
-    BOOLEAN truncated = fflush(file) == 0 &&
-        ftruncate(fileno(file), ((off_t)(newLength))) == 0;
+    BOOLEAN truncated = fflush(fileRef) == 0 &&
+        ftruncate(fileno(fileRef), ((off_t)(newLength))) == 0;
 #endif
     if ( !truncated ) {
-        clearerr(file);
+        clearerr(fileRef);
         throw IOException("Truncation failed");
     }
     if ( getFilePointer() > newLength ) {
@@ -205,14 +215,15 @@ RandomAccessFile::setLength(long newLength) {
 
 void
 RandomAccessFile::close() {
-    FILE *file = stream;
-    if ( file == NULL ) {
+    /// BORROW: `stream`; valid in this function; never deleted here.
+    FILE *fileRef = stream;
+    if ( fileRef == NULL ) {
         return;
     }
     stream = NULL;
     channel.setStream(NULL);
     fd.setValid(FALSE);
-    if ( fclose(file) != 0 ) {
+    if ( fclose(fileRef) != 0 ) {
         throw IOException("Close failed");
     }
 }

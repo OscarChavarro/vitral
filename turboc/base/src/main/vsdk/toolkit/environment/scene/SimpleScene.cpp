@@ -2,6 +2,7 @@
 #include "vsdk/toolkit/environment/background/Background.h"
 #include "vsdk/toolkit/environment/camera/Camera.h"
 #include "vsdk/toolkit/environment/camera/CameraSnapshot.h"
+#include "vsdk/toolkit/environment/geometry/Geometry.h"
 #include "vsdk/toolkit/environment/light/Light.h"
 #include "vsdk/toolkit/media/image/Image.h"
 #include "vsdk/toolkit/media/image/NormalMap.h"
@@ -34,6 +35,9 @@ void SimpleScene::clearOwnedElements()
         delete cameras.get(i);
     }
     // Bodies and backgrounds referencing these resources are gone by now.
+    for (i = 0; i < geometries.size(); ++i) {
+        delete geometries.get(i);
+    }
     for (i = 0; i < images.size(); ++i) {
         delete images.get(i);
     }
@@ -45,6 +49,7 @@ void SimpleScene::clearOwnedElements()
     lights.clear();
     backgrounds.clear();
     cameras.clear();
+    geometries.clear();
     images.clear();
     normalMaps.clear();
 
@@ -52,37 +57,48 @@ void SimpleScene::clearOwnedElements()
     activeBackgroundIndex = 0;
 }
 
-void SimpleScene::transferOwnedElementsTo(SimpleScene* target)
+void SimpleScene::transferOwnedElementsTo(SimpleScene* targetRef)
 {
     long int i;
     for (i = 0; i < simpleBodies.size(); ++i) {
-        target->simpleBodies.add(simpleBodies.get(i));
+        targetRef->simpleBodies.add(simpleBodies.get(i));
     }
     for (i = 0; i < lights.size(); ++i) {
-        target->lights.add(lights.get(i));
+        targetRef->lights.add(lights.get(i));
     }
     for (i = 0; i < backgrounds.size(); ++i) {
-        target->backgrounds.add(backgrounds.get(i));
+        targetRef->backgrounds.add(backgrounds.get(i));
     }
     for (i = 0; i < cameras.size(); ++i) {
-        target->cameras.add(cameras.get(i));
+        targetRef->cameras.add(cameras.get(i));
     }
-    for (i = 0; i < images.size(); ++i) {
-        target->images.add(images.get(i));
-    }
-    for (i = 0; i < normalMaps.size(); ++i) {
-        target->normalMaps.add(normalMaps.get(i));
-    }
+    transferSharedResourcesTo(targetRef);
 
     simpleBodies.clear();
     lights.clear();
     backgrounds.clear();
     cameras.clear();
-    images.clear();
-    normalMaps.clear();
 
     activeCameraIndex = 0;
     activeBackgroundIndex = 0;
+}
+
+void SimpleScene::transferSharedResourcesTo(SimpleScene* targetRef)
+{
+    long int i;
+    for (i = 0; i < geometries.size(); ++i) {
+        targetRef->geometries.add(geometries.get(i));
+    }
+    for (i = 0; i < images.size(); ++i) {
+        targetRef->images.add(images.get(i));
+    }
+    for (i = 0; i < normalMaps.size(); ++i) {
+        targetRef->normalMaps.add(normalMaps.get(i));
+    }
+
+    geometries.clear();
+    images.clear();
+    normalMaps.clear();
 }
 
 int SimpleScene::getActiveCameraIndex() const { return activeCameraIndex; }
@@ -92,6 +108,7 @@ void SimpleScene::setActiveBackgroundIndex(int i) { activeBackgroundIndex = i; }
 
 void SimpleScene::addBody(SimpleBody* b) { simpleBodies.add(b); }
 void SimpleScene::addCamera(Camera* c) { cameras.add(c); }
+void SimpleScene::addGeometry(Geometry* geometry) { geometries.add(geometry); }
 void SimpleScene::addImage(Image* image) { images.add(image); }
 void SimpleScene::addNormalMap(NormalMap* normalMap) { normalMaps.add(normalMap); }
 void SimpleScene::addBackground(Background* b) { backgrounds.add(b); }
@@ -155,9 +172,9 @@ SimpleSceneSnapshot* SimpleScene::exportToSimpleSceneSnapshot(int viewportXSize,
     return exportToSimpleSceneSnapshot(getActiveCamera()->exportToCameraSnapshot(viewportXSize, viewportYSize), getActiveBackground());
 }
 
-SimpleSceneSnapshot* SimpleScene::exportToSimpleSceneSnapshot(CameraSnapshot* cameraSnapshot, Background* background)
+SimpleSceneSnapshot* SimpleScene::exportToSimpleSceneSnapshot(CameraSnapshot* cameraSnapshot, Background* backgroundRef)
 {
-    return new SimpleSceneSnapshot(simpleBodies, lights, background, cameraSnapshot);
+    return new SimpleSceneSnapshot(simpleBodies, lights, backgroundRef, cameraSnapshot);
 }
 
 const Class SimpleScene::CLASS = { "SimpleScene", &Entity::CLASS };

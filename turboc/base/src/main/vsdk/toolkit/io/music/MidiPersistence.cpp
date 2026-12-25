@@ -18,7 +18,7 @@ C++ port note: the class `Chunk` nested in Java's MidiPersistence.
 */
 class _MidiPersistenceChunk
 {
-  public:
+  private:
     PersistenceElement &source;
     /// Bytes up to the length of the chunk, or up to the end of the file if it is shorter
     long remaining;
@@ -30,7 +30,17 @@ class _MidiPersistenceChunk
     /// The status of the last message of a channel, or 0
     int runningStatus;
 
+  public:
     _MidiPersistenceChunk(PersistenceElement &inElement, unsigned long size, long available);
+
+    PersistenceElement &getSource() const { return source; }
+    long getRemaining() const { return remaining; }
+    void setRemaining(long value) { remaining = value; }
+    long getBeyond() const { return beyond; }
+    long getTick() const { return tick; }
+    void setTick(long value) { tick = value; }
+    int getRunningStatus() const { return runningStatus; }
+    void setRunningStatus(int value) { runningStatus = value; }
 
     BOOLEAN hasMore() const;
 
@@ -43,7 +53,8 @@ class _MidiPersistenceChunk
     The status of the reading of the next byte, or PERSISTENCE_INVALID_ARGUMENT, with the problem, when the chunk has
     no more bytes
     */
-    int readByte(int *outValue, String *outProblem);
+    /// BORROW: `outValueRef`, `outProblemRef`: valid during the call; never deleted here.
+    int readByte(int *outValueRef, String *outProblemRef);
 };
 
 _MidiPersistenceChunk::_MidiPersistenceChunk(PersistenceElement &inElement, unsigned long size, long available)
@@ -72,48 +83,51 @@ void _MidiPersistenceChunk::consume(long count)
     }
 }
 
-int _MidiPersistenceChunk::readByte(int *outValue, String *outProblem)
+int _MidiPersistenceChunk::readByte(int *outValueRef, String *outProblemRef)
 {
     if (remaining + beyond <= 0)
     {
-        *outProblem = "MidiPersistence: a track ends inside an event";
+        *outProblemRef = "MidiPersistence: a track ends inside an event";
         return PERSISTENCE_INVALID_ARGUMENT;
     }
     consume(1);
-    return source.readUInt8(outValue);
+    return source.readUInt8(outValueRef);
 }
 
-BOOLEAN MidiPersistence::check(int status, String *outProblem)
+BOOLEAN MidiPersistence::check(int status, String *outProblemRef)
 {
     if (status == PERSISTENCE_OK)
     {
         return TRUE;
     }
-    if (outProblem->isEmpty())
+    if (outProblemRef->isEmpty())
     {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        *outProblem = "MidiPersistence: can not use the file (status ";
-        *outProblem += String::valueOf((long)status);
-        *outProblem += ")";
+        *outProblemRef = "MidiPersistence: can not use the file (status ";
+        *outProblemRef += String::valueOf((long)status);
+        *outProblemRef += ")";
     }
     return FALSE;
 }
 
-MidiSequence *MidiPersistence::importMidi(PersistenceElement &in, long length, String *outProblem)
+MidiSequence *MidiPersistence::importMidi(PersistenceElement &in, long length, String *outProblemRef)
 {
-    PersistenceLabel *label = in.startLabel(SEQUENCE_TYPE, "sequence");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(SEQUENCE_TYPE, "sequence");
     String problem;
+    /// OWN: returned to the caller.
     MidiSequence *sequence = importChunks(in, length, &problem);
 
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (sequence == NULL)
     {
-        *outProblem = problem;
+        *outProblemRef = problem;
     }
     return sequence;
 }
 
-MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length, String *outProblem)
+MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length, String *outProblemRef)
 {
     String headerType;
     unsigned long headerSize = 0;
@@ -123,33 +137,33 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length,
 
     if (length < CHUNK_HEADER_SIZE + HEADER_SIZE)
     {
-        *outProblem = "MidiPersistence: not a Standard MIDI File";
+        *outProblemRef = "MidiPersistence: not a Standard MIDI File";
         return NULL;
     }
-    if (!check(in.readFixedSizeAsciiString(CHUNK_TYPE_SIZE, &headerType), outProblem))
+    if (!check(in.readFixedSizeAsciiString(CHUNK_TYPE_SIZE, &headerType), outProblemRef))
     {
         return NULL;
     }
     if (!headerType.equals("MThd"))
     {
-        *outProblem = "MidiPersistence: not a Standard MIDI File";
+        *outProblemRef = "MidiPersistence: not a Standard MIDI File";
         return NULL;
     }
-    if (!check(in.readUInt32BE(&headerSize), outProblem))
+    if (!check(in.readUInt32BE(&headerSize), outProblemRef))
     {
         return NULL;
     }
     if (headerSize < HEADER_SIZE || headerSize > (unsigned long)(length - CHUNK_HEADER_SIZE))
     {
-        *outProblem = "MidiPersistence: the header goes past the end of the file";
+        *outProblemRef = "MidiPersistence: the header goes past the end of the file";
         return NULL;
     }
-    if (!check(in.readUInt16BE(&format), outProblem) || !check(in.readUInt16BE(&trackCount), outProblem) ||
-        !check(in.readUInt16BE(&division), outProblem))
+    if (!check(in.readUInt16BE(&format), outProblemRef) || !check(in.readUInt16BE(&trackCount), outProblemRef) ||
+        !check(in.readUInt16BE(&division), outProblemRef))
     {
         return NULL;
     }
-    if (headerSize > HEADER_SIZE && !check(in.skip((long)headerSize - HEADER_SIZE), outProblem))
+    if (headerSize > HEADER_SIZE && !check(in.skip((long)headerSize - HEADER_SIZE), outProblemRef))
     {
         return NULL;
     }
@@ -159,8 +173,8 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length,
     {
         String chunkType;
         unsigned long size = 0;
-        if (!check(in.readFixedSizeAsciiString(CHUNK_TYPE_SIZE, &chunkType), outProblem) ||
-            !check(in.readUInt32BE(&size), outProblem))
+        if (!check(in.readFixedSizeAsciiString(CHUNK_TYPE_SIZE, &chunkType), outProblemRef) ||
+            !check(in.readUInt32BE(&size), outProblemRef))
         {
             return NULL;
         }
@@ -169,20 +183,20 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length,
         {
             _MidiPersistenceChunk chunk(in, size, remaining);
             MidiTrack track;
-            if (!importTrack(chunk, &track, outProblem))
+            if (!importTrack(chunk, &track, outProblemRef))
             {
                 return NULL;
             }
             tracks.add(track);
-            remaining = chunk.beyond;
+            remaining = chunk.getBeyond();
             continue;
         }
         if (size > (unsigned long)remaining)
         {
-            *outProblem = "MidiPersistence: a chunk goes past the end of the file";
+            *outProblemRef = "MidiPersistence: a chunk goes past the end of the file";
             return NULL;
         }
-        if (size > 0 && !check(in.skip((long)size), outProblem))
+        if (size > 0 && !check(in.skip((long)size), outProblemRef))
         {
             return NULL;
         }
@@ -191,40 +205,44 @@ MidiSequence *MidiPersistence::importChunks(PersistenceElement &in, long length,
     return new MidiSequence(format, division, tracks);
 }
 
-BOOLEAN MidiPersistence::importTrack(_MidiPersistenceChunk &chunk, MidiTrack *outTrack, String *outProblem)
+BOOLEAN MidiPersistence::importTrack(_MidiPersistenceChunk &chunk, MidiTrack *outTrackRef, String *outProblemRef)
 {
-    PersistenceElement &in = chunk.source;
-    PersistenceLabel *trackLabel = in.startLabel(TRACK_TYPE, "track");
-    BOOLEAN imported = importEvents(chunk, outTrack, outProblem);
+    PersistenceElement &in = chunk.getSource();
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *trackLabelRef = in.startLabel(TRACK_TYPE, "track");
+    BOOLEAN imported = importEvents(chunk, outTrackRef, outProblemRef);
 
-    if (imported && chunk.remaining > 0)
+    if (imported && chunk.getRemaining() > 0)
     {
-        imported = check(in.skip(chunk.remaining), outProblem);
-        chunk.remaining = 0;
+        imported = check(in.skip(chunk.getRemaining()), outProblemRef);
+        chunk.setRemaining(0);
     }
-    in.endLabel(trackLabel);
+    in.endLabel(trackLabelRef);
     return imported;
 }
 
-BOOLEAN MidiPersistence::importEvents(_MidiPersistenceChunk &chunk, MidiTrack *outTrack, String *outProblem)
+BOOLEAN MidiPersistence::importEvents(_MidiPersistenceChunk &chunk, MidiTrack *outTrackRef, String *outProblemRef)
 {
     BOOLEAN ended = FALSE;
 
     while (chunk.hasMore() && !ended)
     {
-        PersistenceLabel *label = chunk.source.startLabel(EVENT_TYPE, "event");
+        /// BORROW: label owned by the persistence element `chunk.getSource()`; valid until its
+        /// `endLabel`; never deleted here.
+        PersistenceLabel *labelRef = chunk.getSource().startLabel(EVENT_TYPE, "event");
         MidiEvent event;
-        const BOOLEAN imported = importEvent(chunk, &event, outProblem);
+        const BOOLEAN imported = importEvent(chunk, &event, outProblemRef);
         if (imported)
         {
-            outTrack->addEvent(event);
+            outTrackRef->addEvent(event);
             ended = event.getMetaType() == MidiEventMetaType::END_OF_TRACK;
-            if (label != &PersistenceLabel::NONE)
+            if (labelRef != &PersistenceLabel::NONE)
             {
-                label->setText(event.describe());
+                labelRef->setText(event.describe());
             }
         }
-        chunk.source.endLabel(label);
+        chunk.getSource().endLabel(labelRef);
         if (!imported)
         {
             return FALSE;
@@ -233,7 +251,7 @@ BOOLEAN MidiPersistence::importEvents(_MidiPersistenceChunk &chunk, MidiTrack *o
     return TRUE;
 }
 
-BOOLEAN MidiPersistence::importEvent(_MidiPersistenceChunk &chunk, MidiEvent *outEvent, String *outProblem)
+BOOLEAN MidiPersistence::importEvent(_MidiPersistenceChunk &chunk, MidiEvent *outEventRef, String *outProblemRef)
 {
     ArrayList<int> bytes;
     long wait = 0;
@@ -242,44 +260,44 @@ BOOLEAN MidiPersistence::importEvent(_MidiPersistenceChunk &chunk, MidiEvent *ou
     int first = 0;
     int second = 0;
 
-    if (!importNumber(chunk, &wait, outProblem))
+    if (!importNumber(chunk, &wait, outProblemRef))
     {
         return FALSE;
     }
-    chunk.tick += wait;
-    if (!check(chunk.readByte(&status, outProblem), outProblem))
+    chunk.setTick(chunk.getTick() + wait);
+    if (!check(chunk.readByte(&status, outProblemRef), outProblemRef))
     {
         return FALSE;
     }
     const MidiEventCommand statusCommand = MidiEventCommand::ofStatus(status);
     if (statusCommand == MidiEventCommand::META)
     {
-        if (!check(chunk.readByte(&metaType, outProblem), outProblem) || !importBytes(chunk, &bytes, outProblem))
+        if (!check(chunk.readByte(&metaType, outProblemRef), outProblemRef) || !importBytes(chunk, &bytes, outProblemRef))
         {
             return FALSE;
         }
-        *outEvent = MidiEvent::ofMetaNumber(chunk.tick, metaType, bytes);
+        *outEventRef = MidiEvent::ofMetaNumber(chunk.getTick(), metaType, bytes);
         return TRUE;
     }
     if (statusCommand == MidiEventCommand::SYSTEM_EXCLUSIVE || statusCommand == MidiEventCommand::SYSTEM_EXCLUSIVE_REST)
     {
-        chunk.runningStatus = 0;
-        if (!importBytes(chunk, &bytes, outProblem))
+        chunk.setRunningStatus(0);
+        if (!importBytes(chunk, &bytes, outProblemRef))
         {
             return FALSE;
         }
-        *outEvent = MidiEvent::ofSystemExclusive(chunk.tick, statusCommand, bytes);
+        *outEventRef = MidiEvent::ofSystemExclusive(chunk.getTick(), statusCommand, bytes);
         return TRUE;
     }
     if (status >= MidiEventCommand(MidiEventCommand::SYSTEM_EXCLUSIVE).getStatus())
     {
-        *outProblem = "MidiPersistence: an event that a file does not have";
+        *outProblemRef = "MidiPersistence: an event that a file does not have";
         return FALSE;
     }
     const BOOLEAN repeated = status < STATUS_BIT;
-    if (repeated && chunk.runningStatus == 0)
+    if (repeated && chunk.getRunningStatus() == 0)
     {
-        *outProblem = "MidiPersistence: a track with data without an event";
+        *outProblemRef = "MidiPersistence: a track with data without an event";
         return FALSE;
     }
     if (repeated)
@@ -289,24 +307,24 @@ BOOLEAN MidiPersistence::importEvent(_MidiPersistenceChunk &chunk, MidiEvent *ou
     }
     else
     {
-        chunk.runningStatus = status;
-        if (!check(chunk.readByte(&first, outProblem), outProblem))
+        chunk.setRunningStatus(status);
+        if (!check(chunk.readByte(&first, outProblemRef), outProblemRef))
         {
             return FALSE;
         }
     }
-    const MidiEventCommand command = MidiEventCommand::ofStatus(chunk.runningStatus);
-    const int channel = chunk.runningStatus & 0x0F;
-    if (command.getNumberCount() > 1 && !check(chunk.readByte(&second, outProblem), outProblem))
+    const MidiEventCommand command = MidiEventCommand::ofStatus(chunk.getRunningStatus());
+    const int channel = chunk.getRunningStatus() & 0x0F;
+    if (command.getNumberCount() > 1 && !check(chunk.readByte(&second, outProblemRef), outProblemRef))
     {
         return FALSE;
     }
-    *outEvent = MidiEvent::ofChannel(chunk.tick, command, channel, first & GeneralMidi::LAST_VALUE,
+    *outEventRef = MidiEvent::ofChannel(chunk.getTick(), command, channel, first & GeneralMidi::LAST_VALUE,
                                      second & GeneralMidi::LAST_VALUE);
     return TRUE;
 }
 
-BOOLEAN MidiPersistence::importNumber(_MidiPersistenceChunk &chunk, long *outNumber, String *outProblem)
+BOOLEAN MidiPersistence::importNumber(_MidiPersistenceChunk &chunk, long *outNumberRef, String *outProblemRef)
 {
     unsigned long number = 0;
     BOOLEAN more = TRUE;
@@ -314,7 +332,7 @@ BOOLEAN MidiPersistence::importNumber(_MidiPersistenceChunk &chunk, long *outNum
     while (more)
     {
         int digit = 0;
-        if (!check(chunk.readByte(&digit, outProblem), outProblem))
+        if (!check(chunk.readByte(&digit, outProblemRef), outProblemRef))
         {
             return FALSE;
         }
@@ -324,30 +342,31 @@ BOOLEAN MidiPersistence::importNumber(_MidiPersistenceChunk &chunk, long *outNum
     // C++ port note: the bits of the int of 32 bits of the cpp port, as a long
     if (number >= 0x80000000UL)
     {
-        *outNumber = -((long)(0xFFFFFFFFUL - number)) - 1L;
+        *outNumberRef = -((long)(0xFFFFFFFFUL - number)) - 1L;
     }
     else
     {
-        *outNumber = (long)number;
+        *outNumberRef = (long)number;
     }
     return TRUE;
 }
 
-BOOLEAN MidiPersistence::importBytes(_MidiPersistenceChunk &chunk, ArrayList<int> *outBytes, String *outProblem)
+BOOLEAN MidiPersistence::importBytes(_MidiPersistenceChunk &chunk, ArrayList<int> *outBytesRef, String *outProblemRef)
 {
+    /// OWN: deleted in this function.
     unsigned char *bytes;
     long size = 0;
     long done;
     int status = PERSISTENCE_OK;
     int i;
 
-    if (!importNumber(chunk, &size, outProblem))
+    if (!importNumber(chunk, &size, outProblemRef))
     {
         return FALSE;
     }
-    if (size < 0 || size > chunk.remaining + chunk.beyond)
+    if (size < 0 || size > chunk.getRemaining() + chunk.getBeyond())
     {
-        *outProblem = "MidiPersistence: an event goes past the end of its track";
+        *outProblemRef = "MidiPersistence: an event goes past the end of its track";
         return FALSE;
     }
     if (size == 0)
@@ -358,20 +377,22 @@ BOOLEAN MidiPersistence::importBytes(_MidiPersistenceChunk &chunk, ArrayList<int
     for (done = 0; done < size && status == PERSISTENCE_OK; done += PIECE)
     {
         const int piece = (int)Math::min(size - done, (long)PIECE);
-        status = chunk.source.readBytes(bytes, 0, piece);
+        status = chunk.getSource().readBytes(bytes, 0, piece);
         for (i = 0; i < piece && status == PERSISTENCE_OK; i++)
         {
-            outBytes->add(bytes[i]);
+            outBytesRef->add(bytes[i]);
         }
     }
     delete[] bytes;
     chunk.consume(size);
-    return check(status, outProblem);
+    return check(status, outProblemRef);
 }
 
-BOOLEAN MidiPersistence::exportMidi(const MidiSequence &sequence, PersistenceElement &out, String *outProblem)
+BOOLEAN MidiPersistence::exportMidi(const MidiSequence &sequence, PersistenceElement &out, String *outProblemRef)
 {
-    PersistenceLabel *label = out.startLabel(SEQUENCE_TYPE, "sequence");
+    /// BORROW: label owned by the persistence element `out`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = out.startLabel(SEQUENCE_TYPE, "sequence");
     BOOLEAN written = writeChunk(out, "MThd", headerOf(sequence));
     long i;
 
@@ -379,10 +400,10 @@ BOOLEAN MidiPersistence::exportMidi(const MidiSequence &sequence, PersistenceEle
     {
         written = writeChunk(out, "MTrk", bytesOf(sequence.getTrack(i)));
     }
-    out.endLabel(label);
+    out.endLabel(labelRef);
     if (!written)
     {
-        *outProblem = "MidiPersistence: can not write the MIDI file";
+        *outProblemRef = "MidiPersistence: can not write the MIDI file";
     }
     return written;
 }
@@ -403,10 +424,11 @@ void MidiPersistence::putShort(ArrayList<unsigned char> &bytes, long value)
     bytes.add((unsigned char)(value & 0xFF));
 }
 
-BOOLEAN MidiPersistence::writeChunk(PersistenceElement &out, const char *type, const ArrayList<unsigned char> &bytes)
+BOOLEAN MidiPersistence::writeChunk(PersistenceElement &out, const char *typeRef, const ArrayList<unsigned char> &bytes)
 {
     const long size = bytes.size();
-    int status = out.writeBytes((const unsigned char *)type, 0, CHUNK_TYPE_SIZE);
+    int status = out.writeBytes((const unsigned char *)typeRef, 0, CHUNK_TYPE_SIZE);
+    /// OWN: deleted in this function.
     unsigned char *chunk;
     long done;
     int i;

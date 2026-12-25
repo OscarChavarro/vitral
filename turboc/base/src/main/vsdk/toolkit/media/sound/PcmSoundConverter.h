@@ -36,6 +36,7 @@ class PcmSoundConverter
     The whole sound in another format, of 16 bits, owned by the caller; without
     samples when a sample rate is not positive
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *convert(const PcmSound &sound, long sampleRate, long channels);
 };
 

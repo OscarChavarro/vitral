@@ -35,7 +35,8 @@ public:
     };
 
 private:
-    _PolyhedralBoundedSolidHalfEdge* sector;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge* sectorRef;
     int classification;
 
     // Following attributes are not taken from [MANT1988], and all operations
@@ -46,12 +47,14 @@ private:
 
 public:
     _PolyhedralBoundedSolidSectorClassification() :
-        sector(NULL), classification(ON), wide(FALSE), position(),
+        sectorRef(NULL), classification(ON), wide(FALSE), position(),
         situation(UNDEFINED) {}
     virtual ~_PolyhedralBoundedSolidSectorClassification() {}
 
-    _PolyhedralBoundedSolidHalfEdge *getSector() const { return sector; }
-    void setSector(_PolyhedralBoundedSolidHalfEdge *value) { sector = value; }
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge *getSector() const { return sectorRef; }
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    void setSector(_PolyhedralBoundedSolidHalfEdge *valueRef) { sectorRef = valueRef; }
     int getClassification() const { return classification; }
     void setClassification(int value) { classification = value; }
     const Vector3Dd &getPosition() const { return position; }

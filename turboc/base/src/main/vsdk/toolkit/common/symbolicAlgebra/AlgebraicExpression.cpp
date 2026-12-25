@@ -98,6 +98,7 @@ static void checkParenthesis(const ArrayList<String>& tokens)
     }
 }
 
+/// OWN: `node`: deleted by the callee.
 static void deleteNode(_AlgebraicExpressionNode* node)
 {
     delete node;
@@ -110,6 +111,7 @@ of try/catch blocks, which gcc 2.7.2 fails to compile there.
 */
 class _AlgebraicExpressionNodeGuard {
   private:
+    /// OWN: null after `release`; else deleted in the destructor of this guard.
     _AlgebraicExpressionNode* node;
 
     _AlgebraicExpressionNodeGuard(const _AlgebraicExpressionNodeGuard& other);
@@ -117,6 +119,7 @@ class _AlgebraicExpressionNodeGuard {
         const _AlgebraicExpressionNodeGuard& other);
 
   public:
+    /// OWN: `inNode`: ownership passes to this guard until `release`; deleted in the destructor.
     explicit _AlgebraicExpressionNodeGuard(_AlgebraicExpressionNode* inNode) :
         node(inNode)
     {
@@ -166,13 +169,14 @@ String AlgebraicExpression::toString() const
 
 double AlgebraicExpression::getVariableValue(const String& name) const
 {
-    const double* val = values.get(name);
-    if ( val == NULL ) {
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    const double* valRef = values.get(name);
+    if ( valRef == NULL ) {
         throw AlgebraicExpressionException(
             String("AlgebraicExpression.getVariableValue: Variable \"") +
             name + "\" not defined");
     }
-    return *val;
+    return *valRef;
 }
 
 BOOLEAN AlgebraicExpression::isOperator(const String& cad)
@@ -349,6 +353,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
             return new _AlgebraicExpressionConstantNode(
                 -parseNumber(tokens.get(0)));
         }
+        /// OWN: handed to `node`, returned to the caller.
         _AlgebraicExpressionUnaryOperatorNode* uo;
         uo = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
         _AlgebraicExpressionNodeGuard guard(uo);
@@ -368,6 +373,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
                 String("Parse error, missing operator after \"") +
                 functionName + "\"");
         }
+        /// OWN: handed to `node`, returned to the caller.
         _AlgebraicExpressionUnaryOperatorNode* uo;
         uo = new _AlgebraicExpressionUnaryOperatorNode(this, functionName);
         tokens.remove((long)0);
@@ -389,6 +395,7 @@ _AlgebraicExpressionNode* AlgebraicExpression::buildExpressionTree(
         rightTokens.add(tokens.get(i));
     }
 
+    /// OWN: handed to `node`, returned to the caller.
     _AlgebraicExpressionBinaryOperatorNode* bo;
     bo = new _AlgebraicExpressionBinaryOperatorNode(this, op);
     _AlgebraicExpressionNodeGuard guard(bo);
@@ -404,6 +411,7 @@ void AlgebraicExpression::setExpression(const String& regexp)
     checkParenthesis(tokens);
 
     //-----------------------------------------------------------------
+    /// OWN: handed to `root`.
     _AlgebraicExpressionNode* newRoot = buildExpressionTree(tokens);
     deleteNode(root);
     root = newRoot;
@@ -436,14 +444,14 @@ String _AlgebraicExpressionConstantNode::toString() const
 }
 
 _AlgebraicExpressionVariableNode::_AlgebraicExpressionVariableNode(
-    const AlgebraicExpression* parent, const String& name)
-    : parent(parent), name(name)
+    const AlgebraicExpression* parentRef, const String& name)
+    : parentRef(parentRef), name(name)
 {
 }
 
 double _AlgebraicExpressionVariableNode::eval() const
 {
-    return parent->getVariableValue(name);
+    return parentRef->getVariableValue(name);
 }
 
 String _AlgebraicExpressionVariableNode::toString() const
@@ -452,8 +460,8 @@ String _AlgebraicExpressionVariableNode::toString() const
 }
 
 _AlgebraicExpressionUnaryOperatorNode::_AlgebraicExpressionUnaryOperatorNode(
-    const AlgebraicExpression* parent, const String& operatorName)
-    : parent(parent), operatorName(operatorName), operand(NULL)
+    const AlgebraicExpression* parentRef, const String& operatorName)
+    : parentRef(parentRef), operatorName(operatorName), operand(NULL)
 {
 }
 
@@ -561,8 +569,8 @@ String _AlgebraicExpressionUnaryOperatorNode::toString() const
 }
 
 _AlgebraicExpressionBinaryOperatorNode::_AlgebraicExpressionBinaryOperatorNode(
-    const AlgebraicExpression* parent, char op)
-    : parent(parent), operatorChar(op), leftOperand(NULL),
+    const AlgebraicExpression* parentRef, char op)
+    : parentRef(parentRef), operatorChar(op), leftOperand(NULL),
       rightOperand(NULL)
 {
 }

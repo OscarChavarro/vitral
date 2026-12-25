@@ -31,73 +31,111 @@ class DoomMapPersistence
 {
   private:
     // Type names of the labels, as the classes are named in VITRAL
+    /// BORROW: string constant; never deleted.
     static const char *const THINGS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const THING_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const VERTICES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const VERTEX_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SECTORS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SECTOR_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SIDE_DEFS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SIDE_DEF_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const LINE_DEFS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const LINE_DEF_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SEGS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SEG_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SUB_SECTORS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SUB_SECTOR_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const NODES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const NODE_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const POINT_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const BOUNDS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const BLOCK_MAP_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const BLOCK_MAP_HEADER_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const BLOCK_MAP_OFFSETS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const BLOCK_MAP_LISTS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const BLOCK_MAP_LIST_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const REJECT_TYPE;
 
-    static BOOLEAN check(int status, const char *what, String *outProblem);
-    static BOOLEAN readShort(PersistenceElement &in, long *outValue, String *outProblem);
-    static BOOLEAN readUnsignedShort(PersistenceElement &in, long *outValue, String *outProblem);
-    static BOOLEAN readName(PersistenceElement &in, String *outName, String *outProblem);
-    static BOOLEAN writeShort(PersistenceElement &out, long value, String *outProblem);
+    /// BORROW: `whatRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN check(int status, const char *whatRef, String *outProblemRef);
+    /// BORROW: `outValueRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN readShort(PersistenceElement &in, long *outValueRef, String *outProblemRef);
+    /// BORROW: `outValueRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN readUnsignedShort(PersistenceElement &in, long *outValueRef, String *outProblemRef);
+    /// BORROW: `outNameRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN readName(PersistenceElement &in, String *outNameRef, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN writeShort(PersistenceElement &out, long value, String *outProblemRef);
 
     /**
     The name and null characters up to its size
     */
-    static BOOLEAN writeName(PersistenceElement &out, const String &name, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN writeName(PersistenceElement &out, const String &name, String *outProblemRef);
 
     /**
     A box as the NODES lump writes it: top, bottom, left and right, labeled with a name
     */
-    static BOOLEAN readBox(PersistenceElement &in, const char *name, Bounds2Di *outBox, String *outProblem);
+    /// BORROW: `nameRef`, `outBoxRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN readBox(PersistenceElement &in, const char *nameRef, Bounds2Di *outBoxRef, String *outProblemRef);
 
     /**
     A point or a vector of two shorts, labeled with a name
     */
-    static BOOLEAN readPoint(PersistenceElement &in, const char *name, Vector2Di *outPoint, String *outProblem);
-    static BOOLEAN writeBox(PersistenceElement &out, const Bounds2Di &box, String *outProblem);
+    /// BORROW: `nameRef`, `outPointRef`, `outProblemRef`: valid during the call; never deleted
+    /// here.
+    static BOOLEAN readPoint(PersistenceElement &in, const char *nameRef, Vector2Di *outPointRef, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN writeBox(PersistenceElement &out, const Bounds2Di &box, String *outProblemRef);
 
     /**
     Seeks a lump of a map in the element of the whole WAD file, for its reader
     */
-    static BOOLEAN seekLump(PersistenceElement &wad, const WadLump &lump, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN seekLump(PersistenceElement &wad, const WadLump &lump, String *outProblemRef);
 
     /**
     Whether 0 <= index < size; throws java::IOException otherwise
     */
-    static BOOLEAN checkIndex(long index, long size, const char *what, long element, String *outProblem);
+    /// BORROW: `whatRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN checkIndex(long index, long size, const char *whatRef, long element, String *outProblemRef);
 
     /**
     The indices that the elements of the map hold are in the lists they refer
     to, and the children of each node are before it (so the tree has no cycles)
     */
-    static BOOLEAN checkReferences(const DoomMap &map, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN checkReferences(const DoomMap &map, String *outProblemRef);
 
     /**
     Throws java::IOException when the marker is not the one of a map of Doom, Heretic or Strife
     */
-    static BOOLEAN checkMap(const WadDirectory &directory, long marker, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN checkMap(const WadDirectory &directory, long marker, String *outProblemRef);
 
   public:
     // Sizes of the records, in bytes
@@ -144,55 +182,77 @@ class DoomMapPersistence
     has a BEHAVIOR lump), whose LINEDEFS have another format, throws
     java::IOException, as a map whose elements refer to elements it has not.
     */
+    /// BORROW: `outMapRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importMap(PersistenceElement &wad, const WadDirectory &directory, long marker,
-                             const DoomSkyBackground &sky, DoomMap *outMap, String *outProblem);
+                             const DoomSkyBackground &sky, DoomMap *outMapRef, String *outProblemRef);
 
     /**
     The things of the map of the marker; throws java::IOException as importMap
     */
+    /// BORROW: `outThingsRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importMapThings(PersistenceElement &wad, const WadDirectory &directory, long marker,
-                                   ArrayList<DoomMapThing> *outThings, String *outProblem);
+                                   ArrayList<DoomMapThing> *outThingsRef, String *outProblemRef);
 
-    static BOOLEAN importThings(PersistenceElement &in, long length, ArrayList<DoomMapThing> *outThings,
-                                String *outProblem);
-    static BOOLEAN importVertices(PersistenceElement &in, long length, ArrayList<Vector2Di> *outVertices,
-                                  String *outProblem);
-    static BOOLEAN importSectors(PersistenceElement &in, long length, ArrayList<DoomSector> *outSectors,
-                                 String *outProblem);
-    static BOOLEAN importSideDefs(PersistenceElement &in, long length, ArrayList<DoomLineSide> *outSides,
-                                  String *outProblem);
-    static BOOLEAN importLineDefs(PersistenceElement &in, long length, ArrayList<DoomLine> *outLines,
-                                  String *outProblem);
-    static BOOLEAN importSegs(PersistenceElement &in, long length, ArrayList<DoomBspLineSegment> *outSegs,
-                              String *outProblem);
-    static BOOLEAN importSubSectors(PersistenceElement &in, long length, ArrayList<DoomBspLeaf> *outSubSectors,
-                                    String *outProblem);
-    static BOOLEAN importNodes(PersistenceElement &in, long length, ArrayList<DoomBspNode> *outNodes,
-                               String *outProblem);
+    /// BORROW: `outThingsRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importThings(PersistenceElement &in, long length, ArrayList<DoomMapThing> *outThingsRef,
+                                String *outProblemRef);
+    /// BORROW: `outVerticesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importVertices(PersistenceElement &in, long length, ArrayList<Vector2Di> *outVerticesRef,
+                                  String *outProblemRef);
+    /// BORROW: `outSectorsRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importSectors(PersistenceElement &in, long length, ArrayList<DoomSector> *outSectorsRef,
+                                 String *outProblemRef);
+    /// BORROW: `outSidesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importSideDefs(PersistenceElement &in, long length, ArrayList<DoomLineSide> *outSidesRef,
+                                  String *outProblemRef);
+    /// BORROW: `outLinesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importLineDefs(PersistenceElement &in, long length, ArrayList<DoomLine> *outLinesRef,
+                                  String *outProblemRef);
+    /// BORROW: `outSegsRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importSegs(PersistenceElement &in, long length, ArrayList<DoomBspLineSegment> *outSegsRef,
+                              String *outProblemRef);
+    /// BORROW: `outSubSectorsRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importSubSectors(PersistenceElement &in, long length, ArrayList<DoomBspLeaf> *outSubSectorsRef,
+                                    String *outProblemRef);
+    /// BORROW: `outNodesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importNodes(PersistenceElement &in, long length, ArrayList<DoomBspNode> *outNodesRef,
+                               String *outProblemRef);
     /**
     The BLOCKMAP lump in its three parts (DoomLineBlockGrid): the header, with
     the origin of the grid and its size in blocks; the offsets, one per block;
     and the lists of lines, each one up to its LIST_END. A lump shorter than a
     header is only words
     */
-    static BOOLEAN importBlockMap(PersistenceElement &in, long length, DoomLineBlockGrid *outBlockMap,
-                                  String *outProblem);
+    /// BORROW: `outBlockMapRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importBlockMap(PersistenceElement &in, long length, DoomLineBlockGrid *outBlockMapRef,
+                                  String *outProblemRef);
+    /// BORROW: `outRejectRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importReject(PersistenceElement &in, long length, long sectorCount,
-                                DoomSectorReachRejectionTable *outReject, String *outProblem);
+                                DoomSectorReachRejectionTable *outRejectRef, String *outProblemRef);
 
-    static BOOLEAN exportThings(PersistenceElement &out, const ArrayList<DoomMapThing> &things, String *outProblem);
-    static BOOLEAN exportVertices(PersistenceElement &out, const ArrayList<Vector2Di> &vertices, String *outProblem);
-    static BOOLEAN exportSectors(PersistenceElement &out, const ArrayList<DoomSector> &sectors, String *outProblem);
-    static BOOLEAN exportSideDefs(PersistenceElement &out, const ArrayList<DoomLineSide> &sides, String *outProblem);
-    static BOOLEAN exportLineDefs(PersistenceElement &out, const ArrayList<DoomLine> &lines, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportThings(PersistenceElement &out, const ArrayList<DoomMapThing> &things, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportVertices(PersistenceElement &out, const ArrayList<Vector2Di> &vertices, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportSectors(PersistenceElement &out, const ArrayList<DoomSector> &sectors, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportSideDefs(PersistenceElement &out, const ArrayList<DoomLineSide> &sides, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportLineDefs(PersistenceElement &out, const ArrayList<DoomLine> &lines, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN exportSegs(PersistenceElement &out, const ArrayList<DoomBspLineSegment> &segs,
-                              String *outProblem);
+                              String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN exportSubSectors(PersistenceElement &out, const ArrayList<DoomBspLeaf> &subSectors,
-                                    String *outProblem);
-    static BOOLEAN exportNodes(PersistenceElement &out, const ArrayList<DoomBspNode> &nodes, String *outProblem);
-    static BOOLEAN exportBlockMap(PersistenceElement &out, const DoomLineBlockGrid &blockMap, String *outProblem);
+                                    String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportNodes(PersistenceElement &out, const ArrayList<DoomBspNode> &nodes, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportBlockMap(PersistenceElement &out, const DoomLineBlockGrid &blockMap, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN exportReject(PersistenceElement &out, const DoomSectorReachRejectionTable &reject,
-                                String *outProblem);
+                                String *outProblemRef);
 };
 
 #endif

@@ -28,8 +28,11 @@ class CsgBody : public SimpleBody {
 private:
     CsgBodyEvaluator::Value evaluator;
     double membershipTolerance;
+    /// OWN: elements deleted in `CsgBody::~CsgBody`.
     ArrayList<CsgTree*> nodes;
+    /// OWN: elements deleted in `CsgBody::~CsgBody`.
     ArrayList<CsgBodyOperand*> operands;
+    /// OWN: elements deleted in `CsgBody::~CsgBody`.
     ArrayList<SimpleBody*> leaves;
     BOOLEAN findBoundary(const Ray& localRay, BOOLEAN firstVisible, double t, RayBoundary& result) const;
     BOOLEAN toLocalRay(const Ray& ray, Ray& result, Matrix4x4d& forward, Matrix4x4d& inverse) const;
@@ -39,6 +42,7 @@ private:
     CsgBody& operator=(const CsgBody&);
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     CsgBody(CsgOperation::Value rootOperation, CsgBodyEvaluator::Value evaluator);
     virtual ~CsgBody();
@@ -50,20 +54,28 @@ public:
     // or -1 when the parent is unknown.
     long int addNode(long int parentNode, CsgOperation::Value operation);
     // Takes ownership of the leaf, also on failure.
+    /// OWN: `leaf`: ownership passes to this body, also on failure; deleted here on failure or in
+    /// the destructor.
     BOOLEAN addLeaf(long int parentNode, SimpleBody* leaf);
     long int getNodeCount() const;
     long int getLeafCount() const;
+    /// BORROW (return): element of `leaves`; never deleted by the caller.
     const SimpleBody* getLeaf(long int index) const;
     const CsgExpression& getExpression() const;
     // The one of this body and then those of each leaf, completed with it
     virtual int getNumberOfAppearances() const;
     virtual SurfaceAppearance getAppearance(int index) const;
 
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const;
     // The boundary search of a CSG body takes no scratch from the workspace
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
     virtual RaySolidQueryStatus::Value classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;
     virtual void getWorldBounds(GeometryBounds& result) const;

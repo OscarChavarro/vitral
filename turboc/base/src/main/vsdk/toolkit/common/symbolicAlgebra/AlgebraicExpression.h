@@ -24,11 +24,13 @@ exactly, so both ports accept, reject and evaluate the same expressions.
 */
 class AlgebraicExpression {
 private:
+    /// OWN: deleted in the destructor, and in `setExpression` when it is replaced.
     _AlgebraicExpressionNode* root;
     HashMap<String, double> values;
 
     static BOOLEAN isOperator(const String& cad);
     static ArrayList<String> tokenize(const String& text);
+    /// OWN (return): new object; the caller deletes it.
     _AlgebraicExpressionNode* buildExpressionTree(
         ArrayList<String>& tokens) const;
 

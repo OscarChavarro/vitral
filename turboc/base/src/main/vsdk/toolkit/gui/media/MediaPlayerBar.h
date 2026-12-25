@@ -93,16 +93,24 @@ private:
     enum { KNOB_SIDES = 12 };
     static const double CAMERA_DISTANCE;
 
+    /// OWN: deleted in `MediaPlayerBar::~MediaPlayerBar`.
     SimpleScene* scene;
-    Camera* camera;
-    PointLight* light;
+    /// BORROW: camera in the `cameras` list of `scene`; deleted with the scene.
+    Camera* cameraRef;
+    /// BORROW: light in the `lights` list of `scene`; deleted with the scene.
+    PointLight* lightRef;
     RendererConfiguration quality;
+    /// ARENA: bodies in the `simpleBodies` list of `scene`; deleted with the scene.
     ArrayList<SimpleBody*> bodies;
     ArrayList<long> parts;
-    SimpleBody* playBody;
+    /// ARENA: body in the `simpleBodies` list of `scene`; deleted with the scene.
+    SimpleBody* playBodyRef;
+    /// ARENA: bodies in the `simpleBodies` list of `scene`; deleted with the scene.
     ArrayList<SimpleBody*> pauseBodies;
-    SimpleBody* playedBody;
-    SimpleBody* knobBody;
+    /// ARENA: body in the `simpleBodies` list of `scene`; deleted with the scene.
+    SimpleBody* playedBodyRef;
+    /// ARENA: body in the `simpleBodies` list of `scene`; deleted with the scene.
+    SimpleBody* knobBodyRef;
 
     String title;
     double duration;
@@ -122,6 +130,9 @@ private:
     MediaPlayerBar(const MediaPlayerBar& other);
     MediaPlayerBar& operator=(const MediaPlayerBar& other);
 
+    /// OWN: `solid`: ownership passes to the new body; deleted with the scene.
+    /// ARENA (return): new body in the `simpleBodies` list of `scene`; deleted with the scene;
+    /// never deleted by the caller.
     SimpleBody* addBody(PolyhedralBoundedSolid* solid, int part);
 
     /**
@@ -133,10 +144,12 @@ private:
     The half width and the half height of the box of the plate and the knob, seen by the camera, in the units of
     the scene
     */
-    void sceneExtent(double* halfWidth, double* halfHeight) const;
+    /// BORROW: `halfWidthRef`, `halfHeightRef`: valid during the call; never deleted here.
+    void sceneExtent(double* halfWidthRef, double* halfHeightRef) const;
 
     BOOLEAN scrub(double x, double y);
 
+    /// OWN (return): new object; the caller deletes it.
     static SimpleMaterial* materialOf(const ColorRgb& color);
 
     /**
@@ -151,6 +164,7 @@ public:
     /**
     A box from a corner, as the block of a rectangle, owned by the caller
     */
+    /// OWN (return): new object; the caller deletes it.
     static PolyhedralBoundedSolid* box(double x, double y, double z, double length, double depth, double height);
 
     /**
@@ -158,8 +172,11 @@ public:
     */
     static ArrayList<Vector3Dd> circle(double radius, int sides);
 
+    /// BORROW (return): attribute `scene`; never deleted by the caller.
     SimpleScene* getScene() const;
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
+    /// BORROW (return): attribute `lightRef`; never deleted by the caller.
     PointLight* getLight() const;
 
     /**
@@ -168,6 +185,7 @@ public:
     const RendererConfiguration& getQuality() const;
 
     long getBodyCount() const;
+    /// BORROW (return): element of `bodies`; never deleted by the caller.
     SimpleBody* getBody(long index) const;
 
     /**
@@ -310,12 +328,12 @@ inline SimpleScene* MediaPlayerBar::getScene() const
 
 inline Camera* MediaPlayerBar::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }
 
 inline PointLight* MediaPlayerBar::getLight() const
 {
-    return light;
+    return lightRef;
 }
 
 inline const RendererConfiguration& MediaPlayerBar::getQuality() const

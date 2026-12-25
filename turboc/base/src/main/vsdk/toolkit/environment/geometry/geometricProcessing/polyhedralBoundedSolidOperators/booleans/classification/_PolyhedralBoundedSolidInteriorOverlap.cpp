@@ -38,17 +38,19 @@ _PolyhedralBoundedSolidInteriorOverlap::_PolyhedralBoundedSolidInteriorOverlap()
 {
 }
 
-BOOLEAN Overlap::interiorsOverlap(PolyhedralBoundedSolid* solidA,
-    PolyhedralBoundedSolid* solidB)
+BOOLEAN Overlap::interiorsOverlap(PolyhedralBoundedSolid* solidARef,
+    PolyhedralBoundedSolid* solidBRef)
 {
-    if ( solidA == 0 || solidB == 0 ||
-         solidA->getPolygonsList().size() < 1 ||
-         solidB->getPolygonsList().size() < 1 ) {
+    if ( solidARef == 0 || solidBRef == 0 ||
+         solidARef->getPolygonsList().size() < 1 ||
+         solidBRef->getPolygonsList().size() < 1 ) {
         return FALSE;
     }
     double eps = numericContext.bigEpsilon();
-    double* a = solidA->getMinMax();
-    double* b = solidB->getMinMax();
+    /// OWN: deleted in this function.
+    double* a = solidARef->getMinMax();
+    /// OWN: deleted in this function.
+    double* b = solidBRef->getMinMax();
     int axis;
     BOOLEAN separated = FALSE;
 
@@ -69,35 +71,38 @@ BOOLEAN Overlap::interiorsOverlap(PolyhedralBoundedSolid* solidA,
     FaceGeometryList facesB;
     BOOLEAN result;
 
-    PolyhedralBoundedSolidFaceGeometry::of(solidA, facesA);
-    PolyhedralBoundedSolidFaceGeometry::of(solidB, facesB);
+    PolyhedralBoundedSolidFaceGeometry::of(solidARef, facesA);
+    PolyhedralBoundedSolidFaceGeometry::of(solidBRef, facesB);
 
-    result = someFaceCellIsInside(solidA, facesA, solidB, facesB) ||
-        someFaceCellIsInside(solidB, facesB, solidA, facesA);
+    result = someFaceCellIsInside(solidARef, facesA, solidBRef, facesB) ||
+        someFaceCellIsInside(solidBRef, facesB, solidARef, facesA);
     PolyhedralBoundedSolidFaceGeometry::dispose(facesA);
     PolyhedralBoundedSolidFaceGeometry::dispose(facesB);
     return result;
 }
 
-BOOLEAN Overlap::someFaceCellIsInside(PolyhedralBoundedSolid* solid,
+BOOLEAN Overlap::someFaceCellIsInside(PolyhedralBoundedSolid* solidRef,
     const FaceGeometryList& faces,
-    PolyhedralBoundedSolid* other,
+    PolyhedralBoundedSolid* otherRef,
     const FaceGeometryList& otherFaces)
 {
     double eps = numericContext.bigEpsilon();
     long i;
     long j;
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        InfinitePlane* plane = faces.get(i)->getPlane();
-        if ( plane == 0 ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry::getPlane`; valid in this
+        /// function; never deleted here.
+        InfinitePlane* planeRef = faces.get(i)->getPlane();
+        if ( planeRef == 0 ) {
             continue;
         }
         Vector3Dd normal;
         Vector3Dd origin;
-        if ( !unit(plane->getNormal(), normal) ||
-             !firstVertex(face, origin) ) {
+        if ( !unit(planeRef->getNormal(), normal) ||
+             !firstVertex(faceRef, origin) ) {
             continue;
         }
         Vector3Dd u;
@@ -107,58 +112,64 @@ BOOLEAN Overlap::someFaceCellIsInside(PolyhedralBoundedSolid* solid,
         Vector3Dd v = normal.crossProduct(u);
         ArrayList<Cut> cuts;
 
-        addEdges(face, origin, u, v, cuts);
-        for ( j = 0; j < other->getPolygonsList().size(); j++ ) {
+        addEdges(faceRef, origin, u, v, cuts);
+        for ( j = 0; j < otherRef->getPolygonsList().size(); j++ ) {
             if ( otherFaces.get(j)->getPlane() == 0 ||
                  faces.get(i)->boxSeparatedFrom(otherFaces.get(j), eps) ) {
                 continue;
             }
-            addCutsOfFace(plane, normal, origin, u, v,
-                other->getPolygonsList().get(j), otherFaces.get(j)->getPlane(),
+            addCutsOfFace(planeRef, normal, origin, u, v,
+                otherRef->getPolygonsList().get(j), otherFaces.get(j)->getPlane(),
                 cuts);
         }
-        if ( someCellIsInside(face, plane, normal, origin, u, v, cuts,
-                 solid, faces, other, otherFaces) ) {
+        if ( someCellIsInside(faceRef, planeRef, normal, origin, u, v, cuts,
+                 solidRef, faces, otherRef, otherFaces) ) {
             return TRUE;
         }
     }
     return FALSE;
 }
 
-/** The edges of every loop of `face`, as cuts. */
-void Overlap::addEdges(_PolyhedralBoundedSolidFace* face,
+/** The edges of every loop of `faceRef`, as cuts. */
+void Overlap::addEdges(_PolyhedralBoundedSolidFace* faceRef,
     const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
     ArrayList<Cut>& cuts)
 {
     long i;
 
-    for ( i = 0; i < face->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop = face->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge* he = start;
-        if ( he == 0 ) {
+    for ( i = 0; i < faceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef = faceRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef = loopRef->getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, `nextRef`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
+        if ( heRef == 0 ) {
             continue;
         }
         do {
-            _PolyhedralBoundedSolidHalfEdge* next = he->next();
-            if ( next == 0 ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+            if ( nextRef == 0 ) {
                 break;
             }
-            addCut(he->getStartingVertex()->getPosition(),
-                next->getStartingVertex()->getPosition(), origin, u, v, cuts);
-            he = next;
-        } while ( he != start );
+            addCut(heRef->getStartingVertex()->getPosition(),
+                nextRef->getStartingVertex()->getPosition(), origin, u, v, cuts);
+            heRef = nextRef;
+        } while ( heRef != startRef );
     }
 }
 
 /**
-What `otherFace` leaves on the plane of the face being cut: its edges
+What `otherFaceRef` leaves on the plane of the face being cut: its edges
 that lie in the plane, and the stretches of the line where the two
-planes meet that are inside `otherFace`.
+planes meet that are inside `otherFaceRef`.
 */
-void Overlap::addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
+void Overlap::addCutsOfFace(InfinitePlane* planeRef, const Vector3Dd& normal,
     const Vector3Dd& origin, const Vector3Dd& u, const Vector3Dd& v,
-    _PolyhedralBoundedSolidFace* otherFace, InfinitePlane* otherPlane,
+    _PolyhedralBoundedSolidFace* otherFaceRef, InfinitePlane* otherPlaneRef,
     ArrayList<Cut>& cuts)
 {
     double eps = numericContext.bigEpsilon();
@@ -166,23 +177,29 @@ void Overlap::addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
     long i;
     long j;
 
-    for ( i = 0; i < otherFace->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* loop =
-            otherFace->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* start = loop->getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge* he = start;
-        if ( he == 0 ) {
+    for ( i = 0; i < otherFaceRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* loopRef =
+            otherFaceRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef = loopRef->getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, `nextRef`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
+        if ( heRef == 0 ) {
             continue;
         }
         do {
-            _PolyhedralBoundedSolidHalfEdge* next = he->next();
-            if ( next == 0 ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+            if ( nextRef == 0 ) {
                 break;
             }
-            Vector3Dd p = he->getStartingVertex()->getPosition();
-            Vector3Dd q = next->getStartingVertex()->getPosition();
-            double dp = plane->pointDistance(p);
-            double dq = plane->pointDistance(q);
+            Vector3Dd p = heRef->getStartingVertex()->getPosition();
+            Vector3Dd q = nextRef->getStartingVertex()->getPosition();
+            double dp = planeRef->pointDistance(p);
+            double dq = planeRef->pointDistance(q);
             BOOLEAN pOn = fabs(dp) <= eps;
             BOOLEAN qOn = fabs(dq) <= eps;
             if ( pOn && qOn ) {
@@ -195,15 +212,15 @@ void Overlap::addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
                 crossings.add(p.add(q.subtract(p).multiply(
                     dp / (dp - dq))));
             }
-            he = next;
-        } while ( he != start );
+            heRef = nextRef;
+        } while ( heRef != startRef );
     }
     if ( crossings.size() < 2 ) {
         return;
     }
-    Vector3Dd direction = normal.crossProduct(otherPlane->getNormal());
+    Vector3Dd direction = normal.crossProduct(otherPlaneRef->getNormal());
     if ( direction.length() <= numericContext.unitVectorTolerance() *
-             otherPlane->getNormal().length() ) {
+             otherPlaneRef->getNormal().length() ) {
         // Coplanar faces: the edges in the plane are all there is.
         return;
     }
@@ -224,7 +241,7 @@ void Overlap::addCutsOfFace(InfinitePlane* plane, const Vector3Dd& normal,
             continue;
         }
         Vector3Dd middle = p.add(q).multiply(0.5);
-        if ( otherFace->testPointInside(middle, eps, otherPlane) !=
+        if ( otherFaceRef->testPointInside(middle, eps, otherPlaneRef) !=
              Geometry::OUTSIDE ) {
             addCut(p, q, origin, u, v, cuts);
         }
@@ -246,11 +263,11 @@ void Overlap::addCut(const Vector3Dd& p, const Vector3Dd& q,
 Visits every cell the cuts leave on the face, through a point on each
 side of the middle of every piece of every cut.
 */
-BOOLEAN Overlap::someCellIsInside(_PolyhedralBoundedSolidFace* face,
-    InfinitePlane* plane, const Vector3Dd& normal, const Vector3Dd& origin,
+BOOLEAN Overlap::someCellIsInside(_PolyhedralBoundedSolidFace* faceRef,
+    InfinitePlane* planeRef, const Vector3Dd& normal, const Vector3Dd& origin,
     const Vector3Dd& u, const Vector3Dd& v, const ArrayList<Cut>& cuts,
-    PolyhedralBoundedSolid* solid, const FaceGeometryList& faces,
-    PolyhedralBoundedSolid* other, const FaceGeometryList& otherFaces)
+    PolyhedralBoundedSolid* solidRef, const FaceGeometryList& faces,
+    PolyhedralBoundedSolid* otherRef, const FaceGeometryList& otherFaces)
 {
     double eps = numericContext.bigEpsilon();
     double clearance = CLEARANCE_IN_TOLERANCES * eps;
@@ -278,12 +295,12 @@ BOOLEAN Overlap::someCellIsInside(_PolyhedralBoundedSolidFace* face,
                 double y = cut.startY + t * ry + side * clearance * rx / length;
                 Vector3Dd point = origin.add(u.multiply(x))
                     .add(v.multiply(y));
-                if ( face->testPointInside(point, eps, plane) !=
+                if ( faceRef->testPointInside(point, eps, planeRef) !=
                      Geometry::INSIDE ) {
                     continue;
                 }
-                if ( isWitness(point, normal, clearance, solid, faces,
-                         other, otherFaces) ) {
+                if ( isWitness(point, normal, clearance, solidRef, faces,
+                         otherRef, otherFaces) ) {
                     return TRUE;
                 }
             }
@@ -293,21 +310,21 @@ BOOLEAN Overlap::someCellIsInside(_PolyhedralBoundedSolidFace* face,
 }
 
 /**
-`point` is in the interior of a face of `solid`, and inside `other` or
+`point` is in the interior of a face of `solidRef`, and inside `otherRef` or
 on its boundary. It proves the overlap when a point just off the face,
 at the clearance distance, is inside both solids. Asking for that
-point, and not only for `point` to be inside `other`, keeps the answer
+point, and not only for `point` to be inside `otherRef`, keeps the answer
 out of the tolerance band: a face that enters the other solid by one
 tolerance is a contact, not an overlap.
 */
 BOOLEAN Overlap::isWitness(const Vector3Dd& point, const Vector3Dd& normal,
-    double clearance, PolyhedralBoundedSolid* solid,
+    double clearance, PolyhedralBoundedSolid* solidRef,
     const FaceGeometryList& faces,
-    PolyhedralBoundedSolid* other,
+    PolyhedralBoundedSolid* otherRef,
     const FaceGeometryList& otherFaces)
 {
     int status = _PolyhedralBoundedSolidSetNonIntersectingClassifier
-        ::classifyPointAgainstSolid(other, otherFaces, point);
+        ::classifyPointAgainstSolid(otherRef, otherFaces, point);
     int side;
 
     if ( status == Geometry::OUTSIDE ) {
@@ -316,10 +333,10 @@ BOOLEAN Overlap::isWitness(const Vector3Dd& point, const Vector3Dd& normal,
     for ( side = -1; side <= 1; side += 2 ) {
         Vector3Dd under = point.add(normal.multiply(side * clearance));
         if ( _PolyhedralBoundedSolidSetNonIntersectingClassifier
-                 ::classifyPointAgainstSolid(solid, faces, under) ==
+                 ::classifyPointAgainstSolid(solidRef, faces, under) ==
                  Geometry::INSIDE &&
              _PolyhedralBoundedSolidSetNonIntersectingClassifier
-                 ::classifyPointAgainstSolid(other, otherFaces, under) ==
+                 ::classifyPointAgainstSolid(otherRef, otherFaces, under) ==
                  Geometry::INSIDE ) {
             return TRUE;
         }
@@ -395,14 +412,14 @@ void Overlap::addStopAt(double x, double y, const Cut& cut, double rx,
 }
 
 /** C++ port note: Java returns null instead of FALSE. */
-BOOLEAN Overlap::firstVertex(_PolyhedralBoundedSolidFace* face,
+BOOLEAN Overlap::firstVertex(_PolyhedralBoundedSolidFace* faceRef,
     Vector3Dd& out)
 {
-    if ( face->getBoundariesList().size() < 1 ||
-         face->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == 0 ) {
+    if ( faceRef->getBoundariesList().size() < 1 ||
+         faceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge() == 0 ) {
         return FALSE;
     }
-    out = face->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
+    out = faceRef->getBoundariesList().get(0)->getBoundaryStartHalfEdge()
         ->getStartingVertex()->getPosition();
     return TRUE;
 }

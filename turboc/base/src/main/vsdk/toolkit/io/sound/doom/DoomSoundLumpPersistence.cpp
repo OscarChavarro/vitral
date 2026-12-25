@@ -9,29 +9,34 @@
 const long DoomSoundLumpPersistence::PC_SPEAKER_SAMPLE_RATE = 44100L;
 
 DoomSoundLump *DoomSoundLumpPersistence::importSoundLump(PersistenceElement &in, long length,
-                                                         const String &name, String *outProblem)
+                                                         const String &name, String *outProblemRef)
 {
     if (name.startsWith("DP"))
     {
-        const PcSpeakerSound *speaker = DmxPcSpeakerPersistence::importSound(in, length, outProblem);
+        /// OWN: deleted in this function.
+        const PcSpeakerSound *speaker = DmxPcSpeakerPersistence::importSound(in, length, outProblemRef);
         if (speaker == NULL)
         {
             return NULL;
         }
+        /// OWN: deleted in this function.
         const PcmSound *waves = PcSpeakerSoundSynthesizer::toPcmSound(*speaker, PC_SPEAKER_SAMPLE_RATE);
         String description("PC speaker, ");
         description += String::valueOf(speaker->getLength());
         description += " tones";
+        /// OWN: returned to the caller.
         DoomSoundLump *lump = new DoomSoundLump(name, *waves, description);
         delete waves;
         delete speaker;
         return lump;
     }
-    const PcmSound *sound = DmxSoundPersistence::importSound(in, length, outProblem);
+    /// OWN: deleted in this function.
+    const PcmSound *sound = DmxSoundPersistence::importSound(in, length, outProblemRef);
     if (sound == NULL)
     {
         return NULL;
     }
+    /// OWN: returned to the caller.
     DoomSoundLump *lump = new DoomSoundLump(name, *sound, sound->describeFormat());
     delete sound;
     return lump;

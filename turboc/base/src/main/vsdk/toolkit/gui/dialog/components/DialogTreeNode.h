@@ -16,7 +16,9 @@ not owned by the node, and the children are kept by value.
 class DialogTreeNode {
 private:
     String label;
-    const void* identity;
+    /// BORROW: object of the application that the row stands for, may be null; never used nor
+    /// deleted here.
+    const void* identityRef;
     ArrayList<DialogTreeNode> children;
 
 public:
@@ -27,12 +29,14 @@ public:
 
     /**
     @param label text of the row
-    @param identity what the row stands for, for the application (not
+    @param identityRef what the row stands for, for the application (not
     owned), or null for rows that only group others
     */
-    DialogTreeNode(const String& label, const void* identity);
+    /// BORROW: `identityRef`: kept in attribute `identityRef` (see its owner); never deleted here.
+    DialogTreeNode(const String& label, const void* identityRef);
 
     const String& getLabel() const;
+    /// BORROW (return): attribute `identityRef`; never deleted by the caller.
     const void* getIdentity() const;
     const ArrayList<DialogTreeNode>& getChildren() const;
 

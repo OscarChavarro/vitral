@@ -25,7 +25,8 @@ class DoomBspTree
     ArrayList<long> parents;
     long root;
 
-    void walkSubtree(long index, ArrayList<long> *found, ArrayList<long> *leaves) const;
+    /// BORROW: `foundRef`, `leavesRef`: valid during the call; never deleted here.
+    void walkSubtree(long index, ArrayList<long> *foundRef, ArrayList<long> *leavesRef) const;
 
   public:
     enum { NO_NODE = -1 };

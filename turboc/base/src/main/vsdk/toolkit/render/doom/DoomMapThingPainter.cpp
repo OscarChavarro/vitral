@@ -184,7 +184,7 @@ ArrayList<Vector3Dd> DoomMapThingPainter::createOutline(DoomMapThingShape shape,
     return outline;
 }
 
-void DoomMapThingPainter::addPolygon(ArrayList<Vector3Dd>* outline, int corners, double outer, double inner,
+void DoomMapThingPainter::addPolygon(ArrayList<Vector3Dd>* outlineRef, int corners, double outer, double inner,
                                      double first)
 {
     const double pi = acos(-1.0);
@@ -193,7 +193,7 @@ void DoomMapThingPainter::addPolygon(ArrayList<Vector3Dd>* outline, int corners,
     for ( i = 0; i < corners; i++ ) {
         const double angle = first + 2.0 * pi * i / corners;
         const double radius = (i % 2 == 0) ? outer : inner;
-        outline->add(Vector3Dd(radius * cos(angle), radius * sin(angle), 0.0));
+        outlineRef->add(Vector3Dd(radius * cos(angle), radius * sin(angle), 0.0));
     }
 }
 

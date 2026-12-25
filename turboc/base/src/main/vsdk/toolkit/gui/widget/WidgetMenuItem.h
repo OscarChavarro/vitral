@@ -19,9 +19,11 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    explicit WidgetMenuItem(Widget* c);
+    /// BORROW: `cRef`: kept in attribute `contextRef` (see its owner); never deleted here.
+    explicit WidgetMenuItem(Widget* cRef);
     virtual ~WidgetMenuItem() {}
 
     BOOLEAN isSeparator() const;

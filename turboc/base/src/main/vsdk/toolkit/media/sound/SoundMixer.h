@@ -21,14 +21,18 @@ class _SoundMixerChannel
 {
   private:
     /// The sound, or NULL when the channel is free
-    const PcmSound *sound;
+    /// BORROW: sound of the caller, or null when free; must live until the channel stops; never
+    /// deleted here.
+    const PcmSound *soundRef;
     long nextFrame;
     int left;
     int right;
 
   public:
     _SoundMixerChannel();
-    void play(const PcmSound *inSound);
+    /// BORROW: `inSoundRef`: sound of the caller; must live until the channel stops; never deleted
+    /// here.
+    void play(const PcmSound *inSoundRef);
 
     /**
     Stops the sound and forgets the panning
@@ -41,7 +45,8 @@ class _SoundMixerChannel
     Adds the next frames of the sound to stereo samples, and halts after
     the last one
     */
-    void addTo(short *samples, int frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void addTo(short *samplesRef, int frames);
 };
 
 /**
@@ -77,12 +82,17 @@ class SoundMixer : public SoundSource
     enum { MAX_VOLUME = 128 };
 
   private:
+    /// OWN: deleted in `SoundMixer::~SoundMixer`.
     SoundDevice *device;
     ReentrantLock mutex;
     /// The calls to open that were not closed
     int openCount;
     _SoundMixerChannel channels[CHANNELS];
-    SoundSource *music;
+    /// BORROW: source of the caller, or null; must live until it is replaced or the mixer closes;
+    /// never deleted here.
+    SoundSource *musicRef;
+    /// BORROW: elements owned by the caller; each must live until `removeEffect` or the mixer
+    /// closes; never deleted here.
     ArrayList<SoundSource *> effects;
     /// The stereo samples of an effect, and the ones of a device that is not stereo
     ArrayList<short> effectSamples;
@@ -92,10 +102,14 @@ class SoundMixer : public SoundSource
     Locking changes the lock (no `mutable` in Turbo C++ 3.0)
     */
     ReentrantLock &getMutex() const;
+    /// BORROW (return): storage of the given buffer, or null; valid until the buffer changes its
+    /// size; never deleted by the caller.
     static short *roomFor(ArrayList<short> &buffer, int frames);
 
-    void mixStereo(short *samples, int frames);
-    static void spread(const short *stereo, short *samples, int frames, int deviceChannels);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void mixStereo(short *samplesRef, int frames);
+    /// BORROW: `stereoRef`, `samplesRef`: valid during the call; never deleted here.
+    static void spread(const short *stereoRef, short *samplesRef, int frames, int deviceChannels);
 
     SoundMixer(const SoundMixer &other);
     SoundMixer &operator=(const SoundMixer &other);
@@ -104,6 +118,7 @@ class SoundMixer : public SoundSource
     /**
     The mixer of a device, closed, which it owns
     */
+    /// OWN: `inDevice`: ownership passes to this mixer; deleted in the destructor.
     explicit SoundMixer(SoundDevice *inDevice);
     virtual ~SoundMixer();
 
@@ -148,13 +163,18 @@ class SoundMixer : public SoundSource
     /**
     The music, which is not owned, or NULL
     */
-    void setMusic(SoundSource *inMusic);
+    /// BORROW: `inMusicRef`: source of the caller, or null; must live until it is replaced or the
+    /// mixer closes; never deleted here.
+    void setMusic(SoundSource *inMusicRef);
 
     /**
     A source heard over the channels, which is not owned
     */
-    void addEffect(SoundSource *effect);
-    void removeEffect(SoundSource *effect);
+    /// BORROW: `effectRef`: source of the caller; must live until `removeEffect` or the mixer
+    /// closes; never deleted here.
+    void addEffect(SoundSource *effectRef);
+    /// BORROW: `effectRef`: valid during the call; never deleted here.
+    void removeEffect(SoundSource *effectRef);
 
     /**
     Keeps the device from mixing until `unlock`, to change a source that it
@@ -163,7 +183,8 @@ class SoundMixer : public SoundSource
     void lock();
     void unlock();
 
-    virtual void fill(short *samples, int frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void fill(short *samplesRef, int frames);
 
     /**
     The sounds of a game start while they are heard
@@ -179,12 +200,14 @@ class SoundMixer : public SoundSource
     /**
     Multiplies samples by volume / MAX_VOLUME
     */
-    static void scale(short *samples, int count, int volume);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    static void scale(short *samplesRef, int count, int volume);
 
     /**
     Writes the silence
     */
-    static void silence(short *samples, int count);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    static void silence(short *samplesRef, int count);
 };
 
 #endif

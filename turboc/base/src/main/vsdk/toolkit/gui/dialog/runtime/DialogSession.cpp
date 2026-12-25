@@ -5,17 +5,17 @@
 #include "java/lang/IllegalArgumentException.h"
 #include "java/util/TreeMap.h"
 
-DialogSession::DialogSession(const WidgetDialog* definition)
-    : definition(definition), open(TRUE), busy(FALSE), generation(0)
+DialogSession::DialogSession(const WidgetDialog* definitionRef)
+    : definitionRef(definitionRef), open(TRUE), busy(FALSE), generation(0)
 {
-    if ( definition == NULL ) {
+    if ( definitionRef == NULL ) {
         throw IllegalArgumentException("Missing dialog definition");
     }
 }
 
 const WidgetDialog* DialogSession::getDefinition() const
 {
-    return definition;
+    return definitionRef;
 }
 
 void DialogSession::setDraft(const String& binding,

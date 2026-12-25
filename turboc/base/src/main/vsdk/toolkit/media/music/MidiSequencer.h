@@ -132,7 +132,8 @@ class MidiSequencer : public MidiEngine, public SoundSource
     /**
     The next frames: the ones up to each event, and the event
     */
-    virtual void fill(short *samples, int frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void fill(short *samplesRef, int frames);
 
     /**
     The channels change while they are heard

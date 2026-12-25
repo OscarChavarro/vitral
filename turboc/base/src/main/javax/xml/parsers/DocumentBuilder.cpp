@@ -28,11 +28,12 @@ char current() const
     return atEnd() ? '\0' : text.charAt(position);
 }
 
-BOOLEAN startsWithAt(const char* token) const
+/// BORROW: `tokenRef`: valid during the call; never deleted here.
+BOOLEAN startsWithAt(const char* tokenRef) const
 {
     int i;
-    for ( i = 0; token[i] != '\0'; i++ ) {
-        if ( position + i >= length || text.charAt(position + i) != token[i] ) {
+    for ( i = 0; tokenRef[i] != '\0'; i++ ) {
+        if ( position + i >= length || text.charAt(position + i) != tokenRef[i] ) {
             return FALSE;
         }
     }
@@ -57,12 +58,13 @@ void skipSpaces()
     }
 }
 
-BOOLEAN skipPast(const char* token)
+/// BORROW: `tokenRef`: valid during the call; never deleted here.
+BOOLEAN skipPast(const char* tokenRef)
 {
     while ( !atEnd() ) {
-        if ( startsWithAt(token) ) {
+        if ( startsWithAt(tokenRef) ) {
             int i;
-            for ( i = 0; token[i] != '\0'; i++ ) {
+            for ( i = 0; tokenRef[i] != '\0'; i++ ) {
                 position++;
             }
             return TRUE;
@@ -195,19 +197,22 @@ static BOOLEAN isWhitespaceOnly(const String& s)
     return TRUE;
 }
 
-void addText(Node* parent, const String& raw,
+/// BORROW: `parentRef`: valid during the call; never deleted here.
+void addText(Node* parentRef, const String& raw,
              BOOLEAN decode)
 {
-    if ( parent == NULL || isWhitespaceOnly(raw) ) {
+    if ( parentRef == NULL || isWhitespaceOnly(raw) ) {
         return;
     }
     String decoded = raw;
     if ( decode ) decoded = decodeEntities(raw);
+    /// OWN: handed to list `children`, returned to the caller.
     Node* textNode = new Node(Node::TEXT_NODE, "#text", decoded);
-    parent->appendChild(textNode);
+    parentRef->appendChild(textNode);
 }
 
-BOOLEAN parseAttributes(Element* element, BOOLEAN* selfClosing)
+/// BORROW: `elementRef`, `selfClosingRef`: valid during the call; never deleted here.
+BOOLEAN parseAttributes(Element* elementRef, BOOLEAN* selfClosingRef)
 {
     while ( TRUE ) {
         skipSpaces();
@@ -217,12 +222,12 @@ BOOLEAN parseAttributes(Element* element, BOOLEAN* selfClosing)
         }
         if ( startsWithAt("/>") ) {
             position += 2;
-            *selfClosing = TRUE;
+            *selfClosingRef = TRUE;
             return TRUE;
         }
         if ( current() == '>' ) {
             position++;
-            *selfClosing = FALSE;
+            *selfClosingRef = FALSE;
             return TRUE;
         }
         String name = readName();
@@ -251,7 +256,7 @@ BOOLEAN parseAttributes(Element* element, BOOLEAN* selfClosing)
             failed = TRUE;
             return FALSE;
         }
-        element->setAttribute(name,
+        elementRef->setAttribute(name,
             decodeEntities(text.substring(start, position)));
         position++;
     }
@@ -263,11 +268,15 @@ explicit XmlTextParser(const String& text)
 {
 }
 
+/// OWN (return): new document, or null when it can not be read; the caller deletes it.
 Document* parse()
 {
+    /// OWN: deleted in this function, returned to the caller.
     Document* document = new Document();
     ArrayList<Node*> stack;
-    Node* parent = document;
+    /// BORROW: node of the document being read, which owns it; valid in this function; never
+    /// deleted here.
+    Node* parentRef = document;
 
     while ( !atEnd() && !failed ) {
         if ( startsWithAt("<?") ) {
@@ -280,7 +289,7 @@ Document* parse()
             position += 9;
             int start = position;
             if ( skipPast("]]>") ) {
-                addText(parent, text.substring(start, position - 3),
+                addText(parentRef, text.substring(start, position - 3),
                         FALSE);
             }
         }
@@ -298,7 +307,7 @@ Document* parse()
             }
             position++;
             stack.remove((long)(stack.size() - 1));
-            parent = stack.size() == 0 ?
+            parentRef = stack.size() == 0 ?
                 ((Node*)(document)) :
                 stack.get(stack.size() - 1);
         }
@@ -309,16 +318,17 @@ Document* parse()
                 failed = TRUE;
                 break;
             }
+            /// OWN: handed to list `children`, handed to list `stack`, returned to the caller.
             Element* element =
                 new Element(name);
-            parent->appendChild(element);
+            parentRef->appendChild(element);
             BOOLEAN selfClosing = FALSE;
             if ( !parseAttributes(element, &selfClosing) ) {
                 break;
             }
             if ( !selfClosing ) {
                 stack.add(element);
-                parent = element;
+                parentRef = element;
             }
         }
         else {
@@ -326,8 +336,8 @@ Document* parse()
             while ( !atEnd() && current() != '<' ) {
                 position++;
             }
-            if ( parent != document ) {
-                addText(parent, text.substring(start, position), TRUE);
+            if ( parentRef != document ) {
+                addText(parentRef, text.substring(start, position), TRUE);
             }
         }
     }
@@ -356,20 +366,21 @@ return parser.parse();
 Document* DocumentBuilder::parse(const File& file)
 {
 const String platformName = File::toPlatformName(file.getPath());
-FILE* fd = fopen(platformName.c_str(), "rb");
-if ( fd == NULL ) {
+/// BORROW: result of `fopen`; valid in this function; never deleted here.
+FILE* fdRef = fopen(platformName.c_str(), "rb");
+if ( fdRef == NULL ) {
     return NULL;
 }
 ArrayList<char> bytes;
 char buffer[4096];
 size_t n;
-while ( (n = fread(buffer, 1, sizeof(buffer), fd)) > 0 ) {
+while ( (n = fread(buffer, 1, sizeof(buffer), fdRef)) > 0 ) {
     size_t i;
     for ( i = 0; i < n; i++ ) {
         bytes.add(buffer[i]);
     }
 }
-fclose(fd);
+fclose(fdRef);
 bytes.add('\0');
 return parseText(String(ArrayListStorage<char>::data(bytes)));
 }

@@ -18,12 +18,12 @@ static int positiveMod(int value, int modulus) {
 }
 
 NormalMap::NormalMap() : xSize(0), ySize(0), data(),
-    arrayAllocator(HeapArrayAllocator::getInstance()), bumpMapScale(NULL) {
+    arrayAllocatorRef(HeapArrayAllocator::getInstance()), bumpMapScale(NULL) {
     bumpMapScale = new Vector3Dd(1.0, 1.0, 1.0);
 }
 
 NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), data(),
-    arrayAllocator(other.arrayAllocator), bumpMapScale(NULL)
+    arrayAllocatorRef(other.arrayAllocatorRef), bumpMapScale(NULL)
 {
     bumpMapScale = new Vector3Dd(1.0, 1.0, 1.0);
     if (other.bumpMapScale != NULL) {
@@ -32,6 +32,7 @@ NormalMap::NormalMap(const NormalMap& other) : xSize(0), ySize(0), data(),
     init(other.xSize, other.ySize);
     for (int y = 0; y < ySize; y++) {
         for (int x = 0; x < xSize; x++) {
+            /// OWN: deleted in this function.
             Vector3Dd* n = other.getNormal(x, y);
             if (n != NULL) {
                 putNormal(x, y, *n);
@@ -51,7 +52,7 @@ NormalMap::~NormalMap() {
 BOOLEAN NormalMap::init(int width, int height) {
     try {
         data = ArrayList<double>();
-        arrayAllocator->allocateFloat64(data, 3L * width * height);
+        arrayAllocatorRef->allocateFloat64(data, 3L * width * height);
         if (data.size() < (long int)(3L * width * height)) {
             // Not allocated (Turbo C++ new without exceptions)
             return FALSE;
@@ -89,11 +90,11 @@ void NormalMap::setBumpMapScale(const Vector3Dd& scale) {
     bumpMapScale = new Vector3Dd(scale);
 }
 
-void NormalMap::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+void NormalMap::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    arrayAllocator = inArrayAllocator;
+    arrayAllocatorRef = inArrayAllocatorRef;
     ArrayList<double> moved;
-    arrayAllocator->allocateFloat64(moved, data.size());
+    arrayAllocatorRef->allocateFloat64(moved, data.size());
     for (long int i = 0; i < data.size(); i++) {
         moved.get(i) = data.get(i);
     }
@@ -102,7 +103,7 @@ void NormalMap::setArrayAllocator(ArrayAllocator *inArrayAllocator)
 
 ArrayAllocator *NormalMap::getArrayAllocator() const
 {
-    return arrayAllocator;
+    return arrayAllocatorRef;
 }
 
 int NormalMap::getSizeInBytes() const
@@ -143,13 +144,20 @@ Vector3Dd* NormalMap::getNormalBiLinear(double x, double y) const {
     double du = U - floor(U);
     double dv = V - floor(V);
 
+    /// OWN: deleted in this function.
     Vector3Dd* F00 = getNormal(i0, j0);
+    /// OWN: deleted in this function.
     Vector3Dd* F01 = getNormal(i0, j1);
+    /// OWN: deleted in this function.
     Vector3Dd* F10 = getNormal(i1, j0);
+    /// OWN: deleted in this function.
     Vector3Dd* F11 = getNormal(i1, j1);
 
+    /// OWN: deleted in this function.
     Vector3Dd* FU0 = new Vector3Dd(F00->add(F10->subtract(*F00).multiply(du)));
+    /// OWN: deleted in this function.
     Vector3Dd* FU1 = new Vector3Dd(F01->add(F11->subtract(*F01).multiply(du)));
+    /// OWN: returned to the caller.
     Vector3Dd* FVAL = new Vector3Dd(FU0->add(FU1->subtract(*FU0).multiply(dv)));
 
     delete F00;
@@ -164,6 +172,7 @@ Vector3Dd* NormalMap::getNormalBiLinear(double x, double y) const {
 
 RGBImageUncompressed* NormalMap::exportToRgbImage() const
 {
+    /// OWN: deleted in this function, returned to the caller.
     RGBImageUncompressed* output = new RGBImageUncompressed();
     if (!output->init(xSize, ySize)) {
         delete output;
@@ -172,6 +181,7 @@ RGBImageUncompressed* NormalMap::exportToRgbImage() const
 
     for (int y = 0; y < ySize; y++) {
         for (int x = 0; x < xSize; x++) {
+            /// OWN: deleted in this function.
             Vector3Dd* n = getNormal(x, y);
             if (n == NULL) {
                 output->putPixel(x, y, (char)127, (char)127, (char)255);
@@ -197,14 +207,14 @@ RGBImageUncompressed* NormalMap::exportToRgbImage() const
     return output;
 }
 
-Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmap, const Vector3Dd& inScale)
+Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale)
 {
-    if (inBumpmap == NULL) {
+    if (inBumpmapRef == NULL) {
         return Vector3Dd(1.0, 1.0, 1.0);
     }
 
-    int xxSize = inBumpmap->getXSize();
-    int yySize = inBumpmap->getYSize();
+    int xxSize = inBumpmapRef->getXSize();
+    int yySize = inBumpmapRef->getYSize();
     Vector3Dd scale = inScale;
 
     if (scale.x() < VSDK::EPSILON || scale.y() < VSDK::EPSILON || scale.z() < VSDK::EPSILON) {
@@ -232,10 +242,10 @@ Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmap, con
     int u;
     for (u = 1; u < xxSize - 1; u++) {
         for (int v = 1; v < yySize - 1; v++) {
-            int a = (unsigned char)inBumpmap->getPixel(u + 1, v);
-            int b = (unsigned char)inBumpmap->getPixel(u - 1, v);
-            int c = (unsigned char)inBumpmap->getPixel(u, v + 1);
-            int d = (unsigned char)inBumpmap->getPixel(u, v - 1);
+            int a = (unsigned char)inBumpmapRef->getPixel(u + 1, v);
+            int b = (unsigned char)inBumpmapRef->getPixel(u - 1, v);
+            int c = (unsigned char)inBumpmapRef->getPixel(u, v + 1);
+            int d = (unsigned char)inBumpmapRef->getPixel(u, v - 1);
 
             Vector3Dd df_du(2, 0, ((double)(a - b)) / 255.0);
             Vector3Dd df_dv(0, 2, ((double)(d - c)) / 255.0);
@@ -250,18 +260,24 @@ Vector3Dd NormalMap::importBumpMap(IndexedColorImageUncompressed* inBumpmap, con
     }
 
     for (u = 0; u < xxSize; u++) {
+        /// OWN: deleted in this function.
         Vector3Dd* n1 = getNormal(u, 1);
         if (n1) { putNormal(u, 0, *n1); delete n1; }
+        /// OWN: deleted in this function.
         Vector3Dd* n2 = getNormal(u, yySize - 3);
         if (n2) { putNormal(u, yySize - 2, *n2); delete n2; }
+        /// OWN: deleted in this function.
         Vector3Dd* n3 = getNormal(u, yySize - 2);
         if (n3) { putNormal(u, yySize - 1, *n3); delete n3; }
     }
     for (int v = 0; v < yySize; v++) {
+        /// OWN: deleted in this function.
         Vector3Dd* n1 = getNormal(2, v);
         if (n1) { putNormal(1, v, *n1); delete n1; }
+        /// OWN: deleted in this function.
         Vector3Dd* n2 = getNormal(1, v);
         if (n2) { putNormal(0, v, *n2); delete n2; }
+        /// OWN: deleted in this function.
         Vector3Dd* n3 = getNormal(xxSize - 2, v);
         if (n3) { putNormal(xxSize - 1, v, *n3); delete n3; }
     }
@@ -276,6 +292,7 @@ NormalMap* NormalMap::clone() const
 
 RGBImageUncompressed* NormalMap::exportToRgbImageGradient() const
 {
+    /// OWN: deleted in this function, returned to the caller.
     RGBImageUncompressed* output = new RGBImageUncompressed();
 
     if ( !output->init(xSize, ySize) ) {
@@ -291,6 +308,7 @@ RGBImageUncompressed* NormalMap::exportToRgbImageGradient() const
 
     for ( y = 0; y < ySize; y++ ) {
         for ( x = 0; x < xSize; x++ ) {
+            /// OWN: deleted in this function.
             Vector3Dd* normal = getNormal(x, y);
             Vector3Dd n = normal != NULL ? normal->normalized() : k;
             delete normal;
@@ -305,6 +323,7 @@ RGBImageUncompressed* NormalMap::exportToRgbImageGradient() const
 
 RGBAImageUncompressed* NormalMap::exportToRgbaImageGradient() const
 {
+    /// OWN: deleted in this function, returned to the caller.
     RGBAImageUncompressed* output = new RGBAImageUncompressed();
 
     if ( !output->init(xSize, ySize) ) {
@@ -320,6 +339,7 @@ RGBAImageUncompressed* NormalMap::exportToRgbaImageGradient() const
 
     for ( y = 0; y < ySize; y++ ) {
         for ( x = 0; x < xSize; x++ ) {
+            /// OWN: deleted in this function.
             Vector3Dd* normal = getNormal(x, y);
             Vector3Dd n = normal != NULL ? normal->normalized() : k;
             delete normal;

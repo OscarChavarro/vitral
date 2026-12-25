@@ -3,12 +3,20 @@
 
 /**
 The fields of a constant of DoomPictureAnimationRange
+
+C++ port note: the attributes are public because the static table `FIELDS` is
+initialized as an aggregate (this dialect allows it only without constructors
+and private attributes), so the compiler fills it and no code runs before
+`main`.
 */
 struct DoomPictureAnimationRangeFields {
-    const char *name;
+    /// BORROW: string constant; never deleted.
+    const char *nameRef;
     BOOLEAN flat;
-    const char *firstName;
-    const char *lastName;
+    /// BORROW: string constant; never deleted.
+    const char *firstNameRef;
+    /// BORROW: string constant; never deleted.
+    const char *lastNameRef;
 };
 
 /// The fields of each constant, in the order of the constants
@@ -39,7 +47,7 @@ static const DoomPictureAnimationRangeFields FIELDS[DoomPictureAnimationRange::C
 
 const char *DoomPictureAnimationRange::name() const
 {
-    return FIELDS[value].name;
+    return FIELDS[value].nameRef;
 }
 
 BOOLEAN DoomPictureAnimationRange::isFlat() const
@@ -49,10 +57,10 @@ BOOLEAN DoomPictureAnimationRange::isFlat() const
 
 const char *DoomPictureAnimationRange::getFirstName() const
 {
-    return FIELDS[value].firstName;
+    return FIELDS[value].firstNameRef;
 }
 
 const char *DoomPictureAnimationRange::getLastName() const
 {
-    return FIELDS[value].lastName;
+    return FIELDS[value].lastNameRef;
 }

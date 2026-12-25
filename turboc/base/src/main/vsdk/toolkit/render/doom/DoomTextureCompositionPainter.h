@@ -59,11 +59,12 @@ public:
     Adds the frames of the pictures and the labels
     @param layout the places of the pictures in the viewport
     @param selectedPatch the patch to highlight, or -1 for none
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
-    static void paint(Gizmo2DDrawList* out, const DoomTextureComposition& composition,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, const DoomTextureComposition& composition,
                       const DoomTextureCompositionLayout& layout, long selectedPatch, int viewportWidth,
-                      const InputGizmo2DPainter::TextMeasurer* measurer);
+                      const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
 private:
     DoomTextureCompositionPainter();
@@ -73,36 +74,41 @@ private:
     /**
     Adds a line of text over black, from its left side
     */
-    static void addLabel(Gizmo2DDrawList* out, const String& text, double left, double top,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void addLabel(Gizmo2DDrawList* outRef, const String& text, double left, double top,
                          const ColorRgb& color, int fontSize, int lineHeight,
-                         const InputGizmo2DPainter::TextMeasurer* measurer);
+                         const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     Adds lines of text at the right side of the viewport
     @return the top of the line after them
     */
-    static double addColumn(Gizmo2DDrawList* out, const ArrayList<String>& labels, double top,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static double addColumn(Gizmo2DDrawList* outRef, const ArrayList<String>& labels, double top,
                             const ColorRgb& color, int viewportWidth,
-                            const InputGizmo2DPainter::TextMeasurer* measurer);
+                            const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     Adds a frame around a rectangle
     @param distance from the rectangle to the middle of the lines of the frame, negative for a frame inside it
     */
-    static void addFrame(Gizmo2DDrawList* out, const long r[4], double distance, const ColorRgb& color, double width);
+    /// BORROW: `outRef`, `rRef`: valid during the call; never deleted here.
+    static void addFrame(Gizmo2DDrawList* outRef, const long rRef[4], double distance, const ColorRgb& color, double width);
 
     /**
     @param rectangles the left, top, right and bottom of each one, one after the other
     */
-    static BOOLEAN overlaps(const ArrayList<long>& rectangles, const long r[4]);
+    /// BORROW: `rRef`: valid during the call; never deleted here.
+    static BOOLEAN overlaps(const ArrayList<long>& rectangles, const long rRef[4]);
 
     /**
     Adds the number of each patch in the upper left corner of its frame, at the right of the numbers that are there,
     when the frame has room for it
     */
-    static void addNumbers(Gizmo2DDrawList* out, const DoomTextureComposition& composition,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void addNumbers(Gizmo2DDrawList* outRef, const DoomTextureComposition& composition,
                            const DoomTextureCompositionLayout& layout, long selectedPatch,
-                           const InputGizmo2DPainter::TextMeasurer* measurer);
+                           const InputGizmo2DPainter::TextMeasurer* measurerRef);
 };
 
 #endif

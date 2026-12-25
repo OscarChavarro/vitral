@@ -7,14 +7,17 @@
 #include "java/util/ArrayList.h"
 #include "java/io/File.h"
 
+class Background;
 class Camera;
 class CubemapBackground;
+class Entity;
 class FixedBackground;
 class Geometry;
 class ParallelRaytracer;
 class Ray;
 class RayHit;
 class RendererConfiguration;
+class RGBAImageUncompressed;
 class RGBImageUncompressed;
 class SelectionSet;
 class SimpleBackground;
@@ -30,8 +33,8 @@ scene cameras and backgrounds), the editor camera, the backgrounds that can
 be selected, the debug body groups and the selection sets over them.
 
 C++ port notes: fields are public as in the Java version. The scene owns
-everything it references; elements removed from its lists (i.e. by the edit
-history, which can put them back) are not deleted.
+everything it references. The elements out of its lists belong to the edit
+history while it can put them back, and then to this scene (see `retire`).
 */
 class Scene {
 private:
@@ -50,6 +53,11 @@ private:
     /// Bodies hidden by the user (i.e. from the scene selector): they are
     /// neither drawn, picked nor raytraced
     TreeSet<SimpleBody*> hiddenBodies;
+    /// Elements out of the lists that the edit history can not put back any
+    /// more. They are kept until the end of the scene because the renderers
+    /// keep data by the address of the geometries
+    /// OWN: elements deleted in `Scene::~Scene`.
+    ArrayList<Entity*> retiredElements;
 
     Scene(const Scene& other);
     Scene& operator=(const Scene& other);
@@ -65,6 +73,15 @@ public:
     SimpleBackground* simpleBackground;
     CubemapBackground* cubemapBackground;
     FixedBackground* fixedBackground;
+    /// The faces of the cube map (front, right, back, left, down, up), or
+    /// empty when they are not loaded. They are kept until the end of the
+    /// scene, also without a cube map background: the renderers keep
+    /// textures by the address of the image
+    /// OWN: elements deleted in `Scene::~Scene`, after the backgrounds.
+    ArrayList<RGBAImageUncompressed*> cubemapImages;
+    /// Kept as `cubemapImages`
+    /// OWN: deleted in `Scene::~Scene`, after the backgrounds; may be null.
+    RGBAImageUncompressed* fixedImage;
     int selectedBackground;
 
     //- 4. Objects ---------------------------------------------------------
@@ -81,6 +98,13 @@ public:
 
     Scene();
     virtual ~Scene();
+
+    /**
+    Takes an element that is in no list of the scene and that nobody will
+    put back.
+    */
+    /// OWN: `element`: ownership passes to `retiredElements`; deleted in `Scene::~Scene`.
+    void retire(Entity* element);
 
     /**
     @return size factor of light gizmos, used both to draw and to pick them
@@ -169,6 +193,16 @@ public:
 
 private:
     void optimizeRendererConfigurationForImportedScene();
+    /// BORROW: `backgroundRef`: only compared; never deleted here.
+    /// @return TRUE if it is one of the backgrounds that this editor makes
+    BOOLEAN isEditorBackground(const Background* backgroundRef) const;
+    /// Takes out of the list of `scene`, which would delete them, the
+    /// backgrounds that belong to this editor
+    void detachEditorBackgrounds();
+    /// Deletes the cube map and fixed backgrounds, not their images
+    void deleteEditorBackgrounds();
+    /// Deletes the debug groups and their bodies, which this scene owns
+    void deleteDebugThingGroups();
 };
 
 #endif

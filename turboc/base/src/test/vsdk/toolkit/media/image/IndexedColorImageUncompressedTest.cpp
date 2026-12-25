@@ -8,9 +8,9 @@ static void expectPixel(const Image &image, int x, int y, int r, int g, int b) {
     RGBPixel pixel;
 
     image.getPixelRgb(x, y, &pixel);
-    EXPECT_EQ((int)(unsigned char)pixel.r, r);
-    EXPECT_EQ((int)(unsigned char)pixel.g, g);
-    EXPECT_EQ((int)(unsigned char)pixel.b, b);
+    EXPECT_EQ((int)(unsigned char)pixel.getR(), r);
+    EXPECT_EQ((int)(unsigned char)pixel.getG(), g);
+    EXPECT_EQ((int)(unsigned char)pixel.getB(), b);
 }
 
 TEST(IndexedColorImageUncompressedTest, IndexSelectsTheColorOfASmallPalette) {

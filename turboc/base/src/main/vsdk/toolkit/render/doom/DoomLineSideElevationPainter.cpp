@@ -36,39 +36,39 @@ double DoomLineSideElevationPainter::getLeft(
 void DoomLineSideElevationPainter::calculateRectangle(
     const DoomLineSideElevation& elevation,
     const DoomLineSideElevationPart& part, int viewportWidth,
-    int viewportHeight, double outRectangle[4])
+    int viewportHeight, double outRectangleRef[4])
 {
     const double scale = getScale(elevation, viewportWidth, viewportHeight);
     const double left = getLeft(elevation, viewportWidth, scale);
     const double top = MARGIN + NAME_HEIGHT;
 
-    outRectangle[0] = left + part.getStart() * scale;
-    outRectangle[1] = top + (elevation.getCeiling() - part.getTop()) * scale;
-    outRectangle[2] = left + part.getEnd() * scale;
-    outRectangle[3] =
+    outRectangleRef[0] = left + part.getStart() * scale;
+    outRectangleRef[1] = top + (elevation.getCeiling() - part.getTop()) * scale;
+    outRectangleRef[2] = left + part.getEnd() * scale;
+    outRectangleRef[3] =
         top + (elevation.getCeiling() - part.getBottom()) * scale;
 }
 
 void DoomLineSideElevationPainter::calculateTextureCoordinates(
     const DoomLineSideElevationPart& part, int width, int height, long tic,
-    double outCoordinates[4])
+    double outCoordinatesRef[4])
 {
     const double scroll = part.isScrolling() ? (double)(tic % width) : 0.0;
 
-    outCoordinates[0] = (part.getFirstColumn() + scroll) / width;
-    outCoordinates[1] = 1.0 - part.getTopRow() / height;
-    outCoordinates[2] = (part.getLastColumn() + scroll) / width;
-    outCoordinates[3] = 1.0 - part.getBottomRow() / height;
+    outCoordinatesRef[0] = (part.getFirstColumn() + scroll) / width;
+    outCoordinatesRef[1] = 1.0 - part.getTopRow() / height;
+    outCoordinatesRef[2] = (part.getLastColumn() + scroll) / width;
+    outCoordinatesRef[3] = 1.0 - part.getBottomRow() / height;
 }
 
 void DoomLineSideElevationPainter::paintBackground(
-    Gizmo2DDrawList* out, const DoomLineSideElevation& elevation,
+    Gizmo2DDrawList* outRef, const DoomLineSideElevation& elevation,
     int viewportWidth, int viewportHeight)
 {
     long i;
     const double scale = getScale(elevation, viewportWidth, viewportHeight);
 
-    out->addOverlayRectangle(getLeft(elevation, viewportWidth, scale),
+    outRef->addOverlayRectangle(getLeft(elevation, viewportWidth, scale),
         MARGIN + NAME_HEIGHT, elevation.getLength() * scale,
         elevation.getHeight() * scale, ColorRgb(0.0, 0.0, 0.0));
     for ( i = 0; i < elevation.getParts().size(); i++ ) {
@@ -76,16 +76,16 @@ void DoomLineSideElevationPainter::paintBackground(
             double r[4];
             calculateRectangle(elevation, elevation.getParts().get(i),
                 viewportWidth, viewportHeight, r);
-            out->addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1],
+            outRef->addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1],
                 ColorRgb(0.35, 0.35, 0.35));
         }
     }
 }
 
 void DoomLineSideElevationPainter::paintFrame(
-    Gizmo2DDrawList* out, const DoomLineSideElevation& elevation,
+    Gizmo2DDrawList* outRef, const DoomLineSideElevation& elevation,
     int viewportWidth, int viewportHeight,
-    const InputGizmo2DPainter::TextMeasurer* measurer)
+    const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     double heights[3];
     const ColorRgb yellow(1.0, 1.0, 0.0);
@@ -95,21 +95,21 @@ void DoomLineSideElevationPainter::paintFrame(
     const double top = MARGIN + NAME_HEIGHT;
     const double bottom = top + elevation.getHeight() * scale;
 
-    out->addOverlayLine(left, top, right, top, yellow, FRAME_WIDTH);
-    out->addOverlayLine(right, top, right, bottom, yellow, FRAME_WIDTH);
-    out->addOverlayLine(right, bottom, left, bottom, yellow, FRAME_WIDTH);
-    out->addOverlayLine(left, bottom, left, top, yellow, FRAME_WIDTH);
+    outRef->addOverlayLine(left, top, right, top, yellow, FRAME_WIDTH);
+    outRef->addOverlayLine(right, top, right, bottom, yellow, FRAME_WIDTH);
+    outRef->addOverlayLine(right, bottom, left, bottom, yellow, FRAME_WIDTH);
+    outRef->addOverlayLine(left, bottom, left, top, yellow, FRAME_WIDTH);
 
     const String name = getName(elevation);
-    const double half = measurer->getTextWidth(name, FONT_SIZE) / 2.0;
+    const double half = measurerRef->getTextWidth(name, FONT_SIZE) / 2.0;
     const double center = (left + right) / 2.0;
-    out->addOverlayLabel(center + half > right ? right - half : center,
+    outRef->addOverlayLabel(center + half > right ? right - half : center,
         MARGIN + NAME_HEIGHT / 2.0, name, yellow, FONT_SIZE,
         Gizmo2DDrawList::Alignment::CENTER);
     calculateTextureNameHeights(elevation, scale, heights);
-    paintTextureNames(out, elevation, left, heights, measurer);
+    paintTextureNames(outRef, elevation, left, heights, measurerRef);
     if ( elevation.getParts().isEmpty() ) {
-        out->addOverlayLabel(center, (top + bottom) / 2.0, String(OPENING),
+        outRef->addOverlayLabel(center, (top + bottom) / 2.0, String(OPENING),
             yellow, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
     }
 }
@@ -120,43 +120,43 @@ C++ port note: no comparison nor operation with NaN, whose result Turbo C++
 */
 void DoomLineSideElevationPainter::calculateTextureNameHeights(
     const DoomLineSideElevation& elevation, double scale,
-    double outHeights[3])
+    double outHeightsRef[3])
 {
     int i;
     double least = 0.0;
 
     for ( i = DoomMapDynamicState::UPPER; i <= DoomMapDynamicState::LOWER;
           i++ ) {
-        outHeights[i] = elevation.getCenterOfSidePart(i);
-        if ( Double::isNaN(outHeights[i]) ) {
+        outHeightsRef[i] = elevation.getCenterOfSidePart(i);
+        if ( Double::isNaN(outHeightsRef[i]) ) {
             continue;
         }
         const double center = MARGIN + NAME_HEIGHT +
-            (elevation.getCeiling() - outHeights[i]) * scale;
-        outHeights[i] = center < least ? least : center;
-        least = outHeights[i] + NAME_STEP;
+            (elevation.getCeiling() - outHeightsRef[i]) * scale;
+        outHeightsRef[i] = center < least ? least : center;
+        least = outHeightsRef[i] + NAME_STEP;
     }
 }
 
 void DoomLineSideElevationPainter::paintTextureNames(
-    Gizmo2DDrawList* out, const DoomLineSideElevation& elevation, double left,
-    const double heights[3],
-    const InputGizmo2DPainter::TextMeasurer* measurer)
+    Gizmo2DDrawList* outRef, const DoomLineSideElevation& elevation, double left,
+    const double heightsRef[3],
+    const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     int i;
 
     for ( i = DoomMapDynamicState::UPPER; i <= DoomMapDynamicState::LOWER;
           i++ ) {
-        if ( Double::isNaN(heights[i]) ) {
+        if ( Double::isNaN(heightsRef[i]) ) {
             continue;
         }
         const String& name = elevation.getTextureName(i);
-        const double width = measurer->getTextWidth(name, FONT_SIZE);
+        const double width = measurerRef->getTextWidth(name, FONT_SIZE);
         const double right = left - NAME_GAP;
-        out->addOverlayRectangle(right - width - 4.0,
-            heights[i] - NAME_STEP / 2.0, width + 8.0, NAME_STEP,
+        outRef->addOverlayRectangle(right - width - 4.0,
+            heightsRef[i] - NAME_STEP / 2.0, width + 8.0, NAME_STEP,
             ColorRgb(0.0, 0.0, 0.0));
-        out->addOverlayLabel(right - width / 2.0, heights[i], name,
+        outRef->addOverlayLabel(right - width / 2.0, heightsRef[i], name,
             ColorRgb(1.0, 1.0, 0.0), FONT_SIZE,
             Gizmo2DDrawList::Alignment::CENTER);
     }

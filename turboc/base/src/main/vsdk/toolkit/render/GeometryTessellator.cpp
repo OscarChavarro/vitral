@@ -40,114 +40,114 @@ const double GeometryTessellator::INFINITE_PLANE_SIZE = 20.0;
 
 //= Dispatch ===============================================================
 
-String GeometryTessellator::meshKey(Geometry* geometry)
+String GeometryTessellator::meshKey(Geometry* geometryRef)
 {
-    if ( geometry != NULL && geometry->instanceOf(Cone::CLASS) ) {
-        return coneMeshKey((Cone*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Cone::CLASS) ) {
+        return coneMeshKey((Cone*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(Arrow::CLASS) ) {
-        return arrowMeshKey((Arrow*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Arrow::CLASS) ) {
+        return arrowMeshKey((Arrow*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(Box::CLASS) ) {
-        return boxMeshKey((Box*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Box::CLASS) ) {
+        return boxMeshKey((Box*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(Torus::CLASS) ) {
-        return torusMeshKey((Torus*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Torus::CLASS) ) {
+        return torusMeshKey((Torus*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(Tube::CLASS) ) {
-        return tubeMeshKey((Tube*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Tube::CLASS) ) {
+        return tubeMeshKey((Tube*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(Prism::CLASS) ) {
-        return prismMeshKey((Prism*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Prism::CLASS) ) {
+        return prismMeshKey((Prism*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(TriangleMesh::CLASS) ) {
-        return triangleMeshMeshKey((TriangleMesh*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(TriangleMesh::CLASS) ) {
+        return triangleMeshMeshKey((TriangleMesh*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(QuadMesh::CLASS) ) {
-        return quadMeshMeshKey((QuadMesh*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(QuadMesh::CLASS) ) {
+        return quadMeshMeshKey((QuadMesh*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(TriangleStripMesh::CLASS) ) {
-        return triangleStripMeshMeshKey((TriangleStripMesh*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(TriangleStripMesh::CLASS) ) {
+        return triangleStripMeshMeshKey((TriangleStripMesh*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(FunctionalExplicitSurface::CLASS) ) {
-        return functionalExplicitSurfaceMeshKey((FunctionalExplicitSurface*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(FunctionalExplicitSurface::CLASS) ) {
+        return functionalExplicitSurfaceMeshKey((FunctionalExplicitSurface*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(ParametricBiCubicPatch::CLASS) ) {
-        return parametricBiCubicPatchMeshKey((ParametricBiCubicPatch*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(ParametricBiCubicPatch::CLASS) ) {
+        return parametricBiCubicPatchMeshKey((ParametricBiCubicPatch*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(SubdividedBezierPatch::CLASS) ) {
-        return subdividedBezierPatchMeshKey((SubdividedBezierPatch*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(SubdividedBezierPatch::CLASS) ) {
+        return subdividedBezierPatchMeshKey((SubdividedBezierPatch*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(InfinitePlane::CLASS) ) {
-        return infinitePlaneMeshKey((InfinitePlane*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(InfinitePlane::CLASS) ) {
+        return infinitePlaneMeshKey((InfinitePlane*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(VoxelVolume::CLASS) ) {
-        return voxelVolumeMeshKey((VoxelVolume*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(VoxelVolume::CLASS) ) {
+        return voxelVolumeMeshKey((VoxelVolume*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(QuadricSurface::CLASS) ) {
-        return quadricSurfaceMeshKey((QuadricSurface*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(QuadricSurface::CLASS) ) {
+        return quadricSurfaceMeshKey((QuadricSurface*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(ImplicitSolid::CLASS) ) {
-        return implicitSolidMeshKey((ImplicitSolid*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(ImplicitSolid::CLASS) ) {
+        return implicitSolidMeshKey((ImplicitSolid*)geometryRef);
     }
-    if ( geometry != NULL && geometry->instanceOf(HeightFieldSolid::CLASS) ) {
-        return heightFieldSolidMeshKey((HeightFieldSolid*)geometry);
+    if ( geometryRef != NULL && geometryRef->instanceOf(HeightFieldSolid::CLASS) ) {
+        return heightFieldSolidMeshKey((HeightFieldSolid*)geometryRef);
     }
     return String();
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellate(
-    Geometry* geometry, BOOLEAN withTangentFrames)
+    Geometry* geometryRef, BOOLEAN withTangentFrames)
 {
-    if ( geometry != NULL && geometry->instanceOf(Cone::CLASS) ) {
-        return tessellateCone((Cone*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Cone::CLASS) ) {
+        return tessellateCone((Cone*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(Arrow::CLASS) ) {
-        return tessellateArrow((Arrow*)geometry, SLICES, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Arrow::CLASS) ) {
+        return tessellateArrow((Arrow*)geometryRef, SLICES, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(Box::CLASS) ) {
-        return tessellateBox((Box*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Box::CLASS) ) {
+        return tessellateBox((Box*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(Torus::CLASS) ) {
-        return tessellateTorus((Torus*)geometry, TORUS_MAJOR_SEGMENTS, TORUS_MINOR_SEGMENTS,
+    if ( geometryRef != NULL && geometryRef->instanceOf(Torus::CLASS) ) {
+        return tessellateTorus((Torus*)geometryRef, TORUS_MAJOR_SEGMENTS, TORUS_MINOR_SEGMENTS,
             withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(Tube::CLASS) ) {
-        return tessellateTube((Tube*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Tube::CLASS) ) {
+        return tessellateTube((Tube*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(Prism::CLASS) ) {
-        return tessellatePrism((Prism*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(Prism::CLASS) ) {
+        return tessellatePrism((Prism*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(TriangleMesh::CLASS) ) {
-        return tessellateTriangleMesh((TriangleMesh*)geometry,
-            ((TriangleMesh*)geometry)->isDoubleSided(), withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(TriangleMesh::CLASS) ) {
+        return tessellateTriangleMesh((TriangleMesh*)geometryRef,
+            ((TriangleMesh*)geometryRef)->isDoubleSided(), withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(QuadMesh::CLASS) ) {
-        return tessellateQuadMesh((QuadMesh*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(QuadMesh::CLASS) ) {
+        return tessellateQuadMesh((QuadMesh*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(TriangleStripMesh::CLASS) ) {
-        return tessellateTriangleStripMesh((TriangleStripMesh*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(TriangleStripMesh::CLASS) ) {
+        return tessellateTriangleStripMesh((TriangleStripMesh*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(FunctionalExplicitSurface::CLASS) ) {
-        return tessellateFunctionalExplicitSurface((FunctionalExplicitSurface*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(FunctionalExplicitSurface::CLASS) ) {
+        return tessellateFunctionalExplicitSurface((FunctionalExplicitSurface*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(ParametricBiCubicPatch::CLASS) ) {
-        return tessellateParametricBiCubicPatch((ParametricBiCubicPatch*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(ParametricBiCubicPatch::CLASS) ) {
+        return tessellateParametricBiCubicPatch((ParametricBiCubicPatch*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(SubdividedBezierPatch::CLASS) ) {
-        return tessellateSubdividedBezierPatch((SubdividedBezierPatch*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(SubdividedBezierPatch::CLASS) ) {
+        return tessellateSubdividedBezierPatch((SubdividedBezierPatch*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(InfinitePlane::CLASS) ) {
-        return tessellateInfinitePlane((InfinitePlane*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(InfinitePlane::CLASS) ) {
+        return tessellateInfinitePlane((InfinitePlane*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL && geometry->instanceOf(VoxelVolume::CLASS) ) {
-        return tessellateVoxelVolume((VoxelVolume*)geometry, withTangentFrames);
+    if ( geometryRef != NULL && geometryRef->instanceOf(VoxelVolume::CLASS) ) {
+        return tessellateVoxelVolume((VoxelVolume*)geometryRef, withTangentFrames);
     }
-    if ( geometry != NULL &&
-         (geometry->instanceOf(QuadricSurface::CLASS) ||
-          geometry->instanceOf(ImplicitSolid::CLASS) ||
-          geometry->instanceOf(HeightFieldSolid::CLASS)) ) {
-        return tessellateSolidBoundary(geometry, withTangentFrames);
+    if ( geometryRef != NULL &&
+         (geometryRef->instanceOf(QuadricSurface::CLASS) ||
+          geometryRef->instanceOf(ImplicitSolid::CLASS) ||
+          geometryRef->instanceOf(HeightFieldSolid::CLASS)) ) {
+        return tessellateSolidBoundary(geometryRef, withTangentFrames);
     }
     return NULL;
 }
@@ -165,11 +165,11 @@ String GeometryTessellator::keyOf(const Vector3Dd& v)
 }
 
 /** C++ counterpart of Java's `System.identityHashCode` in a key */
-String GeometryTessellator::identityOf(const void* object)
+String GeometryTessellator::identityOf(const void* objectRef)
 {
     char text[32];
 
-    snprintf(text, sizeof(text), "%p", object);
+    snprintf(text, sizeof(text), "%p", objectRef);
     return String(text);
 }
 
@@ -181,18 +181,18 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::newArrays(
 
 //= Volumes ================================================================
 
-String GeometryTessellator::coneMeshKey(const Cone* cone)
+String GeometryTessellator::coneMeshKey(const Cone* coneRef)
 {
-    return String("cone/") + keyOf(cone->getBottomRadius()) + "/" +
-        keyOf(cone->getTopRadius()) + "/" + keyOf(cone->getHeight());
+    return String("cone/") + keyOf(coneRef->getBottomRadius()) + "/" +
+        keyOf(coneRef->getTopRadius()) + "/" + keyOf(coneRef->getHeight());
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateCone(
-    const Cone* cone, BOOLEAN withTangentFrames)
+    const Cone* coneRef, BOOLEAN withTangentFrames)
 {
-    double r1 = cone->getBottomRadius();
-    double r2 = cone->getTopRadius();
-    double h = cone->getHeight();
+    double r1 = coneRef->getBottomRadius();
+    double r2 = coneRef->getTopRadius();
+    double h = coneRef->getHeight();
     TriangleArrayBuilder builder(
         Math::max(Math::max(r1, r2), h), withTangentFrames);
 
@@ -204,20 +204,20 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateCone(
     return newArrays(builder);
 }
 
-String GeometryTessellator::arrowMeshKey(const Arrow* arrow)
+String GeometryTessellator::arrowMeshKey(const Arrow* arrowRef)
 {
-    return String("arrow/") + keyOf(arrow->getBaseLength()) + "/" +
-        keyOf(arrow->getHeadLength()) + "/" + keyOf(arrow->getBaseRadius()) +
-        "/" + keyOf(arrow->getHeadRadius());
+    return String("arrow/") + keyOf(arrowRef->getBaseLength()) + "/" +
+        keyOf(arrowRef->getHeadLength()) + "/" + keyOf(arrowRef->getBaseRadius()) +
+        "/" + keyOf(arrowRef->getHeadRadius());
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateArrow(
-    const Arrow* arrow, int slices, BOOLEAN withTangentFrames)
+    const Arrow* arrowRef, int slices, BOOLEAN withTangentFrames)
 {
-    double h1 = arrow->getBaseLength();
-    double h2 = arrow->getHeadLength();
-    double r1 = arrow->getBaseRadius();
-    double r2 = arrow->getHeadRadius();
+    double h1 = arrowRef->getBaseLength();
+    double h2 = arrowRef->getHeadLength();
+    double r1 = arrowRef->getBaseRadius();
+    double r2 = arrowRef->getHeadRadius();
     TriangleArrayBuilder builder(h1 + h2, withTangentFrames);
 
     builder.addFrustum(0, r1, h1, r1, slices);
@@ -231,22 +231,24 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateArrow(
 C++ port note: keyed by both corners of the box, as a C++ box may be off
 center.
 */
-String GeometryTessellator::boxMeshKey(const Box* box)
+String GeometryTessellator::boxMeshKey(const Box* boxRef)
 {
-    const Vector3Dd* bounds = box->getRawBounds();
-    return String("box/") + keyOf(bounds[0].x()) + "/" +
-        keyOf(bounds[0].y()) + "/" + keyOf(bounds[0].z()) + "/" +
-        keyOf(bounds[1].x()) + "/" + keyOf(bounds[1].y()) + "/" +
-        keyOf(bounds[1].z());
+    /// BORROW: result of `Box::getRawBounds`; valid in this function; never deleted here.
+    const Vector3Dd* boundsRef = boxRef->getRawBounds();
+    return String("box/") + keyOf(boundsRef[0].x()) + "/" +
+        keyOf(boundsRef[0].y()) + "/" + keyOf(boundsRef[0].z()) + "/" +
+        keyOf(boundsRef[1].x()) + "/" + keyOf(boundsRef[1].y()) + "/" +
+        keyOf(boundsRef[1].z());
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateBox(
-    const Box* box, BOOLEAN withTangentFrames)
+    const Box* boxRef, BOOLEAN withTangentFrames)
 {
-    Vector3Dd size = box->getSize();
-    const Vector3Dd* bounds = box->getRawBounds();
-    const double x0 = bounds[0].x(), y0 = bounds[0].y(), z0 = bounds[0].z();
-    const double x1 = bounds[1].x(), y1 = bounds[1].y(), z1 = bounds[1].z();
+    Vector3Dd size = boxRef->getSize();
+    /// BORROW: result of `Box::getRawBounds`; valid in this function; never deleted here.
+    const Vector3Dd* boundsRef = boxRef->getRawBounds();
+    const double x0 = boundsRef[0].x(), y0 = boundsRef[0].y(), z0 = boundsRef[0].z();
+    const double x1 = boundsRef[1].x(), y1 = boundsRef[1].y(), z1 = boundsRef[1].z();
     TriangleArrayBuilder builder(Math::max(size.x(),
         Math::max(size.y(), size.z())), withTangentFrames);
 
@@ -291,18 +293,18 @@ void GeometryTessellator::addBoxFace(TriangleArrayBuilder& builder,
     }
 }
 
-String GeometryTessellator::torusMeshKey(const Torus* torus)
+String GeometryTessellator::torusMeshKey(const Torus* torusRef)
 {
-    return String("torus/") + keyOf(torus->getMajorRadius()) + "/" +
-        keyOf(torus->getMinorRadius());
+    return String("torus/") + keyOf(torusRef->getMajorRadius()) + "/" +
+        keyOf(torusRef->getMinorRadius());
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateTorus(
-    const Torus* torus, int majorSegments, int minorSegments,
+    const Torus* torusRef, int majorSegments, int minorSegments,
     BOOLEAN withTangentFrames)
 {
-    double bigR = torus->getMajorRadius();
-    double smallR = torus->getMinorRadius();
+    double bigR = torusRef->getMajorRadius();
+    double smallR = torusRef->getMinorRadius();
     TriangleArrayBuilder builder(bigR + smallR, withTangentFrames);
     int nw = majorSegments;
     int nv = minorSegments;
@@ -344,21 +346,21 @@ Vector3Dd GeometryTessellator::torusNormal(double w, double v)
         Math::cos(v) * Math::sin(w), Math::sin(v));
 }
 
-String GeometryTessellator::tubeMeshKey(const Tube* tube)
+String GeometryTessellator::tubeMeshKey(const Tube* tubeRef)
 {
-    return String("tube/") + keyOf(tube->getInternalRadius()) + "/" +
-        keyOf(tube->getExternalRadius()) + "/" + keyOf(tube->getHeight());
+    return String("tube/") + keyOf(tubeRef->getInternalRadius()) + "/" +
+        keyOf(tubeRef->getExternalRadius()) + "/" + keyOf(tubeRef->getHeight());
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateTube(
-    const Tube* tube, BOOLEAN withTangentFrames)
+    const Tube* tubeRef, BOOLEAN withTangentFrames)
 {
-    double ri = tube->getInternalRadius();
-    double re = tube->getExternalRadius();
-    double h = tube->getHeight();
+    double ri = tubeRef->getInternalRadius();
+    double re = tubeRef->getExternalRadius();
+    double h = tubeRef->getHeight();
     TriangleArrayBuilder builder(Math::max(re, h), withTangentFrames);
 
-    if ( tube->isWasher() ) {
+    if ( tubeRef->isWasher() ) {
         builder.addDisk(0, ri, re, TRUE, SLICES);
         builder.setDoubleSided(TRUE);
         return newArrays(builder);
@@ -399,10 +401,10 @@ void GeometryTessellator::addTubeInternalWall(TriangleArrayBuilder& builder,
     }
 }
 
-String GeometryTessellator::prismMeshKey(const Prism* prism)
+String GeometryTessellator::prismMeshKey(const Prism* prismRef)
 {
-    const ArrayList<Vector2Dd>& base = prism->getBase();
-    String key = String("prism/") + keyOf(prism->getHeight()) +
+    const ArrayList<Vector2Dd>& base = prismRef->getBase();
+    String key = String("prism/") + keyOf(prismRef->getHeight()) +
         "/" + String::valueOf((long)base.size());
 
     for ( long i = 0; i < base.size(); i++ ) {
@@ -412,17 +414,17 @@ String GeometryTessellator::prismMeshKey(const Prism* prism)
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellatePrism(
-    const Prism* prism, BOOLEAN withTangentFrames)
+    const Prism* prismRef, BOOLEAN withTangentFrames)
 {
     ArrayList<int> triangles;
-    if ( !prism->hasValidParameters() ||
-         prism->triangulateBase(triangles) <= 0 ) {
+    if ( !prismRef->hasValidParameters() ||
+         prismRef->triangulateBase(triangles) <= 0 ) {
         return NULL;
     }
-    const ArrayList<Vector2Dd>& base = prism->getBase();
+    const ArrayList<Vector2Dd>& base = prismRef->getBase();
     long n = base.size();
-    double h = prism->getHeight();
-    double r = prism->getCircumradius();
+    double h = prismRef->getHeight();
+    double r = prismRef->getCircumradius();
     TriangleArrayBuilder builder(Math::max(2 * r, h),
         withTangentFrames);
 
@@ -485,18 +487,18 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellatePrism(
 }
 
 String GeometryTessellator::voxelVolumeMeshKey(
-    const VoxelVolume* volume)
+    const VoxelVolume* volumeRef)
 {
-    return String("voxelvolume/") + identityOf(volume) + "/" +
-        String::valueOf(volume->getThreshold());
+    return String("voxelvolume/") + identityOf(volumeRef) + "/" +
+        String::valueOf(volumeRef->getThreshold());
 }
 
 TriangleArrayBuilder::TriangleArrays*
-GeometryTessellator::tessellateVoxelVolume(const VoxelVolume* volume,
+GeometryTessellator::tessellateVoxelVolume(const VoxelVolume* volumeRef,
                                            BOOLEAN withTangentFrames)
 {
-    int size[3] = { volume->getXSize(), volume->getYSize(),
-                    volume->getZSize() };
+    int size[3] = { volumeRef->getXSize(), volumeRef->getYSize(),
+                    volumeRef->getZSize() };
     double step[3] = { 2.0 / size[0], 2.0 / size[1], 2.0 / size[2] };
     TriangleArrayBuilder builder(2.0, withTangentFrames);
     int faceCount = 0;
@@ -504,7 +506,7 @@ GeometryTessellator::tessellateVoxelVolume(const VoxelVolume* volume,
     for ( int z = 0; z < size[2]; z++ ) {
         for ( int y = 0; y < size[1]; y++ ) {
             for ( int x = 0; x < size[0]; x++ ) {
-                if ( !volume->isFilled(x, y, z) ) {
+                if ( !volumeRef->isFilled(x, y, z) ) {
                     continue;
                 }
                 int cell[3] = { x, y, z };
@@ -512,7 +514,7 @@ GeometryTessellator::tessellateVoxelVolume(const VoxelVolume* volume,
                     for ( int side = -1; side <= 1; side += 2 ) {
                         int neighbor[3] = { x, y, z };
                         neighbor[axis] += side;
-                        if ( !volume->isFilled(neighbor[0], neighbor[1],
+                        if ( !volumeRef->isFilled(neighbor[0], neighbor[1],
                                  neighbor[2]) ) {
                             addVoxelFace(builder, cell, step, axis,
                                 side > 0);
@@ -534,7 +536,7 @@ Adds the face of a voxel perpendicular to an axis (0: x, 1: y, 2: z),
 on its positive side or not, counterclockwise seen from outside.
 */
 void GeometryTessellator::addVoxelFace(TriangleArrayBuilder& builder,
-    const int cell[3], const double step[3], int axis, BOOLEAN positive)
+    const int cellRef[3], const double stepRef[3], int axis, BOOLEAN positive)
 {
     // The other two axes, in cyclic order, so u x v points along +axis
     int uAxis = (axis + 1) % 3;
@@ -545,13 +547,13 @@ void GeometryTessellator::addVoxelFace(TriangleArrayBuilder& builder,
     double n[3] = { 0, 0, 0 };
 
     for ( int i = 0; i < 3; i++ ) {
-        base[i] = cell[i] * step[i] - 1;
+        base[i] = cellRef[i] * stepRef[i] - 1;
     }
     if ( positive ) {
-        base[axis] += step[axis];
+        base[axis] += stepRef[axis];
     }
-    u[uAxis] = step[uAxis];
-    v[vAxis] = step[vAxis];
+    u[uAxis] = stepRef[uAxis];
+    v[vAxis] = stepRef[vAxis];
     n[axis] = positive ? 1 : -1;
 
     Vector3Dd p0(base[0], base[1], base[2]);
@@ -572,57 +574,59 @@ void GeometryTessellator::addVoxelFace(TriangleArrayBuilder& builder,
 }
 
 String GeometryTessellator::quadricSurfaceMeshKey(
-    const QuadricSurface* quadric)
+    const QuadricSurface* quadricRef)
 {
-    return String("quadric/") + keyOf(quadric->squareCoefficients()) +
-        "/" + keyOf(quadric->mixedCoefficients()) + "/" +
-        keyOf(quadric->linearCoefficients()) + "/" +
-        keyOf(quadric->constantCoefficient()) + "/" +
+    return String("quadric/") + keyOf(quadricRef->squareCoefficients()) +
+        "/" + keyOf(quadricRef->mixedCoefficients()) + "/" +
+        keyOf(quadricRef->linearCoefficients()) + "/" +
+        keyOf(quadricRef->constantCoefficient()) + "/" +
         String::valueOf(SOLID_BOUNDARY_RESOLUTION);
 }
 
-String GeometryTessellator::implicitSolidMeshKey(ImplicitSolid* solid)
+String GeometryTessellator::implicitSolidMeshKey(ImplicitSolid* solidRef)
 {
-    if ( solid->instanceOf(BlobSolid::CLASS) ) {
-        BlobSolid* b = (BlobSolid*)solid;
-        String key = String("blob/") + keyOf(b->getThreshold());
-        for ( long i = 0; i < b->getComponentCount(); i++ ) {
-            const BlobComponent& c = b->getComponent(i);
+    if ( solidRef->instanceOf(BlobSolid::CLASS) ) {
+        /// BORROW: parameter `solidRef`; valid in this function; never deleted here.
+        BlobSolid* bRef = (BlobSolid*)solidRef;
+        String key = String("blob/") + keyOf(bRef->getThreshold());
+        for ( long i = 0; i < bRef->getComponentCount(); i++ ) {
+            const BlobComponent& c = bRef->getComponent(i);
             key = key + "/" + keyOf(c.getCenter()) + "/" +
                 keyOf(c.getRadius()) + "/" + keyOf(c.getStrength());
         }
         return key + "/" + String::valueOf(SOLID_BOUNDARY_RESOLUTION);
     }
-    if ( solid->instanceOf(PolynomialSurface::CLASS) ) {
-        PolynomialSurface* p = (PolynomialSurface*)solid;
+    if ( solidRef->instanceOf(PolynomialSurface::CLASS) ) {
+        /// BORROW: parameter `solidRef`; valid in this function; never deleted here.
+        PolynomialSurface* pRef = (PolynomialSurface*)solidRef;
         // C++ port note: Java's `Arrays.toString` of every coefficient
         String key = String("polynomial/") +
-            String::valueOf(p->getOrder()) + "/[";
+            String::valueOf(pRef->getOrder()) + "/[";
         for ( int i = 0; i < PolynomialSurface::MAXIMUM_TERMS; i++ ) {
             if ( i > 0 ) {
                 key = key + ", ";
             }
-            key = key + keyOf(p->getCoefficients()[i]);
+            key = key + keyOf(pRef->getCoefficients()[i]);
         }
         return key + "]/" + String::valueOf(SOLID_BOUNDARY_RESOLUTION);
     }
-    return String("tessellatedsolid/") + identityOf(solid) + "/" +
+    return String("tessellatedsolid/") + identityOf(solidRef) + "/" +
         String::valueOf(SOLID_BOUNDARY_RESOLUTION);
 }
 
 String GeometryTessellator::heightFieldSolidMeshKey(
-    const HeightFieldSolid* solid)
+    const HeightFieldSolid* solidRef)
 {
-    return String("tessellatedsolid/") + identityOf(solid) + "/" +
+    return String("tessellatedsolid/") + identityOf(solidRef) + "/" +
         String::valueOf(SOLID_BOUNDARY_RESOLUTION);
 }
 
 TriangleArrayBuilder::TriangleArrays*
-GeometryTessellator::tessellateSolidBoundary(Geometry* geometry,
+GeometryTessellator::tessellateSolidBoundary(Geometry* geometryRef,
                                              BOOLEAN withTangentFrames)
 {
     GeometryBounds bounds;
-    geometry->getBounds(bounds);
+    geometryRef->getBounds(bounds);
     if ( bounds.getKind() == GeometryBounds::Kind::Unbounded ) {
         double c = ImplicitSolid::DEFAULT_CLIPPING_HALF_SIZE;
         bounds.setFinite(Vector3Dd(-c, -c, -c), Vector3Dd(c, c, c));
@@ -631,7 +635,7 @@ GeometryTessellator::tessellateSolidBoundary(Geometry* geometry,
         return NULL;
     }
     SimpleBody body;
-    body.setGeometryReference(geometry);
+    body.setGeometryReference(geometryRef);
     SolidBoundaryTessellationReport report;
     double minmax[6] = {
         bounds.getMinimum().x(), bounds.getMinimum().y(),
@@ -639,11 +643,13 @@ GeometryTessellator::tessellateSolidBoundary(Geometry* geometry,
         bounds.getMaximum().y(), bounds.getMaximum().z()};
     double size = TriangleArrayBuilder::characteristicSize(minmax);
     // The margin keeps the extreme points of the solid inside the region
+    /// OWN: deleted in this function.
     TriangleMesh* mesh = SolidBoundaryTessellator::tessellate(body,
         bounds.inflated(1e-3 * size), SOLID_BOUNDARY_RESOLUTION, report);
     if ( mesh == NULL ) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     TriangleArrayBuilder::TriangleArrays* arrays =
         tessellateTriangleMesh(mesh, mesh->isDoubleSided(), withTangentFrames);
     delete mesh;
@@ -656,30 +662,31 @@ GeometryTessellator::tessellateSolidBoundary(Geometry* geometry,
 C++ port note: also keyed by its sizes, as a mesh may be replaced by
 another one at the same address.
 */
-String GeometryTessellator::triangleMeshMeshKey(TriangleMesh* mesh)
+String GeometryTessellator::triangleMeshMeshKey(TriangleMesh* meshRef)
 {
-    return String("trianglemesh/") + identityOf(mesh) + "/" +
-        String::valueOf(mesh->getNumVertices()) + "/" +
-        String::valueOf(mesh->getNumTriangles());
+    return String("trianglemesh/") + identityOf(meshRef) + "/" +
+        String::valueOf(meshRef->getNumVertices()) + "/" +
+        String::valueOf(meshRef->getNumTriangles());
 }
 
 TriangleArrayBuilder::TriangleArrays*
-GeometryTessellator::tessellateTriangleMesh(TriangleMesh* mesh,
+GeometryTessellator::tessellateTriangleMesh(TriangleMesh* meshRef,
                                             BOOLEAN doubleSided,
                                             BOOLEAN withTangentFrames)
 {
-    if ( mesh->getVertexPositions().size() == 0 ||
-         mesh->getTriangleIndexes().size() == 0 ) {
+    if ( meshRef->getVertexPositions().size() == 0 ||
+         meshRef->getTriangleIndexes().size() == 0 ) {
         return NULL;
     }
-    double* minmax = mesh->getMinMax();
+    /// OWN: deleted in this function.
+    double* minmax = meshRef->getMinMax();
     TriangleArrayBuilder builder(
         TriangleArrayBuilder::characteristicSize(minmax), withTangentFrames);
     delete[] minmax;
-    ArrayList<double>& p = mesh->getVertexPositions();
-    ArrayList<double>& n = mesh->getVertexNormals();
-    ArrayList<double>& uv = mesh->getVertexUvs();
-    ArrayList<int>& idx = mesh->getTriangleIndexes();
+    ArrayList<double>& p = meshRef->getVertexPositions();
+    ArrayList<double>& n = meshRef->getVertexNormals();
+    ArrayList<double>& uv = meshRef->getVertexUvs();
+    ArrayList<int>& idx = meshRef->getTriangleIndexes();
 
     builder.setDoubleSided(doubleSided);
     for ( long t = 0; t + 2 < idx.size(); t += 3 ) {
@@ -706,29 +713,30 @@ GeometryTessellator::tessellateTriangleMesh(TriangleMesh* mesh,
     return newArrays(builder);
 }
 
-String GeometryTessellator::quadMeshMeshKey(const QuadMesh* mesh)
+String GeometryTessellator::quadMeshMeshKey(const QuadMesh* meshRef)
 {
-    return String("quadmesh/") + identityOf(mesh);
+    return String("quadmesh/") + identityOf(meshRef);
 }
 
 TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateQuadMesh(
-    QuadMesh* mesh, BOOLEAN withTangentFrames)
+    QuadMesh* meshRef, BOOLEAN withTangentFrames)
 {
-    ArrayList<double>& p = mesh->getVertexPositions();
-    ArrayList<double>& n = mesh->getVertexNormals();
-    ArrayList<double>& uv = mesh->getVertexUvs();
-    ArrayList<int>& idx = mesh->getQuadIndices();
+    ArrayList<double>& p = meshRef->getVertexPositions();
+    ArrayList<double>& n = meshRef->getVertexNormals();
+    ArrayList<double>& uv = meshRef->getVertexUvs();
+    ArrayList<int>& idx = meshRef->getQuadIndices();
     long numVertices = p.size() / 3;
 
-    if ( p.size() == 0 || idx.size() == 0 || mesh->getNumQuads() <= 0 ) {
+    if ( p.size() == 0 || idx.size() == 0 || meshRef->getNumQuads() <= 0 ) {
         return NULL;
     }
-    double* minmax = mesh->getMinMax();
+    /// OWN: deleted in this function.
+    double* minmax = meshRef->getMinMax();
     TriangleArrayBuilder builder(
         TriangleArrayBuilder::characteristicSize(minmax), withTangentFrames);
     delete[] minmax;
     builder.setDoubleSided(TRUE);
-    for ( long q = 0; q < mesh->getNumQuads() && 4 * q + 3 < idx.size();
+    for ( long q = 0; q < meshRef->getNumQuads() && 4 * q + 3 < idx.size();
           q++ ) {
         Vector3Dd pos[4];
         Vector3Dd nor[4];
@@ -777,23 +785,25 @@ TriangleArrayBuilder::TriangleArrays* GeometryTessellator::tessellateQuadMesh(
 }
 
 String GeometryTessellator::triangleStripMeshMeshKey(
-    const TriangleStripMesh* strips)
+    const TriangleStripMesh* stripsRef)
 {
-    return String("trianglestripmesh/") + identityOf(strips);
+    return String("trianglestripmesh/") + identityOf(stripsRef);
 }
 
 TriangleArrayBuilder::TriangleArrays*
-GeometryTessellator::tessellateTriangleStripMesh(TriangleStripMesh* strips,
+GeometryTessellator::tessellateTriangleStripMesh(TriangleStripMesh* stripsRef,
                                                  BOOLEAN withTangentFrames)
 {
-    TriangleMesh* mesh = strips->exportToTriangleMesh();
+    /// OWN: deleted in this function.
+    TriangleMesh* mesh = stripsRef->exportToTriangleMesh();
     if ( mesh == NULL || mesh->getNumTriangles() <= 0 ) {
         delete mesh;
         return NULL;
     }
     ArrayList<double>& p = mesh->getVertexPositions();
     ArrayList<int>& idx = mesh->getTriangleIndexes();
-    double* minmax = strips->getMinMax();
+    /// OWN: deleted in this function.
+    double* minmax = stripsRef->getMinMax();
     TriangleArrayBuilder builder(
         TriangleArrayBuilder::characteristicSize(minmax), withTangentFrames);
     delete[] minmax;
@@ -807,7 +817,7 @@ GeometryTessellator::tessellateTriangleStripMesh(TriangleStripMesh* strips,
             int i = idx.get(t + k);
             pos[k] = Vector3Dd(p.get(3 * i), p.get(3 * i + 1),
                 p.get(3 * i + 2));
-            nor[k] = strips->getVertexAt(i).normal;
+            nor[k] = stripsRef->getVertexAt(i).getNormal();
         }
         Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(
             pos[2].subtract(pos[0]));
@@ -831,37 +841,39 @@ C++ port note: keyed by the bounds, tessellation hints and expression of
 the surface, which give its internal mesh.
 */
 String GeometryTessellator::functionalExplicitSurfaceMeshKey(
-    const FunctionalExplicitSurface* surface)
+    const FunctionalExplicitSurface* surfaceRef)
 {
     return String("functionalexplicitsurface/") +
-        keyOf(surface->getMinXBound()) + "/" +
-        keyOf(surface->getMinYBound()) + "/" +
-        keyOf(surface->getMinZBound()) + "/" +
-        keyOf(surface->getMaxXBound()) + "/" +
-        keyOf(surface->getMaxYBound()) + "/" +
-        keyOf(surface->getMaxZBound()) + "/" +
-        String::valueOf(surface->getTesselationHintX()) + "/" +
-        String::valueOf(surface->getTesselationHintY()) + "/" +
-        surface->getFunctionExpression();
+        keyOf(surfaceRef->getMinXBound()) + "/" +
+        keyOf(surfaceRef->getMinYBound()) + "/" +
+        keyOf(surfaceRef->getMinZBound()) + "/" +
+        keyOf(surfaceRef->getMaxXBound()) + "/" +
+        keyOf(surfaceRef->getMaxYBound()) + "/" +
+        keyOf(surfaceRef->getMaxZBound()) + "/" +
+        String::valueOf(surfaceRef->getTesselationHintX()) + "/" +
+        String::valueOf(surfaceRef->getTesselationHintY()) + "/" +
+        surfaceRef->getFunctionExpression();
 }
 
 TriangleArrayBuilder::TriangleArrays*
 GeometryTessellator::tessellateFunctionalExplicitSurface(
-    const FunctionalExplicitSurface* surface, BOOLEAN withTangentFrames)
+    const FunctionalExplicitSurface* surfaceRef, BOOLEAN withTangentFrames)
 {
-    TriangleMesh* mesh = surface->getInternalTriangleMesh();
-    if ( mesh == NULL ) {
+    /// BORROW: result of `FunctionalExplicitSurface::getInternalTriangleMesh`; valid in this
+    /// function; never deleted here.
+    TriangleMesh* meshRef = surfaceRef->getInternalTriangleMesh();
+    if ( meshRef == NULL ) {
         return NULL;
     }
-    ArrayList<double>& p = mesh->getVertexPositions();
-    ArrayList<double>& n = mesh->getVertexNormals();
-    ArrayList<int>& idx = mesh->getTriangleIndexes();
+    ArrayList<double>& p = meshRef->getVertexPositions();
+    ArrayList<double>& n = meshRef->getVertexNormals();
+    ArrayList<int>& idx = meshRef->getTriangleIndexes();
     if ( p.size() == 0 || idx.size() < 3 ) {
         return NULL;
     }
-    double sizeX = surface->getMaxXBound() - surface->getMinXBound();
-    double sizeY = surface->getMaxYBound() - surface->getMinYBound();
-    double sizeZ = surface->getMaxZBound() - surface->getMinZBound();
+    double sizeX = surfaceRef->getMaxXBound() - surfaceRef->getMinXBound();
+    double sizeY = surfaceRef->getMaxYBound() - surfaceRef->getMinYBound();
+    double sizeZ = surfaceRef->getMaxZBound() - surfaceRef->getMinZBound();
     TriangleArrayBuilder builder(Math::max(Math::abs(sizeX),
         Math::max(Math::abs(sizeY), Math::abs(sizeZ))),
         withTangentFrames);
@@ -885,9 +897,9 @@ GeometryTessellator::tessellateFunctionalExplicitSurface(
                     n.get(3 * i + 2));
             }
             u[k] = sizeX != 0 ?
-                (pos[k].x() - surface->getMinXBound()) / sizeX : 0;
+                (pos[k].x() - surfaceRef->getMinXBound()) / sizeX : 0;
             v[k] = sizeY != 0 ?
-                (pos[k].y() - surface->getMinYBound()) / sizeY : 0;
+                (pos[k].y() - surfaceRef->getMinYBound()) / sizeY : 0;
         }
         Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(
             pos[2].subtract(pos[0]));
@@ -918,27 +930,27 @@ C++ port note: the hash codes of the geometry matrices of Java are a
 weighted sum of their elements.
 */
 String GeometryTessellator::parametricBiCubicPatchMeshKey(
-    const ParametricBiCubicPatch* patch)
+    const ParametricBiCubicPatch* patchRef)
 {
     double hash = 0;
     for ( int i = 0; i < 4; i++ ) {
         for ( int j = 0; j < 4; j++ ) {
-            hash += (i * 4 + j + 1) * (patch->getGeometryMatrixX().get(i, j) +
-                3 * patch->getGeometryMatrixY().get(i, j) +
-                7 * patch->getGeometryMatrixZ().get(i, j));
+            hash += (i * 4 + j + 1) * (patchRef->getGeometryMatrixX().get(i, j) +
+                3 * patchRef->getGeometryMatrixY().get(i, j) +
+                7 * patchRef->getGeometryMatrixZ().get(i, j));
         }
     }
-    return String("parametricbicubicpatch/") + identityOf(patch) + "/" +
-        String::valueOf(patch->getType()) + "/" +
-        String::valueOf(patch->getApproximationSteps()) + "/" +
+    return String("parametricbicubicpatch/") + identityOf(patchRef) + "/" +
+        String::valueOf(patchRef->getType()) + "/" +
+        String::valueOf(patchRef->getApproximationSteps()) + "/" +
         keyOf(hash);
 }
 
 TriangleArrayBuilder::TriangleArrays*
 GeometryTessellator::tessellateParametricBiCubicPatch(
-    ParametricBiCubicPatch* patch, BOOLEAN withTangentFrames)
+    ParametricBiCubicPatch* patchRef, BOOLEAN withTangentFrames)
 {
-    int steps = Math::max(1, patch->getApproximationSteps());
+    int steps = Math::max(1, patchRef->getApproximationSteps());
     int n = steps + 1;
     ArrayList<Vector3Dd> points =
         Collections<Vector3Dd>::nCopies((long)n * n, Vector3Dd());
@@ -951,12 +963,13 @@ GeometryTessellator::tessellateParametricBiCubicPatch(
 
         for ( int j = 0; j < n; j++ ) {
             double t = (double)j / steps;
-            patch->evaluate(points.get((long)i * n + j), s, t);
-            normals.get((long)i * n + j) = patch->evaluateNormal(s, t);
+            patchRef->evaluate(points.get((long)i * n + j), s, t);
+            normals.get((long)i * n + j) = patchRef->evaluateNormal(s, t);
         }
     }
 
-    double* minmax = patch->getMinMax();
+    /// OWN: deleted in this function.
+    double* minmax = patchRef->getMinMax();
     TriangleArrayBuilder builder(
         TriangleArrayBuilder::characteristicSize(minmax), withTangentFrames);
     delete[] minmax;
@@ -1020,21 +1033,23 @@ Vector3Dd GeometryTessellator::validNormal(const Vector3Dd& normal,
 }
 
 String GeometryTessellator::subdividedBezierPatchMeshKey(
-    const SubdividedBezierPatch* patch)
+    const SubdividedBezierPatch* patchRef)
 {
-    return String("subdividedbezierpatch/") + identityOf(patch) + "/" +
+    return String("subdividedbezierpatch/") + identityOf(patchRef) + "/" +
         String::valueOf(BEZIER_TESSELLATION_STEPS);
 }
 
 TriangleArrayBuilder::TriangleArrays*
 GeometryTessellator::tessellateSubdividedBezierPatch(
-    const SubdividedBezierPatch* patch, BOOLEAN withTangentFrames)
+    const SubdividedBezierPatch* patchRef, BOOLEAN withTangentFrames)
 {
-    TriangleMesh* mesh = BezierPatchTessellator::tessellate(*patch,
+    /// OWN: deleted in this function.
+    TriangleMesh* mesh = BezierPatchTessellator::tessellate(*patchRef,
         BEZIER_TESSELLATION_STEPS, BEZIER_TESSELLATION_STEPS);
     if ( mesh == NULL ) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     TriangleArrayBuilder::TriangleArrays* arrays =
         tessellateTriangleMesh(mesh, TRUE, withTangentFrames);
     delete mesh;
@@ -1042,40 +1057,40 @@ GeometryTessellator::tessellateSubdividedBezierPatch(
 }
 
 String GeometryTessellator::infinitePlaneMeshKey(
-    const InfinitePlane* plane)
+    const InfinitePlane* planeRef)
 {
-    return String("infiniteplane/") + keyOf(plane->getA()) + "/" +
-        keyOf(plane->getB()) + "/" + keyOf(plane->getC()) + "/" +
-        keyOf(plane->getD());
+    return String("infiniteplane/") + keyOf(planeRef->getA()) + "/" +
+        keyOf(planeRef->getB()) + "/" + keyOf(planeRef->getC()) + "/" +
+        keyOf(planeRef->getD());
 }
 
 void GeometryTessellator::calculateInfinitePlaneFrame(
-    const InfinitePlane* plane, Vector3Dd outFrame[4])
+    const InfinitePlane* planeRef, Vector3Dd outFrameRef[4])
 {
-    Vector3Dd n = plane->getNormal();
-    double length = Math::sqrt(plane->getA() * plane->getA() +
-        plane->getB() * plane->getB() + plane->getC() * plane->getC());
+    Vector3Dd n = planeRef->getNormal();
+    double length = Math::sqrt(planeRef->getA() * planeRef->getA() +
+        planeRef->getB() * planeRef->getB() + planeRef->getC() * planeRef->getC());
     // The plane is a x + b y + c z + d = 0; (a, b, c) may not be unitary
-    Vector3Dd center = n.multiply(length > 0 ? -plane->getD() / length : 0);
+    Vector3Dd center = n.multiply(length > 0 ? -planeRef->getD() / length : 0);
     Vector3Dd reference = Math::abs(n.z()) < 0.9 ?
         Vector3Dd(0, 0, 1) : Vector3Dd(1, 0, 0);
     Vector3Dd u = reference.crossProduct(n).normalized();
     Vector3Dd v = n.crossProduct(u).normalized();
 
-    outFrame[0] = center;
-    outFrame[1] = u;
-    outFrame[2] = v;
-    outFrame[3] = n;
+    outFrameRef[0] = center;
+    outFrameRef[1] = u;
+    outFrameRef[2] = v;
+    outFrameRef[3] = n;
 }
 
 void GeometryTessellator::calculateInfinitePlaneShownMinMax(
-    const InfinitePlane* plane, double outMinMax[6])
+    const InfinitePlane* planeRef, double outMinMaxRef[6])
 {
     Vector3Dd frame[4];
-    calculateInfinitePlaneFrame(plane, frame);
+    calculateInfinitePlaneFrame(planeRef, frame);
     for ( int k = 0; k < 3; k++ ) {
-        outMinMax[k] = DBL_MAX;
-        outMinMax[k + 3] = -DBL_MAX;
+        outMinMaxRef[k] = DBL_MAX;
+        outMinMaxRef[k + 3] = -DBL_MAX;
     }
     double h = INFINITE_PLANE_SIZE / 2;
 
@@ -1086,19 +1101,19 @@ void GeometryTessellator::calculateInfinitePlaneShownMinMax(
             double c[3] = { p.x(), p.y(), p.z() };
 
             for ( int k = 0; k < 3; k++ ) {
-                outMinMax[k] = Math::min(outMinMax[k], c[k]);
-                outMinMax[k + 3] = Math::max(outMinMax[k + 3], c[k]);
+                outMinMaxRef[k] = Math::min(outMinMaxRef[k], c[k]);
+                outMinMaxRef[k + 3] = Math::max(outMinMaxRef[k + 3], c[k]);
             }
         }
     }
 }
 
 TriangleArrayBuilder::TriangleArrays*
-GeometryTessellator::tessellateInfinitePlane(const InfinitePlane* plane,
+GeometryTessellator::tessellateInfinitePlane(const InfinitePlane* planeRef,
                                              BOOLEAN withTangentFrames)
 {
     Vector3Dd frame[4];
-    calculateInfinitePlaneFrame(plane, frame);
+    calculateInfinitePlaneFrame(planeRef, frame);
     Vector3Dd center = frame[0];
     Vector3Dd u = frame[1];
     Vector3Dd v = frame[2];

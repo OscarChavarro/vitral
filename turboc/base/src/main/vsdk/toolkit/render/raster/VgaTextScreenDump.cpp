@@ -49,6 +49,7 @@ owned by the caller (C++ port note: NULL when it does not fit in memory)
 RGBImageUncompressed *VgaTextScreenDump::computeImage(const VgaFont &font, BOOLEAN blinkingShown) const
 {
     const long glyphHeight = font.getGlyphHeight();
+    /// OWN: deleted in this function, returned to the caller.
     RGBImageUncompressed *image = new RGBImageUncompressed();
     long row;
     long column;

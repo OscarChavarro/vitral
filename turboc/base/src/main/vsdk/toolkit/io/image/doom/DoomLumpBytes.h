@@ -21,16 +21,21 @@ read, and give the message to their caller.
 class DoomLumpBytes
 {
   private:
-    const char *reader;
+    /// BORROW: string constant; never deleted.
+    const char *readerRef;
     ArrayList<unsigned char> bytes;
-    String *problem;
+    /// BORROW: text of the caller; must outlive this object; never deleted here.
+    String *problemRef;
 
   public:
     /**
     Reads length bytes of the element, inside a label of the type
     */
-    DoomLumpBytes(PersistenceElement &in, long length, const char *inReader, const char *type, const char *name,
-                  String *outProblem);
+    /// BORROW: `inReaderRef`: string constant with the name of the reader; never deleted here.
+    /// BORROW: `typeRef`, `nameRef`: valid during the call; never deleted here.
+    /// BORROW: `outProblemRef`: kept in attribute `problemRef` (see its owner); never deleted here.
+    DoomLumpBytes(PersistenceElement &in, long length, const char *inReaderRef, const char *typeRef, const char *nameRef,
+                  String *outProblemRef);
 
     long size() const;
     long readUnsignedByte(long position) const;
@@ -52,7 +57,8 @@ class DoomLumpBytes
 
     C++ port note: keeps the message, when it is the first failure
     */
-    void fail(const char *message) const;
+    /// BORROW: `messageRef`: valid during the call; never deleted here.
+    void fail(const char *messageRef) const;
 
     /**
     C++ port note: whether a read or a check has failed (fail)
@@ -67,7 +73,7 @@ inline long DoomLumpBytes::size() const
 
 inline BOOLEAN DoomLumpBytes::hasFailed() const
 {
-    return !problem->isEmpty();
+    return !problemRef->isEmpty();
 }
 
 #endif

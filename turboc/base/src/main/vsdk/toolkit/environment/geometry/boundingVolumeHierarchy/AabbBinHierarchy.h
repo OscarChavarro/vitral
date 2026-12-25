@@ -42,15 +42,16 @@ class AabbBinHierarchy {
     long int getMemberCount() const;
     const AxisAlignedBoundingBox &getBinBounds(long int bin) const;
 
-    /** Writes into `outIds` the ids of the members whose box passes the
+    /** Writes into `outIdsRef` the ids of the members whose box passes the
     forward slab test and returns their count, or -1 when more than
     `capacity` members pass. */
+    /// BORROW: `outIdsRef`: valid during the call; never deleted here.
     int gatherCandidates(const Ray &ray, const RaySlabReciprocals &reciprocals,
-        int *outIds, int capacity) const;
+        int *outIdsRef, int capacity) const;
 };
 
 inline int AabbBinHierarchy::gatherCandidates(const Ray &ray,
-    const RaySlabReciprocals &reciprocals, int *outIds, int capacity) const
+    const RaySlabReciprocals &reciprocals, int *outIdsRef, int capacity) const
 {
     int count = 0;
     for (long int b = 0; b < binBounds.size(); b++) {
@@ -66,7 +67,7 @@ inline int AabbBinHierarchy::gatherCandidates(const Ray &ray,
             if (count >= capacity) {
                 return -1;
             }
-            outIds[count++] = memberIds.get(m);
+            outIdsRef[count++] = memberIds.get(m);
         }
     }
     return count;

@@ -31,7 +31,8 @@ public:
     FramebufferMenuBar();
     ~FramebufferMenuBar();
 
-    void setMenu(WidgetMenu *menu);
+    /// BORROW: `menuRef`: kept in attribute `menubarRef` (see its owner); never deleted here.
+    void setMenu(WidgetMenu *menuRef);
     // Lays the bar out along the top of an area, wrapping to more rows when it is too narrow, and forgets any posted
     // menu (the surface is about to be redrawn). Returns the height of the bar.
     int layout(Framebuffer &surface, const FramebufferTheme &theme, int x, int y, int width);
@@ -43,16 +44,21 @@ public:
     // Posts a menu as a Motif popup menu with its top-left corner at (x, y), moved to fit on the surface. It is not
     // attached to the bar: keyPressed() and mouseEvent() drive it as the bar's menus (Left and Right do not move to
     // other menus) and takeChosen() returns its chosen item. The menu must live while it is posted.
-    void popup(WidgetMenu *menu, int x, int y);
+    /// BORROW: `menuRef`: kept in attribute `menuRef` (see its owner); never deleted here.
+    void popup(WidgetMenu *menuRef, int x, int y);
     // Return true when the event was for the menus.
     BOOLEAN keyPressed(const KeyEvent &event);
     BOOLEAN mouseEvent(const FramebufferEvent &event);
     // The item chosen since the last call, or null.
+    /// BORROW (return): item of the shown menus, or null; owned by the `Widget` of the application;
+    /// never deleted by the caller.
     WidgetMenuItem *takeChosen();
 
     class Entry {
-    public:
-        WidgetMenuElement *element;
+    private:
+        /// BORROW: menu element of the application, owned by its `Widget`; valid while the menu is
+        /// shown; never deleted here.
+        WidgetMenuElement *elementRef;
         String label;
         String accelerator;
         char mnemonic;
@@ -65,11 +71,43 @@ public:
         int y;
         int width;
         int height;
+
+    public:
+        /// BORROW (return): attribute `elementRef`; never deleted by the caller.
+        WidgetMenuElement *getElement() const { return elementRef; }
+        /// BORROW: `valueRef`: kept in attribute `elementRef` (see its owner); never deleted here.
+        void setElement(WidgetMenuElement *valueRef) { elementRef = valueRef; }
+        const String &getLabel() const { return label; }
+        void setLabel(const String &value) { label = value; }
+        const String &getAccelerator() const { return accelerator; }
+        void setAccelerator(const String &value) { accelerator = value; }
+        char getMnemonic() const { return mnemonic; }
+        void setMnemonic(char value) { mnemonic = value; }
+        BOOLEAN isSubmenu() const { return submenu; }
+        void setSubmenu(BOOLEAN value) { submenu = value; }
+        BOOLEAN isSeparator() const { return separator; }
+        void setSeparator(BOOLEAN value) { separator = value; }
+        BOOLEAN isEnabled() const { return enabled; }
+        void setEnabled(BOOLEAN value) { enabled = value; }
+        BOOLEAN isCheckable() const { return checkable; }
+        void setCheckable(BOOLEAN value) { checkable = value; }
+        BOOLEAN isChecked() const { return checked; }
+        void setChecked(BOOLEAN value) { checked = value; }
+        int getX() const { return x; }
+        void setX(int value) { x = value; }
+        int getY() const { return y; }
+        void setY(int value) { y = value; }
+        int getWidth() const { return width; }
+        void setWidth(int value) { width = value; }
+        int getHeight() const { return height; }
+        void setHeight(int value) { height = value; }
     };
 
     class Popup {
-    public:
-        WidgetMenu *menu;
+    private:
+        /// BORROW: menu of the application, owned by its `Widget`; must live while it is posted;
+        /// never deleted here.
+        WidgetMenu *menuRef;
         ArrayList<Entry> entries;
         int x;
         int y;
@@ -77,13 +115,38 @@ public:
         int height;
         int armed;
         FramebufferSnapshot saved;
+
+    public:
+        /// BORROW (return): attribute `menuRef`; never deleted by the caller.
+        WidgetMenu *getMenu() const { return menuRef; }
+        /// BORROW: `valueRef`: kept in attribute `menuRef` (see its owner); never deleted here.
+        void setMenu(WidgetMenu *valueRef) { menuRef = valueRef; }
+        const ArrayList<Entry> &getEntries() const { return entries; }
+        ArrayList<Entry> &getEntries() { return entries; }
+        FramebufferSnapshot &getSaved() { return saved; }
+        int getX() const { return x; }
+        void setX(int value) { x = value; }
+        int getY() const { return y; }
+        void setY(int value) { y = value; }
+        int getWidth() const { return width; }
+        void setWidth(int value) { width = value; }
+        int getHeight() const { return height; }
+        void setHeight(int value) { height = value; }
+        int getArmed() const { return armed; }
+        void setArmed(int value) { armed = value; }
     };
 
 private:
-    Framebuffer *surface;
+    /// BORROW: surface given to `layout`, of the application; must outlive the use of this bar;
+    /// never deleted here.
+    Framebuffer *surfaceRef;
     FramebufferTheme theme;
-    WidgetMenu *menubar;
+    /// BORROW: menu given to `setMenu`, owned by its `Widget`; must outlive the use of this bar;
+    /// never deleted here.
+    WidgetMenu *menubarRef;
     ArrayList<Entry> bar;
+    /// OWN: elements deleted in `FramebufferMenuBar::closeFrom`, `FramebufferMenuBar::layout`,
+    /// `FramebufferMenuBar::~FramebufferMenuBar`.
     ArrayList<Popup *> popups;
     int barX;
     int barY;
@@ -93,12 +156,15 @@ private:
     BOOLEAN active;
     BOOLEAN popupMode;
     BOOLEAN pressed;
-    WidgetMenuItem *chosen;
+    /// BORROW: item of the shown menus, or null; owned by the `Widget` of the application; never
+    /// deleted here.
+    WidgetMenuItem *chosenRef;
 
     FramebufferMenuBar(const FramebufferMenuBar &other);
     FramebufferMenuBar &operator=(const FramebufferMenuBar &other);
 
-    static Entry describe(WidgetMenuElement *element);
+    /// BORROW: `elementRef`: kept in attribute `elementRef` (see its owner); never deleted here.
+    static Entry describe(WidgetMenuElement *elementRef);
     static BOOLEAN selectable(const Entry &entry);
     int margin() const;
     int padding() const;
@@ -112,7 +178,10 @@ private:
 
     void post(int barIndex, BOOLEAN armFirst);
     void postSubmenu(int level, BOOLEAN armFirst);
-    Popup *openPopup(WidgetMenu *menu, int anchorX, int anchorY, int anchorWidth, int anchorHeight, BOOLEAN beside);
+    /// BORROW: `menuRef`: kept in attribute `menuRef` (see its owner); never deleted here.
+    /// BORROW (return): new popup owned by `popups`; deleted in `FramebufferMenuBar::closeFrom`;
+    /// never deleted by the caller.
+    Popup *openPopup(WidgetMenu *menuRef, int anchorX, int anchorY, int anchorWidth, int anchorHeight, BOOLEAN beside);
     void closeFrom(int level);
     void armBar(int index);
     void arm(int level, int index);
@@ -127,7 +196,8 @@ private:
 inline BOOLEAN
 vsdkEquals(const FramebufferMenuBar::Entry &a, const FramebufferMenuBar::Entry &b)
 {
-    return a.element == b.element && a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height;
+    return a.getElement() == b.getElement() && a.getX() == b.getX() && a.getY() == b.getY() && a.getWidth() == b.getWidth() &&
+        a.getHeight() == b.getHeight();
 }
 
 #endif

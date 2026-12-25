@@ -29,25 +29,33 @@ class PolyhedralBoundedSolidStructuralCopy {
 private:
     PolyhedralBoundedSolidStructuralCopy();
 
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    /// ARENA: `vRef`: vertex of the source solid; deleted with it.
+    /// ARENA (return): vertex of the `verticesList` of the copy; deleted with it.
     static _PolyhedralBoundedSolidVertex* mapVertex(
         TreeMap<_PolyhedralBoundedSolidVertex*,
             _PolyhedralBoundedSolidVertex*>& vertices,
-        PolyhedralBoundedSolid* target,
-        _PolyhedralBoundedSolidVertex* v);
+        PolyhedralBoundedSolid* targetRef,
+        _PolyhedralBoundedSolidVertex* vRef);
+    /// BORROW: `targetRef`: valid during the call; never deleted here.
+    /// ARENA: `eRef`: edge of the source solid; deleted with it.
+    /// ARENA (return): edge of the `edgesList` of the copy; deleted with it.
     static _PolyhedralBoundedSolidEdge* mapEdge(
         TreeMap<_PolyhedralBoundedSolidEdge*,
             _PolyhedralBoundedSolidEdge*>& edges,
-        PolyhedralBoundedSolid* target,
-        _PolyhedralBoundedSolidEdge* e);
+        PolyhedralBoundedSolid* targetRef,
+        _PolyhedralBoundedSolidEdge* eRef);
 
 public:
     /**
-    Returns an independent copy of `source`; NULL for NULL. The copy
+    Returns an independent copy of `sourceRef`; NULL for NULL. The copy
     shares no node and no position vector with the source. Half-edges
     without a parent edge (loops of a single vertex, as left by mvfs or
     lkemr) are copied as they are.
     */
-    static PolyhedralBoundedSolid* copy(PolyhedralBoundedSolid* source);
+    /// BORROW: `sourceRef`: valid during the call; never deleted here.
+    /// OWN (return): new solid; the caller deletes it.
+    static PolyhedralBoundedSolid* copy(PolyhedralBoundedSolid* sourceRef);
 };
 
 #endif

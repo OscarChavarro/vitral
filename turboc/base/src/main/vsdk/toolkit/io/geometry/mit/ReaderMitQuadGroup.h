@@ -21,8 +21,12 @@ public:
     void reset();
     BOOLEAN addVertex(const Vector3Dd& vertex);
     // Reads four vertex indices; false when malformed or out of range.
-    BOOLEAN addQuad(const char* indices);
+    /// BORROW: `indicesRef`: valid during the call; never deleted here.
+    BOOLEAN addQuad(const char* indicesRef);
     // Adds the pending faces as one body and returns it, or null when none are pending.
-    SimpleBody* flush(SimpleScene* scene, const SimpleMaterial* material);
+    /// BORROW: `sceneRef`, `materialRef`: valid during the call; never deleted here.
+    /// BORROW (return): new body already owned by the scene, or null without quads; never deleted
+    /// by the caller.
+    SimpleBody* flush(SimpleScene* sceneRef, const SimpleMaterial* materialRef);
 };
 #endif

@@ -65,10 +65,12 @@ public:
     };
 
     /// The label type of the chunks, as Java names the class
-    static const char *TYPE;
+    /// BORROW: string constant; never deleted.
+    static const char *const TYPE;
 
 private:
-    PersistenceElement *data;
+    /// BORROW: data of the caller being read; must outlive this chunk; never deleted here.
+    PersistenceElement *dataRef;
     /// The identifier, from 0 to 0xFFFF (Turbo C++ has a 16-bit int)
     long id;
     /// The position after the chunk, within the chunk that holds it
@@ -82,28 +84,38 @@ public:
     @param limit the position where the chunk that holds it ends: a chunk
     longer than its holder ends with it
     */
-    static int read(PersistenceElement *data, long limit, _Reader3dsChunk *outChunk);
+    /// BORROW: `dataRef`: data of the caller; the chunk read keeps it, so it must outlive the
+    /// chunk; never deleted here.
+    /// BORROW: `outChunkRef`: valid during the call; never deleted here.
+    static int read(PersistenceElement *dataRef, long limit, _Reader3dsChunk *outChunkRef);
 
     /**
     The chunk at the start of the data, which ends with them: from the
     current position of an element that cannot seek, which then must be at
     the start.
     */
-    static int readMain(PersistenceElement *data, _Reader3dsChunk *outChunk);
+    /// BORROW: `dataRef`: data of the caller; the chunk read keeps it, so it must outlive the
+    /// chunk; never deleted here.
+    /// BORROW: `outChunkRef`: valid during the call; never deleted here.
+    static int readMain(PersistenceElement *dataRef, _Reader3dsChunk *outChunkRef);
 
     /// Answers whether the rest of the content holds the header of a sub-chunk
-    int hasSubChunk(BOOLEAN *outHasSubChunk) const;
+    /// BORROW: `outHasSubChunkRef`: valid during the call; never deleted here.
+    int hasSubChunk(BOOLEAN *outHasSubChunkRef) const;
 
     /// Reads the header of the next sub-chunk
-    int nextSubChunk(_Reader3dsChunk *outChunk) const;
+    /// BORROW: `outChunkRef`: valid during the call; never deleted here.
+    int nextSubChunk(_Reader3dsChunk *outChunkRef) const;
 
     /// The number of bytes of the chunk that are still to be read
-    int remaining(long *outRemaining) const;
+    /// BORROW: `outRemainingRef`: valid during the call; never deleted here.
+    int remaining(long *outRemainingRef) const;
 
     /// Skips the bytes of the chunk that are still to be read
     int skipRest() const;
 
-    PersistenceElement *getData() const { return data; }
+    /// BORROW (return): data being read, owned by the caller of the reader; never deleted here.
+    PersistenceElement *getData() const { return dataRef; }
     long getId() const { return id; }
     long getEnd() const { return end; }
 };

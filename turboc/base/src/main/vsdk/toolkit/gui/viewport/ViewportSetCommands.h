@@ -29,19 +29,30 @@ projection location items, separated from them.
 */
 class ViewportSetCommands {
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const POPUP_PROJECTION_LOCATION;
 
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_PROJECTION_LOCATION_PERSPECTIVE;
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_PROJECTION_LOCATION_TOP;
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_PROJECTION_LOCATION_BOTTOM;
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_PROJECTION_LOCATION_LEFT;
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_PROJECTION_LOCATION_FRONT;
 
+    /// BORROW: string constant; never deleted.
     static const char* const POPUP_RENDER_MODE;
 
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_RENDER_MODE_GPU;
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_RENDER_MODE_CPU;
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_RENDER_MODE_CPU_HIDDEN_LINES;
+    /// BORROW: string constant; never deleted.
     static const char* const IDV_RENDER_MODE_CPU_HIDDEN_SURFACES;
 
 private:

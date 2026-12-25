@@ -9,7 +9,7 @@ class _TriangulationTrapezoid {
   public:
     _TriangulationTrapezoid()
         : leftSegmentIndex(0), rightSegmentIndex(0), upperPoint(), lowerPoint(), upperLeftTrapezoidIndex(0), upperRightTrapezoidIndex(0), lowerLeftTrapezoidIndex(0), lowerRightTrapezoidIndex(0),
-          sinkNode(NULL), savedUpperNeighborIndex(0), savedUpperNeighborSide(0), status(1) {}
+          sinkNodeRef(NULL), savedUpperNeighborIndex(0), savedUpperNeighborSide(0), status(1) {}
     int insidePolygon();
   private:
     int leftSegmentIndex;
@@ -20,7 +20,8 @@ class _TriangulationTrapezoid {
     int upperRightTrapezoidIndex;
     int lowerLeftTrapezoidIndex;
     int lowerRightTrapezoidIndex;
-    _TriangulationTrapezoidQueryNode *sinkNode;
+    /// ARENA: node of `_Construct::queryNodes`; deleted in `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *sinkNodeRef;
     int savedUpperNeighborIndex;
     int savedUpperNeighborSide;
     int status;
@@ -44,8 +45,12 @@ class _TriangulationTrapezoid {
     void setLowerLeftTrapezoidIndex(int value) { lowerLeftTrapezoidIndex = value; }
     int getLowerRightTrapezoidIndex() const { return lowerRightTrapezoidIndex; }
     void setLowerRightTrapezoidIndex(int value) { lowerRightTrapezoidIndex = value; }
-    _TriangulationTrapezoidQueryNode *getSinkNode() const { return sinkNode; }
-    void setSinkNode(_TriangulationTrapezoidQueryNode *value) { sinkNode = value; }
+    /// ARENA (return): node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *getSinkNode() const { return sinkNodeRef; }
+    /// ARENA: `valueRef`: node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    void setSinkNode(_TriangulationTrapezoidQueryNode *valueRef) { sinkNodeRef = valueRef; }
     int getSavedUpperNeighborIndex() const { return savedUpperNeighborIndex; }
     void setSavedUpperNeighborIndex(int value) { savedUpperNeighborIndex = value; }
     int getSavedUpperNeighborSide() const { return savedUpperNeighborSide; }

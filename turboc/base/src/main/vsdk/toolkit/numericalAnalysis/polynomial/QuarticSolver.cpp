@@ -10,13 +10,13 @@ This file was written by Alexander Enzmann.  He wrote the code for
 #include "vsdk/toolkit/numericalAnalysis/polynomial/QuarticSolver.h"
 
 int
-QuarticSolver::hasDifficultCoefficients(int n, const double *coefficients)
+QuarticSolver::hasDifficultCoefficients(int n, const double *coefficientsRef)
 {
     double largestCoefficient = 0.0;
     int coefficientIndex;
     for (coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
-        if (Math::abs(coefficients[coefficientIndex]) > largestCoefficient) {
-            largestCoefficient = Math::abs(coefficients[coefficientIndex]);
+        if (Math::abs(coefficientsRef[coefficientIndex]) > largestCoefficient) {
+            largestCoefficient = Math::abs(coefficientsRef[coefficientIndex]);
         }
     }
 
@@ -25,8 +25,8 @@ QuarticSolver::hasDifficultCoefficients(int n, const double *coefficients)
     }
 
     for (coefficientIndex = 0; coefficientIndex <= n; coefficientIndex++) {
-        if (coefficients[coefficientIndex] != 0.0) {
-            if (largestCoefficient / Math::abs(coefficients[coefficientIndex]) >
+        if (coefficientsRef[coefficientIndex] != 0.0) {
+            if (largestCoefficient / Math::abs(coefficientsRef[coefficientIndex]) >
                 FUDGE_FACTOR1) {
                 return 1;
             }
@@ -38,7 +38,7 @@ QuarticSolver::hasDifficultCoefficients(int n, const double *coefficients)
 
 int
 QuarticSolver::solve(
-    const double *coefficients, double *roots, double minValue, double epsilon)
+    const double *coefficientsRef, double *rootsRef, double minValue, double epsilon)
 {
     double cubic[4];
     double cubicRoots[3];
@@ -55,36 +55,36 @@ QuarticSolver::solve(
     double quadraticCoefficient;
     double constantTerm;
 
-    if (QuarticSolver::hasDifficultCoefficients(4, coefficients)) {
-        if (Math::abs(coefficients[0]) < COEFFICIENT_LIMIT) {
-            if (Math::abs(coefficients[1]) < COEFFICIENT_LIMIT) {
-                return QuadraticSolver::solve(&coefficients[2], roots);
+    if (QuarticSolver::hasDifficultCoefficients(4, coefficientsRef)) {
+        if (Math::abs(coefficientsRef[0]) < COEFFICIENT_LIMIT) {
+            if (Math::abs(coefficientsRef[1]) < COEFFICIENT_LIMIT) {
+                return QuadraticSolver::solve(&coefficientsRef[2], rootsRef);
             }
-            return CubicSolver::solve(&coefficients[1], roots);
+            return CubicSolver::solve(&coefficientsRef[1], rootsRef);
         }
-        PolynomialSolver polynomialSolver(4, coefficients);
-        return polynomialSolver.solve(roots, minValue, epsilon);
+        PolynomialSolver polynomialSolver(4, coefficientsRef);
+        return polynomialSolver.solve(rootsRef, minValue, epsilon);
     }
 
-    double normalizedC0 = coefficients[0];
+    double normalizedC0 = coefficientsRef[0];
     if (Math::abs(normalizedC0) < COEFFICIENT_LIMIT) {
-        return CubicSolver::solve(&coefficients[1], roots);
+        return CubicSolver::solve(&coefficientsRef[1], rootsRef);
     }
-    if (Math::abs(coefficients[4]) < COEFFICIENT_LIMIT) {
-        int cubicRootCount = CubicSolver::solve(coefficients, roots);
-        roots[cubicRootCount] = 0.0;
+    if (Math::abs(coefficientsRef[4]) < COEFFICIENT_LIMIT) {
+        int cubicRootCount = CubicSolver::solve(coefficientsRef, rootsRef);
+        rootsRef[cubicRootCount] = 0.0;
         return cubicRootCount + 1;
     }
     if (normalizedC0 != 1.0) {
-        normalizedC1 = coefficients[1] / normalizedC0;
-        normalizedC2 = coefficients[2] / normalizedC0;
-        normalizedC3 = coefficients[3] / normalizedC0;
-        normalizedC4 = coefficients[4] / normalizedC0;
+        normalizedC1 = coefficientsRef[1] / normalizedC0;
+        normalizedC2 = coefficientsRef[2] / normalizedC0;
+        normalizedC3 = coefficientsRef[3] / normalizedC0;
+        normalizedC4 = coefficientsRef[4] / normalizedC0;
     } else {
-        normalizedC1 = coefficients[1];
-        normalizedC2 = coefficients[2];
-        normalizedC3 = coefficients[3];
-        normalizedC4 = coefficients[4];
+        normalizedC1 = coefficientsRef[1];
+        normalizedC2 = coefficientsRef[2];
+        normalizedC3 = coefficientsRef[3];
+        normalizedC4 = coefficientsRef[4];
     }
 
     double leadingCoefficient = 4.0 * normalizedC4;
@@ -135,8 +135,8 @@ QuarticSolver::solve(
     discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
     if (discriminant >= -DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
         discriminant = Math::sqrt(Math::max(0.0, discriminant));
-        roots[0] = 0.5 * (quadraticCoefficient + discriminant);
-        roots[1] = 0.5 * (quadraticCoefficient - discriminant);
+        rootsRef[0] = 0.5 * (quadraticCoefficient + discriminant);
+        rootsRef[1] = 0.5 * (quadraticCoefficient - discriminant);
         rootCount = 2;
     }
 
@@ -145,8 +145,8 @@ QuarticSolver::solve(
     discriminant = quadraticCoefficient * quadraticCoefficient - 4.0 * constantTerm;
     if (discriminant >= -DOUBLE_ROOT_TOLERANCE * quadraticCoefficient * quadraticCoefficient) {
         discriminant = Math::sqrt(Math::max(0.0, discriminant));
-        roots[rootCount++] = 0.5 * (quadraticCoefficient + discriminant);
-        roots[rootCount++] = 0.5 * (quadraticCoefficient - discriminant);
+        rootsRef[rootCount++] = 0.5 * (quadraticCoefficient + discriminant);
+        rootsRef[rootCount++] = 0.5 * (quadraticCoefficient - discriminant);
     }
     return rootCount;
 }

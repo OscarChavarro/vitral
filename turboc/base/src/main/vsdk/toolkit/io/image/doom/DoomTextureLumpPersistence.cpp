@@ -10,38 +10,38 @@
 #include "vsdk/toolkit/media/doom/DoomTextureLump.h"
 
 BOOLEAN DoomTextureLumpPersistence::seekLump(PersistenceElement &wad, const WadDirectory &directory, long lump,
-                                             long *outSize, String *outProblem)
+                                             long *outSizeRef, String *outProblemRef)
 {
     if ( wad.seek(directory.getLump(lump).getPosition()) != PERSISTENCE_OK ) {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        *outProblem = "DoomTextureLumpPersistence: can not seek the lump ";
-        *outProblem += directory.getLump(lump).getName();
+        *outProblemRef = "DoomTextureLumpPersistence: can not seek the lump ";
+        *outProblemRef += directory.getLump(lump).getName();
         return FALSE;
     }
-    *outSize = directory.getLump(lump).getSize();
+    *outSizeRef = directory.getLump(lump).getSize();
     return TRUE;
 }
 
 BOOLEAN DoomTextureLumpPersistence::importPicture(PersistenceElement &wad, const WadDirectory &directory, long lump,
-                                                  BOOLEAN flat, DoomPicture *outPicture, String *outProblem)
+                                                  BOOLEAN flat, DoomPicture *outPictureRef, String *outProblemRef)
 {
     long size = 0;
 
     if ( lump < 0 ) {
-        *outPicture = DoomPicture();
+        *outPictureRef = DoomPicture();
         return TRUE;
     }
-    if ( !seekLump(wad, directory, lump, &size, outProblem) ) {
+    if ( !seekLump(wad, directory, lump, &size, outProblemRef) ) {
         return FALSE;
     }
     if ( flat ) {
-        return DoomPicturePersistence::importFlat(wad, size, outPicture, outProblem);
+        return DoomPicturePersistence::importFlat(wad, size, outPictureRef, outProblemRef);
     }
-    return DoomPicturePersistence::importPicture(wad, size, outPicture, outProblem);
+    return DoomPicturePersistence::importPicture(wad, size, outPictureRef, outProblemRef);
 }
 
 DoomTextureLump *DoomTextureLumpPersistence::importTextureLump(PersistenceElement &wad, const WadDirectory &directory,
-                                                               long lump, String *outProblem)
+                                                               long lump, String *outProblemRef)
 {
     const ArrayList<long> kinds = DoomLumpKinds::classify(directory);
     long kind = DoomLumpKinds::MARKER;
@@ -50,32 +50,32 @@ DoomTextureLump *DoomTextureLumpPersistence::importTextureLump(PersistenceElemen
         kind = kinds.get(lump);
     }
     if ( kind == DoomLumpKinds::FLAT ) {
-        return importFlat(wad, directory, kinds, lump, outProblem);
+        return importFlat(wad, directory, kinds, lump, outProblemRef);
     }
     if ( kind == DoomLumpKinds::WALL_PATCH ) {
-        return importWallPatch(wad, directory, lump, outProblem);
+        return importWallPatch(wad, directory, lump, outProblemRef);
     }
     if ( kind == DoomLumpKinds::SPRITE ) {
-        return importSprite(wad, directory, kinds, lump, outProblem);
+        return importSprite(wad, directory, kinds, lump, outProblemRef);
     }
     if ( kind == DoomLumpKinds::HUD_PICTURE ) {
-        return importStillTexture(wad, directory, lump, DoomTextureLump::HUD, outProblem);
+        return importStillTexture(wad, directory, lump, DoomTextureLump::HUD, outProblemRef);
     }
     if ( kind == DoomLumpKinds::GUI_PICTURE ) {
-        return importStillTexture(wad, directory, lump, DoomTextureLump::GUI, outProblem);
+        return importStillTexture(wad, directory, lump, DoomTextureLump::GUI, outProblemRef);
     }
     if ( kind == DoomLumpKinds::FONT_PICTURE ) {
-        return importStillTexture(wad, directory, lump, DoomTextureLump::FONT, outProblem);
+        return importStillTexture(wad, directory, lump, DoomTextureLump::FONT, outProblemRef);
     }
-    *outProblem = "DoomTextureLumpPersistence: lump ";
-    *outProblem += String::valueOf(lump);
-    *outProblem += " is not a picture of a texture, a sprite, the HUD, the GUI or a font";
+    *outProblemRef = "DoomTextureLumpPersistence: lump ";
+    *outProblemRef += String::valueOf(lump);
+    *outProblemRef += " is not a picture of a texture, a sprite, the HUD, the GUI or a font";
     return NULL;
 }
 
 DoomTextureLump *DoomTextureLumpPersistence::importStillTexture(PersistenceElement &wad,
                                                                 const WadDirectory &directory, long lump,
-                                                                long kind, String *outProblem)
+                                                                long kind, String *outProblemRef)
 {
     const String name = directory.getLump(lump).getName();
     ArrayList<String> names;
@@ -83,7 +83,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importStillTexture(PersistenceEleme
     DoomPicture picture;
 
     names.add(name);
-    if ( !importPicture(wad, directory, lump, kind == DoomTextureLump::FLAT, &picture, outProblem) ) {
+    if ( !importPicture(wad, directory, lump, kind == DoomTextureLump::FLAT, &picture, outProblemRef) ) {
         return NULL;
     }
     frames.add(picture);
@@ -93,7 +93,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importStillTexture(PersistenceEleme
 
 DoomTextureLump *DoomTextureLumpPersistence::importFlat(PersistenceElement &wad, const WadDirectory &directory,
                                                         const ArrayList<long> &kinds, long lump,
-                                                        String *outProblem)
+                                                        String *outProblemRef)
 {
     const String name = directory.getLump(lump).getName();
     ArrayList<String> names;
@@ -119,7 +119,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importFlat(PersistenceElement &wad,
                 own = frames.size();
             }
             names.add(directory.getLump(i).getName());
-            if ( !importPicture(wad, directory, i, TRUE, &picture, outProblem) ) {
+            if ( !importPicture(wad, directory, i, TRUE, &picture, outProblemRef) ) {
                 return NULL;
             }
             frames.add(picture);
@@ -127,11 +127,11 @@ DoomTextureLump *DoomTextureLumpPersistence::importFlat(PersistenceElement &wad,
         return new DoomTextureLump(name, DoomTextureLump::FLAT, directory.getLump(lump).getSize(),
                                    String(range.name()), names, ArrayList<String>(), frames, own);
     }
-    return importStillTexture(wad, directory, lump, DoomTextureLump::FLAT, outProblem);
+    return importStillTexture(wad, directory, lump, DoomTextureLump::FLAT, outProblemRef);
 }
 
 DoomTextureLump *DoomTextureLumpPersistence::importWallPatch(PersistenceElement &wad, const WadDirectory &directory,
-                                                             long lump, String *outProblem)
+                                                             long lump, String *outProblemRef)
 {
     const String name = directory.getLump(lump).getName();
     ArrayList<DoomTextureDefinition> definitions;
@@ -139,7 +139,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importWallPatch(PersistenceElement 
     long i;
     long p;
 
-    if ( !DoomMapMediaPersistence::importDefinitions(wad, directory, &definitions, outProblem) ) {
+    if ( !DoomMapMediaPersistence::importDefinitions(wad, directory, &definitions, outProblemRef) ) {
         return NULL;
     }
     for ( r = 0; r < DoomPictureAnimationRange::COUNT; r++ ) {
@@ -155,18 +155,18 @@ DoomTextureLump *DoomTextureLumpPersistence::importWallPatch(PersistenceElement 
             for ( p = 0; p < patches.size(); p++ ) {
                 if ( patches.get(p).getPatchName().equalsIgnoreCase(name) ) {
                     return importWallAnimation(wad, directory, lump, range, definitions, first, last, i - first, p,
-                                               outProblem);
+                                               outProblemRef);
                 }
             }
         }
     }
-    return importStillTexture(wad, directory, lump, DoomTextureLump::WALL_PATCH, outProblem);
+    return importStillTexture(wad, directory, lump, DoomTextureLump::WALL_PATCH, outProblemRef);
 }
 
 DoomTextureLump *DoomTextureLumpPersistence::importWallAnimation(
     PersistenceElement &wad, const WadDirectory &directory, long lump, const DoomPictureAnimationRange &range,
     const ArrayList<DoomTextureDefinition> &definitions, long first, long last, long own, long place,
-    String *outProblem)
+    String *outProblemRef)
 {
     ArrayList<String> names;
     ArrayList<String> textures;
@@ -190,7 +190,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importWallAnimation(
         else if ( !patchName.isEmpty() ) {
             frameLump = directory.findLump(patchName);
         }
-        if ( !importPicture(wad, directory, frameLump, FALSE, &picture, outProblem) ) {
+        if ( !importPicture(wad, directory, frameLump, FALSE, &picture, outProblemRef) ) {
             return NULL;
         }
         frames.add(picture);
@@ -213,7 +213,7 @@ int DoomTextureLumpPersistence::angleAt(const String &name, int place)
 
 DoomTextureLump *DoomTextureLumpPersistence::importSprite(PersistenceElement &wad, const WadDirectory &directory,
                                                           const ArrayList<long> &kinds, long lump,
-                                                          String *outProblem)
+                                                          String *outProblemRef)
 {
     const String name = directory.getLump(lump).getName();
     const long size = directory.getLump(lump).getSize();
@@ -234,7 +234,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importSprite(PersistenceElement &wa
 
     if ( name.length() < 6 || ownAngle < 0 ) {
         names.add(name);
-        if ( !importPicture(wad, directory, lump, FALSE, &picture, outProblem) ) {
+        if ( !importPicture(wad, directory, lump, FALSE, &picture, outProblemRef) ) {
             return NULL;
         }
         frames.add(picture);
@@ -278,7 +278,7 @@ DoomTextureLump *DoomTextureLumpPersistence::importSprite(PersistenceElement &wa
             own = frames.size();
         }
         names.add(directory.getLump(frameLump).getName());
-        if ( !importPicture(wad, directory, frameLump, FALSE, &picture, outProblem) ) {
+        if ( !importPicture(wad, directory, frameLump, FALSE, &picture, outProblemRef) ) {
             return NULL;
         }
         if ( mirror ) {

@@ -20,10 +20,11 @@ public:
     static const double ARC_OPACITY;
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
     */
-    static void paint(GizmoPrimitiveSink* out, const RotateGizmo* gizmo);
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call; never deleted here.
+    static void paint(GizmoPrimitiveSink* outRef, const RotateGizmo* gizmoRef);
 };
 
 #endif

@@ -8,11 +8,12 @@ class ProgressMonitor;
 
 class FunctionalExplicitSurfaceVoxelization {
 public:
+    /// BORROW: `reporterRef`: valid during the call; never deleted here.
     static void doVoxelization(
         FunctionalExplicitSurface& surface,
         VoxelVolume& vv,
         const Matrix4x4d& M,
-        ProgressMonitor* reporter);
+        ProgressMonitor* reporterRef);
 };
 
 #endif

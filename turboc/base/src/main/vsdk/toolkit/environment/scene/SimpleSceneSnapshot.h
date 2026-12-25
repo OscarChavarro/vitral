@@ -22,27 +22,40 @@ before tracing.
 */
 class SimpleSceneSnapshot : public Entity {
 private:
+    /// ARENA: bodies of the list given to the constructor, owned by its scene; they must outlive
+    /// this snapshot; never deleted here.
     ArrayList<SimpleBody*> simpleBodies;
+    /// BORROW: lights of the list given to the constructor, owned by its scene; they must outlive
+    /// this snapshot.
     ArrayList<Light*> lights;
-    Background* background;
+    /// BORROW: background of the scene; must outlive this snapshot; never deleted here.
+    Background* backgroundRef;
+    /// OWN: deleted in `SimpleSceneSnapshot::~SimpleSceneSnapshot`.
     CameraSnapshot* cameraSnapshot;
+    /// OWN: deleted in `SimpleSceneSnapshot::prepare`, `SimpleSceneSnapshot::~SimpleSceneSnapshot`.
     PreparedSimpleScene* preparedScene; // Owned; null until prepared
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
+    /// BORROW: `backgroundRef`: kept in attribute `backgroundRef` (see its owner); never deleted
+    /// here.
+    /// OWN: `cameraSnapshot`: ownership passes to this snapshot; deleted in the destructor.
     SimpleSceneSnapshot(
         ArrayList<SimpleBody*>& simpleBodies,
         ArrayList<Light*>& lights,
-        Background* background,
+        Background* backgroundRef,
         CameraSnapshot* cameraSnapshot);
 
     ~SimpleSceneSnapshot();
 
     ArrayList<SimpleBody*>& getSimpleBodies();
     ArrayList<Light*>& getLights();
+    /// BORROW (return): attribute `backgroundRef`; never deleted by the caller.
     Background* getBackground() const;
+    /// BORROW (return): attribute `cameraSnapshot`; never deleted by the caller.
     CameraSnapshot* getCameraSnapshot() const;
 
     /**
@@ -52,6 +65,7 @@ public:
     */
     void prepare();
     /** @return the tables, or null if they are missing or out of date */
+    /// BORROW (return): attribute `preparedScene`; never deleted by the caller.
     const PreparedSimpleScene* getPreparedScene() const;
 };
 

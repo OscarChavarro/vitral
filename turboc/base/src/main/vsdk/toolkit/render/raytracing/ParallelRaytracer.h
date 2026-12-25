@@ -43,29 +43,45 @@ class ParallelRaytracer {
     enum { BANDS_PER_THREAD = 8 };
 
     int numberOfThreads;
+    /// OWN: deleted in `ParallelRaytracer::dispose`.
     ExecutorService* executorService;
 
     DepthBufferMode depthBufferMode;
     double openGlDepthRangeNear;
     double openGlDepthRangeFar;
     /// Depth buffer of the last `execute` call, reused while its size fits
+    /// OWN: deleted in `ParallelRaytracer::execute`, `ParallelRaytracer::setDepthBufferMode`,
+    /// `ParallelRaytracer::~ParallelRaytracer`.
     ZBuffer* depthBuffer;
     /// Rays of the last `execute` call, summed over the threads
     RenderRayStatistics rayStatistics;
 
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outDepthRef`: kept in attribute `depthBufferRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `depthEncoderRef`: kept in attribute `depthEncoderRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `sceneSnapshotRef`: kept in attribute `sceneSnapshotRef` (see its owner); never
+    /// deleted here.
     void executeWithEncoder(
-        RGBImageUncompressed* resultingImage,
-        ZBuffer* outDepth,
-        const DepthBufferEncoder* depthEncoder,
-        const RendererConfiguration* rendererConfiguration,
-        SimpleSceneSnapshot* sceneSnapshot,
+        RGBImageUncompressed* resultingImageRef,
+        ZBuffer* outDepthRef,
+        const DepthBufferEncoder* depthEncoderRef,
+        const RendererConfiguration* rendererConfigurationRef,
+        SimpleSceneSnapshot* sceneSnapshotRef,
         BOOLEAN reportProgress);
 
+    /// BORROW (return): attribute `executorService`; never deleted by the caller.
     ExecutorService* getExecutorService();
     static int availableProcessors();
     static long long calculateTotalProgressElements(
         const ArrayList<RasterTileArea>& generatedTiles);
-    static void* progressConsumerMain(void* arg);
+    /// BORROW: `argRef`: valid during the call; never deleted here.
+    /// BORROW (return): always null.
+    static void* progressConsumerMain(void* argRef);
 
     // Threads are owned: copying would share them
     ParallelRaytracer(const ParallelRaytracer& other);
@@ -130,40 +146,55 @@ class ParallelRaytracer {
     rendered yet. It is owned by this raytracer and reused (overwritten) by
     the next calls.
     */
+    /// BORROW (return): attribute `depthBuffer`; never deleted by the caller.
     ZBuffer* getDepthBuffer() const;
 
     /**
     Raytraces the scene into the whole image, returning when it is complete.
-    @param resultingImage image to fill; its size gives the resolution
-    @param rendererConfiguration quality settings
-    @param sceneSnapshot scene to render, seen from its camera snapshot
+    @param resultingImageRef image to fill; its size gives the resolution
+    @param rendererConfigurationRef quality settings
+    @param sceneSnapshotRef scene to render, seen from its camera snapshot
     @param reportProgress true to report in the console the number of
     threads and the progress
     */
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `sceneSnapshotRef`: kept in attribute `sceneSnapshotRef` (see its owner); never
+    /// deleted here.
     void execute(
-        RGBImageUncompressed* resultingImage,
-        const RendererConfiguration* rendererConfiguration,
-        SimpleSceneSnapshot* sceneSnapshot,
+        RGBImageUncompressed* resultingImageRef,
+        const RendererConfiguration* rendererConfigurationRef,
+        SimpleSceneSnapshot* sceneSnapshotRef,
         BOOLEAN reportProgress);
 
     /**
     Raytraces the scene into the whole image and into a depth buffer given by
     the caller, independently of the configured depth buffer mode.
-    @param resultingImage image to fill; its size gives the resolution
-    @param outDepth depth buffer of the size of the image to fill
-    @param depthMode kind of depth values to write; `NONE` leaves `outDepth`
+    @param resultingImageRef image to fill; its size gives the resolution
+    @param outDepthRef depth buffer of the size of the image to fill
+    @param depthMode kind of depth values to write; `NONE` leaves `outDepthRef`
     untouched
-    @param rendererConfiguration quality settings
-    @param sceneSnapshot scene to render, seen from its camera snapshot
+    @param rendererConfigurationRef quality settings
+    @param sceneSnapshotRef scene to render, seen from its camera snapshot
     @param reportProgress true to report in the console the number of
     threads and the progress
     */
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `outDepthRef`: kept in attribute `depthBufferRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `sceneSnapshotRef`: kept in attribute `sceneSnapshotRef` (see its owner); never
+    /// deleted here.
     void execute(
-        RGBImageUncompressed* resultingImage,
-        ZBuffer* outDepth,
+        RGBImageUncompressed* resultingImageRef,
+        ZBuffer* outDepthRef,
         DepthBufferMode depthMode,
-        const RendererConfiguration* rendererConfiguration,
-        SimpleSceneSnapshot* sceneSnapshot,
+        const RendererConfiguration* rendererConfigurationRef,
+        SimpleSceneSnapshot* sceneSnapshotRef,
         BOOLEAN reportProgress);
 
     /**

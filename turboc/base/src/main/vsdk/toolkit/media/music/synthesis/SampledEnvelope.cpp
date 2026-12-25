@@ -9,14 +9,14 @@ static const double AT_ONCE = 60000.0;
 /// A release without a click
 static const double RELEASE_SPEED = 1000.0;
 
-SampledEnvelope::SampledEnvelope(const double *inLevels, const double *inSpeeds, BOOLEAN inHeld) : held(inHeld)
+SampledEnvelope::SampledEnvelope(const double *inLevelsRef, const double *inSpeedsRef, BOOLEAN inHeld) : held(inHeld)
 {
     int i;
 
     for (i = 0; i < LEVELS; i++)
     {
-        levels[i] = inLevels[i];
-        speeds[i] = inSpeeds[i];
+        levels[i] = inLevelsRef[i];
+        speeds[i] = inSpeedsRef[i];
     }
 }
 

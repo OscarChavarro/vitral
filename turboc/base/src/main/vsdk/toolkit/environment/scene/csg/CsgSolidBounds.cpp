@@ -24,22 +24,26 @@ void CsgSolidBounds::queryExpression(const CsgExpression& expression,
     const long int used=operation==CsgOperation::DIFFERENCE ? 1 : count;
     GeometryBounds combined;
     for (long int i=0;i<used;++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
         GeometryBounds bounds;
         // Turbo C++ 3.0 has no declarations in conditions
-        const CsgExpression* child=operand ? operand->getChildExpression() : 0;
-        if (!operand) bounds.setIndeterminate();
-        else if (child) {
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* childRef=operandRef ? operandRef->getChildExpression() : 0;
+        if (!operandRef) bounds.setIndeterminate();
+        else if (childRef) {
             Matrix4x4d forward,inverse;
-            if (!operand->isStructuralTraversalSafe() || !child->isStructuralTraversalSafe()) bounds.setUnsupported();
-            else if (operand->queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid) bounds.setIndeterminate();
+            if (!operandRef->isStructuralTraversalSafe() || !childRef->isStructuralTraversalSafe()) bounds.setUnsupported();
+            else if (operandRef->queryAffinePlacement(forward,inverse)!=AffinePlacementStatus::Valid) bounds.setIndeterminate();
             else {
                 GeometryBounds local;
-                queryExpression(*child,path,local);
+                queryExpression(*childRef,path,local);
                 bounds=local.transformed(forward);
             }
         }
-        else operand->getSolidBounds(bounds);
+        else operandRef->getSolidBounds(bounds);
         if (i==0) combined=bounds;
         // Turbo C++ 3.0 cannot destroy class temporaries of a conditional expression
         else if (operation==CsgOperation::UNION) combined=combined.enclosing(bounds);

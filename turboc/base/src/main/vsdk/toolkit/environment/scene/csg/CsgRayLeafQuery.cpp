@@ -44,15 +44,19 @@ RaySolidQueryStatus::Value CsgRayLeafQuery::collect(const CsgExpression& express
         operation!=CsgOperation::DIFFERENCE)) return RaySolidQueryStatus::InvalidInput;
     if (!path.add(&expression)) return RaySolidQueryStatus::Indeterminate;
     for (long int i=0;i<count;++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
-        if (!operand) { path.remove(path.size()-1); return RaySolidQueryStatus::InvalidInput; }
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
+        if (!operandRef) { path.remove(path.size()-1); return RaySolidQueryStatus::InvalidInput; }
         const long int first=result.size();
-        const CsgExpression* child=operand->getChildExpression();
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* childRef=operandRef->getChildExpression();
         Matrix4x4d forward,inverse;
         RaySolidQueryStatus::Value status=RaySolidQueryStatus::Supported;
-        if (child && (!operand->isStructuralTraversalSafe() || !child->isStructuralTraversalSafe())) status=RaySolidQueryStatus::Unsupported;
-        else if (child) {
-            const AffinePlacementStatus::Value placement=operand->queryAffinePlacement(forward,inverse);
+        if (childRef && (!operandRef->isStructuralTraversalSafe() || !childRef->isStructuralTraversalSafe())) status=RaySolidQueryStatus::Unsupported;
+        else if (childRef) {
+            const AffinePlacementStatus::Value placement=operandRef->queryAffinePlacement(forward,inverse);
             if (placement==AffinePlacementStatus::Invalid) status=RaySolidQueryStatus::InvalidInput;
             else if (placement==AffinePlacementStatus::Unsupported) status=RaySolidQueryStatus::Unsupported;
             else if (placement!=AffinePlacementStatus::Valid) status=RaySolidQueryStatus::Indeterminate;
@@ -64,15 +68,17 @@ RaySolidQueryStatus::Value CsgRayLeafQuery::collect(const CsgExpression& express
                     !Double::isFinite(direction.y()) || !Double::isFinite(direction.z()) ||
                     (direction.x()==0 && direction.y()==0 && direction.z()==0))
                     status=RaySolidQueryStatus::Indeterminate;
-                else status=collect(*child,Ray::fromAffine(origin,direction,ray.getT()),query,path,result);
+                else status=collect(*childRef,Ray::fromAffine(origin,direction,ray.getT()),query,path,result);
             }
         }
         else {
-            CsgRayLeaf* leaf=result.acquire();
-            if (!leaf) status=RaySolidQueryStatus::Indeterminate;
-            else status=operand->classifyRay(ray,query,leaf->getClassification());
+            /// BORROW: result of `CsgRayLeafBatch::acquire`; valid in this function; never deleted
+            /// here.
+            CsgRayLeaf* leafRef=result.acquire();
+            if (!leafRef) status=RaySolidQueryStatus::Indeterminate;
+            else status=operandRef->classifyRay(ray,query,leafRef->getClassification());
             if (status==RaySolidQueryStatus::Supported) {
-                const RaySolidClassification& classification=leaf->getClassification();
+                const RaySolidClassification& classification=leafRef->getClassification();
                 if (classification.getInsideSegments().size()!=classification.getBoundaries().size()+1)
                     status=RaySolidQueryStatus::Indeterminate;
                 for (long int k=0;status==RaySolidQueryStatus::Supported && k<classification.getBoundaries().size();++k) {
@@ -86,11 +92,13 @@ RaySolidQueryStatus::Value CsgRayLeafQuery::collect(const CsgExpression& express
         }
         if (status!=RaySolidQueryStatus::Supported) { path.remove(path.size()-1); return status; }
         for (long int j=first;j<result.size();++j) {
-            CsgRayLeaf* leaf=result.get(j);
-            if (!leaf->prependOperand(operand) || (child && !leaf->appendPlacement(operand,forward,inverse))) {
+            /// BORROW: result of `CsgRayLeafBatch::get`; valid in this function; never deleted
+            /// here.
+            CsgRayLeaf* leafRef=result.get(j);
+            if (!leafRef->prependOperand(operandRef) || (childRef && !leafRef->appendPlacement(operandRef,forward,inverse))) {
                 path.remove(path.size()-1); return RaySolidQueryStatus::Indeterminate;
             }
-            if (operation==CsgOperation::DIFFERENCE && i>0) leaf->reverseOrientation();
+            if (operation==CsgOperation::DIFFERENCE && i>0) leafRef->reverseOrientation();
         }
     }
     path.remove(path.size()-1);

@@ -32,7 +32,9 @@ public:
 
     double getCellSize() const { return cellSize; }
     void setCellSize(double value) { cellSize = value; }
+    /// BORROW (return): array `nodeCounts`; never deleted by the caller.
     const long int *getNodeCounts() const { return nodeCounts; }
+    /// BORROW (return): array `nodeCounts`; never deleted by the caller.
     long int *getNodeCounts() { return nodeCounts; }
     long int getPointClassifiedLines() const { return pointClassifiedLines; }
     void setPointClassifiedLines(long int value) { pointClassifiedLines = value; }

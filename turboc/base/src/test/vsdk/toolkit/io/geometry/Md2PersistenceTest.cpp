@@ -350,7 +350,6 @@ TEST(Md2PersistenceTest, given_sampleModel_when_reading_then_hasItsFramesAndComm
     EXPECT_EQ(208L, mesh.getGlCmdTexCoordsFan().size());
     ASSERT_EQ(1L, mesh.getSkins().size());
     EXPECT_TRUE(mesh.getSkins().get(0) != NULL);
-    delete mesh.getSkins().get(0);
 }
 
 TEST(Md2PersistenceTest, given_sampleModel_when_readingMonitored_then_reportsEachFieldOnce)
@@ -528,7 +527,6 @@ TEST(Md2PersistenceTest, given_modelWithoutSkins_when_readingAMissingTexture_the
     ASSERT_EQ(1L, mesh.getSkins().size());
     ASSERT_TRUE(mesh.getSkins().get(0) != NULL);
     EXPECT_EQ(64, mesh.getSkins().get(0)->getXSize());
-    delete mesh.getSkins().get(0);
 }
 
 TEST(Md2PersistenceTest, given_otherFiles_when_reading_then_answersFalse)

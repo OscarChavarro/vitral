@@ -100,7 +100,9 @@ public:
      * `squaredSine` is the one of the angle between the two longest edges, that is the smallest
      * one of the triangle.
      */
-    _TriangleBadness operator()(_DelaunayMeshFaceBase2* fh,
+    /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    _TriangleBadness operator()(_DelaunayMeshFaceBase2* fhRef,
                                 Quality& q) const;
   };
 

@@ -12,19 +12,20 @@ int Socket::connectToHost(const String& host, int port)
 {
     // gethostbyname instead of getaddrinfo, which old C libraries (i.e.
     // libc 5 on Debian 1.1) do not have: IPv4 only
-    struct hostent* hostEntry = gethostbyname(host.c_str());
-    if ( hostEntry == 0 || hostEntry->h_addrtype != AF_INET ) {
+    /// BORROW: result of `gethostbyname`; valid in this function; never deleted here.
+    struct hostent* hostEntryRef = gethostbyname(host.c_str());
+    if ( hostEntryRef == 0 || hostEntryRef->h_addrtype != AF_INET ) {
         return -1;
     }
 
     int fd = -1;
-    for ( int i = 0; hostEntry->h_addr_list[i] != 0; i++ ) {
+    for ( int i = 0; hostEntryRef->h_addr_list[i] != 0; i++ ) {
         struct sockaddr_in address;
         memset(&address, 0, sizeof(address));
         address.sin_family = AF_INET;
         address.sin_port = htons((unsigned short)port);
-        memcpy(&address.sin_addr, hostEntry->h_addr_list[i],
-            hostEntry->h_length);
+        memcpy(&address.sin_addr, hostEntryRef->h_addr_list[i],
+            hostEntryRef->h_length);
 
         fd = ::socket(AF_INET, SOCK_STREAM, 0);
         if ( fd < 0 ) {

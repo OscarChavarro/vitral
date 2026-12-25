@@ -95,7 +95,7 @@ ArrayList<long> DoomBspTree::getSubtreeLeaves(long index) const
     return leaves;
 }
 
-void DoomBspTree::walkSubtree(long index, ArrayList<long> *found, ArrayList<long> *leaves) const
+void DoomBspTree::walkSubtree(long index, ArrayList<long> *foundRef, ArrayList<long> *leavesRef) const
 {
     long i;
     long side;
@@ -119,13 +119,13 @@ void DoomBspTree::walkSubtree(long index, ArrayList<long> *found, ArrayList<long
             continue;
         }
         visited.set(node, TRUE);
-        found->add(node);
+        foundRef->add(node);
         for (side = 0; side < 2; side++)
         {
             const long child = nodes.get(node).getChild(side);
             if (DoomBspNode::isLeaf(child))
             {
-                leaves->add(DoomBspNode::indexOf(child));
+                leavesRef->add(DoomBspNode::indexOf(child));
             }
         }
         // The left child is pushed first, so that the right one is walked first

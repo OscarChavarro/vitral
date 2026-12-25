@@ -11,7 +11,8 @@ C++ port of `java.io.BufferedReader`. The wrapped reader is not owned.
 */
 class BufferedReader : public Reader {
   private:
-    Reader *in;
+    /// BORROW: reader of the caller; must outlive this one, which closes it but never deletes it.
+    Reader *inRef;
     char buffer[4096];
     int position;
     int count;
@@ -22,13 +23,16 @@ class BufferedReader : public Reader {
     fill();
 
   public:
-    explicit BufferedReader(Reader *in);
+    /// BORROW: `inRef`: reader of the caller; must outlive this one, which closes it but never
+    /// deletes it.
+    explicit BufferedReader(Reader *inRef);
 
     int
     read();
 
+    /// BORROW: `outBufferRef`: valid during the call; never deleted here.
     int
-    read(char *outBuffer, int offset, int length);
+    read(char *outBufferRef, int offset, int length);
 
     /**
     Reads a line, ended by "\n", "\r" or "\r\n" (not included in it).

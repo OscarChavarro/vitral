@@ -9,12 +9,19 @@
 #include "vsdk/toolkit/media/image/Image.h"
 
 // The label types, as Java names its classes
+/// BORROW: string constant; never deleted.
 static const char *TRIANGLE_MESH_TYPE = "vsdk.toolkit.environment.geometry.surface.TriangleMesh";
+/// BORROW: string constant; never deleted.
 static const char *VECTOR3_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector3Dd";
+/// BORROW: string constant; never deleted.
 static const char *VECTOR3_ARRAY_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector3Dd[]";
+/// BORROW: string constant; never deleted.
 static const char *VECTOR2_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Dd";
+/// BORROW: string constant; never deleted.
 static const char *VECTOR2_ARRAY_TYPE = "vsdk.toolkit.common.linealAlgebra.Vector2Dd[]";
+/// BORROW: string constant; never deleted.
 static const char *INT_ARRAY_TYPE = "int[]";
+/// BORROW: string constant; never deleted.
 static const char *INT_MATRIX_TYPE = "int[][]";
 
 _Reader3dsMeshBuilder::_Reader3dsMeshBuilder(): positions(), uvs(), triangles(), mappings()
@@ -22,21 +29,24 @@ _Reader3dsMeshBuilder::_Reader3dsMeshBuilder(): positions(), uvs(), triangles(),
 }
 
 int
-_Reader3dsMeshBuilder::read(const _Reader3dsChunk &meshChunk, _Reader3dsMaterialLibrary *materials,
-                            TriangleMesh *outMesh, String *outProblem)
+_Reader3dsMeshBuilder::read(const _Reader3dsChunk &meshChunk, _Reader3dsMaterialLibrary *materialsRef,
+                            TriangleMesh *outMeshRef, String *outProblemRef)
 {
     _Reader3dsMeshBuilder builder;
-    PersistenceElement *data = meshChunk.getData();
-    PersistenceLabel *label;
-    PersistenceLabel *chunkLabel;
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement *dataRef = meshChunk.getData();
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *chunkLabelRef;
     _Reader3dsChunk chunk;
     BOOLEAN more = FALSE;
     int result;
 
-    label = data->startLabel(TRIANGLE_MESH_TYPE, "triangleMesh");
+    labelRef = dataRef->startLabel(TRIANGLE_MESH_TYPE, "triangleMesh");
     result = meshChunk.hasSubChunk(&more);
     while ( result == PERSISTENCE_OK && more ) {
-        chunkLabel = data->startLabel(_Reader3dsChunk::TYPE, "chunk");
+        chunkLabelRef = dataRef->startLabel(_Reader3dsChunk::TYPE, "chunk");
         result = meshChunk.nextSubChunk(&chunk);
         if ( result == PERSISTENCE_OK ) {
             result = builder.readSubChunk(chunk);
@@ -44,16 +54,16 @@ _Reader3dsMeshBuilder::read(const _Reader3dsChunk &meshChunk, _Reader3dsMaterial
         if ( result == PERSISTENCE_OK ) {
             result = chunk.skipRest();
         }
-        data->endLabel(chunkLabel);
+        dataRef->endLabel(chunkLabelRef);
         if ( result == PERSISTENCE_OK ) {
             result = meshChunk.hasSubChunk(&more);
         }
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     if ( result != PERSISTENCE_OK ) {
         return result;
     }
-    return builder.build(materials, outMesh, outProblem);
+    return builder.build(materialsRef, outMeshRef, outProblemRef);
 }
 
 int
@@ -72,7 +82,7 @@ _Reader3dsMeshBuilder::readSubChunk(const _Reader3dsChunk &chunk)
 }
 
 int
-_Reader3dsMeshBuilder::readFloats(PersistenceElement *data, int count, ArrayList<double> *values)
+_Reader3dsMeshBuilder::readFloats(PersistenceElement *dataRef, int count, ArrayList<double> *valuesRef)
 {
     float value;
     int result = PERSISTENCE_OK;
@@ -80,61 +90,67 @@ _Reader3dsMeshBuilder::readFloats(PersistenceElement *data, int count, ArrayList
 
     for ( k = 0; k < count && result == PERSISTENCE_OK; k++ ) {
         value = 0;
-        result = data->readFloat32LE(&value);
-        values->add(value);
+        result = dataRef->readFloat32LE(&value);
+        valuesRef->add(value);
     }
     return result;
 }
 
 /// A count, and that many vertices of three coordinates
 int
-_Reader3dsMeshBuilder::readVertices(const _Reader3dsChunk &chunk, ArrayList<double> *outPositions)
+_Reader3dsMeshBuilder::readVertices(const _Reader3dsChunk &chunk, ArrayList<double> *outPositionsRef)
 {
-    PersistenceElement *data = chunk.getData();
-    PersistenceLabel *label;
-    PersistenceLabel *vertexLabel;
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement *dataRef = chunk.getData();
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *vertexLabelRef;
     long count = 0;
     long i;
     int result;
 
-    label = data->startLabel(VECTOR3_ARRAY_TYPE, "vertices");
-    result = data->readUInt16LE(&count);
-    outPositions->clear();
+    labelRef = dataRef->startLabel(VECTOR3_ARRAY_TYPE, "vertices");
+    result = dataRef->readUInt16LE(&count);
+    outPositionsRef->clear();
     if ( result == PERSISTENCE_OK ) {
-        outPositions->ensureCapacity(3 * count);
+        outPositionsRef->ensureCapacity(3 * count);
     }
     for ( i = 0; i < count && result == PERSISTENCE_OK; i++ ) {
-        vertexLabel = data->startLabel(VECTOR3_TYPE, "vertex");
-        result = readFloats(data, 3, outPositions);
-        data->endLabel(vertexLabel);
+        vertexLabelRef = dataRef->startLabel(VECTOR3_TYPE, "vertex");
+        result = readFloats(dataRef, 3, outPositionsRef);
+        dataRef->endLabel(vertexLabelRef);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return result;
 }
 
 /// A count, and that many texture coordinates (u, v)
 int
-_Reader3dsMeshBuilder::readTexCoords(const _Reader3dsChunk &chunk, ArrayList<double> *outUvs)
+_Reader3dsMeshBuilder::readTexCoords(const _Reader3dsChunk &chunk, ArrayList<double> *outUvsRef)
 {
-    PersistenceElement *data = chunk.getData();
-    PersistenceLabel *label;
-    PersistenceLabel *texCoordLabel;
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement *dataRef = chunk.getData();
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *texCoordLabelRef;
     long count = 0;
     long i;
     int result;
 
-    label = data->startLabel(VECTOR2_ARRAY_TYPE, "texCoords");
-    result = data->readUInt16LE(&count);
-    outUvs->clear();
+    labelRef = dataRef->startLabel(VECTOR2_ARRAY_TYPE, "texCoords");
+    result = dataRef->readUInt16LE(&count);
+    outUvsRef->clear();
     if ( result == PERSISTENCE_OK ) {
-        outUvs->ensureCapacity(2 * count);
+        outUvsRef->ensureCapacity(2 * count);
     }
     for ( i = 0; i < count && result == PERSISTENCE_OK; i++ ) {
-        texCoordLabel = data->startLabel(VECTOR2_TYPE, "texCoord");
-        result = readFloats(data, 2, outUvs);
-        data->endLabel(texCoordLabel);
+        texCoordLabelRef = dataRef->startLabel(VECTOR2_TYPE, "texCoord");
+        result = readFloats(dataRef, 2, outUvsRef);
+        dataRef->endLabel(texCoordLabelRef);
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return result;
 }
 
@@ -145,21 +161,24 @@ ignored) and the sub-chunks that give the material of the faces.
 int
 _Reader3dsMeshBuilder::readTriangleList(const _Reader3dsChunk &chunk)
 {
-    PersistenceElement *data = chunk.getData();
-    PersistenceLabel *label;
-    PersistenceLabel *chunkLabel;
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement *dataRef = chunk.getData();
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *labelRef;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *chunkLabelRef;
     _Reader3dsChunk subChunk;
     _Reader3dsMaterialMapping mapping;
     BOOLEAN more = FALSE;
     int result;
 
-    label = data->startLabel(INT_MATRIX_TYPE, "faces");
+    labelRef = dataRef->startLabel(INT_MATRIX_TYPE, "faces");
     result = readFaces(chunk);
     if ( result == PERSISTENCE_OK ) {
         result = chunk.hasSubChunk(&more);
     }
     while ( result == PERSISTENCE_OK && more ) {
-        chunkLabel = data->startLabel(_Reader3dsChunk::TYPE, "chunk");
+        chunkLabelRef = dataRef->startLabel(_Reader3dsChunk::TYPE, "chunk");
         result = chunk.nextSubChunk(&subChunk);
         if ( result == PERSISTENCE_OK && subChunk.getId() == _Reader3dsChunk::ID_MATERIAL_MAPPING_TABLE ) {
             result = _Reader3dsMaterialMapping::read(subChunk, &mapping);
@@ -170,20 +189,22 @@ _Reader3dsMeshBuilder::readTriangleList(const _Reader3dsChunk &chunk)
         if ( result == PERSISTENCE_OK ) {
             result = subChunk.skipRest();
         }
-        data->endLabel(chunkLabel);
+        dataRef->endLabel(chunkLabelRef);
         if ( result == PERSISTENCE_OK ) {
             result = chunk.hasSubChunk(&more);
         }
     }
-    data->endLabel(label);
+    dataRef->endLabel(labelRef);
     return result;
 }
 
 int
 _Reader3dsMeshBuilder::readFaces(const _Reader3dsChunk &chunk)
 {
-    PersistenceElement *data = chunk.getData();
-    PersistenceLabel *faceLabel;
+    /// BORROW: result of `_Reader3dsChunk::getData`; valid in this function; never deleted here.
+    PersistenceElement *dataRef = chunk.getData();
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *faceLabelRef;
     long count = 0;
     long index;
     long flags;
@@ -191,56 +212,56 @@ _Reader3dsMeshBuilder::readFaces(const _Reader3dsChunk &chunk)
     int k;
     int result;
 
-    result = data->readUInt16LE(&count);
+    result = dataRef->readUInt16LE(&count);
     triangles.clear();
     if ( result == PERSISTENCE_OK ) {
         triangles.ensureCapacity(3 * count);
     }
     for ( i = 0; i < count && result == PERSISTENCE_OK; i++ ) {
-        faceLabel = data->startLabel(INT_ARRAY_TYPE, "face");
+        faceLabelRef = dataRef->startLabel(INT_ARRAY_TYPE, "face");
         for ( k = 0; k < 3 && result == PERSISTENCE_OK; k++ ) {
             index = 0;
-            result = data->readUInt16LE(&index);
+            result = dataRef->readUInt16LE(&index);
             triangles.add(index);
         }
         flags = 0;
         if ( result == PERSISTENCE_OK ) {
-            result = data->readUInt16LE(&flags);
+            result = dataRef->readUInt16LE(&flags);
         }
-        data->endLabel(faceLabel);
+        dataRef->endLabel(faceLabelRef);
     }
     return result;
 }
 
 int
-_Reader3dsMeshBuilder::build(_Reader3dsMaterialLibrary *materials, TriangleMesh *mesh,
-                             String *outProblem)
+_Reader3dsMeshBuilder::build(_Reader3dsMaterialLibrary *materialsRef, TriangleMesh *meshRef,
+                             String *outProblemRef)
 {
     int numVertices = (int)(positions.size() / 3);
     long i;
     int result;
 
-    mesh->initVertexPositionsArray(numVertices);
-    mesh->initVertexNormalsArray();
-    mesh->initVertexUvsArray();
-    ArrayList<double> &meshPositions = mesh->getVertexPositions();
+    meshRef->initVertexPositionsArray(numVertices);
+    meshRef->initVertexNormalsArray();
+    meshRef->initVertexUvsArray();
+    ArrayList<double> &meshPositions = meshRef->getVertexPositions();
     for ( i = 0; i < 3L * numVertices; i++ ) {
         meshPositions.set(i, positions.get(i));
     }
-    ArrayList<double> &meshUvs = mesh->getVertexUvs();
+    ArrayList<double> &meshUvs = meshRef->getVertexUvs();
     for ( i = 0; i < uvs.size() && i < 2L * numVertices; i++ ) {
         meshUvs.set(i, uvs.get(i));
     }
     if ( mappedTriangles() == 0 ) {
-        setTriangles(mesh, triangles);
+        setTriangles(meshRef, triangles);
     }
     else {
-        result = setTrianglesByMaterial(mesh, materials, outProblem);
+        result = setTrianglesByMaterial(meshRef, materialsRef, outProblemRef);
         if ( result != PERSISTENCE_OK ) {
             return result;
         }
     }
-    mesh->calculateNormals();
+    meshRef->calculateNormals();
     return PERSISTENCE_OK;
 }
 
@@ -257,12 +278,12 @@ _Reader3dsMeshBuilder::mappedTriangles() const
 }
 
 void
-_Reader3dsMeshBuilder::setTriangles(TriangleMesh *mesh, const ArrayList<long> &indexes)
+_Reader3dsMeshBuilder::setTriangles(TriangleMesh *meshRef, const ArrayList<long> &indexes)
 {
     long i;
 
-    mesh->initTriangleArrays((int)(indexes.size() / 3));
-    ArrayList<int> &meshIndexes = mesh->getTriangleIndexes();
+    meshRef->initTriangleArrays((int)(indexes.size() / 3));
+    ArrayList<int> &meshIndexes = meshRef->getTriangleIndexes();
     for ( i = 0; i < indexes.size(); i++ ) {
         meshIndexes.set(i, (int)indexes.get(i));
     }
@@ -274,8 +295,8 @@ and texture range for each mapping. Triangles that no mapping lists are left
 out.
 */
 int
-_Reader3dsMeshBuilder::setTrianglesByMaterial(TriangleMesh *mesh, _Reader3dsMaterialLibrary *materials,
-                                              String *outProblem)
+_Reader3dsMeshBuilder::setTrianglesByMaterial(TriangleMesh *meshRef, _Reader3dsMaterialLibrary *materialsRef,
+                                              String *outProblemRef)
 {
     long numTriangles = triangles.size() / 3;
     ArrayList<long> ordered;
@@ -285,7 +306,9 @@ _Reader3dsMeshBuilder::setTrianglesByMaterial(TriangleMesh *mesh, _Reader3dsMate
     ArrayList< ArrayList<int> > textureRanges;
     ArrayList<int> materialRange;
     ArrayList<int> textureRange;
-    Image *texture;
+    /// BORROW: result of `_Reader3dsMaterialLibrary::texture`; valid in this function; never
+    /// deleted here.
+    Image *textureRef;
     long triangle;
     long end = 0;
     long i;
@@ -295,16 +318,16 @@ _Reader3dsMeshBuilder::setTrianglesByMaterial(TriangleMesh *mesh, _Reader3dsMate
     ordered.ensureCapacity(3 * mappedTriangles());
     for ( i = 0; i < mappings.size(); i++ ) {
         const _Reader3dsMaterialMapping &mapping = mappings.get(i);
-        meshMaterials.add(materials->material(mapping.getMaterialName()));
-        texture = materials->texture(mapping.getMaterialName());
-        textures.add(texture);
+        meshMaterials.add(materialsRef->material(mapping.getMaterialName()));
+        textureRef = materialsRef->texture(mapping.getMaterialName());
+        textures.add(textureRef);
         for ( j = 0; j < mapping.getTriangles().size(); j++ ) {
             triangle = mapping.getTriangles().get(j);
             if ( triangle >= numTriangles ) {
                 for ( k = 0; k < meshMaterials.size(); k++ ) {
                     delete meshMaterials.get(k);
                 }
-                *outProblem = String("3DS material \"") + mapping.getMaterialName() + "\" uses triangle " +
+                *outProblemRef = String("3DS material \"") + mapping.getMaterialName() + "\" uses triangle " +
                     String::valueOf(triangle) + " of a mesh with " + String::valueOf(numTriangles);
                 return _Reader3dsChunk::FORMAT_ERROR;
             }
@@ -319,7 +342,7 @@ _Reader3dsMeshBuilder::setTrianglesByMaterial(TriangleMesh *mesh, _Reader3dsMate
         materialRanges.add(materialRange);
         textureRange.clear();
         textureRange.add((int)end);
-        if ( texture == NULL ) {
+        if ( textureRef == NULL ) {
             textureRange.add(0);
         }
         else {
@@ -327,11 +350,11 @@ _Reader3dsMeshBuilder::setTrianglesByMaterial(TriangleMesh *mesh, _Reader3dsMate
         }
         textureRanges.add(textureRange);
     }
-    setTriangles(mesh, ordered);
-    mesh->setMaterials(meshMaterials);
-    mesh->setOwnsMaterials(TRUE);
-    mesh->setTextures(textures);
-    mesh->setMaterialRanges(materialRanges);
-    mesh->setTextureRanges(textureRanges);
+    setTriangles(meshRef, ordered);
+    meshRef->setMaterials(meshMaterials);
+    meshRef->setOwnsMaterials(TRUE);
+    meshRef->setTextures(textures);
+    meshRef->setMaterialRanges(materialRanges);
+    meshRef->setTextureRanges(textureRanges);
     return PERSISTENCE_OK;
 }

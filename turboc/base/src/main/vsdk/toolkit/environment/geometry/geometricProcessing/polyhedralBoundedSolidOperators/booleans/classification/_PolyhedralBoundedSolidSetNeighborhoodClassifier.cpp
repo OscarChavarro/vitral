@@ -44,13 +44,13 @@ static const double NEARLY_PARALLEL = 0.1;
 static const double STRAIGHT = 1.0e-3;
 
 Classifier::_Contact::_Contact()
-    : face(NULL)
+    : faceRef(NULL)
 {
     int k;
 
     for ( k = 0; k < 2; k++ ) {
         side[k] = NULL;
-        vertex[k] = NULL;
+        vertexRef[k] = NULL;
     }
 }
 
@@ -61,10 +61,10 @@ Classifier::_Contact::~_Contact()
 }
 
 void Classifier::_Contact::addCoplanarFaces(
-    _PolyhedralBoundedSolidFace* faceOfA, _PolyhedralBoundedSolidFace* faceOfB)
+    _PolyhedralBoundedSolidFace* faceOfARef, _PolyhedralBoundedSolidFace* faceOfBRef)
 {
-    coplanarOfA.add(faceOfA);
-    coplanarOfB.add(faceOfB);
+    coplanarOfA.add(faceOfARef);
+    coplanarOfB.add(faceOfBRef);
 }
 
 void Classifier::_Contact::buildNeighborhoods(
@@ -73,21 +73,21 @@ void Classifier::_Contact::buildNeighborhoods(
     int k;
 
     for ( k = 0; k < 2; k++ ) {
-        side[k] = vertex[k] != NULL ?
-            new _SetOperationNeighborhood(vertex[k], normals) :
-            new _SetOperationNeighborhood(face, vertex[1 - k]->getPosition(),
+        side[k] = vertexRef[k] != NULL ?
+            new _SetOperationNeighborhood(vertexRef[k], normals) :
+            new _SetOperationNeighborhood(faceRef, vertexRef[1 - k]->getPosition(),
                 normals);
     }
 }
 
 _PolyhedralBoundedSolidSetNeighborhoodClassifier::
     _PolyhedralBoundedSolidSetNeighborhoodClassifier(int op,
-    PolyhedralBoundedSolid* solidA, PolyhedralBoundedSolid* solidB,
+    PolyhedralBoundedSolid* solidARef, PolyhedralBoundedSolid* solidBRef,
     _SetOperationContext& ctx)
     : operation(op), ctx(ctx)
 {
-    solids[A] = solidA;
-    solids[B] = solidB;
+    solidsRef[A] = solidARef;
+    solidsRef[B] = solidBRef;
 }
 
 _PolyhedralBoundedSolidSetNeighborhoodClassifier::
@@ -101,41 +101,45 @@ _PolyhedralBoundedSolidSetNeighborhoodClassifier::
 }
 
 _PolyhedralBoundedSolidVertex* Classifier::vertexContactOf(
-    _PolyhedralBoundedSolidVertex* v)
+    _PolyhedralBoundedSolidVertex* vRef)
 {
-    _PolyhedralBoundedSolidVertex** found = vertexContacts.get(v);
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex** foundRef = vertexContacts.get(vRef);
 
-    return found == NULL ? NULL : *found;
+    return foundRef == NULL ? NULL : *foundRef;
 }
 
 _PolyhedralBoundedSolidFace* Classifier::faceContactOf(
-    _PolyhedralBoundedSolidVertex* v)
+    _PolyhedralBoundedSolidVertex* vRef)
 {
-    _PolyhedralBoundedSolidFace** found = faceContacts.get(v);
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace** foundRef = faceContacts.get(vRef);
 
-    return found == NULL ? NULL : *found;
+    return foundRef == NULL ? NULL : *foundRef;
 }
 
-Classifier::_Contact* Classifier::contactAt(_PolyhedralBoundedSolidVertex* v)
+Classifier::_Contact* Classifier::contactAt(_PolyhedralBoundedSolidVertex* vRef)
 {
-    _Contact** found = contactOf.get(v);
+    /// BORROW: result of `HashMap::get`; valid in this function; never deleted here.
+    _Contact** foundRef = contactOf.get(vRef);
 
-    return found == NULL ? NULL : *found;
+    return foundRef == NULL ? NULL : *foundRef;
 }
 
 Classifier::_Contact* Classifier::newContact()
 {
+    /// OWN: handed to list `ownedContacts`, returned to the caller.
     _Contact* contact = new _Contact();
 
     ownedContacts.add(contact);
     return contact;
 }
 
-void Classifier::classify(int op, PolyhedralBoundedSolid* solidA,
-    PolyhedralBoundedSolid* solidB, _SetOperationContext& ctx)
+void Classifier::classify(int op, PolyhedralBoundedSolid* solidARef,
+    PolyhedralBoundedSolid* solidBRef, _SetOperationContext& ctx)
 {
-    _PolyhedralBoundedSolidSetNeighborhoodClassifier classifier(op, solidA,
-        solidB, ctx);
+    _PolyhedralBoundedSolidSetNeighborhoodClassifier classifier(op, solidARef,
+        solidBRef, ctx);
     ArrayList<_Contact*> contacts = classifier.contacts();
     int i;
 
@@ -162,10 +166,11 @@ ArrayList<Classifier::_Contact*> Classifier::contacts()
         }
         vertexContacts.put(found.getVa(), found.getVb());
         vertexContacts.put(found.getVb(), found.getVa());
-        _Contact* contact = newContact();
-        contact->vertex[A] = found.getVa();
-        contact->vertex[B] = found.getVb();
-        contacts.add(contact);
+        /// ARENA: contact of `ownedContacts`; deleted with the classifier.
+        _Contact* contactRef = newContact();
+        contactRef->vertexRef[A] = found.getVa();
+        contactRef->vertexRef[B] = found.getVb();
+        contacts.add(contactRef);
     }
     for ( i = 0; i < ctx.getSonva().size(); i++ ) {
         addVertexOnFace(ctx.getSonva().get(i), A, contacts);
@@ -174,10 +179,11 @@ ArrayList<Classifier::_Contact*> Classifier::contacts()
         addVertexOnFace(ctx.getSonvb().get(i), B, contacts);
     }
     for ( i = 0; i < contacts.size(); i++ ) {
-        _Contact* contact = contacts.get(i);
-        contact->buildNeighborhoods(faceNormals);
-        contactOf.put(contact->vertex[A], contact);
-        contactOf.put(contact->vertex[B], contact);
+        /// BORROW: element of `contacts`; valid in this function; never deleted here.
+        _Contact* contactRef = contacts.get(i);
+        contactRef->buildNeighborhoods(faceNormals);
+        contactOf.put(contactRef->vertexRef[A], contactRef);
+        contactOf.put(contactRef->vertexRef[B], contactRef);
     }
     contactOf.remove((_PolyhedralBoundedSolidVertex *)NULL);
     for ( i = 0; i < contacts.size(); i++ ) {
@@ -190,9 +196,9 @@ ArrayList<Classifier::_Contact*> Classifier::contacts()
 A vertex touches the other solid at one element. Inside the tolerance
 band generate can report a second one, next to the first.
 */
-BOOLEAN Classifier::isFree(_PolyhedralBoundedSolidVertex* v)
+BOOLEAN Classifier::isFree(_PolyhedralBoundedSolidVertex* vRef)
 {
-    return !vertexContacts.containsKey(v) && !faceContacts.containsKey(v);
+    return !vertexContacts.containsKey(vRef) && !faceContacts.containsKey(vRef);
 }
 
 void Classifier::addVertexOnFace(
@@ -203,28 +209,34 @@ void Classifier::addVertexOnFace(
         return;
     }
     faceContacts.put(found.getV(), found.getF());
-    _Contact* contact = newContact();
-    contact->vertex[solidOfVertex] = found.getV();
-    contact->face = found.getF();
-    contacts.add(contact);
+    /// ARENA: contact of `ownedContacts`; deleted with the classifier.
+    _Contact* contactRef = newContact();
+    contactRef->vertexRef[solidOfVertex] = found.getV();
+    contactRef->faceRef = found.getF();
+    contacts.add(contactRef);
 }
 
 /** True when generate found the vertex in contact with the face. */
-BOOLEAN Classifier::touches(_PolyhedralBoundedSolidVertex* v,
-    _PolyhedralBoundedSolidFace* face)
+BOOLEAN Classifier::touches(_PolyhedralBoundedSolidVertex* vRef,
+    _PolyhedralBoundedSolidFace* faceRef)
 {
-    _PolyhedralBoundedSolidVertex* other = vertexContactOf(v);
+    /// BORROW: result of `_PolyhedralBoundedSolidSetNeighborhoodClassifier::vertexContactOf`; valid
+    /// in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* otherRef = vertexContactOf(vRef);
 
-    if ( other == NULL ) {
-        return faceContactOf(v) == face;
+    if ( otherRef == NULL ) {
+        return faceContactOf(vRef) == faceRef;
     }
-    _PolyhedralBoundedSolidHalfEdge* he = other->getEmanatingHalfEdge();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidVertex::getEmanatingHalfEdge`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = otherRef->getEmanatingHalfEdge();
     do {
-        if ( he->getParentLoop()->getParentFace() == face ) {
+        if ( heRef->getParentLoop()->getParentFace() == faceRef ) {
             return TRUE;
         }
-        he = he->mirrorHalfEdge()->next();
-    } while ( he != other->getEmanatingHalfEdge() );
+        heRef = heRef->mirrorHalfEdge()->next();
+    } while ( heRef != otherRef->getEmanatingHalfEdge() );
     return FALSE;
 }
 
@@ -236,34 +248,40 @@ a contact. The overlap is a polygon, and the two faces are on one plane
 there when all its corners are contacts. Away from it the faces can be
 apart, when there is a small angle between them.
 */
-void Classifier::findCoplanarFaces(_Contact* contact)
+void Classifier::findCoplanarFaces(_Contact* contactRef)
 {
-    _SetOperationNeighborhood* a = contact->side[A];
-    _SetOperationNeighborhood* b = contact->side[B];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* aRef = contactRef->side[A];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* bRef = contactRef->side[B];
     int i;
     int j;
     int k;
 
-    for ( i = 0; i < a->numberOfSectors(); i++ ) {
-        for ( j = 0; j < b->numberOfSectors(); j++ ) {
-            _PolyhedralBoundedSolidFace* faceOfA = a->faceOfSector(i);
-            _PolyhedralBoundedSolidFace* faceOfB = b->faceOfSector(j);
-            double sine = a->getNormals().get(i).crossProduct(b->getNormals().get(j))
+    for ( i = 0; i < aRef->numberOfSectors(); i++ ) {
+        for ( j = 0; j < bRef->numberOfSectors(); j++ ) {
+            /// BORROW: result of `_SetOperationNeighborhood::faceOfSector`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidFace* faceOfARef = aRef->faceOfSector(i);
+            /// BORROW: result of `_SetOperationNeighborhood::faceOfSector`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidFace* faceOfBRef = bRef->faceOfSector(j);
+            double sine = aRef->getNormals().get(i).crossProduct(bRef->getNormals().get(j))
                 .length();
-            if ( areCoplanar(contact, faceOfA, faceOfB) ||
+            if ( areCoplanar(contactRef, faceOfARef, faceOfBRef) ||
                  sine >= NEARLY_PARALLEL ) {
                 continue;
             }
             if ( sine <= ctx.getReachFactor() *
                      numericContext.unitVectorTolerance() ) {
-                contact->addCoplanarFaces(faceOfA, faceOfB);
+                contactRef->addCoplanarFaces(faceOfARef, faceOfBRef);
             }
             else if ( haveDifferentDirections(
-                          sharedSpokes(contact, faceOfA, faceOfB)) ) {
-                ArrayList<_Contact*> corners = cornersOfOverlap(contact,
-                    faceOfA, faceOfB);
+                          sharedSpokes(contactRef, faceOfARef, faceOfBRef)) ) {
+                ArrayList<_Contact*> corners = cornersOfOverlap(contactRef,
+                    faceOfARef, faceOfBRef);
                 for ( k = 0; k < corners.size(); k++ ) {
-                    corners.get(k)->addCoplanarFaces(faceOfA, faceOfB);
+                    corners.get(k)->addCoplanarFaces(faceOfARef, faceOfBRef);
                 }
             }
         }
@@ -276,26 +294,29 @@ that is not followed by others in two directions means that the overlap
 has a corner where the faces are apart.
 @return an empty list (Java null) in that case
 */
-ArrayList<Classifier::_Contact*> Classifier::cornersOfOverlap(_Contact* first,
-    _PolyhedralBoundedSolidFace* faceOfA, _PolyhedralBoundedSolidFace* faceOfB)
+ArrayList<Classifier::_Contact*> Classifier::cornersOfOverlap(_Contact* firstRef,
+    _PolyhedralBoundedSolidFace* faceOfARef, _PolyhedralBoundedSolidFace* faceOfBRef)
 {
     ArrayList<_Contact*> corners;
     int i;
     int j;
 
-    corners.add(first);
+    corners.add(firstRef);
     for ( i = 0; i < corners.size(); i++ ) {
         ArrayList<_PolyhedralBoundedSolidHalfEdge*> shared =
-            sharedSpokes(corners.get(i), faceOfA, faceOfB);
-        _Contact* neighbor = NULL;
+            sharedSpokes(corners.get(i), faceOfARef, faceOfBRef);
+        /// BORROW: `nextRef`; valid in this function; never deleted here.
+        _Contact* neighborRef = NULL;
         BOOLEAN hasTwo = FALSE;
         for ( j = 0; j < shared.size(); j++ ) {
-            _Contact* next = contactAt(
+            /// BORROW: result of `_PolyhedralBoundedSolidSetNeighborhoodClassifier::contactAt`;
+            /// valid in this function; never deleted here.
+            _Contact* nextRef = contactAt(
                 shared.get(j)->next()->getStartingVertex());
-            hasTwo = hasTwo || (neighbor != NULL && next != neighbor);
-            neighbor = next;
-            if ( !corners.contains(next) ) {
-                corners.add(next);
+            hasTwo = hasTwo || (neighborRef != NULL && nextRef != neighborRef);
+            neighborRef = nextRef;
+            if ( !corners.contains(nextRef) ) {
+                corners.add(nextRef);
             }
         }
         if ( !hasTwo ) {
@@ -331,55 +352,59 @@ BOOLEAN Classifier::haveDifferentDirections(
 
 /** Spokes of either face that go along both faces. */
 ArrayList<_PolyhedralBoundedSolidHalfEdge*> Classifier::sharedSpokes(
-    _Contact* contact, _PolyhedralBoundedSolidFace* faceOfA,
-    _PolyhedralBoundedSolidFace* faceOfB)
+    _Contact* contactRef, _PolyhedralBoundedSolidFace* faceOfARef,
+    _PolyhedralBoundedSolidFace* faceOfBRef)
 {
     ArrayList<_PolyhedralBoundedSolidHalfEdge*> shared;
 
-    addSharedSpokes(contact->side[A], faceOfA, faceOfB, shared);
-    addSharedSpokes(contact->side[B], faceOfB, faceOfA, shared);
+    addSharedSpokes(contactRef->side[A], faceOfARef, faceOfBRef, shared);
+    addSharedSpokes(contactRef->side[B], faceOfBRef, faceOfARef, shared);
     return shared;
 }
 
-void Classifier::addSharedSpokes(_SetOperationNeighborhood* side,
-    _PolyhedralBoundedSolidFace* own, _PolyhedralBoundedSolidFace* other,
+void Classifier::addSharedSpokes(_SetOperationNeighborhood* sideRef,
+    _PolyhedralBoundedSolidFace* ownRef, _PolyhedralBoundedSolidFace* otherRef,
     ArrayList<_PolyhedralBoundedSolidHalfEdge*>& shared)
 {
     int i;
 
-    for ( i = 0; i < side->getSpokes().size(); i++ ) {
-        if ( (side->faceOfSector(i) == own ||
-              side->faceOfSector(side->nextSector(i)) == own) &&
-             touches(side->spokeEnd(i), other) ) {
-            shared.add(side->getSpokes().get(i));
+    for ( i = 0; i < sideRef->getSpokes().size(); i++ ) {
+        if ( (sideRef->faceOfSector(i) == ownRef ||
+              sideRef->faceOfSector(sideRef->nextSector(i)) == ownRef) &&
+             touches(sideRef->spokeEnd(i), otherRef) ) {
+            shared.add(sideRef->getSpokes().get(i));
         }
     }
 }
 
-BOOLEAN Classifier::areCoplanar(_Contact* contact,
-    _PolyhedralBoundedSolidFace* faceOfA, _PolyhedralBoundedSolidFace* faceOfB)
+BOOLEAN Classifier::areCoplanar(_Contact* contactRef,
+    _PolyhedralBoundedSolidFace* faceOfARef, _PolyhedralBoundedSolidFace* faceOfBRef)
 {
     int i;
 
-    for ( i = 0; i < contact->coplanarOfA.size(); i++ ) {
-        if ( contact->coplanarOfA.get(i) == faceOfA &&
-             contact->coplanarOfB.get(i) == faceOfB ) {
+    for ( i = 0; i < contactRef->coplanarOfA.size(); i++ ) {
+        if ( contactRef->coplanarOfA.get(i) == faceOfARef &&
+             contactRef->coplanarOfB.get(i) == faceOfBRef ) {
             return TRUE;
         }
     }
     return FALSE;
 }
 
-BOOLEAN Classifier::areCoplanar(_Contact* contact, int solid, int sector,
+BOOLEAN Classifier::areCoplanar(_Contact* contactRef, int solid, int sector,
     int otherSector)
 {
-    _PolyhedralBoundedSolidFace* own =
-        contact->side[solid]->faceOfSector(sector);
-    _PolyhedralBoundedSolidFace* other =
-        contact->side[1 - solid]->faceOfSector(otherSector);
+    /// BORROW: result of `_SetOperationNeighborhood::faceOfSector`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidFace* ownRef =
+        contactRef->side[solid]->faceOfSector(sector);
+    /// BORROW: result of `_SetOperationNeighborhood::faceOfSector`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidFace* otherRef =
+        contactRef->side[1 - solid]->faceOfSector(otherSector);
 
-    return solid == A ? areCoplanar(contact, own, other) :
-        areCoplanar(contact, other, own);
+    return solid == A ? areCoplanar(contactRef, ownRef, otherRef) :
+        areCoplanar(contactRef, otherRef, ownRef);
 }
 
 /**
@@ -387,98 +412,103 @@ Side of the plane of a sector on which a spoke of the other solid goes:
 1 outwards, -1 inwards, 0 along it. What generate found in contact with
 the face goes along it.
 */
-int Classifier::sideOfSpoke(_SetOperationNeighborhood* own, int spoke,
-    _SetOperationNeighborhood* other, int otherSector)
+int Classifier::sideOfSpoke(_SetOperationNeighborhood* ownRef, int spoke,
+    _SetOperationNeighborhood* otherRef, int otherSector)
 {
-    if ( touches(own->spokeEnd(spoke), other->faceOfSector(otherSector)) ) {
+    if ( touches(ownRef->spokeEnd(spoke), otherRef->faceOfSector(otherSector)) ) {
         return 0;
     }
-    double height = own->getSpokeVectors().get(spoke).dotProduct(
-        other->getNormals().get(otherSector));
+    double height = ownRef->getSpokeVectors().get(spoke).dotProduct(
+        otherRef->getNormals().get(otherSector));
 
     return height > 0.0 ? 1 : (height < 0.0 ? -1 : 0);
 }
 
 //= Rays of the curve ======================================================
 
-void Classifier::findRays(_Contact* contact)
+void Classifier::findRays(_Contact* contactRef)
 {
-    _SetOperationNeighborhood* a = contact->side[A];
-    _SetOperationNeighborhood* b = contact->side[B];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* aRef = contactRef->side[A];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* bRef = contactRef->side[B];
     ArrayList<_SetOperationCurveRay*> meetings;
     int i;
     int j;
 
-    for ( i = 0; i < a->getSpokes().size(); i++ ) {
-        j = spokeAlong(a, i, b);
+    for ( i = 0; i < aRef->getSpokes().size(); i++ ) {
+        j = spokeAlong(aRef, i, bRef);
         if ( j >= 0 ) {
-            meetings.add(meeting(contact, a->getSpokeVectors().get(i), i, TRUE,
+            meetings.add(meeting(contactRef, aRef->getSpokeVectors().get(i), i, TRUE,
                 j, TRUE));
             continue;
         }
-        j = sectorAlong(a, i, b);
+        j = sectorAlong(aRef, i, bRef);
         if ( j >= 0 ) {
-            meetings.add(meeting(contact, a->getSpokeVectors().get(i), i, TRUE,
+            meetings.add(meeting(contactRef, aRef->getSpokeVectors().get(i), i, TRUE,
                 j, FALSE));
         }
     }
-    for ( j = 0; j < b->getSpokes().size(); j++ ) {
-        if ( spokeAlong(b, j, a) < 0 ) {
-            i = sectorAlong(b, j, a);
+    for ( j = 0; j < bRef->getSpokes().size(); j++ ) {
+        if ( spokeAlong(bRef, j, aRef) < 0 ) {
+            i = sectorAlong(bRef, j, aRef);
             if ( i >= 0 ) {
-                meetings.add(meeting(contact, b->getSpokeVectors().get(j), i,
+                meetings.add(meeting(contactRef, bRef->getSpokeVectors().get(j), i,
                     FALSE, j, TRUE));
             }
         }
     }
-    for ( i = 0; i < a->numberOfSectors(); i++ ) {
-        for ( j = 0; j < b->numberOfSectors(); j++ ) {
-            addCrossing(contact, i, j, 1, meetings);
-            addCrossing(contact, i, j, -1, meetings);
+    for ( i = 0; i < aRef->numberOfSectors(); i++ ) {
+        for ( j = 0; j < bRef->numberOfSectors(); j++ ) {
+            addCrossing(contactRef, i, j, 1, meetings);
+            addCrossing(contactRef, i, j, -1, meetings);
         }
     }
 
     for ( i = 0; i < meetings.size(); i++ ) {
-        _SetOperationCurveRay* ray = meetings.get(i);
-        BOOLEAN crossesA = ray->getInsideBefore()[A] != ray->getInsideAfter()[A];
-        BOOLEAN crossesB = ray->getInsideBefore()[B] != ray->getInsideAfter()[B];
+        /// BORROW: element of `meetings`; valid in this function; never deleted here.
+        _SetOperationCurveRay* rayRef = meetings.get(i);
+        BOOLEAN crossesA = rayRef->getInsideBefore()[A] != rayRef->getInsideAfter()[A];
+        BOOLEAN crossesB = rayRef->getInsideBefore()[B] != rayRef->getInsideAfter()[B];
         if ( crossesA != crossesB ) {
             String message = String("Boolean operation: the two solids disagree "
                     "about the intersection curve at ") +
-                positionText(ray->getPosition());
+                positionText(rayRef->getPosition());
             throw SolidOperationFailedException(message);
         }
         if ( crossesA ) {
-            contact->around[A].add(ray);
-            contact->around[B].add(ray);
+            contactRef->around[A].add(rayRef);
+            contactRef->around[B].add(rayRef);
         }
-        else if ( isKept(A, ray->getInsideBefore()[A]) &&
-                  isKept(B, ray->getInsideBefore()[B]) ) {
+        else if ( isKept(A, rayRef->getInsideBefore()[A]) &&
+                  isKept(B, rayRef->getInsideBefore()[B]) ) {
             NonManifoldBooleanResultException rejection =
-                touching(ray->getPosition(), "along an edge");
+                touching(rayRef->getPosition(), "along an edge");
             throw rejection;
         }
     }
-    sortAround(contact, A);
-    sortAround(contact, B);
-    if ( contact->around[A].isEmpty() ) {
-        checkIsolatedContact(contact, meetings);
+    sortAround(contactRef, A);
+    sortAround(contactRef, B);
+    if ( contactRef->around[A].isEmpty() ) {
+        checkIsolatedContact(contactRef, meetings);
     }
     else {
-        checkSingleNeighborhood(contact);
+        checkSingleNeighborhood(contactRef);
     }
 }
 
-/** Spoke of `other` with the same two ends as that of `own`, or -1. */
-int Classifier::spokeAlong(_SetOperationNeighborhood* own, int spoke,
-    _SetOperationNeighborhood* other)
+/** Spoke of `otherRef` with the same two ends as that of `ownRef`, or -1. */
+int Classifier::spokeAlong(_SetOperationNeighborhood* ownRef, int spoke,
+    _SetOperationNeighborhood* otherRef)
 {
-    _PolyhedralBoundedSolidVertex* end =
-        vertexContactOf(own->spokeEnd(spoke));
+    /// BORROW: result of `_PolyhedralBoundedSolidSetNeighborhoodClassifier::vertexContactOf`; valid
+    /// in this function; never deleted here.
+    _PolyhedralBoundedSolidVertex* endRef =
+        vertexContactOf(ownRef->spokeEnd(spoke));
     int i;
 
-    for ( i = 0; end != NULL && i < other->getSpokes().size(); i++ ) {
-        if ( other->spokeEnd(i) == end ) {
+    for ( i = 0; endRef != NULL && i < otherRef->getSpokes().size(); i++ ) {
+        if ( otherRef->spokeEnd(i) == endRef ) {
             return i;
         }
     }
@@ -486,24 +516,24 @@ int Classifier::spokeAlong(_SetOperationNeighborhood* own, int spoke,
 }
 
 /**
-Sector of `other` that contains the spoke of `own`, or -1. The spoke is
-along none of the spokes of `other`. Its end touches the face: generate
+Sector of `otherRef` that contains the spoke of `ownRef`, or -1. The spoke is
+along none of the spokes of `otherRef`. Its end touches the face: generate
 has divided the edges where they leave it.
 */
-int Classifier::sectorAlong(_SetOperationNeighborhood* own, int spoke,
-    _SetOperationNeighborhood* other)
+int Classifier::sectorAlong(_SetOperationNeighborhood* ownRef, int spoke,
+    _SetOperationNeighborhood* otherRef)
 {
-    Vector3Dd vector = own->getSpokeVectors().get(spoke);
+    Vector3Dd vector = ownRef->getSpokeVectors().get(spoke);
     double best = DBL_MAX;
     int found = -1;
     int i;
 
-    for ( i = 0; i < other->numberOfSectors(); i++ ) {
+    for ( i = 0; i < otherRef->numberOfSectors(); i++ ) {
         double distance = fabs(vector.dotProduct(
-            other->getNormals().get(i)));
+            otherRef->getNormals().get(i)));
         if ( distance < best &&
-             touches(own->spokeEnd(spoke), other->faceOfSector(i)) &&
-             other->sectorContains(i, vector) ) {
+             touches(ownRef->spokeEnd(spoke), otherRef->faceOfSector(i)) &&
+             otherRef->sectorContains(i, vector) ) {
             best = distance;
             found = i;
         }
@@ -511,53 +541,54 @@ int Classifier::sectorAlong(_SetOperationNeighborhood* own, int spoke,
     return found;
 }
 
-_SetOperationCurveRay* Classifier::meeting(_Contact* contact,
+_SetOperationCurveRay* Classifier::meeting(_Contact* contactRef,
     const Vector3Dd& vector, int placeA, BOOLEAN alongSpokeA, int placeB,
     BOOLEAN alongSpokeB)
 {
-    _SetOperationCurveRay* ray = ctx.newRay(
-        contact->side[A]->getPosition(), Vector3Dd(vector).normalized());
+    /// ARENA: ray of `_SetOperationContext::ownedRays`; deleted with the context.
+    _SetOperationCurveRay* rayRef = ctx.newRay(
+        contactRef->side[A]->getPosition(), Vector3Dd(vector).normalized());
     int k;
 
-    ray->getPlace()[A] = placeA;
-    ray->getPlace()[B] = placeB;
-    ray->getAlongSpoke()[A] = alongSpokeA;
-    ray->getAlongSpoke()[B] = alongSpokeB;
+    rayRef->getPlace()[A] = placeA;
+    rayRef->getPlace()[B] = placeB;
+    rayRef->getAlongSpoke()[A] = alongSpokeA;
+    rayRef->getAlongSpoke()[B] = alongSpokeB;
     for ( k = 0; k < 2; k++ ) {
-        if ( !ray->getAlongSpoke()[k] ) {
-            ray->getAngle()[k] = contact->side[k]->angleInSector(ray->getPlace()[k],
-                ray->getDirection());
-            ray->getFace()[k] = contact->side[k]->faceOfSector(ray->getPlace()[k]);
+        if ( !rayRef->getAlongSpoke()[k] ) {
+            rayRef->getAngle()[k] = contactRef->side[k]->angleInSector(rayRef->getPlace()[k],
+                rayRef->getDirection());
+            rayRef->getFace()[k] = contactRef->side[k]->faceOfSector(rayRef->getPlace()[k]);
         }
     }
     if ( alongSpokeA ) {
-        nameEdge(ray, _SetOperationCurveRay::ALONG_EDGE_OF_A,
-            contact->side[A]->getSpokes().get(placeA));
+        nameEdge(rayRef, _SetOperationCurveRay::ALONG_EDGE_OF_A,
+            contactRef->side[A]->getSpokes().get(placeA));
     }
     else if ( alongSpokeB ) {
-        nameEdge(ray, _SetOperationCurveRay::ALONG_EDGE_OF_B,
-            contact->side[B]->getSpokes().get(placeB));
+        nameEdge(rayRef, _SetOperationCurveRay::ALONG_EDGE_OF_B,
+            contactRef->side[B]->getSpokes().get(placeB));
     }
     else {
-        ray->setSegmentKind(_SetOperationCurveRay::ACROSS_TWO_FACES);
-        ray->setSegmentId1(ray->getFace()[A]->getId());
-        ray->setSegmentId2(ray->getFace()[B]->getId());
+        rayRef->setSegmentKind(_SetOperationCurveRay::ACROSS_TWO_FACES);
+        rayRef->setSegmentId1(rayRef->getFace()[A]->getId());
+        rayRef->setSegmentId2(rayRef->getFace()[B]->getId());
     }
     if ( alongSpokeA || alongSpokeB ) {
-        classifySides(contact, ray);
+        classifySides(contactRef, rayRef);
     }
-    return ray;
+    return rayRef;
 }
 
-void Classifier::nameEdge(_SetOperationCurveRay* ray, int kind,
-    _PolyhedralBoundedSolidHalfEdge* he)
+void Classifier::nameEdge(_SetOperationCurveRay* rayRef, int kind,
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    int first = he->getStartingVertex()->getId();
-    int second = he->next()->getStartingVertex()->getId();
+    int first = heRef->getStartingVertex()->getId();
+    int second = heRef->next()->getStartingVertex()->getId();
 
-    ray->setSegmentKind(kind);
-    ray->setSegmentId1(Math::min(first, second));
-    ray->setSegmentId2(Math::max(first, second));
+    rayRef->setSegmentKind(kind);
+    rayRef->setSegmentId1(Math::min(first, second));
+    rayRef->setSegmentId2(Math::max(first, second));
 }
 
 /**
@@ -566,43 +597,47 @@ directions, when it goes through the inside of both. On each solid it
 leaves the spokes of the sector on the two sides of the plane of the
 other one, so only the sides are looked at.
 */
-void Classifier::addCrossing(_Contact* contact, int i, int j, int sign,
+void Classifier::addCrossing(_Contact* contactRef, int i, int j, int sign,
     ArrayList<_SetOperationCurveRay*>& meetings)
 {
-    if ( areCoplanar(contact, A, i, j) ||
-         !crosses(contact, A, i, j, sign) ||
-         !crosses(contact, B, j, i, -sign) ) {
+    if ( areCoplanar(contactRef, A, i, j) ||
+         !crosses(contactRef, A, i, j, sign) ||
+         !crosses(contactRef, B, j, i, -sign) ) {
         return;
     }
-    _SetOperationCurveRay* ray = meeting(contact,
-        contact->side[A]->getNormals().get(i).crossProduct(
-            contact->side[B]->getNormals().get(j)).multiply(sign), i, FALSE, j,
+    /// BORROW: result of `_PolyhedralBoundedSolidSetNeighborhoodClassifier::meeting`; valid in this
+    /// function; never deleted here.
+    _SetOperationCurveRay* rayRef = meeting(contactRef,
+        contactRef->side[A]->getNormals().get(i).crossProduct(
+            contactRef->side[B]->getNormals().get(j)).multiply(sign), i, FALSE, j,
         FALSE);
-    ray->getInsideBefore()[A] = sign > 0;
-    ray->getInsideAfter()[A] = sign < 0;
-    ray->getInsideBefore()[B] = sign < 0;
-    ray->getInsideAfter()[B] = sign > 0;
-    meetings.add(ray);
+    rayRef->getInsideBefore()[A] = sign > 0;
+    rayRef->getInsideAfter()[A] = sign < 0;
+    rayRef->getInsideBefore()[B] = sign < 0;
+    rayRef->getInsideAfter()[B] = sign > 0;
+    meetings.add(rayRef);
 }
 
 /**
 True when the sector of `solid` contains the direction `sign` times its
 normal by the one of the sector of the other solid.
 */
-BOOLEAN Classifier::crosses(_Contact* contact, int solid, int sector,
+BOOLEAN Classifier::crosses(_Contact* contactRef, int solid, int sector,
     int otherSector, int sign)
 {
-    _SetOperationNeighborhood* own = contact->side[solid];
-    _SetOperationNeighborhood* other = contact->side[1 - solid];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* ownRef = contactRef->side[solid];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* otherRef = contactRef->side[1 - solid];
 
-    if ( own->getFace() != NULL ) {
+    if ( ownRef->getFace() != NULL ) {
         return TRUE;
     }
-    BOOLEAN afterOwnSpoke = sign * sideOfSpoke(own, sector, other,
+    BOOLEAN afterOwnSpoke = sign * sideOfSpoke(ownRef, sector, otherRef,
         otherSector) > 0;
-    BOOLEAN beforePreviousSpoke = sign * sideOfSpoke(own,
-        own->previousSpoke(sector), other, otherSector) < 0;
-    return own->angleOfSector(sector) > M_PI + STRAIGHT ?
+    BOOLEAN beforePreviousSpoke = sign * sideOfSpoke(ownRef,
+        ownRef->previousSpoke(sector), otherRef, otherSector) < 0;
+    return ownRef->angleOfSector(sector) > M_PI + STRAIGHT ?
         afterOwnSpoke || beforePreviousSpoke :
         afterOwnSpoke && beforePreviousSpoke;
 }
@@ -615,7 +650,7 @@ the section perpendicular to the ray the surface of each solid is two
 half-planes, in walking order: the solid goes counterclockwise from the
 second one to the first one. Only their order around the ray matters.
 */
-void Classifier::classifySides(_Contact* contact, _SetOperationCurveRay* ray)
+void Classifier::classifySides(_Contact* contactRef, _SetOperationCurveRay* rayRef)
 {
     Vector3Dd axis;
     double angle[2][2];
@@ -626,24 +661,24 @@ void Classifier::classifySides(_Contact* contact, _SetOperationCurveRay* ray)
 
     for ( k = 0; k < 2; k++ ) {
         for ( h = 0; h < 2; h++ ) {
-            Vector3Dd plane = halfPlane(contact->side[k], ray, k, h);
+            Vector3Dd plane = halfPlane(contactRef->side[k], rayRef, k, h);
             if ( k == 0 && h == 0 ) {
                 axis = plane;
             }
-            angle[k][h] = turn(axis, plane, ray->getDirection());
+            angle[k][h] = turn(axis, plane, rayRef->getDirection());
         }
     }
     for ( h = 0; h < 2; h++ ) {
         for ( g = 0; g < 2; g++ ) {
-            int i = sectorOf(contact->side[A], ray, A, h);
-            int j = sectorOf(contact->side[B], ray, B, g);
-            BOOLEAN isSame = contact->side[A]->getNormals().get(i).dotProduct(
-                contact->side[B]->getNormals().get(j)) > 0.0;
+            int i = sectorOf(contactRef->side[A], rayRef, A, h);
+            int j = sectorOf(contactRef->side[B], rayRef, B, g);
+            BOOLEAN isSame = contactRef->side[A]->getNormals().get(i).dotProduct(
+                contactRef->side[B]->getNormals().get(j)) > 0.0;
             double difference = wrapped(angle[A][h] - angle[B][g]);
             if ( fabs(difference) > NEARLY_PARALLEL ) {
                 continue;
             }
-            if ( areCoplanar(contact, A, i, j) ) {
+            if ( areCoplanar(contactRef, A, i, j) ) {
                 angle[A][h] = angle[B][g];
                 coplanarWith[A][h] = isSame ? ON_SAME : ON_OPPOSITE;
                 coplanarWith[B][g] = coplanarWith[A][h];
@@ -651,47 +686,48 @@ void Classifier::classifySides(_Contact* contact, _SetOperationCurveRay* ray)
             }
             // Outwards of B is counterclockwise of its first half-plane
             // and clockwise of the second one
-            int side = sideOfHalfPlane(contact, ray, h, i, j);
+            int side = sideOfHalfPlane(contactRef, rayRef, h, i, j);
             if ( (g == 0 ? side : -side) * difference < 0.0 ) {
                 angle[A][h] = angle[B][g] - difference;
             }
         }
     }
     for ( k = 0; k < 2; k++ ) {
-        ray->getInsideBefore()[k] = countsAsInside(k, stateOf(angle,
+        rayRef->getInsideBefore()[k] = countsAsInside(k, stateOf(angle,
             coplanarWith, k, 0), operation);
-        ray->getInsideAfter()[k] = countsAsInside(k, stateOf(angle,
+        rayRef->getInsideAfter()[k] = countsAsInside(k, stateOf(angle,
             coplanarWith, k, 1), operation);
     }
 }
 
-int Classifier::stateOf(double angle[2][2], int coplanarWith[2][2],
+int Classifier::stateOf(double angleRef[2][2], int coplanarWithRef[2][2],
     int solid, int which)
 {
-    const double* other = angle[1 - solid];
+    /// BORROW: element of `angleRef`; valid in this function; never deleted here.
+    const double* otherRef = angleRef[1 - solid];
 
-    if ( coplanarWith[solid][which] >= 0 ) {
-        return coplanarWith[solid][which];
+    if ( coplanarWithRef[solid][which] >= 0 ) {
+        return coplanarWithRef[solid][which];
     }
-    return positive(angle[solid][which] - other[1]) <
-        positive(other[0] - other[1]) ? IN : OUT;
+    return positive(angleRef[solid][which] - otherRef[1]) <
+        positive(otherRef[0] - otherRef[1]) ? IN : OUT;
 }
 
-int Classifier::sectorOf(_SetOperationNeighborhood* side,
-    _SetOperationCurveRay* ray, int solid, int which)
+int Classifier::sectorOf(_SetOperationNeighborhood* sideRef,
+    _SetOperationCurveRay* rayRef, int solid, int which)
 {
-    return which == 1 && ray->getAlongSpoke()[solid] ?
-        side->nextSector(ray->getPlace()[solid]) : ray->getPlace()[solid];
+    return which == 1 && rayRef->getAlongSpoke()[solid] ?
+        sideRef->nextSector(rayRef->getPlace()[solid]) : rayRef->getPlace()[solid];
 }
 
-Vector3Dd Classifier::halfPlane(_SetOperationNeighborhood* side,
-    _SetOperationCurveRay* ray, int solid, int which)
+Vector3Dd Classifier::halfPlane(_SetOperationNeighborhood* sideRef,
+    _SetOperationCurveRay* rayRef, int solid, int which)
 {
-    Vector3Dd normal = side->getNormals().get(sectorOf(side, ray, solid,
+    Vector3Dd normal = sideRef->getNormals().get(sectorOf(sideRef, rayRef, solid,
         which));
 
-    return (which == 0 ? normal.crossProduct(ray->getDirection()) :
-        ray->getDirection().crossProduct(normal)).normalized();
+    return (which == 0 ? normal.crossProduct(rayRef->getDirection()) :
+        rayRef->getDirection().crossProduct(normal)).normalized();
 }
 
 /**
@@ -699,20 +735,21 @@ Side of the plane of sector `j` of B on which half-plane `which` of A
 lies, taken from the other spoke of its sector `i`; 0 when that spoke
 does not tell.
 */
-int Classifier::sideOfHalfPlane(_Contact* contact, _SetOperationCurveRay* ray,
+int Classifier::sideOfHalfPlane(_Contact* contactRef, _SetOperationCurveRay* rayRef,
     int which, int i, int j)
 {
-    _SetOperationNeighborhood* a = contact->side[A];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* aRef = contactRef->side[A];
 
-    if ( !ray->getAlongSpoke()[A] ) {
+    if ( !rayRef->getAlongSpoke()[A] ) {
         return 0;
     }
-    double angle = a->angleOfSector(i);
+    double angle = aRef->angleOfSector(i);
     if ( fabs(angle - M_PI) < STRAIGHT ) {
         return 0;
     }
-    int side = sideOfSpoke(a, which == 0 ? a->previousSpoke(i) : i,
-        contact->side[B], j);
+    int side = sideOfSpoke(aRef, which == 0 ? aRef->previousSpoke(i) : i,
+        contactRef->side[B], j);
     return angle < M_PI ? side : -side;
 }
 
@@ -767,32 +804,33 @@ BOOLEAN Classifier::isKept(int solid, BOOLEAN inside)
 
 //= Order of the rays around each neighborhood =============================
 
-BOOLEAN Classifier::comesBefore(_SetOperationCurveRay* first,
-    _SetOperationCurveRay* second, int solid)
+BOOLEAN Classifier::comesBefore(_SetOperationCurveRay* firstRef,
+    _SetOperationCurveRay* secondRef, int solid)
 {
-    if ( first->getPlace()[solid] != second->getPlace()[solid] ) {
-        return first->getPlace()[solid] < second->getPlace()[solid];
+    if ( firstRef->getPlace()[solid] != secondRef->getPlace()[solid] ) {
+        return firstRef->getPlace()[solid] < secondRef->getPlace()[solid];
     }
-    if ( first->getAlongSpoke()[solid] != second->getAlongSpoke()[solid] ) {
-        return second->getAlongSpoke()[solid];
+    if ( firstRef->getAlongSpoke()[solid] != secondRef->getAlongSpoke()[solid] ) {
+        return secondRef->getAlongSpoke()[solid];
     }
-    return first->getAngle()[solid] > second->getAngle()[solid];
+    return firstRef->getAngle()[solid] > secondRef->getAngle()[solid];
 }
 
-void Classifier::sortAround(_Contact* contact, int solid)
+void Classifier::sortAround(_Contact* contactRef, int solid)
 {
-    ArrayList<_SetOperationCurveRay*>& rays = contact->around[solid];
+    ArrayList<_SetOperationCurveRay*>& rays = contactRef->around[solid];
     int n = rays.size();
     int i;
     int j;
 
     for ( i = 1; i < n; i++ ) {
-        _SetOperationCurveRay* ray = rays.get(i);
-        for ( j = i; j > 0 && comesBefore(ray, rays.get(j - 1), solid);
+        /// BORROW: element of `rays`; valid in this function; never deleted here.
+        _SetOperationCurveRay* rayRef = rays.get(i);
+        for ( j = i; j > 0 && comesBefore(rayRef, rays.get(j - 1), solid);
               j-- ) {
             rays.set(j, rays.get(j - 1));
         }
-        rays.set(j, ray);
+        rays.set(j, rayRef);
     }
     for ( i = 0; i < n; i++ ) {
         if ( rays.get(i)->getInsideAfter()[solid] !=
@@ -809,12 +847,12 @@ void Classifier::sortAround(_Contact* contact, int solid)
 //= Contacts that make the result non-manifold =============================
 
 NonManifoldBooleanResultException Classifier::touching(const Vector3Dd& point,
-    const char* how)
+    const char* howRef)
 {
     String message =
         String("The parts of the two solids that make the result "
             "touch only ") +
-        how + " at " + positionText(point) +
+        howRef + " at " + positionText(point) +
         ": the result is non-manifold; rejected";
     return NonManifoldBooleanResultException(message);
 }
@@ -824,7 +862,7 @@ A contact that the curve does not pass through. The whole neighborhood
 of each solid is on one side; when the result takes both, it has two
 sheets of surface at the point.
 */
-void Classifier::checkIsolatedContact(_Contact* contact,
+void Classifier::checkIsolatedContact(_Contact* contactRef,
     ArrayList<_SetOperationCurveRay*>& meetings)
 {
     BOOLEAN insideA;
@@ -834,13 +872,13 @@ void Classifier::checkIsolatedContact(_Contact* contact,
         // Kept on both sides has been rejected for each meeting
         return;
     }
-    insideA = contact->side[B]->pointsInside(
-        contact->side[A]->directionInSector(0, 0.5));
-    insideB = contact->side[A]->pointsInside(
-        contact->side[B]->directionInSector(0, 0.5));
+    insideA = contactRef->side[B]->pointsInside(
+        contactRef->side[A]->directionInSector(0, 0.5));
+    insideB = contactRef->side[A]->pointsInside(
+        contactRef->side[B]->directionInSector(0, 0.5));
     if ( isKept(A, insideA) && isKept(B, insideB) ) {
         NonManifoldBooleanResultException rejection =
-            touching(contact->side[A]->getPosition(), "at a point");
+            touching(contactRef->side[A]->getPosition(), "at a point");
         throw rejection;
     }
 }
@@ -850,79 +888,88 @@ The sectors that the result takes from both solids are linked by the
 rays. They must make one neighborhood: with more than one, sheets of
 surface that are not joined meet at the point.
 */
-void Classifier::checkSingleNeighborhood(_Contact* contact)
+void Classifier::checkSingleNeighborhood(_Contact* contactRef)
 {
-    ArrayList<_SetOperationCurveRay*>& aroundA = contact->around[A];
-    _SetOperationCurveRay* start = aroundA.get(0);
-    _SetOperationCurveRay* ray = start;
+    ArrayList<_SetOperationCurveRay*>& aroundA = contactRef->around[A];
+    /// BORROW: element of `aroundA`; valid in this function; never deleted here.
+    _SetOperationCurveRay* startRef = aroundA.get(0);
+    /// BORROW: `startRef`, result of
+    /// `_PolyhedralBoundedSolidSetNeighborhoodClassifier::acrossKept`; valid in this function;
+    /// never deleted here.
+    _SetOperationCurveRay* rayRef = startRef;
     int steps = 0;
 
     do {
-        ray = acrossKept(contact, ray, A);
-        ray = acrossKept(contact, ray, B);
+        rayRef = acrossKept(contactRef, rayRef, A);
+        rayRef = acrossKept(contactRef, rayRef, B);
         steps += 2;
-    } while ( ray != start && steps <= aroundA.size() );
+    } while ( rayRef != startRef && steps <= aroundA.size() );
     if ( steps != aroundA.size() ) {
         NonManifoldBooleanResultException rejection =
-            touching(start->getPosition(), "at a point");
+            touching(startRef->getPosition(), "at a point");
         throw rejection;
     }
 }
 
-/** The ray at the other end of the kept sectors next to `ray`. */
-_SetOperationCurveRay* Classifier::acrossKept(_Contact* contact,
-    _SetOperationCurveRay* ray, int solid)
+/** The ray at the other end of the kept sectors next to `rayRef`. */
+_SetOperationCurveRay* Classifier::acrossKept(_Contact* contactRef,
+    _SetOperationCurveRay* rayRef, int solid)
 {
-    ArrayList<_SetOperationCurveRay*>& rays = contact->around[solid];
-    int i = rays.indexOf(ray);
+    ArrayList<_SetOperationCurveRay*>& rays = contactRef->around[solid];
+    int i = rays.indexOf(rayRef);
     int n = rays.size();
 
-    return isKept(solid, ray->getInsideAfter()[solid]) ?
+    return isKept(solid, rayRef->getInsideAfter()[solid]) ?
         rays.get((i + 1) % n) : rays.get((i + n - 1) % n);
 }
 
 //= Null edges =============================================================
 
-void Classifier::insertNullEdges(_Contact* contact)
+void Classifier::insertNullEdges(_Contact* contactRef)
 {
-    ArrayList<_SetOperationCurveRay*>& aroundA = contact->around[A];
-    ArrayList<_SetOperationCurveRay*>& aroundB = contact->around[B];
+    ArrayList<_SetOperationCurveRay*>& aroundA = contactRef->around[A];
+    ArrayList<_SetOperationCurveRay*>& aroundB = contactRef->around[B];
     ArrayList<_Token> tokens[2];
-    _PolyhedralBoundedSolidVertex* center[2];
+    /// ARENA: vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex* centerRef[2];
     int k;
 
     if ( aroundA.isEmpty() ) {
         return;
     }
     for ( k = 0; k < 2; k++ ) {
-        tokens[k] = tokensAround(contact, k);
-        center[k] = contact->vertex[k] != NULL ? contact->vertex[k] :
-            pointInsideFace(k, contact->side[k], tokens[k]);
+        tokens[k] = tokensAround(contactRef, k);
+        centerRef[k] = contactRef->vertexRef[k] != NULL ? contactRef->vertexRef[k] :
+            pointInsideFace(k, contactRef->side[k], tokens[k]);
     }
     while ( !aroundA.isEmpty() ) {
         int pair[2];
 
         findPair(aroundA, aroundB, pair);
-        _SetOperationCurveRay* first = aroundA.get(pair[0]);
-        _SetOperationCurveRay* second =
+        /// BORROW: element of `aroundA`; valid in this function; never deleted here.
+        _SetOperationCurveRay* firstRef = aroundA.get(pair[0]);
+        /// BORROW: element of `aroundA`; valid in this function; never deleted here.
+        _SetOperationCurveRay* secondRef =
             aroundA.get((pair[0] + 1) % aroundA.size());
-        _SetOperationCurveRay* firstB = pair[1] == 1 ? first : second;
-        _SetOperationCurveRay* secondB = pair[1] == 1 ? second : first;
+        /// BORROW: `firstRef`, `secondRef`; valid in this function; never deleted here.
+        _SetOperationCurveRay* firstBRef = pair[1] == 1 ? firstRef : secondRef;
+        /// BORROW: `firstRef`, `secondRef`; valid in this function; never deleted here.
+        _SetOperationCurveRay* secondBRef = pair[1] == 1 ? secondRef : firstRef;
 
-        center[A] = separate(A, tokens[A], first, second, center[A]);
-        center[B] = separate(B, tokens[B], firstB, secondB, center[B]);
-        ctx.getSonea().add(first->getEnd()[A]->getParentEdge());
-        ctx.getSoneb().add(first->getEnd()[B]->getParentEdge());
-        ctx.getRays().add(first);
-        ctx.getRays().add(second);
-        aroundA.remove(first);
-        aroundA.remove(second);
-        aroundB.remove(first);
-        aroundB.remove(second);
-        ctx.getInsideByVertex().put(center[A],
-            first->getInsideBefore()[A]);
-        ctx.getInsideByVertex().put(center[B],
-            firstB->getInsideBefore()[B]);
+        centerRef[A] = separate(A, tokens[A], firstRef, secondRef, centerRef[A]);
+        centerRef[B] = separate(B, tokens[B], firstBRef, secondBRef, centerRef[B]);
+        ctx.getSonea().add(firstRef->getEnd()[A]->getParentEdge());
+        ctx.getSoneb().add(firstRef->getEnd()[B]->getParentEdge());
+        ctx.getRays().add(firstRef);
+        ctx.getRays().add(secondRef);
+        aroundA.remove(firstRef);
+        aroundA.remove(secondRef);
+        aroundB.remove(firstRef);
+        aroundB.remove(secondRef);
+        ctx.getInsideByVertex().put(centerRef[A],
+            firstRef->getInsideBefore()[A]);
+        ctx.getInsideByVertex().put(centerRef[B],
+            firstBRef->getInsideBefore()[B]);
     }
 }
 
@@ -930,12 +977,12 @@ void Classifier::insertNullEdges(_Contact* contact)
 Two rays next to each other around both neighborhoods, so that the part
 between them can be separated on each solid without crossing the rest
 of the curve.
-@param found index in `aroundA` of the first one, the second being the next;
+@param foundRef index in `aroundA` of the first one, the second being the next;
         and 1 when they come in the same order around B, -1 when they
         come in the opposite one
 */
 void Classifier::findPair(ArrayList<_SetOperationCurveRay*>& aroundA,
-    ArrayList<_SetOperationCurveRay*>& aroundB, int found[2])
+    ArrayList<_SetOperationCurveRay*>& aroundB, int foundRef[2])
 {
     int n = aroundA.size();
     BOOLEAN isFound = FALSE;
@@ -943,28 +990,30 @@ void Classifier::findPair(ArrayList<_SetOperationCurveRay*>& aroundA,
     int order;
 
     for ( i = 0; i < n; i++ ) {
-        _SetOperationCurveRay* first = aroundA.get(i);
-        _SetOperationCurveRay* second = aroundA.get((i + 1) % n);
-        int j = aroundB.indexOf(first);
+        /// BORROW: element of `aroundA`; valid in this function; never deleted here.
+        _SetOperationCurveRay* firstRef = aroundA.get(i);
+        /// BORROW: element of `aroundA`; valid in this function; never deleted here.
+        _SetOperationCurveRay* secondRef = aroundA.get((i + 1) % n);
+        int j = aroundB.indexOf(firstRef);
         for ( order = 1; order >= -1; order -= 2 ) {
-            if ( aroundB.get((j + order + n) % n) != second ) {
+            if ( aroundB.get((j + order + n) % n) != secondRef ) {
                 continue;
             }
             // Better when the result takes one of the two parts
             // between the rays: the null edge then joins that part to
             // the rest, and the vertex of the result stays one.
-            BOOLEAN keptA = isKept(A, first->getInsideAfter()[A]);
+            BOOLEAN keptA = isKept(A, firstRef->getInsideAfter()[A]);
             BOOLEAN keptB = isKept(B, order == 1 ?
-                first->getInsideAfter()[B] : first->getInsideBefore()[B]);
+                firstRef->getInsideAfter()[B] : firstRef->getInsideBefore()[B]);
             if ( keptA != keptB ) {
-                found[0] = i;
-                found[1] = order;
+                foundRef[0] = i;
+                foundRef[1] = order;
                 return;
             }
             if ( !isFound ) {
                 isFound = TRUE;
-                found[0] = i;
-                found[1] = order;
+                foundRef[0] = i;
+                foundRef[1] = order;
             }
         }
     }
@@ -983,33 +1032,35 @@ solid: the ray goes to its other side. The choice is free, but it must
 be the same at the two ends of the edge.
 */
 ArrayList<Classifier::_Token> Classifier::tokensAround(
-    _Contact* contact, int solid)
+    _Contact* contactRef, int solid)
 {
-    _SetOperationNeighborhood* side = contact->side[solid];
-    ArrayList<_SetOperationCurveRay*>& rays = contact->around[solid];
+    /// BORROW: element of `side`; valid in this function; never deleted here.
+    _SetOperationNeighborhood* sideRef = contactRef->side[solid];
+    ArrayList<_SetOperationCurveRay*>& rays = contactRef->around[solid];
     ArrayList<_Token> tokens;
     int next = 0;
     int i;
 
-    for ( i = 0; i < side->numberOfSectors(); i++ ) {
+    for ( i = 0; i < sideRef->numberOfSectors(); i++ ) {
         while ( next < rays.size() && rays.get(next)->getPlace()[solid] == i &&
                 !rays.get(next)->getAlongSpoke()[solid] ) {
             tokens.add(_Token(NULL, rays.get(next)));
             next++;
         }
-        _SetOperationCurveRay* along = next < rays.size() &&
+        /// BORROW: element of `rays`; valid in this function; never deleted here.
+        _SetOperationCurveRay* alongRef = next < rays.size() &&
             rays.get(next)->getPlace()[solid] == i ? rays.get(next) : NULL;
-        if ( along != NULL ) {
+        if ( alongRef != NULL ) {
             next++;
-            if ( !along->getInsideBefore()[solid] ) {
-                tokens.add(_Token(NULL, along));
+            if ( !alongRef->getInsideBefore()[solid] ) {
+                tokens.add(_Token(NULL, alongRef));
             }
         }
-        if ( side->getFace() == NULL ) {
-            tokens.add(_Token(side->getSpokes().get(i), NULL));
+        if ( sideRef->getFace() == NULL ) {
+            tokens.add(_Token(sideRef->getSpokes().get(i), NULL));
         }
-        if ( along != NULL && along->getInsideBefore()[solid] ) {
-            tokens.add(_Token(NULL, along));
+        if ( alongRef != NULL && alongRef->getInsideBefore()[solid] ) {
+            tokens.add(_Token(NULL, alongRef));
         }
     }
     return tokens;
@@ -1017,8 +1068,8 @@ ArrayList<Classifier::_Token> Classifier::tokensAround(
 
 int Classifier::nextVertexId(int solid)
 {
-    return _PolyhedralBoundedSolidIdNamespace::nextVertexId(solids[solid],
-        solids[1 - solid], idNamespace);
+    return _PolyhedralBoundedSolidIdNamespace::nextVertexId(solidsRef[solid],
+        solidsRef[1 - solid], idNamespaceRef);
 }
 
 /**
@@ -1026,27 +1077,30 @@ Adds a vertex inside a face, as a ring of its own, and its only
 half-edge to `tokens` ([MANT1988] Program 15.4, `makering`).
 */
 _PolyhedralBoundedSolidVertex* Classifier::pointInsideFace(int solid,
-    _SetOperationNeighborhood* side, ArrayList<_Token>& tokens)
+    _SetOperationNeighborhood* sideRef, ArrayList<_Token>& tokens)
 {
-    _PolyhedralBoundedSolidHalfEdge* he =
-        side->getFace()->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::previous`, result of
+    /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef =
+        sideRef->getFace()->getBoundariesList().get(0)->getBoundaryStartHalfEdge();
 
-    PolyhedralBoundedSolidEulerOperators::lmev(solids[solid], he, he,
-        nextVertexId(solid), side->getPosition());
-    he = he->previous();
-    PolyhedralBoundedSolidEulerOperators::lkemr(solids[solid],
-        he->mirrorHalfEdge(), he);
-    tokens.add(_Token(he, NULL));
-    return he->getStartingVertex();
+    PolyhedralBoundedSolidEulerOperators::lmev(solidsRef[solid], heRef, heRef,
+        nextVertexId(solid), sideRef->getPosition());
+    heRef = heRef->previous();
+    PolyhedralBoundedSolidEulerOperators::lkemr(solidsRef[solid],
+        heRef->mirrorHalfEdge(), heRef);
+    tokens.add(_Token(heRef, NULL));
+    return heRef->getStartingVertex();
 }
 
 int Classifier::indexOf(ArrayList<_Token>& tokens,
-    _SetOperationCurveRay* ray)
+    _SetOperationCurveRay* rayRef)
 {
     int i;
 
     for ( i = 0; i < tokens.size(); i++ ) {
-        if ( tokens.get(i).ray == ray ) {
+        if ( tokens.get(i).rayRef == rayRef ) {
             return i;
         }
     }
@@ -1054,70 +1108,79 @@ int Classifier::indexOf(ArrayList<_Token>& tokens,
 }
 
 /**
-Separates with a null edge what is between the rays `first` and
-`second` around a vertex from the rest, and replaces it in `tokens` by
+Separates with a null edge what is between the rays `firstRef` and
+`secondRef` around a vertex from the rest, and replaces it in `tokens` by
 the null edge. No other ray is between them.
 @return the vertex that stays with the rest
 */
 _PolyhedralBoundedSolidVertex* Classifier::separate(int solid,
-    ArrayList<_Token>& tokens, _SetOperationCurveRay* first,
-    _SetOperationCurveRay* second, _PolyhedralBoundedSolidVertex* center)
+    ArrayList<_Token>& tokens, _SetOperationCurveRay* firstRef,
+    _SetOperationCurveRay* secondRef, _PolyhedralBoundedSolidVertex* centerRef)
 {
     ArrayList<_Token> rest;
-    _PolyhedralBoundedSolidHalfEdge* firstInside = NULL;
-    _PolyhedralBoundedSolidHalfEdge* firstOutside = NULL;
-    _PolyhedralBoundedSolidHalfEdge* toRest;
+    /// BORROW: `halfEdgeRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* firstInsideRef = NULL;
+    /// BORROW: `halfEdgeRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* firstOutsideRef = NULL;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::previous`, result of
+    /// `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidHalfEdge* toRestRef;
     int n = tokens.size();
-    int start = indexOf(tokens, first);
+    int start = indexOf(tokens, firstRef);
     BOOLEAN between = TRUE;
     int i;
 
     for ( i = 1; i < n; i++ ) {
         _Token token = tokens.get((start + i) % n);
-        if ( token.ray == second ) {
+        if ( token.rayRef == secondRef ) {
             between = FALSE;
             continue;
         }
         if ( between ) {
-            if ( firstInside == NULL ) {
-                firstInside = token.halfEdge;
+            if ( firstInsideRef == NULL ) {
+                firstInsideRef = token.halfEdgeRef;
             }
             continue;
         }
-        if ( firstOutside == NULL ) {
-            firstOutside = token.halfEdge;
+        if ( firstOutsideRef == NULL ) {
+            firstOutsideRef = token.halfEdgeRef;
         }
         rest.add(token);
     }
 
-    BOOLEAN isStrut = firstInside == NULL || firstOutside == NULL;
-    _PolyhedralBoundedSolidHalfEdge* from =
-        firstInside != NULL ? firstInside : firstOutside;
-    _PolyhedralBoundedSolidHalfEdge* to =
-        firstOutside != NULL ? firstOutside : firstInside;
-    PolyhedralBoundedSolidEulerOperators::lmev(solids[solid], from, to,
-        nextVertexId(solid), center->getPosition());
-    toRest = to->previous();
+    BOOLEAN isStrut = firstInsideRef == NULL || firstOutsideRef == NULL;
+    /// BORROW: `firstInsideRef`, `firstOutsideRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* fromRef =
+        firstInsideRef != NULL ? firstInsideRef : firstOutsideRef;
+    /// BORROW: `firstInsideRef`, `firstOutsideRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* toRef =
+        firstOutsideRef != NULL ? firstOutsideRef : firstInsideRef;
+    PolyhedralBoundedSolidEulerOperators::lmev(solidsRef[solid], fromRef, toRef,
+        nextVertexId(solid), centerRef->getPosition());
+    toRestRef = toRef->previous();
 
     // `toRest` starts at the new vertex. The new vertex takes what is
     // between the rays, except when that is everything the vertex had:
     // then the new one stays alone with the rest.
-    _PolyhedralBoundedSolidHalfEdge* fromRest = toRest->mirrorHalfEdge();
-    if ( isStrut && firstInside != NULL ) {
-        fromRest = toRest;
-        toRest = fromRest->mirrorHalfEdge();
+    /// BORROW: `toRestRef`, result of `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid in
+    /// this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* fromRestRef = toRestRef->mirrorHalfEdge();
+    if ( isStrut && firstInsideRef != NULL ) {
+        fromRestRef = toRestRef;
+        toRestRef = fromRestRef->mirrorHalfEdge();
     }
-    first->getEnd()[solid] = fromRest;
-    second->getEnd()[solid] = toRest;
-    ctx.getInsideByVertex().put(toRest->getStartingVertex(),
-        first->getInsideAfter()[solid]);
+    firstRef->getEnd()[solid] = fromRestRef;
+    secondRef->getEnd()[solid] = toRestRef;
+    ctx.getInsideByVertex().put(toRestRef->getStartingVertex(),
+        firstRef->getInsideAfter()[solid]);
     tokens.clear();
-    tokens.add(_Token(fromRest, NULL));
+    tokens.add(_Token(fromRestRef, NULL));
     for ( i = 0; i < rest.size(); i++ ) {
         // A vertex without edges gives its half-edge to the null edge
-        if ( rest.get(i).halfEdge != fromRest ) {
+        if ( rest.get(i).halfEdgeRef != fromRestRef ) {
             tokens.add(rest.get(i));
         }
     }
-    return fromRest->getStartingVertex();
+    return fromRestRef->getStartingVertex();
 }

@@ -45,47 +45,47 @@ BOOLEAN DoomMapVertexPicker::isOfTheMap(const Vector3Dd& position) const
     return FALSE;
 }
 
-BOOLEAN DoomMapVertexPicker::pick(Camera* camera, double x, double y,
-                               DoomMapVertexPick* outPick) const
+BOOLEAN DoomMapVertexPicker::pick(Camera* cameraRef, double x, double y,
+                               DoomMapVertexPick* outPickRef) const
 {
     long i;
     long j;
     BOOLEAN picked = FALSE;
     double nearest = GRAVITY * GRAVITY;
 
-    camera->updateVectors();
+    cameraRef->updateVectors();
     for ( i = 0; i < columns.size(); i++ ) {
         const DoomMapVertexColumn& column = columns.get(i);
         for ( j = column.getHeightCount() - 1; j >= 0; j-- ) {
             const Vector3Dd position(column.getPosition().x(),
                 column.getPosition().y(), column.getHeight(j));
-            const double distance = squaredDistance(camera, position, x, y);
+            const double distance = squaredDistance(cameraRef, position, x, y);
             if ( distance < nearest ) {
                 nearest = distance;
-                *outPick = DoomMapVertexPick(DoomMapVertexPick::MAP_VERTEX,
+                *outPickRef = DoomMapVertexPick(DoomMapVertexPick::MAP_VERTEX,
                     column.getIndex(), position);
                 picked = TRUE;
             }
         }
     }
     for ( i = 0; i < modelVertices.size(); i++ ) {
-        const double distance = squaredDistance(camera,
+        const double distance = squaredDistance(cameraRef,
             modelVertices.get(i).getPosition(), x, y);
         if ( distance < nearest ) {
             nearest = distance;
-            *outPick = modelVertices.get(i);
+            *outPickRef = modelVertices.get(i);
             picked = TRUE;
         }
     }
     return picked;
 }
 
-double DoomMapVertexPicker::squaredDistance(Camera* camera,
+double DoomMapVertexPicker::squaredDistance(Camera* cameraRef,
                                             const Vector3Dd& position,
                                             double x, double y)
 {
     Vector3Dd pixel;
-    if ( !camera->projectPoint(position, &pixel) ) {
+    if ( !cameraRef->projectPoint(position, &pixel) ) {
         return Double::MAX_VALUE;
     }
     return (pixel.x() - x) * (pixel.x() - x) +

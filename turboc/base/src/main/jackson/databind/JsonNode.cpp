@@ -44,10 +44,12 @@ parseAsDouble(const String& text, double defaultValue)
     if ( trimmed.isEmpty() ) {
         return defaultValue;
     }
-    const char* start = trimmed.c_str();
-    char* end = NULL;
-    double value = strtod(start, &end);
-    if ( (const char*)end != start + trimmed.length() ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = trimmed.c_str();
+    /// BORROW: place inside the parsed text; valid in this function; never deleted here.
+    char* endRef = NULL;
+    double value = strtod(startRef, &endRef);
+    if ( (const char*)endRef != startRef + trimmed.length() ) {
         return defaultValue;
     }
     return value;
@@ -273,15 +275,17 @@ JsonNode::get(const String& fieldName) const
 const JsonNode&
 JsonNode::path(long index) const
 {
-    const JsonNode* node = get(index);
-    return node != NULL ? *node : MISSING_NODE;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* nodeRef = get(index);
+    return nodeRef != NULL ? *nodeRef : MISSING_NODE;
 }
 
 const JsonNode&
 JsonNode::path(const String& fieldName) const
 {
-    const JsonNode* node = get(fieldName);
-    return node != NULL ? *node : MISSING_NODE;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* nodeRef = get(fieldName);
+    return nodeRef != NULL ? *nodeRef : MISSING_NODE;
 }
 
 Iterator<String>

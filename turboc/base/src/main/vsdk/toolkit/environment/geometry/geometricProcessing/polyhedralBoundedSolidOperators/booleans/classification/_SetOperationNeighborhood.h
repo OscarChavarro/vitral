@@ -38,9 +38,11 @@ private:
     Vector3Dd position;
 
     /** The face, for a point inside it; null for a vertex. */
-    _PolyhedralBoundedSolidFace* face;
+    /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* faceRef;
 
     /** Half-edges that start at the vertex, in walking order. */
+    /// ARENA: half-edges of the operand solid; deleted with that solid.
     ArrayList<_PolyhedralBoundedSolidHalfEdge*> spokes;
 
     /** From the vertex to the other end of each spoke (not normalized). */
@@ -51,20 +53,25 @@ private:
 
 public:
     /** Neighborhood of a vertex. */
-    _SetOperationNeighborhood(_PolyhedralBoundedSolidVertex* vertex,
+    /// BORROW: `vertexRef`: valid during the call; never deleted here.
+    _SetOperationNeighborhood(_PolyhedralBoundedSolidVertex* vertexRef,
         FaceNormals& faceNormals);
 
     /** Neighborhood of a point inside a face. */
-    _SetOperationNeighborhood(_PolyhedralBoundedSolidFace* face,
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    _SetOperationNeighborhood(_PolyhedralBoundedSolidFace* faceRef,
         const Vector3Dd& position, FaceNormals& faceNormals);
 
     /** From the start of the half-edge to its end. */
-    static Vector3Dd vectorOf(_PolyhedralBoundedSolidHalfEdge* he);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static Vector3Dd vectorOf(_PolyhedralBoundedSolidHalfEdge* heRef);
 
     int numberOfSectors() const;
     int previousSpoke(int i) const;
     int nextSector(int i) const;
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
     _PolyhedralBoundedSolidFace* faceOfSector(int i) const;
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     _PolyhedralBoundedSolidVertex* spokeEnd(int i) const;
     double angleOfSector(int sector) const;
 
@@ -93,7 +100,8 @@ private:
     ArrayList<Vector3Dd> references;
     ArrayList<double> angles;
 
-    static Vector3Dd unitNormal(_PolyhedralBoundedSolidFace* face,
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    static Vector3Dd unitNormal(_PolyhedralBoundedSolidFace* faceRef,
         FaceNormals& faceNormals);
     static Vector3Dd onPlane(const Vector3Dd& v, const Vector3Dd& normal);
     static double angleFrom(const Vector3Dd& reference,
@@ -102,7 +110,8 @@ private:
 
 public:
     const Vector3Dd &getPosition() const { return position; }
-    _PolyhedralBoundedSolidFace *getFace() const { return face; }
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace *getFace() const { return faceRef; }
     const ArrayList<_PolyhedralBoundedSolidHalfEdge*> &getSpokes() const { return spokes; }
     ArrayList<_PolyhedralBoundedSolidHalfEdge*> &getSpokes() { return spokes; }
     const ArrayList<Vector3Dd> &getSpokeVectors() const { return spokeVectors; }

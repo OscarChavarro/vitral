@@ -88,8 +88,9 @@ private:
     Point, normal (interpolated from the vertex normals when there are any)
     and texture coordinates of the hit at `t` on face `face`.
     */
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     void fillDetail(const Ray& ray, double t, int face, BOOLEAN normalReversed,
-        RayHit* hit) const;
+        RayHit* hitRef) const;
 
     /**
     @return the status of a query that cannot be answered, or `Hit` when it
@@ -109,6 +110,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /**
@@ -140,10 +142,13 @@ public:
     double getCreaseAngle() const;
     BOOLEAN isValid() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Geometry* copyGeometry() const;
 
-    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    void doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const;
 
     /**
     The face that a ray crosses at a distance known up to its rounding.
@@ -159,14 +164,17 @@ public:
     */
     RayCrossingSupport::Value emitRayCrossings(const Ray& ray,
         const RayCrossingQuery& query, RayCrossingSink& sink) const;
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call; never deleted here.
     RayFirstHitStatus::Value queryFirstHit(const Ray& ray,
-        const RayCrossingQuery& query, RayHit* result,
-        RayBoundary* boundary = NULL) const;
+        const RayCrossingQuery& query, RayHit* resultRef,
+        RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray,
-        const RayBoundary& boundary, RayHit* hit) const;
+        const RayBoundary& boundary, RayHit* hitRef) const;
 
     /** Bounds of the vertices used by the faces. */
     void getBounds(GeometryBounds& result) const;
+    /// OWN (return): new object; the caller deletes it.
     double* getMinMax() const;
 
     /**
@@ -186,6 +194,7 @@ public:
     not valid, has no faces or is not an oriented 2-manifold (with or
     without border)
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid() const;
 };
 

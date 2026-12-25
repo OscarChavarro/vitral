@@ -3,6 +3,11 @@
 
 /**
 The fields of a constant of DoomMapThingType: its number in the THINGS lump and its category
+
+C++ port note: the attributes are public because the static table `FIELDS` is
+initialized as an aggregate (this dialect allows it only without constructors
+and private attributes), so the compiler fills it and no code runs before
+`main`.
 */
 struct DoomMapThingTypeFields {
     long doomEdNum;

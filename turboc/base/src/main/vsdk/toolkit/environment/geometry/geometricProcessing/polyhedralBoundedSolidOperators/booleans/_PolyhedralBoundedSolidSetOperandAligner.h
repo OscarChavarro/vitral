@@ -45,15 +45,16 @@ class _PolyhedralBoundedSolidSetOperandAligner
     : public _PolyhedralBoundedSolidOperator {
 public:
     /**
-    Moves `solidB` so that its faces inside the band of a parallel face of
-    `solidA` lie on that face's plane.
+    Moves `solidBRef` so that its faces inside the band of a parallel face of
+    `solidARef` lie on that face's plane.
     C++ port note: Java returns the displacement or null; here the
     displacement goes to `outDisplacement` and the result tells whether
     something was moved.
-    @return true when `solidB` was moved
+    @return true when `solidBRef` was moved
     */
-    static BOOLEAN align(PolyhedralBoundedSolid* solidA,
-        PolyhedralBoundedSolid* solidB, Vector3Dd& outDisplacement);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    static BOOLEAN align(PolyhedralBoundedSolid* solidARef,
+        PolyhedralBoundedSolid* solidBRef, Vector3Dd& outDisplacement);
 
 #ifdef __TURBOC__
 public:
@@ -61,7 +62,8 @@ public:
 private:
 #endif
     _PolyhedralBoundedSolidSetOperandAligner();
-    static BOOLEAN firstVertex(_PolyhedralBoundedSolidFace* face,
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    static BOOLEAN firstVertex(_PolyhedralBoundedSolidFace* faceRef,
         Vector3Dd& out);
     static Vector3Dd unit(const Vector3Dd& vector);
 };

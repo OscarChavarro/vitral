@@ -48,7 +48,7 @@ FramebufferPainter::separator(int x, int y, int width)
 }
 
 int
-FramebufferPainter::mnemonicOffset(const char *text, char mnemonic)
+FramebufferPainter::mnemonicOffset(const char *textRef, char mnemonic)
 {
     if ( !mnemonic || (unsigned char)mnemonic >= 0x80 ) {
         return -1;
@@ -56,11 +56,11 @@ FramebufferPainter::mnemonicOffset(const char *text, char mnemonic)
     char lower = mnemonic >= 'A' && mnemonic <= 'Z' ? (char)(mnemonic - 'A' + 'a') : mnemonic;
     int fallback = -1;
     int i;
-    for ( i = 0; text[i]; i++ ) {
-        if ( text[i] == mnemonic ) {
+    for ( i = 0; textRef[i]; i++ ) {
+        if ( textRef[i] == mnemonic ) {
             return i;
         }
-        char c = text[i] >= 'A' && text[i] <= 'Z' ? (char)(text[i] - 'A' + 'a') : text[i];
+        char c = textRef[i] >= 'A' && textRef[i] <= 'Z' ? (char)(textRef[i] - 'A' + 'a') : textRef[i];
         if ( fallback < 0 && c == lower ) {
             fallback = i;
         }
@@ -69,19 +69,19 @@ FramebufferPainter::mnemonicOffset(const char *text, char mnemonic)
 }
 
 void
-FramebufferPainter::label(int x, int y, const char *text, char mnemonic, BOOLEAN enabled, BOOLEAN armed)
+FramebufferPainter::label(int x, int y, const char *textRef, char mnemonic, BOOLEAN enabled, BOOLEAN armed)
 {
     unsigned long color = armed ? theme.getArmedText() : theme.getText();
     if ( !enabled && theme.isShaded() ) {
-        surface.text(x + 1, y + 1, text, theme.getLight());
+        surface.text(x + 1, y + 1, textRef, theme.getLight());
         color = theme.getDisabledText();
     }
-    surface.text(x, y, text, color);
-    int offset = mnemonicOffset(text, mnemonic);
+    surface.text(x, y, textRef, color);
+    int offset = mnemonicOffset(textRef, mnemonic);
     if ( offset < 0 || !enabled ) {
         return;
     }
-    int left = x + surface.textWidth(text, offset);
+    int left = x + surface.textWidth(textRef, offset);
     int baseline = y + surface.fontHeight() - 2;
     surface.line(left, baseline, left + surface.fontWidth() - 2, baseline, color);
 }

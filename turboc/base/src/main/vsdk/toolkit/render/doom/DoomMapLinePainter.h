@@ -49,7 +49,8 @@ public:
     static const double LABEL_GAP;
 
 private:
-    static void addFrame(ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addFrame(ArrayList<Vector3Dd>* trianglesRef,
                          const DoomMapLineFrame& frame,
                          const CameraRaySampler& view, double nearPlane,
                          double width);
@@ -57,7 +58,8 @@ private:
     /**
     Adds the mark of each height of an edge, from its middle to its right
     */
-    static void addMarks(ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addMarks(ArrayList<Vector3Dd>* trianglesRef,
                          const DoomMapLineFrame& frame,
                          const CameraRaySampler& view, double nearPlane,
                          double width, double markLength);
@@ -70,7 +72,8 @@ private:
     plane of a perspective camera is left out, and a segment seen along its
     direction has no quadrilateral.
     */
-    static void addLine(ArrayList<Vector3Dd>* triangles,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addLine(ArrayList<Vector3Dd>* trianglesRef,
                         const Vector3Dd& start, const Vector3Dd& end,
                         const CameraRaySampler& view, double nearPlane,
                         double width);
@@ -78,32 +81,35 @@ private:
     /**
     Without a direction the number goes over the end
     */
-    static void addLabel(Gizmo2DDrawList* out, long vertex,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void addLabel(Gizmo2DDrawList* outRef, long vertex,
                          const Vector3Dd& pixel, const Vector3Dd& outwards,
-                         const InputGizmo2DPainter::TextMeasurer* measurer);
+                         const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
 public:
     /**
     Adds the quadrilaterals of some frames, as one list of triangles.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param camera the camera that shows the map, with its vectors updated
     @param emphasized whether the lines are thicker, as a line alone is
     */
-    static void paintFrames(Gizmo3DDrawList* out,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintFrames(Gizmo3DDrawList* outRef,
                             const ArrayList<DoomMapLineFrame>& frames,
                             const Camera& camera, BOOLEAN emphasized);
 
     /**
     Adds the quadrilaterals of some oriented edges, with their marks, as one
     list of triangles.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param camera the camera that shows the map, with its vectors updated
     @param width the thickness of the lines, in pixels: WIDTH,
     SELECTED_SIDE_WIDTH or RING_SIDE_WIDTH
     @param markLength the length of the marks, in pixels: MARK_LENGTH or
     EMPHASIZED_MARK_LENGTH
     */
-    static void paintSides(Gizmo3DDrawList* out,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintSides(Gizmo3DDrawList* outRef,
                            const ArrayList<DoomMapLineSideFrame>& sides,
                            const Camera& camera, double width,
                            double markLength);
@@ -112,14 +118,15 @@ public:
     Adds the numbers of the two vertices of a frame, each one beyond its end
     of the highest line of the frame, or nothing for an end that is out of the
     view.
-    @param out list that receives the labels, in pixels of the viewport from
+    @param outRef list that receives the labels, in pixels of the viewport from
     its upper left corner
-    @param camera the camera that shows the map, with its vectors updated
-    @param measurer the measurer of the texts of the adapter
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param measurerRef the measurer of the texts of the adapter
     */
-    static void paintLabels(Gizmo2DDrawList* out,
-                            const DoomMapLineFrame& frame, Camera* camera,
-                            const InputGizmo2DPainter::TextMeasurer* measurer);
+    /// BORROW: `outRef`, `cameraRef`, `measurerRef`: valid during the call; never deleted here.
+    static void paintLabels(Gizmo2DDrawList* outRef,
+                            const DoomMapLineFrame& frame, Camera* cameraRef,
+                            const InputGizmo2DPainter::TextMeasurer* measurerRef);
 };
 
 #endif

@@ -15,9 +15,18 @@ ReaderPlyResult::~ReaderPlyResult()
     }
 }
 
+void ReaderPlyResult::setTriangleMesh(TriangleMesh *value)
+{
+    if ( value != triangleMesh ) {
+        delete triangleMesh;
+        triangleMesh = value;
+    }
+}
+
 TriangleMesh* ReaderPlyResult::detachTriangleMesh()
 {
-    TriangleMesh* out = triangleMesh;
+    /// BORROW: `triangleMesh`; valid in this function; never deleted here.
+    TriangleMesh* outRef = triangleMesh;
     triangleMesh = 0;
-    return out;
+    return outRef;
 }

@@ -14,11 +14,11 @@ BOOLEAN CsgPointProof::append(const CsgPointProof& other)
     for (long int i=0;i<other.evidence.size();++i) if (!evidence.add(other.evidence.get(i))) { clear(); return FALSE; }
     return TRUE;
 }
-BOOLEAN CsgPointProof::prepend(const CsgOperandView* operand)
+BOOLEAN CsgPointProof::prepend(const CsgOperandView* operandRef)
 {
     if (!available) return FALSE;
     for (long int i=0;i<evidence.size();++i)
-        if (!evidence.get(i).prepend(operand)) { clear(); return FALSE; }
+        if (!evidence.get(i).prepend(operandRef)) { clear(); return FALSE; }
     return TRUE;
 }
 void CsgPointProof::reverseOrientation()

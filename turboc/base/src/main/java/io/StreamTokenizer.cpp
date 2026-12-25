@@ -173,9 +173,11 @@ StreamTokenizer::nextToken() {
         if ( (ct & CT_ALPHA) != 0 ) {
             int capacity = 32;
             int length = 0;
+            /// OWN: deleted in this function.
             char *buf = new char[capacity];
             do {
                 if ( length + 1 >= capacity ) {
+                    /// OWN: deleted in this function.
                     char *bigger = new char[capacity * 2];
                     for ( int i = 0; i < length; i++ ) bigger[i] = buf[i];
                     delete[] buf;

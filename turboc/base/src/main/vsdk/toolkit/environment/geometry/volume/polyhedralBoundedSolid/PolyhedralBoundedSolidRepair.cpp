@@ -55,50 +55,61 @@ solid; they are not deleted here.
 */
 PolyhedralBoundedSolidRepair::Report
 PolyhedralBoundedSolidRepair::remakeEmanatingHalfEdgeReferences(
-    PolyhedralBoundedSolid* solid)
+    PolyhedralBoundedSolid* solidRef)
 {
     int relinked = 0;
     int removed = 0;
     long int i;
     long int j;
 
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        _PolyhedralBoundedSolidVertex* v = solid->getVerticesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* he = v->getEmanatingHalfEdge();
-        if ( he == NULL || he->getStartingVertex() != v ||
-             he->getParentLoop() == NULL ||
-             !he->getParentLoop()->getHalfEdgesList().contains(he) ) {
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidVertex* vRef = solidRef->getVerticesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidVertex::getEmanatingHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = vRef->getEmanatingHalfEdge();
+        if ( heRef == NULL || heRef->getStartingVertex() != vRef ||
+             heRef->getParentLoop() == NULL ||
+             !heRef->getParentLoop()->getHalfEdgesList().contains(heRef) ) {
             relinked++;
         }
-        v->setEmanatingHalfEdge(NULL);
+        vRef->setEmanatingHalfEdge(NULL);
     }
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* face = solid->getPolygonsList().get(i);
-        for ( j = 0; j < face->getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop* loop;
-            _PolyhedralBoundedSolidHalfEdge* he;
-            _PolyhedralBoundedSolidHalfEdge* heStart;
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* faceRef = solidRef->getPolygonsList().get(i);
+        for ( j = 0; j < faceRef->getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidLoop* loopRef;
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+            /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function;
+            /// never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heRef;
+            /// BORROW: `heRef`; valid in this function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* heStartRef;
 
-            loop = face->getBoundariesList().get(j);
-            he = loop->getBoundaryStartHalfEdge();
-            if ( he == NULL ) {
+            loopRef = faceRef->getBoundariesList().get(j);
+            heRef = loopRef->getBoundaryStartHalfEdge();
+            if ( heRef == NULL ) {
                 continue;
             }
-            heStart = he;
+            heStartRef = heRef;
             do {
-                he->getStartingVertex()->setEmanatingHalfEdge(he);
-                he = he->next();
-                if ( he == NULL ) {
+                heRef->getStartingVertex()->setEmanatingHalfEdge(heRef);
+                heRef = heRef->next();
+                if ( heRef == NULL ) {
                     break;
                 }
-            } while ( he != heStart );
+            } while ( heRef != heStartRef );
         }
     }
 
-    for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
-        if ( solid->getVerticesList().get(i)->getEmanatingHalfEdge() == NULL ) {
-            solid->getVerticesList().remove(i);
+    for ( i = 0; i < solidRef->getVerticesList().size(); i++ ) {
+        if ( solidRef->getVerticesList().get(i)->getEmanatingHalfEdge() == NULL ) {
+            solidRef->retireVertex(solidRef->getVerticesList().get(i));
+            solidRef->getVerticesList().remove(i);
             relinked--;
             removed++;
             i--;

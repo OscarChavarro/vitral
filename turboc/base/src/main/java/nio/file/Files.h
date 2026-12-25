@@ -23,12 +23,14 @@ class Files {
 
     /**
     Reads a whole file.
-    @param outLength the number of bytes of the file (C++ has no
+    @param outLengthRef the number of bytes of the file (C++ has no
     `byte[].length`)
     @return the bytes, in an array owned by the caller (`delete[]`), or NULL
     if the file could not be read (Java throws IOException)
     */
-    static unsigned char *readAllBytes(const Path &path, int *outLength);
+    /// BORROW: `outLengthRef`: valid during the call; never deleted here.
+    /// OWN (return): new array; the caller releases it with `delete[]`.
+    static unsigned char *readAllBytes(const Path &path, int *outLengthRef);
 
     /**
     Writes the bytes as the whole content of a file, which is created if it
@@ -36,7 +38,8 @@ class Files {
     @return false if the file could not be created or written (Java throws
     IOException)
     */
-    static BOOLEAN write(const Path &path, const unsigned char *bytes, int length);
+    /// BORROW: `bytesRef`: valid during the call; never deleted here.
+    static BOOLEAN write(const Path &path, const unsigned char *bytesRef, int length);
 
     /**
     Copies a file to another one, which must not exist.

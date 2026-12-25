@@ -1,9 +1,9 @@
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 
-WidgetMenu::WidgetMenu(Widget* c) : name(""), mnemonic('\0'), accelerator("")
+WidgetMenu::WidgetMenu(Widget* cRef) : name(""), mnemonic('\0'), accelerator("")
 {
-    context = c;
+    contextRef = cRef;
 }
 
 ArrayList<WidgetMenuElement*>& WidgetMenu::getChildren()
@@ -18,9 +18,9 @@ void WidgetMenu::setName(const String& n)
     accelerator = processAccelerator(n);
 }
 
-void WidgetMenu::addChild(WidgetMenuElement* i)
+void WidgetMenu::addChild(WidgetMenuElement* iRef)
 {
-    children.add(i);
+    children.add(iRef);
 }
 
 String WidgetMenu::toString(int level) const

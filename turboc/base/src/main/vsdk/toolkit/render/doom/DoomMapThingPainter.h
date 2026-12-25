@@ -43,6 +43,7 @@ public:
 
 private:
     double size;
+    /// OWN: blocks made on demand by `getSolid`; deleted in the destructor.
     PolyhedralBoundedSolid* solids[DoomMapThingShape::COUNT];
     RendererConfiguration quality;
 
@@ -52,7 +53,8 @@ private:
     Adds the corners of a polygon centered at the origin, counterclockwise from the angle `first` (radians from +X),
     alternating the radius `outer` and the radius `inner`
     */
-    static void addPolygon(ArrayList<Vector3Dd>* outline, int corners, double outer, double inner, double first);
+    /// BORROW: `outlineRef`: valid during the call; never deleted here.
+    static void addPolygon(ArrayList<Vector3Dd>* outlineRef, int corners, double outer, double inner, double first);
 
     DoomMapThingPainter(const DoomMapThingPainter& other);
     DoomMapThingPainter& operator=(const DoomMapThingPainter& other);
@@ -74,11 +76,13 @@ public:
     /**
     The block of a shape, made the first time it is asked for
     */
+    /// BORROW (return): element of `solids`; never deleted by the caller.
     PolyhedralBoundedSolid* getSolid(DoomMapThingShape shape);
 
     /**
     The block of the things of a category
     */
+    /// BORROW (return): result of `DoomMapThingPainter::getSolid`; never deleted by the caller.
     PolyhedralBoundedSolid* getSolid(DoomMapThingCategory category);
 
     /**
@@ -103,6 +107,7 @@ public:
     /**
     The block of an outline, counterclockwise seen from +Z, `thickness` units high
     */
+    /// OWN (return): new object; the caller deletes it.
     static PolyhedralBoundedSolid* createSolid(const ArrayList<Vector3Dd>& outline, double thickness);
 
     /**

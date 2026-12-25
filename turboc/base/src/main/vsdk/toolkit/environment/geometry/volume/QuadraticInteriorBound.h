@@ -9,8 +9,9 @@
 // positive bound can be verified. Caller checks the interval environment.
 class QuadraticInteriorBound {
 public:
+    /// BORROW: `gradientRef`, `quadraticRef`: valid during the call; never deleted here.
     static double improve(double radius, const FloatingInterval& localSquared,
-        const FloatingInterval gradient[3], const FloatingInterval quadratic[3][3],
+        const FloatingInterval gradientRef[3], const FloatingInterval quadraticRef[3][3],
         double spectralUpper);
 };
 

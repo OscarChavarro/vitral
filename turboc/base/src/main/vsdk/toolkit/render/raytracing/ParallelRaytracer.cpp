@@ -31,60 +31,101 @@
 #include "vsdk/toolkit/render/raytracing/SimpleRaytracer.h"
 #include "java/lang/Exception.h"
 
-struct ParallelRaytracerConsumerThreadData {
-    ParallelProgressMonitorConsumer* consumer;
+class ParallelRaytracerConsumerThreadData {
+  private:
+    /// BORROW: consumer of the `executeWithEncoder` call, which joins the thread before it ends.
+    ParallelProgressMonitorConsumer* consumerRef;
+
+  public:
+    /// BORROW (return): the attribute `consumerRef`; never deleted by the caller.
+    ParallelProgressMonitorConsumer* getConsumerRef() const { return consumerRef; }
+    /// BORROW: `value`: kept in attribute `consumerRef`; never deleted here.
+    void setConsumerRef(ParallelProgressMonitorConsumer* value) { consumerRef = value; }
 };
 
 class ParallelRaytracerTileWorker : public Callable<Void*> {
   private:
-    ConcurrentLinkedQueue<RasterTileArea>* pendingTiles;
-    RGBImageUncompressed* resultingImage;
-    ZBuffer* depthBuffer;
-    const DepthBufferEncoder* depthEncoder;
-    const RendererConfiguration* rendererConfiguration;
-    SimpleSceneSnapshot* sceneSnapshot;
-    ProgressMonitor* progressReporter;
-    RenderRayStatistics* rayStatistics; // This worker's slot, read after the join
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    ConcurrentLinkedQueue<RasterTileArea>* pendingTilesRef;
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    RGBImageUncompressed* resultingImageRef;
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    ZBuffer* depthBufferRef;
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    const DepthBufferEncoder* depthEncoderRef;
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    const RendererConfiguration* rendererConfigurationRef;
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    SimpleSceneSnapshot* sceneSnapshotRef;
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    ProgressMonitor* progressReporterRef;
+    /// BORROW: owned by the caller of the parallel call, which waits for its workers; never deleted
+    /// here.
+    RenderRayStatistics* rayStatisticsRef; // This worker's slot, read after the join
 
   public:
-    ParallelRaytracerTileWorker(ConcurrentLinkedQueue<RasterTileArea>* pendingTiles,
-               RGBImageUncompressed* resultingImage,
-               ZBuffer* depthBuffer,
-               const DepthBufferEncoder* depthEncoder,
-               const RendererConfiguration* rendererConfiguration,
-               SimpleSceneSnapshot* sceneSnapshot,
-               ProgressMonitor* progressReporter,
-               RenderRayStatistics* rayStatistics)
-        : pendingTiles(pendingTiles),
-          resultingImage(resultingImage),
-          depthBuffer(depthBuffer),
-          depthEncoder(depthEncoder),
-          rendererConfiguration(rendererConfiguration),
-          sceneSnapshot(sceneSnapshot),
-          progressReporter(progressReporter),
-          rayStatistics(rayStatistics)
+    /// BORROW: `pendingTilesRef`: kept in attribute `pendingTilesRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `depthBufferRef`: kept in attribute `depthBufferRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `depthEncoderRef`: kept in attribute `depthEncoderRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef` (see its
+    /// owner); never deleted here.
+    /// BORROW: `sceneSnapshotRef`: kept in attribute `sceneSnapshotRef` (see its owner); never
+    /// deleted here.
+    /// BORROW: `progressReporterRef`: kept in attribute `progressReporterRef` (see its owner);
+    /// never deleted here.
+    /// BORROW: `rayStatisticsRef`: kept in attribute `rayStatisticsRef` (see its owner); never
+    /// deleted here.
+    ParallelRaytracerTileWorker(ConcurrentLinkedQueue<RasterTileArea>* pendingTilesRef,
+               RGBImageUncompressed* resultingImageRef,
+               ZBuffer* depthBufferRef,
+               const DepthBufferEncoder* depthEncoderRef,
+               const RendererConfiguration* rendererConfigurationRef,
+               SimpleSceneSnapshot* sceneSnapshotRef,
+               ProgressMonitor* progressReporterRef,
+               RenderRayStatistics* rayStatisticsRef)
+        : pendingTilesRef(pendingTilesRef),
+          resultingImageRef(resultingImageRef),
+          depthBufferRef(depthBufferRef),
+          depthEncoderRef(depthEncoderRef),
+          rendererConfigurationRef(rendererConfigurationRef),
+          sceneSnapshotRef(sceneSnapshotRef),
+          progressReporterRef(progressReporterRef),
+          rayStatisticsRef(rayStatisticsRef)
     {
     }
 
+    /// OWN (return): null, or a new object; the caller of `Future::get` deletes it.
     virtual Void* call()
     {
-        RasterTileArea tile(resultingImage, 0, 0,
-            resultingImage->getXSize(), resultingImage->getYSize());
+        RasterTileArea tile(resultingImageRef, 0, 0,
+            resultingImageRef->getXSize(), resultingImageRef->getYSize());
         SimpleRaytracer raytracer;
 
-        while ( pendingTiles->poll(&tile) ) {
-            raytracer.execute(resultingImage,
-                              rendererConfiguration,
-                              sceneSnapshot,
-                              progressReporter,
-                              depthBuffer,
-                              depthEncoder,
+        while ( pendingTilesRef->poll(&tile) ) {
+            raytracer.execute(resultingImageRef,
+                              rendererConfigurationRef,
+                              sceneSnapshotRef,
+                              progressReporterRef,
+                              depthBufferRef,
+                              depthEncoderRef,
                               tile.getStartX(),
                               tile.getStartY(),
                               tile.getEndX(),
                               tile.getEndY());
         }
-        *rayStatistics = raytracer.getRayStatistics();
+        *rayStatisticsRef = raytracer.getRayStatistics();
         return NULL;
     }
 };
@@ -186,11 +227,12 @@ ExecutorService* ParallelRaytracer::getExecutorService()
     return executorService;
 }
 
-void* ParallelRaytracer::progressConsumerMain(void* arg)
+void* ParallelRaytracer::progressConsumerMain(void* argRef)
 {
-    ParallelRaytracerConsumerThreadData* data =
-        ((ParallelRaytracerConsumerThreadData*)(arg));
-    data->consumer->run();
+    /// BORROW: parameter `argRef`; valid in this function; never deleted here.
+    ParallelRaytracerConsumerThreadData* dataRef =
+        ((ParallelRaytracerConsumerThreadData*)(argRef));
+    dataRef->getConsumerRef()->run();
     return 0;
 }
 
@@ -206,73 +248,73 @@ long long ParallelRaytracer::calculateTotalProgressElements(
 }
 
 void ParallelRaytracer::execute(
-    RGBImageUncompressed* resultingImage,
-    const RendererConfiguration* rendererConfiguration,
-    SimpleSceneSnapshot* sceneSnapshot,
+    RGBImageUncompressed* resultingImageRef,
+    const RendererConfiguration* rendererConfigurationRef,
+    SimpleSceneSnapshot* sceneSnapshotRef,
     BOOLEAN reportProgress)
 {
-    if ( resultingImage->getXSize() <= 0 || resultingImage->getYSize() <= 0 ) {
+    if ( resultingImageRef->getXSize() <= 0 || resultingImageRef->getYSize() <= 0 ) {
         return;
     }
     if ( depthBufferMode == DepthBufferMode::NONE ) {
-        executeWithEncoder(resultingImage, 0, 0, rendererConfiguration,
-            sceneSnapshot, reportProgress);
+        executeWithEncoder(resultingImageRef, 0, 0, rendererConfigurationRef,
+            sceneSnapshotRef, reportProgress);
         return;
     }
     if ( depthBuffer == 0 ||
-         depthBuffer->getXSize() != resultingImage->getXSize() ||
-         depthBuffer->getYSize() != resultingImage->getYSize() ) {
+         depthBuffer->getXSize() != resultingImageRef->getXSize() ||
+         depthBuffer->getYSize() != resultingImageRef->getYSize() ) {
         delete depthBuffer;
-        depthBuffer = new ZBuffer(resultingImage->getXSize(),
-            resultingImage->getYSize());
+        depthBuffer = new ZBuffer(resultingImageRef->getXSize(),
+            resultingImageRef->getYSize());
     }
     DepthBufferEncoder depthEncoder(depthBufferMode,
-        sceneSnapshot->getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
-    executeWithEncoder(resultingImage, depthBuffer, &depthEncoder,
-        rendererConfiguration, sceneSnapshot, reportProgress);
+        sceneSnapshotRef->getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
+    executeWithEncoder(resultingImageRef, depthBuffer, &depthEncoder,
+        rendererConfigurationRef, sceneSnapshotRef, reportProgress);
 }
 
 void ParallelRaytracer::execute(
-    RGBImageUncompressed* resultingImage,
-    ZBuffer* outDepth,
+    RGBImageUncompressed* resultingImageRef,
+    ZBuffer* outDepthRef,
     DepthBufferMode depthMode,
-    const RendererConfiguration* rendererConfiguration,
-    SimpleSceneSnapshot* sceneSnapshot,
+    const RendererConfiguration* rendererConfigurationRef,
+    SimpleSceneSnapshot* sceneSnapshotRef,
     BOOLEAN reportProgress)
 {
-    if ( outDepth == 0 || depthMode == DepthBufferMode::NONE ) {
-        executeWithEncoder(resultingImage, 0, 0, rendererConfiguration,
-            sceneSnapshot, reportProgress);
+    if ( outDepthRef == 0 || depthMode == DepthBufferMode::NONE ) {
+        executeWithEncoder(resultingImageRef, 0, 0, rendererConfigurationRef,
+            sceneSnapshotRef, reportProgress);
         return;
     }
-    if ( outDepth->getXSize() != resultingImage->getXSize() ||
-         outDepth->getYSize() != resultingImage->getYSize() ) {
+    if ( outDepthRef->getXSize() != resultingImageRef->getXSize() ||
+         outDepthRef->getYSize() != resultingImageRef->getYSize() ) {
         Logger::reportMessage("ParallelRaytracer", Logger::ERROR, "execute",
             "Depth buffer size must match the image size");
         throw VSDKFatalException("Depth buffer size must match the image size");
     }
     DepthBufferEncoder depthEncoder(depthMode,
-        sceneSnapshot->getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
-    executeWithEncoder(resultingImage, outDepth, &depthEncoder,
-        rendererConfiguration, sceneSnapshot, reportProgress);
+        sceneSnapshotRef->getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
+    executeWithEncoder(resultingImageRef, outDepthRef, &depthEncoder,
+        rendererConfigurationRef, sceneSnapshotRef, reportProgress);
 }
 
 void ParallelRaytracer::executeWithEncoder(
-    RGBImageUncompressed* resultingImage,
-    ZBuffer* outDepth,
-    const DepthBufferEncoder* depthEncoder,
-    const RendererConfiguration* rendererConfiguration,
-    SimpleSceneSnapshot* sceneSnapshot,
+    RGBImageUncompressed* resultingImageRef,
+    ZBuffer* outDepthRef,
+    const DepthBufferEncoder* depthEncoderRef,
+    const RendererConfiguration* rendererConfigurationRef,
+    SimpleSceneSnapshot* sceneSnapshotRef,
     BOOLEAN reportProgress)
 {
-    if ( resultingImage->getXSize() <= 0 || resultingImage->getYSize() <= 0 ) {
+    if ( resultingImageRef->getXSize() <= 0 || resultingImageRef->getYSize() <= 0 ) {
         return;
     }
     RasterTileGenerator tileGenerator(
         RasterTileGenerationStrategy::LINEAR,
-        resultingImage,
-        resultingImage->getXSize(),
-        resultingImage->getYSize(),
+        resultingImageRef,
+        resultingImageRef->getXSize(),
+        resultingImageRef->getYSize(),
         numberOfThreads * BANDS_PER_THREAD);
     ArrayList<RasterTileArea> generatedTiles = tileGenerator.getTiles();
     ConcurrentLinkedQueue<RasterTileArea> pendingTiles(generatedTiles);
@@ -280,18 +322,19 @@ void ParallelRaytracer::executeWithEncoder(
     ConcurrentLinkedQueue<ParallelProgressMonitorEvent> progressEvents;
     ParallelProgressMonitorProducer producer(&progressEvents);
     ParallelProgressMonitorConsumer consumer(&progressEvents);
-    ProgressMonitor* progressReporter = 0;
+    /// BORROW: `producer`; valid in this function; never deleted here.
+    ProgressMonitor* progressReporterRef = 0;
 
 #ifdef VITRAL_WITH_POSIX_THREADS
     pthread_t consumerThread;
     ParallelRaytracerConsumerThreadData consumerData;
-    consumerData.consumer = &consumer;
+    consumerData.setConsumerRef(&consumer);
 #endif
 
     if ( reportProgress ) {
         printf("Starting parallel raytracing with %d threads.\n", numberOfThreads);
         producer.init(calculateTotalProgressElements(generatedTiles));
-        progressReporter = &producer;
+        progressReporterRef = &producer;
 #ifdef VITRAL_WITH_POSIX_THREADS
         pthread_create(&consumerThread, 0, &progressConsumerMain, &consumerData);
 #endif
@@ -299,8 +342,8 @@ void ParallelRaytracer::executeWithEncoder(
 
     // Built here, before the workers start: their own calls only read.
     SimpleRaytracer::prepareAccelerationStructures(
-        sceneSnapshot->getSimpleBodies(), rendererConfiguration);
-    sceneSnapshot->prepare();
+        sceneSnapshotRef->getSimpleBodies(), rendererConfigurationRef);
+    sceneSnapshotRef->prepare();
 
     long i;
     rayStatistics.clear();
@@ -314,12 +357,12 @@ void ParallelRaytracer::executeWithEncoder(
         futures.add(FutureTask<Void*>::submit(getExecutorService(),
             new ParallelRaytracerTileWorker(
             &pendingTiles,
-            resultingImage,
-            depthEncoder != 0 ? outDepth : 0,
-            depthEncoder,
-            rendererConfiguration,
-            sceneSnapshot,
-            progressReporter,
+            resultingImageRef,
+            depthEncoderRef != 0 ? outDepthRef : 0,
+            depthEncoderRef,
+            rendererConfigurationRef,
+            sceneSnapshotRef,
+            progressReporterRef,
             &workerRayStatistics.get(i))));
     }
 

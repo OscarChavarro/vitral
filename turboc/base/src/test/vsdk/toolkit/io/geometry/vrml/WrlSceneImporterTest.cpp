@@ -208,8 +208,8 @@ TEST(WrlSceneImporterTest, SphereTextureFollowsTheVrmlConvention)
         EXPECT_NEAR(hit.getV(), 0.5, 1e-6);
         // The row the shaders sample: row 0 at v = 1
         RGBPixel *pixel = texture->getPixelRgb(((int)(u * 8.0)), ((int)((1.0 - hit.getV()) * 4.0)));
-        EXPECT_EQ(((unsigned char)(pixel->r)), samples[i][4]);
-        EXPECT_EQ(((unsigned char)(pixel->g)), samples[i][5]);
+        EXPECT_EQ(((unsigned char)(pixel->getR())), samples[i][4]);
+        EXPECT_EQ(((unsigned char)(pixel->getG())), samples[i][5]);
         delete pixel;
     }
     // The lighter top row is up (+Y in VRML)
@@ -218,7 +218,7 @@ TEST(WrlSceneImporterTest, SphereTextureFollowsTheVrmlConvention)
     ASSERT_TRUE(body->doIntersectionFirstHit(Ray::fromAffine(up.multiply(20.0), up.multiply(-1.0)), &hit));
     EXPECT_GT(hit.getV(), 0.75);
     RGBPixel *pixel = texture->getPixelRgb(0, ((int)((1.0 - hit.getV()) * 4.0)));
-    EXPECT_EQ(((unsigned char)(pixel->r)), 0xFF);
+    EXPECT_EQ(((unsigned char)(pixel->getR())), 0xFF);
     delete pixel;
 }
 

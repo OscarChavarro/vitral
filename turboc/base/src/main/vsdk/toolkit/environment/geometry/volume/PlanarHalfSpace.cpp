@@ -42,6 +42,7 @@ PlanarHalfSpace::PlanarHalfSpace(const InfinitePlane& boundary) : plane(boundary
 void PlanarHalfSpace::addControlSpecifications()
 {
     // Turbo C++ 3.0 crashes with the new of a template class as an argument
+    /// OWN: handed to list `controlAccessors`.
     MemberEntityControlAccessor<PlanarHalfSpace, double> *accessor;
     accessor = new MemberEntityControlAccessor<PlanarHalfSpace, double>(
         &PlanarHalfSpace::getA, &PlanarHalfSpace::setA);
@@ -90,6 +91,7 @@ PolyhedralBoundedSolid* PlanarHalfSpace::exportToPolyhedralBoundedSolid(
     Vector3Dd minimum(-halfSize, -halfSize, -depth);
     Vector3Dd maximum(halfSize, halfSize, 0);
     Box box(minimum, maximum);
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* solid = box.exportToPolyhedralBoundedSolid();
     long int i;
     for ( i = 0; i < solid->getVerticesList().size(); i++ ) {
@@ -183,24 +185,24 @@ int PlanarHalfSpace::doContainmentTest(const Vector3Dd& point, double tolerance)
 }
 
 RayFirstHitStatus::Value PlanarHalfSpace::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* hit, RayBoundary* boundary) const
+    RayHit* hitRef, RayBoundary* boundaryRef) const
 {
-    if (boundary) *boundary = RayBoundary();
+    if (boundaryRef) *boundaryRef = RayBoundary();
     RayBoundary planeBoundary;
-    const RayFirstHitStatus::Value status = plane.queryFirstHit(ray, query, hit,
-        boundary ? &planeBoundary : (RayBoundary*)NULL);
-    if (status == RayFirstHitStatus::Hit && boundary) *boundary = RayBoundary(planeBoundary.getT(), this);
+    const RayFirstHitStatus::Value status = plane.queryFirstHit(ray, query, hitRef,
+        boundaryRef ? &planeBoundary : (RayBoundary*)NULL);
+    if (status == RayFirstHitStatus::Hit && boundaryRef) *boundaryRef = RayBoundary(planeBoundary.getT(), this);
     return status;
 }
 
 RayFirstHitStatus::Value PlanarHalfSpace::querySurfaceDetail(const Ray& ray,
-    const RayBoundary& boundary, RayHit* hit) const
+    const RayBoundary& boundary, RayHit* hitRef) const
 {
-    if (hit) hit->clear();
-    if (!hit || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
+    if (hitRef) hitRef->clear();
+    if (!hitRef || boundary.getGeometry() != this || !Double::isFinite(boundary.getT()))
         return RayFirstHitStatus::InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus::Unsupported;
-    return plane.querySurfaceDetail(ray, RayBoundary(boundary.getT(), &plane, boundary.isNormalReversed()), hit);
+    return plane.querySurfaceDetail(ray, RayBoundary(boundary.getT(), &plane, boundary.isNormalReversed()), hitRef);
 }
 
 RayCrossingSupport::Value PlanarHalfSpace::emitRayCrossings(const Ray& ray,
@@ -256,14 +258,14 @@ RaySolidQueryStatus::Value PlanarHalfSpace::classifyRay(const Ray& ray,
     return RaySolidQueryStatus::Supported;
 }
 
-BOOLEAN PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hit) const
+BOOLEAN PlanarHalfSpace::doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const
 {
-    return queryFirstHit(ray, RayCrossingQuery(0, Double::POSITIVE_INFINITY), hit) == RayFirstHitStatus::Hit;
+    return queryFirstHit(ray, RayCrossingQuery(0, Double::POSITIVE_INFINITY), hitRef) == RayFirstHitStatus::Hit;
 }
 
-void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hit) const
+void PlanarHalfSpace::doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const
 {
-    plane.doExtraInformation(ray, t, hit);
+    plane.doExtraInformation(ray, t, hitRef);
 }
 
 const Class PlanarHalfSpace::CLASS = { "PlanarHalfSpace", &Solid::CLASS };

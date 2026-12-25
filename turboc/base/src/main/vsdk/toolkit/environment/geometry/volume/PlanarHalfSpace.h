@@ -29,6 +29,7 @@ public:
     static const double DEFAULT_EXPORT_DEPTH;
 
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     PlanarHalfSpace(double a, double b, double c, double d);
     explicit PlanarHalfSpace(const InfinitePlane& boundary);
@@ -41,6 +42,7 @@ public:
     void setB(double b) { plane.setB(b); }
     void setC(double c) { plane.setC(c); }
     void setD(double d) { plane.setD(d); }
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
     const InfinitePlane& getBoundaryPlane() const { return plane; }
     InfinitePlane& getBoundaryPlane() { return plane; }
@@ -51,19 +53,26 @@ public:
     virtual int doContainmentTest(const Vector3Dd& point, double tolerance);
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
-    virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary, RayHit* hitRef) const;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = NULL) const;
+        RayHit* hitRef, RayBoundary* boundaryRef = NULL) const;
     virtual RaySolidQueryStatus::Value classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit) const;
-    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const;
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     /**
     Bounded part of the half space with the default size (see
     `exportToPolyhedralBoundedSolid(double, double)`).
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     /**
@@ -78,6 +87,7 @@ public:
     @return a new polyhedral solid, owned by the caller, or null if the plane
     is not valid
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(double halfSize,
         double depth);
 };

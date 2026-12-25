@@ -39,10 +39,14 @@ opt in through `denotesPlacedGeometry`.
 */
 class SceneSolid : public Entity {
 protected:
+    /// BORROW: geometry that the queries read, or null: `ownedGeometry`, or the one of the caller of
+    /// `setGeometryReference`; never deleted through this pointer. It has no `Ref` in its name
+    /// because the bodies of the applications (PovRay's `PovrayBody`) read it with this one.
     Geometry* geometry;
 private:
-    /// False when the geometry is shared (see `setGeometryReference`)
-    BOOLEAN ownsGeometry;
+    /// OWN: geometry given to `setGeometry`, null when it is of another owner; deleted when
+    /// replaced or in the destructor.
+    Geometry* ownedGeometry;
     BOOLEAN geometryIsSphere;
     BOOLEAN geometryTestsBounds;
     String name;
@@ -54,7 +58,8 @@ private:
     static GeometryContainment::Value classifyPlacedSolidCertified(const Geometry& geometry,
         const Matrix4x4d& forward, const Vector3Dd& point, double distanceTolerance);
     static GeometryContainment::Value orientSide(GeometryContainment::Value side, BOOLEAN inverted);
-    GeometryDistanceStatus::Value queryDenotedSphere(const Sphere*& sphere, BOOLEAN& inverted,
+    /// BORROW: `sphereRef`: valid during the call; never deleted here.
+    GeometryDistanceStatus::Value queryDenotedSphere(const Sphere*& sphereRef, BOOLEAN& inverted,
         Matrix4x4d& forward, Matrix4x4d& inverse) const;
 
 protected:
@@ -78,10 +83,12 @@ protected:
     equivalence and the boundary distances are computed from it.
     @return false when no such solid exists
     */
-    virtual BOOLEAN queryDenotedSolid(const Geometry*& intrinsic, BOOLEAN& inverted) const;
+    /// BORROW: `intrinsicRef`: valid during the call; never deleted here.
+    virtual BOOLEAN queryDenotedSolid(const Geometry*& intrinsicRef, BOOLEAN& inverted) const;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     // The single certified world-space point classification for an intrinsic
     // solid under a validated affine pair. Spheres use the ellipsoid distance
@@ -101,26 +108,34 @@ public:
     long long getModificationVersion() const;
     void setName(const String& n);
 
+    /// BORROW (return): attribute `geometry`; never deleted by the caller.
     virtual Geometry* getGeometry() const;
     // Whether a CSG traversal may descend into this body's geometry as its
     // solid: exactly when the body denotes its placed geometry.
     BOOLEAN isStructuralTraversalSafe() const;
     // Borrowed core solid only when scene-specific policies preserve it exactly.
-    // Unknown subclasses must opt in explicitly; nullptr means not comparable.
+    // Unknown subclasses must opt in explicitly; NULL means not comparable.
+    /// BORROW (return): local `intrinsicRef`, result of `SceneSolid::getGeometry`; never deleted by
+    /// the caller.
     virtual const Geometry* getSolidEquivalenceGeometry() const;
     /**
     Sets the geometry, taking its ownership (it is deleted with this body or
     when replaced).
     @param g new geometry, or null
     */
+    /// OWN: `g`: ownership passes to this body; deleted when replaced or in the destructor.
     virtual void setGeometry(Geometry* g);
     /**
     Sets a geometry shared with other owners (i.e. a primitive instanced by
-    several bodies): this body does not delete it.
-    @param g shared geometry, or null
+    several bodies): this body does not delete it. If it is the geometry that
+    this body already owns, the body keeps its ownership.
+    @param gRef shared geometry, or null
     */
-    virtual void setGeometryReference(Geometry* g);
+    /// BORROW: `gRef`: geometry of another owner; must outlive this body or be replaced before;
+    /// never deleted here.
+    virtual void setGeometryReference(Geometry* gRef);
     /// The material reported with this body's ray crossings, or null
+    /// BORROW (return): material of the subclass, null here; never deleted by the caller.
     virtual Material* getSurfaceMaterial() const;
 
     // Column-vector affine geometry-to-parent placement, including all layers.
@@ -142,12 +157,17 @@ public:
     // exterior of this body's solid; never Boundary.
     virtual GeometryContainment::Value classifyWorldBoxCertified(const GeometryBounds& box) const;
 
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const = 0;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const = 0;
     // doIntersectionFirstHit with the scratch of the calling thread (see
     // Geometry::doIntersectionFirstHit); the default ignores the workspace.
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
-        RayQueryWorkspace* workspace) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const = 0;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef,
+        RayQueryWorkspace* workspaceRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const = 0;
     virtual RayCrossingSupport::Value emitRayCrossings(
         const Ray&, const RayCrossingQuery&, RayCrossingSink&) const;
     // Zero tolerance classifies the mapped local point. Positive world-space

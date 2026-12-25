@@ -14,10 +14,12 @@ class ThreadFactory {
     virtual ~ThreadFactory() {}
 
     /**
-    @param task what the thread runs; it belongs to the executor
+    @param taskRef what the thread runs; it belongs to the executor
     @return a thread that is not started yet, owned by the caller
     */
-    virtual Thread *newThread(Runnable *task) = 0;
+    /// BORROW: `taskRef`: task of the caller; must live until its `run` ends; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    virtual Thread *newThread(Runnable *taskRef) = 0;
 };
 
 #endif

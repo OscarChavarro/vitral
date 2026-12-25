@@ -4,12 +4,12 @@
 #include "vsdk/toolkit/render/ClipSpaceLineProjector.h"
 #include "vsdk/toolkit/render/HomogeneousClipper.h"
 
-ClipSpaceLineProjector::ClipSpaceLineProjector(const Camera* camera)
-    : projection(camera->calculateProjectionMatrix())
+ClipSpaceLineProjector::ClipSpaceLineProjector(const Camera* cameraRef)
+    : projection(cameraRef->calculateProjectionMatrix())
 {
 }
 
-BOOLEAN ClipSpaceLineProjector::addSegment(Calligraphic2DBuffer* out,
+BOOLEAN ClipSpaceLineProjector::addSegment(Calligraphic2DBuffer* outRef,
     const Vector3Dd& p0, const Vector3Dd& p1) const
 {
     Vector4Dd clipped0;
@@ -21,18 +21,18 @@ BOOLEAN ClipSpaceLineProjector::addSegment(Calligraphic2DBuffer* out,
     }
     Vector4Dd ndc0 = clipped0.dividedByW();
     Vector4Dd ndc1 = clipped1.dividedByW();
-    out->add2DLine(ndc0.x(), ndc0.y(), ndc1.x(), ndc1.y());
+    outRef->add2DLine(ndc0.x(), ndc0.y(), ndc1.x(), ndc1.y());
     return TRUE;
 }
 
-BOOLEAN ClipSpaceLineProjector::addSegment(Calligraphic2DBuffer* out,
+BOOLEAN ClipSpaceLineProjector::addSegment(Calligraphic2DBuffer* outRef,
     const Matrix4x4d& transform, const Vector3Dd& p0,
     const Vector3Dd& p1) const
 {
-    return addSegment(out, transform.multiply(p0), transform.multiply(p1));
+    return addSegment(outRef, transform.multiply(p0), transform.multiply(p1));
 }
 
-BOOLEAN ClipSpaceLineProjector::addPoint(Calligraphic2DBuffer* out,
+BOOLEAN ClipSpaceLineProjector::addPoint(Calligraphic2DBuffer* outRef,
                                       const Vector3Dd& p) const
 {
     Vector4Dd clip = projection.multiply(Vector4Dd(p));
@@ -41,6 +41,6 @@ BOOLEAN ClipSpaceLineProjector::addPoint(Calligraphic2DBuffer* out,
         return FALSE;
     }
     Vector4Dd ndc = clip.dividedByW();
-    out->add2DLine(ndc.x(), ndc.y(), ndc.x(), ndc.y());
+    outRef->add2DLine(ndc.x(), ndc.y(), ndc.x(), ndc.y());
     return TRUE;
 }

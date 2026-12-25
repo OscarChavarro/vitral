@@ -1,20 +1,20 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgDyadicTransform.h"
-BOOLEAN CsgDyadicTransform::dot(const CsgDyadic* a, const CsgDyadic* b, int count, CsgDyadic& result)
+BOOLEAN CsgDyadicTransform::dot(const CsgDyadic* aRef, const CsgDyadic* bRef, int count, CsgDyadic& result)
 {
-    if (!a || !b || count<=0 || count>4) return FALSE;
+    if (!aRef || !bRef || count<=0 || count>4) return FALSE;
     CsgDyadic sum;
     for (int i=0;i<count;++i) {
         CsgDyadic product,next;
-        if (!CsgDyadic::multiply(a[i],b[i],product) || !CsgDyadic::add(sum,product,next)) return FALSE;
+        if (!CsgDyadic::multiply(aRef[i],bRef[i],product) || !CsgDyadic::add(sum,product,next)) return FALSE;
         sum=next;
     }
     result=sum; return TRUE;
 }
-BOOLEAN CsgDyadicTransform::inverseNumerator(const Matrix4x4d& forward, CsgDyadic result[4][4])
+BOOLEAN CsgDyadicTransform::inverseNumerator(const Matrix4x4d& forward, CsgDyadic resultRef[4][4])
 { int i; int j;
-    if (!result || forward.get(3,0)!=0 || forward.get(3,1)!=0 || forward.get(3,2)!=0 || forward.get(3,3)!=1) return FALSE;
+    if (!resultRef || forward.get(3,0)!=0 || forward.get(3,1)!=0 || forward.get(3,2)!=0 || forward.get(3,3)!=1) return FALSE;
     CsgDyadic matrix[3][3], translation[3], cofactors[3][3], candidate[4][4];
     for (i =0;i<3;++i) {
         if (!CsgDyadic::fromDouble(-forward.get(i,3),translation[i])) return FALSE;
@@ -34,6 +34,6 @@ BOOLEAN CsgDyadicTransform::inverseNumerator(const Matrix4x4d& forward, CsgDyadi
         if (!dot(candidate[i],translation,3,candidate[i][3])) return FALSE;
     }
     candidate[3][3]=determinant;
-    for (i =0;i<4;++i) for (j =0;j<4;++j) result[i][j]=candidate[i][j];
+    for (i =0;i<4;++i) for (j =0;j<4;++j) resultRef[i][j]=candidate[i][j];
     return TRUE;
 }

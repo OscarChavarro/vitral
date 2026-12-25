@@ -8,10 +8,12 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DContourWA.h"
 class _Polygon2DWA {
 private:
+    /// OWN: elements deleted in `_Polygon2DWA::~_Polygon2DWA`.
     ArrayList<_Polygon2DContourWA*> loops;
 
 private:
-    _Polygon2DContourWA* currentLoop;
+    /// ARENA: contour of `loops`; deleted with this polygon.
+    _Polygon2DContourWA* currentLoopRef;
 
     BOOLEAN areCollinearAndOposite2DVectors(const Vertex2D& vEndA, const Vertex2D& vStartAB, const Vertex2D& vEndB);
 
@@ -26,6 +28,10 @@ public:
 
     const ArrayList<_Polygon2DContourWA*> &getLoops() const { return loops; }
     ArrayList<_Polygon2DContourWA*> &getLoops() { return loops; }
+private:
+    // Not copyable: declared and not defined
+    _Polygon2DWA(const _Polygon2DWA&);
+    _Polygon2DWA& operator=(const _Polygon2DWA&);
 };
 
 #endif

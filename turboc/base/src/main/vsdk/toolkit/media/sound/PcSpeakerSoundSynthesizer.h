@@ -66,6 +66,7 @@ class PcSpeakerSoundSynthesizer
     samples of 16 bits, one run of samplesPerTone(sampleRate) samples for each
     tone
     */
+    /// OWN (return): new object; the caller deletes it.
     static PcmSound *toPcmSound(const PcSpeakerSound &sound, long sampleRate);
 };
 

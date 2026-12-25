@@ -8,8 +8,8 @@ int _SocketInputStream::read() {
     return (n <= 0) ? -1 : ((int)(b));
 }
 
-int _SocketInputStream::read(unsigned char* buffer, int offset, int length) {
-    ssize_t n = ::recv(fd_, buffer + offset, ((size_t)(length)), 0);
+int _SocketInputStream::read(unsigned char* bufferRef, int offset, int length) {
+    ssize_t n = ::recv(fd_, bufferRef + offset, ((size_t)(length)), 0);
     return (n <= 0) ? -1 : ((int)(n));
 }
 

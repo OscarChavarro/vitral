@@ -3,9 +3,10 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "vsdk/toolkit/gui/dialog/components/DialogFileFilter.h"
 
-static String lowerCase(const char* text)
+/// BORROW: `textRef`: valid during the call; never deleted here.
+static String lowerCase(const char* textRef)
 {
-    return String(text != NULL ? text : "").toLowerCase();
+    return String(textRef != NULL ? textRef : "").toLowerCase();
 }
 
 DialogFileFilter::DialogFileFilter()

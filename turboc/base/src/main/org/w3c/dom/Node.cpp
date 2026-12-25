@@ -13,7 +13,7 @@
 Node::Node(short nodeType, const String& nodeName,
            const String& nodeValue)
     : nodeType(nodeType), nodeName(nodeName), nodeValue(nodeValue),
-      parentNode(NULL), attributeMap(NULL)
+      parentNodeRef(NULL), attributeMap(NULL)
 {
     if ( nodeType == ELEMENT_NODE ) {
         attributeMap = new NamedNodeMap(&attributes);
@@ -62,7 +62,7 @@ void Node::setNodeValue(const String& value)
 
 Node* Node::getParentNode() const
 {
-    return parentNode;
+    return parentNodeRef;
 }
 
 Node* Node::getFirstChild() const
@@ -83,7 +83,7 @@ Node* Node::appendChild(Node* child)
     if ( child == NULL ) {
         return NULL;
     }
-    child->parentNode = this;
+    child->parentNodeRef = this;
     children.add(child);
     return child;
 }
@@ -124,23 +124,23 @@ void Node::setTextContent(const String& textContent)
 
 int NamedNodeMap::getLength() const
 {
-    return (int)nodes->size();
+    return (int)nodesRef->size();
 }
 
 Node* NamedNodeMap::item(int index) const
 {
-    if ( index < 0 || index >= (int)nodes->size() ) {
+    if ( index < 0 || index >= (int)nodesRef->size() ) {
         return NULL;
     }
-    return nodes->get(index);
+    return nodesRef->get(index);
 }
 
 Node* NamedNodeMap::getNamedItem(const String& name) const
 {
     long i;
-    for ( i = 0; i < nodes->size(); i++ ) {
-        if ( nodes->get(i)->getNodeName().equals(name) ) {
-            return nodes->get(i);
+    for ( i = 0; i < nodesRef->size(); i++ ) {
+        if ( nodesRef->get(i)->getNodeName().equals(name) ) {
+            return nodesRef->get(i);
         }
     }
     return NULL;
@@ -160,11 +160,12 @@ const String& Element::getTagName() const
 
 String Element::getAttribute(const String& name) const
 {
-    Node* attribute = getAttributes()->getNamedItem(name);
-    if ( attribute == NULL ) {
+    /// BORROW: result of `NamedNodeMap::getNamedItem`; valid in this function; never deleted here.
+    Node* attributeRef = getAttributes()->getNamedItem(name);
+    if ( attributeRef == NULL ) {
         return String("");
     }
-    return attribute->getNodeValue();
+    return attributeRef->getNodeValue();
 }
 
 BOOLEAN Element::hasAttribute(const String& name) const
@@ -175,9 +176,10 @@ BOOLEAN Element::hasAttribute(const String& name) const
 void Element::setAttribute(const String& name,
                            const String& value)
 {
-    Node* attribute = getAttributes()->getNamedItem(name);
-    if ( attribute != NULL ) {
-        attribute->setNodeValue(value);
+    /// BORROW: result of `NamedNodeMap::getNamedItem`; valid in this function; never deleted here.
+    Node* attributeRef = getAttributes()->getNamedItem(name);
+    if ( attributeRef != NULL ) {
+        attributeRef->setNodeValue(value);
         return;
     }
     addAttribute(new Node(ATTRIBUTE_NODE, name, value));
@@ -185,7 +187,7 @@ void Element::setAttribute(const String& name,
 
 void Node::addAttribute(Node* attribute)
 {
-    attribute->parentNode = this;
+    attribute->parentNodeRef = this;
     attributes.add(attribute);
 }
 
@@ -217,19 +219,21 @@ Element* Document::getDocumentElement() const
     return NULL;
 }
 
-static void collectElementsByTagName(const Node* node,
+/// BORROW: `nodeRef`: valid during the call; never deleted here.
+static void collectElementsByTagName(const Node* nodeRef,
                                      const String& tagName,
                                      ArrayList<Node*>& out)
 {
-    NodeList list = node->getChildNodes();
+    NodeList list = nodeRef->getChildNodes();
     int i;
     for ( i = 0; i < list.getLength(); i++ ) {
-        Node* child = list.item(i);
-        if ( child->getNodeType() == Node::ELEMENT_NODE ) {
-            if ( child->getNodeName().equals(tagName) ) {
-                out.add(child);
+        /// BORROW: result of `NodeList::item`; valid in this function; never deleted here.
+        Node* childRef = list.item(i);
+        if ( childRef->getNodeType() == Node::ELEMENT_NODE ) {
+            if ( childRef->getNodeName().equals(tagName) ) {
+                out.add(childRef);
             }
-            collectElementsByTagName(child, tagName, out);
+            collectElementsByTagName(childRef, tagName, out);
         }
     }
 }

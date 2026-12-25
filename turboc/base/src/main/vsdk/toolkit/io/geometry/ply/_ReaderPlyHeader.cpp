@@ -40,63 +40,67 @@ _ReaderPlyHeader::_ReaderPlyHeader() : format(ASCII), elements()
 {
 }
 
-static BOOLEAN fail(String* problem, const String& text)
+/// BORROW: `problemRef`: valid during the call; never deleted here.
+static BOOLEAN fail(String* problemRef, const String& text)
 {
-    if ( problem != 0 ) {
-        *problem = text;
+    if ( problemRef != 0 ) {
+        *problemRef = text;
     }
     return FALSE;
 }
 
-static BOOLEAN plyFormat(const String& name, int* format, String* problem)
+/// BORROW: `formatRef`, `problemRef`: valid during the call; never deleted here.
+static BOOLEAN plyFormat(const String& name, int* formatRef, String* problemRef)
 {
     if ( name.equals("ascii") ) {
-        *format = _ReaderPlyHeader::ASCII;
+        *formatRef = _ReaderPlyHeader::ASCII;
     }
     else if ( name.equals("binary_little_endian") ) {
-        *format = _ReaderPlyHeader::BINARY_LITTLE_ENDIAN;
+        *formatRef = _ReaderPlyHeader::BINARY_LITTLE_ENDIAN;
     }
     else if ( name.equals("binary_big_endian") ) {
-        *format = _ReaderPlyHeader::BINARY_BIG_ENDIAN;
+        *formatRef = _ReaderPlyHeader::BINARY_BIG_ENDIAN;
     }
     else {
-        return fail(problem, String("unsupported PLY format: ") + name);
+        return fail(problemRef, String("unsupported PLY format: ") + name);
     }
     return TRUE;
 }
 
+/// BORROW: `problemRef`: valid during the call; never deleted here.
 static BOOLEAN requireTokens(const ArrayList<String>& tokens, int count,
-                             const String& line, String* problem)
+                             const String& line, String* problemRef)
 {
     if ( tokens.size() < count ) {
-        return fail(problem, String("PLY header line \"") + line + "\" is malformed");
+        return fail(problemRef, String("PLY header line \"") + line + "\" is malformed");
     }
     return TRUE;
 }
 
 // `property type name` or `property list countType type name`.
+/// BORROW: `propertyRef`, `problemRef`: valid during the call; never deleted here.
 static BOOLEAN plyProperty(const ArrayList<String>& tokens, const String& line,
-                           _ReaderPlyProperty* property, String* problem)
+                           _ReaderPlyProperty* propertyRef, String* problemRef)
 {
     if ( tokens.size() >= 2 && tokens.get(1).equals("list") ) {
-        if ( !requireTokens(tokens, 5, line, problem) ) {
+        if ( !requireTokens(tokens, 5, line, problemRef) ) {
             return FALSE;
         }
-        *property = _ReaderPlyProperty(tokens.get(4), tokens.get(2), tokens.get(3));
+        *propertyRef = _ReaderPlyProperty(tokens.get(4), tokens.get(2), tokens.get(3));
         return TRUE;
     }
-    if ( !requireTokens(tokens, 3, line, problem) ) {
+    if ( !requireTokens(tokens, 3, line, problemRef) ) {
         return FALSE;
     }
-    *property = _ReaderPlyProperty(tokens.get(2), tokens.get(1));
+    *propertyRef = _ReaderPlyProperty(tokens.get(2), tokens.get(1));
     return TRUE;
 }
 
-BOOLEAN _ReaderPlyHeader::read(InputStream& input, _ReaderPlyHeader* header, String* problem)
+BOOLEAN _ReaderPlyHeader::read(InputStream& input, _ReaderPlyHeader* headerRef, String* problemRef)
 {
     String line;
     if ( !readLine(input, &line) || !line.trim().equals("ply") ) {
-        return fail(problem, "input is not a PLY stream");
+        return fail(problemRef, "input is not a PLY stream");
     }
 
     while ( readLine(input, &line) ) {
@@ -109,32 +113,32 @@ BOOLEAN _ReaderPlyHeader::read(InputStream& input, _ReaderPlyHeader* header, Str
             return TRUE;
         }
         else if ( keyword.equals("format") ) {
-            if ( !requireTokens(tokens, 2, line, problem) ||
-                 !plyFormat(tokens.get(1).toLowerCase(), &header->format, problem) ) {
+            if ( !requireTokens(tokens, 2, line, problemRef) ||
+                 !plyFormat(tokens.get(1).toLowerCase(), &headerRef->format, problemRef) ) {
                 return FALSE;
             }
         }
         else if ( keyword.equals("element") ) {
             int count = 0;
-            if ( !requireTokens(tokens, 3, line, problem) ||
-                 !parseInt(tokens.get(2), &count, problem) ) {
+            if ( !requireTokens(tokens, 3, line, problemRef) ||
+                 !parseInt(tokens.get(2), &count, problemRef) ) {
                 return FALSE;
             }
-            header->elements.add(_ReaderPlyElement(tokens.get(1), count));
+            headerRef->elements.add(_ReaderPlyElement(tokens.get(1), count));
         }
-        else if ( keyword.equals("property") && !header->elements.isEmpty() ) {
+        else if ( keyword.equals("property") && !headerRef->elements.isEmpty() ) {
             _ReaderPlyProperty property;
-            if ( !plyProperty(tokens, line, &property, problem) ) {
+            if ( !plyProperty(tokens, line, &property, problemRef) ) {
                 return FALSE;
             }
-            header->elements.get(header->elements.size() - 1).getProperties().add(property);
+            headerRef->elements.get(headerRef->elements.size() - 1).getProperties().add(property);
         }
         // comment, obj_info and properties before any element are ignored
     }
-    return fail(problem, "PLY header ends before end_header");
+    return fail(problemRef, "PLY header ends before end_header");
 }
 
-BOOLEAN _ReaderPlyHeader::readLine(InputStream& input, String* line)
+BOOLEAN _ReaderPlyHeader::readLine(InputStream& input, String* lineRef)
 {
     int value = input.read();
     if ( value < 0 ) {
@@ -146,7 +150,7 @@ BOOLEAN _ReaderPlyHeader::readLine(InputStream& input, String* line)
             out.append((char)value);
         }
     }
-    *line = out.toString();
+    *lineRef = out.toString();
     return TRUE;
 }
 
@@ -160,33 +164,40 @@ ArrayList<String> _ReaderPlyHeader::splitWhitespace(const String& line)
     return tokens;
 }
 
-static BOOLEAN notANumber(const String& text, String* problem)
+/// BORROW: `problemRef`: valid during the call; never deleted here.
+static BOOLEAN notANumber(const String& text, String* problemRef)
 {
-    return fail(problem, String("For input string: \"") + text + "\"");
+    return fail(problemRef, String("For input string: \"") + text + "\"");
 }
 
-BOOLEAN _ReaderPlyHeader::parseInt(const String& text, int* value, String* problem)
+BOOLEAN _ReaderPlyHeader::parseInt(const String& text, int* valueRef, String* problemRef)
 {
-    const char* start = text.c_str();
-    char* end = 0;
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    /// BORROW: position after the number in the parsed text; valid in this function; never deleted
+    /// here.
+    char* endRef = 0;
     errno = 0;
-    long number = strtol(start, &end, 10);
-    if ( end == start || *end != '\0' || errno != 0 ||
+    long number = strtol(startRef, &endRef, 10);
+    if ( endRef == startRef || *endRef != '\0' || errno != 0 ||
          number < INT_MIN || number > INT_MAX ) {
-        return notANumber(text, problem);
+        return notANumber(text, problemRef);
     }
-    *value = (int)number;
+    *valueRef = (int)number;
     return TRUE;
 }
 
-BOOLEAN _ReaderPlyHeader::parseDouble(const String& text, double* value, String* problem)
+BOOLEAN _ReaderPlyHeader::parseDouble(const String& text, double* valueRef, String* problemRef)
 {
-    const char* start = text.c_str();
-    char* end = 0;
-    double number = strtod(start, &end);
-    if ( end == start || *end != '\0' ) {
-        return notANumber(text, problem);
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* startRef = text.c_str();
+    /// BORROW: position after the number in the parsed text; valid in this function; never deleted
+    /// here.
+    char* endRef = 0;
+    double number = strtod(startRef, &endRef);
+    if ( endRef == startRef || *endRef != '\0' ) {
+        return notANumber(text, problemRef);
     }
-    *value = number;
+    *valueRef = number;
     return TRUE;
 }

@@ -9,14 +9,17 @@
 #include "vsdk/toolkit/io/network/WebSocketClient.h"
 
 
-static int findText(const String& text, const char* needle, int fromIndex = 0)
+/// BORROW: `needleRef`: valid during the call; never deleted here.
+static int findText(const String& text, const char* needleRef, int fromIndex = 0)
 {
-    const char* base = text.c_str();
-    const char* p = strstr(base + fromIndex, needle);
-    if ( p == 0 ) {
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char* baseRef = text.c_str();
+    /// BORROW: result of `strstr`; valid in this function; never deleted here.
+    const char* pRef = strstr(baseRef + fromIndex, needleRef);
+    if ( pRef == 0 ) {
         return -1;
     }
-    return ((int)(p - base));
+    return ((int)(pRef - baseRef));
 }
 
 WebSocketClient::WebSocketClient(Socket* socket)
@@ -37,6 +40,7 @@ WebSocketClient* WebSocketClient::connect(const String& serviceUrl)
         return 0;
     }
 
+    /// OWN: deleted in this function, handed to `socket`.
     Socket* socket = new Socket(url.host, url.port);
     if ( !socket->isConnected() ) {
         delete socket;
@@ -60,9 +64,9 @@ WebSocketClient* WebSocketClient::connect(const String& serviceUrl)
     return new WebSocketClient(socket);
 }
 
-BOOLEAN WebSocketClient::readText(String* outPayload)
+BOOLEAN WebSocketClient::readText(String* outPayloadRef)
 {
-    if ( socket == 0 || !open || outPayload == 0 ) {
+    if ( socket == 0 || !open || outPayloadRef == 0 ) {
         return FALSE;
     }
 
@@ -122,6 +126,7 @@ BOOLEAN WebSocketClient::readText(String* outPayload)
             continue;
         }
 
+        /// OWN: deleted in this function.
         char* payload = new char[((size_t)(payloadLen)) + 1];
         if ( !readExact(socket, (unsigned char*)payload, (int)payloadLen) ) {
             delete[] payload;
@@ -138,7 +143,7 @@ BOOLEAN WebSocketClient::readText(String* outPayload)
         message.append(payload);
         delete[] payload;
         if ( last ) {
-            *outPayload = message.toString();
+            *outPayloadRef = message.toString();
             return TRUE;
         }
         inMessage = TRUE;
@@ -167,9 +172,10 @@ BOOLEAN WebSocketClient::sendClose(int statusCode, const String& reason)
 
     BOOLEAN sent = FALSE;
     try {
-        OutputStream* output = socket->getOutputStream();
-        output->write(frame, 0, 6 + length);
-        output->flush();
+        /// BORROW: result of `Socket::getOutputStream`; valid in this function; never deleted here.
+        OutputStream* outputRef = socket->getOutputStream();
+        outputRef->write(frame, 0, 6 + length);
+        outputRef->flush();
         sent = TRUE;
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -193,10 +199,11 @@ BOOLEAN WebSocketClient::isOpen() const
     return open;
 }
 
-BOOLEAN WebSocketClient::parseUrl(const String& url, ParsedUrl* outUrl)
+BOOLEAN WebSocketClient::parseUrl(const String& url, ParsedUrl* outUrlRef)
 {
-    const char* prefix = "ws://";
-    if ( !extractStringPrefix(url, prefix) ) {
+    /// BORROW: string constant; valid in this function; never deleted here.
+    const char* prefixRef = "ws://";
+    if ( !extractStringPrefix(url, prefixRef) ) {
         return FALSE;
     }
 
@@ -205,37 +212,38 @@ BOOLEAN WebSocketClient::parseUrl(const String& url, ParsedUrl* outUrl)
     String hostPort;
     if ( pathStart == -1 ) {
         hostPort = url.substring(hostStart);
-        outUrl->path = "/";
+        outUrlRef->path = "/";
     }
     else {
         hostPort = url.substring(hostStart, pathStart);
-        outUrl->path = url.substring(pathStart);
+        outUrlRef->path = url.substring(pathStart);
     }
 
     int colon = hostPort.indexOf(':');
     if ( colon == -1 ) {
-        outUrl->host = hostPort;
-        outUrl->port = 80;
+        outUrlRef->host = hostPort;
+        outUrlRef->port = 80;
     }
     else {
-        outUrl->host = hostPort.substring(0, colon);
-        outUrl->port = atoi(hostPort.substring(colon + 1).c_str());
+        outUrlRef->host = hostPort.substring(0, colon);
+        outUrlRef->port = atoi(hostPort.substring(colon + 1).c_str());
     }
-    return !outUrl->host.isEmpty() && outUrl->port > 0;
+    return !outUrlRef->host.isEmpty() && outUrlRef->port > 0;
 }
 
-BOOLEAN WebSocketClient::extractStringPrefix(const String& text, const char* prefix)
+BOOLEAN WebSocketClient::extractStringPrefix(const String& text, const char* prefixRef)
 {
-    return findText(text, prefix) == 0;
+    return findText(text, prefixRef) == 0;
 }
 
-BOOLEAN WebSocketClient::readHttpHeader(Socket* socket, String* outHeader)
+BOOLEAN WebSocketClient::readHttpHeader(Socket* socketRef, String* outHeaderRef)
 {
     char buffer[8192];
     int n = 0;
-    InputStream* input = socket->getInputStream();
+    /// BORROW: result of `Socket::getInputStream`; valid in this function; never deleted here.
+    InputStream* inputRef = socketRef->getInputStream();
     while ( n < 8191 ) {
-        int c = input->read();
+        int c = inputRef->read();
         if ( c < 0 ) {
             return FALSE;
         }
@@ -246,11 +254,11 @@ BOOLEAN WebSocketClient::readHttpHeader(Socket* socket, String* outHeader)
         }
     }
     buffer[n] = '\0';
-    *outHeader = String(buffer);
+    *outHeaderRef = String(buffer);
     return TRUE;
 }
 
-BOOLEAN WebSocketClient::sendHandshake(Socket* socket, const ParsedUrl& url)
+BOOLEAN WebSocketClient::sendHandshake(Socket* socketRef, const ParsedUrl& url)
 {
     String request = String("GET ") + url.path + " HTTP/1.1\r\n"
         + "Host: " + url.host + "\r\n"
@@ -259,20 +267,22 @@ BOOLEAN WebSocketClient::sendHandshake(Socket* socket, const ParsedUrl& url)
         + "Sec-WebSocketClient-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n"
         + "Sec-WebSocketClient-Version: 13\r\n\r\n";
 
-    OutputStream* output = socket->getOutputStream();
-    output->write(((const unsigned char*)(request.c_str())), 0, request.length());
-    output->flush();
+    /// BORROW: result of `Socket::getOutputStream`; valid in this function; never deleted here.
+    OutputStream* outputRef = socketRef->getOutputStream();
+    outputRef->write(((const unsigned char*)(request.c_str())), 0, request.length());
+    outputRef->flush();
 
     String response;
-    return readHttpHeader(socket, &response) && findText(response, "101") != -1;
+    return readHttpHeader(socketRef, &response) && findText(response, "101") != -1;
 }
 
-BOOLEAN WebSocketClient::readExact(Socket* socket, unsigned char* buffer, int length)
+BOOLEAN WebSocketClient::readExact(Socket* socketRef, unsigned char* bufferRef, int length)
 {
     int done = 0;
-    InputStream* input = socket->getInputStream();
+    /// BORROW: result of `Socket::getInputStream`; valid in this function; never deleted here.
+    InputStream* inputRef = socketRef->getInputStream();
     while ( done < length ) {
-        int n = input->read(buffer, done, length - done);
+        int n = inputRef->read(bufferRef, done, length - done);
         if ( n <= 0 ) {
             return FALSE;
         }
@@ -281,12 +291,12 @@ BOOLEAN WebSocketClient::readExact(Socket* socket, unsigned char* buffer, int le
     return TRUE;
 }
 
-BOOLEAN WebSocketClient::discard(Socket* socket, unsigned long long length)
+BOOLEAN WebSocketClient::discard(Socket* socketRef, unsigned long long length)
 {
     unsigned char buffer[512];
     while ( length > 0 ) {
         int chunk = length > sizeof(buffer) ? ((int)(sizeof(buffer))) : ((int)(length));
-        if ( !readExact(socket, buffer, chunk) ) {
+        if ( !readExact(socketRef, buffer, chunk) ) {
             return FALSE;
         }
         length -= ((unsigned long long)(chunk));

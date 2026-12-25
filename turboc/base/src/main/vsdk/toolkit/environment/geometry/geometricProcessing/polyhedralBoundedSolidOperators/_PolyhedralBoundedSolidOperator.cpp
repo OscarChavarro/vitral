@@ -24,7 +24,7 @@ PolyhedralBoundedSolidNumericPolicy::ToleranceContext
     _PolyhedralBoundedSolidOperator::numericContext =
     PolyhedralBoundedSolidNumericPolicy::defaultContext();
 
-_PolyhedralBoundedSolidIdNamespace* _PolyhedralBoundedSolidOperator::idNamespace =
+_PolyhedralBoundedSolidIdNamespace* _PolyhedralBoundedSolidOperator::idNamespaceRef =
     NULL;
 
 
@@ -44,7 +44,8 @@ private:
     ArrayList<double> v;
 
 public:
-    explicit _OuterLoopShadow(_PolyhedralBoundedSolidFace* f);
+    /// BORROW: `fRef`: valid during the call; never deleted here.
+    explicit _OuterLoopShadow(_PolyhedralBoundedSolidFace* fRef);
     double clearance(const Vector3Dd& point) const;
     int contains(const Vector3Dd& point) const;
 };
@@ -55,9 +56,13 @@ same division (Java private nested class `_RingSideTest`).
 */
 class _RingSideTest {
 private:
-    _PolyhedralBoundedSolidFace* firstFace;
-    _PolyhedralBoundedSolidFace* secondFace;
+    /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* firstFaceRef;
+    /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* secondFaceRef;
+    /// OWN: deleted in `_RingSideTest::~_RingSideTest`.
     _OuterLoopShadow* shadow1;
+    /// OWN: deleted in `_RingSideTest::~_RingSideTest`.
     _OuterLoopShadow* shadow2;
     double tolerance;
 
@@ -65,37 +70,43 @@ private:
     _RingSideTest& operator=(const _RingSideTest& other);
 
 public:
-    _RingSideTest(_PolyhedralBoundedSolidFace* f1,
-        _PolyhedralBoundedSolidFace* f2);
+    /// ARENA: `f1Ref`, `f2Ref`: face of the solid's `polygonsList`; deleted with the solid.
+    _RingSideTest(_PolyhedralBoundedSolidFace* f1Ref,
+        _PolyhedralBoundedSolidFace* f2Ref);
     ~_RingSideTest();
-    int side(_PolyhedralBoundedSolidLoop* l);
+    /// BORROW: `lRef`: valid during the call; never deleted here.
+    int side(_PolyhedralBoundedSolidLoop* lRef);
 };
 
 /// Name of the system property that enables the pipeline traces
+/// BORROW: string constant; never deleted.
 static const char* const TRACE_PIPELINE_SUMMARY = "vsdk.setop.tracePipelineSummary";
 
+/// BORROW: `eRef`: valid during the call; never deleted here.
 static BOOLEAN searchForEdge(CircularArrayList<_PolyhedralBoundedSolidEdge*>& l,
-                   _PolyhedralBoundedSolidEdge* e)
+                   _PolyhedralBoundedSolidEdge* eRef)
 {
     long i;
 
     for ( i = 0; i < l.size(); i++ ) {
-        if ( l.get(i) == e ) return TRUE;
+        if ( l.get(i) == eRef ) return TRUE;
     }
     return FALSE;
 }
 
+/// BORROW: `vRef`: valid during the call; never deleted here.
 static BOOLEAN searchForVertex(CircularArrayList<_PolyhedralBoundedSolidVertex*>& l,
-                     _PolyhedralBoundedSolidVertex* v)
+                     _PolyhedralBoundedSolidVertex* vRef)
 {
     long i;
 
     for ( i = 0; i < l.size(); i++ ) {
-        if ( l.get(i) == v ) return TRUE;
+        if ( l.get(i) == vRef ) return TRUE;
     }
     return FALSE;
 }
 
+/// BORROW (return): string constant; never deleted by the caller.
 static const char* booleanName(BOOLEAN value)
 {
     return value ? "true" : "false";
@@ -103,131 +114,149 @@ static const char* booleanName(BOOLEAN value)
 
 
 void _PolyhedralBoundedSolidOperator::setNumericContext(
-    const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* context)
+    const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* contextRef)
 {
-    if ( context == NULL ) {
+    if ( contextRef == NULL ) {
         numericContext = PolyhedralBoundedSolidNumericPolicy::defaultContext();
     }
     else {
-        numericContext = *context;
+        numericContext = *contextRef;
     }
 }
 
 void _PolyhedralBoundedSolidOperator::setIdNamespace(
-    _PolyhedralBoundedSolidIdNamespace* ns)
+    _PolyhedralBoundedSolidIdNamespace* nsRef)
 {
-    idNamespace = ns;
+    idNamespaceRef = nsRef;
 }
 
 BOOLEAN _PolyhedralBoundedSolidOperator::neighbor(
-    _PolyhedralBoundedSolidHalfEdge* h1, _PolyhedralBoundedSolidHalfEdge* h2)
+    _PolyhedralBoundedSolidHalfEdge* h1Ref, _PolyhedralBoundedSolidHalfEdge* h2Ref)
 {
-    return (h1->getParentLoop()->getParentFace() == h2->getParentLoop()->getParentFace()) &&
+    return (h1Ref->getParentLoop()->getParentFace() == h2Ref->getParentLoop()->getParentFace()) &&
         ( (
-          h1 == h1->getParentEdge()->getRightHalf() && h2 == h2->getParentEdge()->getLeftHalf()
+          h1Ref == h1Ref->getParentEdge()->getRightHalf() && h2Ref == h2Ref->getParentEdge()->getLeftHalf()
           ) ||
           (
-          h1 == h1->getParentEdge()->getLeftHalf() && h2 == h2->getParentEdge()->getRightHalf()
+          h1Ref == h1Ref->getParentEdge()->getLeftHalf() && h2Ref == h2Ref->getParentEdge()->getRightHalf()
           ) );
 }
 
-void _PolyhedralBoundedSolidOperator::cleanup(PolyhedralBoundedSolid* s)
+void _PolyhedralBoundedSolidOperator::cleanup(PolyhedralBoundedSolid* sRef)
 {
     long i;
     long j;
-    _PolyhedralBoundedSolidFace* f;
-    _PolyhedralBoundedSolidLoop* l;
-    _PolyhedralBoundedSolidHalfEdge* he;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidFace* fRef;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* lRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
 
-    for ( i = 0; i < s->getPolygonsList().size(); i++ ) {
-        f = s->getPolygonsList().get(i);
-        for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
-            l = f->getBoundariesList().get(j);
-            he = l->getBoundaryStartHalfEdge();
+    for ( i = 0; i < sRef->getPolygonsList().size(); i++ ) {
+        fRef = sRef->getPolygonsList().get(i);
+        for ( j = 0; j < fRef->getBoundariesList().size(); j++ ) {
+            lRef = fRef->getBoundariesList().get(j);
+            heRef = lRef->getBoundaryStartHalfEdge();
             do {
                 //
-                if ( !searchForEdge(s->getEdgesList(), he->getParentEdge()) ) {
-                    s->getEdgesList().add(he->getParentEdge());
+                if ( !searchForEdge(sRef->getEdgesList(), heRef->getParentEdge()) ) {
+                    sRef->getEdgesList().add(heRef->getParentEdge());
                 }
-                if ( !searchForVertex(s->getVerticesList(), he->getStartingVertex()) ) {
-                    s->getVerticesList().add(he->getStartingVertex());
-                    he->getStartingVertex()->setEmanatingHalfEdge(he);
+                if ( !searchForVertex(sRef->getVerticesList(), heRef->getStartingVertex()) ) {
+                    sRef->getVerticesList().add(heRef->getStartingVertex());
+                    heRef->getStartingVertex()->setEmanatingHalfEdge(heRef);
                 }
                 //
-                he = he->next();
-            } while( he != l->getBoundaryStartHalfEdge() );
+                heRef = heRef->next();
+            } while( heRef != lRef->getBoundaryStartHalfEdge() );
         }
     }
 }
 
-void _PolyhedralBoundedSolidOperator::movefac(_PolyhedralBoundedSolidFace* f,
-                                              PolyhedralBoundedSolid* s)
+void _PolyhedralBoundedSolidOperator::movefac(_PolyhedralBoundedSolidFace* fRef,
+                                              PolyhedralBoundedSolid* sRef)
 {
-    _PolyhedralBoundedSolidLoop* l;
-    _PolyhedralBoundedSolidHalfEdge* he;
-    _PolyhedralBoundedSolidFace* f2;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* lRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this function; never
+    /// deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidFace* f2Ref;
     long i;
 
-    if ( !canMoveFace(f) ) {
+    if ( !canMoveFace(fRef) ) {
         return;
     }
 
-    f->getParentSolid()->getPolygonsList().locateWindowAtElem(f);
-    f->getParentSolid()->getPolygonsList().removeElemAtWindow();
-    s->getPolygonsList().add(f);
-    f->setParentSolid(s);
+    fRef->getParentSolid()->getPolygonsList().locateWindowAtElem(fRef);
+    fRef->getParentSolid()->getPolygonsList().removeElemAtWindow();
+    sRef->getPolygonsList().add(fRef);
+    fRef->setParentSolid(sRef);
 
-    for ( i = 0; i < f->getBoundariesList().size(); i++ ) {
-        l = f->getBoundariesList().get(i);
-        he = l->getBoundaryStartHalfEdge();
+    for ( i = 0; i < fRef->getBoundariesList().size(); i++ ) {
+        lRef = fRef->getBoundariesList().get(i);
+        heRef = lRef->getBoundaryStartHalfEdge();
         do {
-            _PolyhedralBoundedSolidHalfEdge* mirror = he->mirrorHalfEdge();
-            if ( mirror == NULL || mirror->getParentLoop() == NULL ||
-                 mirror->getParentLoop()->getParentFace() == NULL ) {
-                he = he->next();
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::mirrorHalfEdge`; valid in this
+            /// function; never deleted here.
+            _PolyhedralBoundedSolidHalfEdge* mirrorRef = heRef->mirrorHalfEdge();
+            if ( mirrorRef == NULL || mirrorRef->getParentLoop() == NULL ||
+                 mirrorRef->getParentLoop()->getParentFace() == NULL ) {
+                heRef = heRef->next();
                 continue;
             }
-            f2 = mirror->getParentLoop()->getParentFace();
-            if ( f2->getParentSolid() != s && canMoveFace(f2) ) {
-                movefac(f2, s);
+            f2Ref = mirrorRef->getParentLoop()->getParentFace();
+            if ( f2Ref->getParentSolid() != sRef && canMoveFace(f2Ref) ) {
+                movefac(f2Ref, sRef);
             }
-            he = he->next();
-        } while( he != l->getBoundaryStartHalfEdge() );
+            heRef = heRef->next();
+        } while( heRef != lRef->getBoundaryStartHalfEdge() );
     }
 }
 
-BOOLEAN _PolyhedralBoundedSolidOperator::canMoveFace(_PolyhedralBoundedSolidFace* f)
+BOOLEAN _PolyhedralBoundedSolidOperator::canMoveFace(_PolyhedralBoundedSolidFace* fRef)
 {
     long i;
 
-    if ( f == NULL ) {
+    if ( fRef == NULL ) {
         return FALSE;
     }
-    for ( i = 0; i < f->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidLoop* l = f->getBoundariesList().get(i);
-        _PolyhedralBoundedSolidHalfEdge* start;
-        _PolyhedralBoundedSolidHalfEdge* he;
+    for ( i = 0; i < fRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* lRef = fRef->getBoundariesList().get(i);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef;
         long guard;
 
-        if ( l == NULL || l->getBoundaryStartHalfEdge() == NULL ) {
+        if ( lRef == NULL || lRef->getBoundaryStartHalfEdge() == NULL ) {
             return FALSE;
         }
-        start = l->getBoundaryStartHalfEdge();
-        he = start;
+        startRef = lRef->getBoundaryStartHalfEdge();
+        heRef = startRef;
         guard = 0;
         do {
-            if ( he == NULL ||
-                 he->getParentEdge() == NULL ||
-                 he->getParentLoop() == NULL ||
-                 he->getStartingVertex() == NULL ||
-                 he->mirrorHalfEdge() == NULL ||
-                 he->next() == NULL ) {
+            if ( heRef == NULL ||
+                 heRef->getParentEdge() == NULL ||
+                 heRef->getParentLoop() == NULL ||
+                 heRef->getStartingVertex() == NULL ||
+                 heRef->mirrorHalfEdge() == NULL ||
+                 heRef->next() == NULL ) {
                 return FALSE;
             }
-            he = he->next();
+            heRef = heRef->next();
             guard++;
-        } while ( he != start && guard <= l->getHalfEdgesList().size() + 1 );
-        if ( he != start ) {
+        } while ( heRef != startRef && guard <= lRef->getHalfEdgesList().size() + 1 );
+        if ( heRef != startRef ) {
             return FALSE;
         }
     }
@@ -235,33 +264,34 @@ BOOLEAN _PolyhedralBoundedSolidOperator::canMoveFace(_PolyhedralBoundedSolidFace
 }
 
 /**
-Moves those rings of `f1` that do not lie within its outer loop to
-`f2`.
+Moves those rings of `f1Ref` that do not lie within its outer loop to
+`f2Ref`.
 This procedure is used on the splitter and set operator algorithms to
 ensure that after a face has been divided by a MEF, all loops will end up
 in the correct halves.
 This is an answer to problem [MANT1988].13.5. Its use in the context of
 the splitter algorithm is briefly described on section [MANT1988].14.7.2.
 */
-void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1,
-                                               _PolyhedralBoundedSolidFace* f2)
+void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1Ref,
+                                               _PolyhedralBoundedSolidFace* f2Ref)
 {
-    laringmv(f1, f2, NULL);
+    laringmv(f1Ref, f2Ref, NULL);
 }
 
 /**
-As `laringmv(f1, f2)` but never moves `keep`. `join` passes the remainder
+As `laringmv(f1, f2)` but never moves `keepRef`. `join` passes the remainder
 of an inner ring it has just divided: that remainder is the hole the
-section polygon leaves in `f1`, while the divided-off part became the
-outer loop of `f2` (the disk). Both coincide geometrically, so no
+section polygon leaves in `f1Ref`, while the divided-off part became the
+outer loop of `f2Ref` (the disk). Both coincide geometrically, so no
 containment test can tell them apart; topology does (Fable5.2Analysis.md
 defect B-01).
 */
-void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1,
-                                               _PolyhedralBoundedSolidFace* f2,
-                                               _PolyhedralBoundedSolidLoop* keep)
+void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1Ref,
+                                               _PolyhedralBoundedSolidFace* f2Ref,
+                                               _PolyhedralBoundedSolidLoop* keepRef)
 {
-    _PolyhedralBoundedSolidLoop* l;
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* lRef;
     long i;
 
     // [MANT1988].13.5 moves the rings that are not inside the outer loop
@@ -271,21 +301,21 @@ void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1,
     // regressed reference flows: mid-connect loops are not simple
     // regions and pending strut rings usually sit on the dividing chord,
     // so only unambiguous geometry overrides the legacy rule.
-    _RingSideTest sides(f1, f2);
-    for ( i = 1; i < f1->getBoundariesList().size(); i++ ) {
-        l = f1->getBoundariesList().get(i);
-        if ( l == keep ) {
+    _RingSideTest sides(f1Ref, f2Ref);
+    for ( i = 1; i < f1Ref->getBoundariesList().size(); i++ ) {
+        lRef = f1Ref->getBoundariesList().get(i);
+        if ( lRef == keepRef ) {
             continue;
         }
         if ( Boolean::getBoolean(TRACE_PIPELINE_SUMMARY) ) {
-            traceRingMoveShadowDecision(f1, f2, l,
+            traceRingMoveShadowDecision(f1Ref, f2Ref, lRef,
                 String("laringmv MOVE wouldMove=") +
-                booleanName(ringBelongsToOtherHalf(f1, f2, l)));
+                booleanName(ringBelongsToOtherHalf(f1Ref, f2Ref, lRef)));
         }
-        if ( sides.side(l) == 1 ) {
+        if ( sides.side(lRef) == 1 ) {
             continue;
         }
-        if ( PolyhedralBoundedSolidEulerOperators::lringmv(f1->getParentSolid(), l, f2, FALSE) ) {
+        if ( PolyhedralBoundedSolidEulerOperators::lringmv(f1Ref->getParentSolid(), lRef, f2Ref, FALSE) ) {
             i--;
         }
     }
@@ -294,7 +324,7 @@ void _PolyhedralBoundedSolidOperator::laringmv(_PolyhedralBoundedSolidFace* f1,
 /**
 Decides on which side of a face division a pending ring belongs
 ([MANT1988].13.5, completed): after a `lmef` divides a face into
-`f1` (keeping the old outer loop side) and `f2`, a ring belongs to the
+`f1Ref` (keeping the old outer loop side) and `f2Ref`, a ring belongs to the
 half whose region geometrically contains its representative point.
 Containment is evaluated by 2D parity against each half's outer loop on
 the dominant projection plane. The three observed regimes (mythosPlan
@@ -307,25 +337,25 @@ Phase 3 shadow study):
   (decided by testing one vertex of f2's outer loop against f1's).
 - Ring on the dividing boundary (zero clearance: the common
   single-chord pending strut): both tests are unreliable/false —
-  the legacy behavior (move to `f2`) is preserved.
-@param f1 face that kept the original outer loop side
-@param f2 face created by the division
-@param l pending ring currently parented by `f1`
-@return true when the ring must move to `f2`
+  the legacy behavior (move to `f2Ref`) is preserved.
+@param f1Ref face that kept the original outer loop side
+@param f2Ref face created by the division
+@param lRef pending ring currently parented by `f1Ref`
+@return true when the ring must move to `f2Ref`
 */
 BOOLEAN _PolyhedralBoundedSolidOperator::ringBelongsToOtherHalf(
-    _PolyhedralBoundedSolidFace* f1,
-    _PolyhedralBoundedSolidFace* f2,
-    _PolyhedralBoundedSolidLoop* l)
+    _PolyhedralBoundedSolidFace* f1Ref,
+    _PolyhedralBoundedSolidFace* f2Ref,
+    _PolyhedralBoundedSolidLoop* lRef)
 {
-    if ( f1 == NULL || f2 == NULL || l == NULL ||
-         l->getBoundaryStartHalfEdge() == NULL ||
-         l->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ) {
+    if ( f1Ref == NULL || f2Ref == NULL || lRef == NULL ||
+         lRef->getBoundaryStartHalfEdge() == NULL ||
+         lRef->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ) {
         return TRUE;
     }
-    Vector3Dd point = l->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
-    int insideF1 = outerLoopParityContains(f1, point);
-    int insideF2 = outerLoopParityContains(f2, point);
+    Vector3Dd point = lRef->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
+    int insideF1 = outerLoopParityContains(f1Ref, point);
+    int insideF2 = outerLoopParityContains(f2Ref, point);
     if ( insideF1 < 0 || insideF2 < 0 ) {
         return TRUE;
     }
@@ -336,14 +366,15 @@ BOOLEAN _PolyhedralBoundedSolidOperator::ringBelongsToOtherHalf(
         // Nested halves: the ring belongs to the inner region. Decide
         // which outer loop is nested by testing a representative vertex
         // of f2's outer loop against f1's outer loop.
-        _PolyhedralBoundedSolidLoop* f2Outer = f2->getBoundariesList().size() > 0
-            ? f2->getBoundariesList().get(0) : NULL;
-        if ( f2Outer == NULL || f2Outer->getBoundaryStartHalfEdge() == NULL ||
-             f2Outer->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidLoop* f2OuterRef = f2Ref->getBoundariesList().size() > 0
+            ? f2Ref->getBoundariesList().get(0) : NULL;
+        if ( f2OuterRef == NULL || f2OuterRef->getBoundaryStartHalfEdge() == NULL ||
+             f2OuterRef->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ) {
             return TRUE;
         }
-        int f2NestedInF1 = outerLoopParityContains(f1,
-            f2Outer->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition());
+        int f2NestedInF1 = outerLoopParityContains(f1Ref,
+            f2OuterRef->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition());
         if ( f2NestedInF1 < 0 ) {
             return TRUE;
         }
@@ -361,34 +392,40 @@ computes the plane once (performance.md P-04). The answers are those of
 `outerLoopParityContains`, and the distance from a point to the outer
 loop (3D segments).
 */
-_OuterLoopShadow::_OuterLoopShadow(_PolyhedralBoundedSolidFace* f)
+_OuterLoopShadow::_OuterLoopShadow(_PolyhedralBoundedSolidFace* fRef)
 {
-    _PolyhedralBoundedSolidLoop* outer = f->getBoundariesList().get(0);
-    _PolyhedralBoundedSolidHalfEdge* start = NULL;
-    if ( outer != NULL ) {
-        start = outer->getBoundaryStartHalfEdge();
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* outerRef = fRef->getBoundariesList().get(0);
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* startRef = NULL;
+    if ( outerRef != NULL ) {
+        startRef = outerRef->getBoundaryStartHalfEdge();
     }
-    _PolyhedralBoundedSolidHalfEdge* he = start;
-    BOOLEAN closed = start != NULL;
+    /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
+    BOOLEAN closed = startRef != NULL;
     int guard = 0;
 
     while ( closed ) {
-        if ( he->getStartingVertex() == NULL ) {
+        if ( heRef->getStartingVertex() == NULL ) {
             closed = FALSE;
             break;
         }
-        points.add(he->getStartingVertex()->getPosition());
-        he = he->next();
+        points.add(heRef->getStartingVertex()->getPosition());
+        heRef = heRef->next();
         guard++;
-        if ( he == NULL ) {
+        if ( heRef == NULL ) {
             closed = FALSE;
         }
-        else if ( he == start || guard >= 100000 ) {
+        else if ( heRef == startRef || guard >= 100000 ) {
             break;
         }
     }
     walkable = closed;
-    InfinitePlane* plane = f->getContainingPlane();
+    /// OWN: deleted in this function.
+    InfinitePlane* plane = fRef->getContainingPlane();
     planar = plane != NULL;
     int axis = 2;
     if ( planar ) {
@@ -488,9 +525,9 @@ and the tolerance are prepared once. Moving a ring from one face to the
 other does not change their outer loops, so one instance serves a whole
 pass over the rings.
 */
-_RingSideTest::_RingSideTest(_PolyhedralBoundedSolidFace* f1,
-    _PolyhedralBoundedSolidFace* f2)
-    : firstFace(f1), secondFace(f2), shadow1(NULL), shadow2(NULL),
+_RingSideTest::_RingSideTest(_PolyhedralBoundedSolidFace* f1Ref,
+    _PolyhedralBoundedSolidFace* f2Ref)
+    : firstFaceRef(f1Ref), secondFaceRef(f2Ref), shadow1(NULL), shadow2(NULL),
       tolerance(0.0)
 {
 }
@@ -502,30 +539,30 @@ _RingSideTest::~_RingSideTest()
 }
 
 /**
-1 when the representative point of `l` is inside the outer loop of
+1 when the representative point of `lRef` is inside the outer loop of
 the first face only, 2 when inside that of the second face only, both
 times farther than the tolerance from either outer loop; 0 otherwise
 (ambiguous: the caller keeps its legacy rule). A ring clearly inside one
 region cannot belong to the other, whatever the shape of the loops in
 the middle of the connect stage.
 */
-int _RingSideTest::side(_PolyhedralBoundedSolidLoop* l)
+int _RingSideTest::side(_PolyhedralBoundedSolidLoop* lRef)
 {
-    if ( l == NULL || l->getBoundaryStartHalfEdge() == NULL ||
-         l->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ||
-         firstFace->getBoundariesList().size() == 0 ||
-         secondFace->getBoundariesList().size() == 0 ||
-         firstFace->getBoundariesList().get(0) == l ||
-         secondFace->getBoundariesList().get(0) == l ) {
+    if ( lRef == NULL || lRef->getBoundaryStartHalfEdge() == NULL ||
+         lRef->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ||
+         firstFaceRef->getBoundariesList().size() == 0 ||
+         secondFaceRef->getBoundariesList().size() == 0 ||
+         firstFaceRef->getBoundariesList().get(0) == lRef ||
+         secondFaceRef->getBoundariesList().get(0) == lRef ) {
         return 0;
     }
     if ( shadow1 == NULL ) {
-        shadow1 = new _OuterLoopShadow(firstFace);
-        shadow2 = new _OuterLoopShadow(secondFace);
+        shadow1 = new _OuterLoopShadow(firstFaceRef);
+        shadow2 = new _OuterLoopShadow(secondFaceRef);
         tolerance = PolyhedralBoundedSolidNumericPolicy
-            ::forSolid(firstFace->getParentSolid()).bigEpsilon();
+            ::forSolid(firstFaceRef->getParentSolid()).bigEpsilon();
     }
-    Vector3Dd point = l->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
+    Vector3Dd point = lRef->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
     if ( shadow1->clearance(point) <= tolerance ||
          shadow2->clearance(point) <= tolerance ) {
         return 0;
@@ -544,25 +581,26 @@ int _RingSideTest::side(_PolyhedralBoundedSolidLoop* l)
 /**
 2D parity (ray crossing) containment of a point against the outer loop
 of a face, on the dominant projection plane of the face normal.
-@param f face whose outer loop is tested
+@param fRef face whose outer loop is tested
 @param point point to classify
 @return 1 / 0 parity result, or -1 when not computable (Java returns a
 nullable `Boolean`)
 */
 int _PolyhedralBoundedSolidOperator::outerLoopParityContains(
-    _PolyhedralBoundedSolidFace* f,
+    _PolyhedralBoundedSolidFace* fRef,
     const Vector3Dd& point)
 {
-    if ( f == NULL || f->getBoundariesList().size() == 0 ||
-         f->hasContainingPlane() == FALSE ) {
+    if ( fRef == NULL || fRef->getBoundariesList().size() == 0 ||
+         fRef->hasContainingPlane() == FALSE ) {
         return -1;
     }
-    _PolyhedralBoundedSolidLoop* outerLoop = f->getBoundariesList().get(0);
-    if ( outerLoop == NULL || outerLoop->getBoundaryStartHalfEdge() == NULL ) {
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* outerLoopRef = fRef->getBoundariesList().get(0);
+    if ( outerLoopRef == NULL || outerLoopRef->getBoundaryStartHalfEdge() == NULL ) {
         return -1;
     }
 
-    Vector3Dd normal = f->containingPlaneNormal();
+    Vector3Dd normal = fRef->containingPlaneNormal();
     double ax = Cpp98Support::abs(normal.x());
     double ay = Cpp98Support::abs(normal.y());
     double az = Cpp98Support::abs(normal.z());
@@ -581,82 +619,88 @@ int _PolyhedralBoundedSolidOperator::outerLoopParityContains(
     double pv = shadowProjectedV(point, dropAxis);
     BOOLEAN inside = FALSE;
     int guard = 0;
-    _PolyhedralBoundedSolidHalfEdge* start = outerLoop->getBoundaryStartHalfEdge();
-    _PolyhedralBoundedSolidHalfEdge* he = start;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* startRef = outerLoopRef->getBoundaryStartHalfEdge();
+    /// BORROW: `startRef`, `nextRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
     do {
-        _PolyhedralBoundedSolidHalfEdge* next = he->next();
-        if ( next == NULL || he->getStartingVertex() == NULL ||
-             next->getStartingVertex() == NULL ) {
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+        if ( nextRef == NULL || heRef->getStartingVertex() == NULL ||
+             nextRef->getStartingVertex() == NULL ) {
             return -1;
         }
-        double au = shadowProjectedU(he->getStartingVertex()->getPosition(), dropAxis);
-        double av = shadowProjectedV(he->getStartingVertex()->getPosition(), dropAxis);
-        double bu = shadowProjectedU(next->getStartingVertex()->getPosition(), dropAxis);
-        double bv = shadowProjectedV(next->getStartingVertex()->getPosition(), dropAxis);
+        double au = shadowProjectedU(heRef->getStartingVertex()->getPosition(), dropAxis);
+        double av = shadowProjectedV(heRef->getStartingVertex()->getPosition(), dropAxis);
+        double bu = shadowProjectedU(nextRef->getStartingVertex()->getPosition(), dropAxis);
+        double bv = shadowProjectedV(nextRef->getStartingVertex()->getPosition(), dropAxis);
         if ( (av > pv) != (bv > pv) ) {
             double crossingU = (bu - au) * (pv - av) / (bv - av) + au;
             if ( pu < crossingU ) {
                 inside = !inside;
             }
         }
-        he = next;
+        heRef = nextRef;
         guard++;
-    } while ( he != start && guard < 100000 );
+    } while ( heRef != startRef && guard < 100000 );
     return inside ? 1 : 0;
 }
 
 /**
 Diagnostic shadow for the ring redistribution decision (mythosPlan
 Phase 3): computes — without changing behavior — whether the ring's
-representative point lies inside `f1`'s outer loop (2D parity on the
+representative point lies inside `f1Ref`'s outer loop (2D parity on the
 dominant projection plane) and its clearance from the outer-loop edges,
 then logs one line when the pipeline trace property is set. The legacy
-behavior (move every ring to `f2`) is preserved by the caller; this
+behavior (move every ring to `f2Ref`) is preserved by the caller; this
 trace exists to map where that behavior is load-bearing versus where it
 mis-parents pending null-edge strut rings (crescent-cusp faces).
-@param f1 face whose rings are being redistributed
-@param f2 destination face of the legacy unconditional move
-@param l ring about to be moved
+@param f1Ref face whose rings are being redistributed
+@param f2Ref destination face of the legacy unconditional move
+@param lRef ring about to be moved
 */
 void _PolyhedralBoundedSolidOperator::traceRingMoveShadowDecision(
-    _PolyhedralBoundedSolidFace* f1,
-    _PolyhedralBoundedSolidFace* f2,
-    _PolyhedralBoundedSolidLoop* l,
+    _PolyhedralBoundedSolidFace* f1Ref,
+    _PolyhedralBoundedSolidFace* f2Ref,
+    _PolyhedralBoundedSolidLoop* lRef,
     const String& site)
 {
     if ( !Boolean::getBoolean(TRACE_PIPELINE_SUMMARY) ) {
         return;
     }
-    if ( f1 == NULL || f2 == NULL || l == NULL ||
-         f1->getBoundariesList().size() == 0 ||
-         l->getBoundaryStartHalfEdge() == NULL ||
-         l->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ||
-         f1->hasContainingPlane() == FALSE ) {
+    if ( f1Ref == NULL || f2Ref == NULL || lRef == NULL ||
+         f1Ref->getBoundariesList().size() == 0 ||
+         lRef->getBoundaryStartHalfEdge() == NULL ||
+         lRef->getBoundaryStartHalfEdge()->getStartingVertex() == NULL ||
+         f1Ref->hasContainingPlane() == FALSE ) {
 #ifdef __TURBOC__
         // TCC 3.0 cannot destroy a String temporary selected by ?: inside a
         // varargs call.  Materialize both alternatives before printf.
         String f1Text = "?";
         String f2Text = "?";
-        if ( f1 != NULL ) f1Text = Cpp98Support::toString(f1->getId());
-        if ( f2 != NULL ) f2Text = Cpp98Support::toString(f2->getId());
+        if ( f1Ref != NULL ) f1Text = Cpp98Support::toString(f1Ref->getId());
+        if ( f2Ref != NULL ) f2Text = Cpp98Support::toString(f2Ref->getId());
         printf("[LARINGMV] f1=%s f2=%s ring=untestable site=%s\n",
             f1Text.c_str(), f2Text.c_str(), site.c_str());
 #else
         printf("[LARINGMV] f1=%s f2=%s ring=untestable site=%s\n",
-            f1 == NULL ? "?" : Cpp98Support::toString(f1->getId()).c_str(),
-            f2 == NULL ? "?" : Cpp98Support::toString(f2->getId()).c_str(),
+            f1Ref == NULL ? "?" : Cpp98Support::toString(f1Ref->getId()).c_str(),
+            f2Ref == NULL ? "?" : Cpp98Support::toString(f2Ref->getId()).c_str(),
             site.c_str());
 #endif
         return;
     }
-    _PolyhedralBoundedSolidLoop* outerLoop = f1->getBoundariesList().get(0);
-    if ( outerLoop == l || outerLoop->getBoundaryStartHalfEdge() == NULL ) {
-        printf("[LARINGMV] f1=%d f2=%d ring=outer? site=%s\n", f1->getId(), f2->getId(),
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* outerLoopRef = f1Ref->getBoundariesList().get(0);
+    if ( outerLoopRef == lRef || outerLoopRef->getBoundaryStartHalfEdge() == NULL ) {
+        printf("[LARINGMV] f1=%d f2=%d ring=outer? site=%s\n", f1Ref->getId(), f2Ref->getId(),
             site.c_str());
         return;
     }
 
-    Vector3Dd normal = f1->containingPlaneNormal();
+    Vector3Dd normal = f1Ref->containingPlaneNormal();
     double ax = Cpp98Support::abs(normal.x());
     double ay = Cpp98Support::abs(normal.y());
     double az = Cpp98Support::abs(normal.z());
@@ -671,27 +715,32 @@ void _PolyhedralBoundedSolidOperator::traceRingMoveShadowDecision(
         dropAxis = 2;
     }
 
-    Vector3Dd point = l->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
+    Vector3Dd point = lRef->getBoundaryStartHalfEdge()->getStartingVertex()->getPosition();
     double pu = shadowProjectedU(point, dropAxis);
     double pv = shadowProjectedV(point, dropAxis);
 
     BOOLEAN inside = FALSE;
     double minClearance = DBL_MAX;
     int outerSize = 0;
-    _PolyhedralBoundedSolidHalfEdge* start = outerLoop->getBoundaryStartHalfEdge();
-    _PolyhedralBoundedSolidHalfEdge* he = start;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* startRef = outerLoopRef->getBoundaryStartHalfEdge();
+    /// BORROW: `startRef`, `nextRef`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
     BOOLEAN walkable = TRUE;
     do {
-        _PolyhedralBoundedSolidHalfEdge* next = he->next();
-        if ( next == NULL || he->getStartingVertex() == NULL ||
-             next->getStartingVertex() == NULL ) {
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this function; never
+        /// deleted here.
+        _PolyhedralBoundedSolidHalfEdge* nextRef = heRef->next();
+        if ( nextRef == NULL || heRef->getStartingVertex() == NULL ||
+             nextRef->getStartingVertex() == NULL ) {
             walkable = FALSE;
             break;
         }
-        double au = shadowProjectedU(he->getStartingVertex()->getPosition(), dropAxis);
-        double av = shadowProjectedV(he->getStartingVertex()->getPosition(), dropAxis);
-        double bu = shadowProjectedU(next->getStartingVertex()->getPosition(), dropAxis);
-        double bv = shadowProjectedV(next->getStartingVertex()->getPosition(), dropAxis);
+        double au = shadowProjectedU(heRef->getStartingVertex()->getPosition(), dropAxis);
+        double av = shadowProjectedV(heRef->getStartingVertex()->getPosition(), dropAxis);
+        double bu = shadowProjectedU(nextRef->getStartingVertex()->getPosition(), dropAxis);
+        double bv = shadowProjectedV(nextRef->getStartingVertex()->getPosition(), dropAxis);
 
         double eu = bu - au;
         double ev = bv - av;
@@ -720,14 +769,15 @@ void _PolyhedralBoundedSolidOperator::traceRingMoveShadowDecision(
             }
         }
         outerSize++;
-        he = next;
-    } while ( he != start && outerSize < 100000 );
+        heRef = nextRef;
+    } while ( heRef != startRef && outerSize < 100000 );
 
-    long ringSize = l->getHalfEdgesList().size();
+    long ringSize = lRef->getHalfEdgesList().size();
+    /// OWN: deleted in this function.
     String* position = point.toString();
     printf("[LARINGMV] f1=%d f2=%d ringV=%d ringSize=%ld outerSize=%d "
         "walkable=%s inside=%s clearance=%.6f p=%s site=%s\n",
-        f1->getId(), f2->getId(), l->getBoundaryStartHalfEdge()->getStartingVertex()->getId(),
+        f1Ref->getId(), f2Ref->getId(), lRef->getBoundaryStartHalfEdge()->getStartingVertex()->getId(),
         ringSize, outerSize, booleanName(walkable), booleanName(inside),
         minClearance, position->c_str(), site.c_str());
     delete position;
@@ -752,85 +802,89 @@ double _PolyhedralBoundedSolidOperator::shadowProjectedV(const Vector3Dd& p,
 }
 
 /**
-After `join` divides an inner ring of `oldf` with `lmef`, one of the two
-coincident copies of the section polygon must stay in `oldf` as its hole
-and the other must be the outer loop of `newf` (the disk). `lmef` puts
-the h1 side in `newf` whatever its winding, so when the remainder left in
-`oldf` is wound as a disk and `newf`'s outer loop is wound as a hole, the
-two loops are exchanged. Returns the loop that is now the hole of `oldf`
+After `join` divides an inner ring of `oldfRef` with `lmef`, one of the two
+coincident copies of the section polygon must stay in `oldfRef` as its hole
+and the other must be the outer loop of `newfRef` (the disk). `lmef` puts
+the h1 side in `newfRef` whatever its winding, so when the remainder left in
+`oldfRef` is wound as a disk and `newfRef`'s outer loop is wound as a hole, the
+two loops are exchanged. Returns the loop that is now the hole of `oldfRef`
 (and must not be moved by laringmv), or null when the division does not
 have that shape (Fable5.2Analysis.md defect B-01).
 */
 _PolyhedralBoundedSolidLoop* _PolyhedralBoundedSolidOperator::holeLeftByDividedRing(
-    _PolyhedralBoundedSolidFace* oldf,
-    _PolyhedralBoundedSolidFace* newf,
-    _PolyhedralBoundedSolidLoop* dividedInnerRing)
+    _PolyhedralBoundedSolidFace* oldfRef,
+    _PolyhedralBoundedSolidFace* newfRef,
+    _PolyhedralBoundedSolidLoop* dividedInnerRingRef)
 {
-    if ( dividedInnerRing == NULL || newf == NULL ||
-         dividedInnerRing->getParentFace() != oldf ||
-         newf->getBoundariesList().size() < 1 ) {
+    if ( dividedInnerRingRef == NULL || newfRef == NULL ||
+         dividedInnerRingRef->getParentFace() != oldfRef ||
+         newfRef->getBoundariesList().size() < 1 ) {
         return NULL;
     }
-    _PolyhedralBoundedSolidLoop* newOuter = newf->getBoundariesList().get(0);
+    /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidLoop* newOuterRef = newfRef->getBoundariesList().get(0);
     if ( Boolean::getBoolean(TRACE_PIPELINE_SUMMARY) ) {
-        String dot = Double::toString(windingDot(dividedInnerRing, oldf));
-        String dotVsOldf = Double::toString(windingDot(newOuter, oldf));
+        String dot = Double::toString(windingDot(dividedInnerRingRef, oldfRef));
+        String dotVsOldf = Double::toString(windingDot(newOuterRef, oldfRef));
         printf("[RINGDIV] oldf=%d newf=%d remainder=%ld dot=%s newfLoops=%ld "
-            "newOuter=%ld dotVsOldf=%s\n", oldf->getId(), newf->getId(),
-            dividedInnerRing->getHalfEdgesList().size(), dot.c_str(),
-            newf->getBoundariesList().size(), newOuter->getHalfEdgesList().size(),
+            "newOuter=%ld dotVsOldf=%s\n", oldfRef->getId(), newfRef->getId(),
+            dividedInnerRingRef->getHalfEdgesList().size(), dot.c_str(),
+            newfRef->getBoundariesList().size(), newOuterRef->getHalfEdgesList().size(),
             dotVsOldf.c_str());
     }
-    if ( isWoundAsHole(dividedInnerRing, oldf) ) {
-        return dividedInnerRing;
+    if ( isWoundAsHole(dividedInnerRingRef, oldfRef) ) {
+        return dividedInnerRingRef;
     }
     // Both copies are measured against oldf's normal: newf's own plane
     // follows whatever winding its outer loop got, so it cannot tell.
-    if ( newf->getBoundariesList().size() != 1 ||
-         !isWoundAsHole(newOuter, oldf) ||
-         !isWoundAsDisk(dividedInnerRing, oldf) ) {
+    if ( newfRef->getBoundariesList().size() != 1 ||
+         !isWoundAsHole(newOuterRef, oldfRef) ||
+         !isWoundAsDisk(dividedInnerRingRef, oldfRef) ) {
         return NULL;
     }
-    PolyhedralBoundedSolid* s = oldf->getParentSolid();
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::getParentSolid`; valid in this function;
+    /// never deleted here.
+    PolyhedralBoundedSolid* sRef = oldfRef->getParentSolid();
     // newf keeps one loop only while the exchange happens: first move the
     // disk in as outer loop, then send the hole piece to oldf.
-    if ( !PolyhedralBoundedSolidEulerOperators::lringmv(s,
-             dividedInnerRing, newf, TRUE) ) {
+    if ( !PolyhedralBoundedSolidEulerOperators::lringmv(sRef,
+             dividedInnerRingRef, newfRef, TRUE) ) {
         return NULL;
     }
-    if ( !PolyhedralBoundedSolidEulerOperators::lringmv(s, newOuter, oldf,
+    if ( !PolyhedralBoundedSolidEulerOperators::lringmv(sRef, newOuterRef, oldfRef,
              FALSE) ) {
         return NULL;
     }
-    return newOuter;
+    return newOuterRef;
 }
 
 BOOLEAN _PolyhedralBoundedSolidOperator::isWoundAsDisk(
-    _PolyhedralBoundedSolidLoop* loop, _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidLoop* loopRef, _PolyhedralBoundedSolidFace* faceRef)
 {
-    return windingDot(loop, face) > VSDK::EPSILON * VSDK::EPSILON;
+    return windingDot(loopRef, faceRef) > VSDK::EPSILON * VSDK::EPSILON;
 }
 
 /**
-True when `loop` is a loop of `face` whose winding (Newell normal) is
+True when `loopRef` is a loop of `faceRef` whose winding (Newell normal) is
 opposite to the face normal, i.e. it is wound as a hole. A loop with no
 measurable area answers false.
 */
 BOOLEAN _PolyhedralBoundedSolidOperator::isWoundAsHole(
-    _PolyhedralBoundedSolidLoop* loop, _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidLoop* loopRef, _PolyhedralBoundedSolidFace* faceRef)
 {
-    return windingDot(loop, face) < -VSDK::EPSILON * VSDK::EPSILON;
+    return windingDot(loopRef, faceRef) < -VSDK::EPSILON * VSDK::EPSILON;
 }
 
-/** Newell normal of `loop` dotted with `face`'s normal (0 if unknown). */
+/** Newell normal of `loopRef` dotted with `faceRef`'s normal (0 if unknown). */
 double _PolyhedralBoundedSolidOperator::windingDot(
-    _PolyhedralBoundedSolidLoop* loop, _PolyhedralBoundedSolidFace* face)
+    _PolyhedralBoundedSolidLoop* loopRef, _PolyhedralBoundedSolidFace* faceRef)
 {
-    if ( loop == NULL || face == NULL ) {
+    if ( loopRef == NULL || faceRef == NULL ) {
         return 0.0;
     }
-    InfinitePlane* plane = face->getContainingPlane();
-    if ( plane == NULL || loop->getHalfEdgesList().size() < 3 ) {
+    /// OWN: deleted in this function.
+    InfinitePlane* plane = faceRef->getContainingPlane();
+    if ( plane == NULL || loopRef->getHalfEdgesList().size() < 3 ) {
         delete plane;
         return 0.0;
     }
@@ -838,10 +892,10 @@ double _PolyhedralBoundedSolidOperator::windingDot(
     double ny = 0.0;
     double nz = 0.0;
     long i;
-    long n = loop->getHalfEdgesList().size();
+    long n = loopRef->getHalfEdgesList().size();
     for ( i = 0; i < n; i++ ) {
-        Vector3Dd a = loop->getHalfEdgesList().get(i)->getStartingVertex()->getPosition();
-        Vector3Dd b = loop->getHalfEdgesList().get((i + 1) % n)
+        Vector3Dd a = loopRef->getHalfEdgesList().get(i)->getStartingVertex()->getPosition();
+        Vector3Dd b = loopRef->getHalfEdgesList().get((i + 1) % n)
             ->getStartingVertex()->getPosition();
         nx += (a.y() - b.y()) * (a.z() + b.z());
         ny += (a.z() - b.z()) * (a.x() + b.x());
@@ -857,45 +911,52 @@ double _PolyhedralBoundedSolidOperator::windingDot(
 /**
 Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
 */
-void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1,
-                                           _PolyhedralBoundedSolidHalfEdge* h2,
+void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1Ref,
+                                           _PolyhedralBoundedSolidHalfEdge* h2Ref,
                                            BOOLEAN withDebug)
 {
     PolyhedralBoundedSolidStatistics::recordJoinCall();
-    _PolyhedralBoundedSolidFace* oldf;
-    _PolyhedralBoundedSolidFace* newf;
-    PolyhedralBoundedSolid* s;
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidFace* oldfRef;
+    /// ARENA: new face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* newfRef;
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::getParentSolid`; valid in this function;
+    /// never deleted here.
+    PolyhedralBoundedSolid* sRef;
 
     if ( withDebug ) {
         printf("       -> JOIN:\n");
-        printf("          . H1: %s\n", h1->toString().c_str());
-        printf("          . H2: %s\n", h2->toString().c_str());
+        printf("          . H1: %s\n", h1Ref->toString().c_str());
+        printf("          . H2: %s\n", h2Ref->toString().c_str());
     }
 
-    oldf = h1->getParentLoop()->getParentFace();
-    newf = NULL;
-    s = oldf->getParentSolid();
-    _PolyhedralBoundedSolidLoop* dividedInnerRing = NULL;
-    if ( h1->getParentLoop() == h2->getParentLoop() ) {
-        if ( oldf->getBoundariesList().size() > 1 &&
-             oldf->getBoundariesList().get(0) != h1->getParentLoop() ) {
-            dividedInnerRing = h1->getParentLoop();
+    oldfRef = h1Ref->getParentLoop()->getParentFace();
+    newfRef = NULL;
+    sRef = oldfRef->getParentSolid();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getParentLoop`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidLoop* dividedInnerRingRef = NULL;
+    if ( h1Ref->getParentLoop() == h2Ref->getParentLoop() ) {
+        if ( oldfRef->getBoundariesList().size() > 1 &&
+             oldfRef->getBoundariesList().get(0) != h1Ref->getParentLoop() ) {
+            dividedInnerRingRef = h1Ref->getParentLoop();
         }
-        if ( h1->previous()->previous() != h2 ) {
-            int fid1 = (idNamespace != NULL)
-                ? idNamespace->nextFaceId(s)
-                : s->getMaxFaceId() + 1;
-            newf = PolyhedralBoundedSolidEulerOperators::lmef(s, h1, h2->next(), fid1);
+        if ( h1Ref->previous()->previous() != h2Ref ) {
+            int fid1 = (idNamespaceRef != NULL)
+                ? idNamespaceRef->nextFaceId(sRef)
+                : sRef->getMaxFaceId() + 1;
+            newfRef = PolyhedralBoundedSolidEulerOperators::lmef(sRef, h1Ref, h2Ref->next(), fid1);
         }
     }
     else {
-        PolyhedralBoundedSolidEulerOperators::lmekr(s, h1, h2->next());
+        PolyhedralBoundedSolidEulerOperators::lmekr(sRef, h1Ref, h2Ref->next());
     }
 
-    if ( h1->next()->next() != h2 ) {
-        int fid2 = (idNamespace != NULL)
-            ? idNamespace->nextFaceId(s)
-            : s->getMaxFaceId() + 1;
+    if ( h1Ref->next()->next() != h2Ref ) {
+        int fid2 = (idNamespaceRef != NULL)
+            ? idNamespaceRef->nextFaceId(sRef)
+            : sRef->getMaxFaceId() + 1;
         // The second division used to leave every ring in the face it
         // splits. That stranded strut rings far from their junction
         // partners, which the connector then had to rescue (pending item
@@ -903,40 +964,45 @@ void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1,
         // MOON_BLOCK; moving only rings that clearly lie in the new half
         // (below) removed every rescue of the reference corpus and the
         // box fuzz.
-        _PolyhedralBoundedSolidFace* splitFace2 =
-            h2->getParentLoop()->getParentFace();
-        _PolyhedralBoundedSolidFace* newFace2 =
-            PolyhedralBoundedSolidEulerOperators::lmef(s, h2, h1->next(), fid2);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+        /// never deleted here.
+        _PolyhedralBoundedSolidFace* splitFace2Ref =
+            h2Ref->getParentLoop()->getParentFace();
+        /// ARENA: new face of the solid's `polygonsList`; deleted with the solid.
+        _PolyhedralBoundedSolidFace* newFace2Ref =
+            PolyhedralBoundedSolidEulerOperators::lmef(sRef, h2Ref, h1Ref->next(), fid2);
         if ( Boolean::getBoolean(TRACE_PIPELINE_SUMMARY) &&
-             splitFace2 != NULL &&
-             splitFace2->getBoundariesList().size() >= 2 ) {
+             splitFace2Ref != NULL &&
+             splitFace2Ref->getBoundariesList().size() >= 2 ) {
             long shadowI;
             for ( shadowI = 1;
-                  shadowI < splitFace2->getBoundariesList().size();
+                  shadowI < splitFace2Ref->getBoundariesList().size();
                   shadowI++ ) {
-                traceRingMoveShadowDecision(splitFace2, newFace2,
-                    splitFace2->getBoundariesList().get(shadowI),
+                traceRingMoveShadowDecision(splitFace2Ref, newFace2Ref,
+                    splitFace2Ref->getBoundariesList().get(shadowI),
                     String("lmef2 KEEP wouldMove=") +
-                    booleanName(ringBelongsToOtherHalf(splitFace2, newFace2,
-                        splitFace2->getBoundariesList().get(shadowI))));
+                    booleanName(ringBelongsToOtherHalf(splitFace2Ref, newFace2Ref,
+                        splitFace2Ref->getBoundariesList().get(shadowI))));
             }
         }
         // Rings of the face divided by the second lmef that clearly lie
         // in the new half follow it ([MANT1988].13.5).
-        if ( splitFace2 != NULL && newFace2 != NULL ) {
+        if ( splitFace2Ref != NULL && newFace2Ref != NULL ) {
             long k;
-            _RingSideTest sides(splitFace2, newFace2);
-            for ( k = 1; k < splitFace2->getBoundariesList().size(); k++ ) {
-                _PolyhedralBoundedSolidLoop* ring =
-                    splitFace2->getBoundariesList().get(k);
-                if ( sides.side(ring) == 2 &&
-                     PolyhedralBoundedSolidEulerOperators::lringmv(s,
-                         ring, newFace2, FALSE) ) {
+            _RingSideTest sides(splitFace2Ref, newFace2Ref);
+            for ( k = 1; k < splitFace2Ref->getBoundariesList().size(); k++ ) {
+                /// BORROW: result of `CircularArrayList::get`; valid in this function; never
+                /// deleted here.
+                _PolyhedralBoundedSolidLoop* ringRef =
+                    splitFace2Ref->getBoundariesList().get(k);
+                if ( sides.side(ringRef) == 2 &&
+                     PolyhedralBoundedSolidEulerOperators::lringmv(sRef,
+                         ringRef, newFace2Ref, FALSE) ) {
                     k--;
                 }
             }
         }
-        if ( newf != NULL && oldf->getBoundariesList().size() >= 2 ) {
+        if ( newfRef != NULL && oldfRef->getBoundariesList().size() >= 2 ) {
             // Rings are redistributed on both solids and for every
             // operation. Connect used to skip this on solid A unless
             // the operation was an intersection; the rings that then
@@ -944,8 +1010,8 @@ void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1,
             // connect moved back later, and a hole already cut by
             // another curve was never moved back (plan-stage11 Phase
             // F).
-            laringmv(oldf, newf,
-                holeLeftByDividedRing(oldf, newf, dividedInnerRing));
+            laringmv(oldfRef, newfRef,
+                holeLeftByDividedRing(oldfRef, newfRef, dividedInnerRingRef));
         }
     }
 }
@@ -953,6 +1019,7 @@ void _PolyhedralBoundedSolidOperator::join(_PolyhedralBoundedSolidHalfEdge* h1,
 String _PolyhedralBoundedSolidOperator::positionText(
     const Vector3Dd& point)
 {
+    /// OWN: deleted in this function.
     String* text = point.toString();
     String result(*text);
 

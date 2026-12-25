@@ -31,23 +31,24 @@ appendClassContents(char escape, StringBuilder &out)
 
 /**
 Translates a Java expression to POSIX extended syntax.
-@param javaRegex expression in Java syntax
+@param javaRegexRef expression in Java syntax
 @param out POSIX expression
 @param posixGroupOfJavaGroup receives the POSIX group of each Java
 capturing group (index 0 is the whole match)
 */
+/// BORROW: `javaRegexRef`: valid during the call; never deleted here.
 static void
-translate(const char *javaRegex, StringBuilder &out,
+translate(const char *javaRegexRef, StringBuilder &out,
           ArrayList<int> &posixGroupOfJavaGroup)
 {
     int posixGroups = 0;
     posixGroupOfJavaGroup.clear();
     posixGroupOfJavaGroup.add(0);
 
-    for ( int i = 0; javaRegex[i] != '\0'; i++ ) {
-        char c = javaRegex[i];
-        if ( c == '\\' && javaRegex[i + 1] != '\0' ) {
-            char next = javaRegex[++i];
+    for ( int i = 0; javaRegexRef[i] != '\0'; i++ ) {
+        char c = javaRegexRef[i];
+        if ( c == '\\' && javaRegexRef[i + 1] != '\0' ) {
+            char next = javaRegexRef[++i];
             StringBuilder contents;
             if ( appendClassContents(next, contents) ) {
                 out.append("[").append(contents.toString()).append("]");
@@ -74,17 +75,17 @@ translate(const char *javaRegex, StringBuilder &out,
             // Bracket expression: POSIX takes backslashes literally
             out.append('[');
             i++;
-            if ( javaRegex[i] == '^' ) {
+            if ( javaRegexRef[i] == '^' ) {
                 out.append('^');
                 i++;
             }
             BOOLEAN first = TRUE;
-            for ( ; javaRegex[i] != '\0' && (first || javaRegex[i] != ']');
+            for ( ; javaRegexRef[i] != '\0' && (first || javaRegexRef[i] != ']');
                   i++ ) {
                 first = FALSE;
-                char member = javaRegex[i];
-                if ( member == '\\' && javaRegex[i + 1] != '\0' ) {
-                    char next = javaRegex[++i];
+                char member = javaRegexRef[i];
+                if ( member == '\\' && javaRegexRef[i + 1] != '\0' ) {
+                    char next = javaRegexRef[++i];
                     if ( !appendClassContents(next, out) ) {
                         if ( next == 'n' ) {
                             out.append('\n');
@@ -105,13 +106,13 @@ translate(const char *javaRegex, StringBuilder &out,
                 }
             }
             out.append(']');
-            if ( javaRegex[i] == '\0' ) {
+            if ( javaRegexRef[i] == '\0' ) {
                 break;
             }
         }
         else if ( c == '(' ) {
             posixGroups++;
-            if ( javaRegex[i + 1] == '?' && javaRegex[i + 2] == ':' ) {
+            if ( javaRegexRef[i + 1] == '?' && javaRegexRef[i + 2] == ':' ) {
                 i += 2;
             }
             else {
@@ -128,10 +129,10 @@ translate(const char *javaRegex, StringBuilder &out,
 
 //= _CompiledExpression ====================================================
 
-_CompiledExpression::_CompiledExpression(const char *javaRegex)
+_CompiledExpression::_CompiledExpression(const char *javaRegexRef)
 {
     StringBuilder posixRegex;
-    translate(javaRegex, posixRegex, posixGroupOfJavaGroup);
+    translate(javaRegexRef, posixRegex, posixGroupOfJavaGroup);
     int status = regcomp(&expression, posixRegex.toString().c_str(),
                          REG_EXTENDED);
     if ( status != 0 ) {
@@ -165,18 +166,21 @@ Pattern::compile(const String &regex)
 String
 Pattern::quote(const String &text)
 {
-    static const char *special = "\\^$.|?*+()[]{}";
+    /// BORROW: string constant; valid in this function; never deleted here.
+    static const char *specialRef = "\\^$.|?*+()[]{}";
     StringBuilder quoted;
-    const char *source = text.c_str();
+    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
+    const char *sourceRef = text.c_str();
 
-    for ( int i = 0; source[i] != '\0'; i++ ) {
-        for ( const char *s = special; *s != '\0'; s++ ) {
-            if ( *s == source[i] ) {
+    for ( int i = 0; sourceRef[i] != '\0'; i++ ) {
+        /// BORROW: `specialRef`; valid in this function; never deleted here.
+        for ( const char *sRef = specialRef; *sRef != '\0'; sRef++ ) {
+            if ( *sRef == sourceRef[i] ) {
                 quoted.append('\\');
                 break;
             }
         }
-        quoted.append(source[i]);
+        quoted.append(sourceRef[i]);
     }
     return quoted.toString();
 }

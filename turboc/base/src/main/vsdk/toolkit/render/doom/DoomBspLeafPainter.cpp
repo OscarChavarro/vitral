@@ -27,7 +27,7 @@ const ColorRgb DoomBspLeafPainter::YELLOW(1.0, 1.0, 0.0);
 const ColorRgb DoomBspLeafPainter::CYAN(0.0, 1.0, 1.0);
 const ColorRgb DoomBspLeafPainter::WHITE(1.0, 1.0, 1.0);
 
-void DoomBspLeafPainter::paintLeaf(Gizmo3DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+void DoomBspLeafPainter::paintLeaf(Gizmo3DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary,
                                    double height, const Camera &camera, BOOLEAN alone)
 {
     const CameraRaySampler view(camera);
@@ -43,7 +43,7 @@ void DoomBspLeafPainter::paintLeaf(Gizmo3DDrawList *out, const DoomMap &map, con
                       alone ? OPENING_WIDTH : THIN_WIDTH, view, nearPlane);
         }
     }
-    addAll(out, &triangles, CYAN);
+    addAll(outRef, &triangles, CYAN);
 
     const DoomBspLeaf &leaf = map.getLeaves().get(boundary.getLeaf());
     for (i = 0; i < leaf.getLineSegmentCount(); i++)
@@ -62,25 +62,25 @@ void DoomBspLeafPainter::paintLeaf(Gizmo3DDrawList *out, const DoomMap &map, con
             addMark(&triangles, start, end, height, view, nearPlane);
         }
     }
-    addAll(out, &triangles, YELLOW);
+    addAll(outRef, &triangles, YELLOW);
 }
 
-void DoomBspLeafPainter::paintLabels(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
-                                     double height, Camera *camera, BOOLEAN alone)
+void DoomBspLeafPainter::paintLabels(Gizmo2DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+                                     double height, Camera *cameraRef, BOOLEAN alone)
 {
     long i;
 
-    if (boundary.getEdgeCount() == 0 || (!alone && !isWideOnTheScreen(boundary, height, camera)))
+    if (boundary.getEdgeCount() == 0 || (!alone && !isWideOnTheScreen(boundary, height, cameraRef)))
     {
         return;
     }
-    addLabel(out, boundary.getCenter(), height, camera, getName(boundary.getLeaf()), WHITE);
+    addLabel(outRef, boundary.getCenter(), height, cameraRef, getName(boundary.getLeaf()), WHITE);
     if (!alone)
     {
         return;
     }
-    const CameraRaySampler view(*camera);
-    const double nearPlane = camera->getNearPlaneDistance();
+    const CameraRaySampler view(*cameraRef);
+    const double nearPlane = cameraRef->getNearPlaneDistance();
     const DoomBspLeaf &leaf = map.getLeaves().get(boundary.getLeaf());
     for (i = 0; i < leaf.getLineSegmentCount(); i++)
     {
@@ -94,7 +94,7 @@ void DoomBspLeafPainter::paintLabels(Gizmo2DDrawList *out, const DoomMap &map, c
         const Vector2Dd middle = start.add(end).multiply(0.5);
         const double distance = (MARK_LENGTH + LABEL_GAP + FONT_SIZE / 2.0) *
             DoomBspNodePainter::unitsPerPixel(middle, height, view, nearPlane);
-        addLabel(out, middle.add(rightOf(start, end).multiply(distance)), height, camera, String::valueOf(index),
+        addLabel(outRef, middle.add(rightOf(start, end).multiply(distance)), height, cameraRef, String::valueOf(index),
                  YELLOW);
     }
     for (i = 0; i < boundary.getEdgeCount(); i++)
@@ -111,16 +111,16 @@ void DoomBspLeafPainter::paintLabels(Gizmo2DDrawList *out, const DoomMap &map, c
         String text("node ");
         text += String::valueOf(boundary.getEdgePartitionNode(i));
         // The polygon goes counterclockwise, so the inside of an edge is at its left
-        addLabel(out, middle.subtract(rightOf(start, end).multiply(distance)), height, camera, text, CYAN);
+        addLabel(outRef, middle.subtract(rightOf(start, end).multiply(distance)), height, cameraRef, text, CYAN);
     }
 }
 
-void DoomBspLeafPainter::paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary)
+void DoomBspLeafPainter::paintHud(Gizmo2DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary)
 {
-    paintHud(out, map, boundary, -1);
+    paintHud(outRef, map, boundary, -1);
 }
 
-void DoomBspLeafPainter::paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+void DoomBspLeafPainter::paintHud(Gizmo2DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary,
                                   long selectedLineSegment)
 {
     const ArrayList<String> rows = getHudRows(map, boundary);
@@ -131,16 +131,17 @@ void DoomBspLeafPainter::paintHud(Gizmo2DDrawList *out, const DoomMap &map, cons
     for (i = 0; i < rows.size(); i++)
     {
         const BOOLEAN white = i == 0 || (i == selectedRow && i <= walls);
-        const ColorRgb *color = &CYAN;
+        /// BORROW: `CYAN`, `WHITE`, `YELLOW`; valid in this function; never deleted here.
+        const ColorRgb *colorRef = &CYAN;
         if (white)
         {
-            color = &WHITE;
+            colorRef = &WHITE;
         }
         else if (i <= walls)
         {
-            color = &YELLOW;
+            colorRef = &YELLOW;
         }
-        out->addOverlayLabel(HUD_MARGIN, HUD_TOP + (i + 1) * HUD_ROW_HEIGHT, rows.get(i), *color, HUD_FONT_SIZE,
+        outRef->addOverlayLabel(HUD_MARGIN, HUD_TOP + (i + 1) * HUD_ROW_HEIGHT, rows.get(i), *colorRef, HUD_FONT_SIZE,
                              Gizmo2DDrawList::Alignment::LOWER_LEFT);
     }
 }
@@ -231,7 +232,7 @@ long DoomBspLeafPainter::countLineSegments(const DoomMap &map, long leafIndex)
     return count > 0 ? count : 0;
 }
 
-BOOLEAN DoomBspLeafPainter::isWideOnTheScreen(const DoomBspLeafBoundary &boundary, double height, Camera *camera)
+BOOLEAN DoomBspLeafPainter::isWideOnTheScreen(const DoomBspLeafBoundary &boundary, double height, Camera *cameraRef)
 {
     double minimumX = Double::MAX_VALUE;
     double minimumY = Double::MAX_VALUE;
@@ -243,7 +244,7 @@ BOOLEAN DoomBspLeafPainter::isWideOnTheScreen(const DoomBspLeafBoundary &boundar
     {
         const Vector2Dd &corner = boundary.getEdgeStart(i);
         Vector3Dd pixel;
-        if (!camera->projectPoint(Vector3Dd(corner.x(), corner.y(), height), &pixel))
+        if (!cameraRef->projectPoint(Vector3Dd(corner.x(), corner.y(), height), &pixel))
         {
             return FALSE;
         }
@@ -255,27 +256,27 @@ BOOLEAN DoomBspLeafPainter::isWideOnTheScreen(const DoomBspLeafBoundary &boundar
     return maximumX - minimumX >= MINIMUM_NAMED_SIZE && maximumY - minimumY >= MINIMUM_NAMED_SIZE;
 }
 
-void DoomBspLeafPainter::addLabel(Gizmo2DDrawList *out, const Vector2Dd &point, double height, Camera *camera,
+void DoomBspLeafPainter::addLabel(Gizmo2DDrawList *outRef, const Vector2Dd &point, double height, Camera *cameraRef,
                                   const String &text, const ColorRgb &color)
 {
     Vector3Dd pixel;
 
-    if (camera->projectPoint(Vector3Dd(point.x(), point.y(), height), &pixel))
+    if (cameraRef->projectPoint(Vector3Dd(point.x(), point.y(), height), &pixel))
     {
-        out->addOverlayLabel(pixel.x(), pixel.y(), text, color, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
+        outRef->addOverlayLabel(pixel.x(), pixel.y(), text, color, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
     }
 }
 
-void DoomBspLeafPainter::addAll(Gizmo3DDrawList *out, ArrayList<Vector3Dd> *triangles, const ColorRgb &color)
+void DoomBspLeafPainter::addAll(Gizmo3DDrawList *outRef, ArrayList<Vector3Dd> *trianglesRef, const ColorRgb &color)
 {
-    if (triangles->size() > 0)
+    if (trianglesRef->size() > 0)
     {
-        out->addTriangles(*triangles, color, 1.0);
-        triangles->clear();
+        outRef->addTriangles(*trianglesRef, color, 1.0);
+        trianglesRef->clear();
     }
 }
 
-void DoomBspLeafPainter::addDashes(ArrayList<Vector3Dd> *triangles, const Vector2Dd &start, const Vector2Dd &end,
+void DoomBspLeafPainter::addDashes(ArrayList<Vector3Dd> *trianglesRef, const Vector2Dd &start, const Vector2Dd &end,
                                    double height, double width, const CameraRaySampler &view, double nearPlane)
 {
     const double length = end.subtract(start).length();
@@ -291,13 +292,13 @@ void DoomBspLeafPainter::addDashes(ArrayList<Vector3Dd> *triangles, const Vector
     const Vector2Dd along = end.subtract(start).multiply(1.0 / length);
     for (from = 0.0; from < length; from += 2.0 * dash)
     {
-        DoomBspNodePainter::addBand(triangles, start.add(along.multiply(from)),
+        DoomBspNodePainter::addBand(trianglesRef, start.add(along.multiply(from)),
                                     start.add(along.multiply(Math::min(length, from + dash))), height, width, FALSE,
                                     view, nearPlane);
     }
 }
 
-void DoomBspLeafPainter::addMark(ArrayList<Vector3Dd> *triangles, const Vector2Dd &start, const Vector2Dd &end,
+void DoomBspLeafPainter::addMark(ArrayList<Vector3Dd> *trianglesRef, const Vector2Dd &start, const Vector2Dd &end,
                                  double height, const CameraRaySampler &view, double nearPlane)
 {
     const double length = end.subtract(start).length();
@@ -310,7 +311,7 @@ void DoomBspLeafPainter::addMark(ArrayList<Vector3Dd> *triangles, const Vector2D
     const double markLength =
         Math::min(MARK_LENGTH * DoomBspNodePainter::unitsPerPixel(middle, height, view, nearPlane),
                   MARK_PROPORTION * length);
-    DoomBspNodePainter::addBand(triangles, middle, middle.add(rightOf(start, end).multiply(markLength)), height,
+    DoomBspNodePainter::addBand(trianglesRef, middle, middle.add(rightOf(start, end).multiply(markLength)), height,
                                 MARK_WIDTH, FALSE, view, nearPlane);
 }
 

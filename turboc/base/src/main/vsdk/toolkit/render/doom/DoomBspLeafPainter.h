@@ -83,23 +83,28 @@ class DoomBspLeafPainter
 
     static long countLineSegments(const DoomMap &map, long leafIndex);
 
-    static BOOLEAN isWideOnTheScreen(const DoomBspLeafBoundary &boundary, double height, Camera *camera);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    static BOOLEAN isWideOnTheScreen(const DoomBspLeafBoundary &boundary, double height, Camera *cameraRef);
 
-    static void addLabel(Gizmo2DDrawList *out, const Vector2Dd &point, double height, Camera *camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void addLabel(Gizmo2DDrawList *outRef, const Vector2Dd &point, double height, Camera *cameraRef,
                          const String &text, const ColorRgb &color);
 
-    static void addAll(Gizmo3DDrawList *out, ArrayList<Vector3Dd> *triangles, const ColorRgb &color);
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call; never deleted here.
+    static void addAll(Gizmo3DDrawList *outRef, ArrayList<Vector3Dd> *trianglesRef, const ColorRgb &color);
 
     /**
     The dashes of an edge, from its start, each one as long as the gap after it
     */
-    static void addDashes(ArrayList<Vector3Dd> *triangles, const Vector2Dd &start, const Vector2Dd &end,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addDashes(ArrayList<Vector3Dd> *trianglesRef, const Vector2Dd &start, const Vector2Dd &end,
                           double height, double width, const CameraRaySampler &view, double nearPlane);
 
     /**
     The mark of a line segment, from its middle into the leaf at its right
     */
-    static void addMark(ArrayList<Vector3Dd> *triangles, const Vector2Dd &start, const Vector2Dd &end,
+    /// BORROW: `trianglesRef`: valid during the call; never deleted here.
+    static void addMark(ArrayList<Vector3Dd> *trianglesRef, const Vector2Dd &start, const Vector2Dd &end,
                         double height, const CameraRaySampler &view, double nearPlane);
 
     /**
@@ -113,42 +118,46 @@ class DoomBspLeafPainter
   public:
     /**
     Adds the openings and then the walls of a leaf.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param map the map of the leaf
     @param boundary the boundary of the leaf
     @param height the height of the plane of the figure, in map units
     @param camera the camera that shows the map, with its vectors updated
     @param alone whether the leaf is drawn alone, with wide strokes and marks, or among the other leaves
     */
-    static void paintLeaf(Gizmo3DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintLeaf(Gizmo3DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary,
                           double height, const Camera &camera, BOOLEAN alone);
 
     /**
     Adds the name of a leaf at its center, and for a leaf alone the numbers of its line segments and the nodes of its
     openings, or nothing for what is out of the view.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     @param map the map of the leaf
     @param boundary the boundary of the leaf
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param alone whether the leaf is drawn alone, or among the other leaves, where only a wide one has its name
     */
-    static void paintLabels(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
-                            double height, Camera *camera, BOOLEAN alone);
+    /// BORROW: `outRef`, `cameraRef`: valid during the call; never deleted here.
+    static void paintLabels(Gizmo2DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+                            double height, Camera *cameraRef, BOOLEAN alone);
 
     /**
     Writes the boundary of a leaf in the upper left corner of the view, a row under the other: the rows of getHudRows,
     the first one in white, those of its line segments in yellow and those of its openings in cyan.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     */
-    static void paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintHud(Gizmo2DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary);
 
     /**
     As paintHud, with the row of a line segment of the leaf in white, as the first one, which the viewer of the line
     segments uses to point to the selected one
     @param selectedLineSegment the index of the line segment in DoomMap::getLineSegments(), or -1 for none
     */
-    static void paintHud(Gizmo2DDrawList *out, const DoomMap &map, const DoomBspLeafBoundary &boundary,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintHud(Gizmo2DDrawList *outRef, const DoomMap &map, const DoomBspLeafBoundary &boundary,
                          long selectedLineSegment);
 
     /**

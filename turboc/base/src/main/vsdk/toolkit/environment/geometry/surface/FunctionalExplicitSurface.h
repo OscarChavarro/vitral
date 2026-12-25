@@ -13,6 +13,8 @@ class RayHit;
 class FunctionalExplicitSurface : public Surface {
 private:
     String functionExpression;
+    /// OWN: deleted in `FunctionalExplicitSurface::init`,
+    /// `FunctionalExplicitSurface::~FunctionalExplicitSurface`.
     AlgebraicExpression* xyFunction;
     double minXBound;
     double minYBound;
@@ -22,6 +24,8 @@ private:
     double maxZBound;
     int tesselationHintX;
     int tesselationHintY;
+    /// OWN: deleted in `FunctionalExplicitSurface::updateInternalGeometry`,
+    /// `FunctionalExplicitSurface::~FunctionalExplicitSurface`.
     TriangleMesh* internalTriangleMesh;
 
     void init(const String& fxy);
@@ -30,6 +34,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     FunctionalExplicitSurface(const String& fxy);
@@ -51,13 +56,18 @@ public:
     double getMaxYBound() const;
     double getMaxZBound() const;
 
+    /// BORROW (return): attribute `internalTriangleMesh`; never deleted by the caller.
     TriangleMesh* getInternalTriangleMesh() const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOut_Ray) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
     virtual int doContainmentTest(const Vector3Dd& p, double distanceTolerance);
 
     /**
@@ -69,7 +79,12 @@ public:
     @return a new mesh, owned by the caller, or null if the surface has no
     valid tessellation (i.e. its function could not be evaluated)
     */
+    /// OWN (return): new object; the caller deletes it.
     QuadMesh* exportToQuadMesh();
+private:
+    // Not copyable: declared and not defined
+    FunctionalExplicitSurface(const FunctionalExplicitSurface&);
+    FunctionalExplicitSurface& operator=(const FunctionalExplicitSurface&);
 };
 
 #endif

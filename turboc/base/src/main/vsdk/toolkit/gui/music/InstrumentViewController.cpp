@@ -30,8 +30,8 @@ const Class *InstrumentViewController::getClass() const
     return &CLASS;
 }
 
-InstrumentViewController::InstrumentViewController(InstrumentView &inView, MidiLiveEngine *inEngine)
-    : view(inView), engine(inEngine), listener(NULL),
+InstrumentViewController::InstrumentViewController(InstrumentView &inView, MidiLiveEngine *inEngineRef)
+    : view(inView), engineRef(inEngineRef), listenerRef(NULL),
       pressed(InstrumentViewPart::of(InstrumentViewPartKind::NONE, -1)), pointedKey(-1), grip(0.0),
       lastSecond(-1.0), secondsSincePress(LATENCY), heard(FALSE)
 {
@@ -47,9 +47,9 @@ InstrumentViewController::InstrumentViewController(InstrumentView &inView, MidiL
     }
 }
 
-void InstrumentViewController::setListener(InstrumentViewListener *inListener)
+void InstrumentViewController::setListener(InstrumentViewListener *inListenerRef)
 {
-    listener = inListener;
+    listenerRef = inListenerRef;
 }
 
 void InstrumentViewController::update(double second)
@@ -61,16 +61,17 @@ void InstrumentViewController::update(double second)
     secondsSincePress += passed;
     view.advanceMonitor(passed);
     heard = FALSE;
-    if (engine == NULL)
+    if (engineRef == NULL)
     {
         return;
     }
-    double *wave = view.getWave();
-    engine->readWave(wave, InstrumentView::WAVE_SAMPLES);
-    view.setWaveRate(engine->getSampleRate());
+    /// BORROW: result of `InstrumentView::getWave`; valid in this function; never deleted here.
+    double *waveRef = view.getWave();
+    engineRef->readWave(waveRef, InstrumentView::WAVE_SAMPLES);
+    view.setWaveRate(engineRef->getSampleRate());
     for (i = 0; i < InstrumentView::WAVE_SAMPLES; i++)
     {
-        heard = heard || Math::abs(wave[i]) > SILENT_SAMPLE;
+        heard = heard || Math::abs(waveRef[i]) > SILENT_SAMPLE;
     }
 }
 
@@ -81,9 +82,9 @@ BOOLEAN InstrumentViewController::isAnimated() const
 
 void InstrumentViewController::dispose()
 {
-    if (engine != NULL)
+    if (engineRef != NULL)
     {
-        engine->stop();
+        engineRef->stop();
     }
 }
 
@@ -101,16 +102,16 @@ void InstrumentViewController::pressKey(int key)
     view.pressKey(key);
     secondsSincePress = 0.0;
     channels[key] = view.isPercussion() ? GeneralMidi::PERCUSSION_CHANNEL : PROGRAM_CHANNEL;
-    if (engine == NULL)
+    if (engineRef == NULL)
     {
         return;
     }
     if (!view.isPercussion())
     {
-        engine->processEvent(
+        engineRef->processEvent(
             MidiEvent::ofChannel(0, MidiEventCommand::PROGRAM_CHANGE, PROGRAM_CHANNEL, view.getInstrumentIndex(), 0));
     }
-    engine->processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_ON, channels[key], key, VELOCITY));
+    engineRef->processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_ON, channels[key], key, VELOCITY));
 }
 
 void InstrumentViewController::releaseKey(int key)
@@ -120,9 +121,9 @@ void InstrumentViewController::releaseKey(int key)
         return;
     }
     view.releaseKey(key);
-    if (engine != NULL)
+    if (engineRef != NULL)
     {
-        engine->processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_OFF, channels[key], key, 0));
+        engineRef->processEvent(MidiEvent::ofChannel(0, MidiEventCommand::NOTE_OFF, channels[key], key, 0));
     }
 }
 
@@ -152,9 +153,9 @@ void InstrumentViewController::pick(int instrument, int element)
         return;
     }
     view.selectElement(instrument, element);
-    if (listener != NULL)
+    if (listenerRef != NULL)
     {
-        listener->instrumentPartPicked(instrument, element);
+        listenerRef->instrumentPartPicked(instrument, element);
     }
 }
 

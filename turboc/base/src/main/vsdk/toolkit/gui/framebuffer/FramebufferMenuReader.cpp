@@ -6,25 +6,32 @@
 #include "vsdk/toolkit/gui/widget/WidgetMenu.h"
 #include "vsdk/toolkit/gui/widget/WidgetMenuItem.h"
 
+/// OWN (return): new object; the caller deletes it.
 static WidgetMenuElement *
 readMenuElement(const JsonNode &node, Widget &widget)
 {
-    const JsonNode *type = node.get(String("type"));
-    const JsonNode *name = node.get(String("name"));
-    if ( !type || !type->isString() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *typeRef = node.get(String("type"));
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *nameRef = node.get(String("name"));
+    if ( !typeRef || !typeRef->isString() ) {
         return NULL;
     }
     long i;
-    if ( type->asText().equals("menu") ) {
+    if ( typeRef->asText().equals("menu") ) {
+        /// OWN: returned to the caller.
         WidgetMenu *menu = new WidgetMenu(&widget);
-        if ( name && name->isString() ) {
-            menu->setName(name->asText());
+        if ( nameRef && nameRef->isString() ) {
+            menu->setName(nameRef->asText());
         }
-        const JsonNode *children = node.get(String("children"));
-        if ( children && children->isArray() ) {
-            for ( i = 0; i < children->size(); i++ ) {
-                const JsonNode *child = children->get(i);
-                WidgetMenuElement *element = child ? readMenuElement(*child, widget) : (WidgetMenuElement *)NULL;
+        /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+        const JsonNode *childrenRef = node.get(String("children"));
+        if ( childrenRef && childrenRef->isArray() ) {
+            for ( i = 0; i < childrenRef->size(); i++ ) {
+                /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+                const JsonNode *childRef = childrenRef->get(i);
+                /// OWN: handed to list `children`.
+                WidgetMenuElement *element = childRef ? readMenuElement(*childRef, widget) : (WidgetMenuElement *)NULL;
                 if ( element ) {
                     menu->addChild(element);
                 }
@@ -32,17 +39,20 @@ readMenuElement(const JsonNode &node, Widget &widget)
         }
         return menu;
     }
-    if ( type->asText().equals("item") ) {
+    if ( typeRef->asText().equals("item") ) {
+        /// OWN: returned to the caller.
         WidgetMenuItem *item = new WidgetMenuItem(&widget);
-        if ( name && name->isString() ) {
-            item->setName(name->asText());
+        if ( nameRef && nameRef->isString() ) {
+            item->setName(nameRef->asText());
         }
-        const JsonNode *modifiers = node.get(String("modifiers"));
-        if ( modifiers && modifiers->isArray() ) {
-            for ( i = 0; i < modifiers->size(); i++ ) {
-                const JsonNode *modifier = modifiers->get(i);
-                if ( modifier && modifier->isString() ) {
-                    item->addModifier(modifier->asText());
+        /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+        const JsonNode *modifiersRef = node.get(String("modifiers"));
+        if ( modifiersRef && modifiersRef->isArray() ) {
+            for ( i = 0; i < modifiersRef->size(); i++ ) {
+                /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+                const JsonNode *modifierRef = modifiersRef->get(i);
+                if ( modifierRef && modifierRef->isString() ) {
+                    item->addModifier(modifierRef->asText());
                 }
             }
         }
@@ -59,30 +69,35 @@ FramebufferMenuReader::read(const String &json, Widget &widget)
     }
     ObjectMapper mapper;
     JsonNode root = mapper.readTree(json);
-    const JsonNode *bar = root.get(String("menubar"));
-    if ( !bar || !bar->isObject() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *barRef = root.get(String("menubar"));
+    if ( !barRef || !barRef->isObject() ) {
         return FALSE;
     }
-    const JsonNode *type = bar->get(String("type"));
-    if ( !type || !type->asText().equals("menu") ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *typeRef = barRef->get(String("type"));
+    if ( !typeRef || !typeRef->asText().equals("menu") ) {
         return FALSE;
     }
-    const JsonNode *messages = root.get(String("messages"));
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *messagesRef = root.get(String("messages"));
     // Turbo C++ 3.0 cannot destroy String temporaries of a conditional expression
-    const JsonNode *resolution = NULL;
-    if ( messages ) {
-        resolution = messages->get(String("IDM_RESOLUTION"));
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *resolutionRef = NULL;
+    if ( messagesRef ) {
+        resolutionRef = messagesRef->get(String("IDM_RESOLUTION"));
     }
-    if ( resolution && resolution->isString() ) {
-        widget.addMessage(String("IDM_RESOLUTION"), resolution->asText());
+    if ( resolutionRef && resolutionRef->isString() ) {
+        widget.addMessage(String("IDM_RESOLUTION"), resolutionRef->asText());
     }
-    const JsonNode *view = NULL;
-    if ( messages ) {
-        view = messages->get(String("IDM_VIEW_MENU"));
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *viewRef = NULL;
+    if ( messagesRef ) {
+        viewRef = messagesRef->get(String("IDM_VIEW_MENU"));
     }
-    if ( view && view->isString() ) {
-        widget.addMessage(String("IDM_VIEW_MENU"), view->asText());
+    if ( viewRef && viewRef->isString() ) {
+        widget.addMessage(String("IDM_VIEW_MENU"), viewRef->asText());
     }
-    widget.setMenubar((WidgetMenu *)readMenuElement(*bar, widget));
+    widget.setMenubar((WidgetMenu *)readMenuElement(*barRef, widget));
     return widget.getMenubar() != NULL;
 }

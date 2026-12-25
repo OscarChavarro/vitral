@@ -94,8 +94,11 @@ class PersistenceEvent {
     /// The event as a JSON object in one line, without its line end
     String toJson() const;
 
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *operationName(PersistenceOperation operation);
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *dataTypeName(PersistenceDataType dataType);
+    /// BORROW (return): string constant; never deleted by the caller.
     static const char *byteOrderName(PersistenceByteOrder byteOrder);
 
     long getSequence() const { return sequence; }

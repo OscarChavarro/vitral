@@ -37,7 +37,9 @@ list of the document being built.
 class _WrlGeometryNodeExporter {
   private:
     BOOLEAN omittingDefaults;
-    ArrayList<WrlNode *> *nodes;
+    /// BORROW: node list of the `WrlSceneExporter` that holds this object; must outlive it; never
+    /// deleted here.
+    ArrayList<WrlNode *> *nodesRef;
 
     static ArrayList<double> numbersOf(const ArrayList<Vector3Dd> &vectors);
     static ArrayList<double> numbersOf(const ArrayList<Vector2Dd> &vectors);
@@ -45,18 +47,29 @@ class _WrlGeometryNodeExporter {
     static ArrayList<double> indexesOf(const ArrayList<ArrayList<int> > &lists);
     static ArrayList<Vector3Dd> mapped(const ArrayList<Vector3Dd> &points, const Matrix4x4d &map);
 
-    static BOOLEAN polygonsOf(Geometry *geometry, ArrayList<Vector3Dd> *points,
-        ArrayList<ArrayList<int> > *faces, BOOLEAN *closed);
-    static void addBrepPolygons(PolyhedralBoundedSolid *solid, ArrayList<Vector3Dd> *points,
-        ArrayList<ArrayList<int> > *faces);
-    static void addTriangulatedFace(_PolyhedralBoundedSolidFace *face, ArrayList<Vector3Dd> *points,
-        ArrayList<ArrayList<int> > *faces,
-        HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexes);
-    static int indexOf(const _PolyhedralBoundedSolidVertex *vertex, ArrayList<Vector3Dd> *points,
-        HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexes);
+    /// BORROW: `geometryRef`, `pointsRef`, `facesRef`, `closedRef`: valid during the call; never
+    /// deleted here.
+    static BOOLEAN polygonsOf(Geometry *geometryRef, ArrayList<Vector3Dd> *pointsRef,
+        ArrayList<ArrayList<int> > *facesRef, BOOLEAN *closedRef);
+    /// BORROW: `solidRef`, `pointsRef`, `facesRef`: valid during the call; never deleted here.
+    static void addBrepPolygons(PolyhedralBoundedSolid *solidRef, ArrayList<Vector3Dd> *pointsRef,
+        ArrayList<ArrayList<int> > *facesRef);
+    /// BORROW: `faceRef`, `pointsRef`, `facesRef`, `indexesRef`: valid during the call; never
+    /// deleted here.
+    static void addTriangulatedFace(_PolyhedralBoundedSolidFace *faceRef, ArrayList<Vector3Dd> *pointsRef,
+        ArrayList<ArrayList<int> > *facesRef,
+        HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexesRef);
+    /// ARENA: `vertexRef`: vertex of the `verticesList` of the solid; also a key of the indexes
+    /// during the export.
+    /// BORROW: `pointsRef`, `indexesRef`: valid during the call; never deleted here.
+    static int indexOf(const _PolyhedralBoundedSolidVertex *vertexRef, ArrayList<Vector3Dd> *pointsRef,
+        HashMap<const _PolyhedralBoundedSolidVertex *, int> *indexesRef);
 
     /// A Coordinate, Normal, Color or TextureCoordinate node; nullptr for no values
-    const WrlNode *valuesNode(const char *type, const char *field, const ArrayList<double> &values);
+    /// BORROW: `typeRef`, `fieldRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document; may be null.
+    const WrlNode *valuesNode(const char *typeRef, const char *fieldRef, const ArrayList<double> &values);
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document.
     const WrlNode *faceSetNode(
         const ArrayList<double> &points,
         const ArrayList<ArrayList<int> > &faces,
@@ -66,19 +79,31 @@ class _WrlGeometryNodeExporter {
         BOOLEAN convex,
         BOOLEAN solid,
         double creaseAngle);
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document.
     const WrlNode *lineSetNode(
         const ArrayList<Vector3Dd> &points,
         const ArrayList<ArrayList<int> > &polylines,
         const ArrayList<ColorRgb> &colors,
         BOOLEAN colorPerVertex);
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document.
     const WrlNode *pointSetNode(const ArrayList<Vector3Dd> &points, const ArrayList<ColorRgb> &colors);
-    const WrlNode *polygonsNode(Geometry *geometry, const Matrix4x4d &map);
-    const WrlNode *meshNode(Geometry *geometry);
-    const WrlNode *elevationGridNode(Geometry *geometry);
-    const WrlNode *extrusionNode(Geometry *geometry);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document; may be null.
+    const WrlNode *polygonsNode(Geometry *geometryRef, const Matrix4x4d &map);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document; may be null.
+    const WrlNode *meshNode(Geometry *geometryRef);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document.
+    const WrlNode *elevationGridNode(Geometry *geometryRef);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document.
+    const WrlNode *extrusionNode(Geometry *geometryRef);
 
   public:
-    _WrlGeometryNodeExporter(BOOLEAN omittingDefaults, ArrayList<WrlNode *> *nodes);
+    /// BORROW: `nodesRef`: node list of the `WrlSceneExporter` that holds this object; must outlive
+    /// it; never deleted here.
+    _WrlGeometryNodeExporter(BOOLEAN omittingDefaults, ArrayList<WrlNode *> *nodesRef);
   private:
     _WrlGeometryNodeExporter(const _WrlGeometryNodeExporter &);
     _WrlGeometryNodeExporter &operator=(const _WrlGeometryNodeExporter &);
@@ -86,12 +111,14 @@ class _WrlGeometryNodeExporter {
 
     /**
     The node of a geometry.
-    @param local takes the VITRAL geometry to the VRML node: the shape is
+    @param localRef takes the VITRAL geometry to the VRML node: the shape is
     placed by the body placement times its inverse
-    @param losses what the node cannot keep
+    @param lossesRef what the node cannot keep
     @return nullptr when the geometry has no node and no polygons
     */
-    const WrlNode *exportGeometry(Geometry *geometry, Matrix4x4d *local, ArrayList<String> *losses);
+    /// BORROW: `geometryRef`, `localRef`, `lossesRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document; may be null.
+    const WrlNode *exportGeometry(Geometry *geometryRef, Matrix4x4d *localRef, ArrayList<String> *lossesRef);
 
     /**
     The geometry already placed, for a placement that a Transform cannot
@@ -100,7 +127,9 @@ class _WrlGeometryNodeExporter {
     or texture coordinates.
     @return nullptr when the geometry has no polygons
     */
-    const WrlNode *exportPlaced(Geometry *geometry, const Matrix4x4d &placement);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    /// ARENA (return): node of the `nodesRef` list; deleted with the exported document; may be null.
+    const WrlNode *exportPlaced(Geometry *geometryRef, const Matrix4x4d &placement);
 };
 
 #endif

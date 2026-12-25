@@ -12,7 +12,8 @@ class _SocketInputStream : public InputStream {
 public:
     explicit _SocketInputStream(int fd) : fd_(fd) {}
     int read();
-    int read(unsigned char* buffer, int offset, int length);
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
+    int read(unsigned char* bufferRef, int offset, int length);
     void close();
 };
 

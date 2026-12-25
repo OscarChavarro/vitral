@@ -15,9 +15,9 @@ void RGBAImageHDRUncompressed::allocate(int w, int h) {
     // TCC 3.0 does not support value-initialization after new[].
     int i;
     for ( i = 0; i < w * h; i++ ) {
-        data[i].r = 0;
-        data[i].g = 0;
-        data[i].b = 0;
-        data[i].a = 0;
+        data[i].setR(0);
+        data[i].setG(0);
+        data[i].setB(0);
+        data[i].setA(0);
     }
 }

@@ -157,7 +157,7 @@ static BOOLEAN hostIsBigEndian()
     return *((unsigned char*)&one) == 0;
 }
 
-int _ReaderPlyBinaryRecords::read(const String& type, unsigned char* bytes)
+int _ReaderPlyBinaryRecords::read(const String& type, unsigned char* bytesRef)
 {
     const int size = plyTypeSize(type);
     unsigned char raw[8];
@@ -175,18 +175,19 @@ int _ReaderPlyBinaryRecords::read(const String& type, unsigned char* bytes)
         return 0;
     }
     for ( i = 0; i < size; i++ ) {
-        bytes[i] = raw[bigEndian == hostIsBigEndian() ? i : size - 1 - i];
+        bytesRef[i] = raw[bigEndian == hostIsBigEndian() ? i : size - 1 - i];
     }
     return size;
 }
 
 // The unsigned integer of the bytes, in the byte order of the host.
-static double unsignedValue(const unsigned char* bytes, int size)
+/// BORROW: `bytesRef`: valid during the call; never deleted here.
+static double unsignedValue(const unsigned char* bytesRef, int size)
 {
     double value = 0.0;
     int i;
     for ( i = 0; i < size; i++ ) {
-        value = value * 256.0 + bytes[hostIsBigEndian() ? i : size - 1 - i];
+        value = value * 256.0 + bytesRef[hostIsBigEndian() ? i : size - 1 - i];
     }
     return value;
 }

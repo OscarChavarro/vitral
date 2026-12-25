@@ -2,7 +2,9 @@
 #include "vsdk/toolkit/gui/KeyEvent.h"
 #include "vsdk/toolkit/gui/music/PianoTypingKeys.h"
 
+/// BORROW: string constant; never deleted.
 static const char *const LOWER_OCTAVE = "ZSXDCVGBHNJM,L.";
+/// BORROW: string constant; never deleted.
 static const char *const UPPER_OCTAVE = "Q2W3ER5T6Y7UI9O0P";
 static const int KEYS_OF_OCTAVE = 12;
 

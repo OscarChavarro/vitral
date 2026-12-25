@@ -34,6 +34,8 @@ public:
     };
 
 #ifdef __TURBOC__
+// Turbo C++ 3.0 does not let the nested classes of the subclasses use protected
+// members
 public:
 #else
 protected:
@@ -41,41 +43,52 @@ protected:
     static PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext;
 
     /**
-    @param context tolerances of the current operation, or null for the
+    @param contextRef tolerances of the current operation, or null for the
     default ones
     */
+    /// BORROW: `contextRef`: valid during the call; never deleted here.
     static void setNumericContext(
-        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* context);
+        const PolyhedralBoundedSolidNumericPolicy::ToleranceContext* contextRef);
 
     /** Identifiers of the current set operation, or null (referenced) */
-    static _PolyhedralBoundedSolidIdNamespace* idNamespace;
+    /// Thread safety: guarded by `PolyhedralBoundedSolidModeler::kernelLock`.
+    /// BORROW: address of the static `_PolyhedralBoundedSolidSetOperator::currentNamespace`, or null
+    /// before the first operation; never deleted here.
+    static _PolyhedralBoundedSolidIdNamespace* idNamespaceRef;
 
-    static void setIdNamespace(_PolyhedralBoundedSolidIdNamespace* ns);
+    /// BORROW: `nsRef`: kept in attribute `idNamespaceRef` (see its owner); never deleted here.
+    static void setIdNamespace(_PolyhedralBoundedSolidIdNamespace* nsRef);
 
     /**
     Following section [MANT1988].14.7.1 and program [MANT1988].14.8.
     */
-    static BOOLEAN neighbor(_PolyhedralBoundedSolidHalfEdge* h1,
-                         _PolyhedralBoundedSolidHalfEdge* h2);
+    /// BORROW: `h1Ref`, `h2Ref`: valid during the call; never deleted here.
+    static BOOLEAN neighbor(_PolyhedralBoundedSolidHalfEdge* h1Ref,
+                         _PolyhedralBoundedSolidHalfEdge* h2Ref);
 
     /**
     This is the answer to problem [MANT1988].14.2.
 
     \todo  Check for consistency of `emanatingHalfEdge` pointers for vertices.
     */
-    static void cleanup(PolyhedralBoundedSolid* s);
+    /// BORROW: `sRef`: valid during the call; never deleted here.
+    static void cleanup(PolyhedralBoundedSolid* sRef);
 
     /**
     Following section [MANT1988].14.8. and program [MANT1988].14.12.
     */
-    static void movefac(_PolyhedralBoundedSolidFace* f,
-                        PolyhedralBoundedSolid* s);
+    /// ARENA: `fRef`: face moved to `sRef`, which deletes it from then on.
+    /// BORROW: `sRef`: solid of the caller that receives the faces and will delete them.
+    static void movefac(_PolyhedralBoundedSolidFace* fRef,
+                        PolyhedralBoundedSolid* sRef);
 
     /**
     Following section [MANT1988].14.7.2. and program [MANT1988].14.10.
     */
-    static void join(_PolyhedralBoundedSolidHalfEdge* h1,
-                     _PolyhedralBoundedSolidHalfEdge* h2, BOOLEAN withDebug);
+    /// ARENA: `h1Ref`, `h2Ref`: half-edge of the `halfEdgesList` of its loop; deleted with the
+    /// solid.
+    static void join(_PolyhedralBoundedSolidHalfEdge* h1Ref,
+                     _PolyhedralBoundedSolidHalfEdge* h2Ref, BOOLEAN withDebug);
 
     /**
     C++ port note: a point as Java's `Vector3Dd.toString()` gives it, for
@@ -85,30 +98,44 @@ protected:
 
 private:
 
-    static BOOLEAN canMoveFace(_PolyhedralBoundedSolidFace* f);
-    static void laringmv(_PolyhedralBoundedSolidFace* f1,
-                         _PolyhedralBoundedSolidFace* f2);
-    static void laringmv(_PolyhedralBoundedSolidFace* f1,
-                         _PolyhedralBoundedSolidFace* f2,
-                         _PolyhedralBoundedSolidLoop* keep);
+    /// BORROW: `fRef`: valid during the call; never deleted here.
+    static BOOLEAN canMoveFace(_PolyhedralBoundedSolidFace* fRef);
+    /// ARENA: `f1Ref`, `f2Ref`: face of the solid's `polygonsList`; deleted with the solid.
+    static void laringmv(_PolyhedralBoundedSolidFace* f1Ref,
+                         _PolyhedralBoundedSolidFace* f2Ref);
+    /// ARENA: `f1Ref`, `f2Ref`: face of the solid's `polygonsList`; deleted with the solid.
+    /// BORROW: `keepRef`: valid during the call; never deleted here.
+    static void laringmv(_PolyhedralBoundedSolidFace* f1Ref,
+                         _PolyhedralBoundedSolidFace* f2Ref,
+                         _PolyhedralBoundedSolidLoop* keepRef);
+    /// ARENA: `oldfRef`, `newfRef`: face of the solid's `polygonsList`; deleted with the solid.
+    /// ARENA: `dividedInnerRingRef`: loop of the `boundariesList` of its face; deleted with the
+    /// solid.
+    /// ARENA (return): loop of the `boundariesList` of its face; deleted with the solid.
     static _PolyhedralBoundedSolidLoop* holeLeftByDividedRing(
-        _PolyhedralBoundedSolidFace* oldf,
-        _PolyhedralBoundedSolidFace* newf,
-        _PolyhedralBoundedSolidLoop* dividedInnerRing);
-    static BOOLEAN isWoundAsDisk(_PolyhedralBoundedSolidLoop* loop,
-                                 _PolyhedralBoundedSolidFace* face);
-    static BOOLEAN isWoundAsHole(_PolyhedralBoundedSolidLoop* loop,
-                                 _PolyhedralBoundedSolidFace* face);
-    static double windingDot(_PolyhedralBoundedSolidLoop* loop,
-                             _PolyhedralBoundedSolidFace* face);
-    static BOOLEAN ringBelongsToOtherHalf(_PolyhedralBoundedSolidFace* f1,
-                                       _PolyhedralBoundedSolidFace* f2,
-                                       _PolyhedralBoundedSolidLoop* l);
-    static int outerLoopParityContains(_PolyhedralBoundedSolidFace* f,
+        _PolyhedralBoundedSolidFace* oldfRef,
+        _PolyhedralBoundedSolidFace* newfRef,
+        _PolyhedralBoundedSolidLoop* dividedInnerRingRef);
+    /// BORROW: `loopRef`, `faceRef`: valid during the call; never deleted here.
+    static BOOLEAN isWoundAsDisk(_PolyhedralBoundedSolidLoop* loopRef,
+                                 _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `loopRef`, `faceRef`: valid during the call; never deleted here.
+    static BOOLEAN isWoundAsHole(_PolyhedralBoundedSolidLoop* loopRef,
+                                 _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `loopRef`, `faceRef`: valid during the call; never deleted here.
+    static double windingDot(_PolyhedralBoundedSolidLoop* loopRef,
+                             _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `f1Ref`, `f2Ref`, `lRef`: valid during the call; never deleted here.
+    static BOOLEAN ringBelongsToOtherHalf(_PolyhedralBoundedSolidFace* f1Ref,
+                                       _PolyhedralBoundedSolidFace* f2Ref,
+                                       _PolyhedralBoundedSolidLoop* lRef);
+    /// BORROW: `fRef`: valid during the call; never deleted here.
+    static int outerLoopParityContains(_PolyhedralBoundedSolidFace* fRef,
                                        const Vector3Dd& point);
-    static void traceRingMoveShadowDecision(_PolyhedralBoundedSolidFace* f1,
-                                            _PolyhedralBoundedSolidFace* f2,
-                                            _PolyhedralBoundedSolidLoop* l,
+    /// BORROW: `f1Ref`, `f2Ref`, `lRef`: valid during the call; never deleted here.
+    static void traceRingMoveShadowDecision(_PolyhedralBoundedSolidFace* f1Ref,
+                                            _PolyhedralBoundedSolidFace* f2Ref,
+                                            _PolyhedralBoundedSolidLoop* lRef,
                                             const String& site);
 
 public:

@@ -8,8 +8,8 @@
 #include "vsdk/toolkit/environment/camera/CameraRaySampler.h"
 
 PercentageWheelWidgetController::PercentageWheelWidgetController(
-    PercentageWheelWidget* controlledWidget) :
-    controlledWidget(controlledWidget)
+    PercentageWheelWidget* controlledWidgetRef) :
+    controlledWidgetRef(controlledWidgetRef)
 {
 }
 
@@ -20,7 +20,7 @@ BOOLEAN PercentageWheelWidgetController::processMousePressedEvent(
     if ( i == -1 ) {
         return FALSE;
     }
-    controlledWidget->setSelectedSector(i);
+    controlledWidgetRef->setSelectedSector(i);
     return TRUE;
 }
 
@@ -41,19 +41,22 @@ BOOLEAN PercentageWheelWidgetController::processMouseMovedEvent(
     if ( i == -1 ) {
         return FALSE;
     }
-    controlledWidget->setHighligtedSector(i);
+    controlledWidgetRef->setHighligtedSector(i);
     return TRUE;
 }
 
 int PercentageWheelWidgetController::selectSector(int x, int y, Camera& c) const
 {
-    VisualVariableSet* dataset = controlledWidget->getDataset();
-    if ( dataset == NULL || dataset->getDoubles().isEmpty() ) {
+    /// BORROW: result of `PercentageWheelWidget::getDataset`; valid in this function; never deleted
+    /// here.
+    VisualVariableSet* datasetRef = controlledWidgetRef->getDataset();
+    if ( datasetRef == NULL || datasetRef->getDoubles().isEmpty() ) {
         return -1;
     }
-    Vector3Dd p = controlledWidget->getPosition();
+    Vector3Dd p = controlledWidgetRef->getPosition();
     c.updateVectors();
     InfinitePlane plane(Vector3Dd(0, 0, 1), p);
+    /// OWN: deleted in this function.
     Ray* hit = plane.doIntersectionFirstHit(CameraRaySampler(c).generateRay(x, y));
     if ( hit == NULL ) {
         return -1;
@@ -65,26 +68,26 @@ int PercentageWheelWidgetController::selectSector(int x, int y, Camera& c) const
     double r = inPlane.length();
     double angle = Math::toDegrees(inPlane.obtainSphericalThetaAngle());
 
-    r = r / controlledWidget->getScale();
+    r = r / controlledWidgetRef->getScale();
 
-    if ( r < controlledWidget->getInnerRadius() ) {
+    if ( r < controlledWidgetRef->getInnerRadius() ) {
         // User has click inside label center, nothing happens
         return -1;
     }
-    else if ( r > controlledWidget->getOuterRadius() +
-                  controlledWidget->getBorderWidth() ) {
+    else if ( r > controlledWidgetRef->getOuterRadius() +
+                  controlledWidgetRef->getBorderWidth() ) {
         // User has click outside wheel, nothing happens
         return -1;
     }
 
-    int N = (int)dataset->getDoubles().size();
+    int N = (int)datasetRef->getDoubles().size();
     int i = (int)floor(angle * (((double)N) / 360.0));
     return i < N - 1 ? i : N - 1;
 }
 
 PercentageWheelWidget* PercentageWheelWidgetController::getControlledWidget() const
 {
-    return controlledWidget;
+    return controlledWidgetRef;
 }
 
 const Class PercentageWheelWidgetController::CLASS = { "PercentageWheelWidgetController", &Controller::CLASS };

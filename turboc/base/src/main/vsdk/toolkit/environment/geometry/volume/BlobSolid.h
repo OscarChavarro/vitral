@@ -17,6 +17,7 @@
 class BlobSolid : public ImplicitSolid {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     static const double COEFFICIENT_LIMIT;
     static const double SOLVER_EPSILON;
@@ -56,6 +57,7 @@ public:
     void intersect(const Vector3Dd& origin, const Vector3Dd& unitDirection,
         double minimumDistance, double influenceStart, ArrayList<double>& distances) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
     virtual double evaluateField(const Vector3Dd& point) const { return threshold - evaluateDensity(point); }
     virtual Vector3Dd evaluateFieldGradient(const Vector3Dd& point) const { return gradient(point); }

@@ -15,6 +15,7 @@ deletes them when it is destroyed.
 */
 class VisualVariableSet : public PresentationElement {
 private:
+    /// OWN: elements deleted in `VisualVariableSet::~VisualVariableSet`.
     ArrayList<VisualDoubleVariable*> doubles;
 
     VisualVariableSet(const VisualVariableSet& other);
@@ -22,6 +23,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     VisualVariableSet();

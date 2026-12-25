@@ -64,13 +64,15 @@ As Java's `text`, that gives null for an absent or null field.
 @return false for an absent or null field; otherwise true, with its text in
 the value
 */
-static BOOLEAN text(const JsonNode& node, const char* fieldName, String& value)
+/// BORROW: `fieldNameRef`: valid during the call; never deleted here.
+static BOOLEAN text(const JsonNode& node, const char* fieldNameRef, String& value)
 {
-    const JsonNode* field = node.get(fieldName);
-    if ( field == NULL || field->isNull() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* fieldRef = node.get(fieldNameRef);
+    if ( fieldRef == NULL || fieldRef->isNull() ) {
         return FALSE;
     }
-    value = field->asText();
+    value = fieldRef->asText();
     return TRUE;
 }
 
@@ -78,26 +80,29 @@ static BOOLEAN text(const JsonNode& node, const char* fieldName, String& value)
 @return false (Java throws `ExceptionWidgetBadName`) for an absent, null or
 empty field; otherwise true, with its text in the value
 */
-static BOOLEAN requiredText(const JsonNode& node, const char* fieldName,
+/// BORROW: `fieldNameRef`: valid during the call; never deleted here.
+static BOOLEAN requiredText(const JsonNode& node, const char* fieldNameRef,
                             String& value)
 {
-    if ( !text(node, fieldName, value) || value.length() == 0 ) {
+    if ( !text(node, fieldNameRef, value) || value.length() == 0 ) {
         return badName();
     }
     return TRUE;
 }
 
-static BOOLEAN booleanValue(const JsonNode& node, const char* fieldName,
+/// BORROW: `fieldNameRef`: valid during the call; never deleted here.
+static BOOLEAN booleanValue(const JsonNode& node, const char* fieldNameRef,
                   BOOLEAN defaultValue)
 {
-    const JsonNode* value = node.get(fieldName);
-    if ( value == NULL || value->isNull() ) {
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode* valueRef = node.get(fieldNameRef);
+    if ( valueRef == NULL || valueRef->isNull() ) {
         return defaultValue;
     }
-    if ( value->isBoolean() ) {
-        return value->asBoolean();
+    if ( valueRef->isBoolean() ) {
+        return valueRef->asBoolean();
     }
-    String text = value->asText();
+    String text = valueRef->asText();
     return String("true").equalsIgnoreCase(text) ||
         String("on").equalsIgnoreCase(text);
 }
@@ -110,13 +115,14 @@ static void reportUnreadableImage(const String& filename,
     System::err.println(reason.c_str());
 }
 
-static void loadCommandImage(WidgetCommand* command, const JsonNode& commandNode,
-                      const char* fieldName,
+/// BORROW: `commandRef`, `fieldNameRef`: valid during the call; never deleted here.
+static void loadCommandImage(WidgetCommand* commandRef, const JsonNode& commandNode,
+                      const char* fieldNameRef,
                       const String& globalDataPath,
                       BOOLEAN primary, BOOLEAN transparency)
 {
     String filename;
-    if ( !text(commandNode, fieldName, filename) ) {
+    if ( !text(commandNode, fieldNameRef, filename) ) {
         return;
     }
 
@@ -126,26 +132,29 @@ static void loadCommandImage(WidgetCommand* command, const JsonNode& commandNode
     try {
         File file((globalDataPath + "/" + filename).c_str());
         if ( transparency ) {
+            /// OWN: deleted in this function, handed to `iconTransparency`, handed to
+            /// `secondaryIconTransparency`.
             RGBImageUncompressed* mask = ImagePersistence::importRGB(file);
             if ( mask != NULL && mask->getXSize() > 0 ) {
                 if ( primary ) {
-                    command->setIconTransparency(mask);
+                    commandRef->setIconTransparency(mask);
                 }
                 else {
-                    command->setSecondaryIconTransparency(mask);
+                    commandRef->setSecondaryIconTransparency(mask);
                 }
                 return;
             }
             delete mask;
         }
         else {
+            /// OWN: deleted in this function, handed to `icon`, handed to `secondaryIcon`.
             RGBAImageUncompressed* image = ImagePersistence::importRGBA(file);
             if ( image != NULL && image->getXSize() > 0 ) {
                 if ( primary ) {
-                    command->setIcon(image);
+                    commandRef->setIcon(image);
                 }
                 else {
-                    command->setSecondaryIcon(image);
+                    commandRef->setSecondaryIcon(image);
                 }
                 return;
             }
@@ -160,7 +169,8 @@ static void loadCommandImage(WidgetCommand* command, const JsonNode& commandNode
     reportUnreadableImage(filename, reason);
 }
 
-static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* context,
+/// BORROW: `contextRef`: valid during the call; never deleted here.
+static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* contextRef,
                               const String& globalDataPath)
 {
     if ( !commandNodes.isArray() ) {
@@ -175,6 +185,7 @@ static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* context,
         if ( !requiredText(commandNode, "id", id) ) {
             return FALSE;
         }
+        /// OWN: handed to list `commandList`.
         WidgetCommand* command = new WidgetCommand();
         if ( command == NULL ) {
             return outOfMemory();
@@ -188,15 +199,16 @@ static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* context,
         command->setName(name);
         command->setBrief(brief);
 
-        const JsonNode* help = commandNode.get("help");
-        if ( help != NULL ) {
-            if ( help->isArray() ) {
-                for ( long j = 0; j < help->size(); j++ ) {
-                    command->appendToHelp(help->path(j).asText());
+        /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+        const JsonNode* helpRef = commandNode.get("help");
+        if ( helpRef != NULL ) {
+            if ( helpRef->isArray() ) {
+                for ( long j = 0; j < helpRef->size(); j++ ) {
+                    command->appendToHelp(helpRef->path(j).asText());
                 }
             }
             else {
-                command->setHelp(help->asText());
+                command->setHelp(helpRef->asText());
             }
         }
 
@@ -207,7 +219,7 @@ static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* context,
         command->applyTransparency();
         command->applySecondTransparency();
 
-        context->addCommand(command);
+        contextRef->addCommand(command);
     }
     return TRUE;
 }
@@ -216,10 +228,11 @@ static BOOLEAN importCommands(const JsonNode& commandNodes, Widget* context,
 @return false if the variable can not be built (Java throws); otherwise
 true, with the variable (null for an unknown type)
 */
+/// BORROW: `builtVariableRef`: valid during the call; never deleted here.
 static BOOLEAN buildVariable(const JsonNode& variableNode,
-                             WidgetVariable** builtVariable)
+                             WidgetVariable** builtVariableRef)
 {
-    *builtVariable = NULL;
+    *builtVariableRef = NULL;
     String id;
     if ( !requiredText(variableNode, "id", id) ) {
         return FALSE;
@@ -231,6 +244,7 @@ static BOOLEAN buildVariable(const JsonNode& variableNode,
     BOOLEAN hasRange = text(variableNode, "range", range);
     BOOLEAN hasInitialValue = text(variableNode, "initialValue", initialValue);
 
+    /// OWN: deleted in this function when it is not valid; else handed to `builtVariableRef`.
     WidgetVariable* variable = NULL;
     BOOLEAN isBoolean = FALSE;
     if ( hasType && type.equalsIgnoreCase("double") ) {
@@ -277,31 +291,38 @@ static BOOLEAN buildVariable(const JsonNode& variableNode,
     if ( hasInitialValue ) {
         variable->setInitialvalue(initialValue);
     }
-    *builtVariable = variable;
+    *builtVariableRef = variable;
     return TRUE;
 }
 
-static BOOLEAN importVariables(const JsonNode& variableNodes, Widget* context)
+/// BORROW: `contextRef`: valid during the call; never deleted here.
+static BOOLEAN importVariables(const JsonNode& variableNodes, Widget* contextRef)
 {
     if ( !variableNodes.isArray() ) {
         return TRUE;
     }
 
     for ( long i = 0; i < variableNodes.size(); i++ ) {
+        /// OWN: new variable of `buildVariable`, or null; handed to the context, whose destructor
+        /// deletes it.
         WidgetVariable* variable;
         if ( !buildVariable(variableNodes.path(i), &variable) ) {
             return FALSE;
         }
         if ( variable != NULL ) {
-            context->addVariable(variable);
+            contextRef->addVariable(variable);
         }
     }
     return TRUE;
 }
 
-static WidgetMenuElement* buildMenuItem(const JsonNode& itemNode, Widget* context)
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+/// OWN (return): new object; the caller gives it to a menu; deleted by the `Widget` context.
+static WidgetMenuElement* buildMenuItem(const JsonNode& itemNode, Widget* contextRef)
 {
-    WidgetMenuItem* item = new WidgetMenuItem(context);
+    /// OWN: returned to the caller.
+    WidgetMenuItem* item = new WidgetMenuItem(contextRef);
     if ( item == NULL ) {
         outOfMemory();
         return NULL;
@@ -324,14 +345,19 @@ static WidgetMenuElement* buildMenuItem(const JsonNode& itemNode, Widget* contex
 /**
 @return the menu, or null if it can not be built (Java throws)
 */
-static WidgetMenu* buildMenu(const JsonNode& menuNode, Widget* context,
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+/// OWN (return): new menu; the caller gives it to the context or to a parent menu; deleted by the
+/// `Widget` context.
+static WidgetMenu* buildMenu(const JsonNode& menuNode, Widget* contextRef,
                              BOOLEAN registerChildPopups)
 {
     String name;
     if ( !requiredText(menuNode, "name", name) ) {
         return NULL;
     }
-    WidgetMenu* menu = new WidgetMenu(context);
+    /// OWN: handed to list `popupMenuList`, returned to the caller.
+    WidgetMenu* menu = new WidgetMenu(contextRef);
     if ( menu == NULL ) {
         outOfMemory();
         return NULL;
@@ -344,17 +370,20 @@ static WidgetMenu* buildMenu(const JsonNode& menuNode, Widget* context,
             const JsonNode& child = children.path(i);
             String type;
             BOOLEAN hasType = text(child, "type", type);
+            /// OWN: handed to list `children`.
             WidgetMenuElement* element = NULL;
             if ( hasType && type.equals("menu") ) {
+                /// OWN: handed to its parent menu, and maybe to the popups; the `Widget` context
+                /// deletes it once.
                 WidgetMenu* childMenu =
-                    buildMenu(child, context, registerChildPopups);
+                    buildMenu(child, contextRef, registerChildPopups);
                 if ( childMenu != NULL && registerChildPopups ) {
-                    context->addPopupMenu(childMenu);
+                    contextRef->addPopupMenu(childMenu);
                 }
                 element = childMenu;
             }
             else if ( hasType && type.equals("item") ) {
-                element = buildMenuItem(child, context);
+                element = buildMenuItem(child, contextRef);
             }
             else {
                 continue;
@@ -362,7 +391,7 @@ static WidgetMenu* buildMenu(const JsonNode& menuNode, Widget* context,
             if ( element == NULL ) {
                 // The context, that is released, owns the menu and its
                 // children
-                context->addPopupMenu(menu);
+                contextRef->addPopupMenu(menu);
                 return NULL;
             }
             menu->addChild(element);
@@ -372,37 +401,45 @@ static WidgetMenu* buildMenu(const JsonNode& menuNode, Widget* context,
     return menu;
 }
 
-static BOOLEAN importMenubar(const JsonNode& menubarNode, Widget* context)
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+static BOOLEAN importMenubar(const JsonNode& menubarNode, Widget* contextRef)
 {
     if ( menubarNode.isMissingNode() || menubarNode.isNull() ) {
         return TRUE;
     }
-    WidgetMenu* menubar = buildMenu(menubarNode, context, TRUE);
+    /// OWN: new menu of `buildMenu`; handed to the context, whose destructor deletes it.
+    WidgetMenu* menubar = buildMenu(menubarNode, contextRef, TRUE);
     if ( menubar == NULL ) {
         return FALSE;
     }
-    context->setMenubar(menubar);
+    contextRef->setMenubar(menubar);
     return TRUE;
 }
 
-static BOOLEAN importPopups(const JsonNode& popupNodes, Widget* context)
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
+static BOOLEAN importPopups(const JsonNode& popupNodes, Widget* contextRef)
 {
     if ( !popupNodes.isArray() ) {
         return TRUE;
     }
 
     for ( long i = 0; i < popupNodes.size(); i++ ) {
-        WidgetMenu* popup = buildMenu(popupNodes.path(i), context, TRUE);
+        /// OWN: new menu of `buildMenu`; handed to the context, whose destructor deletes it.
+        WidgetMenu* popup = buildMenu(popupNodes.path(i), contextRef, TRUE);
         if ( popup == NULL ) {
             return FALSE;
         }
-        context->addPopupMenu(popup);
+        contextRef->addPopupMenu(popup);
     }
     return TRUE;
 }
 
+/// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+/// them; never deleted here.
 static BOOLEAN importButtonGroups(const JsonNode& buttonGroupNodes,
-                                  Widget* context)
+                                  Widget* contextRef)
 {
     if ( !buttonGroupNodes.isArray() ) {
         return TRUE;
@@ -414,7 +451,8 @@ static BOOLEAN importButtonGroups(const JsonNode& buttonGroupNodes,
         if ( !requiredText(buttonGroupNode, "name", name) ) {
             return FALSE;
         }
-        WidgetButtonGroup* group = new WidgetButtonGroup(context);
+        /// OWN: handed to list `buttonGroupList`.
+        WidgetButtonGroup* group = new WidgetButtonGroup(contextRef);
         if ( group == NULL ) {
             return outOfMemory();
         }
@@ -439,7 +477,7 @@ static BOOLEAN importButtonGroups(const JsonNode& buttonGroupNodes,
             }
         }
 
-        context->addButtonGroup(group);
+        contextRef->addButtonGroup(group);
     }
     return TRUE;
 }
@@ -458,12 +496,16 @@ static void addTextArray(const JsonNode& source,
 /**
 @return the dialog, or null if it can not be built (Java throws)
 */
-static WidgetDialog* buildDialog(const JsonNode& dialogNode, Widget* context)
+/// BORROW: `contextRef`: valid during the call; never deleted here.
+/// OWN (return): new dialog; the caller gives it to the context or to a parent dialog; deleted by
+/// the `Widget` context.
+static WidgetDialog* buildDialog(const JsonNode& dialogNode, Widget* contextRef)
 {
     String id;
     if ( !requiredText(dialogNode, "id", id) ) {
         return NULL;
     }
+    /// OWN: handed to list `dialogList`, returned to the caller.
     WidgetDialog* dialog = new WidgetDialog();
     if ( dialog == NULL ) {
         outOfMemory();
@@ -493,11 +535,12 @@ static WidgetDialog* buildDialog(const JsonNode& dialogNode, Widget* context)
     const JsonNode& children = dialogNode.path("dialogs");
     if ( children.isArray() ) {
         for ( long i = 0; i < children.size(); i++ ) {
-            WidgetDialog* child = buildDialog(children.path(i), context);
+            /// OWN: new dialog of `buildDialog`; handed to the children of `dialog`.
+            WidgetDialog* child = buildDialog(children.path(i), contextRef);
             if ( child == NULL ) {
                 // The context, that is released, owns the dialog and its
                 // children
-                context->addDialog(dialog);
+                contextRef->addDialog(dialog);
                 return NULL;
             }
             dialog->getChildren().add(child);
@@ -507,23 +550,26 @@ static WidgetDialog* buildDialog(const JsonNode& dialogNode, Widget* context)
     return dialog;
 }
 
-static BOOLEAN importDialogs(const JsonNode& dialogNodes, Widget* context)
+/// BORROW: `contextRef`: valid during the call; never deleted here.
+static BOOLEAN importDialogs(const JsonNode& dialogNodes, Widget* contextRef)
 {
     if ( !dialogNodes.isArray() ) {
         return TRUE;
     }
 
     for ( long i = 0; i < dialogNodes.size(); i++ ) {
-        WidgetDialog* dialog = buildDialog(dialogNodes.path(i), context);
+        /// OWN: new dialog of `buildDialog`; handed to the context, whose destructor deletes it.
+        WidgetDialog* dialog = buildDialog(dialogNodes.path(i), contextRef);
         if ( dialog == NULL ) {
             return FALSE;
         }
-        context->addDialog(dialog);
+        contextRef->addDialog(dialog);
     }
     return TRUE;
 }
 
-static void importMessages(const JsonNode& messagesNode, Widget* context)
+/// BORROW: `contextRef`: valid during the call; never deleted here.
+static void importMessages(const JsonNode& messagesNode, Widget* contextRef)
 {
     if ( !messagesNode.isObject() ) {
         return;
@@ -534,19 +580,20 @@ static void importMessages(const JsonNode& messagesNode, Widget* context)
     Iterator<String> fields = messagesNode.fieldNames();
     while ( fields.hasNext() ) {
         const String& field = fields.next();
-        context->addMessage(field, messagesNode.path(field).asText());
+        contextRef->addMessage(field, messagesNode.path(field).asText());
     }
 }
 
-Widget* GuiPersistence::importAquynzaGui(InputStream* source,
+Widget* GuiPersistence::importAquynzaGui(InputStream* sourceRef,
                                          const String& globalDataPath)
 {
     ObjectMapper json;
-    JsonNode root = json.readTree(source);
+    JsonNode root = json.readTree(sourceRef);
     if ( !json.getReadProblem().isEmpty() ) {
         reportError(json.getReadProblem());
         return NULL;
     }
+    /// OWN: deleted in this function, handed to `contextRef`, returned to the caller.
     Widget* context = new Widget();
     if ( context == NULL ) {
         outOfMemory();

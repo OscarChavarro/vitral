@@ -59,7 +59,9 @@ public:
    * (10 to 100 in the article), and the density is evaluated once for each triangle, at its
    * centroid, instead of at the midpoints of its three edges.
    */
-  Vector2Dd operator()(VertexHandle v,
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  Vector2Dd operator()(VertexHandle vRef,
                        const _ConstrainedMesh& cdt,
                        const SizingField& sizingField) const;
 

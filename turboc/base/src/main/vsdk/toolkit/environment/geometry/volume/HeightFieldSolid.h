@@ -24,6 +24,7 @@ class ArrayAllocator;
 class HeightFieldSolid : public Solid {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     // Tolerances of the PovRay first-hit traversal.
     static const double INTERSECTION_EPSILON;
@@ -34,7 +35,9 @@ private:
     long rows;
     ArrayList<float> heights;
     // Allocates `heights` (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
     Vector3Dd minimum;
     Vector3Dd maximum;
     double blockSize;
@@ -48,14 +51,17 @@ private:
     static double maxValue(double x, double y) { return (x < y) ? y : x; }
     static int signOf(double x) { return (x > 0.0) ? 1 : ((x == 0.0) ? 0 : -1); }
     double heightAt(int x, int z) const { return (double)heights.get((long)z*columns + x); }
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const HeightFieldBlock* blockAt(int x, int z) const;
     int intersectPixel(int x, int z, const Vector3Dd& origin, const Vector3Dd& direction,
         HeightFieldTraversal& state, double height1, double height2) const;
-    int intersectSubBlock(const HeightFieldBlock* block, const Vector3Dd& origin,
+    /// BORROW: `blockRef`, `startRef`, `endRef`: valid during the call; never deleted here.
+    int intersectSubBlock(const HeightFieldBlock* blockRef, const Vector3Dd& origin,
         const Vector3Dd& direction, HeightFieldTraversal& state,
-        const Vector3Dd* start, const Vector3Dd* end) const;
+        const Vector3Dd* startRef, const Vector3Dd* endRef) const;
+    /// BORROW: `startRef`, `endRef`: valid during the call; never deleted here.
     int intersectHfNode(const Vector3Dd& origin, const Vector3Dd& direction,
-        HeightFieldTraversal& state, const Vector3Dd* start, const Vector3Dd* end) const;
+        HeightFieldTraversal& state, const Vector3Dd* startRef, const Vector3Dd* endRef) const;
     BOOLEAN isInsideGrid(double x, double z) const;
     double heightDifference(const Vector3Dd& origin, const Vector3Dd& direction, double t,
         long cellX, long cellZ, BOOLEAN firstTriangle) const;
@@ -74,8 +80,11 @@ public:
     /** The allocator of the heights: they move to an array of the given
     allocator now (the constructors allocate them, with the heap), and copies
     of this field use it too (not owned) */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the height field: its heights, its traversal blocks and its
@@ -111,6 +120,7 @@ public:
     HeightFieldTraceResult::Value traceFirstHit(const Vector3Dd& origin, const Vector3Dd& direction,
         double& depth) const;
 
+    /// OWN (return): new object; the caller deletes it.
     virtual Geometry* copyGeometry() const;
     virtual void getBounds(GeometryBounds& result) const;
     virtual GeometryContainment::Value classifyPoint(const Vector3Dd& point, double tolerance) const;
@@ -120,13 +130,18 @@ public:
         RaySolidClassification& result) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = NULL) const;
+        RayHit* hitRef, RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit) const;
-    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit) const;
+        RayHit* hitRef) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const;
     virtual int doContainmentTest(const Vector3Dd& point, double tolerance);
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     //= Boundary representation =========================================
@@ -145,6 +160,8 @@ public:
     @return a new polyhedral solid, owned by the caller, or null if the
     height field is not valid
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
 private:

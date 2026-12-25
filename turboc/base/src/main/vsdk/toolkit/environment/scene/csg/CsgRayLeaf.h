@@ -26,10 +26,14 @@ public:
     const CsgPointWitness& getPath() const;
     RaySolidClassification& getClassification();
     const RaySolidClassification& getClassification() const;
-    BOOLEAN prependOperand(const CsgOperandView* operand);
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in `path`; the
+    /// expression must outlive this leaf.
+    BOOLEAN prependOperand(const CsgOperandView* operandRef);
     // Parent placements are ordered from the leaf outwards.
-    BOOLEAN appendPlacement(const CsgOperandView* operand, const Matrix4x4d& forward, const Matrix4x4d& inverse);
+    /// BORROW: `operandRef`: kept in attribute `operandRef` (see its owner); never deleted here.
+    BOOLEAN appendPlacement(const CsgOperandView* operandRef, const Matrix4x4d& forward, const Matrix4x4d& inverse);
     long int getPlacementCount() const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const CsgRayPlacement* getPlacement(long int index) const;
     void reverseOrientation();
 };

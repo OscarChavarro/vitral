@@ -16,41 +16,41 @@
 // Edge iterator implementation
 
 _TriangulationDsEdgeIterator2::
-_TriangulationDsEdgeIterator2(const Tds * tds)
- :  dataStructure(tds)
+_TriangulationDsEdgeIterator2(const Tds * tdsRef)
+ :  dataStructureRef(tdsRef)
 {
   edge.setSecond(0);
-  if (dataStructure->dimension()<= 0) {
-    pos = dataStructure->faces().end();       // there is no edge
+  if (dataStructureRef->dimension()<= 0) {
+    pos = dataStructureRef->faces().end();       // there is no edge
     return;
   }
-  pos = dataStructure->faces().begin();
-  if (dataStructure->dimension() == 1) edge.setSecond(2);
-    while ( pos != dataStructure->faces().end() && !associatedEdge())
+  pos = dataStructureRef->faces().begin();
+  if (dataStructureRef->dimension() == 1) edge.setSecond(2);
+    while ( pos != dataStructureRef->faces().end() && !associatedEdge())
       increment();
 }
 
 _TriangulationDsEdgeIterator2::
-_TriangulationDsEdgeIterator2(const Tds * tds, int )
-  : dataStructure(tds)
+_TriangulationDsEdgeIterator2(const Tds * tdsRef, int )
+  : dataStructureRef(tdsRef)
 {
-  pos = tds->faces().end();
+  pos = tdsRef->faces().end();
   edge.setSecond(0);
-  if (dataStructure->dimension() == 1) {edge.setSecond(2);}
+  if (dataStructureRef->dimension() == 1) {edge.setSecond(2);}
 }
 
 BOOLEAN
 _TriangulationDsEdgeIterator2::
 operator==(const EdgeIterator& fi) const
 {
-  return dataStructure == fi.dataStructure  && pos == fi.pos  && edge.getSecond() == fi.edge.getSecond();
+  return dataStructureRef == fi.dataStructureRef  && pos == fi.pos  && edge.getSecond() == fi.edge.getSecond();
 }
 
 void
 _TriangulationDsEdgeIterator2::
 increment()
 {
-  if (dataStructure->dimension() == 1) ++pos;
+  if (dataStructureRef->dimension() == 1) ++pos;
   else  if (edge.getSecond() == 2) {edge.setSecond(0); ++pos;}
   else       edge.setSecond(edge.getSecond() + 1);
   return;
@@ -60,7 +60,7 @@ BOOLEAN
 _TriangulationDsEdgeIterator2::
 associatedEdge()
 {
-  if (dataStructure->dimension() == 1) {return TRUE;}
+  if (dataStructureRef->dimension() == 1) {return TRUE;}
   return isHandleLess((FaceHandle)pos, pos->neighbor(edge.getSecond()));
 }
 
@@ -69,7 +69,7 @@ _TriangulationDsEdgeIterator2::
 operator++()
 {
   do     increment();
-  while( pos != dataStructure->faces().end() && !associatedEdge());
+  while( pos != dataStructureRef->faces().end() && !associatedEdge());
   return *this;
 }
 
@@ -77,7 +77,8 @@ _TriangulationDsEdgeIterator2::Edge&
 _TriangulationDsEdgeIterator2::
 operator*() const
 {
-  EdgeIterator* self = (EdgeIterator*)this;
-  self->edge.setFirst(pos);
-  return self->edge;
+  /// BORROW: this object; valid in this function; never deleted here.
+  EdgeIterator* selfRef = (EdgeIterator*)this;
+  selfRef->edge.setFirst(pos);
+  return selfRef->edge;
 }

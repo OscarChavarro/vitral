@@ -7,12 +7,12 @@ double ShadowTransmittance::evaluate(
     const Ray& shadowRay,
     double maxShadowDistance,
     const PreparedSimpleScene& scene,
-    TraceWorkspace* workspace,
+    TraceWorkspace* workspaceRef,
     BOOLEAN recordStatistics)
 {
-    if ( workspace == 0 ) return 1.0;
+    if ( workspaceRef == 0 ) return 1.0;
 
-    workspace->getRayStatistics().recordShadowRay();
+    workspaceRef->getRayStatistics().recordShadowRay();
     return scene.transmittance(shadowRay, VSDK::EPSILON, maxShadowDistance,
-        workspace->shadowCandidateHit(), workspace->getRayQuery(), recordStatistics);
+        workspaceRef->shadowCandidateHit(), workspaceRef->getRayQuery(), recordStatistics);
 }

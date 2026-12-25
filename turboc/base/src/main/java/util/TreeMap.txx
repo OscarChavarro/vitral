@@ -126,6 +126,7 @@ TreeMap<K, V>::put(const K &key, const V &value)
         entries.get(index)->setValue(value);
         return FALSE;
     }
+    /// OWN: handed to list `entries`; deleted in `TreeMap::clear` or `TreeMap::remove`.
     _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
     if ( index == entries.size() ) {
         entries.add(entry);
@@ -144,6 +145,7 @@ TreeMap<K, V>::putIfAbsent(const K &key, const V &value)
     if ( index < entries.size() && !_naturalOrderLess(key, entries.get(index)->getKey()) ) {
         return entries.get(index)->getValue();
     }
+    /// OWN: handed to list `entries`; deleted in `TreeMap::clear` or `TreeMap::remove`.
     _TreeMapEntry<K, V> *entry = new _TreeMapEntry<K, V>(key, value);
     if ( index == entries.size() ) {
         entries.add(entry);

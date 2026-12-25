@@ -29,9 +29,13 @@ public:
     void setCenter(const Vector3Dd &value) { center = value; }
     double getRadiusSquared() const { return radiusSquared; }
     void setRadiusSquared(double value) { radiusSquared = value; }
+    /// BORROW (return): array `corners`; never deleted by the caller.
     const Vector3Dd *getCorners() const { return corners; }
+    /// BORROW (return): array `corners`; never deleted by the caller.
     Vector3Dd *getCorners() { return corners; }
+    /// BORROW (return): array `children`; never deleted by the caller.
     const long *getChildren() const { return children; }
+    /// BORROW (return): array `children`; never deleted by the caller.
     long *getChildren() { return children; }
     int getChildCount() const { return childCount; }
     void setChildCount(int value) { childCount = value; }

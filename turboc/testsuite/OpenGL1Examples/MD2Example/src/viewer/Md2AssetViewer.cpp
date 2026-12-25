@@ -147,12 +147,12 @@ Md2AssetViewer::load(PersistenceElement *primary, const String &primaryName,
         ImageProcessing::gammaCorrection((RGBImageUncompressed *)skin, TEXTURE_GAMMA_CORRECTION);
     }
     if ( skin != NULL ) {
-        mesh->getSkins().clear();
+        mesh->deleteSkins();
         mesh->getSkins().add(skin);
     }
     else {
         // The model reads NULL skins: none is drawn
-        mesh->getSkins().clear();
+        mesh->deleteSkins();
     }
     mesh->setCurrentAnimationInd((short)0);
     model.setMd2Mesh(mesh);

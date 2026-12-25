@@ -28,6 +28,7 @@ visible axes have length `getAxisLength()` (the area covers the range
 class ReferenceFrameGizmo : public Gizmo {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -87,9 +88,10 @@ public:
     that make it look proportional to the screen resolution: the default
     values (designed for legacy resolutions) multiplied by the scale of the
     given scaler.
-    @param scaler scaler informed of the resolution of the screen
+    @param scalerRef scaler informed of the resolution of the screen
     */
-    void applyScale(const ViewportElementScaler* scaler);
+    /// BORROW: `scalerRef`: valid during the call; never deleted here.
+    void applyScale(const ViewportElementScaler* scalerRef);
     BOOLEAN isVisible() const;
     void setVisible(BOOLEAN visible);
 
@@ -147,11 +149,12 @@ public:
     origin has no gaps and an axis pointing to the viewer is seen as a dot.
     @param axis one of `AXIS_X`, `AXIS_Y` or `AXIS_Z`
     @param cameraRotation rotation of the camera
-    @param outStrip the 4 vertices of the triangle strip; the z coordinates
+    @param outStripRef the 4 vertices of the triangle strip; the z coordinates
     keep the depth of the ends of the axis
     */
+    /// BORROW: `outStripRef`: valid during the call; never deleted here.
     void buildAxisStrip(int axis, const Matrix4x4d& cameraRotation,
-                        Vector3Dd outStrip[4]) const;
+                        Vector3Dd outStripRef[4]) const;
 };
 
 #endif

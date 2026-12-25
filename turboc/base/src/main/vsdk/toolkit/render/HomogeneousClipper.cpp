@@ -78,7 +78,7 @@ ArrayList<Vector4Dd> HomogeneousClipper::clipPolygon(
 }
 
 ArrayList<Vector4Dd> HomogeneousClipper::clipPolygonByPlane(
-    const ArrayList<Vector4Dd>& polygon, const double plane[4])
+    const ArrayList<Vector4Dd>& polygon, const double planeRef[4])
 {
     ArrayList<Vector4Dd> result;
     long n = polygon.size();
@@ -87,8 +87,8 @@ ArrayList<Vector4Dd> HomogeneousClipper::clipPolygonByPlane(
     for ( long i = 0; i < n; i++ ) {
         const Vector4Dd& current = polygon.get(i);
         const Vector4Dd& next = polygon.get((i + 1) % n);
-        double dc = evaluate(plane, current);
-        double dn = evaluate(plane, next);
+        double dc = evaluate(planeRef, current);
+        double dn = evaluate(planeRef, next);
 
         if ( dc >= 0.0 ) {
             result.add(current);
@@ -106,9 +106,9 @@ Vector4Dd HomogeneousClipper::interpolate(const Vector4Dd& a,
     return a.multiply(1.0 - t).add(b.multiply(t));
 }
 
-double HomogeneousClipper::evaluate(const double plane[4],
+double HomogeneousClipper::evaluate(const double planeRef[4],
                                     const Vector4Dd& point)
 {
-    return plane[0] * point.x() + plane[1] * point.y() +
-        plane[2] * point.z() + plane[3] * point.w();
+    return planeRef[0] * point.x() + planeRef[1] * point.y() +
+        planeRef[2] * point.z() + planeRef[3] * point.w();
 }

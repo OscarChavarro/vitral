@@ -55,10 +55,11 @@ public:
 
     /**
     @param leftEye TRUE for the left eye
-    @param outMask receives the red, green and blue write flags of the color
+    @param outMaskRef receives the red, green and blue write flags of the color
     mask for the eye
     */
-    void calculateColorMask(BOOLEAN leftEye, BOOLEAN outMask[3]) const;
+    /// BORROW: `outMaskRef`: valid during the call; never deleted here.
+    void calculateColorMask(BOOLEAN leftEye, BOOLEAN outMaskRef[3]) const;
 
 private:
     BOOLEAN colorBlendMethod;

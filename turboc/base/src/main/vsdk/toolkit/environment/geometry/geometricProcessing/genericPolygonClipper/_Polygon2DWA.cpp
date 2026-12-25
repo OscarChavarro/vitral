@@ -3,33 +3,34 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_Polygon2DWA.h"
-_Polygon2DWA::_Polygon2DWA() : currentLoop(0) { nextLoop(); }
+_Polygon2DWA::_Polygon2DWA() : currentLoopRef(0) { nextLoop(); }
 
-_Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, BOOLEAN copyClean) : currentLoop(0)
+_Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, BOOLEAN copyClean) : currentLoopRef(0)
 {
     BOOLEAN oneOrMoreLoops = FALSE;
     for (long int i = 0; i < polyToCopy.getLoops().size(); ++i) {
-        _Polygon2DContour* contourToCopy = polyToCopy.getLoops().get(i);
+        /// BORROW: element of a list; valid in this function; never deleted here.
+        _Polygon2DContour* contourToCopyRef = polyToCopy.getLoops().get(i);
         oneOrMoreLoops = TRUE;
         nextLoop();
-        if (contourToCopy->getVertices().size() == 0) continue;
-        if (contourToCopy->getVertices().size() == 1) {
-            Vertex2D prevV = contourToCopy->getVertices().get(0);
+        if (contourToCopyRef->getVertices().size() == 0) continue;
+        if (contourToCopyRef->getVertices().size() == 1) {
+            Vertex2D prevV = contourToCopyRef->getVertices().get(0);
             addVertex(prevV.getX(), prevV.getY(), prevV.getColor().r(), prevV.getColor().g(), prevV.getColor().b());
         }
         else {
-            Vertex2D prevV = contourToCopy->getVertices().get(contourToCopy->getVertices().size()-1);
-            Vertex2D prevPV = contourToCopy->getVertices().get(contourToCopy->getVertices().size()-2);
+            Vertex2D prevV = contourToCopyRef->getVertices().get(contourToCopyRef->getVertices().size()-1);
+            Vertex2D prevPV = contourToCopyRef->getVertices().get(contourToCopyRef->getVertices().size()-2);
             BOOLEAN removeLast = FALSE;
             BOOLEAN isFirst = TRUE;
-            for (long int j = 0; j < contourToCopy->getVertices().size(); ++j) {
-                Vertex2D v = contourToCopy->getVertices().get(j);
+            for (long int j = 0; j < contourToCopyRef->getVertices().size(); ++j) {
+                Vertex2D v = contourToCopyRef->getVertices().get(j);
                 if (copyClean) {
                     if (fabs(prevV.getX()-v.getX()) > 0.0001 || fabs(prevV.getY()-v.getY()) > 0.0001) {
                         addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
                         if (areCollinearAndOposite2DVectors(prevPV, prevV, v)) {
                             if (isFirst) removeLast = TRUE;
-                            else currentLoop->removeVertex(currentLoop->getVertices().size()-2);
+                            else currentLoopRef->removeVertex(currentLoopRef->getVertices().size()-2);
                         }
                         else prevPV = prevV;
                         prevV = v;
@@ -38,9 +39,9 @@ _Polygon2DWA::_Polygon2DWA(const Polygon2D& polyToCopy, BOOLEAN copyClean) : cur
                 }
                 else addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
             }
-            if (removeLast) currentLoop->removeVertex(currentLoop->getVertices().size()-1);
-            if (currentLoop->getVertices().size() == 0) {
-                Vertex2D p = contourToCopy->getVertices().get(0);
+            if (removeLast) currentLoopRef->removeVertex(currentLoopRef->getVertices().size()-1);
+            if (currentLoopRef->getVertices().size() == 0) {
+                Vertex2D p = contourToCopyRef->getVertices().get(0);
                 addVertex(p.getX(), p.getY(), p.getColor().r(), p.getColor().g(), p.getColor().b());
             }
         }
@@ -68,6 +69,6 @@ BOOLEAN _Polygon2DWA::areCollinearAndOposite2DVectors(const Vertex2D& vEndA, con
     return ax*bx + ay*by < 0 && fabs(ax*by - ay*bx) <= 0.000001*length;
 }
 
-void _Polygon2DWA::addVertex(double x, double y, double r, double g, double b) { currentLoop->addVertex(x,y,r,g,b); }
-void _Polygon2DWA::addVertex(double x, double y) { currentLoop->addVertex(x,y); }
-void _Polygon2DWA::nextLoop() { currentLoop = new _Polygon2DContourWA(); loops.add(currentLoop); }
+void _Polygon2DWA::addVertex(double x, double y, double r, double g, double b) { currentLoopRef->addVertex(x,y,r,g,b); }
+void _Polygon2DWA::addVertex(double x, double y) { currentLoopRef->addVertex(x,y); }
+void _Polygon2DWA::nextLoop() { currentLoopRef = new _Polygon2DContourWA(); loops.add(currentLoopRef); }

@@ -17,26 +17,29 @@ _PolyhedralBoundedSolidVertexNeighborhood::_PolyhedralBoundedSolidVertexNeighbor
 }
 
 void _PolyhedralBoundedSolidVertexNeighborhood::classify(
-    _PolyhedralBoundedSolidVertex* vtx,
+    _PolyhedralBoundedSolidVertex* vtxRef,
     const InfinitePlane& plane,
     ArrayList<_PolyhedralBoundedSolidSectorClassification>& neighbors)
 {
-    _PolyhedralBoundedSolidHalfEdge* he = vtx->getEmanatingHalfEdge();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::next`, result of
+    /// `_PolyhedralBoundedSolidVertex::getEmanatingHalfEdge`; valid in this function; never deleted
+    /// here.
+    _PolyhedralBoundedSolidHalfEdge* heRef = vtxRef->getEmanatingHalfEdge();
 
     do {
-        if ( isReflexSector(he) ) {
-            Vector3Dd bisect = inwardReflexBisector(he);
+        if ( isReflexSector(heRef) ) {
+            Vector3Dd bisect = inwardReflexBisector(heRef);
             _PolyhedralBoundedSolidSectorClassification c;
-            c.setSector(he);
+            c.setSector(heRef);
             c.setClassification(compareToZero(plane.pointDistance(bisect)));
             c.setWide(TRUE);
             c.setPosition(bisect);
             c.setSituation(_PolyhedralBoundedSolidSectorClassification::CROSSING_EDGE);
             neighbors.add(c);
         }
-        Vector3Dd farPoint = he->next()->getStartingVertex()->getPosition();
+        Vector3Dd farPoint = heRef->next()->getStartingVertex()->getPosition();
         _PolyhedralBoundedSolidSectorClassification c;
-        c.setSector(he);
+        c.setSector(heRef);
         c.setClassification(compareToZero(plane.pointDistance(farPoint)));
         c.setWide(FALSE);
         c.setPosition(farPoint);
@@ -48,17 +51,18 @@ void _PolyhedralBoundedSolidVertexNeighborhood::classify(
             c.setSituation(_PolyhedralBoundedSolidSectorClassification::UNDEFINED);
         }
         neighbors.add(c);
-        he = he->mirrorHalfEdge()->next();
-    } while ( he != vtx->getEmanatingHalfEdge() );
+        heRef = heRef->mirrorHalfEdge()->next();
+    } while ( heRef != vtxRef->getEmanatingHalfEdge() );
 }
 
 BOOLEAN _PolyhedralBoundedSolidVertexNeighborhood::isReflexSector(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    Vector3Dd v = he->getStartingVertex()->getPosition();
-    Vector3Dd a = he->next()->getStartingVertex()->getPosition().subtract(v);
-    Vector3Dd b = he->previous()->getStartingVertex()->getPosition().subtract(v);
-    InfinitePlane* plane = he->getParentLoop()->getParentFace()->getContainingPlane();
+    Vector3Dd v = heRef->getStartingVertex()->getPosition();
+    Vector3Dd a = heRef->next()->getStartingVertex()->getPosition().subtract(v);
+    Vector3Dd b = heRef->previous()->getStartingVertex()->getPosition().subtract(v);
+    /// OWN: deleted in this function.
+    InfinitePlane* plane = heRef->getParentLoop()->getParentFace()->getContainingPlane();
     Vector3Dd n = plane->getNormal();
     delete plane;
     Vector3Dd axb = a.crossProduct(b);
@@ -71,12 +75,12 @@ BOOLEAN _PolyhedralBoundedSolidVertexNeighborhood::isReflexSector(
 }
 
 Vector3Dd _PolyhedralBoundedSolidVertexNeighborhood::inwardReflexBisector(
-    _PolyhedralBoundedSolidHalfEdge* he)
+    _PolyhedralBoundedSolidHalfEdge* heRef)
 {
-    Vector3Dd v = he->getStartingVertex()->getPosition();
-    Vector3Dd toNext = he->next()->getStartingVertex()->getPosition().subtract(v);
+    Vector3Dd v = heRef->getStartingVertex()->getPosition();
+    Vector3Dd toNext = heRef->next()->getStartingVertex()->getPosition().subtract(v);
     Vector3Dd toPrevious =
-        he->previous()->getStartingVertex()->getPosition().subtract(v);
+        heRef->previous()->getStartingVertex()->getPosition().subtract(v);
     double reach = 0.5 * Math::min(toNext.length(), toPrevious.length());
     Vector3Dd a = unit(toNext);
     Vector3Dd b = unit(toPrevious);
@@ -84,8 +88,9 @@ Vector3Dd _PolyhedralBoundedSolidVertexNeighborhood::inwardReflexBisector(
 
     if ( sum.length() <= numericContext.unitVectorTolerance() ) {
         // Straight angle: any inward normal works.
+        /// OWN: deleted in this function.
         InfinitePlane* plane =
-            he->getParentLoop()->getParentFace()->getContainingPlane();
+            heRef->getParentLoop()->getParentFace()->getContainingPlane();
         sum = plane->getNormal().crossProduct(a).multiply(-1.0);
         delete plane;
     }

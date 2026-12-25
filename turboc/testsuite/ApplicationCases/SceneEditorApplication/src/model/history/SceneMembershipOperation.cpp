@@ -1,4 +1,5 @@
 #include "java/util/ArrayList.txx"
+#include "model/Scene.h"
 #include "model/history/SceneMembershipOperation.h"
 
 SceneMembershipOperation::SceneMembershipOperation(
@@ -6,18 +7,29 @@ SceneMembershipOperation::SceneMembershipOperation(
     const ArrayList<Entry>& removed,
     const ArrayList<Entry>& inserted)
     : name(name), scene(scene), kind(kind), removed(removed),
-      inserted(inserted)
+      inserted(inserted), undone(FALSE)
 {
+}
+
+SceneMembershipOperation::~SceneMembershipOperation()
+{
+    const ArrayList<Entry>& outside = undone ? inserted : removed;
+
+    for ( long i = 0; i < outside.size(); i++ ) {
+        scene->retire(outside.get(i).element());
+    }
 }
 
 void SceneMembershipOperation::undo()
 {
     apply(inserted, removed);
+    undone = TRUE;
 }
 
 void SceneMembershipOperation::redo()
 {
     apply(removed, inserted);
+    undone = FALSE;
 }
 
 void SceneMembershipOperation::apply(const ArrayList<Entry>& toRemove,

@@ -24,10 +24,11 @@ typedef _PolyhedralBoundedSolidSetNullEdgesConnector Connector;
 /** The rays grouped by segment. */
 class CurveSegmentOrder : public Comparator<_SetOperationCurveRay*> {
 public:
-    virtual int compare(_SetOperationCurveRay* const& r,
-        _SetOperationCurveRay* const& s) const
+    /// BORROW: `rRef`, `sRef`: valid during the call; never deleted here.
+    virtual int compare(_SetOperationCurveRay* const& rRef,
+        _SetOperationCurveRay* const& sRef) const
     {
-        return Connector::compareSegments(r, s);
+        return Connector::compareSegments(rRef, sRef);
     }
 };
 
@@ -100,26 +101,26 @@ void Connector::connect(_SetOperationContext& ctx)
 
 //= Segments of the curve ==================================================
 
-int Connector::compareSegments(_SetOperationCurveRay* r,
-    _SetOperationCurveRay* s)
+int Connector::compareSegments(_SetOperationCurveRay* rRef,
+    _SetOperationCurveRay* sRef)
 {
-    if ( r->getSegmentKind() != s->getSegmentKind() ) {
-        return r->getSegmentKind() < s->getSegmentKind() ? -1 : 1;
+    if ( rRef->getSegmentKind() != sRef->getSegmentKind() ) {
+        return rRef->getSegmentKind() < sRef->getSegmentKind() ? -1 : 1;
     }
-    if ( r->getSegmentId1() != s->getSegmentId1() ) {
-        return r->getSegmentId1() < s->getSegmentId1() ? -1 : 1;
+    if ( rRef->getSegmentId1() != sRef->getSegmentId1() ) {
+        return rRef->getSegmentId1() < sRef->getSegmentId1() ? -1 : 1;
     }
-    if ( r->getSegmentId2() != s->getSegmentId2() ) {
-        return r->getSegmentId2() < s->getSegmentId2() ? -1 : 1;
+    if ( rRef->getSegmentId2() != sRef->getSegmentId2() ) {
+        return rRef->getSegmentId2() < sRef->getSegmentId2() ? -1 : 1;
     }
     // Same line: along the greater component of its direction
-    int axis = greatestComponent(r->getDirection());
-    double order = component(r->getPosition(), axis) -
-        component(s->getPosition(), axis);
-    if ( r->getPosition() == s->getPosition() ) {
+    int axis = greatestComponent(rRef->getDirection());
+    double order = component(rRef->getPosition(), axis) -
+        component(sRef->getPosition(), axis);
+    if ( rRef->getPosition() == sRef->getPosition() ) {
         // Two rays of one point: first the one that comes from behind
-        order = component(r->getDirection(), axis) -
-            component(s->getDirection(), axis);
+        order = component(rRef->getDirection(), axis) -
+            component(sRef->getDirection(), axis);
     }
     return order < 0.0 ? -1 : (order > 0.0 ? 1 : 0);
 }
@@ -141,52 +142,58 @@ double Connector::component(const Vector3Dd& v, int axis)
     return axis == 0 ? v.x() : (axis == 1 ? v.y() : v.z());
 }
 
-BOOLEAN Connector::areEndsOfASegment(_SetOperationCurveRay* r,
-    _SetOperationCurveRay* s)
+BOOLEAN Connector::areEndsOfASegment(_SetOperationCurveRay* rRef,
+    _SetOperationCurveRay* sRef)
 {
-    return r->getSegmentKind() == s->getSegmentKind() &&
-        r->getSegmentId1() == s->getSegmentId1() && r->getSegmentId2() == s->getSegmentId2() &&
-        r->getDirection().dotProduct(s->getDirection()) < 0.0 &&
-        s->getPosition().subtract(r->getPosition()).dotProduct(r->getDirection()) > 0.0;
+    return rRef->getSegmentKind() == sRef->getSegmentKind() &&
+        rRef->getSegmentId1() == sRef->getSegmentId1() && rRef->getSegmentId2() == sRef->getSegmentId2() &&
+        rRef->getDirection().dotProduct(sRef->getDirection()) < 0.0 &&
+        sRef->getPosition().subtract(rRef->getPosition()).dotProduct(rRef->getDirection()) > 0.0;
 }
 
 //= Null edges =============================================================
 
-void Connector::joinOn(int solid, _SetOperationCurveRay* r,
-    _SetOperationCurveRay* s)
+void Connector::joinOn(int solid, _SetOperationCurveRay* rRef,
+    _SetOperationCurveRay* sRef)
 {
-    _PolyhedralBoundedSolidHalfEdge* first = r->getEnd()[solid];
-    _PolyhedralBoundedSolidHalfEdge* second = s->getEnd()[solid];
+    /// BORROW: element of `getEnd`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* firstRef = rRef->getEnd()[solid];
+    /// BORROW: element of `getEnd`; valid in this function; never deleted here.
+    _PolyhedralBoundedSolidHalfEdge* secondRef = sRef->getEnd()[solid];
 
-    if ( first->getParentLoop()->getParentFace() != second->getParentLoop()->getParentFace() ) {
+    if ( firstRef->getParentLoop()->getParentFace() != secondRef->getParentLoop()->getParentFace() ) {
         String message =
             String("Boolean operation: the ends ") +
-            positionText(r->getPosition()) + " and " + positionText(s->getPosition()) +
+            positionText(rRef->getPosition()) + " and " + positionText(sRef->getPosition()) +
             " of a segment of the intersection curve are in different "
             "faces of solid " +
             (solid == _SetOperationCurveRay::A ? "A" : "B");
         throw SolidOperationFailedException(message);
     }
-    join(first, second, FALSE);
+    join(firstRef, secondRef, FALSE);
 }
 
 /**
 Program [MANT1988].14.11: removes a null edge joined at both ends. The last
 one of a closed curve leaves the null face between its two copies.
 */
-void Connector::cut(_PolyhedralBoundedSolidEdge* e,
+void Connector::cut(_PolyhedralBoundedSolidEdge* eRef,
     ArrayList<_PolyhedralBoundedSolidFace*>& nullFaces)
 {
-    _PolyhedralBoundedSolidFace* face = e->getRightHalf()->getParentLoop()->getParentFace();
-    PolyhedralBoundedSolid* solid = face->getParentSolid();
+    /// BORROW: result of `_PolyhedralBoundedSolidLoop::getParentFace`; valid in this function;
+    /// never deleted here.
+    _PolyhedralBoundedSolidFace* faceRef = eRef->getRightHalf()->getParentLoop()->getParentFace();
+    /// BORROW: result of `_PolyhedralBoundedSolidFace::getParentSolid`; valid in this function;
+    /// never deleted here.
+    PolyhedralBoundedSolid* solidRef = faceRef->getParentSolid();
 
-    if ( e->getRightHalf()->getParentLoop() == e->getLeftHalf()->getParentLoop() ) {
-        nullFaces.add(face);
-        PolyhedralBoundedSolidEulerOperators::lkemr(solid, e->getRightHalf(),
-            e->getLeftHalf());
+    if ( eRef->getRightHalf()->getParentLoop() == eRef->getLeftHalf()->getParentLoop() ) {
+        nullFaces.add(faceRef);
+        PolyhedralBoundedSolidEulerOperators::lkemr(solidRef, eRef->getRightHalf(),
+            eRef->getLeftHalf());
     }
     else {
-        PolyhedralBoundedSolidEulerOperators::lkef(solid, e->getRightHalf(),
-            e->getLeftHalf());
+        PolyhedralBoundedSolidEulerOperators::lkef(solidRef, eRef->getRightHalf(),
+            eRef->getLeftHalf());
     }
 }

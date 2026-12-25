@@ -14,14 +14,23 @@ class InstanceRayCrossingBuffer : public RayCrossingSink {
 private:
     ArrayList<RayBoundary> boundaries;
     ArrayList<RayCrossingKind::Value> kinds;
+    /// BORROW: bodies of the events received or the body of this buffer, owned by the scene; valid
+    /// during the ray query.
     ArrayList<const SceneSolid*> bodies;
+    /// BORROW: materials of the events received or the one of this buffer, owned by their bodies;
+    /// valid during the ray query.
     ArrayList<Material*> materials;
     RayInstanceStep instance;
-    const SceneSolid* body;
-    Material* material;
+    /// BORROW: body that emits the crossings; valid during the ray query; never deleted here.
+    const SceneSolid* bodyRef;
+    /// BORROW: material of the body that emits the crossings, may be null; valid during the ray
+    /// query.
+    Material* materialRef;
     BOOLEAN failed;
 public:
-    InstanceRayCrossingBuffer(const RayInstanceStep& instance, const SceneSolid* body, Material* material);
+    /// BORROW: `bodyRef`: kept in attribute `bodyRef` (see its owner); never deleted here.
+    /// BORROW: `materialRef`: kept in attribute `materialRef` (see its owner); never deleted here.
+    InstanceRayCrossingBuffer(const RayInstanceStep& instance, const SceneSolid* bodyRef, Material* materialRef);
     virtual void crossing(const RayCrossing& event);
     BOOLEAN isValid() const;
     void deliver(RayCrossingSink& sink) const;

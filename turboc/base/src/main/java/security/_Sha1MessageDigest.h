@@ -30,8 +30,9 @@ class _Sha1MessageDigest : public MessageDigest {
     void
     appendToBlock(unsigned char value);
 
+    /// BORROW: `bytesRef`: valid during the call; never deleted here.
     void
-    processBlock(const unsigned char *bytes);
+    processBlock(const unsigned char *bytesRef);
 
   protected:
     int
@@ -40,11 +41,13 @@ class _Sha1MessageDigest : public MessageDigest {
     void
     engineUpdate(unsigned char input);
 
+    /// BORROW: `inputRef`: valid during the call; never deleted here.
     void
-    engineUpdate(const unsigned char *input, int offset, int length);
+    engineUpdate(const unsigned char *inputRef, int offset, int length);
 
+    /// BORROW: `outputRef`: valid during the call; never deleted here.
     int
-    engineDigest(unsigned char *output, int offset, int length);
+    engineDigest(unsigned char *outputRef, int offset, int length);
 
     void
     engineReset();

@@ -51,23 +51,23 @@ scanTriangulationImpl()
 
 _BadTrianglesLevelBase::Zone
 _BadTrianglesLevelBase::
-conflictsZoneImpl(const Point& p, const FaceHandle& fh)
+conflictsZoneImpl(const Point& p, const FaceHandle& fhRef)
 {
   Zone zone;
 
   _Triangulation2::LocateType locateType = _Triangulation2::FACE;
   int locatedIndex = 0;
-  zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, fh));
+  zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, fhRef));
   zone.setLocateType(locateType);
   zone.setLocatedIndex(locatedIndex);
 
-  zone.setParentFace(fh);
+  zone.setParentFace(fhRef);
 
   triangulationRefImpl().
     getConflictsAndBoundary(p,
                             zone.getFaces(),
                             zone.getBoundaryEdges(),
-                            fh
+                            fhRef
                             );
   return zone;
 }
@@ -76,10 +76,11 @@ _BadTrianglesLevelBase::FaceHandle
 _BadTrianglesLevelBase::
 getNextElementImpl()
 {
-  FaceHandle fh = badTriangles.front();
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = badTriangles.front();
   currentBadness = isBad(badTriangles.frontQuality());
 
-  return fh;
+  return fhRef;
 }
 
 void
@@ -90,11 +91,12 @@ beforeInsertionImpl(const FaceHandle&, const Point&,
   /** @todo Perhaps this function is useless. */
   for(long i = 0; i < zone.getFaces().size(); ++i)
     {
-      const FaceHandle fh = zone.getFaces().get(i);
-      if(fh->isInDomain() )
-        removeBadTriangle(fh);
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      const FaceHandle fhRef = zone.getFaces().get(i);
+      if(fhRef->isInDomain() )
+        removeBadTriangle(fhRef);
       if(zone.getLocateType() != _Triangulation2::VERTEX) {
-        fh->setInDomain(FALSE);
+        fhRef->setInDomain(FALSE);
       }
     }
 }
@@ -105,37 +107,38 @@ insertImpl(const Point& p, Zone& zone)
 {
   if( zone.getLocateType() == _Triangulation2::VERTEX )
     return zone.getLocatedFace()->vertex(zone.getLocatedIndex());
-  VertexHandle v = triangulationRefImpl().
+  /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+  VertexHandle vRef = triangulationRefImpl().
     starHole(p, zone.getBoundaryEdges(), zone.getFaces());
-  return v;
+  return vRef;
 }
 
 void
 _BadTrianglesLevelBase::
-afterInsertionImpl(const VertexHandle& v)
+afterInsertionImpl(const VertexHandle& vRef)
 {
   _TriangulationDsFaceCirculator2 fc =
-    triangulationRefImpl().incidentFaces(v), fcbegin(fc);
+    triangulationRefImpl().incidentFaces(vRef), fcbegin(fc);
   do {
     fc->setInDomain(TRUE);
   } while (++fc != fcbegin);
-  computeNewBadTriangles(v);
+  computeNewBadTriangles(vRef);
 }
 
 // --- PRIVATE MEMBER FUNCTIONS ---
 
 void
 _BadTrianglesLevelBase::
-pushInBadTriangles(FaceHandle fh, const Quality& q)
+pushInBadTriangles(FaceHandle fhRef, const Quality& q)
 {
-  badTriangles.insert(fh, q);
+  badTriangles.insert(fhRef, q);
 }
 
 void
 _BadTrianglesLevelBase::
-removeBadTriangle(FaceHandle fh)
+removeBadTriangle(FaceHandle fhRef)
 {
-  badTriangles.erase(fh);
+  badTriangles.erase(fhRef);
 }
 
 /**
@@ -145,9 +148,9 @@ removeBadTriangle(FaceHandle fh)
  */
 void
 _BadTrianglesLevelBase::
-computeNewBadTriangles(VertexHandle v)
+computeNewBadTriangles(VertexHandle vRef)
 {
-  _TriangulationDsFaceCirculator2 fc = triangulationRefImpl().incidentFaces(v), fcbegin(fc);
+  _TriangulationDsFaceCirculator2 fc = triangulationRefImpl().incidentFaces(vRef), fcbegin(fc);
   do {
     if(!triangulationRefImpl().isInfinite(fc))
       if( fc->isInDomain() )
@@ -172,13 +175,14 @@ _BadTrianglesLevelBase::
 computeNewBadTriangles(const Zone::Faces& faces)
 {
   for(long i = 0; i < faces.size(); ++i) {
-    const FaceHandle fh = faces.get(i);
-    if(!triangulationRefImpl().isInfinite(fh)) {
-      if(fh->isInDomain()) {
+    /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const FaceHandle fhRef = faces.get(i);
+    if(!triangulationRefImpl().isInfinite(fhRef)) {
+      if(fhRef->isInDomain()) {
         Quality q;
-        _TriangleBadness badness = isBad(fh, q);
+        _TriangleBadness badness = isBad(fhRef, q);
         if(badness != GOOD)
-          pushInBadTriangles(fh, q);
+          pushInBadTriangles(fhRef, q);
       }
     }
   }
@@ -186,10 +190,10 @@ computeNewBadTriangles(const Zone::Faces& faces)
 
 _TriangleBadness
 _BadTrianglesLevelBase::
-isBad(const FaceHandle f, Quality& q) const
+isBad(const FaceHandle fRef, Quality& q) const
 {
   const _DelaunayMeshSizeCriteria2::IsBad isBadObject(criteria.isBadObject());
-  return isBadObject(f, q);
+  return isBadObject(fRef, q);
 }
 
 _TriangleBadness

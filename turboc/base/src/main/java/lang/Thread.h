@@ -20,7 +20,8 @@ The target is not owned.
 */
 class Thread {
   private:
-    Runnable *target;
+    /// BORROW: task of the caller; must live until its `run` ends; never deleted here.
+    Runnable *targetRef;
     String name;
     long long stackSize;
     pthread_t thread;
@@ -30,14 +31,17 @@ class Thread {
     Thread &operator=(const Thread &other);
 
   public:
-    explicit Thread(Runnable *target);
+    /// BORROW: `targetRef`: task of the caller; must live until its `run` ends; never deleted here.
+    explicit Thread(Runnable *targetRef);
 
     /**
-    @param group NULL: there are no groups of threads in the port
+    @param groupRef NULL: there are no groups of threads in the port
     @param stackSize room in bytes for the stack of the thread, or 0 for the
     one that the system gives
     */
-    Thread(ThreadGroup *group, Runnable *target, const String &name, long long stackSize);
+    /// BORROW: `groupRef`: valid during the call; never deleted here.
+    /// BORROW: `targetRef`: task of the caller; must live until its `run` ends; never deleted here.
+    Thread(ThreadGroup *groupRef, Runnable *targetRef, const String &name, long long stackSize);
 
     ~Thread();
 

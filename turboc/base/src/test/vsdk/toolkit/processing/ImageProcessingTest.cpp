@@ -24,9 +24,9 @@ static void expectConstantAfterResize(int width, int height, int newWidth, int n
     for ( y = 0; y < newHeight; y++ ) {
         for ( x = 0; x < newWidth; x++ ) {
             output.getPixelRgb(x, y, &pixel);
-            EXPECT_EQ((int)(unsigned char)pixel.r, 100);
-            EXPECT_EQ((int)(unsigned char)pixel.g, 37);
-            EXPECT_EQ((int)(unsigned char)pixel.b, 255);
+            EXPECT_EQ((int)(unsigned char)pixel.getR(), 100);
+            EXPECT_EQ((int)(unsigned char)pixel.getG(), 37);
+            EXPECT_EQ((int)(unsigned char)pixel.getB(), 255);
         }
     }
 }

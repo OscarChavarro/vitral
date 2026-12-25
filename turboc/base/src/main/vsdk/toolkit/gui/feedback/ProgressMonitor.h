@@ -5,6 +5,7 @@
 class ProgressMonitor : public PresentationElement {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     virtual ~ProgressMonitor() {}

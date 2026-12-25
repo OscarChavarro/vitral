@@ -6,7 +6,7 @@
 #endif
 
 FramebufferSnapshot::FramebufferSnapshot()
-    : surface(NULL), rows(NULL),
+    : surfaceRef(NULL), rows(NULL),
 #ifdef TURBO_C_8086_REAL_MODE_ENABLED
       extended(NULL),
 #endif
@@ -111,16 +111,18 @@ FramebufferSnapshot::capture(Framebuffer &target, int x, int y, int w, int h)
         discard();
         return FALSE;
     }
-    surface = &target;
+    surfaceRef = &target;
     int r;
     for ( r = 0; r < height; r++ ) {
-        unsigned char *bytes = row(r, FALSE);
+        /// BORROW: result of `FramebufferSnapshot::row`; valid in this function; never deleted
+        /// here.
+        unsigned char *bytesRef = row(r, FALSE);
         int column;
         for ( column = 0; column < width; column++ ) {
             unsigned long value = target.nativePixel(left + column, top + r);
             int b;
             for ( b = 0; b < bytesPerPixel; b++ ) {
-                bytes[column * bytesPerPixel + b] = (unsigned char)(value >> (8 * b));
+                bytesRef[column * bytesPerPixel + b] = (unsigned char)(value >> (8 * b));
             }
         }
         store(r);
@@ -131,20 +133,22 @@ FramebufferSnapshot::capture(Framebuffer &target, int x, int y, int w, int h)
 void
 FramebufferSnapshot::restore()
 {
-    if ( !surface ) {
+    if ( !surfaceRef ) {
         return;
     }
     int r;
     for ( r = 0; r < height; r++ ) {
-        const unsigned char *bytes = row(r, TRUE);
+        /// BORROW: result of `FramebufferSnapshot::row`; valid in this function; never deleted
+        /// here.
+        const unsigned char *bytesRef = row(r, TRUE);
         int column;
         for ( column = 0; column < width; column++ ) {
             unsigned long value = 0;
             int b;
             for ( b = bytesPerPixel - 1; b >= 0; b-- ) {
-                value = value << 8 | bytes[column * bytesPerPixel + b];
+                value = value << 8 | bytesRef[column * bytesPerPixel + b];
             }
-            surface->putNativePixel(left + column, top + r, value);
+            surfaceRef->putNativePixel(left + column, top + r, value);
         }
     }
     discard();
@@ -167,7 +171,7 @@ FramebufferSnapshot::discard()
 #endif
     delete[] rowBuffer;
     rowBuffer = NULL;
-    surface = NULL;
+    surfaceRef = NULL;
     width = 0;
     height = 0;
 }

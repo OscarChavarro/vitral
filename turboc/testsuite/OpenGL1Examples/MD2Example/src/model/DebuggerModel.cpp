@@ -11,20 +11,6 @@
 #include "vsdk/toolkit/media/image/Image.h"
 #include "model/DebuggerModel.h"
 
-static void
-deleteMesh(Md2Mesh *mesh)
-{
-    long i;
-
-    if ( mesh == NULL ) {
-        return;
-    }
-    for ( i = 0; i < mesh->getSkins().size(); i++ ) {
-        delete mesh->getSkins().get(i);
-    }
-    delete mesh;
-}
-
 DebuggerModel::DebuggerModel():
     md2Mesh(new Md2Mesh()), selection(NULL), camera(), lights(),
     qualitySelection(), x(0.0), selectedObject(-1)
@@ -50,7 +36,7 @@ DebuggerModel::~DebuggerModel()
         delete lights.get(i);
     }
     delete selection;
-    deleteMesh(md2Mesh);
+    delete md2Mesh;
 }
 
 Md2Mesh *
@@ -65,7 +51,7 @@ DebuggerModel::setMd2Mesh(Md2Mesh *mesh)
     if ( mesh == md2Mesh ) {
         return;
     }
-    deleteMesh(md2Mesh);
+    delete md2Mesh;
     md2Mesh = mesh != NULL ? mesh : new Md2Mesh();
 }
 

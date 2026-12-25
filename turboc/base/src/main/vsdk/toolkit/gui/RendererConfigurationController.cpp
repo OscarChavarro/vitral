@@ -4,18 +4,18 @@
 #include "vsdk/toolkit/gui/RendererConfigurationController.h"
 
 RendererConfigurationController::RendererConfigurationController()
-    : qualitySelection(NULL)
+    : qualitySelectionRef(NULL)
 {
 }
 
-RendererConfigurationController::RendererConfigurationController(RendererConfiguration* qualitySelection)
-    : qualitySelection(qualitySelection)
+RendererConfigurationController::RendererConfigurationController(RendererConfiguration* qualitySelectionRef)
+    : qualitySelectionRef(qualitySelectionRef)
 {
 }
 
-void RendererConfigurationController::setRendererConfiguration(RendererConfiguration* q)
+void RendererConfigurationController::setRendererConfiguration(RendererConfiguration* qRef)
 {
-    qualitySelection = q;
+    qualitySelectionRef = qRef;
 }
 
 /**
@@ -44,43 +44,43 @@ keys, or without a configuration
 */
 BOOLEAN RendererConfigurationController::processKeyPressedEvent(const KeyEvent& keyEvent)
 {
-    if ( qualitySelection == NULL ) {
+    if ( qualitySelectionRef == NULL ) {
         return FALSE;
     }
 
     switch ( keyEvent.getKeycode() ) {
       case KeyEvent::KEY_F1:
-        qualitySelection->changePoints();
+        qualitySelectionRef->changePoints();
         return TRUE;
       case KeyEvent::KEY_F2:
-        qualitySelection->changeWires();
+        qualitySelectionRef->changeWires();
         return TRUE;
       case KeyEvent::KEY_F3:
-        qualitySelection->changeSurfaces();
+        qualitySelectionRef->changeSurfaces();
         return TRUE;
       case KeyEvent::KEY_F4:
-        qualitySelection->changeBoundingVolume();
+        qualitySelectionRef->changeBoundingVolume();
         return TRUE;
       case KeyEvent::KEY_F5:
-        qualitySelection->changeNormals();
+        qualitySelectionRef->changeNormals();
         return TRUE;
       case KeyEvent::KEY_F6:
-        qualitySelection->changeTrianglesNormals();
+        qualitySelectionRef->changeTrianglesNormals();
         return TRUE;
       case KeyEvent::KEY_F7:
-        qualitySelection->setShadingType(
-            nextShadingType(qualitySelection->getShadingType()));
+        qualitySelectionRef->setShadingType(
+            nextShadingType(qualitySelectionRef->getShadingType()));
         return TRUE;
       case KeyEvent::KEY_F8:
       case KeyEvent::KEY_t:
       case KeyEvent::KEY_T:
-        qualitySelection->changeTexture();
+        qualitySelectionRef->changeTexture();
         return TRUE;
       case KeyEvent::KEY_F9:
-        qualitySelection->changeBumpMap();
+        qualitySelectionRef->changeBumpMap();
         return TRUE;
       case KeyEvent::KEY_F10:
-        qualitySelection->changeWithShadows();
+        qualitySelectionRef->changeWithShadows();
         return TRUE;
       default:
         return FALSE;

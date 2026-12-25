@@ -17,20 +17,28 @@ one thread while other threads access it.
 template<class T>
 class SharedPointer {
   private:
-    struct ControlBlock {
+    class ControlBlock {
+      private:
         ReentrantLock lock;
         long references;
+
+      public:
         ControlBlock() : lock(), references(1) {}
+        ReentrantLock &getLock() { return lock; }
+        long getReferences() const { return references; }
+        void setReferences(long value) { references = value; }
     };
 
+    /// OWN: deleted in `SharedPointer::release` by the last counted copy.
     T *pointer;
+    /// OWN: deleted in `SharedPointer::release`.
     ControlBlock *control;
 
     void retain()
     {
         if ( control != NULL ) {
-            ReentrantLockGuard guard(control->lock);
-            control->references++;
+            ReentrantLockGuard guard(control->getLock());
+            control->setReferences(control->getReferences() + 1);
         }
     }
 
@@ -41,9 +49,9 @@ class SharedPointer {
         }
         BOOLEAN last;
         {
-            ReentrantLockGuard guard(control->lock);
-            control->references--;
-            last = control->references == 0;
+            ReentrantLockGuard guard(control->getLock());
+            control->setReferences(control->getReferences() - 1);
+            last = control->getReferences() == 0;
         }
         if ( last ) {
             delete pointer;
@@ -56,6 +64,8 @@ class SharedPointer {
   public:
     SharedPointer() : pointer(NULL), control(NULL) {}
 
+    /// OWN: `inPointer`: ownership passes to this counted pointer and its copies; the last one
+    /// deletes it.
     explicit SharedPointer(T *inPointer) :
         pointer(inPointer), control(inPointer != NULL ? new ControlBlock() : NULL)
     {
@@ -90,11 +100,15 @@ class SharedPointer {
         release();
     }
 
+    /// BORROW (return): the pointed object; valid while a counted pointer to it lives; never
+    /// deleted by the caller.
     T *get() const
     {
         return pointer;
     }
 
+    /// BORROW (return): the pointed object; valid while a counted pointer to it lives; never
+    /// deleted by the caller.
     T *operator->() const
     {
         return pointer;

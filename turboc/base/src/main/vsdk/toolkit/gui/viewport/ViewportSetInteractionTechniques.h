@@ -34,23 +34,31 @@ Keyboard commands:
 */
 class ViewportSetInteractionTechniques {
 private:
-    ViewportSet* viewportSet;
-    ViewportSetInteractionListener* listener;
+    /// BORROW: viewport set of the caller; must outlive this object; never deleted here.
+    ViewportSet* viewportSetRef;
+    /// BORROW: listener of the caller, may be null; must outlive this object or be replaced before;
+    /// never deleted here.
+    ViewportSetInteractionListener* listenerRef;
     BOOLEAN titlePressArmed;
 
     BOOLEAN processSelectedViewportCommand(const KeyEvent& event);
     BOOLEAN selectViewportUnderPointer(const MouseEvent& event);
-    BOOLEAN isOverTitle(const MouseEvent& event, const Viewport* viewport) const;
+    /// BORROW: `viewportRef`: valid during the call; never deleted here.
+    BOOLEAN isOverTitle(const MouseEvent& event, const Viewport* viewportRef) const;
 
 public:
-    explicit ViewportSetInteractionTechniques(ViewportSet* viewportSet);
+    /// BORROW: `viewportSetRef`: kept in attribute `viewportSetRef` (see its owner); never deleted
+    /// here.
+    explicit ViewportSetInteractionTechniques(ViewportSet* viewportSetRef);
     virtual ~ViewportSetInteractionTechniques() {}
 
     /**
-    @param listener who receives the requests derived from interaction, or
+    @param listenerRef who receives the requests derived from interaction, or
     null for none
     */
-    void setListener(ViewportSetInteractionListener* listener);
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner); never deleted here.
+    void setListener(ViewportSetInteractionListener* listenerRef);
+    /// BORROW (return): attribute `viewportSetRef`; never deleted by the caller.
     ViewportSet* getViewportSet() const;
 
     /**
@@ -67,7 +75,8 @@ public:
     location or render mode) over the given viewport.
     @return true if the command was a viewport set one and was processed
     */
-    BOOLEAN processCommand(const String& command, Viewport* viewport);
+    /// BORROW: `viewportRef`: valid during the call; never deleted here.
+    BOOLEAN processCommand(const String& command, Viewport* viewportRef);
 
     /**
     @return true if the event was a viewport set command and was processed
@@ -77,6 +86,7 @@ public:
     /**
     @return the active viewport under the pointer, or null if none
     */
+    /// BORROW (return): result of `ViewportSet::findViewportAt`; never deleted by the caller.
     Viewport* findViewportAt(const MouseEvent& event) const;
 
     /**
@@ -112,8 +122,9 @@ public:
     left corner).
     @return the translated event
     */
+    /// BORROW: `viewportRef`: valid during the call; never deleted here.
     MouseEvent toViewportEvent(const MouseEvent& event,
-                               const Viewport* viewport) const;
+                               const Viewport* viewportRef) const;
 };
 
 #endif

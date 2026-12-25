@@ -24,6 +24,7 @@ public:
     // Inserts keeping the (t, leaf, boundary) order.
     BOOLEAN add(const CsgRayEventReference& reference);
     long int size() const;
+    /// BORROW (return): address of `get`; never deleted by the caller.
     const CsgRayEventReference* get(long int index) const;
     // Parameter of event index, or NaN when out of range.
     double getT(long int index) const;

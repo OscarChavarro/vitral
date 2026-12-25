@@ -23,10 +23,12 @@ private:
     ColorRgb foregroundColor;
     ColorRgb backgroundColor;
     int borderSize;
+    /// BORROW: images of whoever puts them in the map, who deletes them; never deleted here.
     HashMap<String, RGBAImageUncompressed*> characterSprites;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     TextVisualConfiguration();

@@ -30,7 +30,8 @@ public:
     static const double DEFAULT_DURATION_IN_SECONDS;
 
 private:
-    Camera* camera;
+    /// BORROW: camera to turn, of the caller; must outlive this animation; never deleted here.
+    Camera* cameraRef;
     Vector3Dd pivot;
     double distance;
     Matrix4x4d startRotation;
@@ -47,13 +48,14 @@ private:
 
 public:
     /**
-    @param camera camera to turn (not owned)
+    @param cameraRef camera to turn (not owned)
     @param targetRotation orientation to reach (columns front, left, up, as
     `Camera::getRotation()`)
     @param durationInSeconds duration of the turn (0 to jump at once in the
     first `advance`)
     */
-    CameraControlGizmoAnimation(Camera* camera,
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    CameraControlGizmoAnimation(Camera* cameraRef,
         const Matrix4x4d& targetRotation, double durationInSeconds);
 
     /**
@@ -61,6 +63,7 @@ public:
     */
     BOOLEAN isRunning() const;
 
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
 
     /**
@@ -95,10 +98,11 @@ public:
 
     /**
     Axis and angle of a rotation matrix (its upper 3x3 part).
-    @param out receives {x, y, z, angle}: a unit axis and an angle from 0 to
+    @param outRef receives {x, y, z, angle}: a unit axis and an angle from 0 to
     PI
     */
-    static void extractAxisAngle(const Matrix4x4d& r, double out[4]);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void extractAxisAngle(const Matrix4x4d& r, double outRef[4]);
 };
 
 #endif

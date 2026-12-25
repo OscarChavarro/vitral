@@ -141,12 +141,12 @@ ControlSpecification::parse(const String &specification)
 
 void
 ControlSpecification::reportMalformed(const String &specification,
-                                      const char *reason)
+                                      const char *reasonRef)
 {
     Logger::reportMessage("ControlSpecification", Logger::WARNING,
         "ControlSpecification.parse",
         String("Ignoring malformed control specification \"") +
-        specification + "\": " + reason + ". Expected format is " +
+        specification + "\": " + reasonRef + ". Expected format is " +
         "\"type;name;interval\", for example " +
         "\"double;radius;(0, INFINITE)\".");
 }

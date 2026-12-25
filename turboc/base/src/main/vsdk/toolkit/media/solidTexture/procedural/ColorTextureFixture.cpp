@@ -16,8 +16,8 @@ References:
 #include "vsdk/toolkit/media/solidTexture/TextureUtils.h"
 
 ColorTextureFixture::ColorTextureFixture(
-    const ProceduralNoise *proceduralNoise, const TextureUtils *textureUtils)
-    : proceduralNoise(proceduralNoise), textureUtils(textureUtils)
+    const ProceduralNoise *inProceduralNoiseRef, const TextureUtils *inTextureUtilsRef)
+    : proceduralNoiseRef(inProceduralNoiseRef), textureUtilsRef(inTextureUtilsRef)
 {
 }
 
@@ -25,43 +25,43 @@ ColorTextureFixture::ColorTextureFixture(
 [PERL1985].290 - Agate: combines turbulence modulation with periodic wave function.
 */
 void
-ColorTextureFixture::agate(double x, double y, double z, int octaves, const RGBAColorPalette *colorMap, ColorRgba *color) const
+ColorTextureFixture::agate(double x, double y, double z, int octaves, const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
     double noise;
     double hue;
     ColorRgba newColor(0.0, 0.0, 0.0, 0.0);
 
-    noise = proceduralNoise->cycloidal(
-                1.3 * proceduralNoise->turbulence(x, y, z, octaves) +
+    noise = proceduralNoiseRef->cycloidal(
+                1.3 * proceduralNoiseRef->turbulence(x, y, z, octaves) +
                 1.1 * z) +
             1;
     noise *= 0.5;
     noise = Math::pow(noise, 0.77);
 
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
     hue = 1.0 - noise;
 
     if (noise < 0.5) {
-        color->setR(color->getR() + (1.0 - (noise / 10)));
-        color->setG(color->getG() + (1.0 - (noise / 5)));
-        color->setB(color->getB() + hue);
+        colorRef->setR(colorRef->getR() + (1.0 - (noise / 10)));
+        colorRef->setG(colorRef->getG() + (1.0 - (noise / 5)));
+        colorRef->setB(colorRef->getB() + hue);
     } else if (noise < 0.6) {
-        color->setR(color->getR() + 0.9);
-        color->setG(color->getG() + 0.7);
-        color->setB(color->getB() + hue);
+        colorRef->setR(colorRef->getR() + 0.9);
+        colorRef->setG(colorRef->getG() + 0.7);
+        colorRef->setB(colorRef->getB() + hue);
     } else {
-        color->setR(color->getR() + (0.6 + hue));
-        color->setG(color->getG() + (0.3 + hue));
-        color->setB(color->getB() + hue);
+        colorRef->setR(colorRef->getR() + (0.6 + hue));
+        colorRef->setG(colorRef->getG() + (0.3 + hue));
+        colorRef->setB(colorRef->getB() + hue);
     }
 }
 
@@ -71,7 +71,7 @@ ColorTextureFixture::agate(double x, double y, double z, int octaves, const RGBA
 void
 ColorTextureFixture::bozo(
     double x, double y, double z, double turbulence, int octaves,
-    const RGBAColorPalette *colorMap, ColorRgba *color) const
+    const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
     double noise;
     double currentTurbulence;
@@ -79,47 +79,47 @@ ColorTextureFixture::bozo(
     Vector3Dd bozoTurbulence;
 
     if ((currentTurbulence = turbulence) != 0.0) {
-        proceduralNoise->differentialTurbulence(&bozoTurbulence, x, y, z, octaves);
+        proceduralNoiseRef->differentialTurbulence(&bozoTurbulence, x, y, z, octaves);
         x += bozoTurbulence.x() * currentTurbulence;
         y += bozoTurbulence.y() * currentTurbulence;
         z += bozoTurbulence.z() * currentTurbulence;
     }
 
-    noise = proceduralNoise->noise(x, y, z);
+    noise = proceduralNoiseRef->noise(x, y, z);
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
     if (noise < 0.4) {
-        color->setR(color->getR() + 1.0);
-        color->setG(color->getG() + 1.0);
-        color->setB(color->getB() + 1.0);
+        colorRef->setR(colorRef->getR() + 1.0);
+        colorRef->setG(colorRef->getG() + 1.0);
+        colorRef->setB(colorRef->getB() + 1.0);
         return;
     }
 
     if (noise < 0.6) {
-        color->setG(color->getG() + 1.0);
+        colorRef->setG(colorRef->getG() + 1.0);
         return;
     }
 
     if (noise < 0.8) {
-        color->setB(color->getB() + 1.0);
+        colorRef->setB(colorRef->getB() + 1.0);
         return;
     }
 
-    color->setR(color->getR() + 1.0);
+    colorRef->setR(colorRef->getR() + 1.0);
 }
 
 void
 ColorTextureFixture::brick(
-    double x, double y, double z, ColorRgba *color, const ColorRgba *color1,
-    const ColorRgba *color2, double mortar) const
+    double x, double y, double z, ColorRgba *colorRef, const ColorRgba *color1Ref,
+    const ColorRgba *color2Ref, double mortar) const
 {
     double xr;
     double yr;
@@ -128,25 +128,25 @@ ColorTextureFixture::brick(
     xr = Math::abs(fmod(x, 1.0));
     yr = Math::abs(fmod(y, 1.0));
     zr = Math::abs(fmod(z, 1.0));
-    *color = *color2;
+    *colorRef = *color2Ref;
 
     if (xr > 0 && xr < mortar) {
-        *color = *color1;
+        *colorRef = *color1Ref;
         return;
     }
     if (yr > 0 && yr < mortar) {
-        *color = *color1;
+        *colorRef = *color1Ref;
         return;
     }
     if (zr > 0 && zr < mortar) {
-        *color = *color1;
+        *colorRef = *color1Ref;
     }
 }
 
 void
 ColorTextureFixture::checker(
-    double x, double y, double z, ColorRgba *color, const ColorRgba *color1,
-    const ColorRgba *color2, double smallTolerance) const
+    double x, double y, double z, ColorRgba *colorRef, const ColorRgba *color1Ref,
+    const ColorRgba *color2Ref, double smallTolerance) const
 {
     int index;
 
@@ -156,18 +156,18 @@ ColorTextureFixture::checker(
 
     // AAC: was just x + z
     // AAC: Small tolerance added to get around Microsoft C (int) bug
-    index = (int)(textureUtils->floorInline(x) + textureUtils->floorInline(y) + textureUtils->floorInline(z));
+    index = (int)(textureUtilsRef->floorInline(x) + textureUtilsRef->floorInline(y) + textureUtilsRef->floorInline(z));
 
     if (index & 1) {
-        color->setR(color->getR() + color1->getR());
-        color->setG(color->getG() + color1->getG());
-        color->setB(color->getB() + color1->getB());
-        color->setA(color->getA() + color1->getA());
+        colorRef->setR(colorRef->getR() + color1Ref->getR());
+        colorRef->setG(colorRef->getG() + color1Ref->getG());
+        colorRef->setB(colorRef->getB() + color1Ref->getB());
+        colorRef->setA(colorRef->getA() + color1Ref->getA());
     } else {
-        color->setR(color->getR() + color2->getR());
-        color->setG(color->getG() + color2->getG());
-        color->setB(color->getB() + color2->getB());
-        color->setA(color->getA() + color2->getA());
+        colorRef->setR(colorRef->getR() + color2Ref->getR());
+        colorRef->setG(colorRef->getG() + color2Ref->getG());
+        colorRef->setB(colorRef->getB() + color2Ref->getB());
+        colorRef->setA(colorRef->getA() + color2Ref->getA());
     }
 }
 
@@ -179,8 +179,8 @@ value 1.001 matches value 0.0. Concept from DBW Render, extended to all three ax
 void
 ColorTextureFixture::gradient(
     double x, double y, double z, double turbulence,
-    const RGBAColorPalette *colorMap, Vector3Dd textureGradient, int octaves,
-    ColorRgba *color) const
+    const RGBAColorPalette *colorMapRef, Vector3Dd textureGradient, int octaves,
+    ColorRgba *colorRef) const
 {
     ColorRgba newColor(0.0, 0.0, 0.0, 0.0);
     double value = 0.0;
@@ -188,35 +188,35 @@ ColorTextureFixture::gradient(
     Vector3Dd gradTurbulence;
 
     if ((currentTurbulence = turbulence) != 0.0) {
-        proceduralNoise->differentialTurbulence(&gradTurbulence, x, y, z, octaves);
+        proceduralNoiseRef->differentialTurbulence(&gradTurbulence, x, y, z, octaves);
         x += gradTurbulence.x() * currentTurbulence;
         y += gradTurbulence.y() * currentTurbulence;
         z += gradTurbulence.z() * currentTurbulence;
     }
 
-    if (colorMap == NULL) {
+    if (colorMapRef == NULL) {
         return;
     }
     if (textureGradient.x() != 0.0) {
-        x = textureUtils->fabsInline(x);
-        value += x - textureUtils->floorInline(x); // obtain fractional X component
+        x = textureUtilsRef->fabsInline(x);
+        value += x - textureUtilsRef->floorInline(x); // obtain fractional X component
     }
     if (textureGradient.y() != 0.0) {
-        y = textureUtils->fabsInline(y);
-        value += y - textureUtils->floorInline(y); // obtain fractional Y component
+        y = textureUtilsRef->fabsInline(y);
+        value += y - textureUtilsRef->floorInline(y); // obtain fractional Y component
     }
     if (textureGradient.z() != 0.0) {
-        z = textureUtils->fabsInline(z);
-        value += z - textureUtils->floorInline(z); // obtain fractional Z component
+        z = textureUtilsRef->fabsInline(z);
+        value += z - textureUtilsRef->floorInline(z); // obtain fractional Z component
     }
     value = ((value > 1.0) ? fmod(value, 1.0) : value); // clamp to 1.0
 
 
-    textureUtils->computeColor(&newColor, colorMap, value);
-    color->setR(color->getR() + newColor.getR());
-    color->setG(color->getG() + newColor.getG());
-    color->setB(color->getB() + newColor.getB());
-    color->setA(color->getA() + newColor.getA());
+    textureUtilsRef->computeColor(&newColor, colorMapRef, value);
+    colorRef->setR(colorRef->getR() + newColor.getR());
+    colorRef->setG(colorRef->getG() + newColor.getG());
+    colorRef->setB(colorRef->getB() + newColor.getB());
+    colorRef->setA(colorRef->getA() + newColor.getA());
 }
 
 /**
@@ -226,7 +226,7 @@ Typically used with small scaling values; works with color maps for pink granite
 */
 void
 ColorTextureFixture::granite(
-    double x, double y, double z, const RGBAColorPalette *colorMap, ColorRgba *color) const
+    double x, double y, double z, const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
     int i;
     double temp;
@@ -236,59 +236,59 @@ ColorTextureFixture::granite(
 
     for (i = 0; i < 6; freq *= 2.0, i++) {
         temp =
-            0.5 - proceduralNoise->noise(x * 4 * freq, y * 4 * freq, z * 4 * freq);
-        temp = textureUtils->fabsInline(temp);
+            0.5 - proceduralNoiseRef->noise(x * 4 * freq, y * 4 * freq, z * 4 * freq);
+        temp = textureUtilsRef->fabsInline(temp);
         noise += temp / freq;
     }
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
-    color->setR(color->getR() + noise); // white (1.0) * noise
-    color->setG(color->getG() + noise);
-    color->setB(color->getB() + noise);
+    colorRef->setR(colorRef->getR() + noise); // white (1.0) * noise
+    colorRef->setG(colorRef->getG() + noise);
+    colorRef->setB(colorRef->getB() + noise);
 }
 
 /**
 [PERL1985].291 - Marble: sine-wave color splining with turbulence-perturbed phase.
-Implements: x = point[1] + turbulence(point); color = marble_color(java::Math::sin(x))
+Implements: x = point[1] + turbulence(point); color = marble_color(Math::sin(x))
 */
 void
 ColorTextureFixture::marble(
     double x, double y, double z, double turbulence, int octaves,
-    const RGBAColorPalette *colorMap, ColorRgba *color) const
+    const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
     double noise;
     double hue;
     ColorRgba newColor(0.0, 0.0, 0.0, 0.0);
 
-    noise = proceduralNoise->triangleWave(
-        x + proceduralNoise->turbulence(x, y, z, octaves) * turbulence);
+    noise = proceduralNoiseRef->triangleWave(
+        x + proceduralNoiseRef->turbulence(x, y, z, octaves) * turbulence);
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
     if (noise < 0.0) {
-        color->setR(color->getR() + 0.9);
-        color->setG(color->getG() + 0.8);
-        color->setB(color->getB() + 0.8);
+        colorRef->setR(colorRef->getR() + 0.9);
+        colorRef->setG(colorRef->getG() + 0.8);
+        colorRef->setB(colorRef->getB() + 0.8);
     } else if (noise < 0.9) {
-        color->setR(color->getR() + 0.9);
+        colorRef->setR(colorRef->getR() + 0.9);
         hue = 0.8 - noise * 0.8;
-        color->setG(color->getG() + hue);
-        color->setB(color->getB() + hue);
+        colorRef->setG(colorRef->getG() + hue);
+        colorRef->setB(colorRef->getB() + hue);
     }
 }
 
@@ -299,23 +299,23 @@ with tiny scaling values, like masonry or concrete.
 */
 void
 ColorTextureFixture::spotted(
-    double x, double y, double z, const RGBAColorPalette *colorMap, ColorRgba *color) const
+    double x, double y, double z, const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
-    double noise = proceduralNoise->noise(x, y, z);
+    double noise = proceduralNoiseRef->noise(x, y, z);
     ColorRgba newColor(0.0, 0.0, 0.0, 0.0);
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
-    color->setR(color->getR() + noise); // white (1.0) * noise
-    color->setG(color->getG() + noise);
-    color->setB(color->getB() + noise);
+    colorRef->setR(colorRef->getR() + noise); // white (1.0) * noise
+    colorRef->setG(colorRef->getG() + noise);
+    colorRef->setB(colorRef->getB() + noise);
 }
 
 /**
@@ -325,7 +325,7 @@ Uses DTurbulence gradient perturbation + cycloidal() for ring bands
 void
 ColorTextureFixture::wood(
     double x, double y, double z, double turbulence, int octaves,
-    const RGBAColorPalette *colorMap, ColorRgba *color) const
+    const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
     double noise;
     double length;
@@ -333,32 +333,32 @@ ColorTextureFixture::wood(
     Vector3Dd point;
     ColorRgba newColor(0.0, 0.0, 0.0, 0.0);
 
-    proceduralNoise->differentialTurbulence(&woodTurbulence, x, y, z, octaves);
+    proceduralNoiseRef->differentialTurbulence(&woodTurbulence, x, y, z, octaves);
 
-    double pointX = proceduralNoise->cycloidal((x + woodTurbulence.x()) * turbulence) + x;
-    double pointY = proceduralNoise->cycloidal((y + woodTurbulence.y()) * turbulence) + y;
+    double pointX = proceduralNoiseRef->cycloidal((x + woodTurbulence.x()) * turbulence) + x;
+    double pointY = proceduralNoiseRef->cycloidal((y + woodTurbulence.y()) * turbulence) + y;
 
     point = Vector3Dd(pointX, pointY, 0.0);
     length = point.length();
-    noise = proceduralNoise->triangleWave(length);
+    noise = proceduralNoiseRef->triangleWave(length);
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
     if (noise > 0.6) {
-        color->setR(color->getR() + 0.4);
-        color->setG(color->getG() + 0.133);
-        color->setB(color->getB() + 0.066);
+        colorRef->setR(colorRef->getR() + 0.4);
+        colorRef->setG(colorRef->getG() + 0.133);
+        colorRef->setB(colorRef->getB() + 0.066);
     } else {
-        color->setR(color->getR() + 0.666);
-        color->setG(color->getG() + 0.312);
-        color->setB(color->getB() + 0.2);
+        colorRef->setR(colorRef->getR() + 0.666);
+        colorRef->setG(colorRef->getG() + 0.312);
+        colorRef->setB(colorRef->getB() + 0.2);
     }
 }
 
@@ -366,7 +366,7 @@ ColorTextureFixture::wood(
 void
 ColorTextureFixture::leopard(
     double x, double y, double z, double turbulence, int octaves,
-    const RGBAColorPalette *colorMap, ColorRgba *color) const
+    const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
     // The variable noise is not used as noise in this function
     double noise;
@@ -378,7 +378,7 @@ ColorTextureFixture::leopard(
     Vector3Dd leopardTurbulence;
 
     if ((currentTurbulence = turbulence) != 0.0) {
-        proceduralNoise->differentialTurbulence(
+        proceduralNoiseRef->differentialTurbulence(
             &leopardTurbulence, x, y, z, octaves);
         x += leopardTurbulence.x() * currentTurbulence;
         y += leopardTurbulence.y() * currentTurbulence;
@@ -390,18 +390,18 @@ ColorTextureFixture::leopard(
     temp3 = Math::sin(z);
     noise = (((temp1 + temp2 + temp3) / 3)*((temp1 + temp2 + temp3) / 3));
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
-    color->setR(color->getR() + noise);
-    color->setG(color->getG() + noise);
-    color->setB(color->getB() + noise);
+    colorRef->setR(colorRef->getR() + noise);
+    colorRef->setG(colorRef->getG() + noise);
+    colorRef->setB(colorRef->getB() + noise);
 }
 
 /**
@@ -410,7 +410,7 @@ Onion texture by Scott Taylor, SWT 7/18/91.
 void
 ColorTextureFixture::onion(
     double x, double y, double z, double turbulence, int octaves,
-    const RGBAColorPalette *colorMap, ColorRgba *color) const
+    const RGBAColorPalette *colorMapRef, ColorRgba *colorRef) const
 {
     // The variable noise is not used as noise in this function
     double noise;
@@ -419,7 +419,7 @@ ColorTextureFixture::onion(
     Vector3Dd onionTurbulence;
 
     if ((currentTurbulence = turbulence) != 0.0) {
-        proceduralNoise->differentialTurbulence(&onionTurbulence, x, y, z, octaves);
+        proceduralNoiseRef->differentialTurbulence(&onionTurbulence, x, y, z, octaves);
         x += onionTurbulence.x() * currentTurbulence;
         y += onionTurbulence.y() * currentTurbulence;
         z += onionTurbulence.z() * currentTurbulence;
@@ -434,16 +434,16 @@ ColorTextureFixture::onion(
         Math::sqrt(((x)*(x)) + ((y)*(y)) + ((z)*(z))),
         1.0));
 
-    if (colorMap != NULL) {
-        textureUtils->computeColor(&newColor, colorMap, noise);
-        color->setR(color->getR() + newColor.getR());
-        color->setG(color->getG() + newColor.getG());
-        color->setB(color->getB() + newColor.getB());
-        color->setA(color->getA() + newColor.getA());
+    if (colorMapRef != NULL) {
+        textureUtilsRef->computeColor(&newColor, colorMapRef, noise);
+        colorRef->setR(colorRef->getR() + newColor.getR());
+        colorRef->setG(colorRef->getG() + newColor.getG());
+        colorRef->setB(colorRef->getB() + newColor.getB());
+        colorRef->setA(colorRef->getA() + newColor.getA());
         return;
     }
 
-    color->setR(color->getR() + noise);
-    color->setG(color->getG() + noise);
-    color->setB(color->getB() + noise);
+    colorRef->setR(colorRef->getR() + noise);
+    colorRef->setG(colorRef->getG() + noise);
+    colorRef->setB(colorRef->getB() + noise);
 }

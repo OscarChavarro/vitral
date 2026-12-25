@@ -23,8 +23,9 @@ class ReaderObj : public FilePersistenceElement {
     // throws (the file cannot be read, or a line has fewer numbers than its
     // keyword needs or a malformed number) it adds nothing, and gives the
     // problem when it is asked for, or reports it through the Logger.
-    static void importEnvironment(const File& sceneFile, SimpleScene* scene,
-                                  String* problem = 0);
+    /// BORROW: `sceneRef`, `problemRef`: valid during the call; never deleted here.
+    static void importEnvironment(const File& sceneFile, SimpleScene* sceneRef,
+                                  String* problemRef = 0);
 };
 
 #endif

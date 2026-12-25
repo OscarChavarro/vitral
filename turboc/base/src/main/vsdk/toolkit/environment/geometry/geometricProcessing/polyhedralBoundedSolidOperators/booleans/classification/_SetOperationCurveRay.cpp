@@ -20,7 +20,7 @@ _SetOperationCurveRay::_SetOperationCurveRay(const Vector3Dd& position,
         angle[k] = 0.0;
         insideBefore[k] = FALSE;
         insideAfter[k] = FALSE;
-        end[k] = NULL;
-        face[k] = NULL;
+        endRef[k] = NULL;
+        faceRef[k] = NULL;
     }
 }

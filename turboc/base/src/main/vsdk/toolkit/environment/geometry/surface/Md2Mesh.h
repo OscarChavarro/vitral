@@ -53,6 +53,8 @@ private:
     long offsetEnd;
 
     ArrayList<String> skinNames;
+    /// OWN: elements (some may be null) deleted in `Md2Mesh::deleteSkins`, also called by the
+    /// destructor.
     ArrayList<Image*> skins;
     ArrayList<String> frameNames;
     ArrayList< ArrayList<float> > frameVertices;
@@ -73,11 +75,16 @@ private:
     short currentAnimationInd;
     short maxAnimationInd;
 
+    /// BORROW (return): address of `get`; never deleted by the caller.
     _AnimationInfo* getAniInfo(const String& nameAnim);
     void fillAniInfo();
 
 public:
     Md2Mesh();
+    ~Md2Mesh();
+
+    /** Deletes the skins and leaves their list empty */
+    void deleteSkins();
 
     /**
     The triangles of a key frame of the model (without interpolation between
@@ -86,6 +93,7 @@ public:
     @return a new mesh with positions and triangles only, owned by the
     caller, or null if the model has no such frame or no triangles
     */
+    /// OWN (return): new object; the caller deletes it.
     TriangleMesh* exportToTriangleMesh(int frame) const;
 
     short getMaxAnimationInd() const;
@@ -97,8 +105,10 @@ public:
     float getElapsedTimeSeg() const;
     void setElapsedTimeSeg(float elapsedTimeSeg);
 
-    void returnStartEndAnim(short inIndex, short outStartEnd[2]);
-    void returnStartEndAnim(const String& inNameAnim, short outStartEnd[2]);
+    /// BORROW: `outStartEndRef`: valid during the call; never deleted here.
+    void returnStartEndAnim(short inIndex, short outStartEndRef[2]);
+    /// BORROW: `outStartEndRef`: valid during the call; never deleted here.
+    void returnStartEndAnim(const String& inNameAnim, short outStartEndRef[2]);
 
     /**
     @param index index of an animation (clamped to the animations there are)
@@ -144,6 +154,8 @@ public:
     void setOffsetEnd(long value) { offsetEnd = value; }
     const ArrayList<String> &getSkinNames() const { return skinNames; }
     ArrayList<String> &getSkinNames() { return skinNames; }
+    /// The mesh owns the images of the list: an image added to it is deleted by the mesh, and one
+    /// that is taken out of it, or replaced, is of the caller
     const ArrayList<Image*> &getSkins() const { return skins; }
     ArrayList<Image*> &getSkins() { return skins; }
     const ArrayList<String> &getFrameNames() const { return frameNames; }
@@ -167,6 +179,10 @@ public:
     void setTexCoords(const ArrayList<float> &value) { texCoords = value; }
     const ArrayList< ArrayList<int> > &getTriangles() const { return triangles; }
     ArrayList< ArrayList<int> > &getTriangles() { return triangles; }
+private:
+    // Not copyable: declared and not defined
+    Md2Mesh(const Md2Mesh&);
+    Md2Mesh& operator=(const Md2Mesh&);
 };
 
 // Compressed vertex
@@ -176,6 +192,7 @@ private:
     unsigned char normalIndex;
 
 public:
+    /// BORROW (return): array `v`; never deleted by the caller.
     const unsigned char *getV() const { return v; }
     unsigned char getNormalIndex() const { return normalIndex; }
 };
@@ -198,7 +215,9 @@ private:
     short st[3];
 
 public:
+    /// BORROW (return): array `vertex`; never deleted by the caller.
     const short *getVertex() const { return vertex; }
+    /// BORROW (return): array `st`; never deleted by the caller.
     const short *getSt() const { return st; }
 };
 
@@ -211,8 +230,11 @@ private:
     ArrayList<_md2Vertex> verts;
 
 public:
+    /// BORROW (return): array `scale`; never deleted by the caller.
     const float *getScale() const { return scale; }
+    /// BORROW (return): array `translate`; never deleted by the caller.
     const float *getTranslate() const { return translate; }
+    /// BORROW (return): array `name`; never deleted by the caller.
     const unsigned char *getName() const { return name; }
     const ArrayList<_md2Vertex> &getVerts() const { return verts; }
 };

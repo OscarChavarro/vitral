@@ -41,27 +41,27 @@ MessageDigest::update(unsigned char input)
 }
 
 void
-MessageDigest::update(const unsigned char *input, int offset, int length)
+MessageDigest::update(const unsigned char *inputRef, int offset, int length)
 {
-    if ( input == NULL ) {
+    if ( inputRef == NULL ) {
         throw IllegalArgumentException("No input buffer given");
     }
     if ( offset < 0 || length < 0 ) {
         throw IndexOutOfBoundsException("offset or length is negative");
     }
-    engineUpdate(input, offset, length);
+    engineUpdate(inputRef, offset, length);
 }
 
 int
-MessageDigest::digest(unsigned char *output, int offset, int length)
+MessageDigest::digest(unsigned char *outputRef, int offset, int length)
 {
-    if ( output == NULL ) {
+    if ( outputRef == NULL ) {
         throw IllegalArgumentException("No output buffer given");
     }
     if ( offset < 0 || length < 0 ) {
         throw IllegalArgumentException("offset or len is less than 0");
     }
-    return engineDigest(output, offset, length);
+    return engineDigest(outputRef, offset, length);
 }
 
 void

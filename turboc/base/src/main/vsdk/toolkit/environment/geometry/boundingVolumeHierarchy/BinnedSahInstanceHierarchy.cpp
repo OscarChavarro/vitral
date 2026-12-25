@@ -17,11 +17,12 @@ BinnedSahInstanceVisitor::~BinnedSahInstanceVisitor()
 
 /** Leaf test of the inner hierarchy: takes the ray to object space */
 class _BinnedSahInstanceAdapter : public BinnedSahLeafVisitor {
-  public:
+  private:
     const BinnedSahInstanceHierarchy &owner;
     const Ray &worldRay;
     BinnedSahInstanceVisitor &visitor;
 
+  public:
     _BinnedSahInstanceAdapter(const BinnedSahInstanceHierarchy &inOwner,
         const Ray &inWorldRay, BinnedSahInstanceVisitor &inVisitor)
         : owner(inOwner), worldRay(inWorldRay), visitor(inVisitor) {}
@@ -37,9 +38,9 @@ BinnedSahInstanceHierarchy::BinnedSahInstanceHierarchy()
 }
 
 void
-BinnedSahInstanceHierarchy::setArrayAllocator(ArrayAllocator *inArrayAllocator)
+BinnedSahInstanceHierarchy::setArrayAllocator(ArrayAllocator *inArrayAllocatorRef)
 {
-    hierarchy.setArrayAllocator(inArrayAllocator);
+    hierarchy.setArrayAllocator(inArrayAllocatorRef);
 }
 
 ArrayAllocator *
@@ -75,30 +76,30 @@ BinnedSahInstanceHierarchy::transformVector(const Matrix4x4d &m, const Vector3Dd
 }
 
 void
-BinnedSahInstanceHierarchy::transformBox(const double *objectBox,
-    const Matrix4x4d &m, double *outWorldBox)
+BinnedSahInstanceHierarchy::transformBox(const double *objectBoxRef,
+    const Matrix4x4d &m, double *outWorldBoxRef)
 {
     int a;
     for (a = 0; a < 3; a++) {
-        outWorldBox[a] = 1e30;
-        outWorldBox[a + 3] = -1e30;
+        outWorldBoxRef[a] = 1e30;
+        outWorldBoxRef[a + 3] = -1e30;
     }
-    if (objectBox[0] > objectBox[3] || objectBox[1] > objectBox[4] ||
-        objectBox[2] > objectBox[5]) {
+    if (objectBoxRef[0] > objectBoxRef[3] || objectBoxRef[1] > objectBoxRef[4] ||
+        objectBoxRef[2] > objectBoxRef[5]) {
         return;
     }
     for (int corner = 0; corner < 8; corner++) {
-        const Vector3Dd p((corner & 1) ? objectBox[3] : objectBox[0],
-            (corner & 2) ? objectBox[4] : objectBox[1],
-            (corner & 4) ? objectBox[5] : objectBox[2]);
+        const Vector3Dd p((corner & 1) ? objectBoxRef[3] : objectBoxRef[0],
+            (corner & 2) ? objectBoxRef[4] : objectBoxRef[1],
+            (corner & 4) ? objectBoxRef[5] : objectBoxRef[2]);
         const Vector3Dd w = transformPoint(m, p);
         // C++ port note: filled one by one, without an aggregate
         // initializer of non constant values
         double c[3];
         c[0] = w.x(); c[1] = w.y(); c[2] = w.z();
         for (a = 0; a < 3; a++) {
-            outWorldBox[a] = c[a] < outWorldBox[a] ? c[a] : outWorldBox[a];
-            outWorldBox[a + 3] = c[a] > outWorldBox[a + 3] ? c[a] : outWorldBox[a + 3];
+            outWorldBoxRef[a] = c[a] < outWorldBoxRef[a] ? c[a] : outWorldBoxRef[a];
+            outWorldBoxRef[a + 3] = c[a] > outWorldBoxRef[a + 3] ? c[a] : outWorldBoxRef[a + 3];
         }
     }
 }
@@ -151,10 +152,10 @@ BinnedSahInstanceHierarchy::traverseClosest(const Ray &worldRay,
 void
 BinnedSahInstanceHierarchy::traverseClosest(const Ray &worldRay,
     BinnedSahInstanceVisitor &visitor, double &inOutBestT,
-    BinnedSahTraversalWorkspace *workspace) const
+    BinnedSahTraversalWorkspace *workspaceRef) const
 {
     _BinnedSahInstanceAdapter adapter(*this, worldRay, visitor);
-    if (!hierarchy.traverseClosest(worldRay, adapter, inOutBestT, workspace,
+    if (!hierarchy.traverseClosest(worldRay, adapter, inOutBestT, workspaceRef,
             BinnedSahTraversalWorkspace::INSTANCE_LEVEL)) {
         // Stack overflow: visiting every instance still gives the closest
         // hit (the visitor only lowers inOutBestT).
@@ -189,9 +190,9 @@ BinnedSahInstanceHierarchy::getWorldToObject(int instance) const
 }
 
 void
-BinnedSahInstanceHierarchy::getWorldBox(int instance, double *outBox) const
+BinnedSahInstanceHierarchy::getWorldBox(int instance, double *outBoxRef) const
 {
     for (int k = 0; k < 6; k++) {
-        outBox[k] = worldBoxes.get(6 * instance + k);
+        outBoxRef[k] = worldBoxes.get(6 * instance + k);
     }
 }

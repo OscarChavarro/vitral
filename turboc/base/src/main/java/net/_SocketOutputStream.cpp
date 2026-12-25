@@ -9,14 +9,15 @@ void _SocketOutputStream::write(int value) {
         throw RuntimeException("socket write error");
 }
 
-void _SocketOutputStream::write(const unsigned char* buffer, int offset, int length) {
-    const unsigned char* p = buffer + offset;
+void _SocketOutputStream::write(const unsigned char* bufferRef, int offset, int length) {
+    /// BORROW: parameter `bufferRef`; valid in this function; never deleted here.
+    const unsigned char* pRef = bufferRef + offset;
     int remaining = length;
     while (remaining > 0) {
-        ssize_t sent = ::send(fd_, p, ((size_t)(remaining)), 0);
+        ssize_t sent = ::send(fd_, pRef, ((size_t)(remaining)), 0);
         if (sent <= 0)
             throw RuntimeException("socket write error");
-        p += sent;
+        pRef += sent;
         remaining -= ((int)(sent));
     }
 }

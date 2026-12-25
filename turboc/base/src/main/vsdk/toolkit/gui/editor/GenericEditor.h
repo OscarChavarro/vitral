@@ -31,7 +31,9 @@ controls are removed and an "Entity deleted" message is shown.
 */
 class GenericEditor : public EntityListener {
 private:
-    GenericEditorListener *listener;
+    /// BORROW: listener of the application, may be null; must outlive this editor or be replaced
+    /// before; never deleted here.
+    GenericEditorListener *listenerRef;
     BOOLEAN entityDeleted;
     /// Class of the entity under edition, known while it is fully alive
     String entityClassName;
@@ -40,16 +42,23 @@ private:
     GenericEditor &operator=(const GenericEditor &other);
 
     void clearSpecifications();
+    /// BORROW (return): accessor kept by the edited entity, or null; valid while the entity lives;
+    /// never deleted by the caller.
     const EntityControlAccessor *findGetter(
         const ControlSpecification &specification) const;
+    /// BORROW (return): accessor kept by the edited entity, or null; valid while the entity lives;
+    /// never deleted by the caller.
     const EntityControlAccessor *findSetter(
         const ControlSpecification &specification) const;
     void reportMissingAccessor(const ControlSpecification &specification,
                                const String &accessor) const;
 
 protected:
-    Entity *entity;
+    /// BORROW: edited entity, of the application; set to null when the entity is deleted; never
+    /// deleted here.
+    Entity *entityRef;
     /// Specifications with a control, in presentation order (owned)
+    /// OWN: elements deleted in `GenericEditor::clearSpecifications`.
     ArrayList<ControlSpecification *> specifications;
 
     GenericEditor();
@@ -63,11 +72,12 @@ protected:
     /**
     Adds the control for one attribute. When the user confirms a new value,
     the subclass must call `updateValue(specification, text)`.
-    @param specification the attribute presented by the control (owned by
+    @param specificationRef the attribute presented by the control (owned by
     the editor, valid until the next `build` or `detach`)
     @param value current value as text
     */
-    virtual void addControl(const ControlSpecification *specification,
+    /// BORROW: `specificationRef`: valid during the call; never deleted here.
+    virtual void addControl(const ControlSpecification *specificationRef,
                             const String &value) = 0;
 
     /**
@@ -77,17 +87,19 @@ protected:
 
     /**
     Presents a message to the user about the last edition.
-    @param message message to show, or null to clear it
+    @param messageRef message to show, or null to clear it
     */
-    virtual void showValidationMessage(const char *message) = 0;
+    /// BORROW: `messageRef`: valid during the call; never deleted here.
+    virtual void showValidationMessage(const char *messageRef) = 0;
 
     /**
     Shows a new value in the control of one attribute, after the entity
     emitted `UPDATED`.
-    @param specification the attribute whose control must change
+    @param specificationRef the attribute whose control must change
     @param value current value as text
     */
-    virtual void setControlValue(const ControlSpecification *specification,
+    /// BORROW: `specificationRef`: valid during the call; never deleted here.
+    virtual void setControlValue(const ControlSpecification *specificationRef,
                                  const String &value) = 0;
 
     /**
@@ -104,17 +116,19 @@ public:
     virtual ~GenericEditor();
 
     /**
-    @param listener object notified after each accepted change (referenced,
+    @param listenerRef object notified after each accepted change (referenced,
     not owned), may be null
     */
-    void setListener(GenericEditorListener *listener);
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner); never deleted here.
+    void setListener(GenericEditorListener *listenerRef);
 
     /**
     Builds the editor for the given entity: one control per supported control
     specification, or a message when there is nothing to edit.
-    @param entity the entity to edit
+    @param entityRef the entity to edit
     */
-    void build(Entity *entity);
+    /// BORROW: `entityRef`: kept in attribute `entityRef` (see its owner); never deleted here.
+    void build(Entity *entityRef);
 
     /**
     Stops listening to the entity under edition, if any. Call it when the
@@ -137,6 +151,7 @@ public:
     /**
     @return the entity under edition, or null
     */
+    /// BORROW (return): attribute `entityRef`; never deleted by the caller.
     Entity *getEntity() const;
 
     /**
@@ -152,11 +167,12 @@ public:
     Validates a value typed by the user and, if valid, writes it to the
     entity through its setter and notifies the listener. On failure, the
     reason is presented with `showValidationMessage`.
-    @param specification the attribute to change
+    @param specificationRef the attribute to change
     @param text the new value as typed by the user
     @return true if the value was accepted and written
     */
-    BOOLEAN updateValue(const ControlSpecification *specification,
+    /// BORROW: `specificationRef`: valid during the call; never deleted here.
+    BOOLEAN updateValue(const ControlSpecification *specificationRef,
                      const String &text);
 
     /**

@@ -27,26 +27,26 @@ InputGizmo2DPainter::InputGizmo2DPainter()
 {
 }
 
-void InputGizmo2DPainter::paint(Gizmo2DDrawList* out, const InputGizmo* gizmo,
+void InputGizmo2DPainter::paint(Gizmo2DDrawList* outRef, const InputGizmo* gizmoRef,
     int viewportWidth, int viewportHeight,
-    const ViewportElementScaler* scaler, const TextMeasurer& measurer)
+    const ViewportElementScaler* scalerRef, const TextMeasurer& measurer)
 {
-    if ( out == NULL || gizmo == NULL || gizmo->getNumberOfFields() <= 0 ) {
+    if ( outRef == NULL || gizmoRef == NULL || gizmoRef->getNumberOfFields() <= 0 ) {
         return;
     }
-    int count = gizmo->getNumberOfFields();
-    int fontSize = scaler->scaleSize(INPUT_BASE_FONT_SIZE);
-    int margin = scaler->scaleSize(INPUT_BASE_MARGIN);
-    int gap = scaler->scaleSize(INPUT_BASE_GAP);
-    int paddingX = scaler->scaleSize(INPUT_BASE_PADDING_X);
-    int paddingY = scaler->scaleSize(INPUT_BASE_PADDING_Y);
+    int count = gizmoRef->getNumberOfFields();
+    int fontSize = scalerRef->scaleSize(INPUT_BASE_FONT_SIZE);
+    int margin = scalerRef->scaleSize(INPUT_BASE_MARGIN);
+    int gap = scalerRef->scaleSize(INPUT_BASE_GAP);
+    int paddingX = scalerRef->scaleSize(INPUT_BASE_PADDING_X);
+    int paddingY = scalerRef->scaleSize(INPUT_BASE_PADDING_Y);
     int frameThickness =
-        maximum(1, scaler->scaleSize(INPUT_BASE_FRAME_THICKNESS));
-    int underlineDistance = scaler->scaleSize(INPUT_BASE_UNDERLINE_DISTANCE);
+        maximum(1, scalerRef->scaleSize(INPUT_BASE_FRAME_THICKNESS));
+    int underlineDistance = scalerRef->scaleSize(INPUT_BASE_UNDERLINE_DISTANCE);
     int underlineThickness =
-        maximum(1, scaler->scaleSize(INPUT_BASE_UNDERLINE_THICKNESS));
+        maximum(1, scalerRef->scaleSize(INPUT_BASE_UNDERLINE_THICKNESS));
     int referenceWidth =
-        measurer.getTextWidth(gizmo->getReferenceText(), fontSize);
+        measurer.getTextWidth(gizmoRef->getReferenceText(), fontSize);
     int textHeight = measurer.getTextHeight(fontSize);
 
     //---------------------------------------------------------------------
@@ -58,9 +58,9 @@ void InputGizmo2DPainter::paint(Gizmo2DDrawList* out, const InputGizmo* gizmo,
     int i;
 
     for ( i = 0; i < count; i++ ) {
-        colors.add(gizmo->getFieldDisplayColor(i));
+        colors.add(gizmoRef->getFieldDisplayColor(i));
         // An empty text (i.e. all its characters deleted) is a blank box
-        String text = gizmo->getDisplayText(i);
+        String text = gizmoRef->getDisplayText(i);
         if ( text.isEmpty() ) {
             text = String(" ");
         }
@@ -76,26 +76,26 @@ void InputGizmo2DPainter::paint(Gizmo2DDrawList* out, const InputGizmo* gizmo,
     int top = viewportHeight - margin - frameHeight;
 
     for ( i = 0; i < count; i++ ) {
-        addFrame(out, x, top, frameWidths.get(i), frameHeight, frameThickness,
+        addFrame(outRef, x, top, frameWidths.get(i), frameHeight, frameThickness,
                  colors.get(i));
-        if ( i == gizmo->getSelectedField() ) {
-            out->addOverlayRectangle(x, top + frameHeight + underlineDistance,
+        if ( i == gizmoRef->getSelectedField() ) {
+            outRef->addOverlayRectangle(x, top + frameHeight + underlineDistance,
                 frameWidths.get(i), underlineThickness, colors.get(i));
         }
-        out->addOverlayLabel(x + (frameWidths.get(i) - textWidths.get(i)) / 2,
+        outRef->addOverlayLabel(x + (frameWidths.get(i) - textWidths.get(i)) / 2,
             top + frameHeight - frameThickness - paddingY, texts.get(i),
             colors.get(i), fontSize, Gizmo2DDrawList::Alignment::LOWER_LEFT);
         x += frameWidths.get(i) + gap;
     }
 }
 
-void InputGizmo2DPainter::addFrame(Gizmo2DDrawList* out, int x, int y,
+void InputGizmo2DPainter::addFrame(Gizmo2DDrawList* outRef, int x, int y,
     int width, int height, int thickness, const ColorRgb& c)
 {
-    out->addOverlayRectangle(x, y, width, thickness, c);
-    out->addOverlayRectangle(x, y + height - thickness, width, thickness, c);
-    out->addOverlayRectangle(x, y + thickness, thickness,
+    outRef->addOverlayRectangle(x, y, width, thickness, c);
+    outRef->addOverlayRectangle(x, y + height - thickness, width, thickness, c);
+    outRef->addOverlayRectangle(x, y + thickness, thickness,
         height - 2*thickness, c);
-    out->addOverlayRectangle(x + width - thickness, y + thickness, thickness,
+    outRef->addOverlayRectangle(x + width - thickness, y + thickness, thickness,
         height - 2*thickness, c);
 }

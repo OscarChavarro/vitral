@@ -118,8 +118,8 @@ colorAt(const Image *image, int x, int y)
 {
     RGBPixel pixel;
     image->getPixelRgb(x, y, &pixel);
-    return ((long)((unsigned char)(pixel.r))) << 16 | ((long)((unsigned char)(pixel.g))) << 8 |
-        ((long)((unsigned char)(pixel.b)));
+    return ((long)((unsigned char)(pixel.getR()))) << 16 | ((long)((unsigned char)(pixel.getG()))) << 8 |
+        ((long)((unsigned char)(pixel.getB())));
 }
 
 /// A list of the colors given

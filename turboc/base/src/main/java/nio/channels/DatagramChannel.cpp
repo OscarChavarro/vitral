@@ -66,6 +66,7 @@ toSystemAddress(const InetSocketAddress &address)
     return result;
 }
 
+/// OWN (return): new object; the caller deletes it.
 static InetSocketAddress *
 fromSystemAddress(const struct sockaddr_in &address)
 {
@@ -207,7 +208,8 @@ DatagramChannel::receiveDatagram(ByteBuffer &destination)
     // A datagram is also received, and lost, when the buffer is full
     unsigned char lost;
     const BOOLEAN full = !destination.hasRemaining();
-    unsigned char *bytes = full ? &lost : destination.array() + destination.position();
+    /// BORROW: result of `ByteBuffer::array`, `lost`; valid in this function; never deleted here.
+    unsigned char *bytesRef = full ? &lost : destination.array() + destination.position();
     const size_t room = full ? sizeof(lost) : (size_t)(destination.remaining());
     struct sockaddr_in source;
     memset(&source, 0, sizeof(source));
@@ -215,7 +217,7 @@ DatagramChannel::receiveDatagram(ByteBuffer &destination)
     long received;
     do {
         SOCKET_LENGTH length = sizeof(source);
-        received = ::recvfrom(fd, bytes, room, 0, (struct sockaddr *)&source, &length);
+        received = ::recvfrom(fd, bytesRef, room, 0, (struct sockaddr *)&source, &length);
         // A port that nobody listens at is not an error without a connection
     } while ( received < 0 && (errno == EINTR || errno == ECONNREFUSED) );
 
@@ -260,7 +262,7 @@ DatagramChannel::sendDatagram(ByteBuffer &source, const InetSocketAddress &targe
 }
 
 DatagramChannel &
-DatagramChannel::bind(const InetSocketAddress *local)
+DatagramChannel::bind(const InetSocketAddress *localRef)
 {
     _DatagramChannelLocked read(readLock);
     _DatagramChannelLocked write(writeLock);
@@ -269,7 +271,7 @@ DatagramChannel::bind(const InetSocketAddress *local)
     if ( bound ) {
         throw AlreadyBoundException();
     }
-    bindInternal(local == NULL ? InetSocketAddress(0) : *local);
+    bindInternal(localRef == NULL ? InetSocketAddress(0) : *localRef);
     return *this;
 }
 
@@ -309,6 +311,7 @@ DatagramChannel::receive(ByteBuffer &destination)
 {
     _DatagramChannelLocked read(readLock);
     beginUse();
+    /// OWN: returned to the caller.
     InetSocketAddress *sender;
     try {
         do {

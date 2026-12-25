@@ -27,6 +27,7 @@ gizmo and referenced (not owned) by the element bodies (see
 class TranslateGizmo : public Gizmo {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /// Internal element selection state
@@ -63,20 +64,30 @@ private:
     /// Internal transformation state
     Matrix4x4d transformationMatrix;
     BOOLEAN hasTransformationMatrix;
-    Camera* camera;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before; never deleted
+    /// here.
+    Camera* cameraRef;
 
     /// Geometric model based in primitive instancing: primitive concretions
+    /// OWN: deleted in `TranslateGizmo::~TranslateGizmo`.
     Arrow* arrowModel;
+    /// OWN: deleted in `TranslateGizmo::~TranslateGizmo`.
     Cone* cylinderModel;
+    /// OWN: deleted in `TranslateGizmo::~TranslateGizmo`.
     Box* boxModel;
+    /// OWN: deleted in `TranslateGizmo::~TranslateGizmo`.
     Cone* coneModel;
+    /// OWN: deleted in `TranslateGizmo::getElements3dsmax`, `TranslateGizmo::~TranslateGizmo`.
     ParametricCurve* lineModel3dsmax;
+    /// OWN: deleted in `TranslateGizmo::getElements3dsmax`, `TranslateGizmo::~TranslateGizmo`.
     ParametricCurve* segmentModel3dsmax;
 
     /// Geometric model based in primitive instancing: primitive instances
     /// This list is always of size 12, and its elements follow the order
     /// indicated in the values of the *_ELEMENT constants of this class.
+    /// OWN: elements deleted in `TranslateGizmo::~TranslateGizmo`.
     ArrayList<SimpleBody*> elements;
+    /// OWN: elements deleted in `TranslateGizmo::~TranslateGizmo`.
     ArrayList<SimpleBody*> elementInstances3dsmax;
 
     /// Apparent size (in legacy resolution pixels) the user has chosen
@@ -95,7 +106,8 @@ private:
     double currentScale;
 
     static SimpleMaterial createMaterial(double r, double g, double b);
-    void placeElement(SimpleBody* r, const Matrix4x4d& rotation,
+    /// BORROW: `rRef`: valid during the call; never deleted here.
+    void placeElement(SimpleBody* rRef, const Matrix4x4d& rotation,
                       const Matrix4x4d& subR, const Vector3Dd& subP,
                       BOOLEAN positionFromElementRotation) const;
 
@@ -103,7 +115,8 @@ private:
     TranslateGizmo& operator=(const TranslateGizmo& other);
 
 public:
-    explicit TranslateGizmo(Camera* cam);
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit TranslateGizmo(Camera* camRef);
     virtual ~TranslateGizmo();
 
     int getApparentSizeInPixels() const;
@@ -137,7 +150,8 @@ public:
     scaler. The new size is used by the gizmo the next time its
     transformation is set.
     */
-    void applyScale(const ViewportElementScaler* scaler);
+    /// BORROW: `scalerRef`: valid during the call; never deleted here.
+    void applyScale(const ViewportElementScaler* scalerRef);
 
     /**
     @return the width of the lines of the gizmo, converted from pixels to
@@ -163,18 +177,21 @@ public:
     `getLineWidth()` pixels, and it is extended half of that width at both
     ends (square caps), so lines that meet at a corner have no gaps.
     @param segment line to draw, as given by `getLineSegments()`
-    @param outStrip the 4 vertices of the triangle strip
+    @param outStripRef the 4 vertices of the triangle strip
     @return false if the line has no length (the Java version returns null)
     */
+    /// BORROW: `outStripRef`: valid during the call; never deleted here.
     BOOLEAN buildLineStrip(const TranslateGizmoLineSegment& segment,
-                        Vector3Dd outStrip[4]) const;
+                        Vector3Dd outStripRef[4]) const;
 
     /**
     @return the factor applied to the gizmo geometry so it keeps its apparent
     size in pixels, as seen from its camera
     */
     double getCurrentScale() const;
-    void setCamera(Camera* cam);
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void setCamera(Camera* camRef);
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
     ArrayList<SimpleBody*>& getElements();
     ArrayList<SimpleBody*>& getElements3dsmax();
@@ -189,9 +206,10 @@ public:
       gizmo size is changed such as from the current camera, the gizmo
       projection fit a 2D area of initialdu * initialdv pixels.
     */
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
     void calculateGeometryState(const Vector3Dd& translation,
                                 const Matrix4x4d& rotation, BOOLEAN autosize,
-                                int initialdu, Camera* camera);
+                                int initialdu, Camera* cameraRef);
     Vector3Dd getPosition() const;
     void setPosition(const Vector3Dd& p);
     void setTransformationMatrix(const Matrix4x4d& transformationMatrix);
@@ -230,6 +248,7 @@ public:
     coordinates of this gizmo, updated with its current position and
     highlighted axes
     */
+    /// BORROW (return): address of `inputGizmo`; never deleted by the caller.
     InputGizmo* getInputGizmo();
 
     /**

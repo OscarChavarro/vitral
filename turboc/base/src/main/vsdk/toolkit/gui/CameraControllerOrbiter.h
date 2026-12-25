@@ -26,9 +26,11 @@ point is a value.
 class CameraControllerOrbiter : public CameraController {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    explicit CameraControllerOrbiter(Camera* camera);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    explicit CameraControllerOrbiter(Camera* cameraRef);
     virtual ~CameraControllerOrbiter() {}
 
     double getDeltaMovement() const;
@@ -46,11 +48,16 @@ public:
     BOOLEAN processMouseDraggedEvent(const MouseEvent& e);
     BOOLEAN processMouseWheelEvent(const MouseEvent& e);
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller; never
+    /// deleted by the caller.
     Camera* getCamera();
-    void setCamera(Camera* camera);
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before; never deleted here.
+    void setCamera(Camera* cameraRef);
 
 private:
-    Camera* camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller; never deleted here.
+    Camera* cameraRef;
     int oldMouseX;
     int oldMouseY;
     double deltaMovement;

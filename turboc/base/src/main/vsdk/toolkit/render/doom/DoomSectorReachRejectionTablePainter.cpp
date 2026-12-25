@@ -25,7 +25,7 @@ const long DoomSectorReachRejectionTablePainter::STEPS[STEP_COUNT] = { 1, 2, 5 }
 // C++ port note: Java's Integer.MAX_VALUE, the largest int of 32 bits, as a long
 static const long LARGEST_STEP = 0x7FFFFFFFL;
 
-void DoomSectorReachRejectionTablePainter::paintTable(Gizmo2DDrawList *out, const DoomSectorReachRejectionTable &table,
+void DoomSectorReachRejectionTablePainter::paintTable(Gizmo2DDrawList *outRef, const DoomSectorReachRejectionTable &table,
                                                       long selectedFrom, long selectedTo, double centerX,
                                                       double centerY, double scale, int viewWidth, int viewHeight)
 {
@@ -45,19 +45,20 @@ void DoomSectorReachRejectionTablePainter::paintTable(Gizmo2DDrawList *out, cons
     const long lastRow = Math::min(count - 1, (long)Math::floor((viewHeight - top) / scale));
     const double side = count * scale;
 
-    out->addOverlayRectangle(left - 1.0, top - 1.0, side + 2.0, side + 2.0, FRAME_COLOR);
+    outRef->addOverlayRectangle(left - 1.0, top - 1.0, side + 2.0, side + 2.0, FRAME_COLOR);
     for (row = firstRow; row <= lastRow; row++)
     {
         long start = firstColumn;
         while (start <= lastColumn)
         {
-            const ColorRgb *color = &getCellColor(table, row, start);
+            /// BORROW: `getCellColor`; valid in this function; never deleted here.
+            const ColorRgb *colorRef = &getCellColor(table, row, start);
             long end = start + 1;
-            while (end <= lastColumn && &getCellColor(table, row, end) == color)
+            while (end <= lastColumn && &getCellColor(table, row, end) == colorRef)
             {
                 end++;
             }
-            out->addOverlayRectangle(left + start * scale, top + row * scale, (end - start) * scale, scale, *color);
+            outRef->addOverlayRectangle(left + start * scale, top + row * scale, (end - start) * scale, scale, *colorRef);
             start = end;
         }
     }
@@ -66,22 +67,22 @@ void DoomSectorReachRejectionTablePainter::paintTable(Gizmo2DDrawList *out, cons
         for (column = firstColumn + 1; column <= lastColumn; column++)
         {
             const double x = left + column * scale;
-            out->addOverlayLine(x, top + firstRow * scale, x, top + (lastRow + 1) * scale, GRID_COLOR, 1.0);
+            outRef->addOverlayLine(x, top + firstRow * scale, x, top + (lastRow + 1) * scale, GRID_COLOR, 1.0);
         }
         for (row = firstRow + 1; row <= lastRow; row++)
         {
             const double y = top + row * scale;
-            out->addOverlayLine(left + firstColumn * scale, y, left + (lastColumn + 1) * scale, y, GRID_COLOR, 1.0);
+            outRef->addOverlayLine(left + firstColumn * scale, y, left + (lastColumn + 1) * scale, y, GRID_COLOR, 1.0);
         }
     }
-    paintIndexes(out, count, selectedFrom, selectedTo, left, top, scale, viewWidth, viewHeight);
+    paintIndexes(outRef, count, selectedFrom, selectedTo, left, top, scale, viewWidth, viewHeight);
     if (selectedFrom >= 0 && selectedTo >= 0 && selectedFrom < count && selectedTo < count)
     {
         const double size = Math::max(scale, SELECTION_SIZE);
         const double x = left + (selectedTo + 0.5) * scale - size / 2.0;
         const double y = top + (selectedFrom + 0.5) * scale - size / 2.0;
-        paintFrame(out, x, y, size, BLACK, SELECTION_WIDTH + 2.0);
-        paintFrame(out, x, y, size, YELLOW, SELECTION_WIDTH);
+        paintFrame(outRef, x, y, size, BLACK, SELECTION_WIDTH + 2.0);
+        paintFrame(outRef, x, y, size, YELLOW, SELECTION_WIDTH);
     }
 }
 
@@ -121,10 +122,10 @@ long DoomSectorReachRejectionTablePainter::pickCell(const DoomSectorReachRejecti
 }
 
 void DoomSectorReachRejectionTablePainter::toDrawing(double pixelX, double pixelY, double centerX, double centerY,
-                                                     double scale, int viewWidth, int viewHeight, double *outPoint)
+                                                     double scale, int viewWidth, int viewHeight, double *outPointRef)
 {
-    outPoint[0] = centerX + (pixelX - viewWidth / 2.0) / scale;
-    outPoint[1] = centerY + (pixelY - viewHeight / 2.0) / scale;
+    outPointRef[0] = centerX + (pixelX - viewWidth / 2.0) / scale;
+    outPointRef[1] = centerY + (pixelY - viewHeight / 2.0) / scale;
 }
 
 long DoomSectorReachRejectionTablePainter::getIndexStep(double scale, double room)
@@ -146,7 +147,7 @@ long DoomSectorReachRejectionTablePainter::getIndexStep(double scale, double roo
     return power;
 }
 
-void DoomSectorReachRejectionTablePainter::paintIndexes(Gizmo2DDrawList *out, long count, long selectedFrom,
+void DoomSectorReachRejectionTablePainter::paintIndexes(Gizmo2DDrawList *outRef, long count, long selectedFrom,
                                                         long selectedTo, double left, double top, double scale,
                                                         int viewWidth, int viewHeight)
 {
@@ -163,45 +164,45 @@ void DoomSectorReachRejectionTablePainter::paintIndexes(Gizmo2DDrawList *out, lo
     {
         if (row != selectedFrom)
         {
-            paintIndex(out, row, rowX, top + (row + 0.5) * scale, TEXT_COLOR, viewWidth, viewHeight);
+            paintIndex(outRef, row, rowX, top + (row + 0.5) * scale, TEXT_COLOR, viewWidth, viewHeight);
         }
     }
     for (column = 0; column < count; column += columnStep)
     {
         if (column != selectedTo)
         {
-            paintIndex(out, column, left + (column + 0.5) * scale, columnY, TEXT_COLOR, viewWidth, viewHeight);
+            paintIndex(outRef, column, left + (column + 0.5) * scale, columnY, TEXT_COLOR, viewWidth, viewHeight);
         }
     }
     if (selectedFrom >= 0 && selectedFrom < count)
     {
-        paintIndex(out, selectedFrom, rowX, top + (selectedFrom + 0.5) * scale, SELECTED_TEXT_COLOR, viewWidth,
+        paintIndex(outRef, selectedFrom, rowX, top + (selectedFrom + 0.5) * scale, SELECTED_TEXT_COLOR, viewWidth,
                    viewHeight);
     }
     if (selectedTo >= 0 && selectedTo < count)
     {
-        paintIndex(out, selectedTo, left + (selectedTo + 0.5) * scale, columnY, SELECTED_TEXT_COLOR, viewWidth,
+        paintIndex(outRef, selectedTo, left + (selectedTo + 0.5) * scale, columnY, SELECTED_TEXT_COLOR, viewWidth,
                    viewHeight);
     }
 }
 
-void DoomSectorReachRejectionTablePainter::paintIndex(Gizmo2DDrawList *out, long index, double x, double y,
+void DoomSectorReachRejectionTablePainter::paintIndex(Gizmo2DDrawList *outRef, long index, double x, double y,
                                                       const ColorRgb &color, int viewWidth, int viewHeight)
 {
     if (x < -FONT_SIZE * 4 || y < -FONT_SIZE || x > viewWidth + FONT_SIZE * 4 || y > viewHeight + FONT_SIZE)
     {
         return;
     }
-    out->addOverlayLabel(x, y, String::valueOf(index), color, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
+    outRef->addOverlayLabel(x, y, String::valueOf(index), color, FONT_SIZE, Gizmo2DDrawList::Alignment::CENTER);
 }
 
-void DoomSectorReachRejectionTablePainter::paintFrame(Gizmo2DDrawList *out, double x, double y, double size,
+void DoomSectorReachRejectionTablePainter::paintFrame(Gizmo2DDrawList *outRef, double x, double y, double size,
                                                       const ColorRgb &color, double width)
 {
-    out->addOverlayLine(x, y, x + size, y, color, width);
-    out->addOverlayLine(x + size, y, x + size, y + size, color, width);
-    out->addOverlayLine(x + size, y + size, x, y + size, color, width);
-    out->addOverlayLine(x, y + size, x, y, color, width);
+    outRef->addOverlayLine(x, y, x + size, y, color, width);
+    outRef->addOverlayLine(x + size, y, x + size, y + size, color, width);
+    outRef->addOverlayLine(x + size, y + size, x, y + size, color, width);
+    outRef->addOverlayLine(x, y + size, x, y, color, width);
 }
 
 double DoomSectorReachRejectionTablePainter::toView(double drawing, double center, double scale, int viewSize)

@@ -35,6 +35,7 @@ C++ port note: Java's interface with default methods is a class that extends
 class GuiViewerController : public Controller {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     virtual ~GuiViewerController();
@@ -51,10 +52,11 @@ public:
     virtual void unselectAllElements();
 
     /**
-    @param listener where the viewer sends the requests of the user, or NULL
+    @param listenerRef where the viewer sends the requests of the user, or NULL
     for none (not owned). A viewer that sends no requests ignores it.
     */
-    virtual void setGuiViewerListener(GuiViewerListener *listener);
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner); never deleted here.
+    virtual void setGuiViewerListener(GuiViewerListener *listenerRef);
 };
 
 #endif

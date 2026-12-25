@@ -19,6 +19,8 @@ class WalkCommandSource
     /**
     The command of the next tic, or NULL when there are no more
     */
+    /// BORROW (return): command kept by the source, or null at the end; valid while the source
+    /// lives; never deleted by the caller.
     virtual const WalkCommand *nextCommand() = 0;
 };
 

@@ -12,6 +12,7 @@ This class represents the concept of event language as explained in section
 class CommandListener : public PresentationElement {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     virtual ~CommandListener() {}

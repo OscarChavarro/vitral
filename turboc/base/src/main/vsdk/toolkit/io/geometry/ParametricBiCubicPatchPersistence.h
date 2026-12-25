@@ -21,27 +21,33 @@ contour and the type are only set.
 */
 class ParametricBiCubicPatchPersistence {
 public:
+    /// BORROW: string constant; never deleted.
     static const char* const rootName;
 
     /**
-    @param nodeRoot a `ParametricBiCubicPatch` element
+    @param nodeRootRef a `ParametricBiCubicPatch` element
     @return a new patch with the type, the approximation steps and the
     contour curve of the element, owned by the caller with its contour
     @throws XmlException if the node is not a patch, it has no type or no
     contour curve, the contour of a Ferguson patch has not its 4 points, or
     something in it is malformed
     */
+    /// BORROW: `nodeRootRef`: valid during the call; never deleted here.
+    /// OWN (return): new patch; the caller deletes it, and its contour curve, which the patch does
+    /// not delete.
     static ParametricBiCubicPatch* nodeToParametricBiCubicPatch(
-        const Node* nodeRoot);
+        const Node* nodeRootRef);
 
     /**
-    @param patch patch to write
-    @param document document that creates the nodes
+    @param patchRef patch to write
+    @param documentRef document that creates the nodes
     @return a new `ParametricBiCubicPatch` element, not yet in the document
     @throws XmlException if the patch has no contour curve
     */
-    static Element* toElement(ParametricBiCubicPatch* patch,
-                                            Document* document);
+    /// BORROW: `patchRef`, `documentRef`: valid during the call; never deleted here.
+    /// OWN (return): new element without parent; the caller deletes it or appends it to a node.
+    static Element* toElement(ParametricBiCubicPatch* patchRef,
+                                            Document* documentRef);
 };
 
 #endif

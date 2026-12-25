@@ -39,8 +39,8 @@ _EncroachedSubsegmentsLevelBaseWithClusters::Point
 _EncroachedSubsegmentsLevelBaseWithClusters::
 refinementPointImpl(const Edge& edge)
 {
-  startVertex = edge.getFirst()->vertex(_TriangulationCwCcw2::cw (edge.getSecond()));
-  endVertex = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
+  startVertexRef = edge.getFirst()->vertex(_TriangulationCwCcw2::cw (edge.getSecond()));
+  endVertexRef = edge.getFirst()->vertex(_TriangulationCwCcw2::ccw(edge.getSecond()));
 
   startVertexHasACluster = FALSE;
   endVertexHasACluster = FALSE;
@@ -48,25 +48,25 @@ refinementPointImpl(const Edge& edge)
 
   // true below to remove startCluster and endCluster because they will
   // be restored by updateCluster(...).
-  if( clusters.getCluster(startVertex,endVertex,startCluster,startClusterIndex) ) {
-    if( clusters.getCluster(endVertex,startVertex,endCluster,endClusterIndex) )
+  if( clusters.getCluster(startVertexRef,endVertexRef,startCluster,startClusterIndex) ) {
+    if( clusters.getCluster(endVertexRef,startVertexRef,endCluster,endClusterIndex) )
       { // both ends are clusters
         startVertexHasACluster = TRUE;
         endVertexHasACluster = TRUE;
         return maybeSnapToExistingVertex(edge,
-            _PlanarConstructions::midpoint(startVertex->point(), endVertex->point()));
+            _PlanarConstructions::midpoint(startVertexRef->point(), endVertexRef->point()));
     } else {
       // startVertex only is a cluster
       startVertexHasACluster = TRUE;
       return maybeSnapToExistingVertex(edge,
-          splitAtConcentricShell(startVertex, endVertex, startCluster));
+          splitAtConcentricShell(startVertexRef, endVertexRef, startCluster));
     }
   } else
-  if( clusters.getCluster(endVertex,startVertex,endCluster,endClusterIndex) ){
+  if( clusters.getCluster(endVertexRef,startVertexRef,endCluster,endClusterIndex) ){
     // endVertex only is a cluster
     endVertexHasACluster = TRUE;
     return maybeSnapToExistingVertex(edge,
-        splitAtConcentricShell(endVertex, startVertex, endCluster));
+        splitAtConcentricShell(endVertexRef, startVertexRef, endCluster));
   } else {
     // no cluster
 
@@ -76,15 +76,15 @@ refinementPointImpl(const Edge& edge)
 
 void
 _EncroachedSubsegmentsLevelBaseWithClusters::
-afterInsertionImpl(const VertexHandle& v)
+afterInsertionImpl(const VertexHandle& vRef)
 {
-  _EncroachedSubsegmentsLevelBase::afterInsertionImpl(v);
+  _EncroachedSubsegmentsLevelBase::afterInsertionImpl(vRef);
   if( startVertexHasACluster )
     clusters.updateCluster(startCluster,startClusterIndex,
-                           startVertex,endVertex,v,clusterSplit);
+                           startVertexRef,endVertexRef,vRef,clusterSplit);
   if( endVertexHasACluster )
     clusters.updateCluster(endCluster,endClusterIndex,
-                           endVertex,startVertex,v,clusterSplit);
+                           endVertexRef,startVertexRef,vRef,clusterSplit);
 }
 
 _RefinementPointStatus
@@ -99,23 +99,29 @@ checkRefinementPointImpl(const Point& p,
 
   for(long k = 0; k < z.getBoundaryEdges().size(); ++k)
     {
-      const FaceHandle fh = z.getBoundaryEdges().get(k).getFirst();
+      /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+      const FaceHandle fhRef = z.getBoundaryEdges().get(k).getFirst();
       const int i = z.getBoundaryEdges().get(k).getSecond();
 
-      if(fh->isConstrained(i) &&
-         encroachmentCriterion.isEncroached(constrainedTriangulation, fh, i, p))
+      if(fhRef->isConstrained(i) &&
+         encroachmentCriterion.isEncroached(constrainedTriangulation, fhRef, i, p))
         {
-          const VertexHandle v1 = fh->vertex( constrainedTriangulation.cw (i));
-          const VertexHandle v2 = fh->vertex( constrainedTriangulation.ccw(i));
+          /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is
+          /// erased.
+          const VertexHandle v1Ref = fhRef->vertex( constrainedTriangulation.cw (i));
+          /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is
+          /// erased.
+          const VertexHandle v2Ref = fhRef->vertex( constrainedTriangulation.ccw(i));
 
           status = REJECTED;
 
-          BOOLEAN v1HasACluster = clusters.getCluster(v1,v2,startCluster,startClusterIndex);
-          BOOLEAN v2HasACluster = clusters.getCluster(v2,v1,endCluster,endClusterIndex);
+          BOOLEAN v1HasACluster = clusters.getCluster(v1Ref,v2Ref,startCluster,startClusterIndex);
+          BOOLEAN v2HasACluster = clusters.getCluster(v2Ref,v1Ref,endCluster,endClusterIndex);
 
-          const Cluster* edgeCluster = v2HasACluster ? &endCluster : &startCluster;
-          if( isSplitPermitted(v1HasACluster, v2HasACluster, *edgeCluster, squaredRg) )
-            addEncroachedSubsegment(v1, v2);
+          /// BORROW: `endCluster`, `startCluster`; valid in this function; never deleted here.
+          const Cluster* edgeClusterRef = v2HasACluster ? &endCluster : &startCluster;
+          if( isSplitPermitted(v1HasACluster, v2HasACluster, *edgeClusterRef, squaredRg) )
+            addEncroachedSubsegment(v1Ref, v2Ref);
           else
             status = REJECTED_FOREVER;
         }
@@ -144,11 +150,11 @@ isSplitPermitted(BOOLEAN v1HasACluster, BOOLEAN v2HasACluster,
 
 double
 _EncroachedSubsegmentsLevelBaseWithClusters::
-shortestEdgeSquaredLength(FaceHandle f)
+shortestEdgeSquaredLength(FaceHandle fRef)
 {
-  const Point& pa = (f->vertex(0))->point();
-  const Point& pb = (f->vertex(1))->point();
-  const Point& pc = (f->vertex(2))->point();
+  const Point& pa = (fRef->vertex(0))->point();
+  const Point& pb = (fRef->vertex(1))->point();
+  const Point& pc = (fRef->vertex(2))->point();
 
   double a, b, c;
   a = _PlanarConstructions::squaredDistance(pb, pc);
@@ -161,12 +167,12 @@ shortestEdgeSquaredLength(FaceHandle f)
 
 _EncroachedSubsegmentsLevelBaseWithClusters::Point
 _EncroachedSubsegmentsLevelBaseWithClusters::
-splitAtConcentricShell(VertexHandle va, VertexHandle vb, const Cluster& c) const
+splitAtConcentricShell(VertexHandle vaRef, VertexHandle vbRef, const Cluster& c) const
 {
   ((_EncroachedSubsegmentsLevelBaseWithClusters*)this)->clusterSplit = TRUE;
 
-  const Point& a = va->point();
-  const Point& b = vb->point();
+  const Point& a = vaRef->point();
+  const Point& b = vbRef->point();
 
   if( c.isReduced() ) {
     return _PlanarConstructions::midpoint(a, b);

@@ -4,6 +4,7 @@
 
 /// No voice, and the two voices
 static const int PLACES_OF_VOICE = 3;
+/// BORROW: string constants; never deleted.
 static const char *const FIELD_NAMES[] = {"tremoloVibrato", "attackDecay", "sustainRelease",
                                           "waveform",       "scale",       "level"};
 

@@ -30,14 +30,19 @@ private:
     String elementName;
     String type;
 
-    GuiViewerCommand(const char *command, const String &elementName, const String &type);
-    static GuiViewerCommand *reject(const String &line, const char *reason);
+    /// BORROW: `commandRef`: valid during the call; never deleted here.
+    GuiViewerCommand(const char *commandRef, const String &elementName, const String &type);
+    /// BORROW: `reasonRef`: valid during the call; never deleted here.
+    /// BORROW (return): always null.
+    static GuiViewerCommand *reject(const String &line, const char *reasonRef);
 
 public:
     /** The name of `GuiViewerController::selectElement` in the messages */
-    static const char *SELECT_ELEMENT;
+    /// BORROW: string constant; never deleted.
+    static const char *const SELECT_ELEMENT;
     /** The name of `GuiViewerController::unselectAllElements` in the messages */
-    static const char *UNSELECT_ALL_ELEMENTS;
+    /// BORROW: string constant; never deleted.
+    static const char *const UNSELECT_ALL_ELEMENTS;
 
     /** An `UNSELECT_ALL_ELEMENTS` command */
     GuiViewerCommand();
@@ -58,7 +63,8 @@ public:
     const String &getType() const;
 
     /** Calls the method of the controller this command names */
-    void applyTo(GuiViewerController *controller) const;
+    /// BORROW: `controllerRef`: valid during the call; never deleted here.
+    void applyTo(GuiViewerController *controllerRef) const;
 
     /** The command as a JSON object in one line, without its line end */
     String toJson() const;
@@ -69,6 +75,7 @@ public:
     a warning in `Logger`) when it is not a JSON object, names an unknown
     command or lacks a field
     */
+    /// OWN (return): new object; the caller deletes it.
     static GuiViewerCommand *fromJson(const String &line);
 
     /**

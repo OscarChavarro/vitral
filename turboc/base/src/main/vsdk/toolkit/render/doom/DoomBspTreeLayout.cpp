@@ -94,20 +94,20 @@ void DoomBspTreeLayout::add(long index, BOOLEAN leaf, long parent, long depth)
     depths.add(depth);
 }
 
-void DoomBspTreeLayout::contourOf(long box, ArrayList<double> *offsets, ArrayList<double> *outLefts,
-                                  ArrayList<double> *outRights) const
+void DoomBspTreeLayout::contourOf(long box, ArrayList<double> *offsetsRef, ArrayList<double> *outLeftsRef,
+                                  ArrayList<double> *outRightsRef) const
 {
     long level;
     const double half = getWidth(box) / 2.0;
     const long left = leftBoxes.get(box);
     const long right = rightBoxes.get(box);
 
-    outLefts->clear();
-    outRights->clear();
+    outLeftsRef->clear();
+    outRightsRef->clear();
     if (left == NO_BOX && right == NO_BOX)
     {
-        outLefts->add(-half);
-        outRights->add(half);
+        outLeftsRef->add(-half);
+        outRightsRef->add(half);
         return;
     }
     ArrayList<double> leftLefts;
@@ -115,23 +115,23 @@ void DoomBspTreeLayout::contourOf(long box, ArrayList<double> *offsets, ArrayLis
     if (left == NO_BOX || right == NO_BOX)
     {
         const long only = left == NO_BOX ? right : left;
-        offsets->set(only, 0.0);
-        contourOf(only, offsets, &leftLefts, &leftRights);
-        withTop(leftLefts, leftRights, half, outLefts, outRights);
+        offsetsRef->set(only, 0.0);
+        contourOf(only, offsetsRef, &leftLefts, &leftRights);
+        withTop(leftLefts, leftRights, half, outLeftsRef, outRightsRef);
         return;
     }
     ArrayList<double> rightLefts;
     ArrayList<double> rightRights;
-    contourOf(left, offsets, &leftLefts, &leftRights);
-    contourOf(right, offsets, &rightLefts, &rightRights);
+    contourOf(left, offsetsRef, &leftLefts, &leftRights);
+    contourOf(right, offsetsRef, &rightLefts, &rightRights);
     double distance = 0.0;
     const long common = Math::min(leftLefts.size(), rightLefts.size());
     for (level = 0; level < common; level++)
     {
         distance = Math::max(distance, leftRights.get(level) - rightLefts.get(level) + GAP);
     }
-    offsets->set(left, -distance / 2.0);
-    offsets->set(right, distance / 2.0);
+    offsetsRef->set(left, -distance / 2.0);
+    offsetsRef->set(right, distance / 2.0);
 
     const long levels = Math::max(leftLefts.size(), rightLefts.size());
     ArrayList<double> mergedLefts;
@@ -144,22 +144,22 @@ void DoomBspTreeLayout::contourOf(long box, ArrayList<double> *offsets, ArrayLis
         mergedRights.add(hasRight ? rightRights.get(level) + distance / 2.0 :
                                     leftRights.get(level) - distance / 2.0);
     }
-    withTop(mergedLefts, mergedRights, half, outLefts, outRights);
+    withTop(mergedLefts, mergedRights, half, outLeftsRef, outRightsRef);
 }
 
 void DoomBspTreeLayout::withTop(const ArrayList<double> &belowLefts, const ArrayList<double> &belowRights,
-                                double half, ArrayList<double> *outLefts, ArrayList<double> *outRights)
+                                double half, ArrayList<double> *outLeftsRef, ArrayList<double> *outRightsRef)
 {
     long level;
 
-    outLefts->clear();
-    outRights->clear();
-    outLefts->add(-half);
-    outRights->add(half);
+    outLeftsRef->clear();
+    outRightsRef->clear();
+    outLeftsRef->add(-half);
+    outRightsRef->add(half);
     for (level = 0; level < belowLefts.size(); level++)
     {
-        outLefts->add(belowLefts.get(level));
-        outRights->add(belowRights.get(level));
+        outLeftsRef->add(belowLefts.get(level));
+        outRightsRef->add(belowRights.get(level));
     }
 }
 
@@ -241,7 +241,7 @@ ColorRgb DoomBspTreeLayout::getColor(long box) const
     return colorOf(box);
 }
 
-BOOLEAN DoomBspTreeLayout::getChildColor(long node, long side, ColorRgb *outColor) const
+BOOLEAN DoomBspTreeLayout::getChildColor(long node, long side, ColorRgb *outColorRef) const
 {
     const long box = getBoxOfNode(node);
 
@@ -249,7 +249,7 @@ BOOLEAN DoomBspTreeLayout::getChildColor(long node, long side, ColorRgb *outColo
     {
         return FALSE;
     }
-    *outColor = getColor(getChildBox(box, side));
+    *outColorRef = getColor(getChildBox(box, side));
     return TRUE;
 }
 
@@ -282,28 +282,28 @@ long DoomBspTreeLayout::pickBox(double x, double y) const
     return NO_BOX;
 }
 
-void DoomBspTreeLayout::calculateBounds(double *outBounds) const
+void DoomBspTreeLayout::calculateBounds(double *outBoundsRef) const
 {
     long box;
 
     if (elements.size() == 0)
     {
-        outBounds[0] = 0.0;
-        outBounds[1] = 0.0;
-        outBounds[2] = 0.0;
-        outBounds[3] = 0.0;
+        outBoundsRef[0] = 0.0;
+        outBoundsRef[1] = 0.0;
+        outBoundsRef[2] = 0.0;
+        outBoundsRef[3] = 0.0;
         return;
     }
-    outBounds[0] = DBL_MAX;
-    outBounds[1] = DBL_MAX;
-    outBounds[2] = -DBL_MAX;
-    outBounds[3] = -DBL_MAX;
+    outBoundsRef[0] = DBL_MAX;
+    outBoundsRef[1] = DBL_MAX;
+    outBoundsRef[2] = -DBL_MAX;
+    outBoundsRef[3] = -DBL_MAX;
     for (box = 0; box < elements.size(); box++)
     {
-        outBounds[0] = Math::min(outBounds[0], getX(box) - getWidth(box) / 2.0);
-        outBounds[1] = Math::min(outBounds[1], getY(box) - getHeight(box) / 2.0);
-        outBounds[2] = Math::max(outBounds[2], getX(box) + getWidth(box) / 2.0);
-        outBounds[3] = Math::max(outBounds[3], getY(box) + getHeight(box) / 2.0);
+        outBoundsRef[0] = Math::min(outBoundsRef[0], getX(box) - getWidth(box) / 2.0);
+        outBoundsRef[1] = Math::min(outBoundsRef[1], getY(box) - getHeight(box) / 2.0);
+        outBoundsRef[2] = Math::max(outBoundsRef[2], getX(box) + getWidth(box) / 2.0);
+        outBoundsRef[3] = Math::max(outBoundsRef[3], getY(box) + getHeight(box) / 2.0);
     }
 }
 

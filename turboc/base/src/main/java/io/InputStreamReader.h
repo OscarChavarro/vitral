@@ -21,8 +21,9 @@ class InputStreamReader : public Reader {
     int
     read();
 
+    /// BORROW: `bufferRef`: valid during the call; never deleted here.
     int
-    read(char *buffer, int offset, int length);
+    read(char *bufferRef, int offset, int length);
 
     void
     close();

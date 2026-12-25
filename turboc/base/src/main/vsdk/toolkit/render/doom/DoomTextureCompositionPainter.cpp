@@ -118,20 +118,20 @@ String DoomTextureCompositionPainter::getScaleLabel(const DoomTextureComposition
     return label;
 }
 
-void DoomTextureCompositionPainter::addLabel(Gizmo2DDrawList* out, const String& text, double left, double top,
+void DoomTextureCompositionPainter::addLabel(Gizmo2DDrawList* outRef, const String& text, double left, double top,
                                              const ColorRgb& color, int fontSize, int lineHeight,
-                                             const InputGizmo2DPainter::TextMeasurer* measurer)
+                                             const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
-    const double width = measurer->getTextWidth(text, fontSize);
+    const double width = measurerRef->getTextWidth(text, fontSize);
 
-    out->addOverlayRectangle(left - 3.0, top + 1.0, width + 6.0, lineHeight - 2.0, ColorRgb(0.0, 0.0, 0.0));
-    out->addOverlayLabel(left + width / 2.0, top + lineHeight / 2.0, text, color, fontSize,
+    outRef->addOverlayRectangle(left - 3.0, top + 1.0, width + 6.0, lineHeight - 2.0, ColorRgb(0.0, 0.0, 0.0));
+    outRef->addOverlayLabel(left + width / 2.0, top + lineHeight / 2.0, text, color, fontSize,
         Gizmo2DDrawList::Alignment::CENTER);
 }
 
-double DoomTextureCompositionPainter::addColumn(Gizmo2DDrawList* out, const ArrayList<String>& labels, double top,
+double DoomTextureCompositionPainter::addColumn(Gizmo2DDrawList* outRef, const ArrayList<String>& labels, double top,
                                                 const ColorRgb& color, int viewportWidth,
-                                                const InputGizmo2DPainter::TextMeasurer* measurer)
+                                                const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     const int fontSize = DoomTextureLumpPainter::FONT_SIZE;
     const int lineHeight = DoomTextureLumpPainter::LINE_HEIGHT;
@@ -139,45 +139,45 @@ double DoomTextureCompositionPainter::addColumn(Gizmo2DDrawList* out, const Arra
     long i;
 
     for ( i = 0; i < labels.size(); i++ ) {
-        const double width = measurer->getTextWidth(labels.get(i), fontSize);
-        addLabel(out, labels.get(i), viewportWidth - DoomTextureLumpPainter::MARGIN - width, lineTop, color, fontSize,
-            lineHeight, measurer);
+        const double width = measurerRef->getTextWidth(labels.get(i), fontSize);
+        addLabel(outRef, labels.get(i), viewportWidth - DoomTextureLumpPainter::MARGIN - width, lineTop, color, fontSize,
+            lineHeight, measurerRef);
         lineTop += lineHeight;
     }
     return lineTop;
 }
 
-void DoomTextureCompositionPainter::addFrame(Gizmo2DDrawList* out, const long r[4], double distance,
+void DoomTextureCompositionPainter::addFrame(Gizmo2DDrawList* outRef, const long rRef[4], double distance,
                                              const ColorRgb& color, double width)
 {
-    const double left = r[0] - distance;
-    const double top = r[1] - distance;
-    const double right = r[2] + distance;
-    const double bottom = r[3] + distance;
+    const double left = rRef[0] - distance;
+    const double top = rRef[1] - distance;
+    const double right = rRef[2] + distance;
+    const double bottom = rRef[3] + distance;
     const double corner = width / 2.0;
 
-    out->addOverlayLine(left - corner, top, right + corner, top, color, width);
-    out->addOverlayLine(right, top, right, bottom, color, width);
-    out->addOverlayLine(right + corner, bottom, left - corner, bottom, color, width);
-    out->addOverlayLine(left, bottom, left, top, color, width);
+    outRef->addOverlayLine(left - corner, top, right + corner, top, color, width);
+    outRef->addOverlayLine(right, top, right, bottom, color, width);
+    outRef->addOverlayLine(right + corner, bottom, left - corner, bottom, color, width);
+    outRef->addOverlayLine(left, bottom, left, top, color, width);
 }
 
-BOOLEAN DoomTextureCompositionPainter::overlaps(const ArrayList<long>& rectangles, const long r[4])
+BOOLEAN DoomTextureCompositionPainter::overlaps(const ArrayList<long>& rectangles, const long rRef[4])
 {
     long i;
 
     for ( i = 0; i + 3 < rectangles.size(); i += 4 ) {
-        if ( r[0] < rectangles.get(i + 2) && rectangles.get(i) < r[2] && r[1] < rectangles.get(i + 3) &&
-             rectangles.get(i + 1) < r[3] ) {
+        if ( rRef[0] < rectangles.get(i + 2) && rectangles.get(i) < rRef[2] && rRef[1] < rectangles.get(i + 3) &&
+             rectangles.get(i + 1) < rRef[3] ) {
             return TRUE;
         }
     }
     return FALSE;
 }
 
-void DoomTextureCompositionPainter::addNumbers(Gizmo2DDrawList* out, const DoomTextureComposition& composition,
+void DoomTextureCompositionPainter::addNumbers(Gizmo2DDrawList* outRef, const DoomTextureComposition& composition,
                                                const DoomTextureCompositionLayout& layout, long selectedPatch,
-                                               const InputGizmo2DPainter::TextMeasurer* measurer)
+                                               const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     const int fontSize = DoomTextureCompositionLayout::TILE_FONT_SIZE;
     const int lineHeight = DoomTextureCompositionLayout::TILE_LINE_HEIGHT;
@@ -192,7 +192,7 @@ void DoomTextureCompositionPainter::addNumbers(Gizmo2DDrawList* out, const DoomT
             continue;
         }
         const String text = String::valueOf(p);
-        const long width = measurer->getTextWidth(text, fontSize) + 6;
+        const long width = measurerRef->getTextWidth(text, fontSize) + 6;
         number[0] = frame[0] + 3;
         number[1] = frame[1] + 3;
         number[2] = number[0] + width;
@@ -209,14 +209,14 @@ void DoomTextureCompositionPainter::addNumbers(Gizmo2DDrawList* out, const DoomT
             if ( p != selectedPatch ) {
                 color = getPatchColor(p);
             }
-            addLabel(out, text, number[0] + 3.0, (double)number[1], color, fontSize, lineHeight, measurer);
+            addLabel(outRef, text, number[0] + 3.0, (double)number[1], color, fontSize, lineHeight, measurerRef);
         }
     }
 }
 
-void DoomTextureCompositionPainter::paint(Gizmo2DDrawList* out, const DoomTextureComposition& composition,
+void DoomTextureCompositionPainter::paint(Gizmo2DDrawList* outRef, const DoomTextureComposition& composition,
                                           const DoomTextureCompositionLayout& layout, long selectedPatch,
-                                          int viewportWidth, const InputGizmo2DPainter::TextMeasurer* measurer)
+                                          int viewportWidth, const InputGizmo2DPainter::TextMeasurer* measurerRef)
 {
     const ColorRgb white(1.0, 1.0, 1.0);
     const int fontSize = DoomTextureLumpPainter::FONT_SIZE;
@@ -224,7 +224,7 @@ void DoomTextureCompositionPainter::paint(Gizmo2DDrawList* out, const DoomTextur
     const int tileLine = DoomTextureCompositionLayout::TILE_LINE_HEIGHT;
     const BOOLEAN selected = selectedPatch >= 0 && selectedPatch < composition.getPatchCount();
     const double top =
-        addColumn(out, getLabels(composition), DoomTextureLumpPainter::MARGIN, white, viewportWidth, measurer);
+        addColumn(outRef, getLabels(composition), DoomTextureLumpPainter::MARGIN, white, viewportWidth, measurerRef);
     const String scale = getScaleLabel(layout);
     long texture[4];
     long frame[4];
@@ -233,14 +233,14 @@ void DoomTextureCompositionPainter::paint(Gizmo2DDrawList* out, const DoomTextur
     long i;
 
     if ( selected ) {
-        addColumn(out, getPatchLabels(composition, selectedPatch), top + lineHeight / 2.0,
-            getPatchColor(selectedPatch), viewportWidth, measurer);
+        addColumn(outRef, getPatchLabels(composition, selectedPatch), top + lineHeight / 2.0,
+            getPatchColor(selectedPatch), viewportWidth, measurerRef);
     }
 
     layout.getTextureRectangle(texture);
-    addFrame(out, texture, FRAME_WIDTH / 2.0, white, FRAME_WIDTH);
-    addLabel(out, scale, (texture[0] + texture[2] - measurer->getTextWidth(scale, fontSize)) / 2.0,
-        texture[3] + 4.0, white, fontSize, lineHeight, measurer);
+    addFrame(outRef, texture, FRAME_WIDTH / 2.0, white, FRAME_WIDTH);
+    addLabel(outRef, scale, (texture[0] + texture[2] - measurerRef->getTextWidth(scale, fontSize)) / 2.0,
+        texture[3] + 4.0, white, fontSize, lineHeight, measurerRef);
     for ( p = 0; p < composition.getPatchCount(); p++ ) {
         const ColorRgb color = getPatchColor(p);
         const ArrayList<String> lines = getTileLabels(composition, p, layout.isDetailed());
@@ -249,25 +249,25 @@ void DoomTextureCompositionPainter::paint(Gizmo2DDrawList* out, const DoomTextur
             lineColor = color;
         }
         if ( layout.getPatchFrame(p, frame) ) {
-            addFrame(out, frame, -FRAME_WIDTH / 2.0, color, FRAME_WIDTH);
+            addFrame(outRef, frame, -FRAME_WIDTH / 2.0, color, FRAME_WIDTH);
         }
         layout.getPatchRectangle(p, tile);
         for ( i = 0; i < lines.size(); i++ ) {
-            addLabel(out, lines.get(i), (double)tile[0], tile[1] - 3.0 - (lines.size() - i) * tileLine, lineColor,
-                DoomTextureCompositionLayout::TILE_FONT_SIZE, tileLine, measurer);
+            addLabel(outRef, lines.get(i), (double)tile[0], tile[1] - 3.0 - (lines.size() - i) * tileLine, lineColor,
+                DoomTextureCompositionLayout::TILE_FONT_SIZE, tileLine, measurerRef);
         }
         if ( tile[2] > tile[0] && p != selectedPatch ) {
-            addFrame(out, tile, FRAME_WIDTH / 2.0, color, FRAME_WIDTH);
+            addFrame(outRef, tile, FRAME_WIDTH / 2.0, color, FRAME_WIDTH);
         }
     }
     if ( selected ) {
         if ( layout.getPatchFrame(selectedPatch, frame) ) {
-            addFrame(out, frame, -SELECTED_FRAME_WIDTH / 2.0, white, SELECTED_FRAME_WIDTH);
+            addFrame(outRef, frame, -SELECTED_FRAME_WIDTH / 2.0, white, SELECTED_FRAME_WIDTH);
         }
         layout.getPatchRectangle(selectedPatch, tile);
         if ( tile[2] > tile[0] ) {
-            addFrame(out, tile, SELECTED_FRAME_WIDTH / 2.0, white, SELECTED_FRAME_WIDTH);
+            addFrame(outRef, tile, SELECTED_FRAME_WIDTH / 2.0, white, SELECTED_FRAME_WIDTH);
         }
     }
-    addNumbers(out, composition, layout, selectedPatch, measurer);
+    addNumbers(outRef, composition, layout, selectedPatch, measurerRef);
 }

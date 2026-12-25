@@ -56,8 +56,11 @@ public:
     static const double MAX_ELEVATION;
 
 private:
-    CameraControlGizmo* gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique; never deleted here.
+    CameraControlGizmo* gizmoRef;
     double animationDurationInSeconds;
+    /// OWN: deleted in `CameraControlGizmoInteractionTechnique::cancelAnimation`,
+    /// `CameraControlGizmoInteractionTechnique::~CameraControlGizmoInteractionTechnique`.
     CameraControlGizmoAnimation* animation;
 
     // State of the gesture in course
@@ -67,6 +70,8 @@ private:
     int pressX;
     int pressY;
     /// Copy of the HUD camera at the press (owned), or null
+    /// OWN: deleted in `CameraControlGizmoInteractionTechnique::endGesture`,
+    /// `CameraControlGizmoInteractionTechnique::~CameraControlGizmoInteractionTechnique`.
     Camera* pressHudCamera;
     Matrix4x4d pressRotation;
     Vector3Dd pressPivot;
@@ -102,12 +107,14 @@ private:
 
 public:
     /**
-    @param gizmo gizmo used by this technique (not owned); its camera (see
+    @param gizmoRef gizmo used by this technique (not owned); its camera (see
     `CameraControlGizmo::setCamera`) is the one controlled
     */
-    explicit CameraControlGizmoInteractionTechnique(CameraControlGizmo* gizmo);
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner); never deleted here.
+    explicit CameraControlGizmoInteractionTechnique(CameraControlGizmo* gizmoRef);
     virtual ~CameraControlGizmoInteractionTechnique();
 
+    /// BORROW (return): attribute `gizmoRef`; never deleted by the caller.
     CameraControlGizmo* getGizmo() const;
 
     double getAnimationDurationInSeconds() const;

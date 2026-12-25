@@ -12,23 +12,37 @@
 #include "vsdk/toolkit/media/solidTexture/procedural/ProceduralNoise.h"
 class TextureUtils {
   private:
+    /// OWN: deleted in the destructor; `initialize` resets it in place.
     ProceduralNoise* proceduralNoise;
     ArrayList<double> frequencyInstance;
     ArrayList<Vector3Dd> waveSourcesInstance;
-    explicit TextureUtils(SolidTextureStatistics *stats);
+    /// BORROW: `statsRef`: counters of the caller, or null; must outlive the noise that keeps them;
+    /// never deleted here.
+    explicit TextureUtils(SolidTextureStatistics *statsRef);
 
   public:
     TextureUtils() : proceduralNoise(NULL) {}
     ~TextureUtils() { delete proceduralNoise; }
 
-    void initialize(SolidTextureStatistics *stats);
+    /// BORROW: `statsRef`: counters of the caller, or null; must outlive the noise that keeps them;
+    /// never deleted here.
+    void initialize(SolidTextureStatistics *statsRef);
     ProceduralNoise& getProceduralNoise();
     static double floorInline(double x);
     static double fabsInline(double x);
+    /// BORROW (return): storage of this object, or null; valid until `initializeNoise` or its end;
+    /// never deleted by the caller.
     inline double *waveFrequency() { return ArrayListStorage<double>::data(frequencyInstance); }
+    /// BORROW (return): storage of this object, or null; valid until `initializeNoise` or its end;
+    /// never deleted by the caller.
     inline Vector3Dd *waveSources() { return ArrayListStorage<Vector3Dd>::data(waveSourcesInstance); }
-    static void computeColor(ColorRgba *color, const RGBAColorPalette *colorMap, double value);
+    /// BORROW: `colorRef`, `colorMapRef`: valid during the call; never deleted here.
+    static void computeColor(ColorRgba *colorRef, const RGBAColorPalette *colorMapRef, double value);
     void initializeNoise(int numberOfWaves);
+private:
+    // Not copyable: declared and not defined
+    TextureUtils(const TextureUtils&);
+    TextureUtils& operator=(const TextureUtils&);
 };
 
 #endif

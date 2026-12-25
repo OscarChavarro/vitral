@@ -12,30 +12,45 @@ class _PolyhedralBoundedSolidVertex;
 
 class _PolyhedralBoundedSolidHalfEdge : public ArrayLinkable {
 private:
-    _PolyhedralBoundedSolidLoop* parentLoop;
-    _PolyhedralBoundedSolidEdge* parentEdge;
-    _PolyhedralBoundedSolidVertex* startingVertex;
+    /// ARENA: loop of the `boundariesList` of its face; deleted with the solid.
+    _PolyhedralBoundedSolidLoop* parentLoopRef;
+    /// ARENA: edge of the solid's `edgesList`; deleted with the solid.
+    _PolyhedralBoundedSolidEdge* parentEdgeRef;
+    /// ARENA: vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex* startingVertexRef;
     int id;
 
 public:
-    _PolyhedralBoundedSolidHalfEdge(_PolyhedralBoundedSolidVertex* v, _PolyhedralBoundedSolidLoop* parentLoop);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// ARENA: `parentLoopRef`: loop of the `boundariesList` of its face; deleted with the solid.
+    _PolyhedralBoundedSolidHalfEdge(_PolyhedralBoundedSolidVertex* vRef, _PolyhedralBoundedSolidLoop* parentLoopRef);
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
     _PolyhedralBoundedSolidHalfEdge* previous();
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
     _PolyhedralBoundedSolidHalfEdge* next();
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
     _PolyhedralBoundedSolidHalfEdge* mirrorHalfEdge();
-    BOOLEAN vertexPositionMatch(_PolyhedralBoundedSolidHalfEdge* other, double tolerance);
+    /// BORROW: `otherRef`: valid during the call; never deleted here.
+    BOOLEAN vertexPositionMatch(_PolyhedralBoundedSolidHalfEdge* otherRef, double tolerance);
 
     /**
     @return a description of the node, as Java `toString`
     */
     String toString();
 
-    _PolyhedralBoundedSolidLoop *getParentLoop() const { return parentLoop; }
-    void setParentLoop(_PolyhedralBoundedSolidLoop *value) { parentLoop = value; }
-    _PolyhedralBoundedSolidEdge *getParentEdge() const { return parentEdge; }
-    void setParentEdge(_PolyhedralBoundedSolidEdge *value) { parentEdge = value; }
-    _PolyhedralBoundedSolidVertex *getStartingVertex() const { return startingVertex; }
-    void setStartingVertex(_PolyhedralBoundedSolidVertex *value) { startingVertex = value; }
+    /// ARENA (return): loop of the `boundariesList` of its face; deleted with the solid.
+    _PolyhedralBoundedSolidLoop *getParentLoop() const { return parentLoopRef; }
+    /// ARENA: `valueRef`: loop of the `boundariesList` of its face; deleted with the solid.
+    void setParentLoop(_PolyhedralBoundedSolidLoop *valueRef) { parentLoopRef = valueRef; }
+    /// ARENA (return): edge of the solid's `edgesList`; deleted with the solid.
+    _PolyhedralBoundedSolidEdge *getParentEdge() const { return parentEdgeRef; }
+    /// ARENA: `valueRef`: edge of the solid's `edgesList`; deleted with the solid.
+    void setParentEdge(_PolyhedralBoundedSolidEdge *valueRef) { parentEdgeRef = valueRef; }
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
+    _PolyhedralBoundedSolidVertex *getStartingVertex() const { return startingVertexRef; }
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    void setStartingVertex(_PolyhedralBoundedSolidVertex *valueRef) { startingVertexRef = valueRef; }
     int getId() const { return id; }
     void setId(int value) { id = value; }
 };

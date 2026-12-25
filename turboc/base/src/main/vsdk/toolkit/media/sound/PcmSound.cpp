@@ -31,13 +31,14 @@ PcmSound *PcmSound::ofChannels(const ArrayList<const PcmSound *> &tracks)
     long frames = 0;
     for (i = 0; i < tracks.size(); i++)
     {
-        const PcmSound *track = tracks.get(i);
-        if (track->getSampleRate() != rate || track->getBitsPerSample() != bits)
+        /// BORROW: element of `tracks`; valid in this function; never deleted here.
+        const PcmSound *trackRef = tracks.get(i);
+        if (trackRef->getSampleRate() != rate || trackRef->getBitsPerSample() != bits)
         {
             throw IllegalArgumentException("PcmSound: the tracks have different formats");
         }
-        count += track->getChannels();
-        frames = Math::max(frames, track->getFrameCount());
+        count += trackRef->getChannels();
+        frames = Math::max(frames, trackRef->getFrameCount());
     }
     const unsigned char silence = (unsigned char)(bits <= 8 ? 128 : 0);
     ArrayList<unsigned char> bytes;
@@ -46,11 +47,12 @@ PcmSound *PcmSound::ofChannels(const ArrayList<const PcmSound *> &tracks)
     {
         for (j = 0; j < tracks.size(); j++)
         {
-            const PcmSound *track = tracks.get(j);
-            const long size = track->getFrameSize();
+            /// BORROW: element of `tracks`; valid in this function; never deleted here.
+            const PcmSound *trackRef = tracks.get(j);
+            const long size = trackRef->getFrameSize();
             for (k = 0; k < size; k++)
             {
-                bytes.add(i < track->getFrameCount() ? track->data.get(i * size + k) : silence);
+                bytes.add(i < trackRef->getFrameCount() ? trackRef->data.get(i * size + k) : silence);
             }
         }
     }

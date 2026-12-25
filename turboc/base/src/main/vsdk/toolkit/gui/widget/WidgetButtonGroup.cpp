@@ -4,11 +4,11 @@
 #include "vsdk/toolkit/gui/widget/Widget.h"
 #include "vsdk/toolkit/gui/widget/WidgetButtonGroup.h"
 
-WidgetButtonGroup::WidgetButtonGroup(Widget* parent)
+WidgetButtonGroup::WidgetButtonGroup(Widget* parentRef)
     : name(""), showText(FALSE), showIcons(FALSE), showTitle(FALSE),
       direction(0)
 {
-    context = parent;
+    contextRef = parentRef;
 }
 
 void WidgetButtonGroup::setShowText(BOOLEAN f)
@@ -68,13 +68,14 @@ const String& WidgetButtonGroup::getName() const
 
 void WidgetButtonGroup::addCommandByName(const String& commandName)
 {
-    if ( context == NULL ) {
+    if ( contextRef == NULL ) {
         return;
     }
-    WidgetCommand* command = context->getCommandByName(commandName);
+    /// BORROW: result of `Widget::getCommandByName`; valid in this function; never deleted here.
+    WidgetCommand* commandRef = contextRef->getCommandByName(commandName);
 
-    if ( command != NULL ) {
-        commands.add(command);
+    if ( commandRef != NULL ) {
+        commands.add(commandRef);
     }
 }
 

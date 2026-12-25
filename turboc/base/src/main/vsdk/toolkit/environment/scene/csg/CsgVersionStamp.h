@@ -13,10 +13,15 @@ class CsgOperandView;
 // back are not observed. Storage is reused across captures.
 class CsgVersionStamp {
 private:
+    /// BORROW: nodes of the captured CSG expression, which must outlive this stamp; never deleted
+    /// here.
     ArrayList<const CsgExpression*> expressions;
     ArrayList<long long> expressionVersions;
+    /// BORROW: operands of the captured CSG expression, which must outlive this stamp; never
+    /// deleted here.
     ArrayList<const CsgOperandView*> operands;
     ArrayList<long long> operandVersions;
+    /// BORROW: expressions being visited; valid during `capture`; never deleted here.
     ArrayList<const CsgExpression*> path;
     BOOLEAN complete;
     BOOLEAN captured;

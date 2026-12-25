@@ -12,30 +12,36 @@ static ArrayList<Vector2Dd> findInteriorSeeds(const _ConstrainedMesh& mesh)
     const _Triangulation2::FiniteFaceHandles faces = mesh.finiteFaceHandles();
     const _Triangulation2::FiniteFaceHandleIterator end = faces.end();
     for (_Triangulation2::FiniteFaceHandleIterator it = faces.begin(); it != end; ++it) {
-        _DelaunayMeshFaceBase2* const start = *it;
-        if (!start->isInDomain() || visited.get(start)) {
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        _DelaunayMeshFaceBase2* const startRef = *it;
+        if (!startRef->isInDomain() || visited.get(startRef)) {
             continue;
         }
-        visited.get(start) = TRUE;
-        _DelaunayMeshFaceBase2* largest = start;
+        visited.get(startRef) = TRUE;
+        /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+        _DelaunayMeshFaceBase2* largestRef = startRef;
         ArrayList<_DelaunayMeshFaceBase2*> pending;
-        pending.add(start);
+        pending.add(startRef);
         while (!pending.isEmpty()) {
-            _DelaunayMeshFaceBase2* const face = pending.get(pending.size() - 1);
+            /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+            /// erased.
+            _DelaunayMeshFaceBase2* const faceRef = pending.get(pending.size() - 1);
             pending.remove(pending.size() - 1);
-            if (signedArea(mesh, face) > signedArea(mesh, largest)) {
-                largest = face;
+            if (signedArea(mesh, faceRef) > signedArea(mesh, largestRef)) {
+                largestRef = faceRef;
             }
             for (int i = 0; i < 3; ++i) {
-                _DelaunayMeshFaceBase2* const neighbor = face->neighbor(i);
-                if (!face->isConstrained(i) && !visited.get(neighbor)) {
-                    visited.get(neighbor) = TRUE;
-                    pending.add(neighbor);
+                /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is
+                /// erased.
+                _DelaunayMeshFaceBase2* const neighborRef = faceRef->neighbor(i);
+                if (!faceRef->isConstrained(i) && !visited.get(neighborRef)) {
+                    visited.get(neighborRef) = TRUE;
+                    pending.add(neighborRef);
                 }
             }
         }
-        seeds.add(_PlanarConstructions::centroid(largest->vertex(0)->point(),
-            largest->vertex(1)->point(), largest->vertex(2)->point()));
+        seeds.add(_PlanarConstructions::centroid(largestRef->vertex(0)->point(),
+            largestRef->vertex(1)->point(), largestRef->vertex(2)->point()));
     }
     return seeds;
 }

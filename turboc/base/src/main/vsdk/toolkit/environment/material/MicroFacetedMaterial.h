@@ -6,6 +6,7 @@
 class MicroFacetedMaterial : public SimpleMaterial {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -34,6 +35,7 @@ public:
     MicroFacetedMaterial(const MicroFacetedMaterial& other);
     MicroFacetedMaterial(const String& csvFileName, const String& materialName);
 
+    /// OWN (return): new object; the caller deletes it.
     Material *copy() const;
 
     double getRoughness() const;

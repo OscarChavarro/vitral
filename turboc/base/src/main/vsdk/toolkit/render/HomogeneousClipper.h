@@ -21,11 +21,13 @@ class HomogeneousClipper {
 private:
     HomogeneousClipper();
 
+    /// BORROW: `planeRef`: valid during the call; never deleted here.
     static ArrayList<Vector4Dd> clipPolygonByPlane(
-        const ArrayList<Vector4Dd>& polygon, const double plane[4]);
+        const ArrayList<Vector4Dd>& polygon, const double planeRef[4]);
     static Vector4Dd interpolate(const Vector4Dd& a, const Vector4Dd& b,
                                  double t);
-    static double evaluate(const double plane[4], const Vector4Dd& point);
+    /// BORROW: `planeRef`: valid during the call; never deleted here.
+    static double evaluate(const double planeRef[4], const Vector4Dd& point);
 
 public:
     /**

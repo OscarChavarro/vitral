@@ -45,6 +45,9 @@ IndexedColorImageHDRUncompressed::getColorTable() const {
 
 void
 IndexedColorImageHDRUncompressed::setColorTable(RGBAPixelHDR *ct) {
+    if ( colorTable != ct ) {
+        delete[] colorTable;
+    }
     colorTable = ct;
 }
 

@@ -8,14 +8,14 @@
 
 const double CameraControlGizmoAnimation::DEFAULT_DURATION_IN_SECONDS = 0.45;
 
-CameraControlGizmoAnimation::CameraControlGizmoAnimation(Camera* camera,
+CameraControlGizmoAnimation::CameraControlGizmoAnimation(Camera* cameraRef,
     const Matrix4x4d& targetRotation, double durationInSeconds)
 {
-    this->camera = camera;
-    this->pivot = camera->getFocusedPosition();
-    this->distance = camera->getFocusedPosition().subtract(
-        camera->getPosition()).length();
-    this->startRotation = camera->getRotation().withoutTranslation();
+    this->cameraRef = cameraRef;
+    this->pivot = cameraRef->getFocusedPosition();
+    this->distance = cameraRef->getFocusedPosition().subtract(
+        cameraRef->getPosition()).length();
+    this->startRotation = cameraRef->getRotation().withoutTranslation();
     this->targetRotation = Matrix4x4d(targetRotation).withoutTranslation();
     long long duration = (long long)(durationInSeconds * 1.0e9);
     this->durationInNanoseconds = duration > 0 ? duration : 0;
@@ -37,7 +37,7 @@ BOOLEAN CameraControlGizmoAnimation::isRunning() const
 
 Camera* CameraControlGizmoAnimation::getCamera() const
 {
-    return camera;
+    return cameraRef;
 }
 
 double CameraControlGizmoAnimation::getAngle() const
@@ -97,13 +97,13 @@ void CameraControlGizmoAnimation::applyRotation(const Matrix4x4d& rotation)
     Vector3Dd front = Vector3Dd(rotation.get(0, 0), rotation.get(1, 0),
         rotation.get(2, 0)).normalized();
 
-    camera->setRotation(rotation);
-    camera->setPosition(pivot.subtract(front.multiply(distance)));
-    camera->updateVectors();
+    cameraRef->setRotation(rotation);
+    cameraRef->setPosition(pivot.subtract(front.multiply(distance)));
+    cameraRef->updateVectors();
 }
 
 void CameraControlGizmoAnimation::extractAxisAngle(const Matrix4x4d& r,
-    double out[4])
+    double outRef[4])
 {
     double trace = r.get(0, 0) + r.get(1, 1) + r.get(2, 2);
     double cosine = Math::max(-1.0, Math::min(1.0, (trace - 1.0) / 2.0));
@@ -114,17 +114,17 @@ void CameraControlGizmoAnimation::extractAxisAngle(const Matrix4x4d& r,
     double length = Math::sqrt(x * x + y * y + z * z);
 
     if ( angle < 1e-9 ) {
-        out[0] = 0;
-        out[1] = 0;
-        out[2] = 1;
-        out[3] = 0;
+        outRef[0] = 0;
+        outRef[1] = 0;
+        outRef[2] = 1;
+        outRef[3] = 0;
         return;
     }
     if ( length > 1e-6 ) {
-        out[0] = x / length;
-        out[1] = y / length;
-        out[2] = z / length;
-        out[3] = angle;
+        outRef[0] = x / length;
+        outRef[1] = y / length;
+        outRef[2] = z / length;
+        outRef[3] = angle;
         return;
     }
 
@@ -145,8 +145,8 @@ void CameraControlGizmoAnimation::extractAxisAngle(const Matrix4x4d& r,
         yy = (r.get(1, 2) + r.get(2, 1)) / (4 * zz);
     }
     double l = Math::sqrt(xx * xx + yy * yy + zz * zz);
-    out[0] = xx / l;
-    out[1] = yy / l;
-    out[2] = zz / l;
-    out[3] = Math::PI;
+    outRef[0] = xx / l;
+    outRef[1] = yy / l;
+    outRef[2] = zz / l;
+    outRef[3] = Math::PI;
 }

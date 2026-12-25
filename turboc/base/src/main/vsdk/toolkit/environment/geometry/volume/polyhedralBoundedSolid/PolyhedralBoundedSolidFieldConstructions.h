@@ -47,6 +47,7 @@ public:
     @return the polyhedral approximation of the solid inside the box, owned
     by the caller, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     static PolyhedralBoundedSolid* createFromScalarField(
         ToDoubleFunction<Vector3Dd>& field, const Vector3Dd& minimum,
         const Vector3Dd& maximum, int divisions);
@@ -61,6 +62,7 @@ public:
     @return the polyhedral approximation of the solid, owned by the caller,
     or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     static PolyhedralBoundedSolid* createFromBoundedScalarField(
         ToDoubleFunction<Vector3Dd>& field, const Vector3Dd& minimum,
         const Vector3Dd& maximum, int divisions);
@@ -77,6 +79,7 @@ public:
     @return the polyhedral approximation of the solid, owned by the caller,
     or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     static PolyhedralBoundedSolid* createFromSampledField(
         int nodesX, int nodesY, int nodesZ, const Vector3Dd& origin,
         const Vector3Dd& spacing, const ArrayList<double>& values);

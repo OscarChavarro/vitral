@@ -2,12 +2,12 @@
 #include "java/util/ArrayList.txx"
 
 DialogTreeNode::DialogTreeNode()
-    : label(""), identity(NULL)
+    : label(""), identityRef(NULL)
 {
 }
 
-DialogTreeNode::DialogTreeNode(const String& label, const void* identity)
-    : label(label), identity(identity)
+DialogTreeNode::DialogTreeNode(const String& label, const void* identityRef)
+    : label(label), identityRef(identityRef)
 {
 }
 
@@ -18,7 +18,7 @@ const String& DialogTreeNode::getLabel() const
 
 const void* DialogTreeNode::getIdentity() const
 {
-    return identity;
+    return identityRef;
 }
 
 const ArrayList<DialogTreeNode>& DialogTreeNode::getChildren() const

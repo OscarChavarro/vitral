@@ -13,8 +13,9 @@ functional explicit surfaces) to a VTK stream.
 */
 class WriterVtk : public FilePersistenceElement {
 public:
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
     static void exportEnvironment(OutputStream& outputStream,
-                                  SimpleScene* scene);
+                                  SimpleScene* sceneRef);
 };
 
 #endif

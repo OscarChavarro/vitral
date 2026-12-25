@@ -21,11 +21,16 @@ public:
     void discard();
 
 private:
-    Framebuffer *surface;
+    /// BORROW: surface given to `capture`, null without a capture; must live until `restore` or
+    /// `discard`; never deleted here.
+    Framebuffer *surfaceRef;
+    /// OWN: deleted in `FramebufferSnapshot::discard`.
     unsigned char **rows;
 #ifdef TURBO_C_8086_REAL_MODE_ENABLED
+    /// OWN: deleted in `FramebufferSnapshot::allocate`, `FramebufferSnapshot::discard`.
     XmsMemory *extended;
 #endif
+    /// OWN: deleted in `FramebufferSnapshot::discard`.
     unsigned char *rowBuffer;
     int left;
     int top;
@@ -38,6 +43,7 @@ private:
     FramebufferSnapshot &operator=(const FramebufferSnapshot &other);
 
     BOOLEAN allocate();
+    /// BORROW (return): attribute `rowBuffer`, element of `rows`; never deleted by the caller.
     unsigned char *row(int index, BOOLEAN reading);
     void store(int index);
 };

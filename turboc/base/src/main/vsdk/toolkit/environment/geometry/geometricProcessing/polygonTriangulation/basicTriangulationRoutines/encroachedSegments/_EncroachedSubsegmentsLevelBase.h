@@ -41,24 +41,26 @@ class _IsAConstrainedEdge {
   typedef _HandlePair<_DelaunayMeshVertexBase2*,
                       _DelaunayMeshVertexBase2*> ConstrainedEdge;
 
-  const _ConstrainedMesh* triangulation;
-  _DelaunayMeshFaceBase2* face;
+  /// BORROW: mesh of the caller; must outlive this predicate; never deleted here.
+  const _ConstrainedMesh* triangulationRef;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  _DelaunayMeshFaceBase2* faceRef;
   int edgeIndex;
 public:
   /** \param tr is the triangulation. */
   explicit _IsAConstrainedEdge(const _ConstrainedMesh& tr)
-    : triangulation(&tr), face(NULL), edgeIndex(-1) {}
+    : triangulationRef(&tr), faceRef(NULL), edgeIndex(-1) {}
 
   BOOLEAN operator()(const ConstrainedEdge& ce)
   {
-    return triangulation->isEdge(ce.getFirst(), ce.getSecond(), face,edgeIndex) &&
-      face->isConstrained(edgeIndex);
+    return triangulationRef->isEdge(ce.getFirst(), ce.getSecond(), faceRef,edgeIndex) &&
+      faceRef->isConstrained(edgeIndex);
   }
 
   _HandlePair<_DelaunayMeshFaceBase2*, int>
   result() const
   {
-    return _HandlePair<_DelaunayMeshFaceBase2*, int>(face, edgeIndex);
+    return _HandlePair<_DelaunayMeshFaceBase2*, int>(faceRef, edgeIndex);
   }
 };
 
@@ -77,22 +79,28 @@ public:
 
   virtual ~_EncroachmentCriterion() {}
 
-  /** Whether the edge (`fh`, `i`) is encroached by the vertices that are opposite to it. */
+  /** Whether the edge (`fhRef`, `i`) is encroached by the vertices that are opposite to it. */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const FaceHandle& fh,
+                               const FaceHandle& fhRef,
                                const int i) const = 0;
 
-  /** The same test for the edge (`va`, `vb`). */
+  /** The same test for the edge (`vaRef`, `vbRef`). */
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const VertexHandle& va,
-                               const VertexHandle& vb) const = 0;
+                               const VertexHandle& vaRef,
+                               const VertexHandle& vbRef) const = 0;
 
   /**
-   * Tests if the point `p` encroaches upon the edge (`fh`, `i`). It is only necessary when there is
+   * Tests if the point `p` encroaches upon the edge (`fhRef`, `i`). It is only necessary when there is
    * a level for the faces.
    */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const FaceHandle& fh,
+                               const FaceHandle& fhRef,
                                const int i,
                                const Point& p) const;
 };
@@ -113,31 +121,39 @@ public:
 class _DiametralCircleCriterion : public _EncroachmentCriterion
 {
 public:
-  /** Whether the edge (`fh`, `i`) is encroached by the vertices that are opposite to it. */
+  /** Whether the edge (`fhRef`, `i`) is encroached by the vertices that are opposite to it. */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const FaceHandle& fh,
+                               const FaceHandle& fhRef,
                                const int i) const;
 
-  /** The same test for the edge (`va`, `vb`). */
+  /** The same test for the edge (`vaRef`, `vbRef`). */
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const VertexHandle& va,
-                               const VertexHandle& vb) const;
+                               const VertexHandle& vaRef,
+                               const VertexHandle& vbRef) const;
 
   /**
-   * Tests if the point `p` encroaches upon the edge (`fh`, `i`).
+   * Tests if the point `p` encroaches upon the edge (`fhRef`, `i`).
    */
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh& tr,
-                               const FaceHandle& fh,
+                               const FaceHandle& fhRef,
                                const int i,
                                const Point& p) const;
 
   /**
-   * Tests if the point `p` encroaches upon the edge (`va`, `vb`): it sees the edge with an obtuse
+   * Tests if the point `p` encroaches upon the edge (`vaRef`, `vbRef`): it sees the edge with an obtuse
    * angle.
    */
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
   virtual BOOLEAN isEncroached(const _ConstrainedMesh&,
-                               const VertexHandle& va,
-                               const VertexHandle& vb,
+                               const VertexHandle& vaRef,
+                               const VertexHandle& vbRef,
                                const Point& p) const;
 };
 
@@ -192,16 +208,26 @@ public:
    */
   class SplitSubsegment {
   private:
-    VertexHandle startVertex, endVertex;
+    /// ARENA: `startVertexRef`, `endVertexRef`: vertex of the `_CompactContainer` of the
+    /// triangulation; valid until it is erased.
+    VertexHandle startVertexRef, endVertexRef;
     BOOLEAN leftInDomain, rightInDomain;
 
   public:
-    SplitSubsegment() : startVertex(NULL), endVertex(NULL), leftInDomain(FALSE), rightInDomain(FALSE) {}
+    SplitSubsegment() : startVertexRef(NULL), endVertexRef(NULL), leftInDomain(FALSE), rightInDomain(FALSE) {}
 
-    const VertexHandle &getStartVertex() const { return startVertex; }
-    void setStartVertex(const VertexHandle &value) { startVertex = value; }
-    const VertexHandle &getEndVertex() const { return endVertex; }
-    void setEndVertex(const VertexHandle &value) { endVertex = value; }
+    /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    const VertexHandle &getStartVertex() const { return startVertexRef; }
+    /// ARENA: `valueRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    void setStartVertex(const VertexHandle &valueRef) { startVertexRef = valueRef; }
+    /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    const VertexHandle &getEndVertex() const { return endVertexRef; }
+    /// ARENA: `valueRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    void setEndVertex(const VertexHandle &valueRef) { endVertexRef = valueRef; }
     BOOLEAN isLeftInDomain() const { return leftInDomain; }
     void setLeftInDomain(BOOLEAN value) { leftInDomain = value; }
     BOOLEAN isRightInDomain() const { return rightInDomain; }
@@ -222,7 +248,9 @@ protected:
   /** Says which edges are encroached. */
   const _EncroachmentCriterion& encroachmentCriterion;
 
-  VertexHandle startVertex, endVertex;
+  /// ARENA: `startVertexRef`, `endVertexRef`: vertex of the `_CompactContainer` of the
+  /// triangulation; valid until it is erased.
+  VertexHandle startVertexRef, endVertexRef;
 
   BOOLEAN isTriangleOversized;
 
@@ -255,9 +283,11 @@ protected:
     return constrainedTriangulation;
   }
 
-  BOOLEAN isFlippable(FaceHandle fh, int i) const
+  /// ARENA: `fhRef`: face of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  BOOLEAN isFlippable(FaceHandle fhRef, int i) const
   {
-    BOOLEAN result = constrainedTriangulation.isFlippable(fh, i);
+    BOOLEAN result = constrainedTriangulation.isFlippable(fhRef, i);
     return result;
   }
 
@@ -274,6 +304,8 @@ protected:
   virtual Zone conflictsZoneImpl(const Point& p, const Edge& edge);
 
   /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
+  /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
   virtual VertexHandle insertImpl(const Point& p, Zone& zone);
 
   /** Scans all constrained edges and put them in the queue if they are
@@ -313,14 +345,21 @@ protected:
   // Vertex that encroaches an edge and its squared distance to it.
   class EncroachingVertex {
   private:
-    VertexHandle vertex;
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vertexRef;
     double squaredDistance;
 
   public:
-    EncroachingVertex(VertexHandle v, double d) : vertex(v), squaredDistance(d) {}
+    /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    EncroachingVertex(VertexHandle vRef, double d) : vertexRef(vRef), squaredDistance(d) {}
 
-    const VertexHandle &getVertex() const { return vertex; }
-    void setVertex(const VertexHandle &value) { vertex = value; }
+    /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    const VertexHandle &getVertex() const { return vertexRef; }
+    /// ARENA: `valueRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    void setVertex(const VertexHandle &valueRef) { vertexRef = valueRef; }
     double getSquaredDistance() const { return squaredDistance; }
     void setSquaredDistance(double value) { squaredDistance = value; }
   };
@@ -360,7 +399,9 @@ protected:
    * subroutine NewVertex in figure [SHEW2002].39). The two halves of the split edge are also tested
    * (lines 46 to 49 of the same figure). It is a local update, as proposed in section [RUPP1995].6.
    */
-  virtual void afterInsertionImpl(const VertexHandle& v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  virtual void afterInsertionImpl(const VertexHandle& vRef);
 
 protected:
   /** \name Auxiliary functions */
@@ -375,16 +416,20 @@ protected:
   /** Add an edge `e` in the queue. */
   void addEncroachedSubsegment(const Edge& e)
   {
-    const VertexHandle va = e.getFirst()->vertex(constrainedTriangulation. cw(e.getSecond()));
-    const VertexHandle vb = e.getFirst()->vertex(constrainedTriangulation.ccw(e.getSecond()));
-    addBadElement(ConstrainedEdge(va, vb)); // see the Container
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const VertexHandle vaRef = e.getFirst()->vertex(constrainedTriangulation. cw(e.getSecond()));
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    const VertexHandle vbRef = e.getFirst()->vertex(constrainedTriangulation.ccw(e.getSecond()));
+    addBadElement(ConstrainedEdge(vaRef, vbRef)); // see the Container
   }
 
   /** Add an edge `(va, vb)` in the queue. */
-  void addEncroachedSubsegment(const VertexHandle& va,
-                               const VertexHandle& vb)
+  /// ARENA: `vaRef`, `vbRef`: vertex of the `_CompactContainer` of the triangulation; valid until
+  /// it is erased.
+  void addEncroachedSubsegment(const VertexHandle& vaRef,
+                               const VertexHandle& vbRef)
   {
-    addBadElement(ConstrainedEdge(va, vb)); // see the Container
+    addBadElement(ConstrainedEdge(vaRef, vbRef)); // see the Container
   }
 
 }; // end class _EncroachedSubsegmentsLevelBase

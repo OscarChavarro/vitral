@@ -15,6 +15,8 @@ Minimal emulation of `org.w3c.dom.NodeList`: a non-owning view of nodes.
 */
 class NodeList {
 private:
+    /// BORROW: elements owned by their document tree; valid while it lives and does not change;
+    /// never deleted here.
     ArrayList<Node*> nodes;
 
 public:
@@ -30,6 +32,7 @@ public:
     @param index position of the node
     @return node at given position, or null if out of range
     */
+    /// BORROW (return): node owned by its document tree, or null; never deleted by the caller.
     Node* item(int index) const
     {
         if ( index < 0 || index >= (int)nodes.size() ) {

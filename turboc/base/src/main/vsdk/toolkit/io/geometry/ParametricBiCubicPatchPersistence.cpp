@@ -11,7 +11,9 @@
 const char* const ParametricBiCubicPatchPersistence::rootName =
     "ParametricBiCubicPatch";
 
+/// BORROW: string constant; never deleted.
 static const char* const TYPE = "type";
+/// BORROW: string constant; never deleted.
 static const char* const APPROXIMATION_STEPS = "approximationSteps";
 
 /**
@@ -19,15 +21,16 @@ A Ferguson patch takes the position and the two tangents of the first four
 points of its contour.
 @throws XmlException if the contour has not them
 */
-static void checkFergusonContour(ParametricCurve* contour)
+/// BORROW: `contourRef`: valid during the call; never deleted here.
+static void checkFergusonContour(ParametricCurve* contourRef)
 {
-    if ( contour->getPointSize() < 4 ) {
+    if ( contourRef->getPointSize() < 4 ) {
         throw XmlException(
             "The contour of a Ferguson patch has less than 4 points");
     }
     int i;
     for ( i = 0; i < 4; i++ ) {
-        if ( contour->getPointVector(i).size() < 3 ) {
+        if ( contourRef->getPointVector(i).size() < 3 ) {
             String message("The point ");
             message += String::valueOf(i);
             message += " of the contour of a Ferguson patch has not 3 vectors";
@@ -37,56 +40,59 @@ static void checkFergusonContour(ParametricCurve* contour)
 }
 
 /**
-Sets in the patch its contour, its type and the approximation steps of the
-element.
+Sets in the patch, which has its contour, its type and the approximation
+steps of the element.
 */
-static void setUpPatch(ParametricBiCubicPatch* patch, ParametricCurve* contour,
-                       int type, const Element* patchElement)
+/// BORROW: `patchRef`, `patchElementRef`: valid during the call; never deleted here.
+static void setUpPatch(ParametricBiCubicPatch* patchRef, int type,
+                       const Element* patchElementRef)
 {
-    int approximationSteps = patch->getApproximationSteps();
-    if ( patchElement->hasAttribute(APPROXIMATION_STEPS) ) {
+    int approximationSteps = patchRef->getApproximationSteps();
+    if ( patchElementRef->hasAttribute(APPROXIMATION_STEPS) ) {
         approximationSteps = ParametricCurvePersistence::integerAttribute(
-            patchElement, APPROXIMATION_STEPS);
+            patchElementRef, APPROXIMATION_STEPS);
     }
     if ( type == ParametricBiCubicPatch::FERGUSON ) {
-        checkFergusonContour(contour);
-        patch->buildFergusonPatch(contour);
+        checkFergusonContour(patchRef->getContourCurve());
+        patchRef->buildFergusonPatch(patchRef->getContourCurve());
     }
     else {
-        patch->setContourCurve(contour);
-        patch->setType(type);
+        patchRef->setType(type);
     }
-    patch->setApproximationSteps(approximationSteps);
+    patchRef->setApproximationSteps(approximationSteps);
 }
 
 ParametricBiCubicPatch*
 ParametricBiCubicPatchPersistence::nodeToParametricBiCubicPatch(
-    const Node* nodeRoot)
+    const Node* nodeRootRef)
 {
-    if ( !ParametricCurvePersistence::isElement(nodeRoot, rootName) ) {
+    if ( !ParametricCurvePersistence::isElement(nodeRootRef, rootName) ) {
         throw XmlException("The node is not a patch");
     }
-    const Element* patchElement = (const Element*)nodeRoot;
-    if ( !patchElement->hasAttribute(TYPE) ) {
+    /// BORROW: parameter `nodeRootRef`; valid in this function; never deleted here.
+    const Element* patchElementRef = (const Element*)nodeRootRef;
+    if ( !patchElementRef->hasAttribute(TYPE) ) {
         throw XmlException("The patch has no type");
     }
-    int type = ParametricCurvePersistence::integerAttribute(patchElement,
+    int type = ParametricCurvePersistence::integerAttribute(patchElementRef,
                                                             TYPE);
     ArrayList<Element*> curves = ParametricCurvePersistence::childElements(
-        patchElement, ParametricCurvePersistence::rootName);
+        patchElementRef, ParametricCurvePersistence::rootName);
     if ( curves.size() == 0 ) {
         throw XmlException("The patch has no contour curve");
     }
+    /// OWN: handed to `patch`, which deletes it from then on.
     ParametricCurve* contour =
         ParametricCurvePersistence::nodeToParametricCurve(curves.get(0));
 
+    /// OWN: deleted in this function, returned to the caller.
     ParametricBiCubicPatch* patch = new ParametricBiCubicPatch();
+    patch->setContourCurve(contour);
     try {
-        setUpPatch(patch, contour, type, patchElement);
+        setUpPatch(patch, type, patchElementRef);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
-    catch ( const XmlException& ) {
-        delete contour;
+    catch ( ... ) {
         delete patch;
         throw;
     }
@@ -95,16 +101,17 @@ ParametricBiCubicPatchPersistence::nodeToParametricBiCubicPatch(
 }
 
 Element* ParametricBiCubicPatchPersistence::toElement(
-    ParametricBiCubicPatch* patch, Document* document)
+    ParametricBiCubicPatch* patchRef, Document* documentRef)
 {
-    if ( patch->getContourCurve() == NULL ) {
+    if ( patchRef->getContourCurve() == NULL ) {
         throw XmlException("The patch has no contour curve");
     }
-    Element* patchElement = document->createElement(rootName);
+    /// OWN: returned to the caller.
+    Element* patchElement = documentRef->createElement(rootName);
     patchElement->setAttribute(APPROXIMATION_STEPS,
-        String::valueOf(patch->getApproximationSteps()));
-    patchElement->setAttribute(TYPE, String::valueOf(patch->getType()));
+        String::valueOf(patchRef->getApproximationSteps()));
+    patchElement->setAttribute(TYPE, String::valueOf(patchRef->getType()));
     patchElement->appendChild(ParametricCurvePersistence::toElement(
-        patch->getContourCurve(), document));
+        patchRef->getContourCurve(), documentRef));
     return patchElement;
 }

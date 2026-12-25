@@ -40,8 +40,9 @@ class DoomDemo
     MAXIMUM_PLAYERS elements; commands has the commands of each tic, one for
     each player that plays
     */
+    /// BORROW: `inPlayingRef`: valid during the call; never deleted here.
     DoomDemo(long inVersion, long inSkill, long inEpisode, long inMap, long inDeathmatch, BOOLEAN inRespawn,
-             BOOLEAN inFast, BOOLEAN inNoMonsters, long inConsolePlayer, const BOOLEAN *inPlaying,
+             BOOLEAN inFast, BOOLEAN inNoMonsters, long inConsolePlayer, const BOOLEAN *inPlayingRef,
              const ArrayList<DoomTicCommand> &inCommands);
 
     long getVersion() const;

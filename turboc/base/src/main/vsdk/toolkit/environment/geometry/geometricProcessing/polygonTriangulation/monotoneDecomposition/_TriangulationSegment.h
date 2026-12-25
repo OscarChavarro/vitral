@@ -9,8 +9,10 @@ class _TriangulationSegment {
     Vector2Dd startPoint;
     Vector2Dd endPoint;
     BOOLEAN inserted;
-    _TriangulationTrapezoidQueryNode *startPointQueryNode;
-    _TriangulationTrapezoidQueryNode *endPointQueryNode;
+    /// ARENA: node of `_Construct::queryNodes`; deleted in `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *startPointQueryNodeRef;
+    /// ARENA: node of `_Construct::queryNodes`; deleted in `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *endPointQueryNodeRef;
     int nextSegmentIndex;
     int previousSegmentIndex;
 
@@ -21,10 +23,18 @@ class _TriangulationSegment {
     const Vector2Dd &getEndPoint() const { return endPoint; }
     Vector2Dd &getEndPoint() { return endPoint; }
     void setEndPoint(const Vector2Dd &value) { endPoint = value; }
-    _TriangulationTrapezoidQueryNode *getStartPointQueryNode() const { return startPointQueryNode; }
-    void setStartPointQueryNode(_TriangulationTrapezoidQueryNode *value) { startPointQueryNode = value; }
-    _TriangulationTrapezoidQueryNode *getEndPointQueryNode() const { return endPointQueryNode; }
-    void setEndPointQueryNode(_TriangulationTrapezoidQueryNode *value) { endPointQueryNode = value; }
+    /// ARENA (return): node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *getStartPointQueryNode() const { return startPointQueryNodeRef; }
+    /// ARENA: `valueRef`: node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    void setStartPointQueryNode(_TriangulationTrapezoidQueryNode *valueRef) { startPointQueryNodeRef = valueRef; }
+    /// ARENA (return): node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    _TriangulationTrapezoidQueryNode *getEndPointQueryNode() const { return endPointQueryNodeRef; }
+    /// ARENA: `valueRef`: node of `_Construct::queryNodes`; deleted in
+    /// `_Construct::resetTrapezoidQueryNodes`.
+    void setEndPointQueryNode(_TriangulationTrapezoidQueryNode *valueRef) { endPointQueryNodeRef = valueRef; }
     int getNextSegmentIndex() const { return nextSegmentIndex; }
     void setNextSegmentIndex(int value) { nextSegmentIndex = value; }
     int getPreviousSegmentIndex() const { return previousSegmentIndex; }

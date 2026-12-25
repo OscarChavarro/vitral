@@ -7,19 +7,19 @@
 #include "vsdk/toolkit/render/HomogeneousClipper.h"
 #include "vsdk/toolkit/render/gizmo/Gizmo2DProjector.h"
 
-Gizmo2DProjector::Gizmo2DProjector(const Camera* camera,
-                                   Gizmo2DDrawList* gizmo2DDrawList)
-    : projection(camera->calculateProjectionMatrix()),
-      width(camera->getViewportXSize()),
-      height(camera->getViewportYSize()),
-      gizmo2DDrawList(gizmo2DDrawList)
+Gizmo2DProjector::Gizmo2DProjector(const Camera* cameraRef,
+                                   Gizmo2DDrawList* gizmo2DDrawListRef)
+    : projection(cameraRef->calculateProjectionMatrix()),
+      width(cameraRef->getViewportXSize()),
+      height(cameraRef->getViewportYSize()),
+      gizmo2DDrawListRef(gizmo2DDrawListRef)
 {
 }
 
 Gizmo2DProjector::Gizmo2DProjector(const Matrix4x4d& projection,
-    double width, double height, Gizmo2DDrawList* gizmo2DDrawList)
+    double width, double height, Gizmo2DDrawList* gizmo2DDrawListRef)
     : projection(projection), width(width), height(height),
-      gizmo2DDrawList(gizmo2DDrawList)
+      gizmo2DDrawListRef(gizmo2DDrawListRef)
 {
 }
 
@@ -29,7 +29,7 @@ Gizmo2DProjector::~Gizmo2DProjector()
 
 Gizmo2DDrawList* Gizmo2DProjector::getGizmo2DDrawList() const
 {
-    return gizmo2DDrawList;
+    return gizmo2DDrawListRef;
 }
 
 //= Polygons ==============================================================
@@ -62,7 +62,7 @@ void Gizmo2DProjector::addPolygon(const ArrayList<Vector3Dd>& vertices,
         y.add(toPixelY(ndc.y()));
         depth += ndc.z();
     }
-    gizmo2DDrawList->addPolygon(x, y, depth / n, color, opacity);
+    gizmo2DDrawListRef->addPolygon(x, y, depth / n, color, opacity);
 }
 
 void Gizmo2DProjector::addStrip(const ArrayList<Vector3Dd>& strip,
@@ -135,12 +135,12 @@ void Gizmo2DProjector::addSegment(const Vector3Dd& p0, const Vector3Dd& p1,
     }
     Vector4Dd a = start.dividedByW();
     Vector4Dd b = end.dividedByW();
-    gizmo2DDrawList->addLine(toPixelX(a.x()), toPixelY(a.y()), toPixelX(b.x()),
+    gizmo2DDrawListRef->addLine(toPixelX(a.x()), toPixelY(a.y()), toPixelX(b.x()),
         toPixelY(b.y()), (a.z() + b.z()) / 2 + depthBias, color, lineWidth);
 }
 
 BOOLEAN Gizmo2DProjector::projectPoint(const Vector3Dd& p,
-                                    double outPixel[2]) const
+                                    double outPixelRef[2]) const
 {
     Vector4Dd clipped = projection.multiply(Vector4Dd(p));
 
@@ -149,8 +149,8 @@ BOOLEAN Gizmo2DProjector::projectPoint(const Vector3Dd& p,
         return FALSE;
     }
     Vector4Dd ndc = clipped.dividedByW();
-    outPixel[0] = toPixelX(ndc.x());
-    outPixel[1] = toPixelY(ndc.y());
+    outPixelRef[0] = toPixelX(ndc.x());
+    outPixelRef[1] = toPixelY(ndc.y());
     return TRUE;
 }
 

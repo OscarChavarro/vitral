@@ -32,7 +32,8 @@ DoomTextureLumpPersistence.
 class DoomMapMediaPersistence
 {
   private:
-    static BOOLEAN seekLump(PersistenceElement &wad, const WadLump &lump, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN seekLump(PersistenceElement &wad, const WadLump &lump, String *outProblemRef);
 
     /**
     Adds the name, once, when it names something
@@ -42,9 +43,10 @@ class DoomMapMediaPersistence
     /**
     The texture of the name, composed from its patches; empty when it is not defined
     */
+    /// BORROW: `outTextureRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importTexture(PersistenceElement &wad, const WadDirectory &directory,
                                  const ArrayList<DoomTextureDefinition> &definitions, const String &name,
-                                 DoomPicture *outTexture, String *outProblem);
+                                 DoomPicture *outTextureRef, String *outProblemRef);
 
     /**
     The animation that takes the pictures from the first to the last in a list of names, with its names added to those
@@ -73,8 +75,9 @@ class DoomMapMediaPersistence
     /**
     The definitions of TEXTURE1 and then of TEXTURE2, when the WAD has them
     */
+    /// BORROW: `outDefinitionsRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importDefinitions(PersistenceElement &wad, const WadDirectory &directory,
-                                     ArrayList<DoomTextureDefinition> *outDefinitions, String *outProblem);
+                                     ArrayList<DoomTextureDefinition> *outDefinitionsRef, String *outProblemRef);
 
     /**
     The index of the last flat of the name, between the markers of the flats, or -1
@@ -89,13 +92,17 @@ class DoomMapMediaPersistence
     /**
     The media of the map, owned by the caller
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomMapMedia *importMedia(PersistenceElement &wad, const WadDirectory &directory, const DoomMap &map,
-                                     String *outProblem);
+                                     String *outProblemRef);
     /**
     The same, with the textures of the sides and the other textures given
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomMapMedia *importMedia(PersistenceElement &wad, const WadDirectory &directory, const DoomMap &map,
-                                     const ArrayList<String> &otherTextureNames, String *outProblem);
+                                     const ArrayList<String> &otherTextureNames, String *outProblemRef);
 };
 
 #endif

@@ -20,11 +20,13 @@
 #include "vsdk/toolkit/io/geometry/ply/_ReaderPlyHeader.h"
 #include "vsdk/toolkit/io/geometry/ply/_ReaderPlyRecords.h"
 
-struct ReaderPlyTriangleIndices {
+class ReaderPlyTriangleIndices {
+private:
     int point0;
     int point1;
     int point2;
 
+public:
     // Only used by ArrayList
     ReaderPlyTriangleIndices() : point0(0), point1(0), point2(0)
     {
@@ -33,19 +35,24 @@ struct ReaderPlyTriangleIndices {
     ReaderPlyTriangleIndices(int inA, int inB, int inC) : point0(inA), point1(inB), point2(inC)
     {
     }
+
+    int getPoint0() const { return point0; }
+    int getPoint1() const { return point1; }
+    int getPoint2() const { return point2; }
 };
 
 // The fan of triangles of a polygon: (0, i - 1, i) for each i.
+/// BORROW: `trianglesRef`: valid during the call; never deleted here.
 static void addFaceTriangles(
     const ArrayList<int>& indices,
-    ArrayList<ReaderPlyTriangleIndices>* triangles)
+    ArrayList<ReaderPlyTriangleIndices>* trianglesRef)
 {
-    if ( triangles == 0 || indices.size() < 3 ) {
+    if ( trianglesRef == 0 || indices.size() < 3 ) {
         return;
     }
 
     for ( long int i = 2; i < indices.size(); i++ ) {
-        triangles->add(ReaderPlyTriangleIndices(indices.get(0), indices.get(i - 1), indices.get(i)));
+        trianglesRef->add(ReaderPlyTriangleIndices(indices.get(0), indices.get(i - 1), indices.get(i)));
     }
 }
 
@@ -81,10 +88,11 @@ static Vector3Dd readVertex(const _ReaderPlyElement& element, _ReaderPlyRecords&
 }
 
 // Adds the triangles of the vertex index lists of a face record.
+/// BORROW: `trianglesRef`: valid during the call; never deleted here.
 static void readFace(
     const _ReaderPlyElement& element,
     _ReaderPlyRecords& records,
-    ArrayList<ReaderPlyTriangleIndices>* triangles)
+    ArrayList<ReaderPlyTriangleIndices>* trianglesRef)
 {
     long int i;
     int j;
@@ -100,7 +108,7 @@ static void readFace(
             for ( j = 0; j < count && records.hasMore(); j++ ) {
                 indices.add(records.readInt(property.getType()));
             }
-            addFaceTriangles(indices, triangles);
+            addFaceTriangles(indices, trianglesRef);
         }
         else if ( property.isList() ) {
             records.skipList(property);
@@ -111,8 +119,10 @@ static void readFace(
     }
 }
 
+/// OWN (return): new object; the caller deletes it.
 static SimpleMaterial* makeDefaultPlyMaterial()
 {
+    /// OWN: returned to the caller.
     SimpleMaterial* material = new SimpleMaterial();
     *material = material->withAmbient(ColorRgb(0.18, 0.18, 0.18));
     *material = material->withDiffuse(ColorRgb(0.72, 0.76, 0.70));
@@ -123,23 +133,28 @@ static SimpleMaterial* makeDefaultPlyMaterial()
 
 class ReaderPlyVertexBuildTask : public Callable< ArrayList<Vertex>* > {
 private:
-    const ArrayList<Vector3Dd>* vertices;
+    /// BORROW: vertices of `buildTriangleMesh`, which waits for this task; never deleted here.
+    const ArrayList<Vector3Dd>* verticesRef;
 
 public:
-    explicit ReaderPlyVertexBuildTask(const ArrayList<Vector3Dd>* inVertices)
-        : vertices(inVertices)
+    /// BORROW: `inVerticesRef`: list of `buildTriangleMesh`; must outlive the task; never deleted
+    /// here.
+    explicit ReaderPlyVertexBuildTask(const ArrayList<Vector3Dd>* inVerticesRef)
+        : verticesRef(inVerticesRef)
     {
     }
 
+    /// OWN (return): null, or a new object; the caller of `Future::get` deletes it.
     virtual ArrayList<Vertex>* call()
     {
+        /// OWN: returned to the caller.
         ArrayList<Vertex>* out = new ArrayList<Vertex>();
-        if ( vertices == 0 ) {
+        if ( verticesRef == 0 ) {
             return out;
         }
-        out->ensureCapacity(vertices->size());
-        for ( long int i = 0; i < vertices->size(); i++ ) {
-            Vertex vertex((*vertices).get(i));
+        out->ensureCapacity(verticesRef->size());
+        for ( long int i = 0; i < verticesRef->size(); i++ ) {
+            Vertex vertex((*verticesRef).get(i));
             out->add(vertex);
         }
         return out;
@@ -148,36 +163,42 @@ public:
 
 class ReaderPlyTriangleBuildTask : public Callable< ArrayList<Triangle>* > {
 private:
-    const ArrayList<ReaderPlyTriangleIndices>* triangles;
+    /// BORROW: triangles of `buildTriangleMesh`, which waits for this task; never deleted here.
+    const ArrayList<ReaderPlyTriangleIndices>* trianglesRef;
     int vertexCount;
 
 public:
+    /// BORROW: `inTrianglesRef`: list of `buildTriangleMesh`; must outlive the task; never deleted
+    /// here.
     ReaderPlyTriangleBuildTask(
-        const ArrayList<ReaderPlyTriangleIndices>* inTriangles,
+        const ArrayList<ReaderPlyTriangleIndices>* inTrianglesRef,
         int inVertexCount)
-        : triangles(inTriangles), vertexCount(inVertexCount)
+        : trianglesRef(inTrianglesRef), vertexCount(inVertexCount)
     {
     }
 
+    /// OWN (return): null, or a new object; the caller of `Future::get` deletes it.
     virtual ArrayList<Triangle>* call()
     {
+        /// OWN: returned to the caller.
         ArrayList<Triangle>* out = new ArrayList<Triangle>();
-        if ( triangles == 0 ) {
+        if ( trianglesRef == 0 ) {
             return out;
         }
-        out->ensureCapacity(triangles->size());
-        for ( long int i = 0; i < triangles->size(); i++ ) {
-            const ReaderPlyTriangleIndices& t = (*triangles).get(i);
-            if ( t.point0 >= 0 && t.point0 < vertexCount &&
-                 t.point1 >= 0 && t.point1 < vertexCount &&
-                 t.point2 >= 0 && t.point2 < vertexCount ) {
-                out->add(Triangle(t.point0, t.point1, t.point2));
+        out->ensureCapacity(trianglesRef->size());
+        for ( long int i = 0; i < trianglesRef->size(); i++ ) {
+            const ReaderPlyTriangleIndices& t = (*trianglesRef).get(i);
+            if ( t.getPoint0() >= 0 && t.getPoint0() < vertexCount &&
+                 t.getPoint1() >= 0 && t.getPoint1() < vertexCount &&
+                 t.getPoint2() >= 0 && t.getPoint2() < vertexCount ) {
+                out->add(Triangle(t.getPoint0(), t.getPoint1(), t.getPoint2()));
             }
         }
         return out;
     }
 };
 
+/// OWN (return): new mesh, or null without triangles; the caller deletes it.
 static TriangleMesh* buildTriangleMesh(
     const ArrayList<Vector3Dd>& vertices,
     const ArrayList<ReaderPlyTriangleIndices>& triangles)
@@ -192,9 +213,12 @@ static TriangleMesh* buildTriangleMesh(
 #ifdef VITRAL_WITHOUT_PTHREADS
     ReaderPlyVertexBuildTask vertexTask(&vertices);
     ReaderPlyTriangleBuildTask triangleTask(&triangles, (int)vertices.size());
+    /// OWN: list created by the vertex task; deleted in this function.
     ArrayList<Vertex>* meshVertices = vertexTask.call();
+    /// OWN: list created by the triangle task; deleted in this function.
     ArrayList<Triangle>* meshTriangles = triangleTask.call();
 #else
+    /// OWN: deleted in this function.
     ExecutorService* executorService = Executors::newFixedThreadPool(2);
     Future< ArrayList<Vertex>* > vertexFuture =
         FutureTask< ArrayList<Vertex>* >::submit(executorService,
@@ -203,7 +227,9 @@ static TriangleMesh* buildTriangleMesh(
         FutureTask< ArrayList<Triangle>* >::submit(executorService,
             new ReaderPlyTriangleBuildTask(&triangles, (int)vertices.size()));
 
+    /// OWN: list created by the vertex task; deleted in this function.
     ArrayList<Vertex>* meshVertices = vertexFuture.get();
+    /// OWN: list created by the triangle task; deleted in this function.
     ArrayList<Triangle>* meshTriangles = triangleFuture.get();
     executorService->shutdownNow();
     delete executorService;
@@ -215,6 +241,7 @@ static TriangleMesh* buildTriangleMesh(
         return 0;
     }
 
+    /// OWN: returned to the caller.
     TriangleMesh* mesh = new TriangleMesh();
     mesh->setName("PLY mesh");
     mesh->setVertexes(*meshVertices, FALSE, FALSE, FALSE, FALSE);
@@ -248,20 +275,22 @@ static void rotateLikeObj(ArrayList<Vector3Dd>& vertices)
     }
 }
 
-ReaderPlyResult* ReaderPly::importGeometry(const File& sceneFile, String* problem)
+ReaderPlyResult* ReaderPly::importGeometry(const File& sceneFile, String* problemRef)
 {
     FileInputStream inputStream(sceneFile.getPath().c_str());
-    ReaderPlyResult* result = importGeometry(inputStream, problem);
+    /// OWN: returned to the caller.
+    ReaderPlyResult* result = importGeometry(inputStream, problemRef);
     inputStream.close();
     return result;
 }
 
-ReaderPlyResult* ReaderPly::importGeometry(InputStream& inputStream, String* problem)
+ReaderPlyResult* ReaderPly::importGeometry(InputStream& inputStream, String* problemRef)
 {
     _ReaderPlyHeader header;
-    if ( !_ReaderPlyHeader::read(inputStream, &header, problem) ) {
+    if ( !_ReaderPlyHeader::read(inputStream, &header, problemRef) ) {
         return 0;
     }
+    /// OWN: deleted in this function.
     _ReaderPlyRecords* records = _ReaderPlyRecords::of(header, inputStream);
     ArrayList<Vector3Dd> vertices;
     ArrayList<ReaderPlyTriangleIndices> triangles;
@@ -287,8 +316,8 @@ ReaderPlyResult* ReaderPly::importGeometry(InputStream& inputStream, String* pro
         }
     }
     if ( records->failed() ) {
-        if ( problem != 0 ) {
-            *problem = records->getProblem();
+        if ( problemRef != 0 ) {
+            *problemRef = records->getProblem();
         }
         delete records;
         return 0;
@@ -297,17 +326,20 @@ ReaderPlyResult* ReaderPly::importGeometry(InputStream& inputStream, String* pro
 
     rotateLikeObj(vertices);
 
+    /// OWN: returned to the caller.
     ReaderPlyResult* result = new ReaderPlyResult();
     result->setPointCloud(vertices);
     result->setTriangleMesh(buildTriangleMesh(vertices, triangles));
     return result;
 }
 
+/// OWN: `mesh`: ownership passes to the new body of the scene; may be null.
 static void addMeshToScene(TriangleMesh* mesh, ArrayList<SimpleBody*>& bodies)
 {
     if ( mesh == 0 ) {
         return;
     }
+    /// OWN: handed to list `bodies`.
     SimpleBody* body = new SimpleBody();
     body->setGeometry(mesh);
     body->setPosition(Vector3Dd());
@@ -317,24 +349,27 @@ static void addMeshToScene(TriangleMesh* mesh, ArrayList<SimpleBody*>& bodies)
     bodies.add(body);
 }
 
-void ReaderPly::importEnvironment(const File& sceneFile, SimpleScene* scene)
+void ReaderPly::importEnvironment(const File& sceneFile, SimpleScene* sceneRef)
 {
     String problem;
-    if ( scene == 0 ) {
+    if ( sceneRef == 0 ) {
         return;
     }
 
+    /// OWN: deleted in this function.
     ReaderPlyResult* result = importGeometry(sceneFile, &problem);
     if ( result == 0 ) {
         Logger::reportMessage("ReaderPly", Logger::ERROR, "importEnvironment", problem.c_str());
         return;
     }
-    TriangleMesh* mesh = result->detachTriangleMesh();
+    /// BORROW: result of `ReaderPlyResult::detachTriangleMesh`; valid in this function; never
+    /// deleted here.
+    TriangleMesh* meshRef = result->detachTriangleMesh();
     delete result;
-    if ( mesh == 0 ) {
+    if ( meshRef == 0 ) {
         Logger::reportMessage("ReaderPly", Logger::WARNING, "importEnvironment",
                               "PLY file contains no triangle mesh");
         return;
     }
-    addMeshToScene(mesh, scene->getSimpleBodies());
+    addMeshToScene(meshRef, sceneRef->getSimpleBodies());
 }

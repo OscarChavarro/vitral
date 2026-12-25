@@ -9,24 +9,24 @@ const ColorRgb MatrixAxesPainter::X_COLOR(1, 0, 0);
 const ColorRgb MatrixAxesPainter::Y_COLOR(0, 1, 0);
 const ColorRgb MatrixAxesPainter::Z_COLOR(0, 0, 1);
 
-void MatrixAxesPainter::paint(GizmoPrimitiveSink* out, const Matrix4x4d& a)
+void MatrixAxesPainter::paint(GizmoPrimitiveSink* outRef, const Matrix4x4d& a)
 {
-    if ( out == NULL ) {
+    if ( outRef == NULL ) {
         return;
     }
     Vector3Dd origin(a.get(0, 3), a.get(1, 3), a.get(2, 3));
 
-    addAxis(out, a, origin, 0, X_COLOR);
-    addAxis(out, a, origin, 1, Y_COLOR);
-    addAxis(out, a, origin, 2, Z_COLOR);
+    addAxis(outRef, a, origin, 0, X_COLOR);
+    addAxis(outRef, a, origin, 1, Y_COLOR);
+    addAxis(outRef, a, origin, 2, Z_COLOR);
 }
 
-void MatrixAxesPainter::addAxis(GizmoPrimitiveSink* out, const Matrix4x4d& a,
+void MatrixAxesPainter::addAxis(GizmoPrimitiveSink* outRef, const Matrix4x4d& a,
                                 const Vector3Dd& origin, int column,
                                 const ColorRgb& color)
 {
     Vector3Dd end(origin.x() + a.get(0, column),
         origin.y() + a.get(1, column), origin.z() + a.get(2, column));
 
-    out->addSegment(origin, end, color, 1.0, 0.0);
+    outRef->addSegment(origin, end, color, 1.0, 0.0);
 }

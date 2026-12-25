@@ -27,8 +27,9 @@ class DoomTextureCompositionPersistence
   private:
     DoomTextureCompositionPersistence();
 
-    static BOOLEAN seekLump(PersistenceElement &wad, const WadDirectory &directory, const String &name, long *outSize,
-                            String *outProblem);
+    /// BORROW: `outSizeRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN seekLump(PersistenceElement &wad, const WadDirectory &directory, const String &name, long *outSizeRef,
+                            String *outProblemRef);
 
   public:
     /**
@@ -38,8 +39,10 @@ class DoomTextureCompositionPersistence
     @param texture the place of the texture in that lump
     @return the composition, owned by the caller, or NULL with the problem
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static DoomTextureComposition *importComposition(PersistenceElement &wad, const WadDirectory &directory,
-                                                     const String &lump, long texture, String *outProblem);
+                                                     const String &lump, long texture, String *outProblemRef);
 };
 
 #endif

@@ -11,17 +11,24 @@ tables as private static constants of the class that declares the option.
 */
 class CommandLineChoice {
   private:
-    const char *name;
+    /// BORROW: string constant; never deleted.
+    const char *nameRef;
     int value;
-    const char *description;
+    /// BORROW: string constant; never deleted.
+    const char *descriptionRef;
 
   public:
-    CommandLineChoice(const char *name, int value, const char *description):
-        name(name), value(value), description(description) {}
+    /// BORROW: `nameRef`: kept in attribute `nameRef` (see its owner); never deleted here.
+    /// BORROW: `descriptionRef`: kept in attribute `descriptionRef` (see its owner); never deleted
+    /// here.
+    CommandLineChoice(const char *nameRef, int value, const char *descriptionRef):
+        nameRef(nameRef), value(value), descriptionRef(descriptionRef) {}
 
-    const char *getName() const { return name; }
+    /// BORROW (return): attribute `nameRef`; never deleted by the caller.
+    const char *getName() const { return nameRef; }
     int getValue() const { return value; }
-    const char *getDescription() const { return description; }
+    /// BORROW (return): attribute `descriptionRef`; never deleted by the caller.
+    const char *getDescription() const { return descriptionRef; }
 };
 
 #endif

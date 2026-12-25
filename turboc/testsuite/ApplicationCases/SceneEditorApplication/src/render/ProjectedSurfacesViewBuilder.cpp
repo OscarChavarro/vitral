@@ -176,9 +176,8 @@ const ArrayList<ProjectedPolygon*>& ProjectedSurfacesViewBuilder::buildView(
                 }
                 colors.add(key);
             }
-            polygons.add(new ProjectedPolygon(polygon->getArea(), key->getColor()));
             // The area now belongs to the projected polygon
-            polygon->setArea(NULL);
+            polygons.add(new ProjectedPolygon(polygon->releaseArea(), key->getColor()));
             delete polygon;
         }
         for ( j = 0; j < colors.size(); j++ ) {

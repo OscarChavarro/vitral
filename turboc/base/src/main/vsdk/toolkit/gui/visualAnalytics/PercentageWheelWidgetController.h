@@ -18,7 +18,8 @@ Turbo C++ port note: the controller does not own its widget.
 */
 class PercentageWheelWidgetController : public Controller {
 private:
-    PercentageWheelWidget* controlledWidget;
+    /// BORROW: widget of the caller; must outlive this controller; never deleted here.
+    PercentageWheelWidget* controlledWidgetRef;
 
     /**
     @return the sector under the pixel, or -1 if the pixel is not over the
@@ -28,9 +29,12 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    explicit PercentageWheelWidgetController(PercentageWheelWidget* controlledWidget);
+    /// BORROW: `controlledWidgetRef`: kept in attribute `controlledWidgetRef` (see its owner);
+    /// never deleted here.
+    explicit PercentageWheelWidgetController(PercentageWheelWidget* controlledWidgetRef);
     virtual ~PercentageWheelWidgetController() {}
 
     BOOLEAN processMousePressedEvent(const MouseEvent& e, Camera& c);
@@ -41,6 +45,7 @@ public:
     /**
     @return the controlledWidget
     */
+    /// BORROW (return): attribute `controlledWidgetRef`; never deleted by the caller.
     PercentageWheelWidget* getControlledWidget() const;
 };
 

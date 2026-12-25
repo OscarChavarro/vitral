@@ -34,15 +34,16 @@ public:
         return TRUE;
     }
 
-    BOOLEAN poll(T* out)
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    BOOLEAN poll(T* outRef)
     {
-        if ( out == 0 ) return FALSE;
+        if ( outRef == 0 ) return FALSE;
         pthread_mutex_lock(&mutex_);
         if ( data_.isEmpty() ) {
             pthread_mutex_unlock(&mutex_);
             return FALSE;
         }
-        *out = data_.peekFirst();
+        *outRef = data_.peekFirst();
         data_.removeFirst();
         pthread_mutex_unlock(&mutex_);
         return TRUE;
@@ -51,10 +52,11 @@ public:
     BOOLEAN isEmpty() const
     {
         // Locking changes the mutex (no `mutable` in Turbo C++ 3.0)
-        pthread_mutex_t *mutex = (pthread_mutex_t *)&mutex_;
-        pthread_mutex_lock(mutex);
+        /// BORROW: `mutex_`; valid in this function; never deleted here.
+        pthread_mutex_t *mutexRef = (pthread_mutex_t *)&mutex_;
+        pthread_mutex_lock(mutexRef);
         BOOLEAN empty = data_.isEmpty();
-        pthread_mutex_unlock(mutex);
+        pthread_mutex_unlock(mutexRef);
         return empty;
     }
 };

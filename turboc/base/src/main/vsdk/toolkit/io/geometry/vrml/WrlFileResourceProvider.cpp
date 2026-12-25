@@ -38,6 +38,7 @@ WrlFileResourceProvider::open(const String &url)
     if ( path.isEmpty() ) {
         return NULL;
     }
+    /// OWN: deleted in this function, handed to `compressed`, returned to the caller.
     FilePersistenceElement *file = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
     if ( file == NULL || !GzipPersistenceElement::startsWithGzipMagic(file) ) {
         return file;

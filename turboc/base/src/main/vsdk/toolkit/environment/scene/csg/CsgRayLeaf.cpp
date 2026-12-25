@@ -19,9 +19,9 @@ CsgPointWitness& CsgRayLeaf::getPath() { return path; }
 const CsgPointWitness& CsgRayLeaf::getPath() const { return path; }
 RaySolidClassification& CsgRayLeaf::getClassification() { return classification; }
 const RaySolidClassification& CsgRayLeaf::getClassification() const { return classification; }
-BOOLEAN CsgRayLeaf::prependOperand(const CsgOperandView* operand) { return path.prepend(operand); }
-BOOLEAN CsgRayLeaf::appendPlacement(const CsgOperandView* operand, const Matrix4x4d& forward, const Matrix4x4d& inverse)
-{ return operand && placements.add(CsgRayPlacement(operand,forward,inverse)); }
+BOOLEAN CsgRayLeaf::prependOperand(const CsgOperandView* operandRef) { return path.prepend(operandRef); }
+BOOLEAN CsgRayLeaf::appendPlacement(const CsgOperandView* operandRef, const Matrix4x4d& forward, const Matrix4x4d& inverse)
+{ return operandRef && placements.add(CsgRayPlacement(operandRef,forward,inverse)); }
 long int CsgRayLeaf::getPlacementCount() const { return placements.size(); }
 const CsgRayPlacement* CsgRayLeaf::getPlacement(long int index) const
 { return index>=0 && index<placements.size() ? &placements.get(index) : (const CsgRayPlacement*)NULL; }

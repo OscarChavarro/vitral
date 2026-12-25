@@ -54,15 +54,16 @@ static String corner(long number, BOOLEAN withUvs, BOOLEAN withNormals)
 Writes the vertices of the mesh and its object, whose vertex numbers start
 after `verticesBefore`.
 */
-static void exportMesh(OutputStream& out, TriangleMesh* mesh,
+/// BORROW: `meshRef`: valid during the call; never deleted here.
+static void exportMesh(OutputStream& out, TriangleMesh* meshRef,
                 long verticesBefore)
 {
-    int numVertices = mesh->getNumVertices();
-    int numTriangles = mesh->getNumTriangles();
-    ArrayList<double>& positions = mesh->getVertexPositions();
-    ArrayList<double>& normals = mesh->getVertexNormals();
-    ArrayList<double>& uvs = mesh->getVertexUvs();
-    ArrayList<int>& triangles = mesh->getTriangleIndexes();
+    int numVertices = meshRef->getNumVertices();
+    int numTriangles = meshRef->getNumTriangles();
+    ArrayList<double>& positions = meshRef->getVertexPositions();
+    ArrayList<double>& normals = meshRef->getVertexNormals();
+    ArrayList<double>& uvs = meshRef->getVertexUvs();
+    ArrayList<int>& triangles = meshRef->getTriangleIndexes();
     // As Java's null arrays
     BOOLEAN withNormals = normals.size() > 0;
     BOOLEAN withUvs = uvs.size() > 0;
@@ -103,19 +104,20 @@ static void exportMesh(OutputStream& out, TriangleMesh* mesh,
 
 
 void WriterObj::exportEnvironment(OutputStream& outputStream,
-                                  SimpleScene* scene)
+                                  SimpleScene* sceneRef)
 {
     line(outputStream, "# OBJ File generated with VitralSDK.");
     line(outputStream, "# http://sophia.javeriana.edu.co/~ochavarr");
 
-    ArrayList<SimpleBody*>& bodies = scene->getSimpleBodies();
+    ArrayList<SimpleBody*>& bodies = sceneRef->getSimpleBodies();
     long verticesBefore = 0;
     long int i;
     for ( i = 0; i < bodies.size(); i++ ) {
-        TriangleMesh* mesh = writerMeshOf(bodies.get(i)->getGeometry());
-        if ( mesh != NULL ) {
-            exportMesh(outputStream, mesh, verticesBefore);
-            verticesBefore += mesh->getNumVertices();
+        /// BORROW: result of `writerMeshOf`; valid in this function; never deleted here.
+        TriangleMesh* meshRef = writerMeshOf(bodies.get(i)->getGeometry());
+        if ( meshRef != NULL ) {
+            exportMesh(outputStream, meshRef, verticesBefore);
+            verticesBefore += meshRef->getNumVertices();
         }
     }
 }

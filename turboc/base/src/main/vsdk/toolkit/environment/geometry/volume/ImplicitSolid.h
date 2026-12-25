@@ -18,6 +18,7 @@
 class ImplicitSolid : public Solid {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     // Largest relative Newton correction applied to a solver root.
     static const double ROOT_POLISH_REACH;
@@ -60,17 +61,22 @@ public:
     // Boundary requires two certified points of opposite sign within the ball.
     virtual GeometryContainment::Value classifyPointCertified(const Vector3Dd& point, double tolerance) const;
     virtual GeometryContainment::Value classifyBoxCertified(const Vector3Dd& center, const Vector3Dd& halfWidths) const;
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-        RayHit* hit, RayBoundary* boundary = NULL) const;
+        RayHit* hitRef, RayBoundary* boundaryRef = NULL) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
     virtual RayFirstHitStatus::Value querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-        RayHit* hit) const;
+        RayHit* hitRef) const;
     virtual RayCrossingSupport::Value emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
         RayCrossingSink& sink) const;
     virtual RaySolidQueryStatus::Value classifyRay(const Ray& ray, const RayCrossingQuery& query,
         RaySolidClassification& result) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hit) const;
-    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hit) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& ray, RayHit* hitRef) const;
+    /// BORROW: `hitRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& ray, double t, RayHit* hitRef) const;
     virtual int doContainmentTest(const Vector3Dd& point, double tolerance);
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
 
     //= Boundary representation =========================================
@@ -86,6 +92,8 @@ public:
     Polyhedral approximation with the default number of divisions (see
     `exportToPolyhedralBoundedSolid(int)`).
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     /**
@@ -98,6 +106,7 @@ public:
     @return a new polyhedral approximation, owned by the caller, or null if
     the solid is empty or its bounds can not be determined
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int divisions);
 
     /**
@@ -108,6 +117,7 @@ public:
     @return a new polyhedral approximation, owned by the caller, or null if
     it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int divisions,
         const Vector3Dd& minimum, const Vector3Dd& maximum);
 };

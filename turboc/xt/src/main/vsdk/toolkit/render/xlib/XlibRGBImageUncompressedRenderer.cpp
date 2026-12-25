@@ -53,9 +53,9 @@ XImage* XlibRGBImageUncompressedRenderer::exportToXImage(
         for ( int x = 0; x < width; x++ ) {
             source.getPixelRgb(x, y, &pixel);
             XPutPixel(image, x, y, palette->rgbToPixel(
-                ((unsigned char)(pixel.r)),
-                ((unsigned char)(pixel.g)),
-                ((unsigned char)(pixel.b)), x, y));
+                ((unsigned char)(pixel.getR())),
+                ((unsigned char)(pixel.getG())),
+                ((unsigned char)(pixel.getB())), x, y));
         }
     }
     return image;

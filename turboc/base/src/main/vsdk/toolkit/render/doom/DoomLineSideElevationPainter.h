@@ -37,6 +37,7 @@ public:
     enum { NAME_GAP = 10 };
     /// The least distance between the names of two textures, in pixels
     enum { NAME_STEP = 26 };
+    /// BORROW: string constant; never deleted.
     static const char* const OPENING;
 
 private:
@@ -46,10 +47,11 @@ private:
     Adds the names of the textures of the parts that are seen, at the left of
     the frame and over black
     */
+    /// BORROW: `outRef`, `heightsRef`, `measurerRef`: valid during the call; never deleted here.
     static void paintTextureNames(
-        Gizmo2DDrawList* out, const DoomLineSideElevation& elevation,
-        double left, const double heights[3],
-        const InputGizmo2DPainter::TextMeasurer* measurer);
+        Gizmo2DDrawList* outRef, const DoomLineSideElevation& elevation,
+        double left, const double heightsRef[3],
+        const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
 public:
     /**
@@ -67,41 +69,45 @@ public:
 
     /**
     The place of a part in the viewport
-    @param outRectangle receives left, top, right and bottom, in pixels from
+    @param outRectangleRef receives left, top, right and bottom, in pixels from
     the upper left corner of the viewport
     */
+    /// BORROW: `outRectangleRef`: valid during the call; never deleted here.
     static void calculateRectangle(const DoomLineSideElevation& elevation,
                                    const DoomLineSideElevationPart& part,
                                    int viewportWidth, int viewportHeight,
-                                   double outRectangle[4]);
+                                   double outRectangleRef[4]);
 
     /**
     The texture coordinates of a part, for an image of width x height texels
     that repeats and whose rows go up from 0, as those of VITRAL
     @param tic the tic of the animation, from 0, which moves the parts that
     scroll
-    @param outCoordinates receives those at the left, top, right and bottom
+    @param outCoordinatesRef receives those at the left, top, right and bottom
     */
+    /// BORROW: `outCoordinatesRef`: valid during the call; never deleted here.
     static void calculateTextureCoordinates(
         const DoomLineSideElevationPart& part, int width, int height, long tic,
-        double outCoordinates[4]);
+        double outCoordinatesRef[4]);
 
     /**
     Adds what is behind the images of the parts
     */
-    static void paintBackground(Gizmo2DDrawList* out,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintBackground(Gizmo2DDrawList* outRef,
                                 const DoomLineSideElevation& elevation,
                                 int viewportWidth, int viewportHeight);
 
     /**
     Adds the frame of the wall, with its name and its size over it
-    @param measurer measures the text as the backend draws it, to keep it in
+    @param measurerRef measures the text as the backend draws it, to keep it in
     the viewport
     */
-    static void paintFrame(Gizmo2DDrawList* out,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void paintFrame(Gizmo2DDrawList* outRef,
                            const DoomLineSideElevation& elevation,
                            int viewportWidth, int viewportHeight,
-                           const InputGizmo2DPainter::TextMeasurer* measurer);
+                           const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /**
     The heights of the names of the textures of the upper, the middle and the
@@ -109,9 +115,10 @@ public:
     part, or lower when the name before it is nearer than NAME_STEP; NaN for a
     part that is not seen
     */
+    /// BORROW: `outHeightsRef`: valid during the call; never deleted here.
     static void calculateTextureNameHeights(
         const DoomLineSideElevation& elevation, double scale,
-        double outHeights[3]);
+        double outHeightsRef[3]);
 
     /**
     The name of the side and its size in map units, such as

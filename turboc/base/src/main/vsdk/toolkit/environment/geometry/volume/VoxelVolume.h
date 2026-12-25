@@ -20,6 +20,7 @@ class VoxelVolume : public Solid {
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     /** Default lowest value of a voxel considered part of the solid */
@@ -29,13 +30,16 @@ private:
     /** Smallest ray direction component not considered parallel to an axis */
     static const double PARALLEL_EPSILON;
 
+    /// OWN: deleted in `VoxelVolume::init`, `VoxelVolume::~VoxelVolume`.
     IndexedColorImageUncompressed** data;
     int xSize;
     int ySize;
     int zSize;
     int threshold;
     // Allocates the voxels of the slices (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object; never deleted here.
+    ArrayAllocator *arrayAllocatorRef;
 
     /**
     Face of a voxel entered by a ray.
@@ -50,8 +54,9 @@ private:
     };
 
     BOOLEAN traceFirstFilledVoxel(const Ray& ray, VoxelFaceHit& outHit) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
     static void fillSurfaceData(const Ray& hitRay, const VoxelFaceHit& hit,
-                                RayHit* outData);
+                                RayHit* outDataRef);
 
 public:
     VoxelVolume();
@@ -85,8 +90,11 @@ public:
     The allocator of the slices (not owned): the slices the volume holds move
     their voxels to it now, and the slices of the next `init` use it too
     */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner); never
+    /// deleted here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`; never deleted by the caller.
     ArrayAllocator *getArrayAllocator() const;
     /**
     Bytes of the volume: its slices and its fixed fields
@@ -109,12 +117,17 @@ public:
     void putVoxelAtPosition(double x, double y, double z, char val);
     void putVoxelAtPosition(const Vector3Dd& p, char val);
 
+    /// OWN (return): new object; the caller deletes it.
     virtual double* getMinMax() const;
+    /// OWN (return): new object; the caller deletes it.
     Ray* doIntersectionFirstHit(const Ray& inOutRay) const;
-    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const;
-    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const;
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    virtual BOOLEAN doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const;
+    /// BORROW: `outDataRef`: valid during the call; never deleted here.
+    virtual void doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const;
 
-    static Matrix4x4d getTransformFromVoxelFrameToMinMax(const double minmax[6]);
+    /// BORROW: `minmaxRef`: valid during the call; never deleted here.
+    static Matrix4x4d getTransformFromVoxelFrameToMinMax(const double minmaxRef[6]);
     virtual Vector3Dd doCenterOfMass();
 
     //= Boundary representation =========================================
@@ -128,6 +141,8 @@ public:
     `DEFAULT_EXPORT_MAXIMUM_SAMPLES` voxels along each axis (see
     `exportToPolyhedralBoundedSolid(int)`).
     */
+    /// OWN (return): new solid or null; the caller deletes it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     virtual PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid();
 
     /**
@@ -142,7 +157,12 @@ public:
     @return a new polyhedral approximation, owned by the caller, or null if
     there are no filled voxels
     */
+    /// OWN (return): new solid, null when it can not be built; the caller deletes it.
     PolyhedralBoundedSolid* exportToPolyhedralBoundedSolid(int step);
+private:
+    // Not copyable: declared and not defined
+    VoxelVolume(const VoxelVolume&);
+    VoxelVolume& operator=(const VoxelVolume&);
 };
 
 #endif

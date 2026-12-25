@@ -70,8 +70,9 @@ private:
     static long sideOf(const DoomMapLineFrame& frame, const Vector3Dd& position,
                        const Ray& ray);
 
-    BOOLEAN pickWith(Camera* camera, double x, double y, double preference,
-                     DoomMapLinePick* outPick) const;
+    /// BORROW: `cameraRef`, `outPickRef`: valid during the call; never deleted here.
+    BOOLEAN pickWith(Camera* cameraRef, double x, double y, double preference,
+                     DoomMapLinePick* outPickRef) const;
 
 public:
     /**
@@ -88,21 +89,23 @@ public:
     void addSurface(const DoomSurface& surface);
 
     /**
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
-    @param outPick receives the nearest line to the pointer, if any
+    @param outPickRef receives the nearest line to the pointer, if any
     @return FALSE when no line is near (Java: null)
     */
-    BOOLEAN pick(Camera* camera, double x, double y,
-                 DoomMapLinePick* outPick) const;
+    /// BORROW: `cameraRef`, `outPickRef`: valid during the call; never deleted here.
+    BOOLEAN pick(Camera* cameraRef, double x, double y,
+                 DoomMapLinePick* outPickRef) const;
 
     /**
     As pick, but an edge of the model is picked only where no line of the map
     is near
     */
-    BOOLEAN pickSide(Camera* camera, double x, double y,
-                     DoomMapLinePick* outPick) const;
+    /// BORROW: `cameraRef`, `outPickRef`: valid during the call; never deleted here.
+    BOOLEAN pickSide(Camera* cameraRef, double x, double y,
+                     DoomMapLinePick* outPickRef) const;
 };
 
 #endif

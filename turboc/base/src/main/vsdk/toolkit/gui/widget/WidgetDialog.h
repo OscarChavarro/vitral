@@ -17,6 +17,8 @@ private:
     String id;
     String name;
     int orientation;
+    /// ARENA: nodes of the element tree of the `Widget` that holds this dialog; deleted in
+    /// `Widget::~Widget`.
     ArrayList<WidgetElement*> widgetElementList;
     /// In the importing from file process, a dialog could be "incomplete",
     /// due to having a variable reference to a variable that is not loaded
@@ -36,6 +38,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -63,6 +66,8 @@ public:
     /**
     @return the first element (in depth) with the given action, or null
     */
+    /// BORROW (return): element stored in this dialog, or null; valid while the dialog is not
+    /// changed; never deleted by the caller.
     const WidgetDialogElement* getElementByAction(
         const String& action) const;
 

@@ -14,13 +14,14 @@
 
 const double TranslateGizmo3DPainter::CONE_BASE_SHADE = 0.5;
 
-static ArrayList<Vector3Dd> translate3DAsList(const Vector3Dd* vertices, int count)
+/// BORROW: `verticesRef`: valid during the call; never deleted here.
+static ArrayList<Vector3Dd> translate3DAsList(const Vector3Dd* verticesRef, int count)
 {
     ArrayList<Vector3Dd> list;
     int i;
 
     for ( i = 0; i < count; i++ ) {
-        list.add(vertices[i]);
+        list.add(verticesRef[i]);
     }
     return list;
 }
@@ -29,57 +30,62 @@ TranslateGizmo3DPainter::TranslateGizmo3DPainter()
 {
 }
 
-void TranslateGizmo3DPainter::paint(GizmoPrimitiveSink* out,
-                                    TranslateGizmo* gizmo)
+void TranslateGizmo3DPainter::paint(GizmoPrimitiveSink* outRef,
+                                    TranslateGizmo* gizmoRef)
 {
-    if ( out == NULL || gizmo == NULL ) {
+    if ( outRef == NULL || gizmoRef == NULL ) {
         return;
     }
-    ArrayList<SimpleBody*>& elements = gizmo->getElements3dsmax();
+    ArrayList<SimpleBody*>& elements = gizmoRef->getElements3dsmax();
     long i;
 
     //- Opaque elements ---------------------------------------------------
     ArrayList<TranslateGizmoLineSegment> segments =
-        gizmo->getLineSegments();
+        gizmoRef->getLineSegments();
     for ( i = 0; i < segments.size(); i++ ) {
         Vector3Dd strip[4];
 
-        if ( gizmo->buildLineStrip(segments.get(i), strip) ) {
-            out->addStrip(translate3DAsList(strip, 4),
+        if ( gizmoRef->buildLineStrip(segments.get(i), strip) ) {
+            outRef->addStrip(translate3DAsList(strip, 4),
                           segments.get(i).color(), 1.0);
         }
     }
     for ( i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements.get(i);
-        Geometry* g = element->getGeometry();
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* elementRef = elements.get(i);
+        /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+        Geometry* gRef = elementRef->getGeometry();
 
-        if ( g != NULL && g->instanceOf(Cone::CLASS) ) {
-            addCone(out, element, (Cone*)g);
+        if ( gRef != NULL && gRef->instanceOf(Cone::CLASS) ) {
+            addCone(outRef, elementRef, (Cone*)gRef);
         }
     }
 
     //- Translucent elements ----------------------------------------------
     for ( i = 0; i < elements.size(); i++ ) {
-        SimpleBody* element = elements.get(i);
-        Geometry* g = element->getGeometry();
+        /// BORROW: element of `elements`; valid in this function; never deleted here.
+        SimpleBody* elementRef = elements.get(i);
+        /// BORROW: result of `SceneSolid::getGeometry`; valid in this function; never deleted here.
+        Geometry* gRef = elementRef->getGeometry();
 
-        if ( g != NULL && g->instanceOf(Box::CLASS) ) {
-            Box* box = (Box*)g;
-            out->addStrip(GizmoSolidTessellator::buildPlaneQuad(
-                GizmoSolidTessellator::localTransform(element),
-                box->getSize().x(), box->getSize().y()),
-                element->getMaterial()->getDiffuse(),
-                element->getMaterial()->getOpacity());
+        if ( gRef != NULL && gRef->instanceOf(Box::CLASS) ) {
+            /// BORROW: `gRef`; valid in this function; never deleted here.
+            Box* boxRef = (Box*)gRef;
+            outRef->addStrip(GizmoSolidTessellator::buildPlaneQuad(
+                GizmoSolidTessellator::localTransform(elementRef),
+                boxRef->getSize().x(), boxRef->getSize().y()),
+                elementRef->getMaterial()->getDiffuse(),
+                elementRef->getMaterial()->getOpacity());
         }
     }
 }
 
-void TranslateGizmo3DPainter::addCone(GizmoPrimitiveSink* out,
-    const SimpleBody* element, const Cone* cone)
+void TranslateGizmo3DPainter::addCone(GizmoPrimitiveSink* outRef,
+    const SimpleBody* elementRef, const Cone* coneRef)
 {
-    double radius = cone->getBottomRadius();
-    ColorRgb c = element->getMaterial()->getDiffuse();
-    Matrix4x4d local = GizmoSolidTessellator::localTransform(element);
+    double radius = coneRef->getBottomRadius();
+    ColorRgb c = elementRef->getMaterial()->getDiffuse();
+    Matrix4x4d local = GizmoSolidTessellator::localTransform(elementRef);
     ColorRgb dark(c.r()*CONE_BASE_SHADE, c.g()*CONE_BASE_SHADE,
                   c.b()*CONE_BASE_SHADE);
     ArrayList<Vector3Dd> baseFan =
@@ -89,7 +95,7 @@ void TranslateGizmo3DPainter::addCone(GizmoPrimitiveSink* out,
     for ( long i = 1; i < baseFan.size(); i++ ) {
         perimeter.add(baseFan.get(i));
     }
-    out->addFanTriangles(GizmoSolidTessellator::buildConeSideFan(
-        local, radius, cone->getHeight()), c, 1.0);
-    out->addPolygon(perimeter, dark, 1.0);
+    outRef->addFanTriangles(GizmoSolidTessellator::buildConeSideFan(
+        local, radius, coneRef->getHeight()), c, 1.0);
+    outRef->addPolygon(perimeter, dark, 1.0);
 }

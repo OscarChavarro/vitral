@@ -7,11 +7,11 @@
 #include "vsdk/toolkit/common/logging/Logger.h"
 #include "vsdk/toolkit/gui/controllers/GuiViewerController.h"
 
-const char *GuiViewerCommand::SELECT_ELEMENT = "selectElement";
-const char *GuiViewerCommand::UNSELECT_ALL_ELEMENTS = "unselectAllElements";
+const char *const GuiViewerCommand::SELECT_ELEMENT = "selectElement";
+const char *const GuiViewerCommand::UNSELECT_ALL_ELEMENTS = "unselectAllElements";
 
-GuiViewerCommand::GuiViewerCommand(const char *command, const String &elementName, const String &type):
-    command(command), elementName(elementName), type(type)
+GuiViewerCommand::GuiViewerCommand(const char *commandRef, const String &elementName, const String &type):
+    command(commandRef), elementName(elementName), type(type)
 {
 }
 
@@ -51,16 +51,16 @@ GuiViewerCommand::getType() const
 }
 
 void
-GuiViewerCommand::applyTo(GuiViewerController *controller) const
+GuiViewerCommand::applyTo(GuiViewerController *controllerRef) const
 {
-    if ( controller == NULL ) {
+    if ( controllerRef == NULL ) {
         return;
     }
     if ( command.equals(SELECT_ELEMENT) ) {
-        controller->selectElement(elementName, type);
+        controllerRef->selectElement(elementName, type);
     }
     else {
-        controller->unselectAllElements();
+        controllerRef->unselectAllElements();
     }
 }
 
@@ -118,13 +118,13 @@ GuiViewerCommand::toJson() const
 }
 
 GuiViewerCommand *
-GuiViewerCommand::reject(const String &line, const char *reason)
+GuiViewerCommand::reject(const String &line, const char *reasonRef)
 {
     String message("Ignoring the command line \"");
 
     message += line;
     message += "\": ";
-    message += reason;
+    message += reasonRef;
     Logger::reportMessage("GuiViewerCommand", Logger::WARNING, "fromJson", message);
     return NULL;
 }
@@ -134,32 +134,35 @@ GuiViewerCommand::fromJson(const String &line)
 {
     ObjectMapper mapper;
     JsonNode root = mapper.readTree(line);
-    const JsonNode *commandNode;
-    const JsonNode *elementNameNode;
-    const JsonNode *typeNode;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *commandNodeRef;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *elementNameNodeRef;
+    /// BORROW: result of `JsonNode::get`; valid in this function; never deleted here.
+    const JsonNode *typeNodeRef;
     String name;
 
     if ( !mapper.getReadProblem().isEmpty() || !root.isObject() ) {
         return reject(line, "it is not a JSON object");
     }
-    commandNode = root.get(String("command"));
-    if ( commandNode == NULL || !commandNode->isString() ) {
+    commandNodeRef = root.get(String("command"));
+    if ( commandNodeRef == NULL || !commandNodeRef->isString() ) {
         return reject(line, "it has no command");
     }
-    name = commandNode->asText();
+    name = commandNodeRef->asText();
     if ( name.equals(UNSELECT_ALL_ELEMENTS) ) {
         return new GuiViewerCommand();
     }
     if ( !name.equals(SELECT_ELEMENT) ) {
         return reject(line, "the command is unknown");
     }
-    elementNameNode = root.get(String("elementName"));
-    typeNode = root.get(String("type"));
-    if ( elementNameNode == NULL || !elementNameNode->isString() ||
-         typeNode == NULL || !typeNode->isString() ) {
+    elementNameNodeRef = root.get(String("elementName"));
+    typeNodeRef = root.get(String("type"));
+    if ( elementNameNodeRef == NULL || !elementNameNodeRef->isString() ||
+         typeNodeRef == NULL || !typeNodeRef->isString() ) {
         return reject(line, "elementName or type is missing");
     }
-    return new GuiViewerCommand(SELECT_ELEMENT, elementNameNode->asText(), typeNode->asText());
+    return new GuiViewerCommand(SELECT_ELEMENT, elementNameNodeRef->asText(), typeNodeRef->asText());
 }
 
 BOOLEAN

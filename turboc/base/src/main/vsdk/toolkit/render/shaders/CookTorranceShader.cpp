@@ -22,35 +22,63 @@ const double DEFAULT_ROUGHNESS = 0.35;
 const double MIN_ROUGHNESS = 0.02;
 const double EPS = 1e-8;
 
-struct LightDirection {
+class LightDirection {
+private:
     double x, y, z;
     double maxShadowDistance;
+
+public:
+    LightDirection() : x(0.0), y(0.0), z(0.0), maxShadowDistance(0.0) {}
+
+    double getX() const { return x; }
+    void setX(double value) { x = value; }
+    double getY() const { return y; }
+    void setY(double value) { y = value; }
+    double getZ() const { return z; }
+    void setZ(double value) { z = value; }
+    double getMaxShadowDistance() const { return maxShadowDistance; }
+    void setMaxShadowDistance(double value) { maxShadowDistance = value; }
 };
 
-struct MicrofacetParams {
+class MicrofacetParams {
+private:
     double roughness;
     double alpha;
     ColorRgb fresnelF0;
     double kd;
     double ks;
+
+public:
+    double getRoughness() const { return roughness; }
+    void setRoughness(double value) { roughness = value; }
+    double getAlpha() const { return alpha; }
+    void setAlpha(double value) { alpha = value; }
+    const ColorRgb& getFresnelF0() const { return fresnelF0; }
+    void setFresnelF0(const ColorRgb& value) { fresnelF0 = value; }
+    double getKd() const { return kd; }
+    void setKd(double value) { kd = value; }
+    double getKs() const { return ks; }
+    void setKs(double value) { ks = value; }
 };
 
+/// BORROW: `infoRef`, `normalMapRef`: valid during the call; never deleted here.
 static Vector3Dd computeBlinnPerturbedNormal(
-    const RayHit* info, NormalMap* normalMap, const Vector3Dd& surfaceNormal)
+    const RayHit* infoRef, NormalMap* normalMapRef, const Vector3Dd& surfaceNormal)
 {
-    if ( info == 0 || normalMap == 0 ) return surfaceNormal;
-    Vector3Dd normalVariation = CpuTextureSamplingConfig::sampleNormal(normalMap, info->getU(), 1.0 - info->getV());
+    if ( infoRef == 0 || normalMapRef == 0 ) return surfaceNormal;
+    Vector3Dd normalVariation = CpuTextureSamplingConfig::sampleNormal(normalMapRef, infoRef->getU(), 1.0 - infoRef->getV());
     if ( normalVariation.length() <= VSDK::EPSILON ) return surfaceNormal;
 
     Vector3Dd baseNormal = surfaceNormal.normalized();
-    Vector3Dd surfaceTangentU = (info->getTangent().subtract(baseNormal.multiply(baseNormal.dotProduct(info->getTangent())))).normalized();
+    Vector3Dd surfaceTangentU = (infoRef->getTangent().subtract(baseNormal.multiply(baseNormal.dotProduct(infoRef->getTangent())))).normalized();
     if ( surfaceTangentU.length() <= VSDK::EPSILON ) return surfaceNormal;
 
     Vector3Dd surfaceTangentV = baseNormal.crossProduct(surfaceTangentU).normalized();
     Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
     Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);
 
-    Vector3Dd* bumpScalePtr = normalMap->getBumpMapScale();
+    /// OWN: deleted in this function.
+    Vector3Dd* bumpScalePtr = normalMapRef->getBumpMapScale();
     if ( bumpScalePtr == 0 ) return surfaceNormal;
     Vector3Dd bumpScale = *bumpScalePtr;
     delete bumpScalePtr;
@@ -81,52 +109,56 @@ static double smithSchlickGeometry(double ndotV, double ndotL, double alpha)
     return gV * gL;
 }
 
-static LightDirection resolveLightDirection(const Light* light, const RayHit* info, BOOLEAN* ok)
+/// BORROW: `lightRef`, `infoRef`, `okRef`: valid during the call; never deleted here.
+static LightDirection resolveLightDirection(const Light* lightRef, const RayHit* infoRef, BOOLEAN* okRef)
 {
-    *ok = FALSE;
-    LightDirection ld = {0, 0, 0, 0};
-    if ( light == 0 || info == 0 ) return ld;
+    *okRef = FALSE;
+    LightDirection ld;
+    if ( lightRef == 0 || infoRef == 0 ) return ld;
     Vector3Dd direction;
     double maxShadowDistance;
-    light->getDirectionAndDistance(info->getPoint(), &direction, &maxShadowDistance);
+    lightRef->getDirectionAndDistance(infoRef->getPoint(), &direction, &maxShadowDistance);
     if ( maxShadowDistance <= VSDK::EPSILON ) return ld;
-    ld.x = direction.x(); ld.y = direction.y(); ld.z = direction.z();
-    ld.maxShadowDistance = maxShadowDistance;
-    *ok = TRUE;
+    ld.setX(direction.x()); ld.setY(direction.y()); ld.setZ(direction.z());
+    ld.setMaxShadowDistance(maxShadowDistance);
+    *okRef = TRUE;
     return ld;
 }
 
+/// BORROW: `infoRef`, `workspaceRef`: valid during the call; never deleted here.
 static double shadowTransmittance(
-    const RayHit* info,
+    const RayHit* infoRef,
     double lightDirX, double lightDirY, double lightDirZ,
     double maxShadowDistance,
     const PreparedSimpleScene& scene,
-    TraceWorkspace* workspace)
+    TraceWorkspace* workspaceRef)
 {
     if ( maxShadowDistance <= VSDK::EPSILON ) return 0.0;
     Vector3Dd shadowOrigin(
-        info->getPoint().x() + VSDK::EPSILON * lightDirX,
-        info->getPoint().y() + VSDK::EPSILON * lightDirY,
-        info->getPoint().z() + VSDK::EPSILON * lightDirZ);
+        infoRef->getPoint().x() + VSDK::EPSILON * lightDirX,
+        infoRef->getPoint().y() + VSDK::EPSILON * lightDirY,
+        infoRef->getPoint().z() + VSDK::EPSILON * lightDirZ);
     Ray shadowRay(shadowOrigin, Vector3Dd(lightDirX, lightDirY, lightDirZ));
-    return ShadowTransmittance::evaluate(shadowRay, maxShadowDistance, scene, workspace, FALSE);
+    return ShadowTransmittance::evaluate(shadowRay, maxShadowDistance, scene, workspaceRef, FALSE);
 }
 
-static MicrofacetParams resolveMicrofacetParams(SimpleMaterial* material)
+/// BORROW: `materialRef`: valid during the call; never deleted here.
+static MicrofacetParams resolveMicrofacetParams(SimpleMaterial* materialRef)
 {
     MicrofacetParams p;
-    p.roughness = DEFAULT_ROUGHNESS;
-    p.alpha = p.roughness * p.roughness;
-    p.fresnelF0 = material->getSpecularReference();
-    p.kd = 1.0;
-    p.ks = 1.0;
-    MicroFacetedMaterial* mf = (material != NULL && material->instanceOf(MicroFacetedMaterial::CLASS) ? (MicroFacetedMaterial*)material : NULL);
-    if ( mf != 0 ) {
-        p.roughness = mf->getRoughness();
-        p.alpha = mf->getAlpha();
-        p.fresnelF0 = mf->getFresnelF0();
-        p.kd = mf->getKd();
-        p.ks = mf->getKs();
+    p.setRoughness(DEFAULT_ROUGHNESS);
+    p.setAlpha(p.getRoughness() * p.getRoughness());
+    p.setFresnelF0(materialRef->getSpecularReference());
+    p.setKd(1.0);
+    p.setKs(1.0);
+    /// BORROW: parameter `materialRef`; valid in this function; never deleted here.
+    MicroFacetedMaterial* mfRef = (materialRef != NULL && materialRef->instanceOf(MicroFacetedMaterial::CLASS) ? (MicroFacetedMaterial*)materialRef : NULL);
+    if ( mfRef != 0 ) {
+        p.setRoughness(mfRef->getRoughness());
+        p.setAlpha(mfRef->getAlpha());
+        p.setFresnelF0(mfRef->getFresnelF0());
+        p.setKd(mfRef->getKd());
+        p.setKs(mfRef->getKs());
     }
     return p;
 }
@@ -145,12 +177,14 @@ CookTorranceShader::CookTorranceShader(BOOLEAN textureEnabledIn, BOOLEAN bumpMap
 {
 }
 
-Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double viewX,double viewY,double viewZ,ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspace)
+Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* infoRef,double viewX,double viewY,double viewZ,ArrayList<Light*>& lights,const PreparedSimpleScene& scene,const SurfaceAppearance& surface,TraceWorkspace* workspaceRef)
 {
-    SimpleMaterial* material = surface.getMaterial();
-    Vector3Dd surfaceNormal = info->getNormal();
+    /// BORROW: result of `SurfaceAppearance::getMaterial`; valid in this function; never deleted
+    /// here.
+    SimpleMaterial* materialRef = surface.getMaterial();
+    Vector3Dd surfaceNormal = infoRef->getNormal();
     if ( bumpMapEnabled ) {
-        surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
+        surfaceNormal = computeBlinnPerturbedNormal(infoRef, surface.getNormalMap(), surfaceNormal);
     }
 
     Vector3Dd normal = surfaceNormal.normalized();
@@ -167,35 +201,36 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
 
     // The ambient lights are the data of the indirect illumination schemes
     ColorRgb indirect = indirectIllumination.evaluateContribution(
-        IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()));
+        IndirectIlluminationQuery(lights, infoRef, surfaceNormal, materialRef, surface.getTexture()));
     double outR = indirect.r();
     double outG = indirect.g();
     double outB = indirect.b();
 
     for ( long int i = 0; i < lights.size(); i++ ) {
-        Light* light = lights.get(i);
-        if ( light == 0 || light->isAmbient() ) continue;
-        const ColorRgb& lightEmission = light->getEmission();
+        /// BORROW: element of `lights`; valid in this function; never deleted here.
+        Light* lightRef = lights.get(i);
+        if ( lightRef == 0 || lightRef->isAmbient() ) continue;
+        const ColorRgb& lightEmission = lightRef->getEmission();
 
         BOOLEAN ok = FALSE;
-        LightDirection ld = resolveLightDirection(light, info, &ok);
+        LightDirection ld = resolveLightDirection(lightRef, infoRef, &ok);
         if ( !ok ) continue;
 
-        Ray lightSourceRay(info->getPoint(), Vector3Dd(ld.x, ld.y, ld.z));
-        double attenuation = light->evaluateLightResponseFactor(&lightSourceRay);
+        Ray lightSourceRay(infoRef->getPoint(), Vector3Dd(ld.getX(), ld.getY(), ld.getZ()));
+        double attenuation = lightRef->evaluateLightResponseFactor(&lightSourceRay);
         if ( attenuation <= 0.0 ) continue;
-        double shadowFactor = shadowTransmittance(info, ld.x, ld.y, ld.z, ld.maxShadowDistance, scene, workspace);
+        double shadowFactor = shadowTransmittance(infoRef, ld.getX(), ld.getY(), ld.getZ(), ld.getMaxShadowDistance(), scene, workspaceRef);
         if ( shadowFactor <= 0.0 ) continue;
         attenuation *= shadowFactor;
 
-        double ndotL = Math::max(0.0, normalX * ld.x + normalY * ld.y + normalZ * ld.z);
+        double ndotL = Math::max(0.0, normalX * ld.getX() + normalY * ld.getY() + normalZ * ld.getZ());
         if ( ndotL <= 0.0 ) continue;
         double ndotV = Math::max(0.0, normalX * viewDirX + normalY * viewDirY + normalZ * viewDirZ);
         if ( ndotV <= 0.0 ) continue;
 
-        double halfX = ld.x + viewDirX;
-        double halfY = ld.y + viewDirY;
-        double halfZ = ld.z + viewDirZ;
+        double halfX = ld.getX() + viewDirX;
+        double halfY = ld.getY() + viewDirY;
+        double halfZ = ld.getZ() + viewDirZ;
         double halfLength = sqrt(halfX * halfX + halfY * halfY + halfZ * halfZ);
         if ( halfLength <= EPS ) continue;
         double invHalf = 1.0 / halfLength;
@@ -203,16 +238,16 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
         double ndotH = Math::max(0.0, normalX * halfX + normalY * halfY + normalZ * halfZ);
         double vdotH = Math::max(0.0, viewDirX * halfX + viewDirY * halfY + viewDirZ * halfZ);
 
-        MicrofacetParams p = resolveMicrofacetParams(material);
-        double roughness = Math::max(MIN_ROUGHNESS, p.roughness);
-        double alpha = Math::max(MIN_ROUGHNESS * MIN_ROUGHNESS, p.alpha);
+        MicrofacetParams p = resolveMicrofacetParams(materialRef);
+        double roughness = Math::max(MIN_ROUGHNESS, p.getRoughness());
+        double alpha = Math::max(MIN_ROUGHNESS * MIN_ROUGHNESS, p.getAlpha());
 
-        const ColorRgb& baseDiffuse = material->getDiffuseReference();
+        const ColorRgb& baseDiffuse = materialRef->getDiffuseReference();
         double diffuseR = baseDiffuse.r();
         double diffuseG = baseDiffuse.g();
         double diffuseB = baseDiffuse.b();
         if ( textureEnabled && surface.getTexture() != 0 ) {
-            ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), info->getU(), 1.0 - info->getV());
+            ColorRgb tc = CpuTextureSamplingConfig::sample(surface.getTexture(), infoRef->getU(), 1.0 - infoRef->getV());
             diffuseR *= tc.r();
             diffuseG *= tc.g();
             diffuseB *= tc.b();
@@ -221,18 +256,18 @@ Shader::LocalShadingResult CookTorranceShader::shadeLocal(RayHit* info,double vi
         double distribution = beckmannDistribution(ndotH, roughness);
         double geometry = smithSchlickGeometry(ndotV, ndotL, alpha);
         double fresnelPower = pow(Math::max(0.0, 1.0 - vdotH), 5.0);
-        double fresnelR = p.fresnelF0.r() + (1.0 - p.fresnelF0.r()) * fresnelPower;
-        double fresnelG = p.fresnelF0.g() + (1.0 - p.fresnelF0.g()) * fresnelPower;
-        double fresnelB = p.fresnelF0.b() + (1.0 - p.fresnelF0.b()) * fresnelPower;
+        double fresnelR = p.getFresnelF0().r() + (1.0 - p.getFresnelF0().r()) * fresnelPower;
+        double fresnelG = p.getFresnelF0().g() + (1.0 - p.getFresnelF0().g()) * fresnelPower;
+        double fresnelB = p.getFresnelF0().b() + (1.0 - p.getFresnelF0().b()) * fresnelPower;
         double denominator = Math::max(EPS, 4.0 * ndotL * ndotV);
 
-        double specR = p.ks * distribution * geometry * fresnelR / denominator;
-        double specG = p.ks * distribution * geometry * fresnelG / denominator;
-        double specB = p.ks * distribution * geometry * fresnelB / denominator;
+        double specR = p.getKs() * distribution * geometry * fresnelR / denominator;
+        double specG = p.getKs() * distribution * geometry * fresnelG / denominator;
+        double specB = p.getKs() * distribution * geometry * fresnelB / denominator;
 
-        double directDiffuseR = directDiffuseEnabled ? p.kd * diffuseR * ndotL : 0.0;
-        double directDiffuseG = directDiffuseEnabled ? p.kd * diffuseG * ndotL : 0.0;
-        double directDiffuseB = directDiffuseEnabled ? p.kd * diffuseB * ndotL : 0.0;
+        double directDiffuseR = directDiffuseEnabled ? p.getKd() * diffuseR * ndotL : 0.0;
+        double directDiffuseG = directDiffuseEnabled ? p.getKd() * diffuseG * ndotL : 0.0;
+        double directDiffuseB = directDiffuseEnabled ? p.getKd() * diffuseB * ndotL : 0.0;
         outR += attenuation * lightEmission.r() * (directDiffuseR + specR);
         outG += attenuation * lightEmission.g() * (directDiffuseG + specG);
         outB += attenuation * lightEmission.b() * (directDiffuseB + specB);

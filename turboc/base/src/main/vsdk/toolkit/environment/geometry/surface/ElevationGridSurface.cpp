@@ -108,16 +108,16 @@ ElevationGridSurface::buildMesh(int xDimension, int zDimension,
 }
 
 void
-ElevationGridSurface::refineDetail(int face, BOOLEAN normalReversed, RayHit* hit) const
+ElevationGridSurface::refineDetail(int face, BOOLEAN normalReversed, RayHit* hitRef) const
 {
-    if ( normals.size() == 0 || normalPerVertex || !hit->needsNormal() ) {
+    if ( normals.size() == 0 || normalPerVertex || !hitRef->needsNormal() ) {
         return;
     }
     Vector3Dd normal = normals.get(face / 2);
     if ( normal.length() > 0 ) {
         normal = normal.normalized();
-        hit->setNormal(normalReversed ? normal.multiply(-1) : normal);
-        hit->markDetailAvailable(RayHit::DETAIL_NORMAL);
+        hitRef->setNormal(normalReversed ? normal.multiply(-1) : normal);
+        hitRef->markDetailAvailable(RayHit::DETAIL_NORMAL);
     }
 }
 

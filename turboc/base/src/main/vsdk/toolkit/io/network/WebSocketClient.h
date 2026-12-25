@@ -17,29 +17,39 @@ private:
         String path;
     };
 
+    /// OWN: deleted in `WebSocketClient::~WebSocketClient`.
     Socket* socket;
     BOOLEAN open;
 
+    /// OWN: `socket`: ownership passes to this client; deleted in the destructor.
     explicit WebSocketClient(Socket* socket);
     WebSocketClient(const WebSocketClient&);
     WebSocketClient& operator=(const WebSocketClient&);
 
-    static BOOLEAN parseUrl(const String& url, ParsedUrl* outUrl);
-    static BOOLEAN extractStringPrefix(const String& text, const char* prefix);
-    static BOOLEAN readHttpHeader(Socket* socket, String* outHeader);
-    static BOOLEAN sendHandshake(Socket* socket, const ParsedUrl& url);
-    static BOOLEAN readExact(Socket* socket, unsigned char* buffer, int length);
-    static BOOLEAN discard(Socket* socket, unsigned long long length);
+    /// BORROW: `outUrlRef`: valid during the call; never deleted here.
+    static BOOLEAN parseUrl(const String& url, ParsedUrl* outUrlRef);
+    /// BORROW: `prefixRef`: valid during the call; never deleted here.
+    static BOOLEAN extractStringPrefix(const String& text, const char* prefixRef);
+    /// BORROW: `socketRef`, `outHeaderRef`: valid during the call; never deleted here.
+    static BOOLEAN readHttpHeader(Socket* socketRef, String* outHeaderRef);
+    /// BORROW: `socketRef`: valid during the call; never deleted here.
+    static BOOLEAN sendHandshake(Socket* socketRef, const ParsedUrl& url);
+    /// BORROW: `socketRef`, `bufferRef`: valid during the call; never deleted here.
+    static BOOLEAN readExact(Socket* socketRef, unsigned char* bufferRef, int length);
+    /// BORROW: `socketRef`: valid during the call; never deleted here.
+    static BOOLEAN discard(Socket* socketRef, unsigned long long length);
 
 public:
     ~WebSocketClient();
 
+    /// OWN (return): new object; the caller deletes it.
     static WebSocketClient* connect(const String& serviceUrl);
     /**
     Reads a text message, that may come in fragments.
     @return FALSE when the server closes the connection or it fails
     */
-    BOOLEAN readText(String* outPayload);
+    /// BORROW: `outPayloadRef`: valid during the call; never deleted here.
+    BOOLEAN readText(String* outPayloadRef);
     /**
     Sends a close frame, as Java's `WebSocket.sendClose`: the server ends the
     connection. `close` ends it from this side.

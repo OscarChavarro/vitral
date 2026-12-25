@@ -11,11 +11,12 @@ ColorRgb ConstantAmbientProvider::evaluateIrradiance(const IndirectIlluminationQ
     double g = 0.0;
     double b = 0.0;
     for ( long int i = 0; i < lights.size(); i++ ) {
-        const Light* light = lights.get(i);
-        if ( light == 0 || !light->isAmbient() ) {
+        /// BORROW: element of `lights`; valid in this function; never deleted here.
+        const Light* lightRef = lights.get(i);
+        if ( lightRef == 0 || !lightRef->isAmbient() ) {
             continue;
         }
-        const ColorRgb& emission = light->getEmission();
+        const ColorRgb& emission = lightRef->getEmission();
         r += emission.r();
         g += emission.g();
         b += emission.b();

@@ -6,7 +6,7 @@
 DoomSpriteFrames *DoomSpriteFramesPersistence::importSpriteFrames(PersistenceElement &wad,
                                                                   const WadDirectory &directory,
                                                                   const ArrayList<String> &sprites,
-                                                                  String *outProblem)
+                                                                  String *outProblemRef)
 {
     long k;
     ArrayList<String> names;
@@ -59,11 +59,11 @@ DoomSpriteFrames *DoomSpriteFramesPersistence::importSpriteFrames(PersistenceEle
         if (wad.seek(lump.getPosition()) != PERSISTENCE_OK)
         {
             // C++ port note: one String temporary per statement (gcc 2.7.2)
-            *outProblem = "DoomSpriteFramesPersistence: can not seek the lump ";
-            *outProblem += lump.getName();
+            *outProblemRef = "DoomSpriteFramesPersistence: can not seek the lump ";
+            *outProblemRef += lump.getName();
             return NULL;
         }
-        if (!DoomPicturePersistence::importPicture(wad, lump.getSize(), &picture, outProblem))
+        if (!DoomPicturePersistence::importPicture(wad, lump.getSize(), &picture, outProblemRef))
         {
             return NULL;
         }

@@ -31,12 +31,13 @@ class ImagePersistencePcx
     java::IOException when a write fails.
 
     C++ port note: without exceptions (Turbo C++ 3.0), FALSE with the
-    message of the IOException of the cpp port in `outProblem`. The bytes
+    message of the IOException of the cpp port in `outProblemRef`. The bytes
     are written in pieces, as the count of PersistenceElement::writeBytes
     is an int (of 16 bits on Turbo C++ 3.0).
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN exportIndexedImage(PersistenceElement &out, const ArrayList<unsigned char> &indexes, long width,
-                                      long height, const RGBColorPalette &palette, String *outProblem);
+                                      long height, const RGBColorPalette &palette, String *outProblemRef);
 };
 
 #endif

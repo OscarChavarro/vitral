@@ -24,19 +24,22 @@ const CsgRayEventReference* CsgRaySurfaceEvents::get(long int index) const
 { return index>=0 && index<events.size() ? &events.get(index) : (const CsgRayEventReference*)NULL; }
 double CsgRaySurfaceEvents::getT(long int index) const
 {
-    const CsgRayEventReference* reference=get(index);
-    if (!reference) return Double::NaN;
-    const CsgRayLeaf* leaf=leaves.get(reference->getLeafIndex());
-    if (!leaf || reference->getBoundaryIndex()<0 ||
-        reference->getBoundaryIndex()>=leaf->getClassification().getBoundaries().size()) return Double::NaN;
-    return leaf->getClassification().getBoundaries().get(reference->getBoundaryIndex()).getT();
+    /// BORROW: result of `CsgRaySurfaceEvents::get`; valid in this function; never deleted here.
+    const CsgRayEventReference* referenceRef=get(index);
+    if (!referenceRef) return Double::NaN;
+    /// BORROW: result of `CsgRayLeafBatch::get`; valid in this function; never deleted here.
+    const CsgRayLeaf* leafRef=leaves.get(referenceRef->getLeafIndex());
+    if (!leafRef || referenceRef->getBoundaryIndex()<0 ||
+        referenceRef->getBoundaryIndex()>=leafRef->getClassification().getBoundaries().size()) return Double::NaN;
+    return leafRef->getClassification().getBoundaries().get(referenceRef->getBoundaryIndex()).getT();
 }
 BOOLEAN CsgRaySurfaceEvents::add(const CsgRayEventReference& reference)
 {
-    const CsgRayLeaf* leaf=leaves.get(reference.getLeafIndex());
-    if (!leaf || reference.getBoundaryIndex()<0 ||
-        reference.getBoundaryIndex()>=leaf->getClassification().getBoundaries().size()) return FALSE;
-    const double t=leaf->getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
+    /// BORROW: result of `CsgRayLeafBatch::get`; valid in this function; never deleted here.
+    const CsgRayLeaf* leafRef=leaves.get(reference.getLeafIndex());
+    if (!leafRef || reference.getBoundaryIndex()<0 ||
+        reference.getBoundaryIndex()>=leafRef->getClassification().getBoundaries().size()) return FALSE;
+    const double t=leafRef->getClassification().getBoundaries().get(reference.getBoundaryIndex()).getT();
     long int position=events.size();
     while (position>0) {
         const CsgRayEventReference& before=events.get(position-1);

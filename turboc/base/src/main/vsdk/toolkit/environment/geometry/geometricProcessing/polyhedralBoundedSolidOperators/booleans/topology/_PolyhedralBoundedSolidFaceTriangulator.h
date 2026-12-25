@@ -26,38 +26,54 @@ public:
     @return the number of faces added; the face may keep more than three
     vertices when its boundary crosses itself in the projection
     */
-    static int triangulate(PolyhedralBoundedSolid* solid,
-        _PolyhedralBoundedSolidFace* face);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    static int triangulate(PolyhedralBoundedSolid* solidRef,
+        _PolyhedralBoundedSolidFace* faceRef);
 
 private:
-    PolyhedralBoundedSolid* solid;
-    _PolyhedralBoundedSolidFace* face;
+    /// BORROW: solid of the caller, edited in place; must outlive this object; never deleted here.
+    PolyhedralBoundedSolid* solidRef;
+    /// ARENA: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFace* faceRef;
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext numericContext;
     Vector3Dd normal;
 
-    _PolyhedralBoundedSolidFaceTriangulator(PolyhedralBoundedSolid* solid,
-        _PolyhedralBoundedSolidFace* face, const Vector3Dd& normal);
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place; never deleted here.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    _PolyhedralBoundedSolidFaceTriangulator(PolyhedralBoundedSolid* solidRef,
+        _PolyhedralBoundedSolidFace* faceRef, const Vector3Dd& normal);
 
-    static BOOLEAN meanNormal(_PolyhedralBoundedSolidLoop* loop, Vector3Dd* out);
-    static const Vector3Dd& position(_PolyhedralBoundedSolidHalfEdge* he);
+    /// BORROW: `loopRef`, `outRef`: valid during the call; never deleted here.
+    static BOOLEAN meanNormal(_PolyhedralBoundedSolidLoop* loopRef, Vector3Dd* outRef);
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    static const Vector3Dd& position(_PolyhedralBoundedSolidHalfEdge* heRef);
     double turn(const Vector3Dd& a, const Vector3Dd& b,
         const Vector3Dd& c) const;
     BOOLEAN joinRings();
-    BOOLEAN pointsInside(_PolyhedralBoundedSolidHalfEdge* he,
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    BOOLEAN pointsInside(_PolyhedralBoundedSolidHalfEdge* heRef,
         const Vector3Dd& target) const;
-    BOOLEAN isFree(_PolyhedralBoundedSolidHalfEdge* outer,
-        _PolyhedralBoundedSolidHalfEdge* inner) const;
-    static BOOLEAN isEnd(_PolyhedralBoundedSolidHalfEdge* he,
-        _PolyhedralBoundedSolidHalfEdge* outer,
-        _PolyhedralBoundedSolidHalfEdge* inner);
+    /// BORROW: `outerRef`, `innerRef`: valid during the call; never deleted here.
+    BOOLEAN isFree(_PolyhedralBoundedSolidHalfEdge* outerRef,
+        _PolyhedralBoundedSolidHalfEdge* innerRef) const;
+    /// BORROW: `heRef`, `outerRef`, `innerRef`: valid during the call; never deleted here.
+    static BOOLEAN isEnd(_PolyhedralBoundedSolidHalfEdge* heRef,
+        _PolyhedralBoundedSolidHalfEdge* outerRef,
+        _PolyhedralBoundedSolidHalfEdge* innerRef);
     int cutEars();
+    /// ARENA: `startRef`: half-edge of the `halfEdgesList` of its loop; deleted with the solid.
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; deleted with the solid.
     _PolyhedralBoundedSolidHalfEdge* findEar(
-        _PolyhedralBoundedSolidHalfEdge* start) const;
-    double sineOfEar(_PolyhedralBoundedSolidHalfEdge* he) const;
-    BOOLEAN isEmpty(_PolyhedralBoundedSolidHalfEdge* ear) const;
-    BOOLEAN isLeftOrOn(_PolyhedralBoundedSolidHalfEdge* a,
-        _PolyhedralBoundedSolidHalfEdge* b,
-        _PolyhedralBoundedSolidHalfEdge* p) const;
+        _PolyhedralBoundedSolidHalfEdge* startRef) const;
+    /// BORROW: `heRef`: valid during the call; never deleted here.
+    double sineOfEar(_PolyhedralBoundedSolidHalfEdge* heRef) const;
+    /// BORROW: `earRef`: valid during the call; never deleted here.
+    BOOLEAN isEmpty(_PolyhedralBoundedSolidHalfEdge* earRef) const;
+    /// BORROW: `aRef`, `bRef`, `pRef`: valid during the call; never deleted here.
+    BOOLEAN isLeftOrOn(_PolyhedralBoundedSolidHalfEdge* aRef,
+        _PolyhedralBoundedSolidHalfEdge* bRef,
+        _PolyhedralBoundedSolidHalfEdge* pRef) const;
 };
 
 #endif

@@ -199,14 +199,14 @@ void FramebufferGizmo2DDrawListRenderer::draw(Framebuffer& surface,
 }
 
 void FramebufferGizmo2DDrawListRenderer::fillTranslucentPolygon(
-    Framebuffer& surface, const int* xy, int count, unsigned long color,
+    Framebuffer& surface, const int* xyRef, int count, unsigned long color,
     double opacity)
 {
     if ( count < 3 ) {
         return;
     }
     Gizmo2DSpanRecorder spans(surface.width(), surface.height());
-    spans.fillPolygon(xy, count, color);
+    spans.fillPolygon(xyRef, count, color);
 
     int r = (int)(color >> 16 & 0xFF);
     int g = (int)(color >> 8 & 0xFF);

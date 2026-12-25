@@ -46,6 +46,7 @@ TriangleMesh* BezierPatchTessellator::tessellate(const SubdividedBezierPatch& pa
     const int columns = vSteps + 1;
     const int vertexCount = (uSteps + 1)*columns;
     const int triangleCount = 2*uSteps*vSteps;
+    /// OWN: returned to the caller.
     TriangleMesh* mesh = new TriangleMesh();
     mesh->initVertexPositionsArray(vertexCount);
     mesh->initVertexNormalsArray();
@@ -120,6 +121,7 @@ QuadMesh* BezierPatchTessellator::tessellateQuads(const SubdividedBezierPatch& p
     int j;
     if (uSteps < 1 || vSteps < 1 || uSteps > MAXIMUM_STEPS || vSteps > MAXIMUM_STEPS) return NULL;
     const int columns = vSteps + 1;
+    /// OWN: returned to the caller.
     QuadMesh* mesh = new QuadMesh();
     mesh->initVertexPositionsArray((uSteps + 1)*columns);
     ArrayList<double>& positions = mesh->getVertexPositions();

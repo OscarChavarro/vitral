@@ -12,87 +12,90 @@ static SimpleMaterial newMaterial(const String& name)
 }
 
 // The float at the place of the line.
-static BOOLEAN number(const ArrayList<String>& tokens, int at, const String& line, double* value,
-                      String* problem)
+/// BORROW: `valueRef`, `problemRef`: valid during the call; never deleted here.
+static BOOLEAN number(const ArrayList<String>& tokens, int at, const String& line, double* valueRef,
+                      String* problemRef)
 {
     String text;
-    if ( !_ReaderObjLines::token(tokens, at, line, &text, problem) ) {
+    if ( !_ReaderObjLines::token(tokens, at, line, &text, problemRef) ) {
         return FALSE;
     }
-    if ( !_ReaderObjLines::parseDouble(text, value) ) {
-        return _ReaderObjLines::malformed(line, problem);
+    if ( !_ReaderObjLines::parseDouble(text, valueRef) ) {
+        return _ReaderObjLines::malformed(line, problemRef);
     }
-    *value = (float)*value;
+    *valueRef = (float)*valueRef;
     return TRUE;
 }
 
-static BOOLEAN color(const ArrayList<String>& tokens, const String& line, ColorRgb* value,
-                     String* problem)
+/// BORROW: `valueRef`, `problemRef`: valid during the call; never deleted here.
+static BOOLEAN color(const ArrayList<String>& tokens, const String& line, ColorRgb* valueRef,
+                     String* problemRef)
 {
     double r = 0;
     double g = 0;
     double b = 0;
-    if ( !number(tokens, 1, line, &r, problem) || !number(tokens, 2, line, &g, problem) ||
-         !number(tokens, 3, line, &b, problem) ) {
+    if ( !number(tokens, 1, line, &r, problemRef) || !number(tokens, 2, line, &g, problemRef) ||
+         !number(tokens, 3, line, &b, problemRef) ) {
         return FALSE;
     }
-    *value = ColorRgb(r, g, b);
+    *valueRef = ColorRgb(r, g, b);
     return TRUE;
 }
 
 // The material with the property of the line, when it is one.
-static BOOLEAN withProperty(SimpleMaterial* material, const ArrayList<String>& tokens,
-                            const String& line, String* problem)
+/// BORROW: `materialRef`, `problemRef`: valid during the call; never deleted here.
+static BOOLEAN withProperty(SimpleMaterial* materialRef, const ArrayList<String>& tokens,
+                            const String& line, String* problemRef)
 {
     const String& keyword = tokens.get(0);
     double value = 0;
     ColorRgb rgb;
     if ( keyword.equals("Ns") || keyword.equals("d") || keyword.equals("Tr") ||
          keyword.equals("Ni") ) {
-        if ( !number(tokens, 1, line, &value, problem) ) {
+        if ( !number(tokens, 1, line, &value, problemRef) ) {
             return FALSE;
         }
     }
     else if ( keyword.equals("Kd") || keyword.equals("Ka") || keyword.equals("Ks") ||
               keyword.equals("Ke") || keyword.equals("Kt") || keyword.equals("Tf") ) {
-        if ( !color(tokens, line, &rgb, problem) ) {
+        if ( !color(tokens, line, &rgb, problemRef) ) {
             return FALSE;
         }
     }
 
     if ( keyword.equals("Ns") ) {
-        *material = material->withPhongExponent(value);
+        *materialRef = materialRef->withPhongExponent(value);
     }
     else if ( keyword.equals("d") ) {
-        *material = material->withOpacity(value);
+        *materialRef = materialRef->withOpacity(value);
     }
     else if ( keyword.equals("Tr") ) {
-        *material = material->withOpacity(1.0 - value);
+        *materialRef = materialRef->withOpacity(1.0 - value);
     }
     else if ( keyword.equals("Kd") ) {
-        *material = material->withDiffuse(rgb);
+        *materialRef = materialRef->withDiffuse(rgb);
     }
     else if ( keyword.equals("Ka") ) {
-        *material = material->withAmbient(rgb);
+        *materialRef = materialRef->withAmbient(rgb);
     }
     else if ( keyword.equals("Ks") ) {
-        *material = material->withSpecular(rgb);
+        *materialRef = materialRef->withSpecular(rgb);
     }
     else if ( keyword.equals("Ke") ) {
-        *material = material->withEmission(rgb);
+        *materialRef = materialRef->withEmission(rgb);
     }
     else if ( keyword.equals("Kt") || keyword.equals("Tf") ) {
-        *material = material->withTransmittance(rgb);
+        *materialRef = materialRef->withTransmittance(rgb);
     }
     else if ( keyword.equals("Ni") ) {
-        *material = material->withIndexOfRefraction(value);
+        *materialRef = materialRef->withIndexOfRefraction(value);
     }
     // illum, texture maps and comments are not used
     return TRUE;
 }
 
-BOOLEAN _ReaderObjMaterialLibrary::read(const String& path, _ReaderObjMaterialLibrary* library,
-                                        String* problem)
+BOOLEAN _ReaderObjMaterialLibrary::read(const String& path, _ReaderObjMaterialLibrary* libraryRef,
+                                        String* problemRef)
 {
     File file(path);
     if ( !file.isFile() || !file.canRead() ) {
@@ -114,21 +117,21 @@ BOOLEAN _ReaderObjMaterialLibrary::read(const String& path, _ReaderObjMaterialLi
         if ( tokens.get(0).equals("newmtl") ) {
             String name;
             if ( defined ) {
-                library->put(material);
+                libraryRef->put(material);
             }
-            read = _ReaderObjLines::token(tokens, 1, line, &name, problem);
+            read = _ReaderObjLines::token(tokens, 1, line, &name, problemRef);
             material = newMaterial(name);
             defined = TRUE;
         }
         else {
-            read = withProperty(&material, tokens, line, problem);
+            read = withProperty(&material, tokens, line, problemRef);
             if ( !tokens.get(0).startsWith("#") ) {
                 defined = TRUE;
             }
         }
     }
     if ( defined ) {
-        library->put(material);
+        libraryRef->put(material);
     }
     input.close();
     return read;

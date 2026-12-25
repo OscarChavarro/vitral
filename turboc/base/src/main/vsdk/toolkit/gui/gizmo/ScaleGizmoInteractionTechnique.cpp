@@ -14,15 +14,15 @@
 static const double MIN_DRAG_DISTANCE = 4.0;
 
 ScaleGizmoInteractionTechnique::ScaleGizmoInteractionTechnique(
-    ScaleGizmo* gizmo)
-    : gizmo(gizmo), active(FALSE)
+    ScaleGizmo* gizmoRef)
+    : gizmoRef(gizmoRef), active(FALSE)
 {
     endGesture();
 }
 
 ScaleGizmo* ScaleGizmoInteractionTechnique::getGizmo() const
 {
-    return gizmo;
+    return gizmoRef;
 }
 
 BOOLEAN ScaleGizmoInteractionTechnique::isActive() const
@@ -32,18 +32,18 @@ BOOLEAN ScaleGizmoInteractionTechnique::isActive() const
 
 Viewport* ScaleGizmoInteractionTechnique::getDragViewport() const
 {
-    return dragViewport;
+    return dragViewportRef;
 }
 
 BOOLEAN ScaleGizmoInteractionTechnique::isInputGizmoKey(const KeyEvent& keyEvent)
 {
-    return gizmo->getInputGizmo()->consumesKey(keyEvent);
+    return gizmoRef->getInputGizmo()->consumesKey(keyEvent);
 }
 
 BOOLEAN ScaleGizmoInteractionTechnique::processKeyPressedEvent(
     const KeyEvent& keyEvent)
 {
-    return gizmo->processKeyPressedEvent(keyEvent);
+    return gizmoRef->processKeyPressedEvent(keyEvent);
 }
 
 BOOLEAN ScaleGizmoInteractionTechnique::processKeyReleasedEvent(const KeyEvent&)
@@ -52,11 +52,11 @@ BOOLEAN ScaleGizmoInteractionTechnique::processKeyReleasedEvent(const KeyEvent&)
 }
 
 BOOLEAN ScaleGizmoInteractionTechnique::processMousePressedEvent(
-    const MouseEvent& e, Viewport* viewport)
+    const MouseEvent& e, Viewport* viewportRef)
 {
     BOOLEAN changed = processMousePressedEvent(e);
 
-    dragViewport = isDragging() ? viewport : NULL;
+    dragViewportRef = isDragging() ? viewportRef : NULL;
     return changed;
 }
 
@@ -68,9 +68,9 @@ BOOLEAN ScaleGizmoInteractionTechnique::processMousePressedEvent(
     int selection = calculateSelection(e.getX(), e.getY());
 
     if ( selection != ScaleGizmo::NULL_GROUP ) {
-        gizmo->setVolatileSelection(selection);
+        gizmoRef->setVolatileSelection(selection);
         dragGroup = selection;
-        dragStartScale = gizmo->getScale();
+        dragStartScale = gizmoRef->getScale();
         hasDragStartScale = TRUE;
         dragStartDistance = distanceToOrigin(e.getX(), e.getY());
     }
@@ -92,13 +92,13 @@ BOOLEAN ScaleGizmoInteractionTechnique::processMouseReleasedEvent(
 BOOLEAN ScaleGizmoInteractionTechnique::processMouseClickedEvent(
     const MouseEvent& e)
 {
-    int previousSelection = gizmo->getCurrentSelection();
+    int previousSelection = gizmoRef->getCurrentSelection();
     int selection = calculateSelection(e.getX(), e.getY());
 
     if ( selection == ScaleGizmo::NULL_GROUP ) {
         selection = previousSelection;
     }
-    gizmo->setPersistentSelection(selection);
+    gizmoRef->setPersistentSelection(selection);
 
     return selection != previousSelection;
 }
@@ -111,10 +111,10 @@ BOOLEAN ScaleGizmoInteractionTechnique::processMouseMovedEvent(
         return FALSE;
     }
 
-    int previousSelection = gizmo->getCurrentSelection();
+    int previousSelection = gizmoRef->getCurrentSelection();
     int selection = calculateSelection(e.getX(), e.getY());
 
-    gizmo->setVolatileSelection(selection);
+    gizmoRef->setVolatileSelection(selection);
 
     return selection != previousSelection;
 }
@@ -134,8 +134,8 @@ BOOLEAN ScaleGizmoInteractionTechnique::processMouseDraggedEvent(
         scaledIfIncluded(1, ratio),
         scaledIfIncluded(2, ratio));
 
-    gizmo->getInputGizmo()->cancelEditing();
-    gizmo->setScale(newScale);
+    gizmoRef->getInputGizmo()->cancelEditing();
+    gizmoRef->setScale(newScale);
     return TRUE;
 }
 
@@ -167,7 +167,7 @@ double ScaleGizmoInteractionTechnique::scaledIfIncluded(int axis,
 
 void ScaleGizmoInteractionTechnique::endGesture()
 {
-    dragViewport = NULL;
+    dragViewportRef = NULL;
     dragGroup = ScaleGizmo::NULL_GROUP;
     hasDragStartScale = FALSE;
     dragStartScale = Vector3Dd();
@@ -176,16 +176,17 @@ void ScaleGizmoInteractionTechnique::endGesture()
 
 int ScaleGizmoInteractionTechnique::calculateSelection(int x, int y)
 {
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `ScaleGizmo::getCamera`; valid in this function; never deleted here.
+    Camera* cameraRef = gizmoRef->getCamera();
 
-    if ( camera == NULL ) {
+    if ( cameraRef == NULL ) {
         active = FALSE;
         return ScaleGizmo::NULL_GROUP;
     }
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
-    Ray ray = CameraRaySampler(*camera).generateRay(x, y);
-    int selection = gizmo->pickElement(ray);
+    Ray ray = CameraRaySampler(*cameraRef).generateRay(x, y);
+    int selection = gizmoRef->pickElement(ray);
 
     active = selection != ScaleGizmo::NULL_GROUP;
 
@@ -194,16 +195,17 @@ int ScaleGizmoInteractionTechnique::calculateSelection(int x, int y)
 
 double ScaleGizmoInteractionTechnique::distanceToOrigin(int x, int y)
 {
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `ScaleGizmo::getCamera`; valid in this function; never deleted here.
+    Camera* cameraRef = gizmoRef->getCamera();
 
-    if ( camera == NULL ) {
+    if ( cameraRef == NULL ) {
         return 0.0;
     }
-    camera->updateVectors();
+    cameraRef->updateVectors();
 
     Vector3Dd projected;
 
-    if ( !camera->projectPointUsingRayMethod(gizmo->getPosition(),
+    if ( !cameraRef->projectPointUsingRayMethod(gizmoRef->getPosition(),
                                              &projected) ) {
         return 0.0;
     }

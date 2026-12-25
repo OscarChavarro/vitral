@@ -51,12 +51,12 @@ operator()(const Quality q) const
 
 _TriangleBadness
 _DelaunayMeshSizeCriteria2::IsBad::
-operator()(_DelaunayMeshFaceBase2* fh,
+operator()(_DelaunayMeshFaceBase2* fhRef,
            Quality& q) const
 {
-  const Point2& pa = fh->vertex(0)->point();
-  const Point2& pb = fh->vertex(1)->point();
-  const Point2& pc = fh->vertex(2)->point();
+  const Point2& pa = fhRef->vertex(0)->point();
+  const Point2& pb = fhRef->vertex(1)->point();
+  const Point2& pc = fhRef->vertex(2)->point();
 
   double
     a = _PlanarConstructions::squaredDistance(pb, pc),

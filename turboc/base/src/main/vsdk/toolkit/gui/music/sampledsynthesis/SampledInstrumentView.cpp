@@ -17,8 +17,10 @@ static const double REGIONS_HEIGHT = 24.0;
 static const double LOWEST_KEY = 12.0;
 static const double HIGHEST_KEY = 120.0;
 static const double SMALLEST_REGION = 6.0;
+/// BORROW: string constant; never deleted.
 static const char *const COLUMN_TITLES[SampledInstrumentView::COLUMNS] = {"Recording", "Along the note",
                                                                          "Sound of the key"};
+/// BORROW: string constant; never deleted.
 static const char *const LINE_TITLES[SampledInstrumentView::COLUMNS][SampledInstrumentView::LINES] = {
     {"Recorded", "Samples", "Rate", "Loop", "Loop pitch"},
     {"Attack", "Held", "Release", "Tremolo", "Vibrato"},
@@ -166,7 +168,9 @@ String SampledInstrumentView::getInstrumentName(int index) const
 String SampledInstrumentView::getInstrumentTitle() const
 {
     const String &file = getFile(getInstrumentIndex());
-    const SampledInstrument *shown = getInstrument();
+    /// BORROW: result of `SampledInstrumentView::getInstrument`; valid in this function; never
+    /// deleted here.
+    const SampledInstrument *shownRef = getInstrument();
     String text = InstrumentView::getInstrumentTitle();
 
     if (!file.isEmpty())
@@ -175,11 +179,11 @@ String SampledInstrumentView::getInstrumentTitle() const
         text += file;
         text += extension;
     }
-    if (shown != NULL)
+    if (shownRef != NULL)
     {
         text += ", ";
-        text += String::valueOf(shown->getRegionCount());
-        text += shown->getRegionCount() == 1 ? " sound" : " sounds";
+        text += String::valueOf(shownRef->getRegionCount());
+        text += shownRef->getRegionCount() == 1 ? " sound" : " sounds";
     }
     return text;
 }
@@ -213,8 +217,10 @@ BOOLEAN SampledInstrumentView::hasSound(int key) const
 void SampledInstrumentView::showInstrument()
 {
     monitor.stop();
-    const SampledInstrument *shown = getInstrument();
-    regionIndex = shown == NULL ? 0 : shown->getRegionIndexOfKey(getShownKey());
+    /// BORROW: result of `SampledInstrumentView::getInstrument`; valid in this function; never
+    /// deleted here.
+    const SampledInstrument *shownRef = getInstrument();
+    regionIndex = shownRef == NULL ? 0 : shownRef->getRegionIndexOfKey(getShownKey());
 }
 
 void SampledInstrumentView::select(int instrument, const SampledInstrumentPart &part)
@@ -225,17 +231,19 @@ void SampledInstrumentView::select(int instrument, const SampledInstrumentPart &
 void SampledInstrumentView::showElement(int element)
 {
     selected = SampledInstrumentPart::ofNumber(element);
-    const SampledInstrument *shown = getInstrument();
+    /// BORROW: result of `SampledInstrumentView::getInstrument`; valid in this function; never
+    /// deleted here.
+    const SampledInstrument *shownRef = getInstrument();
     const int region = selected.getRegion();
-    if (shown == NULL || region < 0 || region >= (int)shown->getRegionCount() || region == regionIndex)
+    if (shownRef == NULL || region < 0 || region >= (int)shownRef->getRegionCount() || region == regionIndex)
     {
         return;
     }
     regionIndex = region;
     monitor.stop();
-    if (!isPercussion() && shown->getRegionIndexOfKey(getShownKey()) != region)
+    if (!isPercussion() && shownRef->getRegionIndexOfKey(getShownKey()) != region)
     {
-        const SampledRegion &chosen = shown->getRegion(region);
+        const SampledRegion &chosen = shownRef->getRegion(region);
         // As Java, which rounds the halves up
         const double root = Math::floor(chosen.getRootPitch() + 0.5);
         const double pitch = Math::max(Math::ceil(chosen.getLowPitch()),
@@ -246,8 +254,10 @@ void SampledInstrumentView::showElement(int element)
 
 const SampledRegion *SampledInstrumentView::getRegion() const
 {
-    const SampledInstrument *shown = getInstrument();
-    return shown == NULL ? NULL : &shown->getRegion(regionIndex);
+    /// BORROW: result of `SampledInstrumentView::getInstrument`; valid in this function; never
+    /// deleted here.
+    const SampledInstrument *shownRef = getInstrument();
+    return shownRef == NULL ? NULL : &shownRef->getRegion(regionIndex);
 }
 
 int SampledInstrumentView::getTabCount() const
@@ -276,12 +286,14 @@ BOOLEAN SampledInstrumentView::isTabPlayed(int /*tab*/) const
 
 void SampledInstrumentView::startMonitor(int key)
 {
-    const SampledInstrument *shown = getInstrument();
-    if (shown == NULL)
+    /// BORROW: result of `SampledInstrumentView::getInstrument`; valid in this function; never
+    /// deleted here.
+    const SampledInstrument *shownRef = getInstrument();
+    if (shownRef == NULL)
     {
         return;
     }
-    const int played = shown->getRegionIndexOfKey(key);
+    const int played = shownRef->getRegionIndexOfKey(key);
     if (played != regionIndex)
     {
         regionIndex = played;
@@ -399,12 +411,14 @@ int SampledInstrumentView::findElement(double x, double y) const
     int i;
     int column;
 
-    const SampledInstrument *shown = getInstrument();
-    if (shown == NULL)
+    /// BORROW: result of `SampledInstrumentView::getInstrument`; valid in this function; never
+    /// deleted here.
+    const SampledInstrument *shownRef = getInstrument();
+    if (shownRef == NULL)
     {
         return WHOLE_INSTRUMENT;
     }
-    for (i = 0; i < (int)shown->getRegionCount(); i++)
+    for (i = 0; i < (int)shownRef->getRegionCount(); i++)
     {
         if (getRegionBox(i).contains(x, y))
         {

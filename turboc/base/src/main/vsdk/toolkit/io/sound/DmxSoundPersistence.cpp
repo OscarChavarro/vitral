@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/media/sound/PcmSound.h"
 
 
-PcmSound *DmxSoundPersistence::importSound(PersistenceElement &in, long length, String *outProblem)
+PcmSound *DmxSoundPersistence::importSound(PersistenceElement &in, long length, String *outProblemRef)
 {
     long i;
     String problem;
@@ -11,7 +11,7 @@ PcmSound *DmxSoundPersistence::importSound(PersistenceElement &in, long length, 
 
     if (lump.hasFailed())
     {
-        *outProblem = problem;
+        *outProblemRef = problem;
         return NULL;
     }
     if (lump.size() < HEADER_SIZE || lump.readUnsignedByte(0) != DIGITIZED || lump.readUnsignedByte(1) != 0)

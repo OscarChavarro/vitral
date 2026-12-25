@@ -5,6 +5,7 @@
 class KeyEvent : public PresentationElement {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -166,6 +167,7 @@ private:
     int modifierMask;
 
 public:
+    /// BORROW (return): element of `KEY_NAMES`, string constant; never deleted by the caller.
     static const char* getKeyName(int key);
     static char getKeyCharacter(int key);
 

@@ -66,169 +66,179 @@ BOOLEAN DoomTextureDefinitionPersistence::isStrife(const ArrayList<long> &offset
            !hasSizes(ends, first, DOOM_TEXTURE_SIZE, DOOM_PATCH_SIZE);
 }
 
-BOOLEAN DoomTextureDefinitionPersistence::fail(const char *message, String *outProblem)
+BOOLEAN DoomTextureDefinitionPersistence::fail(const char *messageRef, String *outProblemRef)
 {
-    *outProblem = "DoomTextureDefinitionPersistence: ";
-    *outProblem += message;
+    *outProblemRef = "DoomTextureDefinitionPersistence: ";
+    *outProblemRef += messageRef;
     return FALSE;
 }
 
-BOOLEAN DoomTextureDefinitionPersistence::check(int status, String *outProblem)
+BOOLEAN DoomTextureDefinitionPersistence::check(int status, String *outProblemRef)
 {
-    return status == PERSISTENCE_OK || fail("can not read the lump", outProblem);
+    return status == PERSISTENCE_OK || fail("can not read the lump", outProblemRef);
 }
 
 BOOLEAN DoomTextureDefinitionPersistence::importPatchNames(PersistenceElement &in, long length,
-                                                           DoomPatchNames *outNames, String *outProblem)
+                                                           DoomPatchNames *outNamesRef, String *outProblemRef)
 {
-    PersistenceLabel *label;
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef;
     BOOLEAN imported;
 
     if (length < COUNT_SIZE)
     {
-        return fail("the lump has no count of patch names", outProblem);
+        return fail("the lump has no count of patch names", outProblemRef);
     }
-    label = in.startLabel(PATCH_NAMES_TYPE, "patchNames");
-    imported = importPatchNamesFields(in, length, outNames, outProblem);
+    labelRef = in.startLabel(PATCH_NAMES_TYPE, "patchNames");
+    imported = importPatchNamesFields(in, length, outNamesRef, outProblemRef);
     // It also ends the labels started inside it
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return imported;
 }
 
 BOOLEAN DoomTextureDefinitionPersistence::importPatchNamesFields(PersistenceElement &in, long length,
-                                                                 DoomPatchNames *outNames, String *outProblem)
+                                                                 DoomPatchNames *outNamesRef, String *outProblemRef)
 {
     DoomPatchNames patchNames;
-    PersistenceLabel *namesLabel;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *namesLabelRef;
     unsigned long patchCount = 0;
     unsigned long i;
 
-    if (!check(in.readUInt32LE(&patchCount), outProblem))
+    if (!check(in.readUInt32LE(&patchCount), outProblemRef))
     {
         return FALSE;
     }
     if (patchCount > (unsigned long)((length - COUNT_SIZE) / DoomPatchNames::NAME_SIZE))
     {
-        return fail("the count of patch names is not valid", outProblem);
+        return fail("the count of patch names is not valid", outProblemRef);
     }
-    namesLabel = in.startLabel(NAMES_TYPE, "names");
+    namesLabelRef = in.startLabel(NAMES_TYPE, "names");
     for (i = 0; i < patchCount; i++)
     {
         String patchName;
 
-        if (!check(in.readFixedSizeAsciiString(DoomPatchNames::NAME_SIZE, &patchName), outProblem))
+        if (!check(in.readFixedSizeAsciiString(DoomPatchNames::NAME_SIZE, &patchName), outProblemRef))
         {
             return FALSE;
         }
         patchNames.add(patchName);
     }
-    in.endLabel(namesLabel);
-    *outNames = patchNames;
+    in.endLabel(namesLabelRef);
+    *outNamesRef = patchNames;
     return TRUE;
 }
 
 BOOLEAN DoomTextureDefinitionPersistence::importTextureDefinitions(PersistenceElement &in, long length,
                                                                    const DoomPatchNames &patchNames,
-                                                                   ArrayList<DoomTextureDefinition> *outTextures,
-                                                                   String *outProblem)
+                                                                   ArrayList<DoomTextureDefinition> *outTexturesRef,
+                                                                   String *outProblemRef)
 {
-    PersistenceLabel *label;
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef;
     BOOLEAN imported;
     long start = 0;
 
     if (length < COUNT_SIZE)
     {
-        return fail("the lump has no count of textures", outProblem);
+        return fail("the lump has no count of textures", outProblemRef);
     }
-    if (!check(in.position(&start), outProblem))
+    if (!check(in.position(&start), outProblemRef))
     {
         return FALSE;
     }
-    label = in.startLabel(TEXTURES_TYPE, "textureDefinitions");
-    imported = importTextureDefinitionsFields(in, start, length, patchNames, outTextures, outProblem);
+    labelRef = in.startLabel(TEXTURES_TYPE, "textureDefinitions");
+    imported = importTextureDefinitionsFields(in, start, length, patchNames, outTexturesRef, outProblemRef);
     // It also ends the labels started inside it
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return imported;
 }
 
 BOOLEAN DoomTextureDefinitionPersistence::importTextureDefinitionsFields(PersistenceElement &in, long start,
                                                                          long length,
                                                                          const DoomPatchNames &patchNames,
-                                                                         ArrayList<DoomTextureDefinition> *outTextures,
-                                                                         String *outProblem)
+                                                                         ArrayList<DoomTextureDefinition> *outTexturesRef,
+                                                                         String *outProblemRef)
 {
     ArrayList<long> offsets;
-    PersistenceLabel *offsetsLabel;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *offsetsLabelRef;
     long textureCount = 0;
     long i;
 
-    if (!check(in.readInt32LE(&textureCount), outProblem))
+    if (!check(in.readInt32LE(&textureCount), outProblemRef))
     {
         return FALSE;
     }
     if (textureCount < 0 || textureCount > (length - COUNT_SIZE) / OFFSET_SIZE)
     {
-        return fail("the count of textures is not valid", outProblem);
+        return fail("the count of textures is not valid", outProblemRef);
     }
-    offsetsLabel = in.startLabel(OFFSETS_TYPE, "offsets");
+    offsetsLabelRef = in.startLabel(OFFSETS_TYPE, "offsets");
     for (i = 0; i < textureCount; i++)
     {
         long offset = 0;
 
-        if (!check(in.readInt32LE(&offset), outProblem))
+        if (!check(in.readInt32LE(&offset), outProblemRef))
         {
             return FALSE;
         }
         offsets.add(offset);
     }
-    in.endLabel(offsetsLabel);
-    return importTextures(in, start, length, offsets, patchNames, outTextures, outProblem);
+    in.endLabel(offsetsLabelRef);
+    return importTextures(in, start, length, offsets, patchNames, outTexturesRef, outProblemRef);
 }
 
 BOOLEAN DoomTextureDefinitionPersistence::importTextures(PersistenceElement &in, long start, long length,
                                                          const ArrayList<long> &offsets,
                                                          const DoomPatchNames &patchNames,
-                                                         ArrayList<DoomTextureDefinition> *outTextures,
-                                                         String *outProblem)
+                                                         ArrayList<DoomTextureDefinition> *outTexturesRef,
+                                                         String *outProblemRef)
 {
     const BOOLEAN strife = isStrife(offsets, length);
     const long textureSize = strife ? (long)STRIFE_TEXTURE_SIZE : (long)DOOM_TEXTURE_SIZE;
     ArrayList<DoomTextureDefinition> textures;
-    PersistenceLabel *texturesLabel = in.startLabel(TEXTURES_TYPE, "textures");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *texturesLabelRef = in.startLabel(TEXTURES_TYPE, "textures");
     long i;
 
     for (i = 0; i < offsets.size(); i++)
     {
         const long offset = offsets.get(i);
-        PersistenceLabel *textureLabel;
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *textureLabelRef;
         DoomTextureDefinition texture;
         long position = 0;
 
         if (offset < 0 || offset > length - textureSize)
         {
-            return fail("a texture is out of the lump", outProblem);
+            return fail("a texture is out of the lump", outProblemRef);
         }
-        if (!check(in.position(&position), outProblem) ||
-            (position != start + offset && !check(in.seek(start + offset), outProblem)))
+        if (!check(in.position(&position), outProblemRef) ||
+            (position != start + offset && !check(in.seek(start + offset), outProblemRef)))
         {
             return FALSE;
         }
-        textureLabel = in.startLabel(TEXTURE_TYPE, "texture");
-        if (!importTexture(in, length - offset - textureSize, strife, patchNames, &texture, outProblem))
+        textureLabelRef = in.startLabel(TEXTURE_TYPE, "texture");
+        if (!importTexture(in, length - offset - textureSize, strife, patchNames, &texture, outProblemRef))
         {
             return FALSE;
         }
         textures.add(texture);
-        in.endLabel(textureLabel);
+        in.endLabel(textureLabelRef);
     }
-    in.endLabel(texturesLabel);
-    *outTextures = textures;
+    in.endLabel(texturesLabelRef);
+    *outTexturesRef = textures;
     return TRUE;
 }
 
 BOOLEAN DoomTextureDefinitionPersistence::importTexture(PersistenceElement &in, long room, BOOLEAN strife,
                                                         const DoomPatchNames &patchNames,
-                                                        DoomTextureDefinition *outTexture, String *outProblem)
+                                                        DoomTextureDefinition *outTextureRef, String *outProblemRef)
 {
     ArrayList<DoomPatchPlacement> patches;
     String name;
@@ -238,81 +248,86 @@ BOOLEAN DoomTextureDefinitionPersistence::importTexture(PersistenceElement &in, 
     int height = 0;
     int patchCount = 0;
 
-    if (!check(in.readFixedSizeAsciiString(TEXTURE_NAME_SIZE, &name), outProblem) ||
-        !check(in.readInt32LE(&unused), outProblem) || !check(in.readInt16LE(&width), outProblem) ||
-        !check(in.readInt16LE(&height), outProblem) || (!strife && !check(in.readInt32LE(&unused), outProblem)) ||
-        !check(in.readInt16LE(&patchCount), outProblem))
+    if (!check(in.readFixedSizeAsciiString(TEXTURE_NAME_SIZE, &name), outProblemRef) ||
+        !check(in.readInt32LE(&unused), outProblemRef) || !check(in.readInt16LE(&width), outProblemRef) ||
+        !check(in.readInt16LE(&height), outProblemRef) || (!strife && !check(in.readInt32LE(&unused), outProblemRef)) ||
+        !check(in.readInt16LE(&patchCount), outProblemRef))
     {
         return FALSE;
     }
     if (patchCount > room / (strife ? (long)STRIFE_PATCH_SIZE : (long)DOOM_PATCH_SIZE))
     {
-        return fail("a texture has patches out of the lump", outProblem);
+        return fail("a texture has patches out of the lump", outProblemRef);
     }
-    if (!importPlacements(in, patchCount, strife, patchNames, &patches, outProblem))
+    if (!importPlacements(in, patchCount, strife, patchNames, &patches, outProblemRef))
     {
         return FALSE;
     }
-    *outTexture = DoomTextureDefinition(name, width, height, patches);
+    *outTextureRef = DoomTextureDefinition(name, width, height, patches);
     return TRUE;
 }
 
 BOOLEAN DoomTextureDefinitionPersistence::importPlacements(PersistenceElement &in, int patchCount, BOOLEAN strife,
                                                            const DoomPatchNames &patchNames,
-                                                           ArrayList<DoomPatchPlacement> *outPatches,
-                                                           String *outProblem)
+                                                           ArrayList<DoomPatchPlacement> *outPatchesRef,
+                                                           String *outProblemRef)
 {
-    PersistenceLabel *patchesLabel = in.startLabel(PLACEMENTS_TYPE, "patches");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *patchesLabelRef = in.startLabel(PLACEMENTS_TYPE, "patches");
     int i;
 
     for (i = 0; i < patchCount; i++)
     {
-        PersistenceLabel *patchLabel = in.startLabel(PLACEMENT_TYPE, "patch");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *patchLabelRef = in.startLabel(PLACEMENT_TYPE, "patch");
         DoomPatchPlacement patch;
 
-        if (!importPlacement(in, patchLabel, strife, patchNames, &patch, outProblem))
+        if (!importPlacement(in, patchLabelRef, strife, patchNames, &patch, outProblemRef))
         {
             return FALSE;
         }
-        outPatches->add(patch);
-        in.endLabel(patchLabel);
+        outPatchesRef->add(patch);
+        in.endLabel(patchLabelRef);
     }
-    in.endLabel(patchesLabel);
+    in.endLabel(patchesLabelRef);
     return TRUE;
 }
 
-BOOLEAN DoomTextureDefinitionPersistence::importPlacement(PersistenceElement &in, PersistenceLabel *patchLabel,
+BOOLEAN DoomTextureDefinitionPersistence::importPlacement(PersistenceElement &in, PersistenceLabel *patchLabelRef,
                                                           BOOLEAN strife, const DoomPatchNames &patchNames,
-                                                          DoomPatchPlacement *outPatch, String *outProblem)
+                                                          DoomPatchPlacement *outPatchRef, String *outProblemRef)
 {
-    PersistenceLabel *indexLabel;
+    /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+    PersistenceLabel *indexLabelRef;
     // stepDirection and colorMap, which nothing uses
     int unused = 0;
     int originX = 0;
     int originY = 0;
     int patchIndex = 0;
 
-    if (!check(in.readInt16LE(&originX), outProblem) || !check(in.readInt16LE(&originY), outProblem))
+    if (!check(in.readInt16LE(&originX), outProblemRef) || !check(in.readInt16LE(&originY), outProblemRef))
     {
         return FALSE;
     }
-    indexLabel = in.startLabel(PATCH_INDEX_TYPE, "patchIndex");
-    if (!check(in.readInt16LE(&patchIndex), outProblem))
+    indexLabelRef = in.startLabel(PATCH_INDEX_TYPE, "patchIndex");
+    if (!check(in.readInt16LE(&patchIndex), outProblemRef))
     {
         return FALSE;
     }
     if (patchIndex < 0 || patchIndex >= patchNames.getCount())
     {
-        return fail("a texture refers to a patch that PNAMES has not", outProblem);
+        return fail("a texture refers to a patch that PNAMES has not", outProblemRef);
     }
     const String &name = patchNames.getName(patchIndex);
     // C++ port note: one String temporary per statement (gcc 2.7.2)
     String text = String::valueOf((long)patchIndex);
     text += ": ";
     text += name;
-    indexLabel->setText(text);
-    in.endLabel(indexLabel);
-    if (!strife && (!check(in.readInt16LE(&unused), outProblem) || !check(in.readInt16LE(&unused), outProblem)))
+    indexLabelRef->setText(text);
+    in.endLabel(indexLabelRef);
+    if (!strife && (!check(in.readInt16LE(&unused), outProblemRef) || !check(in.readInt16LE(&unused), outProblemRef)))
     {
         return FALSE;
     }
@@ -322,7 +337,7 @@ BOOLEAN DoomTextureDefinitionPersistence::importPlacement(PersistenceElement &in
     text += ", ";
     text += String::valueOf((long)originY);
     text += ")";
-    patchLabel->setText(text);
-    *outPatch = DoomPatchPlacement(name, originX, originY, patchIndex);
+    patchLabelRef->setText(text);
+    *outPatchRef = DoomPatchPlacement(name, originX, originY, patchIndex);
     return TRUE;
 }

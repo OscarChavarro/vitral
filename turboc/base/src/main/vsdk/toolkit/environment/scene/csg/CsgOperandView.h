@@ -21,12 +21,17 @@ class RaySolidClassification;
 class CsgOperandView {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
     virtual ~CsgOperandView();
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while
+    /// the operand lives; never deleted by the caller.
     virtual const Geometry* getGeometry() const = 0;
     virtual Matrix4x4d getAffinePlacement() const = 0;
     // Output matrices are usable only when the returned status is Valid.
     virtual AffinePlacementStatus::Value queryAffinePlacement(Matrix4x4d& forward, Matrix4x4d& inverse) const;
+    /// BORROW (return): nested expression, or null for a leaf; valid while the operand lives; never
+    /// deleted by the caller.
     virtual const CsgExpression* getChildExpression() const;
     // Opt in only when child and placement fully describe this view's solid.
     virtual BOOLEAN isStructuralTraversalSafe() const;
@@ -44,6 +49,7 @@ public:
     virtual BOOLEAN queryModificationVersion(long long& version) const;
     // C++ port note: replaces the dynamic_cast to CsgBodyOperand of the cpp
     // version (no RTTI on legacy compilers); NULL unless this is one.
+    /// BORROW (return): this object; never deleted by the caller.
     virtual const CsgBodyOperand* getBodyOperand() const;
 };
 #endif

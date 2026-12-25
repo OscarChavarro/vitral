@@ -42,9 +42,13 @@ class DoomDemoPersistence
     enum { OLD_HEADER_SIZE = 3 };
 
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const DEMO_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PLAYERS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const COMMANDS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const COMMAND_TYPE;
 
     DoomDemoPersistence();
@@ -56,28 +60,39 @@ class DoomDemoPersistence
     DoomDemo::LONG_TICS_VERSION, or a demo before Doom 1.4). Throws
     java::IOException when the lump can not be read, nobody plays or it does
     not end with the END_MARKER.
-    C++ port note: NULL too when it fails, with the problem in `outProblem`,
+    C++ port note: NULL too when it fails, with the problem in `outProblemRef`,
     which stays empty for the demo of another engine
     */
-    static DoomDemo *importDemo(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static DoomDemo *importDemo(PersistenceElement &in, long length, String *outProblemRef);
 
   private:
-    static DoomDemo *importFields(PersistenceElement &in, long length, String *outProblem);
-    static BOOLEAN importPlayers(PersistenceElement &in, BOOLEAN *outPlaying, String *outProblem);
-    static long countOf(const BOOLEAN *playing);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static DoomDemo *importFields(PersistenceElement &in, long length, String *outProblemRef);
+    /// BORROW: `outPlayingRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importPlayers(PersistenceElement &in, BOOLEAN *outPlayingRef, String *outProblemRef);
+    /// BORROW: `playingRef`: valid during the call; never deleted here.
+    static long countOf(const BOOLEAN *playingRef);
     static long commandSize(BOOLEAN longTics);
     static long ticsOf(long remaining, long players, BOOLEAN longTics);
+    /// BORROW: `outEndedRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN endedAtTheMarker(long remaining, long commandCount, long players, BOOLEAN longTics,
-                                    BOOLEAN *outEnded, String *outProblem);
-    static BOOLEAN skipTheRest(PersistenceElement &in, long count, String *outProblem);
-    static BOOLEAN checkEndMarker(int endMarker, String *outProblem);
+                                    BOOLEAN *outEndedRef, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN skipTheRest(PersistenceElement &in, long count, String *outProblemRef);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN checkEndMarker(int endMarker, String *outProblemRef);
     static long restAfterTheEnd(long remaining, long commandCount, BOOLEAN longTics);
+    /// BORROW: `outCommandsRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importCommands(PersistenceElement &in, long remaining, long players, BOOLEAN longTics,
-                                  ArrayList<DoomTicCommand> *outCommands, String *outProblem);
+                                  ArrayList<DoomTicCommand> *outCommandsRef, String *outProblemRef);
     /**
     C++ port note: TRUE when a read succeeded; else FALSE, with the problem
     */
-    static BOOLEAN read(int status, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN read(int status, String *outProblemRef);
 };
 
 #endif

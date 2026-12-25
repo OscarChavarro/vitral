@@ -10,15 +10,16 @@ const int LabelImageComposer::BORDER_PASS_OFFSETS[4][2] = {
 };
 const int LabelImageComposer::BORDER_FOREGROUND_OFFSET[2] = { 1, 1 };
 
-ArrayList<long> LabelImageComposer::decodeUtf8(const char* bytes,
+ArrayList<long> LabelImageComposer::decodeUtf8(const char* bytesRef,
                                                      long length)
 {
     ArrayList<long> codePoints;
-    const unsigned char* b = (const unsigned char*)(bytes);
+    /// BORROW: parameter `bytesRef`; valid in this function; never deleted here.
+    const unsigned char* bRef = (const unsigned char*)(bytesRef);
     long i = 0;
 
-    while ( b != NULL && i < length && b[i] != 0 ) {
-        long c = b[i] & 0xFF;
+    while ( bRef != NULL && i < length && bRef[i] != 0 ) {
+        long c = bRef[i] & 0xFF;
         int extra = 0;
 
         if ( (c & 0xE0) == 0xC0 ) {
@@ -34,9 +35,9 @@ ArrayList<long> LabelImageComposer::decodeUtf8(const char* bytes,
             extra = 3;
         }
         i++;
-        for ( ; extra > 0 && i < length && (b[i] & 0xC0) == 0x80;
+        for ( ; extra > 0 && i < length && (bRef[i] & 0xC0) == 0x80;
               extra--, i++ ) {
-            c = (c << 6) | (b[i] & 0x3F);
+            c = (c << 6) | (bRef[i] & 0x3F);
         }
         codePoints.add(c);
     }
@@ -53,9 +54,9 @@ int LabelImageComposer::calculateLabelHeight(int ascender, int descender)
     return Math::max(1, ascender + descender + 2 * MARGIN);
 }
 
-void LabelImageComposer::addGlyphCoverage(int* coverage, int width,
+void LabelImageComposer::addGlyphCoverage(int* coverageRef, int width,
                                           int height,
-                                          const unsigned char* glyph,
+                                          const unsigned char* glyphRef,
                                           int glyphWidth, int glyphRows,
                                           int pitch, int x0, int y0)
 {
@@ -70,15 +71,15 @@ void LabelImageComposer::addGlyphCoverage(int* coverage, int width,
                 continue;
             }
             // C++ port note: long indexes (int has 16 bits in Turbo C++ 3.0)
-            int a = glyph[(long)y * pitch + x];
+            int a = glyphRef[(long)y * pitch + x];
             long at = (long)ty * width + tx;
-            coverage[at] = Math::max(coverage[at], a);
+            coverageRef[at] = Math::max(coverageRef[at], a);
         }
     }
 }
 
 RGBAImageUncompressed* LabelImageComposer::composeCoverageImage(
-    const int* coverage, int width, int height, const ColorRgb& color)
+    const int* coverageRef, int width, int height, const ColorRgb& color)
 {
     char r = (char)(int)(color.r() * 255.0);
     char g = (char)(int)(color.g() * 255.0);
@@ -96,9 +97,10 @@ RGBAImageUncompressed* LabelImageComposer::composeCoverageImage(
             rgba.get(out) = r;
             rgba.get(out + 1) = g;
             rgba.get(out + 2) = b;
-            rgba.get(out + 3) = (char)coverage[(long)y * width + x];
+            rgba.get(out + 3) = (char)coverageRef[(long)y * width + x];
         }
     }
+    /// OWN: returned to the caller.
     RGBAImageUncompressed* image = new RGBAImageUncompressed();
     image->setRawImage(width, height, size > 0 ? &rgba.get(0) : (char *)NULL);
     return image;

@@ -27,6 +27,7 @@ public:
     @return an image with the text on transparent background, owned by the
     caller
     */
+    /// OWN (return): new image, or null; the caller deletes it.
     virtual RGBAImageUncompressed* createLabelImage(const String& text,
         const ColorRgb& color, int fontSize) = 0;
 
@@ -35,6 +36,7 @@ public:
     @param color the color of the text
     @return an image with the text with the default font size
     */
+    /// OWN (return): new image, or null; the caller deletes it.
     RGBAImageUncompressed* createLabelImage(const String& text,
                                             const ColorRgb& color)
     {

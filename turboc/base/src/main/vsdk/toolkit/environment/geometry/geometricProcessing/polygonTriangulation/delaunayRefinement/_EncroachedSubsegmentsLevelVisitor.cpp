@@ -38,14 +38,15 @@ void
 _EncroachedSubsegmentsLevelVisitor::
 beforeConflicts(const Edge& e, const Point&)
 {
-  const FaceHandle fh = e.getFirst();
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const FaceHandle fhRef = e.getFirst();
   const int edgeIndex = e.getSecond();
 
   _EncroachedSubsegmentsLevelBase::SplitSubsegment subsegment;
-  subsegment.setStartVertex(fh->vertex(_TriangulationCwCcw2::cw (edgeIndex)));
-  subsegment.setEndVertex(fh->vertex(_TriangulationCwCcw2::ccw(edgeIndex)));
-  subsegment.setRightInDomain(fh->isInDomain());
-  subsegment.setLeftInDomain(fh->neighbor(edgeIndex)->isInDomain());
+  subsegment.setStartVertex(fhRef->vertex(_TriangulationCwCcw2::cw (edgeIndex)));
+  subsegment.setEndVertex(fhRef->vertex(_TriangulationCwCcw2::ccw(edgeIndex)));
+  subsegment.setRightInDomain(fhRef->isInDomain());
+  subsegment.setLeftInDomain(fhRef->neighbor(edgeIndex)->isInDomain());
   edgesMesher.setSplitSubsegment(subsegment);
 }
 
@@ -53,8 +54,9 @@ void
 _EncroachedSubsegmentsLevelVisitor::
 beforeInsertion(const Edge&, const Point& p, Zone& z)
 {
-  const FaceHandle noFace = NULL;
-  facesMesher.beforeInsertionImpl(noFace, p, z);
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  const FaceHandle noFaceRef = NULL;
+  facesMesher.beforeInsertionImpl(noFaceRef, p, z);
   if(z.getLocateType() == _Triangulation2::VERTEX) {
     zoneFaces = z.getFaces();
   } else {
@@ -64,7 +66,7 @@ beforeInsertion(const Edge&, const Point& p, Zone& z)
 
 void
 _EncroachedSubsegmentsLevelVisitor::
-afterInsertion(const VertexHandle& v)
+afterInsertion(const VertexHandle& vRef)
 {
   _ConstrainedMesh& tr = facesMesher.triangulationRefImpl();
   const _EncroachedSubsegmentsLevelBase::SplitSubsegment& subsegment = edgesMesher.getSplitSubsegment();
@@ -72,19 +74,20 @@ afterInsertion(const VertexHandle& v)
   int dummy = 0;
   // if we put edgeIndex instead of dummy, Intel C++ does not find
   // a matching function for isEdge
-  FaceHandle fh = NULL;
+  /// ARENA: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  FaceHandle fhRef = NULL;
 
-  tr.isEdge(subsegment.getStartVertex(), v, fh, dummy);
+  tr.isEdge(subsegment.getStartVertex(), vRef, fhRef, dummy);
   // set fh to the face at the right of [va,v]
 
-  _TriangulationDsFaceCirculator2 fc = tr.incidentFaces(v, fh), fcbegin(fc);
+  _TriangulationDsFaceCirculator2 fc = tr.incidentFaces(vRef, fhRef), fcbegin(fc);
   // circulators are counterclockwise, so we start at the right of
   // [va,v]
   do {
     if( !tr.isInfinite(fc) )
       fc->setInDomain(subsegment.isRightInDomain());
     ++fc;
-  } while ( fc->vertex(tr.ccw(fc->index(v))) != subsegment.getEndVertex() );
+  } while ( fc->vertex(tr.ccw(fc->index(vRef))) != subsegment.getEndVertex() );
   // we are now at the left of [va,vb]
   do {
     if( !tr.isInfinite(fc) )
@@ -93,7 +96,7 @@ afterInsertion(const VertexHandle& v)
   } while ( fc != fcbegin );
 
   // then let's update bad faces
-  if(zoneFaces.isEmpty()) facesMesher.computeNewBadTriangles(v);
+  if(zoneFaces.isEmpty()) facesMesher.computeNewBadTriangles(vRef);
   else facesMesher.computeNewBadTriangles(zoneFaces);
 }
 

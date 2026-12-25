@@ -52,14 +52,14 @@ void Protected286ModeRgbImage::putPixel(int x, int y, char r, char g, char b)
 }
 void Protected286ModeRgbImage::putPixelRgb(int x, int y, RGBPixel* p)
 {
-    if (p) putPixel(x, y, p->r, p->g, p->b);
+    if (p) putPixel(x, y, p->getR(), p->getG(), p->getB());
 }
 void Protected286ModeRgbImage::getPixelRgb(int x, int y, RGBPixel* p) const
 {
     unsigned long offset;
     if (!p || x < 0 || y < 0 || x >= width || y >= height) return;
     offset = ((unsigned long)(height - 1 - y) * width + x) * 3UL;
-    p->r = readByte(offset); p->g = readByte(offset + 1); p->b = readByte(offset + 2);
+    p->setR(readByte(offset)); p->setG(readByte(offset + 1)); p->setB(readByte(offset + 2));
 }
 RGBPixel* Protected286ModeRgbImage::getPixelRgb(int x, int y) const
 {

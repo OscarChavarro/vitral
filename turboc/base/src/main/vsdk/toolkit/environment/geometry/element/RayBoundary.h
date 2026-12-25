@@ -10,7 +10,8 @@ class Geometry;
 class RayBoundary {
 private:
     double t;
-    const Geometry* geometry;
+    /// BORROW: geometry of the scene that was hit; valid while the scene lives; never deleted here.
+    const Geometry* geometryRef;
     BOOLEAN normalReversed;
     // Face/element within the leaf geometry, or -1 when not applicable.
     long surfaceIndex;
@@ -29,13 +30,16 @@ public:
     RayBoundary(const RayBoundary& other);
     RayBoundary& operator=(const RayBoundary& other);
     ~RayBoundary();
-    RayBoundary(double t, const Geometry* geometry, BOOLEAN normalReversed = FALSE,
+    /// BORROW: `geometryRef`: kept in attribute `geometryRef` (see its owner); never deleted here.
+    RayBoundary(double t, const Geometry* geometryRef, BOOLEAN normalReversed = FALSE,
         long surfaceIndex = -1);
 
     double getT() const { return t; }
     void setT(double value) { t = value; }
-    const Geometry *getGeometry() const { return geometry; }
-    void setGeometry(const Geometry *value) { geometry = value; }
+    /// BORROW (return): attribute `geometryRef`; never deleted by the caller.
+    const Geometry *getGeometry() const { return geometryRef; }
+    /// BORROW: `valueRef`: kept in attribute `geometryRef` (see its owner); never deleted here.
+    void setGeometry(const Geometry *valueRef) { geometryRef = valueRef; }
     BOOLEAN isNormalReversed() const { return normalReversed; }
     void setNormalReversed(BOOLEAN value) { normalReversed = value; }
     long getSurfaceIndex() const { return surfaceIndex; }

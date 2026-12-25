@@ -69,10 +69,12 @@ private:
     int segmentId2;
 
     /** Half of the null edge left for this ray on each solid. */
-    _PolyhedralBoundedSolidHalfEdge* end[2];
+    /// ARENA: half-edges of the operand solids, one of each; deleted with their solid.
+    _PolyhedralBoundedSolidHalfEdge* endRef[2];
 
     /** Faces crossed, for segments of kind `ACROSS_TWO_FACES`. */
-    _PolyhedralBoundedSolidFace* face[2];
+    /// ARENA: faces of the operand solids, one of each; deleted with their solid.
+    _PolyhedralBoundedSolidFace* faceRef[2];
 
 public:
     _SetOperationCurveRay(const Vector3Dd& position,
@@ -80,15 +82,25 @@ public:
 
     const Vector3Dd &getPosition() const { return position; }
     const Vector3Dd &getDirection() const { return direction; }
+    /// BORROW (return): array `place`; never deleted by the caller.
     const int *getPlace() const { return place; }
+    /// BORROW (return): array `place`; never deleted by the caller.
     int *getPlace() { return place; }
+    /// BORROW (return): array `alongSpoke`; never deleted by the caller.
     const BOOLEAN *getAlongSpoke() const { return alongSpoke; }
+    /// BORROW (return): array `alongSpoke`; never deleted by the caller.
     BOOLEAN *getAlongSpoke() { return alongSpoke; }
+    /// BORROW (return): array `angle`; never deleted by the caller.
     const double *getAngle() const { return angle; }
+    /// BORROW (return): array `angle`; never deleted by the caller.
     double *getAngle() { return angle; }
+    /// BORROW (return): array `insideBefore`; never deleted by the caller.
     const BOOLEAN *getInsideBefore() const { return insideBefore; }
+    /// BORROW (return): array `insideBefore`; never deleted by the caller.
     BOOLEAN *getInsideBefore() { return insideBefore; }
+    /// BORROW (return): array `insideAfter`; never deleted by the caller.
     const BOOLEAN *getInsideAfter() const { return insideAfter; }
+    /// BORROW (return): array `insideAfter`; never deleted by the caller.
     BOOLEAN *getInsideAfter() { return insideAfter; }
     int getSegmentKind() const { return segmentKind; }
     void setSegmentKind(int value) { segmentKind = value; }
@@ -96,10 +108,14 @@ public:
     void setSegmentId1(int value) { segmentId1 = value; }
     int getSegmentId2() const { return segmentId2; }
     void setSegmentId2(int value) { segmentId2 = value; }
-    _PolyhedralBoundedSolidHalfEdge *const *getEnd() const { return end; }
-    _PolyhedralBoundedSolidHalfEdge **getEnd() { return end; }
-    _PolyhedralBoundedSolidFace *const *getFace() const { return face; }
-    _PolyhedralBoundedSolidFace **getFace() { return face; }
+    /// BORROW (return): the two places of the attribute `endRef`; valid while this ray lives.
+    _PolyhedralBoundedSolidHalfEdge *const *getEnd() const { return endRef; }
+    /// BORROW (return): the two places of the attribute `endRef`; valid while this ray lives.
+    _PolyhedralBoundedSolidHalfEdge **getEnd() { return endRef; }
+    /// BORROW (return): the two places of the attribute `faceRef`; valid while this ray lives.
+    _PolyhedralBoundedSolidFace *const *getFace() const { return faceRef; }
+    /// BORROW (return): the two places of the attribute `faceRef`; valid while this ray lives.
+    _PolyhedralBoundedSolidFace **getFace() { return faceRef; }
 };
 
 #endif

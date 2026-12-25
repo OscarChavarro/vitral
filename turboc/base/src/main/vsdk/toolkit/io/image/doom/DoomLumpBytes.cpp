@@ -6,9 +6,9 @@
 // whose count is an int (of 16 bits on Turbo C++ 3.0)
 static const int READ_PIECE = 0x4000;
 
-DoomLumpBytes::DoomLumpBytes(PersistenceElement &in, long length, const char *inReader, const char *type,
-                             const char *name, String *outProblem)
-    : reader(inReader), bytes(), problem(outProblem)
+DoomLumpBytes::DoomLumpBytes(PersistenceElement &in, long length, const char *inReaderRef, const char *typeRef,
+                             const char *nameRef, String *outProblemRef)
+    : readerRef(inReaderRef), bytes(), problemRef(outProblemRef)
 {
     long i;
     long done;
@@ -23,7 +23,9 @@ DoomLumpBytes::DoomLumpBytes(PersistenceElement &in, long length, const char *in
     {
         bytes.add(0);
     }
-    PersistenceLabel *label = in.startLabel(type, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(typeRef, nameRef);
     status = PERSISTENCE_OK;
     for (done = 0; status == PERSISTENCE_OK && done < length; done += READ_PIECE)
     {
@@ -31,7 +33,7 @@ DoomLumpBytes::DoomLumpBytes(PersistenceElement &in, long length, const char *in
 
         status = in.readBytes(&bytes.get(done), 0, (int)piece);
     }
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (status != PERSISTENCE_OK)
     {
         fail("can not read the lump");
@@ -99,13 +101,13 @@ String DoomLumpBytes::readText(long position, long length) const
     return text;
 }
 
-void DoomLumpBytes::fail(const char *message) const
+void DoomLumpBytes::fail(const char *messageRef) const
 {
-    if (problem->isEmpty())
+    if (problemRef->isEmpty())
     {
         // C++ port note: one String temporary per statement (gcc 2.7.2)
-        *problem = reader;
-        *problem += ": ";
-        *problem += message;
+        *problemRef = readerRef;
+        *problemRef += ": ";
+        *problemRef += messageRef;
     }
 }

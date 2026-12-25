@@ -8,16 +8,21 @@
 #include "vsdk/toolkit/gui/feedback/parallel/ParallelProgressMonitorEvent.h"
 class ParallelProgressMonitorProducer : public ProgressMonitor {
 private:
-    ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueue;
+    /// BORROW: event queue of the caller, shared with the consumer; must outlive this producer;
+    /// never deleted here.
+    ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueueRef;
     AtomicLong processedElements;
     volatile long long totalElements;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
+    /// BORROW: `sharedEventQueueRef`: kept in attribute `sharedEventQueueRef` (see its owner);
+    /// never deleted here.
     explicit ParallelProgressMonitorProducer(
-        ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueue);
+        ConcurrentLinkedQueue<ParallelProgressMonitorEvent>* sharedEventQueueRef);
     virtual ~ParallelProgressMonitorProducer() {}
 
     void init(long long totalElementsToProcess);

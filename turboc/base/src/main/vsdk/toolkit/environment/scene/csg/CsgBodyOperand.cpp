@@ -18,8 +18,10 @@ void CsgBodyOperand::getSolidBounds(GeometryBounds& result) const { body.getSoli
 
 BOOLEAN CsgBodyOperand::isSameSolid(const CsgOperandView& other) const
 {
-    const CsgBodyOperand* bodyOperand=other.getBodyOperand();
-    return bodyOperand && CsgSolidEquivalence::same(body,bodyOperand->body);
+    /// BORROW: result of `CsgOperandView::getBodyOperand`; valid in this function; never deleted
+    /// here.
+    const CsgBodyOperand* bodyOperandRef=other.getBodyOperand();
+    return bodyOperandRef && CsgSolidEquivalence::same(body,bodyOperandRef->body);
 }
 
 RaySolidQueryStatus::Value CsgBodyOperand::classifyRay(const Ray& ray, const RayCrossingQuery& query,

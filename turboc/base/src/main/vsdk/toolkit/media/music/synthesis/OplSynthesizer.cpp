@@ -61,7 +61,7 @@ void OplSynthesizer::setChannelAudible(int channel, BOOLEAN audible)
     notes.setChannelAudible(channel, audible);
 }
 
-void OplSynthesizer::render(short *samples, long firstFrame, long frames)
+void OplSynthesizer::render(short *samplesRef, long firstFrame, long frames)
 {
     long i;
 
@@ -73,8 +73,8 @@ void OplSynthesizer::render(short *samples, long firstFrame, long frames)
             advanceChip();
             part -= 1.0;
         }
-        samples[2 * i] = toSample(interpolate(leftSide, part));
-        samples[2 * i + 1] = toSample(interpolate(rightSide, part));
+        samplesRef[2 * i] = toSample(interpolate(leftSide, part));
+        samplesRef[2 * i + 1] = toSample(interpolate(rightSide, part));
     }
 }
 
@@ -92,13 +92,13 @@ void OplSynthesizer::advanceChip()
     rightSide[POINTS - 1] = chip.getRight();
 }
 
-double OplSynthesizer::interpolate(const double *points, double t)
+double OplSynthesizer::interpolate(const double *pointsRef, double t)
 {
-    const double slope = 0.5 * (points[2] - points[0]);
-    const double nextSlope = 0.5 * (points[3] - points[1]);
-    const double difference = points[1] - points[2];
+    const double slope = 0.5 * (pointsRef[2] - pointsRef[0]);
+    const double nextSlope = 0.5 * (pointsRef[3] - pointsRef[1]);
+    const double difference = pointsRef[1] - pointsRef[2];
     return (((2.0 * difference + slope + nextSlope) * t - 3.0 * difference - 2.0 * slope - nextSlope) * t + slope) * t +
-           points[1];
+           pointsRef[1];
 }
 
 short OplSynthesizer::toSample(double value)

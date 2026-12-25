@@ -105,13 +105,14 @@ public:
 
     /**
     The side of a line whose wall is seen at a pixel
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the side in DoomMap::getLineSides(), or NONE when a
     floor, a ceiling or the sky is seen
     */
-    long pick(Camera* camera, double x, double y);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    long pick(Camera* cameraRef, double x, double y);
 
     /**
     The side of a line whose wall is the first surface that a ray meets, or
@@ -122,13 +123,14 @@ public:
     /**
     The sector of the surface that is seen at a pixel: the one of a floor or a
     ceiling, or the one in front of a wall
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the sector in DoomMap::getSectors(), or NONE when the
     sky or nothing is seen
     */
-    long pickSector(Camera* camera, double x, double y);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    long pickSector(Camera* cameraRef, double x, double y);
 
     /**
     The sector of the first surface that a ray meets, or NONE
@@ -138,13 +140,14 @@ public:
     /**
     The leaf of the BSP where the surface that is seen at a pixel is: the one
     of a floor or a ceiling, or the one in front of a wall
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the leaf in DoomMap::getLeaves(), or NONE when the
     sky or nothing is seen
     */
-    long pickLeaf(Camera* camera, double x, double y);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    long pickLeaf(Camera* cameraRef, double x, double y);
 
     /**
     The leaf of the first surface that a ray meets, or NONE
@@ -153,13 +156,14 @@ public:
 
     /**
     The line segment whose wall is seen at a pixel
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the index of the line segment in DoomMap::getLineSegments(), or
     NONE when a floor, a ceiling or the sky is seen
     */
-    long pickLineSegment(Camera* camera, double x, double y);
+    /// BORROW: `cameraRef`: valid during the call; never deleted here.
+    long pickLineSegment(Camera* cameraRef, double x, double y);
 
     /**
     The line segment of the wall that is the first surface that a ray meets,

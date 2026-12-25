@@ -8,7 +8,8 @@ class TriangleMeshGroup;
 
 class GeometryTriangulator {
 public:
-    static BOOLEAN exportToTriangleMeshGroup(Geometry* geometry, TriangleMeshGroup& outGroup);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    static BOOLEAN exportToTriangleMeshGroup(Geometry* geometryRef, TriangleMeshGroup& outGroup);
 };
 
 #endif

@@ -27,7 +27,7 @@ ArrayList<String> DmxGusPatchMapPersistence::splitLine(const String &line)
 }
 
 SampledInstrumentMap *DmxGusPatchMapPersistence::importPatchMap(PersistenceElement &in, long length, int memory,
-                                                                String *outProblem)
+                                                                String *outProblemRef)
 {
     String problem;
     const DoomLumpBytes lump(in, length, "DmxGusPatchMapPersistence",
@@ -67,7 +67,7 @@ SampledInstrumentMap *DmxGusPatchMapPersistence::importPatchMap(PersistenceEleme
     }
     if (lump.hasFailed())
     {
-        *outProblem = problem;
+        *outProblemRef = problem;
         return NULL;
     }
     return new SampledInstrumentMap(map);

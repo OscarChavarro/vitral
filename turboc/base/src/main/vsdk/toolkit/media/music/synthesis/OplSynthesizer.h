@@ -31,6 +31,7 @@ class OplSynthesizer : public MidiSynthesizer
 
     OplChip chip;
     BOOLEAN opl3;
+    /// OWN: each voice deleted in the destructor.
     FmPlayedVoice *voices[OplChip::CHANNELS];
     FmNotes notes;
     /// The last samples of the chip, the oldest one first
@@ -45,7 +46,8 @@ class OplSynthesizer : public MidiSynthesizer
     /**
     The curve of Catmull and Rom between the two points in the middle
     */
-    static double interpolate(const double *points, double t);
+    /// BORROW: `pointsRef`: valid during the call; never deleted here.
+    static double interpolate(const double *pointsRef, double t);
 
     static short toSample(double value);
 
@@ -66,7 +68,8 @@ class OplSynthesizer : public MidiSynthesizer
 
     virtual void setChannelAudible(int channel, BOOLEAN audible);
 
-    virtual void render(short *samples, long firstFrame, long frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void render(short *samplesRef, long firstFrame, long frames);
 };
 
 #endif

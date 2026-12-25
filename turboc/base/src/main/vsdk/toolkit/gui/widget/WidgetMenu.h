@@ -11,6 +11,8 @@ context, not by the menu, as a submenu can also be registered as a popup.
 */
 class WidgetMenu : public WidgetMenuElement {
 private:
+    /// ARENA: nodes of the menu tree of the `Widget` that holds this menu; deleted in
+    /// `Widget::~Widget`.
     ArrayList<WidgetMenuElement*> children;
     String name;
     char mnemonic;
@@ -18,14 +20,18 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
-    explicit WidgetMenu(Widget* c);
+    /// BORROW: `cRef`: kept in attribute `contextRef` (see its owner); never deleted here.
+    explicit WidgetMenu(Widget* cRef);
     virtual ~WidgetMenu() {}
 
     ArrayList<WidgetMenuElement*>& getChildren();
     void setName(const String& n);
-    void addChild(WidgetMenuElement* i);
+    /// ARENA: `iRef`: added to `children`; deleted in `Widget::~Widget` of the widget that holds
+    /// this menu; never deleted here.
+    void addChild(WidgetMenuElement* iRef);
     virtual String toString(int level) const;
     virtual String toString() const;
     virtual BOOLEAN isMenu() const { return TRUE; }

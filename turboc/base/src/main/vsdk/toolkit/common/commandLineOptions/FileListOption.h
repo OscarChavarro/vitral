@@ -19,10 +19,12 @@ class FileListOption : public CommandLineOption {
     BOOLEAN openEnded;
 
   protected:
-    BOOLEAN parseValues(const String *values, CommandLineDiagnostics &diagnostics);
+    /// BORROW: `valuesRef`: valid during the call; never deleted here.
+    BOOLEAN parseValues(const String *valuesRef, CommandLineDiagnostics &diagnostics);
 
   public:
-    FileListOption(const char *name, const char *description);
+    /// BORROW: `nameRef`, `descriptionRef`: valid during the call; never deleted here.
+    FileListOption(const char *nameRef, const char *descriptionRef);
 
     void takeFilesUntilNextOption();
 

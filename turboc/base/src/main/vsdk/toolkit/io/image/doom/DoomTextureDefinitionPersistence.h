@@ -38,13 +38,21 @@ class DoomTextureDefinitionPersistence
     enum { OFFSET_SIZE = 4 };
     enum { TEXTURE_NAME_SIZE = 8 };
 
+    /// BORROW: string constant; never deleted.
     static const char *const PATCH_NAMES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const NAMES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const TEXTURES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const TEXTURE_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const OFFSETS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PLACEMENTS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PLACEMENT_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PATCH_INDEX_TYPE;
 
     DoomTextureDefinitionPersistence();
@@ -67,61 +75,72 @@ class DoomTextureDefinitionPersistence
     /**
     Writes the problem and gives FALSE
     */
-    static BOOLEAN fail(const char *message, String *outProblem);
+    /// BORROW: `messageRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN fail(const char *messageRef, String *outProblemRef);
 
     /**
     C++ port note: FALSE, with the problem, for a read of the element that failed
     */
-    static BOOLEAN check(int status, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN check(int status, String *outProblemRef);
 
-    static BOOLEAN importPatchNamesFields(PersistenceElement &in, long length, DoomPatchNames *outNames,
-                                          String *outProblem);
+    /// BORROW: `outNamesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importPatchNamesFields(PersistenceElement &in, long length, DoomPatchNames *outNamesRef,
+                                          String *outProblemRef);
 
+    /// BORROW: `outTexturesRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importTextureDefinitionsFields(PersistenceElement &in, long start, long length,
                                                   const DoomPatchNames &patchNames,
-                                                  ArrayList<DoomTextureDefinition> *outTextures, String *outProblem);
+                                                  ArrayList<DoomTextureDefinition> *outTexturesRef, String *outProblemRef);
 
     /**
     @param start the position of the lump in the element
     @param offsets the position of each texture in the lump
     */
+    /// BORROW: `outTexturesRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importTextures(PersistenceElement &in, long start, long length, const ArrayList<long> &offsets,
-                                  const DoomPatchNames &patchNames, ArrayList<DoomTextureDefinition> *outTextures,
-                                  String *outProblem);
+                                  const DoomPatchNames &patchNames, ArrayList<DoomTextureDefinition> *outTexturesRef,
+                                  String *outProblemRef);
 
     /**
     @param room the bytes of the lump after the fields of the texture, where its patches are
     */
+    /// BORROW: `outTextureRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importTexture(PersistenceElement &in, long room, BOOLEAN strife, const DoomPatchNames &patchNames,
-                                 DoomTextureDefinition *outTexture, String *outProblem);
+                                 DoomTextureDefinition *outTextureRef, String *outProblemRef);
 
     /**
     The patches of a texture. Each one is read inside its label, whose text is its name and its place
     */
+    /// BORROW: `outPatchesRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importPlacements(PersistenceElement &in, int patchCount, BOOLEAN strife,
-                                    const DoomPatchNames &patchNames, ArrayList<DoomPatchPlacement> *outPatches,
-                                    String *outProblem);
+                                    const DoomPatchNames &patchNames, ArrayList<DoomPatchPlacement> *outPatchesRef,
+                                    String *outProblemRef);
 
     /**
     C++ port note: the fields of a patch, read in the loop of importPlacements in the cpp port
     */
-    static BOOLEAN importPlacement(PersistenceElement &in, PersistenceLabel *patchLabel, BOOLEAN strife,
-                                   const DoomPatchNames &patchNames, DoomPatchPlacement *outPatch,
-                                   String *outProblem);
+    /// BORROW: `patchLabelRef`, `outPatchRef`, `outProblemRef`: valid during the call; never
+    /// deleted here.
+    static BOOLEAN importPlacement(PersistenceElement &in, PersistenceLabel *patchLabelRef, BOOLEAN strife,
+                                   const DoomPatchNames &patchNames, DoomPatchPlacement *outPatchRef,
+                                   String *outProblemRef);
 
   public:
     /**
     The table of PNAMES, field by field; FALSE for a lump that has not the names that it counts
     */
-    static BOOLEAN importPatchNames(PersistenceElement &in, long length, DoomPatchNames *outNames,
-                                    String *outProblem);
+    /// BORROW: `outNamesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importPatchNames(PersistenceElement &in, long length, DoomPatchNames *outNamesRef,
+                                    String *outProblemRef);
 
     /**
     The textures of a lump, field by field
     @param patchNames the table of PNAMES, which gives the names of the patches
     */
+    /// BORROW: `outTexturesRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importTextureDefinitions(PersistenceElement &in, long length, const DoomPatchNames &patchNames,
-                                            ArrayList<DoomTextureDefinition> *outTextures, String *outProblem);
+                                            ArrayList<DoomTextureDefinition> *outTexturesRef, String *outProblemRef);
 };
 
 #endif

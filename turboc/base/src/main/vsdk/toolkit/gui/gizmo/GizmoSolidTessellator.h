@@ -33,11 +33,12 @@ public:
     enum { BOX_NUMBER_OF_FACES = 6 };
 
     /**
-    @param element element of a gizmo
+    @param elementRef element of a gizmo
     @return the matrix that takes the local frame of the element to world
     space
     */
-    static Matrix4x4d localTransform(const SimpleBody* element);
+    /// BORROW: `elementRef`: valid during the call; never deleted here.
+    static Matrix4x4d localTransform(const SimpleBody* elementRef);
 
     /**
     Tessellates the lateral surface of a shaft: a truncated cone from the
@@ -80,10 +81,11 @@ public:
 
     @param local local frame of the element
     @param size lengths of the sides of the box, over each local axis
-    @param outFaces one strip of 4 corners per face of the box
+    @param outFacesRef one strip of 4 corners per face of the box
     */
+    /// BORROW: `outFacesRef`: valid during the call; never deleted here.
     static void buildBoxFaceStrips(const Matrix4x4d& local, const Vector3Dd& size,
-        Vector3Dd outFaces[BOX_NUMBER_OF_FACES][4]);
+        Vector3Dd outFacesRef[BOX_NUMBER_OF_FACES][4]);
 
     /**
     Tessellates a rectangle centered at the local origin, over the local XY

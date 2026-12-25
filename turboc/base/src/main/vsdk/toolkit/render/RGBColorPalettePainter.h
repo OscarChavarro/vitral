@@ -40,9 +40,9 @@ public:
 
     /**
     Adds the bar of a palette to a list (nothing for an empty palette).
-    @param out list that receives the primitives, in pixels of the viewport
+    @param outRef list that receives the primitives, in pixels of the viewport
     from its upper left corner
-    @param palette the palette to present
+    @param paletteRef the palette to present
     @param name the name written over the bar, such as `"palette[0]"`
     @param selectedColor the index of the color the triangles point to, or
     -1 for none
@@ -51,7 +51,8 @@ public:
     @param measurer measures the code of the selected color as the backend
     draws it, to end it beside the left triangle
     */
-    static void paint(Gizmo2DDrawList* out, const RGBColorPalette* palette,
+    /// BORROW: `outRef`, `paletteRef`: valid during the call; never deleted here.
+    static void paint(Gizmo2DDrawList* outRef, const RGBColorPalette* paletteRef,
                       const String& name, int selectedColor,
                       int viewportWidth, int viewportHeight,
                       const InputGizmo2DPainter::TextMeasurer& measurer);
@@ -71,22 +72,26 @@ public:
     /**
     Adds the bands of the colors of a palette, from the first one at the top,
     and the white frame around them (nothing for an empty palette).
-    @param out list that receives the primitives
-    @param palette the palette
+    @param outRef list that receives the primitives
+    @param paletteRef the palette
     @param left left pixel of the bar
     @param top upper pixel of the bar
     @param barWidth width of the bar, in pixels
     @param barHeight height of the bar, in pixels
     */
-    static void paintBar(Gizmo2DDrawList* out, const RGBColorPalette* palette,
+    /// BORROW: `outRef`, `paletteRef`: valid during the call; never deleted here.
+    static void paintBar(Gizmo2DDrawList* outRef, const RGBColorPalette* paletteRef,
                          int left, double top, int barWidth,
                          double barHeight);
 
 private:
-    static void hexByte(double component, char* out);
-    static void addFrame(Gizmo2DDrawList* out, double x, double y,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void hexByte(double component, char* outRef);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addFrame(Gizmo2DDrawList* outRef, double x, double y,
                          double width, double height);
-    static void addPointers(Gizmo2DDrawList* out, int left, int barWidth,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void addPointers(Gizmo2DDrawList* outRef, int left, int barWidth,
                             double y);
 };
 

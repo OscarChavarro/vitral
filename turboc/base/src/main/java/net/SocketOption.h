@@ -12,15 +12,17 @@ type T.  As in Java, the standard ones are the constants of
 template <class T>
 class SocketOption {
   private:
-    const char *text;
+    /// BORROW: string constant; never deleted.
+    const char *textRef;
 
     SocketOption(const SocketOption &other);
     SocketOption &operator=(const SocketOption &other);
 
   public:
-    explicit SocketOption(const char *name) : text(name) {}
+    /// BORROW: `nameRef`: string constant; never deleted here.
+    explicit SocketOption(const char *nameRef) : textRef(nameRef) {}
 
-    String name() const { return String(text); }
+    String name() const { return String(textRef); }
 };
 
 #endif

@@ -58,9 +58,9 @@ void XmsRgbImage::putPixelRgb(int x, int y, RGBPixel* pixel)
     if ( !storage.copyFrom(pixelOffset(x, y), bytes, sizeof(bytes)) ) {
         return;
     }
-    bytes[0] = pixel->r;
-    bytes[1] = pixel->g;
-    bytes[2] = pixel->b;
+    bytes[0] = pixel->getR();
+    bytes[1] = pixel->getG();
+    bytes[2] = pixel->getB();
     storage.copyTo(pixelOffset(x, y), bytes, sizeof(bytes));
 }
 
@@ -77,9 +77,9 @@ void XmsRgbImage::getPixelRgb(int x, int y, RGBPixel* pixel) const
          !storage.copyFrom(pixelOffset(x, y), bytes, sizeof(bytes)) ) {
         return;
     }
-    pixel->r = bytes[0];
-    pixel->g = bytes[1];
-    pixel->b = bytes[2];
+    pixel->setR(bytes[0]);
+    pixel->setG(bytes[1]);
+    pixel->setB(bytes[2]);
 }
 
 RGBPixel* XmsRgbImage::getPixelRgb(int x, int y) const

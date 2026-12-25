@@ -54,11 +54,13 @@ class MidiLiveSynthesizer : public MidiLiveEngine, public SoundSource
 
     virtual void stop();
 
-    virtual void fill(short *samples, int frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void fill(short *samplesRef, int frames);
 
     virtual BOOLEAN isLive() const;
 
-    virtual void readWave(double *samples, int count);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void readWave(double *samplesRef, int count);
 
     virtual long getSampleRate() const;
 };

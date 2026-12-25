@@ -688,11 +688,11 @@ void PianoRollPainter::paintStrip(Gizmo2DDrawList &out, const PianoRoll &roll, l
 }
 
 void PianoRollPainter::paintSwitch(Gizmo2DDrawList &out, const PianoRoll &roll, PianoRollPartKind kind, int track,
-                                   const String &text, const ColorRgb *active)
+                                   const String &text, const ColorRgb *activeRef)
 {
     const PianoRollBox box = roll.getBox(kind, track);
-    fill(out, box, active != NULL ? *active : isHovered(roll, kind, track) ? HOVERED_BUTTON : BUTTON);
-    addCenteredText(out, text, box, active != NULL ? DARK_TEXT : TEXT, FONT_SIZE);
+    fill(out, box, activeRef != NULL ? *activeRef : isHovered(roll, kind, track) ? HOVERED_BUTTON : BUTTON);
+    addCenteredText(out, text, box, activeRef != NULL ? DARK_TEXT : TEXT, FONT_SIZE);
 }
 
 void PianoRollPainter::paintSlider(Gizmo2DDrawList &out, const PianoRoll &roll, PianoRollPartKind kind, long index,

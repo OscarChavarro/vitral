@@ -7,7 +7,7 @@ static const double KEYS_OF_OCTAVE = 12.0;
 static const double LONGEST_ADVANCE = 0.25;
 
 SampledVoiceMonitor::SampledVoiceMonitor()
-    : region(NULL), state(), endingWithKey(TRUE), active(FALSE), released(FALSE), speed(0.0), position(0.0),
+    : regionRef(NULL), state(), endingWithKey(TRUE), active(FALSE), released(FALSE), speed(0.0), position(0.0),
       pressedSeconds(0.0), releasedSeconds(0.0)
 {
 }
@@ -25,7 +25,7 @@ double SampledVoiceMonitor::speedOf(const SampledRegion &region, int key)
 
 void SampledVoiceMonitor::start(const SampledRegion &inRegion, int key, BOOLEAN percussion)
 {
-    region = &inRegion;
+    regionRef = &inRegion;
     state.start(inRegion.getEnvelope());
     endingWithKey = endsWithKey(inRegion, percussion);
     active = TRUE;
@@ -67,5 +67,5 @@ void SampledVoiceMonitor::advance(double seconds)
     }
     state.advance(advanced);
     position += speed * advanced;
-    active = !state.isEnded() && (region->hasLoop() || position < region->getSamples().size());
+    active = !state.isEnded() && (regionRef->hasLoop() || position < regionRef->getSamples().size());
 }

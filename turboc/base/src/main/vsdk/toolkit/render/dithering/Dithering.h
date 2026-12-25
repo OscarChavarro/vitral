@@ -23,7 +23,9 @@ public:
     public:
         unsigned getCount() const { return count; }
         void setCount(unsigned value) { count = value; }
+        /// BORROW (return): array `rgb`; never deleted by the caller.
         const int *getRgb() const { return rgb; }
+        /// BORROW (return): array `rgb`; never deleted by the caller.
         int *getRgb() { return rgb; }
     };
     enum Method { Nearest, Ordered, FloydSteinberg };
@@ -32,11 +34,14 @@ public:
     pixel, in [0, 63]; the one of orderedRgb565 and of the Ordered method
     */
     static int orderedThreshold(unsigned x, unsigned y);
-    static void orderedRgb565(unsigned char DITHERING_HUGE *rgb, unsigned width, unsigned height);
-    static BOOLEAN optimizePalette(const unsigned char DITHERING_HUGE *rgb, unsigned width, unsigned height,
-                                   unsigned colors, Palette *out);
-    static BOOLEAN convert(Method method, const unsigned char DITHERING_HUGE *rgb, unsigned width, unsigned height,
-                           const Palette &palette, unsigned char DITHERING_HUGE *indices);
+    /// BORROW: `rgbRef`: valid during the call; never deleted here.
+    static void orderedRgb565(unsigned char DITHERING_HUGE *rgbRef, unsigned width, unsigned height);
+    /// BORROW: `rgbRef`, `outRef`: valid during the call; never deleted here.
+    static BOOLEAN optimizePalette(const unsigned char DITHERING_HUGE *rgbRef, unsigned width, unsigned height,
+                                   unsigned colors, Palette *outRef);
+    /// BORROW: `rgbRef`, `indicesRef`: valid during the call; never deleted here.
+    static BOOLEAN convert(Method method, const unsigned char DITHERING_HUGE *rgbRef, unsigned width, unsigned height,
+                           const Palette &palette, unsigned char DITHERING_HUGE *indicesRef);
 };
 
 #endif

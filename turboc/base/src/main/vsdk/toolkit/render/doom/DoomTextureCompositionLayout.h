@@ -28,7 +28,8 @@ class DoomTextureCompositionLayout {
 private:
     enum { SMALLEST_FRACTION = 8 };
 
-    const DoomTextureComposition* composition;
+    /// BORROW: composition of the caller; must outlive this layout; never deleted here.
+    const DoomTextureComposition* compositionRef;
     long columnWidth;
     ArrayList<double> lineWidths;
     ArrayList<double> numberWidths;
@@ -45,8 +46,9 @@ private:
     long rowsWidth;
     long rowsHeight;
 
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
     static double widestOf(const ArrayList<String>& labels, int fontSize,
-                           const InputGizmo2DPainter::TextMeasurer* measurer);
+                           const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     void chooseScales();
 
@@ -73,10 +75,11 @@ public:
     @param inComposition the texture to place
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
-    @param measurer measures the text as the backend draws it
+    @param measurerRef measures the text as the backend draws it
     */
+    /// BORROW: `measurerRef`: valid during the call; never deleted here.
     DoomTextureCompositionLayout(const DoomTextureComposition& inComposition, int viewportWidth, int viewportHeight,
-                                 const InputGizmo2DPainter::TextMeasurer* measurer);
+                                 const InputGizmo2DPainter::TextMeasurer* measurerRef);
 
     /** @return the width of the column of the labels, with the lines of any patch */
     long getColumnWidth() const;
@@ -89,16 +92,19 @@ public:
     /** @return whether the lines of each patch tell its name and its place, or only its number */
     BOOLEAN isDetailed() const;
 
-    void getTextureRectangle(long outRectangle[4]) const;
+    /// BORROW: `outRectangleRef`: valid during the call; never deleted here.
+    void getTextureRectangle(long outRectangleRef[4]) const;
 
     /** Gives the picture of a patch taken apart */
-    void getPatchRectangle(long patch, long outRectangle[4]) const;
+    /// BORROW: `outRectangleRef`: valid during the call; never deleted here.
+    void getPatchRectangle(long patch, long outRectangleRef[4]) const;
 
     /**
     Gives the patch inside the texture, cut to it
     @return FALSE when it is out of the texture, where Java gives null
     */
-    BOOLEAN getPatchFrame(long patch, long outRectangle[4]) const;
+    /// BORROW: `outRectangleRef`: valid during the call; never deleted here.
+    BOOLEAN getPatchFrame(long patch, long outRectangleRef[4]) const;
 };
 
 inline long DoomTextureCompositionLayout::getColumnWidth() const

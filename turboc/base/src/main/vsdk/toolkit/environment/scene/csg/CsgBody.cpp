@@ -46,6 +46,7 @@ BOOLEAN CsgBody::setMembershipTolerance(double tolerance)
 long int CsgBody::addNode(long int parentNode, CsgOperation::Value operation)
 {
     if (parentNode < 0 || parentNode >= nodes.size()) return -1;
+    /// OWN: handed to list `nodes`, deleted in this function.
     CsgTree* node = new CsgTree(operation);
     if (!nodes.add(node)) { delete node; return -1; }
     if (!nodes.get(parentNode)->addOperand(*node)) {
@@ -61,6 +62,7 @@ BOOLEAN CsgBody::addLeaf(long int parentNode, SimpleBody* leaf)
 {
     if (leaf == NULL) return FALSE;
     if (parentNode < 0 || parentNode >= nodes.size() || !leaves.add(leaf)) { delete leaf; return FALSE; }
+    /// OWN: handed to list `operands`, deleted in this function.
     CsgBodyOperand* operand = new CsgBodyOperand(*leaf);
     if (!operands.add(operand)) { delete operand; return FALSE; }
     if (!nodes.get(parentNode)->addOperand(*operand)) return FALSE;
@@ -163,11 +165,13 @@ BOOLEAN CsgBody::findBoundary(const Ray& localRay, BOOLEAN firstVisible, double 
         else if (fabs(candidate - t) < bestDistance) { bestDistance = fabs(candidate - t); selected = i; }
     }
     if (selected < 0) return FALSE;
-    const CsgRayEventReference* reference = events.get(selected);
-    const CsgRayLeaf* leaf = reference ? events.getLeaves().get(reference->getLeafIndex()) : (const CsgRayLeaf*)NULL;
-    if (!leaf || reference->getBoundaryIndex() < 0 ||
-        reference->getBoundaryIndex() >= leaf->getClassification().getBoundaries().size()) return FALSE;
-    result = leaf->getClassification().getBoundaries().get(reference->getBoundaryIndex());
+    /// BORROW: result of `CsgRaySurfaceEvents::get`; valid in this function; never deleted here.
+    const CsgRayEventReference* referenceRef = events.get(selected);
+    /// BORROW: result of `CsgRayLeafBatch::get`; valid in this function; never deleted here.
+    const CsgRayLeaf* leafRef = referenceRef ? events.getLeaves().get(referenceRef->getLeafIndex()) : (const CsgRayLeaf*)NULL;
+    if (!leafRef || referenceRef->getBoundaryIndex() < 0 ||
+        referenceRef->getBoundaryIndex() >= leafRef->getClassification().getBoundaries().size()) return FALSE;
+    result = leafRef->getClassification().getBoundaries().get(referenceRef->getBoundaryIndex());
     return TRUE;
 }
 
@@ -183,13 +187,13 @@ long int CsgBody::findLeaf(const RayBoundary& boundary) const
     return -1;
 }
 
-BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit,
+BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef,
     RayQueryWorkspace*) const
 {
-    return doIntersectionFirstHit(inOutRay, outHit);
+    return doIntersectionFirstHit(inOutRay, outHitRef);
 }
 
-BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) const
+BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHitRef) const
 {
     Ray localRay;
     Matrix4x4d forward, inverse;
@@ -197,18 +201,18 @@ BOOLEAN CsgBody::doIntersectionFirstHit(const Ray& inOutRay, RayHit* outHit) con
     if (!toLocalRay(inOutRay, localRay, forward, inverse) ||
         !findBoundary(localRay, TRUE, 0.0, boundary)) return FALSE;
     const double t = boundary.getT();
-    if (outHit) {
-        if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) {
+    if (outHitRef) {
+        if (outHitRef->shouldStoreRay() || outHitRef->needsAnySurfaceData()) {
             const Ray worldRay = inOutRay.withT(t);
-            outHit->setRay(worldRay);
-            if (outHit->needsAnySurfaceData()) doExtraInformation(worldRay, t, outHit);
+            outHitRef->setRay(worldRay);
+            if (outHitRef->needsAnySurfaceData()) doExtraInformation(worldRay, t, outHitRef);
         }
-        else outHit->setHitDistance(t);
+        else outHitRef->setHitDistance(t);
     }
     return TRUE;
 }
 
-void CsgBody::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) const
+void CsgBody::doExtraInformation(const Ray& inRay, double inT, RayHit* outDataRef) const
 {
     Ray localRay;
     Matrix4x4d forward, inverse;
@@ -217,26 +221,27 @@ void CsgBody::doExtraInformation(const Ray& inRay, double inT, RayHit* outData) 
         !findBoundary(localRay, FALSE, inT, boundary)) return;
     const long int leafIndex = findLeaf(boundary);
     if (leafIndex < 0) return;
-    const SimpleBody* leaf = leaves.get(leafIndex);
+    /// BORROW: element of `leaves`; valid in this function; never deleted here.
+    const SimpleBody* leafRef = leaves.get(leafIndex);
     // Leaf bodies read the ray stored in the hit, so it carries the local ray.
     const Ray leafRay = localRay.withT(inT);
-    outData->setRay(leafRay);
-    leaf->doExtraInformation(leafRay, inT, outData);
-    if (outData->needsNormal()) {
-        Vector3Dd n = outData->getNormal();
+    outDataRef->setRay(leafRay);
+    leafRef->doExtraInformation(leafRay, inT, outDataRef);
+    if (outDataRef->needsNormal()) {
+        Vector3Dd n = outDataRef->getNormal();
         if (boundary.isNormalReversed()) n = Vector3Dd(-n.x(), -n.y(), -n.z());
-        outData->setNormal(Vector3Dd(
+        outDataRef->setNormal(Vector3Dd(
             inverse.get(0,0)*n.x()+inverse.get(1,0)*n.y()+inverse.get(2,0)*n.z(),
             inverse.get(0,1)*n.x()+inverse.get(1,1)*n.y()+inverse.get(2,1)*n.z(),
             inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized());
     }
-    if (outData->needsPoint()) outData->setPoint(forward.multiply(outData->getPoint()));
-    if (outData->needsTangent()) outData->setTangent(forward.withoutTranslation().multiply(outData->getTangent()).normalized());
+    if (outDataRef->needsPoint()) outDataRef->setPoint(forward.multiply(outDataRef->getPoint()));
+    if (outDataRef->needsTangent()) outDataRef->setTangent(forward.withoutTranslation().multiply(outDataRef->getTangent()).normalized());
     int firstMaterialIndex = 1;
     for (long int i = 0; i < leafIndex; i++) firstMaterialIndex += leaves.get(i)->getNumberOfAppearances();
-    const int leafMaterialIndex = outData->getMaterialIndex() > 0 ? outData->getMaterialIndex() : 0;
-    outData->setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
-    outData->setRay(inRay.withT(inT));
+    const int leafMaterialIndex = outDataRef->getMaterialIndex() > 0 ? outDataRef->getMaterialIndex() : 0;
+    outDataRef->setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
+    outDataRef->setRay(inRay.withT(inT));
 }
 
 RaySolidQueryStatus::Value CsgBody::classifyRay(const Ray& ray, const RayCrossingQuery& query,

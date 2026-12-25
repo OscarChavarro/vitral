@@ -8,6 +8,8 @@ class CsgOperandView;
 // Reversal records difference orientation, not a certified boundary hit.
 class CsgPointWitness {
 private:
+    /// BORROW: operands of the classified CSG expression, which must outlive this witness; never
+    /// deleted here.
     ArrayList<const CsgOperandView*> path;
     BOOLEAN reversed;
 public:
@@ -16,11 +18,14 @@ public:
     CsgPointWitness& operator=(const CsgPointWitness& other);
     ~CsgPointWitness();
     void clear();
-    BOOLEAN prepend(const CsgOperandView* operand);
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in `path`; the
+    /// expression must outlive this witness.
+    BOOLEAN prepend(const CsgOperandView* operandRef);
     void reverseOrientation();
     BOOLEAN isAvailable() const;
     BOOLEAN isReversed() const;
     long int getLength() const;
+    /// BORROW (return): element of `path`; never deleted by the caller.
     const CsgOperandView* getOperand(long int index) const;
 };
 #endif

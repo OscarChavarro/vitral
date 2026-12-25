@@ -63,49 +63,63 @@ static const double REFERENCE_PITCH = 69.0;
 static const double REFERENCE_FREQUENCY = 440000.0;
 static const double KEYS_OF_OCTAVE = 12.0;
 
+/// BORROW: string constant; never deleted.
 static const char *const INSTRUMENT_TYPE = "vsdk.toolkit.media.music.synthesis.SampledInstrument";
+/// BORROW: string constant; never deleted.
 static const char *const REGIONS_TYPE = "vsdk.toolkit.media.music.synthesis.SampledRegion[]";
+/// BORROW: string constant; never deleted.
 static const char *const REGION_TYPE = "vsdk.toolkit.media.music.synthesis.SampledRegion";
+/// BORROW: string constant; never deleted.
 static const char *const ENVELOPE_TYPE = "vsdk.toolkit.media.music.synthesis.SampledEnvelope";
+/// BORROW: string constant; never deleted.
 static const char *const OSCILLATION_TYPE = "vsdk.toolkit.media.music.synthesis.SampledOscillation";
+/// BORROW: string constant; never deleted.
 static const char *const HEADER_TYPE = "gusPatchHeader";
+/// BORROW: string constant; never deleted.
 static const char *const INSTRUMENT_HEADER_TYPE = "gusInstrumentHeader";
+/// BORROW: string constant; never deleted.
 static const char *const LAYERS_TYPE = "gusLayer[]";
+/// BORROW: string constant; never deleted.
 static const char *const LAYER_TYPE = "gusLayer";
+/// BORROW: string constant; never deleted.
 static const char *const BYTES_TYPE = "uint8[]";
+/// BORROW: string constant; never deleted.
 static const char *const FIELD_TYPE = "gusField";
 
 // C++ port note: the most bytes of one call to PersistenceElement::readBytes, whose count is an int (of 16 bits on
 // Turbo C++ 3.0)
 static const int READ_PIECE = 0x4000;
 
-BOOLEAN GusPatchPersistence::check(int status, String *outProblem)
+BOOLEAN GusPatchPersistence::check(int status, String *outProblemRef)
 {
     if (status != PERSISTENCE_OK)
     {
-        *outProblem = "GusPatchPersistence: can not read the patch";
+        *outProblemRef = "GusPatchPersistence: can not read the patch";
         return FALSE;
     }
     return TRUE;
 }
 
-SampledInstrument *GusPatchPersistence::importPatch(PersistenceElement &in, long length, String *outProblem)
+SampledInstrument *GusPatchPersistence::importPatch(PersistenceElement &in, long length, String *outProblemRef)
 {
     String text;
-    PersistenceLabel *label = in.startLabel(INSTRUMENT_TYPE, "patch");
-    SampledInstrument *instrument = importFields(in, length, &text, outProblem);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(INSTRUMENT_TYPE, "patch");
+    /// OWN: returned to the caller.
+    SampledInstrument *instrument = importFields(in, length, &text, outProblemRef);
 
     if (instrument != NULL)
     {
-        label->setText(text);
+        labelRef->setText(text);
     }
     // After a problem, it also ends the labels started inside it
-    in.endLabel(label);
+    in.endLabel(labelRef);
     return instrument;
 }
 
-SampledInstrument *GusPatchPersistence::importFields(PersistenceElement &in, long length, String *outText,
-                                                     String *outProblem)
+SampledInstrument *GusPatchPersistence::importFields(PersistenceElement &in, long length, String *outTextRef,
+                                                     String *outProblemRef)
 {
     long start = 0;
     long instrumentNumber = 0;
@@ -117,52 +131,58 @@ SampledInstrument *GusPatchPersistence::importFields(PersistenceElement &in, lon
 
     if (length < FILE_HEADER_SIZE)
     {
-        *outProblem = "GusPatchPersistence: no header";
+        *outProblemRef = "GusPatchPersistence: no header";
         return NULL;
     }
-    if (!check(in.position(&start), outProblem) || !importHeader(in, outProblem))
+    if (!check(in.position(&start), outProblemRef) || !importHeader(in, outProblemRef))
     {
         return NULL;
     }
     const long end = start + length;
 
-    PersistenceLabel *instrumentLabel = in.startLabel(INSTRUMENT_HEADER_TYPE, "instrument");
-    if (!check(in.readUInt16LE(&instrumentNumber), outProblem) ||
-        !check(in.readFixedSizeAsciiString(INSTRUMENT_NAME_SIZE, &name), outProblem) ||
-        !check(in.readUInt32LE(&instrumentSize), outProblem) || !check(in.readUInt8(&layerCount), outProblem) ||
-        !check(in.skip(INSTRUMENT_RESERVED), outProblem))
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *instrumentLabelRef = in.startLabel(INSTRUMENT_HEADER_TYPE, "instrument");
+    if (!check(in.readUInt16LE(&instrumentNumber), outProblemRef) ||
+        !check(in.readFixedSizeAsciiString(INSTRUMENT_NAME_SIZE, &name), outProblemRef) ||
+        !check(in.readUInt32LE(&instrumentSize), outProblemRef) || !check(in.readUInt8(&layerCount), outProblemRef) ||
+        !check(in.skip(INSTRUMENT_RESERVED), outProblemRef))
     {
         return NULL;
     }
-    in.endLabel(instrumentLabel);
+    in.endLabel(instrumentLabelRef);
 
-    PersistenceLabel *layersLabel = in.startLabel(LAYERS_TYPE, "layers");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *layersLabelRef = in.startLabel(LAYERS_TYPE, "layers");
     for (i = 0; i < layerCount; i++)
     {
-        PersistenceLabel *layerLabel = in.startLabel(LAYER_TYPE, "layer");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *layerLabelRef = in.startLabel(LAYER_TYPE, "layer");
         long place = 0;
         int regionCount = 0;
-        if (!check(in.position(&place), outProblem) ||
-            !importLayer(in, end - place, &regions, &regionCount, outProblem))
+        if (!check(in.position(&place), outProblemRef) ||
+            !importLayer(in, end - place, &regions, &regionCount, outProblemRef))
         {
             return NULL;
         }
-        layerLabel->setText(describeSounds(regionCount));
-        in.endLabel(layerLabel);
+        layerLabelRef->setText(describeSounds(regionCount));
+        in.endLabel(layerLabelRef);
     }
-    in.endLabel(layersLabel);
+    in.endLabel(layersLabelRef);
     if (regions.size() == 0)
     {
-        *outProblem = "GusPatchPersistence: no sounds";
+        *outProblemRef = "GusPatchPersistence: no sounds";
         return NULL;
     }
-    *outText = name;
-    *outText += name.isEmpty() ? "" : ", ";
-    *outText += describeSounds(regions.size());
+    *outTextRef = name;
+    *outTextRef += name.isEmpty() ? "" : ", ";
+    *outTextRef += describeSounds(regions.size());
     return new SampledInstrument(name, regions);
 }
 
-BOOLEAN GusPatchPersistence::importHeader(PersistenceElement &in, String *outProblem)
+BOOLEAN GusPatchPersistence::importHeader(PersistenceElement &in, String *outProblemRef)
 {
     String signature;
     String identifier;
@@ -174,31 +194,33 @@ BOOLEAN GusPatchPersistence::importHeader(PersistenceElement &in, String *outPro
     long masterVolume = 0;
     unsigned long dataSize = 0;
 
-    PersistenceLabel *headerLabel = in.startLabel(HEADER_TYPE, "header");
-    if (!check(in.readFixedSizeAsciiString(SIGNATURE_SIZE, &signature), outProblem))
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *headerLabelRef = in.startLabel(HEADER_TYPE, "header");
+    if (!check(in.readFixedSizeAsciiString(SIGNATURE_SIZE, &signature), outProblemRef))
     {
         return FALSE;
     }
     if (!signature.startsWith("GF1PATCH1"))
     {
-        *outProblem = "GusPatchPersistence: not a patch";
+        *outProblemRef = "GusPatchPersistence: not a patch";
         return FALSE;
     }
-    if (!check(in.readFixedSizeAsciiString(IDENTIFIER_SIZE, &identifier), outProblem) ||
-        !check(in.readFixedSizeAsciiString(DESCRIPTION_SIZE, &description), outProblem) ||
-        !check(in.readUInt8(&instrumentCount), outProblem) || !check(in.readUInt8(&voiceCount), outProblem) ||
-        !check(in.readUInt8(&channelCount), outProblem) || !check(in.readUInt16LE(&waveCount), outProblem) ||
-        !check(in.readUInt16LE(&masterVolume), outProblem) || !check(in.readUInt32LE(&dataSize), outProblem) ||
-        !check(in.skip(HEADER_RESERVED), outProblem))
+    if (!check(in.readFixedSizeAsciiString(IDENTIFIER_SIZE, &identifier), outProblemRef) ||
+        !check(in.readFixedSizeAsciiString(DESCRIPTION_SIZE, &description), outProblemRef) ||
+        !check(in.readUInt8(&instrumentCount), outProblemRef) || !check(in.readUInt8(&voiceCount), outProblemRef) ||
+        !check(in.readUInt8(&channelCount), outProblemRef) || !check(in.readUInt16LE(&waveCount), outProblemRef) ||
+        !check(in.readUInt16LE(&masterVolume), outProblemRef) || !check(in.readUInt32LE(&dataSize), outProblemRef) ||
+        !check(in.skip(HEADER_RESERVED), outProblemRef))
     {
         return FALSE;
     }
-    in.endLabel(headerLabel);
+    in.endLabel(headerLabelRef);
     return TRUE;
 }
 
-BOOLEAN GusPatchPersistence::importLayer(PersistenceElement &in, long room, ArrayList<SampledRegion> *outRegions,
-                                         int *outRegionCount, String *outProblem)
+BOOLEAN GusPatchPersistence::importLayer(PersistenceElement &in, long room, ArrayList<SampledRegion> *outRegionsRef,
+                                         int *outRegionCountRef, String *outProblemRef)
 {
     int duplicated = 0;
     int layerNumber = 0;
@@ -208,83 +230,93 @@ BOOLEAN GusPatchPersistence::importLayer(PersistenceElement &in, long room, Arra
 
     if (room < LAYER_HEADER_SIZE)
     {
-        *outProblem = "GusPatchPersistence: a layer goes past the end";
+        *outProblemRef = "GusPatchPersistence: a layer goes past the end";
         return FALSE;
     }
-    if (!check(in.position(&start), outProblem) || !check(in.readUInt8(&duplicated), outProblem) ||
-        !check(in.readUInt8(&layerNumber), outProblem) || !check(in.readUInt32LE(&layerSize), outProblem) ||
-        !check(in.readUInt8(outRegionCount), outProblem) || !check(in.skip(LAYER_RESERVED), outProblem))
+    if (!check(in.position(&start), outProblemRef) || !check(in.readUInt8(&duplicated), outProblemRef) ||
+        !check(in.readUInt8(&layerNumber), outProblemRef) || !check(in.readUInt32LE(&layerSize), outProblemRef) ||
+        !check(in.readUInt8(outRegionCountRef), outProblemRef) || !check(in.skip(LAYER_RESERVED), outProblemRef))
     {
         return FALSE;
     }
     const long end = start + room;
 
-    PersistenceLabel *regionsLabel = in.startLabel(REGIONS_TYPE, "regions");
-    for (i = 0; i < *outRegionCount; i++)
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *regionsLabelRef = in.startLabel(REGIONS_TYPE, "regions");
+    for (i = 0; i < *outRegionCountRef; i++)
     {
-        PersistenceLabel *regionLabel = in.startLabel(REGION_TYPE, "region");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+        /// deleted here.
+        PersistenceLabel *regionLabelRef = in.startLabel(REGION_TYPE, "region");
         long place = 0;
-        if (!check(in.position(&place), outProblem) ||
-            !importRegion(in, end - place, regionLabel, outRegions, outProblem))
+        if (!check(in.position(&place), outProblemRef) ||
+            !importRegion(in, end - place, regionLabelRef, outRegionsRef, outProblemRef))
         {
             return FALSE;
         }
-        in.endLabel(regionLabel);
+        in.endLabel(regionLabelRef);
     }
-    in.endLabel(regionsLabel);
+    in.endLabel(regionsLabelRef);
     return TRUE;
 }
 
-BOOLEAN GusPatchPersistence::importByte(PersistenceElement &in, const char *name, String (*describe)(long),
-                                        int *outValue, String *outProblem)
+BOOLEAN GusPatchPersistence::importByte(PersistenceElement &in, const char *nameRef, String (*describe)(long),
+                                        int *outValueRef, String *outProblemRef)
 {
-    PersistenceLabel *label = in.startLabel(FIELD_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(FIELD_TYPE, nameRef);
 
-    if (!check(in.readUInt8(outValue), outProblem))
+    if (!check(in.readUInt8(outValueRef), outProblemRef))
     {
         return FALSE;
     }
-    String text = String::valueOf(*outValue);
+    String text = String::valueOf(*outValueRef);
     text += ": ";
-    text += describe(*outValue);
-    label->setText(text);
-    in.endLabel(label);
+    text += describe(*outValueRef);
+    labelRef->setText(text);
+    in.endLabel(labelRef);
     return TRUE;
 }
 
-BOOLEAN GusPatchPersistence::importShort(PersistenceElement &in, const char *name, String (*describe)(long),
-                                         long *outValue, String *outProblem)
+BOOLEAN GusPatchPersistence::importShort(PersistenceElement &in, const char *nameRef, String (*describe)(long),
+                                         long *outValueRef, String *outProblemRef)
 {
-    PersistenceLabel *label = in.startLabel(FIELD_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(FIELD_TYPE, nameRef);
 
-    if (!check(in.readUInt16LE(outValue), outProblem))
+    if (!check(in.readUInt16LE(outValueRef), outProblemRef))
     {
         return FALSE;
     }
-    String text = String::valueOf(*outValue);
+    String text = String::valueOf(*outValueRef);
     text += ": ";
-    text += describe(*outValue);
-    label->setText(text);
-    in.endLabel(label);
+    text += describe(*outValueRef);
+    labelRef->setText(text);
+    in.endLabel(labelRef);
     return TRUE;
 }
 
-BOOLEAN GusPatchPersistence::importFrequency(PersistenceElement &in, const char *name, unsigned long *outFrequency,
-                                             String *outProblem)
+BOOLEAN GusPatchPersistence::importFrequency(PersistenceElement &in, const char *nameRef, unsigned long *outFrequencyRef,
+                                             String *outProblemRef)
 {
-    PersistenceLabel *label = in.startLabel(FIELD_TYPE, name);
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(FIELD_TYPE, nameRef);
 
-    if (!check(in.readUInt32LE(outFrequency), outProblem))
+    if (!check(in.readUInt32LE(outFrequencyRef), outProblemRef))
     {
         return FALSE;
     }
-    label->setText(describeFrequency(*outFrequency));
-    in.endLabel(label);
+    labelRef->setText(describeFrequency(*outFrequencyRef));
+    in.endLabel(labelRef);
     return TRUE;
 }
 
-BOOLEAN GusPatchPersistence::importRegion(PersistenceElement &in, long room, PersistenceLabel *label,
-                                          ArrayList<SampledRegion> *outRegions, String *outProblem)
+BOOLEAN GusPatchPersistence::importRegion(PersistenceElement &in, long room, PersistenceLabel *labelRef,
+                                          ArrayList<SampledRegion> *outRegionsRef, String *outProblemRef)
 {
     String regionName;
     int loopFractions = 0;
@@ -307,38 +339,38 @@ BOOLEAN GusPatchPersistence::importRegion(PersistenceElement &in, long room, Per
 
     if (room < REGION_HEADER_SIZE)
     {
-        *outProblem = "GusPatchPersistence: a sound goes past the end";
+        *outProblemRef = "GusPatchPersistence: a sound goes past the end";
         return FALSE;
     }
-    if (!check(in.readFixedSizeAsciiString(REGION_NAME_SIZE, &regionName), outProblem) ||
-        !importByte(in, "loopFractions", describeFractions, &loopFractions, outProblem) ||
-        !check(in.readUInt32LE(&dataSize), outProblem) || !check(in.readUInt32LE(&loopStart), outProblem) ||
-        !check(in.readUInt32LE(&loopEnd), outProblem) || !check(in.readUInt16LE(&sampleRate), outProblem) ||
-        !importFrequency(in, "lowFrequency", &lowFrequency, outProblem) ||
-        !importFrequency(in, "highFrequency", &highFrequency, outProblem) ||
-        !importFrequency(in, "rootFrequency", &rootFrequency, outProblem) ||
-        !check(in.readUInt16LE(&tuning), outProblem) ||
-        !importByte(in, "balance", describeBalance, &balance, outProblem) ||
-        !importEnvelope(in, &pointedEnvelope, outProblem) ||
-        !importOscillation(in, "tremolo", WHOLE_TREMOLO, &tremolo, outProblem) ||
-        !importOscillation(in, "vibrato", WHOLE_VIBRATO, &vibrato, outProblem) ||
-        !importByte(in, "modes", describeModes, &modes, outProblem) ||
-        !importShort(in, "scaleKey", describeScaleKey, &scaleKey, outProblem) ||
-        !importShort(in, "scale", describeScale, &scale, outProblem) || !check(in.skip(REGION_RESERVED), outProblem))
+    if (!check(in.readFixedSizeAsciiString(REGION_NAME_SIZE, &regionName), outProblemRef) ||
+        !importByte(in, "loopFractions", describeFractions, &loopFractions, outProblemRef) ||
+        !check(in.readUInt32LE(&dataSize), outProblemRef) || !check(in.readUInt32LE(&loopStart), outProblemRef) ||
+        !check(in.readUInt32LE(&loopEnd), outProblemRef) || !check(in.readUInt16LE(&sampleRate), outProblemRef) ||
+        !importFrequency(in, "lowFrequency", &lowFrequency, outProblemRef) ||
+        !importFrequency(in, "highFrequency", &highFrequency, outProblemRef) ||
+        !importFrequency(in, "rootFrequency", &rootFrequency, outProblemRef) ||
+        !check(in.readUInt16LE(&tuning), outProblemRef) ||
+        !importByte(in, "balance", describeBalance, &balance, outProblemRef) ||
+        !importEnvelope(in, &pointedEnvelope, outProblemRef) ||
+        !importOscillation(in, "tremolo", WHOLE_TREMOLO, &tremolo, outProblemRef) ||
+        !importOscillation(in, "vibrato", WHOLE_VIBRATO, &vibrato, outProblemRef) ||
+        !importByte(in, "modes", describeModes, &modes, outProblemRef) ||
+        !importShort(in, "scaleKey", describeScaleKey, &scaleKey, outProblemRef) ||
+        !importShort(in, "scale", describeScale, &scale, outProblemRef) || !check(in.skip(REGION_RESERVED), outProblemRef))
     {
         return FALSE;
     }
     if (dataSize > (unsigned long)(room - REGION_HEADER_SIZE))
     {
-        *outProblem = "GusPatchPersistence: the samples go past the end";
+        *outProblemRef = "GusPatchPersistence: the samples go past the end";
         return FALSE;
     }
     if (sampleRate == 0 || rootFrequency == 0)
     {
-        *outProblem = "GusPatchPersistence: a sound without a rate or a pitch";
+        *outProblemRef = "GusPatchPersistence: a sound without a rate or a pitch";
         return FALSE;
     }
-    if (!importSamples(in, (long)dataSize, modes, &samples, outProblem))
+    if (!importSamples(in, (long)dataSize, modes, &samples, outProblemRef))
     {
         return FALSE;
     }
@@ -354,8 +386,8 @@ BOOLEAN GusPatchPersistence::importRegion(PersistenceElement &in, long room, Per
     }
     region.setTremolo(tremolo);
     region.setVibrato(vibrato);
-    label->setText(describeRegion(region));
-    outRegions->add(region);
+    labelRef->setText(describeRegion(region));
+    outRegionsRef->add(region);
     return TRUE;
 }
 
@@ -501,8 +533,8 @@ void GusPatchPersistence::setLoop(SampledRegion &region, unsigned long loopStart
     region.setLoop(turned ? frames - end : start, turned ? frames - start : end, (modes & LOOPED_BOTH_WAYS) != 0);
 }
 
-BOOLEAN GusPatchPersistence::importSamples(PersistenceElement &in, long size, int modes, ArrayList<short> *outSamples,
-                                           String *outProblem)
+BOOLEAN GusPatchPersistence::importSamples(PersistenceElement &in, long size, int modes, ArrayList<short> *outSamplesRef,
+                                           String *outProblemRef)
 {
     const BOOLEAN wide = (modes & OF_16_BITS) != 0;
     const long frames = size / (wide ? 2 : 1);
@@ -513,7 +545,7 @@ BOOLEAN GusPatchPersistence::importSamples(PersistenceElement &in, long size, in
     // One segment at most: no huge pointers in the program memory
     if (frames > 32767L)
     {
-        *outProblem = "GusPatchPersistence: a sound does not fit in 64 KB";
+        *outProblemRef = "GusPatchPersistence: a sound does not fit in 64 KB";
         return FALSE;
     }
 #endif
@@ -523,24 +555,26 @@ BOOLEAN GusPatchPersistence::importSamples(PersistenceElement &in, long size, in
     {
         if (!data.add(0))
         {
-            *outProblem = "GusPatchPersistence: no memory for the samples";
+            *outProblemRef = "GusPatchPersistence: no memory for the samples";
             return FALSE;
         }
     }
-    PersistenceLabel *label = in.startLabel(wide ? "short[]" : "byte[]", "samples");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef = in.startLabel(wide ? "short[]" : "byte[]", "samples");
     for (i = 0; i < size; i += READ_PIECE)
     {
         const long piece = Math::min((long)READ_PIECE, size - i);
-        if (!check(in.readBytes(&data.get(i), 0, (int)piece), outProblem))
+        if (!check(in.readBytes(&data.get(i), 0, (int)piece), outProblemRef))
         {
             return FALSE;
         }
     }
-    in.endLabel(label);
-    *outSamples = samplesOf(data, modes);
-    if (outSamples->size() != frames)
+    in.endLabel(labelRef);
+    *outSamplesRef = samplesOf(data, modes);
+    if (outSamplesRef->size() != frames)
     {
-        *outProblem = "GusPatchPersistence: no memory for the samples";
+        *outProblemRef = "GusPatchPersistence: no memory for the samples";
         return FALSE;
     }
     return TRUE;
@@ -572,63 +606,71 @@ ArrayList<short> GusPatchPersistence::samplesOf(const ArrayList<unsigned char> &
     return samples;
 }
 
-BOOLEAN GusPatchPersistence::importEnvelope(PersistenceElement &in, SampledEnvelope *outEnvelope, String *outProblem)
+BOOLEAN GusPatchPersistence::importEnvelope(PersistenceElement &in, SampledEnvelope *outEnvelopeRef, String *outProblemRef)
 {
     double levels[SampledEnvelope::LEVELS];
     double speeds[SampledEnvelope::LEVELS];
     int value = 0;
     int i;
 
-    PersistenceLabel *envelopeLabel = in.startLabel(ENVELOPE_TYPE, "envelope");
-    PersistenceLabel *ratesLabel = in.startLabel(BYTES_TYPE, "rates");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *envelopeLabelRef = in.startLabel(ENVELOPE_TYPE, "envelope");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *ratesLabelRef = in.startLabel(BYTES_TYPE, "rates");
     for (i = 0; i < SampledEnvelope::LEVELS; i++)
     {
-        if (!importByte(in, "rate", describeRate, &value, outProblem))
+        if (!importByte(in, "rate", describeRate, &value, outProblemRef))
         {
             return FALSE;
         }
         speeds[i] = speedOf(value);
     }
-    in.endLabel(ratesLabel);
+    in.endLabel(ratesLabelRef);
 
-    PersistenceLabel *offsetsLabel = in.startLabel(BYTES_TYPE, "offsets");
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *offsetsLabelRef = in.startLabel(BYTES_TYPE, "offsets");
     for (i = 0; i < SampledEnvelope::LEVELS; i++)
     {
-        if (!importByte(in, "offset", describeOffset, &value, outProblem))
+        if (!importByte(in, "offset", describeOffset, &value, outProblemRef))
         {
             return FALSE;
         }
         levels[i] = lossOf(value);
     }
-    in.endLabel(offsetsLabel);
-    in.endLabel(envelopeLabel);
-    *outEnvelope = SampledEnvelope(levels, speeds, FALSE);
+    in.endLabel(offsetsLabelRef);
+    in.endLabel(envelopeLabelRef);
+    *outEnvelopeRef = SampledEnvelope(levels, speeds, FALSE);
     return TRUE;
 }
 
-BOOLEAN GusPatchPersistence::importOscillation(PersistenceElement &in, const char *name, double wholeDepth,
-                                               SampledOscillation *outOscillation, String *outProblem)
+BOOLEAN GusPatchPersistence::importOscillation(PersistenceElement &in, const char *nameRef, double wholeDepth,
+                                               SampledOscillation *outOscillationRef, String *outProblemRef)
 {
     int sweep = 0;
     int rate = 0;
     int depth = 0;
 
-    PersistenceLabel *oscillationLabel = in.startLabel(OSCILLATION_TYPE, name);
-    if (!importByte(in, "sweep", describeSweep, &sweep, outProblem) ||
-        !importByte(in, "rate", describeOscillationRate, &rate, outProblem) ||
-        !importByte(in, "depth", describeDepth, &depth, outProblem))
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *oscillationLabelRef = in.startLabel(OSCILLATION_TYPE, nameRef);
+    if (!importByte(in, "sweep", describeSweep, &sweep, outProblemRef) ||
+        !importByte(in, "rate", describeOscillationRate, &rate, outProblemRef) ||
+        !importByte(in, "depth", describeDepth, &depth, outProblemRef))
     {
         return FALSE;
     }
-    *outOscillation = SampledOscillation::still();
+    *outOscillationRef = SampledOscillation::still();
     if (depth != 0)
     {
-        *outOscillation = SampledOscillation(rate / OSCILLATION_UNITS, depth / LAST_DEPTH * wholeDepth,
+        *outOscillationRef = SampledOscillation(rate / OSCILLATION_UNITS, depth / LAST_DEPTH * wholeDepth,
                                              sweep / OSCILLATION_UNITS);
     }
-    oscillationLabel->setText(
-        SampledRegionText::describeOscillation(*outOscillation, String(name).equals("vibrato")));
-    in.endLabel(oscillationLabel);
+    oscillationLabelRef->setText(
+        SampledRegionText::describeOscillation(*outOscillationRef, String(nameRef).equals("vibrato")));
+    in.endLabel(oscillationLabelRef);
     return TRUE;
 }
 
@@ -640,12 +682,14 @@ double GusPatchPersistence::pitchOf(unsigned long frequency)
 }
 
 BOOLEAN GusPatchPersistence::importFiles(const String &folder, const ArrayList<String> &files,
-                                         SampledInstrumentBank &bank, String *outProblem)
+                                         SampledInstrumentBank &bank, String *outProblemRef)
 {
     long i;
 
     for (i = 0; i < files.size(); i++)
     {
+        /// OWN: new instrument of `importPatch`, or null; handed to `bank`, whose destructor
+        /// deletes it.
         SampledInstrument *instrument = NULL;
         long length = 0;
         if (bank.hasFile(files.get(i)))
@@ -656,22 +700,23 @@ BOOLEAN GusPatchPersistence::importFiles(const String &folder, const ArrayList<S
         path += "/";
         path += files.get(i);
         path += EXTENSION;
+        /// OWN: deleted in this function.
         FilePersistenceElement *in = FilePersistenceElement::open(path.c_str(), FilePersistenceElement::OPEN_READ);
         if (in == NULL)
         {
-            *outProblem = "GusPatchPersistence: can not open ";
-            *outProblem += path;
+            *outProblemRef = "GusPatchPersistence: can not open ";
+            *outProblemRef += path;
             return FALSE;
         }
-        if (check(in->length(&length), outProblem))
+        if (check(in->length(&length), outProblemRef))
         {
-            instrument = importPatch(*in, length, outProblem);
+            instrument = importPatch(*in, length, outProblemRef);
         }
         delete in;
         if (instrument == NULL)
         {
-            *outProblem += ": ";
-            *outProblem += path;
+            *outProblemRef += ": ";
+            *outProblemRef += path;
             return FALSE;
         }
         bank.addInstrument(files.get(i), instrument);

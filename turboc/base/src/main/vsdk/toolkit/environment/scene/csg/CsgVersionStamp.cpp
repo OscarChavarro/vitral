@@ -36,13 +36,17 @@ BOOLEAN CsgVersionStamp::record(const CsgExpression& expression)
     if (!expression.queryStructureVersion(version)) complete=FALSE;
     if (!expressions.add(&expression) || !expressionVersions.add(version)) return FALSE;
     for (long int i=0;i<expression.getOperandCount();++i) {
-        const CsgOperandView* operand=expression.getOperand(i);
-        if (!operand) { complete=FALSE; continue; }
+        /// BORROW: result of `CsgExpression::getOperand`; valid in this function; never deleted
+        /// here.
+        const CsgOperandView* operandRef=expression.getOperand(i);
+        if (!operandRef) { complete=FALSE; continue; }
         long long operandVersion=0;
-        if (!operand->queryModificationVersion(operandVersion)) complete=FALSE;
-        if (!operands.add(operand) || !operandVersions.add(operandVersion)) return FALSE;
-        const CsgExpression* child=operand->getChildExpression();
-        if (child && !record(*child)) return FALSE;
+        if (!operandRef->queryModificationVersion(operandVersion)) complete=FALSE;
+        if (!operands.add(operandRef) || !operandVersions.add(operandVersion)) return FALSE;
+        /// BORROW: result of `CsgOperandView::getChildExpression`; valid in this function; never
+        /// deleted here.
+        const CsgExpression* childRef=operandRef->getChildExpression();
+        if (childRef && !record(*childRef)) return FALSE;
     }
     path.remove(path.size()-1);
     return TRUE;

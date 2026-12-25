@@ -8,46 +8,51 @@ const char *const DoomColorMapPersistence::MAP_TYPE = "vsdk.toolkit.media.doom.D
 
 /**
 C++ port note: NULL, with the message of the IOException of the cpp port in
-`outProblem`, when the lump can not be read (Turbo C++ 3.0 has no exceptions)
+`outProblemRef`, when the lump can not be read (Turbo C++ 3.0 has no exceptions)
 */
-DoomColorMaps *DoomColorMapPersistence::importColorMaps(PersistenceElement &in, long length, String *outProblem)
+DoomColorMaps *DoomColorMapPersistence::importColorMaps(PersistenceElement &in, long length, String *outProblemRef)
 {
     const long count = length / DoomColorMaps::COLORS;
+    /// OWN: deleted in this function, returned to the caller.
     DoomColorMaps *maps;
-    PersistenceLabel *mapsLabel;
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *mapsLabelRef;
     long k;
 
     if (count <= 0)
     {
-        *outProblem = "DoomColorMapPersistence: no whole map";
+        *outProblemRef = "DoomColorMapPersistence: no whole map";
         return NULL;
     }
     maps = new DoomColorMaps();
     if (maps == NULL)
     {
-        *outProblem = "DoomColorMapPersistence: out of memory";
+        *outProblemRef = "DoomColorMapPersistence: out of memory";
         return NULL;
     }
-    mapsLabel = in.startLabel(MAPS_TYPE, "colorMaps");
+    mapsLabelRef = in.startLabel(MAPS_TYPE, "colorMaps");
     for (k = 0; k < count; k++)
     {
         DoomColorMap map;
-        if (!importColorMap(in, &map, outProblem))
+        if (!importColorMap(in, &map, outProblemRef))
         {
-            in.endLabel(mapsLabel);
+            in.endLabel(mapsLabelRef);
             delete maps;
             return NULL;
         }
         maps->add(map);
     }
-    in.endLabel(mapsLabel);
+    in.endLabel(mapsLabelRef);
     return maps;
 }
 
-BOOLEAN DoomColorMapPersistence::importColorMap(PersistenceElement &in, DoomColorMap *outMap, String *outProblem)
+BOOLEAN DoomColorMapPersistence::importColorMap(PersistenceElement &in, DoomColorMap *outMapRef, String *outProblemRef)
 {
     ArrayList<unsigned char> indexes;
-    PersistenceLabel *label;
+    /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`; never
+    /// deleted here.
+    PersistenceLabel *labelRef;
     long color;
     int status;
 
@@ -55,14 +60,14 @@ BOOLEAN DoomColorMapPersistence::importColorMap(PersistenceElement &in, DoomColo
     {
         indexes.add(0);
     }
-    label = in.startLabel(MAP_TYPE, "colorMap");
+    labelRef = in.startLabel(MAP_TYPE, "colorMap");
     status = in.readBytes(&indexes.get(0), 0, DoomColorMaps::COLORS);
-    in.endLabel(label);
+    in.endLabel(labelRef);
     if (status != PERSISTENCE_OK)
     {
-        *outProblem = "DoomColorMapPersistence: can not read the lump";
+        *outProblemRef = "DoomColorMapPersistence: can not read the lump";
         return FALSE;
     }
-    *outMap = DoomColorMap(indexes);
+    *outMapRef = DoomColorMap(indexes);
     return TRUE;
 }

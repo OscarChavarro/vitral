@@ -6,8 +6,8 @@
 #include "vsdk/toolkit/environment/scene/AffineToleranceMap.h"
 
 AffinePlacementStatus::Value AffineToleranceMap::map(const Matrix4x4d& forward, const Vector3Dd& point,
-    double tolerance, Vector3Dd& childPoint, double& childTolerance, double* childInnerTolerance,
-    Vector3Dd* childHalfWidths)
+    double tolerance, Vector3Dd& childPoint, double& childTolerance, double* childInnerToleranceRef,
+    Vector3Dd* childHalfWidthsRef)
 { int i; int j;
     if (!Double::isFinite(point.x()) || !Double::isFinite(point.y()) ||
         !Double::isFinite(point.z()) || !Double::isFinite(tolerance) || tolerance < 0)
@@ -73,7 +73,7 @@ AffinePlacementStatus::Value AffineToleranceMap::map(const Matrix4x4d& forward, 
     const FloatingInterval bound=total.squareRoot();
     if (!bound.isValid()) return AffinePlacementStatus::Indeterminate;
     double inner=-1;
-    if (childInnerTolerance && tolerance>0) { int i;
+    if (childInnerToleranceRef && tolerance>0) { int i;
         // A child ball of radius r maps inside the world ball when
         // ||A center + translation - point|| + ||A||_2 r <= tolerance.
         FloatingInterval errorSquared=FloatingInterval::exact(0);
@@ -115,7 +115,7 @@ AffinePlacementStatus::Value AffineToleranceMap::map(const Matrix4x4d& forward, 
     }
     childPoint=Vector3Dd(center[0],center[1],center[2]);
     childTolerance=bound.getUpper();
-    if (childInnerTolerance) *childInnerTolerance=inner;
-    if (childHalfWidths) *childHalfWidths=Vector3Dd(halfWidth[0],halfWidth[1],halfWidth[2]);
+    if (childInnerToleranceRef) *childInnerToleranceRef=inner;
+    if (childHalfWidthsRef) *childHalfWidthsRef=Vector3Dd(halfWidth[0],halfWidth[1],halfWidth[2]);
     return AffinePlacementStatus::Valid;
 }

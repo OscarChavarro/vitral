@@ -48,7 +48,7 @@
 
 typedef _PolyhedralBoundedSolidSetOperator SetOperator;
 
-_PolyhedralBoundedSolidIdNamespace* SetOperator::ownedNamespace = 0;
+_PolyhedralBoundedSolidIdNamespace SetOperator::currentNamespace;
 const char* const SetOperator::REJECTED_NON_MANIFOLD_PATH =
     "rejected-non-manifold-union";
 String SetOperator::lastResultPath;
@@ -92,24 +92,25 @@ static void tracePipelineSummary(const String& message)
 /**
 Emulates Java `Arrays.toString(double[])` for the six bounds values.
 */
-static String boundsText(const double* bounds)
+/// BORROW: `boundsRef`: valid during the call; never deleted here.
+static String boundsText(const double* boundsRef)
 {
     String text = "[";
     for ( int i = 0; i < 6; i++ ) {
         if ( i > 0 ) {
             text += ", ";
         }
-        text += Double::toString(bounds[i]).c_str();
+        text += Double::toString(boundsRef[i]).c_str();
     }
     return text + "]";
 }
 
 //= Configuration and helpers =======================================
 
-void SetOperator::updmaxnames(PolyhedralBoundedSolid* solidToUpdate,
-    PolyhedralBoundedSolid* referenceSolid)
+void SetOperator::updmaxnames(PolyhedralBoundedSolid* solidToUpdateRef,
+    PolyhedralBoundedSolid* referenceSolidRef)
 {
-    _PolyhedralBoundedSolidIdNamespace::updmaxnames(solidToUpdate, referenceSolid);
+    _PolyhedralBoundedSolidIdNamespace::updmaxnames(solidToUpdateRef, referenceSolidRef);
 }
 
 /**
@@ -118,11 +119,11 @@ Initial vertex intersection detector for the set operations algorithm
 Following program [MANT1988].15.2.
 */
 void SetOperator::setOpGenerate(_SetOperationContext& ctx,
-    PolyhedralBoundedSolid* inSolidA, PolyhedralBoundedSolid* inSolidB)
+    PolyhedralBoundedSolid* inSolidARef, PolyhedralBoundedSolid* inSolidBRef)
 {
     _PolyhedralBoundedSolidSetIntersector::GenerationResult generation =
-        _PolyhedralBoundedSolidSetIntersector::setOpGenerate(inSolidA,
-            inSolidB, ctx.getReachFactor());
+        _PolyhedralBoundedSolidSetIntersector::setOpGenerate(inSolidARef,
+            inSolidBRef, ctx.getReachFactor());
 
     ctx.setSonvv(generation.sonvv());
     ctx.setSonva(generation.sonva());
@@ -130,60 +131,61 @@ void SetOperator::setOpGenerate(_SetOperationContext& ctx,
 }
 
 void SetOperator::weldCoincidentVerticesOfOperand(
-    PolyhedralBoundedSolid* solid, const char* name)
+    PolyhedralBoundedSolid* solidRef, const char* nameRef)
 {
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        PolyhedralBoundedSolidNumericPolicy::forSolid(solid);
+        PolyhedralBoundedSolidNumericPolicy::forSolid(solidRef);
     String ignored;
 
     if ( PolyhedralBoundedSolidGeometricValidator
-            ::validateNoCoincidentVertices(solid, context, &ignored) ) {
+            ::validateNoCoincidentVertices(solidRef, context, &ignored) ) {
         return;
     }
     int welded = PolyhedralBoundedSolidTopologyEditing
-        ::weldCoincidentVertices(solid, context);
-    tracePipelineSummary(String("setOp operand ") + name +
+        ::weldCoincidentVertices(solidRef, context);
+    tracePipelineSummary(String("setOp operand ") + nameRef +
         " had coincident vertices; welded " + str(welded) + " pair(s)");
 }
 
-void SetOperator::debugSolid(PolyhedralBoundedSolid* solid, const char* pattern)
+void SetOperator::debugSolid(PolyhedralBoundedSolid* solidRef, const char* patternRef)
 {
-    printf("**** DEBUGGING SOLID INFORMATION WRITEN TO FILES %s ****\n", pattern);
-    String fileName = String(pattern) + ".txt";
+    printf("**** DEBUGGING SOLID INFORMATION WRITEN TO FILES %s ****\n", patternRef);
+    String fileName = String(patternRef) + ".txt";
     const String platformName = File::toPlatformName(fileName);
-    FILE* fd = fopen(platformName.c_str(), "w");
-    if ( fd == 0 ) {
+    /// BORROW: result of `fopen`; valid in this function; never deleted here.
+    FILE* fdRef = fopen(platformName.c_str(), "w");
+    if ( fdRef == 0 ) {
         return;
     }
-    fprintf(fd, "%s\n", solid->toString().c_str());
-    fclose(fd);
+    fprintf(fdRef, "%s\n", solidRef->toString().c_str());
+    fclose(fdRef);
 }
 
 /**
 Following program [MANT1988].15.1.
 */
-void SetOperator::postProcessResult(PolyhedralBoundedSolid* res,
+void SetOperator::postProcessResult(PolyhedralBoundedSolid* resRef,
     BOOLEAN maximizeResultFaces)
 {
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(res, FALSE);
-    PolyhedralBoundedSolidTopologyEditing::compactIds(res);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(resRef, FALSE);
+    PolyhedralBoundedSolidTopologyEditing::compactIds(resRef);
     if ( maximizeResultFaces ) {
-        PolyhedralBoundedSolidTopologyEditing::maximizeFaces(res);
-        _PolyhedralBoundedSolidSetFinisher::triangulateNonPlanarFaces(res);
-        PolyhedralBoundedSolidTopologyEditing::compactIds(res);
+        PolyhedralBoundedSolidTopologyEditing::maximizeFaces(resRef);
+        _PolyhedralBoundedSolidSetFinisher::triangulateNonPlanarFaces(resRef);
+        PolyhedralBoundedSolidTopologyEditing::compactIds(resRef);
     }
-    PolyhedralBoundedSolidValidationEngine::validateIntermediate(res, FALSE);
+    PolyhedralBoundedSolidValidationEngine::validateIntermediate(resRef, FALSE);
 }
 
-void SetOperator::setLastResultPath(const char* path)
+void SetOperator::setLastResultPath(const char* pathRef)
 {
-    if ( path == NULL ) {
+    if ( pathRef == NULL ) {
         hasLastResultPath = FALSE;
         lastResultPath = String();
         return;
     }
     hasLastResultPath = TRUE;
-    lastResultPath = path;
+    lastResultPath = pathRef;
 }
 
 /**
@@ -220,52 +222,57 @@ Stage C step 1), checked when connect left no loose ends:
   and the disk as a separate face; two coincident loops in one face mean
   the hole was moved into the disk (B-01).
 */
-void SetOperator::checkConnectInvariant(PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB, _SetOperationContext& ctx,
+void SetOperator::checkConnectInvariant(PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef, _SetOperationContext& ctx,
     ArrayList<String>& violations)
 {
     violations.clear();
     collectNullFaceViolations("A", ctx.getSonfa(), violations);
     collectNullFaceViolations("B", ctx.getSonfb(), violations);
-    collectCoincidentLoopViolations("A", inSolidA, ctx.getSonfa(), violations);
-    collectCoincidentLoopViolations("B", inSolidB, ctx.getSonfb(), violations);
+    collectCoincidentLoopViolations("A", inSolidARef, ctx.getSonfa(), violations);
+    collectCoincidentLoopViolations("B", inSolidBRef, ctx.getSonfb(), violations);
 }
 
-void SetOperator::collectNullFaceViolations(const char* label,
+void SetOperator::collectNullFaceViolations(const char* labelRef,
     const ArrayList<_PolyhedralBoundedSolidFace*>& nullFaces,
     ArrayList<String>& violations)
 {
     int i;
 
     for ( i = 0; i < nullFaces.size(); i++ ) {
-        _PolyhedralBoundedSolidFace* f = nullFaces.get(i);
+        /// BORROW: element of `nullFaces`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* fRef = nullFaces.get(i);
         // A null face collapsed to a single point (only zero-length
         // strut rings, left where the section curve runs straight
         // through a vertex of one face) bounds no section and is
         // discarded by finish; it is not a section-curve face.
-        if ( f->getBoundariesList().size() != 2 && !isPointLikeFace(f) ) {
-            violations.add(String(label) + ": null face " +
-                str(f->getId()) + " has " + str(f->getBoundariesList().size()) +
+        if ( fRef->getBoundariesList().size() != 2 && !isPointLikeFace(fRef) ) {
+            violations.add(String(labelRef) + ": null face " +
+                str(fRef->getId()) + " has " + str(fRef->getBoundariesList().size()) +
                 " loops instead of 2");
         }
     }
 }
 
-BOOLEAN SetOperator::isPointLikeFace(_PolyhedralBoundedSolidFace* f)
+BOOLEAN SetOperator::isPointLikeFace(_PolyhedralBoundedSolidFace* fRef)
 {
     Vector3Dd first;
     BOOLEAN hasFirst = FALSE;
     int i;
 
-    for ( i = 0; i < f->getBoundariesList().size(); i++ ) {
-        _PolyhedralBoundedSolidHalfEdge* start =
-            f->getBoundariesList().get(i)->getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge* he = start;
-        if ( start == NULL ) {
+    for ( i = 0; i < fRef->getBoundariesList().size(); i++ ) {
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop::getBoundaryStartHalfEdge`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* startRef =
+            fRef->getBoundariesList().get(i)->getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge::next`; valid in this
+        /// function; never deleted here.
+        _PolyhedralBoundedSolidHalfEdge* heRef = startRef;
+        if ( startRef == NULL ) {
             continue;
         }
         do {
-            Vector3Dd p = he->getStartingVertex()->getPosition();
+            Vector3Dd p = heRef->getStartingVertex()->getPosition();
             if ( !hasFirst ) {
                 first = p;
                 hasFirst = TRUE;
@@ -274,14 +281,14 @@ BOOLEAN SetOperator::isPointLikeFace(_PolyhedralBoundedSolidFace* f)
                       numericContext.bigEpsilon() ) {
                 return FALSE;
             }
-            he = he->next();
-        } while ( he != start );
+            heRef = heRef->next();
+        } while ( heRef != startRef );
     }
     return TRUE;
 }
 
-void SetOperator::collectCoincidentLoopViolations(const char* label,
-    PolyhedralBoundedSolid* solid,
+void SetOperator::collectCoincidentLoopViolations(const char* labelRef,
+    PolyhedralBoundedSolid* solidRef,
     const ArrayList<_PolyhedralBoundedSolidFace*>& nullFaces,
     ArrayList<String>& violations)
 {
@@ -289,17 +296,18 @@ void SetOperator::collectCoincidentLoopViolations(const char* label,
     int j;
     int k;
 
-    for ( i = 0; i < solid->getPolygonsList().size(); i++ ) {
-        _PolyhedralBoundedSolidFace* f = solid->getPolygonsList().get(i);
-        if ( f->getBoundariesList().size() < 2 || nullFaces.contains(f) ) {
+    for ( i = 0; i < solidRef->getPolygonsList().size(); i++ ) {
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidFace* fRef = solidRef->getPolygonsList().get(i);
+        if ( fRef->getBoundariesList().size() < 2 || nullFaces.contains(fRef) ) {
             continue;
         }
-        for ( j = 0; j < f->getBoundariesList().size(); j++ ) {
-            for ( k = j + 1; k < f->getBoundariesList().size(); k++ ) {
-                if ( loopsCoincide(f->getBoundariesList().get(j),
-                         f->getBoundariesList().get(k)) ) {
-                    violations.add(String(label) + ": face " +
-                        str(f->getId()) + " has coincident loops " + str(j) +
+        for ( j = 0; j < fRef->getBoundariesList().size(); j++ ) {
+            for ( k = j + 1; k < fRef->getBoundariesList().size(); k++ ) {
+                if ( loopsCoincide(fRef->getBoundariesList().get(j),
+                         fRef->getBoundariesList().get(k)) ) {
+                    violations.add(String(labelRef) + ": face " +
+                        str(fRef->getId()) + " has coincident loops " + str(j) +
                         " and " + str(k));
                 }
             }
@@ -307,22 +315,22 @@ void SetOperator::collectCoincidentLoopViolations(const char* label,
     }
 }
 
-BOOLEAN SetOperator::loopsCoincide(_PolyhedralBoundedSolidLoop* a,
-    _PolyhedralBoundedSolidLoop* b)
+BOOLEAN SetOperator::loopsCoincide(_PolyhedralBoundedSolidLoop* aRef,
+    _PolyhedralBoundedSolidLoop* bRef)
 {
     int i;
     int j;
 
-    if ( a->getHalfEdgesList().size() != b->getHalfEdgesList().size() ||
-         a->getHalfEdgesList().size() < 3 ) {
+    if ( aRef->getHalfEdgesList().size() != bRef->getHalfEdgesList().size() ||
+         aRef->getHalfEdgesList().size() < 3 ) {
         return FALSE;
     }
-    for ( i = 0; i < a->getHalfEdgesList().size(); i++ ) {
-        Vector3Dd p = a->getHalfEdgesList().get(i)->getStartingVertex()->getPosition();
+    for ( i = 0; i < aRef->getHalfEdgesList().size(); i++ ) {
+        Vector3Dd p = aRef->getHalfEdgesList().get(i)->getStartingVertex()->getPosition();
         BOOLEAN found = FALSE;
-        for ( j = 0; j < b->getHalfEdgesList().size() && !found; j++ ) {
+        for ( j = 0; j < bRef->getHalfEdgesList().size() && !found; j++ ) {
             found = PolyhedralBoundedSolidNumericPolicy::pointsCoincident(
-                p, b->getHalfEdgesList().get(j)->getStartingVertex()->getPosition(),
+                p, bRef->getHalfEdgesList().get(j)->getStartingVertex()->getPosition(),
                 numericContext);
         }
         if ( !found ) {
@@ -342,39 +350,42 @@ C++ port note: Java returns a short description of the first contact found,
 or null; here the description goes to `outContact`.
 @return true when a contact was found
 */
-BOOLEAN SetOperator::findNonManifoldContact(PolyhedralBoundedSolid* result,
+BOOLEAN SetOperator::findNonManifoldContact(PolyhedralBoundedSolid* resultRef,
     String& outContact)
 {
     double tolerance = numericContext.epsilon();
-    int nv = result->getVerticesList().size();
-    int ne = result->getEdgesList().size();
+    int nv = resultRef->getVerticesList().size();
+    int ne = resultRef->getEdgesList().size();
     int i;
     int j;
 
     for ( i = 0; i < nv; i++ ) {
-        Vector3Dd p = result->getVerticesList().get(i)->getPosition();
+        Vector3Dd p = resultRef->getVerticesList().get(i)->getPosition();
         for ( j = i + 1; j < nv; j++ ) {
             if ( pointDistance(p,
-                     result->getVerticesList().get(j)->getPosition()) <=
+                     resultRef->getVerticesList().get(j)->getPosition()) <=
                  tolerance ) {
                 outContact = String("vertices ") +
-                    str(result->getVerticesList().get(i)->getId()) + " and " +
-                    str(result->getVerticesList().get(j)->getId()) +
+                    str(resultRef->getVerticesList().get(i)->getId()) + " and " +
+                    str(resultRef->getVerticesList().get(j)->getId()) +
                     " coincide at " + positionText(p);
                 return TRUE;
             }
         }
     }
     for ( i = 0; i < ne; i++ ) {
-        _PolyhedralBoundedSolidEdge* e = result->getEdgesList().get(i);
+        /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted here.
+        _PolyhedralBoundedSolidEdge* eRef = resultRef->getEdgesList().get(i);
         for ( j = i + 1; j < ne; j++ ) {
-            _PolyhedralBoundedSolidEdge* f = result->getEdgesList().get(j);
-            if ( sameEndpoints(e, f) ) {
-                outContact = String("edges ") + str(e->getId()) +
-                    " and " + str(f->getId()) + " join the same points " +
-                    positionText(e->getRightHalf()->getStartingVertex()->getPosition()) +
+            /// BORROW: result of `CircularArrayList::get`; valid in this function; never deleted
+            /// here.
+            _PolyhedralBoundedSolidEdge* fRef = resultRef->getEdgesList().get(j);
+            if ( sameEndpoints(eRef, fRef) ) {
+                outContact = String("edges ") + str(eRef->getId()) +
+                    " and " + str(fRef->getId()) + " join the same points " +
+                    positionText(eRef->getRightHalf()->getStartingVertex()->getPosition()) +
                     " - " +
-                    positionText(e->getLeftHalf()->getStartingVertex()->getPosition());
+                    positionText(eRef->getLeftHalf()->getStartingVertex()->getPosition());
                 return TRUE;
             }
         }
@@ -382,15 +393,23 @@ BOOLEAN SetOperator::findNonManifoldContact(PolyhedralBoundedSolid* result,
     return FALSE;
 }
 
-BOOLEAN SetOperator::sameEndpoints(_PolyhedralBoundedSolidEdge* e,
-    _PolyhedralBoundedSolidEdge* f)
+BOOLEAN SetOperator::sameEndpoints(_PolyhedralBoundedSolidEdge* eRef,
+    _PolyhedralBoundedSolidEdge* fRef)
 {
-    _PolyhedralBoundedSolidVertex* e1 = e->getRightHalf()->getStartingVertex();
-    _PolyhedralBoundedSolidVertex* e2 = e->getLeftHalf()->getStartingVertex();
-    _PolyhedralBoundedSolidVertex* f1 = f->getRightHalf()->getStartingVertex();
-    _PolyhedralBoundedSolidVertex* f2 = f->getLeftHalf()->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* e1Ref = eRef->getRightHalf()->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* e2Ref = eRef->getLeftHalf()->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* f1Ref = fRef->getRightHalf()->getStartingVertex();
+    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge::getStartingVertex`; valid in this
+    /// function; never deleted here.
+    _PolyhedralBoundedSolidVertex* f2Ref = fRef->getLeftHalf()->getStartingVertex();
 
-    return (e1 == f1 && e2 == f2) || (e1 == f2 && e2 == f1);
+    return (e1Ref == f1Ref && e2Ref == f2Ref) || (e1Ref == f2Ref && e2Ref == f1Ref);
 }
 
 /**
@@ -403,14 +422,14 @@ PolyhedralBoundedSolid* SetOperator::completeSetOpResult(
     const String& operandADiagnostics,
     const String& operandBDiagnostics,
     int op,
-    const char* resultPath,
+    const char* resultPathRef,
     BOOLEAN maximizeResultFaces,
     BOOLEAN doStrictValidation)
 {
-    setLastResultPath(resultPath);
+    setLastResultPath(resultPathRef);
     if ( result == 0 ) {
         String message = String("Boolean operation returned null: op=") +
-            operationName(op).c_str() + ", path=" + resultPath;
+            operationName(op).c_str() + ", path=" + resultPathRef;
         throw SolidOperationFailedException(message);
     }
     if ( result->getPolygonsList().size() > 0 ) {
@@ -421,7 +440,7 @@ PolyhedralBoundedSolid* SetOperator::completeSetOpResult(
         // Same policy as B-04: pieces of the result that touch only
         // along an edge or at a vertex form a non-manifold solid.
         String message = operationName(op) + " result is non-manifold (" +
-            contact + "); rejected (path=" + resultPath + ")";
+            contact + "); rejected (path=" + resultPathRef + ")";
         delete result;
         throw NonManifoldBooleanResultException(message);
     }
@@ -433,7 +452,7 @@ PolyhedralBoundedSolid* SetOperator::completeSetOpResult(
                 PolyhedralBoundedSolidTopologySummary::from(result);
             String message =
                 String("Strict boolean result validation failed: op=") +
-                operationName(op).c_str() + ", path=" + resultPath +
+                operationName(op).c_str() + ", path=" + resultPathRef +
                 ", operandA=" + operandADiagnostics.c_str() +
                 ", operandB=" + operandBDiagnostics.c_str() +
                 ", result=" + cardinalitiesAndBounds(result).c_str() +
@@ -460,33 +479,34 @@ String SetOperator::operationName(int op)
     return ("UNKNOWN(" + str(op) + ")").c_str();
 }
 
-String SetOperator::cardinalitiesAndBounds(PolyhedralBoundedSolid* solid)
+String SetOperator::cardinalitiesAndBounds(PolyhedralBoundedSolid* solidRef)
 {
-    if ( solid == 0 ) {
+    if ( solidRef == 0 ) {
         return "null";
     }
-    double* bounds = solid->getMinMax();
-    String text = "{faces=" + str(solid->getPolygonsList().size()) +
-        ", edges=" + str(solid->getEdgesList().size()) +
-        ", vertices=" + str(solid->getVerticesList().size()) +
+    /// OWN: deleted in this function.
+    double* bounds = solidRef->getMinMax();
+    String text = "{faces=" + str(solidRef->getPolygonsList().size()) +
+        ", edges=" + str(solidRef->getEdgesList().size()) +
+        ", vertices=" + str(solidRef->getVerticesList().size()) +
         ", bounds=" + boundsText(bounds) + "}";
     delete[] bounds;
     return text.c_str();
 }
 
-void SetOperator::unlistSharedNodes(PolyhedralBoundedSolid* from,
-    PolyhedralBoundedSolid* reference)
+void SetOperator::unlistSharedNodes(PolyhedralBoundedSolid* fromRef,
+    PolyhedralBoundedSolid* referenceRef)
 {
-    if ( from == 0 || reference == 0 || from == reference ) {
+    if ( fromRef == 0 || referenceRef == 0 || fromRef == referenceRef ) {
         return;
     }
-    from->unlistNodesOwnedBy(reference);
+    fromRef->unlistNodesOwnedBy(referenceRef);
 }
 
 void SetOperator::releaseCopy(PolyhedralBoundedSolid* copy,
-    PolyhedralBoundedSolid* result)
+    PolyhedralBoundedSolid* resultRef)
 {
-    unlistSharedNodes(copy, result);
+    unlistSharedNodes(copy, resultRef);
     delete copy;
 }
 
@@ -497,8 +517,8 @@ Runs a boolean operation following program [MANT1988].15.1, with
 configurable strict B-Rep validation as a final result postcondition.
 */
 PolyhedralBoundedSolid* SetOperator::setOp(
-    PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB,
+    PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef,
     int op,
     BOOLEAN withDebug,
     BOOLEAN maximizeResultFaces,
@@ -508,7 +528,7 @@ PolyhedralBoundedSolid* SetOperator::setOp(
     hasLastConnectInvariantViolations = FALSE;
     lastConnectInvariantViolations.clear();
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        PolyhedralBoundedSolidNumericPolicy::forSolids(inSolidA, inSolidB);
+        PolyhedralBoundedSolidNumericPolicy::forSolids(inSolidARef, inSolidBRef);
     setNumericContext(&context);
 
     if ( withDebug ) {
@@ -528,32 +548,32 @@ PolyhedralBoundedSolid* SetOperator::setOp(
     String failurePath;
     int i;
 
-    operandADiagnostics = cardinalitiesAndBounds(inSolidA);
-    operandBDiagnostics = cardinalitiesAndBounds(inSolidB);
+    operandADiagnostics = cardinalitiesAndBounds(inSolidARef);
+    operandBDiagnostics = cardinalitiesAndBounds(inSolidBRef);
 
     //-----------------------------------------------------------------
     if ( withDebug ) {
-        debugSolid(inSolidA, "outputA_stage00");
-        debugSolid(inSolidB, "outputB_stage00");
+        debugSolid(inSolidARef, "outputA_stage00");
+        debugSolid(inSolidBRef, "outputB_stage00");
     }
 
-    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidA);
-    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidB);
-    PolyhedralBoundedSolidTopologyEditing::maximizeFaces(inSolidA);
-    PolyhedralBoundedSolidTopologyEditing::maximizeFaces(inSolidB);
-    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidA);
-    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidB);
+    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidARef);
+    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidBRef);
+    PolyhedralBoundedSolidTopologyEditing::maximizeFaces(inSolidARef);
+    PolyhedralBoundedSolidTopologyEditing::maximizeFaces(inSolidBRef);
+    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidARef);
+    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidBRef);
     // Operand preparation, on the copies this operation owns: edges
     // shorter than the tolerance are collapsed, so that generate does
     // not meet two vertices at one point. Validation, below, only
     // reads (plan-stage11 Phase C).
-    weldCoincidentVerticesOfOperand(inSolidA, "A");
-    weldCoincidentVerticesOfOperand(inSolidB, "B");
+    weldCoincidentVerticesOfOperand(inSolidARef, "A");
+    weldCoincidentVerticesOfOperand(inSolidBRef, "B");
     // Faces of B inside the tolerance band of a parallel face of A are
     // put on its plane, so that every stage below takes the same
     // decision about them (see the aligner).
     Vector3Dd alignment;
-    if ( _PolyhedralBoundedSolidSetOperandAligner::align(inSolidA, inSolidB,
+    if ( _PolyhedralBoundedSolidSetOperandAligner::align(inSolidARef, inSolidBRef,
              alignment) ) {
         tracePipelineSummary(String("setOp operand B moved by ") +
             positionText(alignment) +
@@ -561,7 +581,7 @@ PolyhedralBoundedSolid* SetOperator::setOp(
     }
     String booleanInputMsg;
     BOOLEAN validInputs = PolyhedralBoundedSolidValidationEngine
-        ::validateBooleanInputs(inSolidA, inSolidB, &booleanInputMsg);
+        ::validateBooleanInputs(inSolidARef, inSolidBRef, &booleanInputMsg);
     if ( !validInputs ) {
         String message = String("Boolean operands are not valid solids:\n") +
             booleanInputMsg;
@@ -571,34 +591,41 @@ PolyhedralBoundedSolid* SetOperator::setOp(
         Logger::reportMessage(String(), Logger::DEBUG, "setOp",
             String("Boolean input pre-processing:\n") + booleanInputMsg);
     }
-    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidA);
-    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidB);
-    updmaxnames(inSolidB, inSolidA);
+    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidARef);
+    PolyhedralBoundedSolidTopologyEditing::compactIds(inSolidBRef);
+    updmaxnames(inSolidBRef, inSolidARef);
     if ( withDebug ) {
-        debugSolid(inSolidA, "outputA_stage01");
-        debugSolid(inSolidB, "outputB_stage01");
+        debugSolid(inSolidARef, "outputA_stage01");
+        debugSolid(inSolidBRef, "outputB_stage01");
     }
 
     // Generate and classify edit the operands (vertices on edges and
     // faces, null edges), so there is a copy of them for what needs
     // them as they are now.
+    /// OWN: copy of an operand before any change; deleted here through `releaseCopy`.
     PolyhedralBoundedSolid* untouchedA =
-        PolyhedralBoundedSolidStructuralCopy::copy(inSolidA);
+        PolyhedralBoundedSolidStructuralCopy::copy(inSolidARef);
+    /// OWN: copy of an operand before any change; deleted here through `releaseCopy`.
     PolyhedralBoundedSolid* untouchedB =
-        PolyhedralBoundedSolidStructuralCopy::copy(inSolidB);
+        PolyhedralBoundedSolidStructuralCopy::copy(inSolidBRef);
 
     // When the operands are almost, but not quite, in contact over some
     // area, a part of its corners can be inside the reach and the rest
     // outside, and no intersection curve agrees with that. Such a
     // contact is settled with a shorter reach.
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* res = NULL;
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     int failureKind = NO_FAILURE;
     String failureMessage;
 #endif
     for ( i = 0; i < NUMBER_OF_REACH_FACTORS && res == NULL; i++ ) {
+        /// OWN: working copy of an operand, null in the first pass; deleted here through
+        /// `releaseCopy`.
         PolyhedralBoundedSolid* copyA = i == 0 ? NULL :
             PolyhedralBoundedSolidStructuralCopy::copy(untouchedA);
+        /// OWN: working copy of an operand, null in the first pass; deleted here through
+        /// `releaseCopy`.
         PolyhedralBoundedSolid* copyB = i == 0 ? NULL :
             PolyhedralBoundedSolidStructuralCopy::copy(untouchedB);
 #ifndef VSDK_WITHOUT_EXCEPTIONS
@@ -606,8 +633,8 @@ PolyhedralBoundedSolid* SetOperator::setOp(
         String attemptMessage;
 #endif
         try {
-            res = runPipeline(i == 0 ? inSolidA : copyA,
-                i == 0 ? inSolidB : copyB, untouchedA, untouchedB, op,
+            res = runPipeline(i == 0 ? inSolidARef : copyA,
+                i == 0 ? inSolidBRef : copyB, untouchedA, untouchedB, op,
                 REACH_FACTORS[i], operandADiagnostics, operandBDiagnostics,
                 withDebug, maximizeResultFaces, doStrictValidation);
         }
@@ -623,6 +650,13 @@ PolyhedralBoundedSolid* SetOperator::setOp(
         catch ( const SolidOperationFailedException& e ) {
             attemptKind = OPERATION_FAILED;
             attemptMessage = e.getMessage();
+        }
+        catch ( ... ) {
+            delete copyA;
+            delete copyB;
+            delete untouchedA;
+            delete untouchedB;
+            throw;
         }
         if ( attemptKind != NO_FAILURE ) {
             tracePipelineSummary(
@@ -663,10 +697,10 @@ and it is deleted when this method throws; the operands can be deleted in
 both cases.
 */
 PolyhedralBoundedSolid* SetOperator::runPipeline(
-    PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB,
-    PolyhedralBoundedSolid* untouchedA,
-    PolyhedralBoundedSolid* untouchedB,
+    PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef,
+    PolyhedralBoundedSolid* untouchedARef,
+    PolyhedralBoundedSolid* untouchedBRef,
     int op,
     double reachFactor,
     const String& operandADiagnostics,
@@ -675,38 +709,39 @@ PolyhedralBoundedSolid* SetOperator::runPipeline(
     BOOLEAN maximizeResultFaces,
     BOOLEAN doStrictValidation)
 {
+    /// OWN: new solid; returned to the caller.
     PolyhedralBoundedSolid* res = new PolyhedralBoundedSolid();
-    const char* resultPath = "normal-pipeline";
+    /// BORROW: result of `_PolyhedralBoundedSolidSetOperator::buildResult`, string constant; valid
+    /// in this function; never deleted here.
+    const char* resultPathRef = "normal-pipeline";
 
     // As Java, the namespace stays active after this operation (until the
-    // next one replaces it); the operator owns it
-    _PolyhedralBoundedSolidIdNamespace* previousNamespace = ownedNamespace;
-    ownedNamespace = new _PolyhedralBoundedSolidIdNamespace(inSolidA,
-        inSolidB);
-    setIdNamespace(ownedNamespace);
-    delete previousNamespace;
+    // next one replaces it)
+    currentNamespace = _PolyhedralBoundedSolidIdNamespace(inSolidARef,
+        inSolidBRef);
+    setIdNamespace(&currentNamespace);
     PolyhedralBoundedSolidNumericPolicy::ToleranceContext context =
-        PolyhedralBoundedSolidNumericPolicy::forSolids(inSolidA, inSolidB);
+        PolyhedralBoundedSolidNumericPolicy::forSolids(inSolidARef, inSolidBRef);
     setNumericContext(&context);
 
-    setLastResultPath(resultPath);
+    setLastResultPath(resultPathRef);
     try {
-        resultPath = buildResult(inSolidA, inSolidB, untouchedA, untouchedB,
+        resultPathRef = buildResult(inSolidARef, inSolidBRef, untouchedARef, untouchedBRef,
             res, op, reachFactor, withDebug);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( ... ) {
-        unlistSharedNodes(inSolidA, res);
-        unlistSharedNodes(inSolidB, res);
+        unlistSharedNodes(inSolidARef, res);
+        unlistSharedNodes(inSolidBRef, res);
         delete res;
         throw;
     }
 #endif
-    unlistSharedNodes(inSolidA, res);
-    unlistSharedNodes(inSolidB, res);
+    unlistSharedNodes(inSolidARef, res);
+    unlistSharedNodes(inSolidBRef, res);
 
     res = completeSetOpResult(res, operandADiagnostics, operandBDiagnostics,
-        op, resultPath, maximizeResultFaces, doStrictValidation);
+        op, resultPathRef, maximizeResultFaces, doStrictValidation);
 
     if ( withDebug ) {
         debugSolid(res, "outputR_stage07");
@@ -721,31 +756,31 @@ The big phases of `runPipeline`.
 
 C++ port note: part of `runPipeline` in Java, apart here so that the result
 is released in one place when a phase fails.
-@return the name of the path that filled `res`
+@return the name of the path that filled `resRef`
 */
 const char* SetOperator::buildResult(
-    PolyhedralBoundedSolid* inSolidA,
-    PolyhedralBoundedSolid* inSolidB,
-    PolyhedralBoundedSolid* untouchedA,
-    PolyhedralBoundedSolid* untouchedB,
-    PolyhedralBoundedSolid* res,
+    PolyhedralBoundedSolid* inSolidARef,
+    PolyhedralBoundedSolid* inSolidBRef,
+    PolyhedralBoundedSolid* untouchedARef,
+    PolyhedralBoundedSolid* untouchedBRef,
+    PolyhedralBoundedSolid* resRef,
     int op,
     double reachFactor,
     BOOLEAN withDebug)
 {
     _SetOperationContext ctx(reachFactor);
 
-    setOpGenerate(ctx, inSolidA, inSolidB);
+    setOpGenerate(ctx, inSolidARef, inSolidBRef);
 
     if ( withDebug ) {
-        debugSolid(inSolidA, "outputA_stage02");
-        debugSolid(inSolidB, "outputB_stage02");
+        debugSolid(inSolidARef, "outputA_stage02");
+        debugSolid(inSolidBRef, "outputB_stage02");
     }
 
     // Big phases 1 and 2 ([MANT1988] Sec. 15.5 and 15.6)
     try {
         _PolyhedralBoundedSolidSetNeighborhoodClassifier::classify(op,
-            inSolidA, inSolidB, ctx);
+            inSolidARef, inSolidBRef, ctx);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const NonManifoldBooleanResultException& ) {
@@ -755,8 +790,8 @@ const char* SetOperator::buildResult(
 #endif
 
     if ( withDebug ) {
-        debugSolid(inSolidA, "outputA_stage03");
-        debugSolid(inSolidB, "outputB_stage03");
+        debugSolid(inSolidARef, "outputA_stage03");
+        debugSolid(inSolidBRef, "outputB_stage03");
     }
 
     // [MANT1988] Sec. 15.4: without null edges the surfaces do not cross
@@ -764,51 +799,53 @@ const char* SetOperator::buildResult(
     // the operands, or none.
     if ( ctx.getSonea().isEmpty() ) {
         setLastResultPath("no-intersection-after-classify");
+        /// OWN: copy of an operand; deleted here through `releaseCopy`.
         PolyhedralBoundedSolid* shellsA =
-            PolyhedralBoundedSolidStructuralCopy::copy(untouchedA);
+            PolyhedralBoundedSolidStructuralCopy::copy(untouchedARef);
+        /// OWN: copy of an operand; deleted here through `releaseCopy`.
         PolyhedralBoundedSolid* shellsB =
-            PolyhedralBoundedSolidStructuralCopy::copy(untouchedB);
+            PolyhedralBoundedSolidStructuralCopy::copy(untouchedBRef);
         try {
             _PolyhedralBoundedSolidSetFinisher::finishWithoutCurve(shellsA,
-                shellsB, res, op);
+                shellsB, resRef, op);
         }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
         catch ( ... ) {
-            releaseCopy(shellsA, res);
-            releaseCopy(shellsB, res);
+            releaseCopy(shellsA, resRef);
+            releaseCopy(shellsB, resRef);
             throw;
         }
 #endif
-        releaseCopy(shellsA, res);
-        releaseCopy(shellsB, res);
-        if ( op == INTERSECTION && res->getPolygonsList().size() == 0 ) {
+        releaseCopy(shellsA, resRef);
+        releaseCopy(shellsB, resRef);
+        if ( op == INTERSECTION && resRef->getPolygonsList().size() == 0 ) {
             _PolyhedralBoundedSolidSetNonIntersectingClassifier
-                ::appendContactLaminae(untouchedA, untouchedB, res);
+                ::appendContactLaminae(untouchedARef, untouchedBRef, resRef);
         }
         return "no-intersection-after-classify";
     }
 
     // Big phase 3 ([MANT1988] Sec. 15.7)
     _PolyhedralBoundedSolidSetNullEdgesConnector::connect(ctx);
-    checkConnectInvariant(inSolidA, inSolidB, ctx,
+    checkConnectInvariant(inSolidARef, inSolidBRef, ctx,
         lastConnectInvariantViolations);
     hasLastConnectInvariantViolations = TRUE;
 
     if ( withDebug ) {
-        debugSolid(inSolidA, "outputA_stage05");
-        debugSolid(inSolidB, "outputB_stage05");
+        debugSolid(inSolidARef, "outputA_stage05");
+        debugSolid(inSolidBRef, "outputB_stage05");
     }
 
     // [MANT1988] Sec. 15.8: finish builds the result from the null
     // faces. Every answer comes from this pipeline; there is no
     // shape-specific fallback behind it.
-    _PolyhedralBoundedSolidSetFinisher::finish(inSolidA, inSolidB,
-        untouchedA, untouchedB, res, op, ctx);
+    _PolyhedralBoundedSolidSetFinisher::finish(inSolidARef, inSolidBRef,
+        untouchedARef, untouchedBRef, resRef, op, ctx);
 
     if ( withDebug ) {
-        debugSolid(inSolidA, "outputA_stage06");
-        debugSolid(inSolidB, "outputB_stage06");
-        debugSolid(res, "outputR_stage06");
+        debugSolid(inSolidARef, "outputA_stage06");
+        debugSolid(inSolidBRef, "outputB_stage06");
+        debugSolid(resRef, "outputR_stage06");
     }
     return "normal-pipeline";
 }

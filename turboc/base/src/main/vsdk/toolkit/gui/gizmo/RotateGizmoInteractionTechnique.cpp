@@ -19,15 +19,15 @@ static const double KEY_ROTATION_STEP = 1.0 * M_PI / 180.0;
 static const double MIN_RAY_TO_AXIS_COSINE = 0.05;
 
 RotateGizmoInteractionTechnique::RotateGizmoInteractionTechnique(
-    RotateGizmo* gizmo)
-    : gizmo(gizmo), active(FALSE)
+    RotateGizmo* gizmoRef)
+    : gizmoRef(gizmoRef), active(FALSE)
 {
     endGesture();
 }
 
 RotateGizmo* RotateGizmoInteractionTechnique::getGizmo() const
 {
-    return gizmo;
+    return gizmoRef;
 }
 
 BOOLEAN RotateGizmoInteractionTechnique::isActive() const
@@ -37,7 +37,7 @@ BOOLEAN RotateGizmoInteractionTechnique::isActive() const
 
 Viewport* RotateGizmoInteractionTechnique::getDragViewport() const
 {
-    return dragViewport;
+    return dragViewportRef;
 }
 
 BOOLEAN RotateGizmoInteractionTechnique::isDragging() const
@@ -48,19 +48,20 @@ BOOLEAN RotateGizmoInteractionTechnique::isDragging() const
 BOOLEAN RotateGizmoInteractionTechnique::isInputGizmoKey(
     const KeyEvent& keyEvent)
 {
-    return gizmo->getInputGizmo()->consumesKey(keyEvent);
+    return gizmoRef->getInputGizmo()->consumesKey(keyEvent);
 }
 
 BOOLEAN RotateGizmoInteractionTechnique::processKeyPressedEvent(
     const KeyEvent& keyEvent)
 {
-    InputGizmo* inputGizmo = gizmo->getInputGizmo();
+    /// BORROW: result of `RotateGizmo::getInputGizmo`; valid in this function; never deleted here.
+    InputGizmo* inputGizmoRef = gizmoRef->getInputGizmo();
 
-    if ( inputGizmo->processKeyPressedEvent(keyEvent) ) {
-        if ( inputGizmo->consumeCommit() ) {
-            ArrayList<double> values = inputGizmo->getValuesWithEdits();
+    if ( inputGizmoRef->processKeyPressedEvent(keyEvent) ) {
+        if ( inputGizmoRef->consumeCommit() ) {
+            ArrayList<double> values = inputGizmoRef->getValuesWithEdits();
 
-            inputGizmo->cancelEditing();
+            inputGizmoRef->cancelEditing();
 
             Matrix4x4d rotation =
                 RotateGizmo::createRotationFromAnglesInDegrees(
@@ -74,12 +75,12 @@ BOOLEAN RotateGizmoInteractionTechnique::processKeyPressedEvent(
                 // current camera axis, and goes back to 0
                 Matrix4x4d cameraDelta = Matrix4x4d().axisRotation(
                     cameraDeltaDegrees * M_PI / 180.0,
-                    gizmo->getCameraAxisDirection());
+                    gizmoRef->getCameraAxisDirection());
 
                 rotation = cameraDelta.multiply(rotation);
             }
-            gizmo->setTransformationMatrix(
-                rotation.withTranslation(gizmo->getPosition()));
+            gizmoRef->setTransformationMatrix(
+                rotation.withTranslation(gizmoRef->getPosition()));
             return TRUE;
         }
         return FALSE;
@@ -105,9 +106,9 @@ BOOLEAN RotateGizmoInteractionTechnique::processKeyPressedEvent(
         KEY_ROTATION_STEP : -KEY_ROTATION_STEP;
     Matrix4x4d delta = Matrix4x4d().axisRotation(angle, axis);
 
-    inputGizmo->cancelEditing();
-    gizmo->setTransformationMatrix(
-        gizmo->getTransformationMatrix().multiply(delta));
+    inputGizmoRef->cancelEditing();
+    gizmoRef->setTransformationMatrix(
+        gizmoRef->getTransformationMatrix().multiply(delta));
     return TRUE;
 }
 
@@ -117,11 +118,11 @@ BOOLEAN RotateGizmoInteractionTechnique::processKeyReleasedEvent(const KeyEvent&
 }
 
 BOOLEAN RotateGizmoInteractionTechnique::processMousePressedEvent(
-    const MouseEvent& e, Viewport* viewport)
+    const MouseEvent& e, Viewport* viewportRef)
 {
     BOOLEAN changed = processMousePressedEvent(e);
 
-    dragViewport = isDragging() ? viewport : NULL;
+    dragViewportRef = isDragging() ? viewportRef : NULL;
     return changed;
 }
 
@@ -152,13 +153,13 @@ BOOLEAN RotateGizmoInteractionTechnique::processMouseReleasedEvent(
 BOOLEAN RotateGizmoInteractionTechnique::processMouseClickedEvent(
     const MouseEvent& e)
 {
-    int previousSelection = gizmo->getCurrentSelection();
+    int previousSelection = gizmoRef->getCurrentSelection();
     int selection = calculateSelection(e.getX(), e.getY());
 
     if ( selection == RotateGizmo::NULL_GROUP ) {
         selection = previousSelection;
     }
-    gizmo->setPersistentSelection(selection);
+    gizmoRef->setPersistentSelection(selection);
     return selection != previousSelection;
 }
 
@@ -169,11 +170,11 @@ BOOLEAN RotateGizmoInteractionTechnique::processMouseMovedEvent(
         // The ring is fixed while dragging
         return FALSE;
     }
-    int previousSelection = gizmo->getCurrentSelection();
+    int previousSelection = gizmoRef->getCurrentSelection();
     int selection = calculateSelection(e.getX(), e.getY());
 
-    gizmo->setVolatileSelection(selection);
-    return gizmo->getCurrentSelection() != previousSelection;
+    gizmoRef->setVolatileSelection(selection);
+    return gizmoRef->getCurrentSelection() != previousSelection;
 }
 
 BOOLEAN RotateGizmoInteractionTechnique::processMouseDraggedEvent(
@@ -210,11 +211,11 @@ BOOLEAN RotateGizmoInteractionTechnique::processMouseDraggedEvent(
     Matrix4x4d rotationOnly = Matrix4x4d().axisRotation(dragSweep, dragAxis)
         .multiply(dragStartTransformation.withoutTranslation());
 
-    gizmo->getInputGizmo()->cancelEditing();
-    gizmo->setTransformationMatrix(
+    gizmoRef->getInputGizmo()->cancelEditing();
+    gizmoRef->setTransformationMatrix(
         rotationOnly.withTranslation(
             dragStartTransformation.extractTranslation()));
-    gizmo->setArc(dragRing, dragU, dragV, dragStartAngle, dragSweep);
+    gizmoRef->setArc(dragRing, dragU, dragV, dragStartAngle, dragSweep);
     return TRUE;
 }
 
@@ -227,23 +228,23 @@ BOOLEAN RotateGizmoInteractionTechnique::processMouseWheelEvent(
 void RotateGizmoInteractionTechnique::beginGesture(int ring, int x, int y)
 {
     dragRing = ring;
-    dragStartTransformation = gizmo->getTransformationMatrix();
+    dragStartTransformation = gizmoRef->getTransformationMatrix();
     if ( ring == RotateGizmo::CAMERA_RING_INDEX ) {
-        dragAxis = gizmo->getCameraAxisDirection();
-        dragU = gizmo->getCameraPlaneRightDirection();
-        dragV = gizmo->getCameraPlaneUpDirection();
-        gizmo->setPersistentSelection(RotateGizmo::CAMERA_RING_GROUP);
+        dragAxis = gizmoRef->getCameraAxisDirection();
+        dragU = gizmoRef->getCameraPlaneRightDirection();
+        dragV = gizmoRef->getCameraPlaneUpDirection();
+        gizmoRef->setPersistentSelection(RotateGizmo::CAMERA_RING_GROUP);
     }
     else {
-        dragAxis = gizmo->getAxisDirection(ring);
-        dragU = gizmo->getAxisDirection((ring + 1) % RotateGizmo::RING_COUNT);
-        dragV = gizmo->getAxisDirection((ring + 2) % RotateGizmo::RING_COUNT);
-        gizmo->setPersistentSelection(RotateGizmo::groupOfRing(ring));
+        dragAxis = gizmoRef->getAxisDirection(ring);
+        dragU = gizmoRef->getAxisDirection((ring + 1) % RotateGizmo::RING_COUNT);
+        dragV = gizmoRef->getAxisDirection((ring + 2) % RotateGizmo::RING_COUNT);
+        gizmoRef->setPersistentSelection(RotateGizmo::groupOfRing(ring));
     }
     dragStartAngle = 0;
     dragLastAngle = Cpp98Support::nan();
     dragSweep = 0;
-    gizmo->clearArc();
+    gizmoRef->clearArc();
 
     // NaN if the ring is seen edge on: the first angle is taken when dragging
     double angle = calculateAngle(x, y);
@@ -257,7 +258,7 @@ void RotateGizmoInteractionTechnique::beginGesture(int ring, int x, int y)
 void RotateGizmoInteractionTechnique::endGesture()
 {
     dragRing = -1;
-    dragViewport = NULL;
+    dragViewportRef = NULL;
     dragStartTransformation = Matrix4x4d();
     dragU = Vector3Dd();
     dragV = Vector3Dd();
@@ -265,15 +266,16 @@ void RotateGizmoInteractionTechnique::endGesture()
     dragStartAngle = 0;
     dragLastAngle = Cpp98Support::nan();
     dragSweep = 0;
-    gizmo->clearArc();
+    gizmoRef->clearArc();
 }
 
 double RotateGizmoInteractionTechnique::calculateAngle(int x, int y)
 {
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `RotateGizmo::getCamera`; valid in this function; never deleted here.
+    Camera* cameraRef = gizmoRef->getCamera();
 
-    camera->updateVectors();
-    Ray ray = CameraRaySampler(*camera).generateRay(x, y);
+    cameraRef->updateVectors();
+    Ray ray = CameraRaySampler(*cameraRef).generateRay(x, y);
     Vector3Dd direction = ray.getDirection().normalized();
     double cosine = direction.dotProduct(dragAxis);
 
@@ -288,7 +290,7 @@ double RotateGizmoInteractionTechnique::calculateAngle(int x, int y)
     // The rays of an orthogonal camera start at a plane, and the gizmo can
     // be behind it
     if ( distance <= 0 &&
-         camera->getProjectionMode() != Camera::PROJECTION_MODE_ORTHOGONAL ) {
+         cameraRef->getProjectionMode() != Camera::PROJECTION_MODE_ORTHOGONAL ) {
         return Cpp98Support::nan();
     }
 
@@ -301,12 +303,13 @@ double RotateGizmoInteractionTechnique::calculateAngle(int x, int y)
 
 int RotateGizmoInteractionTechnique::calculateSelection(int x, int y)
 {
-    Camera* camera = gizmo->getCamera();
+    /// BORROW: result of `RotateGizmo::getCamera`; valid in this function; never deleted here.
+    Camera* cameraRef = gizmoRef->getCamera();
 
-    gizmo->updateGeometryState();
-    camera->updateVectors();
-    Ray ray = CameraRaySampler(*camera).generateRay(x, y);
-    int selection = gizmo->pickRing(ray);
+    gizmoRef->updateGeometryState();
+    cameraRef->updateVectors();
+    Ray ray = CameraRaySampler(*cameraRef).generateRay(x, y);
+    int selection = gizmoRef->pickRing(ray);
 
     active = selection != RotateGizmo::NULL_GROUP;
     return selection;

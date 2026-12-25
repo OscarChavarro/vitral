@@ -68,19 +68,23 @@ class _ReaderPlyHeader {
     // Reads the header up to its `end_header` line. FALSE, with the problem,
     // when the stream is not PLY, its format is not supported, or the header
     // ends early or has a malformed line (Java throws for them).
-    static BOOLEAN read(InputStream& input, _ReaderPlyHeader* header, String* problem);
+    /// BORROW: `headerRef`, `problemRef`: valid during the call; never deleted here.
+    static BOOLEAN read(InputStream& input, _ReaderPlyHeader* headerRef, String* problemRef);
 
     // The next line, without its end (`\n`, and `\r` anywhere); FALSE at the
     // end of the stream. The bytes are read one by one, since binary data
     // may follow.
-    static BOOLEAN readLine(InputStream& input, String* line);
+    /// BORROW: `lineRef`: valid during the call; never deleted here.
+    static BOOLEAN readLine(InputStream& input, String* lineRef);
 
     static ArrayList<String> splitWhitespace(const String& line);
 
     // Java's `Integer.parseInt` and `Double.parseDouble`, without
     // exceptions: FALSE, with the problem, when the text is not a number.
-    static BOOLEAN parseInt(const String& text, int* value, String* problem);
-    static BOOLEAN parseDouble(const String& text, double* value, String* problem);
+    /// BORROW: `valueRef`, `problemRef`: valid during the call; never deleted here.
+    static BOOLEAN parseInt(const String& text, int* valueRef, String* problemRef);
+    /// BORROW: `valueRef`, `problemRef`: valid during the call; never deleted here.
+    static BOOLEAN parseDouble(const String& text, double* valueRef, String* problemRef);
 
     int getFormat() const { return format; }
     const ArrayList<_ReaderPlyElement> &getElements() const { return elements; }

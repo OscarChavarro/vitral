@@ -8,16 +8,18 @@ Ray* Curve::doIntersectionFirstHit(const Ray&) const
     return NULL;
 }
 
-BOOLEAN Curve::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+BOOLEAN Curve::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
-    Ray* hit = doIntersectionFirstHit(inRay);
-    if ( hit == NULL ) {
+    /// BORROW: result of `Curve::doIntersectionFirstHit`; valid in this function; never deleted
+    /// here.
+    Ray* hitRef = doIntersectionFirstHit(inRay);
+    if ( hitRef == NULL ) {
         return FALSE;
     }
 
-    if ( outHit != NULL ) {
-        outHit->setRay(*hit);
-        doExtraInformation(*hit, hit->getT(), outHit);
+    if ( outHitRef != NULL ) {
+        outHitRef->setRay(*hitRef);
+        doExtraInformation(*hitRef, hitRef->getT(), outHitRef);
     }
     return TRUE;
 }

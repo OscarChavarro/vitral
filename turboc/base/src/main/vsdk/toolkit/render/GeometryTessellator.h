@@ -76,33 +76,41 @@ public:
     //= Dispatch =========================================================
 
     /**
-    @param geometry a geometry
+    @param geometryRef a geometry
     @return a string that identifies its mesh, or an empty one if it is not
     tessellated here
     */
-    static String meshKey(Geometry* geometry);
+    /// BORROW: `geometryRef`: valid during the call; never deleted here.
+    static String meshKey(Geometry* geometryRef);
 
     /**
-    @param geometry a geometry
+    @param geometryRef a geometry
     @param withTangentFrames TRUE to build the tangents and binormals
     @return its triangle arrays (owned by the caller), or null if it is not
     tessellated here or it can not be tessellated
     */
+    /// BORROW: `geometryRef`: the geometry of the caller; only read during the call; never deleted
+    /// here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellate(
-        Geometry* geometry, BOOLEAN withTangentFrames);
+        Geometry* geometryRef, BOOLEAN withTangentFrames);
 
     //= Volumes ==========================================================
 
-    static String coneMeshKey(const Cone* cone);
+    /// BORROW: `coneRef`: valid during the call; never deleted here.
+    static String coneMeshKey(const Cone* coneRef);
 
     /**
     @return the side and the caps of the cone (the top one if its radius is
     not zero), `SLICES` divisions around its axis
     */
+    /// BORROW: `coneRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateCone(
-        const Cone* cone, BOOLEAN withTangentFrames);
+        const Cone* coneRef, BOOLEAN withTangentFrames);
 
-    static String arrowMeshKey(const Arrow* arrow);
+    /// BORROW: `arrowRef`: valid during the call; never deleted here.
+    static String arrowMeshKey(const Arrow* arrowRef);
 
     /**
     @param slices divisions around the axis (`SLICES` for the meshes of
@@ -110,18 +118,24 @@ public:
     @return the base cylinder (side and bottom cap) and the head cone (side
     and the ring under it) of the arrow
     */
+    /// BORROW: `arrowRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateArrow(
-        const Arrow* arrow, int slices, BOOLEAN withTangentFrames);
+        const Arrow* arrowRef, int slices, BOOLEAN withTangentFrames);
 
-    static String boxMeshKey(const Box* box);
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    static String boxMeshKey(const Box* boxRef);
 
     /**
     @return the six faces of the box
     */
+    /// BORROW: `boxRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateBox(
-        const Box* box, BOOLEAN withTangentFrames);
+        const Box* boxRef, BOOLEAN withTangentFrames);
 
-    static String torusMeshKey(const Torus* torus);
+    /// BORROW: `torusRef`: valid during the call; never deleted here.
+    static String torusMeshKey(const Torus* torusRef);
 
     /**
     @param majorSegments divisions along the major circle
@@ -130,8 +144,10 @@ public:
     (`TORUS_MINOR_SEGMENTS` for the meshes of `tessellate`)
     @return the surface of the torus, majorSegments x minorSegments quads
     */
+    /// BORROW: `torusRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateTorus(
-        const Torus* torus, int majorSegments, int minorSegments,
+        const Torus* torusRef, int majorSegments, int minorSegments,
         BOOLEAN withTangentFrames);
 
     /**
@@ -149,51 +165,67 @@ public:
     */
     static Vector3Dd torusNormal(double w, double v);
 
-    static String tubeMeshKey(const Tube* tube);
+    /// BORROW: `tubeRef`: valid during the call; never deleted here.
+    static String tubeMeshKey(const Tube* tubeRef);
 
     /**
     @return the walls and caps of the tube (a ring visible from both sides,
     if it is a washer)
     */
+    /// BORROW: `tubeRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateTube(
-        const Tube* tube, BOOLEAN withTangentFrames);
+        const Tube* tubeRef, BOOLEAN withTangentFrames);
 
-    static String prismMeshKey(const Prism* prism);
+    /// BORROW: `prismRef`: valid during the call; never deleted here.
+    static String prismMeshKey(const Prism* prismRef);
 
     /**
     @return the walls and the caps of the prism, or null if it has no valid
     parameters
     */
+    /// BORROW: `prismRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellatePrism(
-        const Prism* prism, BOOLEAN withTangentFrames);
+        const Prism* prismRef, BOOLEAN withTangentFrames);
 
-    static String voxelVolumeMeshKey(const VoxelVolume* volume);
+    /// BORROW: `volumeRef`: valid during the call; never deleted here.
+    static String voxelVolumeMeshKey(const VoxelVolume* volumeRef);
 
     /**
     @return the boundary faces of the filled voxels (the volume fills the
     cube from -1 to 1), or null if no voxel is filled
     */
+    /// BORROW: `volumeRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateVoxelVolume(
-        const VoxelVolume* volume, BOOLEAN withTangentFrames);
+        const VoxelVolume* volumeRef, BOOLEAN withTangentFrames);
 
-    static String quadricSurfaceMeshKey(const QuadricSurface* quadric);
+    /// BORROW: `quadricRef`: valid during the call; never deleted here.
+    static String quadricSurfaceMeshKey(const QuadricSurface* quadricRef);
 
-    static String implicitSolidMeshKey(ImplicitSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static String implicitSolidMeshKey(ImplicitSolid* solidRef);
 
-    static String heightFieldSolidMeshKey(const HeightFieldSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    static String heightFieldSolidMeshKey(const HeightFieldSolid* solidRef);
 
     /**
-    @param geometry solid with no parametric tessellation
+    @param geometryRef solid with no parametric tessellation
     @return the boundary of the solid, built by `SolidBoundaryTessellator`
     with `SOLID_BOUNDARY_RESOLUTION` cells along the longest side of its
     bounds, or null if its bounds can not be determined or it is empty
     */
+    /// BORROW: `geometryRef`: the geometry of the caller; only read during the call; never deleted
+    /// here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateSolidBoundary(
-        Geometry* geometry, BOOLEAN withTangentFrames);
+        Geometry* geometryRef, BOOLEAN withTangentFrames);
 
     //= Surfaces =========================================================
 
-    static String triangleMeshMeshKey(TriangleMesh* mesh);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    static String triangleMeshMeshKey(TriangleMesh* meshRef);
 
     /**
     @param doubleSided TRUE to make it visible from both sides
@@ -201,10 +233,13 @@ public:
     normals, texture coordinates 0 where it has none), or null if it has no
     vertices or triangles
     */
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateTriangleMesh(
-        TriangleMesh* mesh, BOOLEAN doubleSided, BOOLEAN withTangentFrames);
+        TriangleMesh* meshRef, BOOLEAN doubleSided, BOOLEAN withTangentFrames);
 
-    static String quadMeshMeshKey(const QuadMesh* mesh);
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    static String quadMeshMeshKey(const QuadMesh* meshRef);
 
     /**
     @return the quads of the mesh, visible from both sides (the normal of a
@@ -212,86 +247,107 @@ public:
     null if it has no vertices or quads; quads with indexes out of range are
     skipped
     */
+    /// BORROW: `meshRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateQuadMesh(
-        QuadMesh* mesh, BOOLEAN withTangentFrames);
+        QuadMesh* meshRef, BOOLEAN withTangentFrames);
 
+    /// BORROW: `stripsRef`: valid during the call; never deleted here.
     static String triangleStripMeshMeshKey(
-        const TriangleStripMesh* strips);
+        const TriangleStripMesh* stripsRef);
 
     /**
     @return the triangles of the strips, visible from both sides (the
     normal of a triangle where a vertex has no normal; degenerate triangles
     skipped), or null if it has no triangles
     */
+    /// BORROW: `stripsRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateTriangleStripMesh(
-        TriangleStripMesh* strips, BOOLEAN withTangentFrames);
+        TriangleStripMesh* stripsRef, BOOLEAN withTangentFrames);
 
+    /// BORROW: `surfaceRef`: valid during the call; never deleted here.
     static String functionalExplicitSurfaceMeshKey(
-        const FunctionalExplicitSurface* surface);
+        const FunctionalExplicitSurface* surfaceRef);
 
     /**
     @return the triangles of the internal mesh of the surface, visible from
     both sides, with texture coordinates from its x and y bounds, or null if
     it has no valid tessellation (i.e. its function could not be evaluated)
     */
+    /// BORROW: `surfaceRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays*
     tessellateFunctionalExplicitSurface(
-        const FunctionalExplicitSurface* surface, BOOLEAN withTangentFrames);
+        const FunctionalExplicitSurface* surfaceRef, BOOLEAN withTangentFrames);
 
+    /// BORROW: `patchRef`: valid during the call; never deleted here.
     static String parametricBiCubicPatchMeshKey(
-        const ParametricBiCubicPatch* patch);
+        const ParametricBiCubicPatch* patchRef);
 
     /**
     @return the grid of `getApproximationSteps()` x `getApproximationSteps()`
     cells of the patch, visible from both sides
     */
+    /// BORROW: `patchRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays*
-    tessellateParametricBiCubicPatch(ParametricBiCubicPatch* patch,
+    tessellateParametricBiCubicPatch(ParametricBiCubicPatch* patchRef,
                                      BOOLEAN withTangentFrames);
 
+    /// BORROW: `patchRef`: valid during the call; never deleted here.
     static String subdividedBezierPatchMeshKey(
-        const SubdividedBezierPatch* patch);
+        const SubdividedBezierPatch* patchRef);
 
     /**
     @return the patch tessellated by `BezierPatchTessellator` in
     `BEZIER_TESSELLATION_STEPS` x `BEZIER_TESSELLATION_STEPS` steps, visible
     from both sides, or null if it can not be tessellated
     */
+    /// BORROW: `patchRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays*
-    tessellateSubdividedBezierPatch(const SubdividedBezierPatch* patch,
+    tessellateSubdividedBezierPatch(const SubdividedBezierPatch* patchRef,
                                     BOOLEAN withTangentFrames);
 
-    static String infinitePlaneMeshKey(const InfinitePlane* plane);
+    /// BORROW: `planeRef`: valid during the call; never deleted here.
+    static String infinitePlaneMeshKey(const InfinitePlane* planeRef);
 
     /**
-    @param outFrame receives the point of the plane closest to the origin,
+    @param outFrameRef receives the point of the plane closest to the origin,
     two orthonormal directions (u, v) on it and its normal n, with (u, v, n)
     right handed
     */
-    static void calculateInfinitePlaneFrame(const InfinitePlane* plane,
-                                            Vector3Dd outFrame[4]);
+    /// BORROW: `planeRef`, `outFrameRef`: valid during the call; never deleted here.
+    static void calculateInfinitePlaneFrame(const InfinitePlane* planeRef,
+                                            Vector3Dd outFrameRef[4]);
 
     /**
-    @param outMinMax receives the bounding box (as given by
+    @param outMinMaxRef receives the bounding box (as given by
     `Geometry::getMinMax()`) of the square of side `INFINITE_PLANE_SIZE`
     shown for the plane, centered at its point closest to the origin
     */
-    static void calculateInfinitePlaneShownMinMax(const InfinitePlane* plane,
-                                                  double outMinMax[6]);
+    /// BORROW: `planeRef`, `outMinMaxRef`: valid during the call; never deleted here.
+    static void calculateInfinitePlaneShownMinMax(const InfinitePlane* planeRef,
+                                                  double outMinMaxRef[6]);
 
     /**
     @return the square shown for the plane, `INFINITE_PLANE_TILES` x
     `INFINITE_PLANE_TILES` quads, visible from both sides
     */
+    /// BORROW: `planeRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* tessellateInfinitePlane(
-        const InfinitePlane* plane, BOOLEAN withTangentFrames);
+        const InfinitePlane* planeRef, BOOLEAN withTangentFrames);
 
 private:
     GeometryTessellator();
 
     static String keyOf(const Vector3Dd& v);
     static String keyOf(double value);
-    static String identityOf(const void* object);
+    /// BORROW: `objectRef`: valid during the call; never deleted here.
+    static String identityOf(const void* objectRef);
+    /// OWN (return): new object; the caller deletes it.
     static TriangleArrayBuilder::TriangleArrays* newArrays(
         const TriangleArrayBuilder& builder);
     static void addBoxFace(TriangleArrayBuilder& builder, const Vector3Dd& n,
@@ -299,8 +355,9 @@ private:
                            const Vector3Dd& c, const Vector3Dd& d);
     static void addTubeInternalWall(TriangleArrayBuilder& builder, double r,
                                     double h);
-    static void addVoxelFace(TriangleArrayBuilder& builder, const int cell[3],
-                             const double step[3], int axis, BOOLEAN positive);
+    /// BORROW: `cellRef`, `stepRef`: valid during the call; never deleted here.
+    static void addVoxelFace(TriangleArrayBuilder& builder, const int cellRef[3],
+                             const double stepRef[3], int axis, BOOLEAN positive);
     static void addPatchCell(TriangleArrayBuilder& builder,
                              const ArrayList<Vector3Dd>& points,
                              const ArrayList<Vector3Dd>& normals,

@@ -29,6 +29,7 @@ private:
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     Calligraphic2DBuffer();
@@ -50,7 +51,9 @@ public:
     */
     void add2DLine(double x0, double y0, double x1, double y1);
 
+    /// OWN (return): new object; the caller deletes it.
     Vector3Dd* get2DLinePoint0(int i) const;
+    /// OWN (return): new object; the caller deletes it.
     Vector3Dd* get2DLinePoint1(int i) const;
 
     int getNumLines() const;

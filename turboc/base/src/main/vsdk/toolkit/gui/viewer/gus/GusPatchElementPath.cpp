@@ -5,11 +5,13 @@
 
 const char *const GusPatchElementPath::INSTRUMENT = "gusPatch.patch";
 
+/// BORROW: string constant; never deleted.
 static const char *const REGION = "gusPatch.patch.layers.layer[0].regions.region[";
 /// More digits than these ones are not an index
 static const int MAXIMUM_DIGITS = 6;
 static const int FIELD_COUNT = 14;
 /// The fields of a region and their sections; the first field of a section is the one of its path
+/// BORROW: string constant; never deleted.
 static const char *const FIELDS[FIELD_COUNT] = {"rootFrequency", "samples",  "sampleRate", "loopStart",    "loopEnd",
                                          "loopFractions", "envelope", "tremolo",    "vibrato",      "lowFrequency",
                                          "highFrequency", "scale",    "scaleKey",   "balance"};

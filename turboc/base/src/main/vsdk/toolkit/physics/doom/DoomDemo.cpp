@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/physics/doom/DoomDemo.h"
 
 DoomDemo::DoomDemo(long inVersion, long inSkill, long inEpisode, long inMap, long inDeathmatch, BOOLEAN inRespawn,
-                   BOOLEAN inFast, BOOLEAN inNoMonsters, long inConsolePlayer, const BOOLEAN *inPlaying,
+                   BOOLEAN inFast, BOOLEAN inNoMonsters, long inConsolePlayer, const BOOLEAN *inPlayingRef,
                    const ArrayList<DoomTicCommand> &inCommands)
     : version(inVersion), skill(inSkill), episode(inEpisode), map(inMap), deathmatch(inDeathmatch),
       respawn(inRespawn), fast(inFast), noMonsters(inNoMonsters), consolePlayer(inConsolePlayer),
@@ -13,7 +13,7 @@ DoomDemo::DoomDemo(long inVersion, long inSkill, long inEpisode, long inMap, lon
 
     for (i = 0; i < MAXIMUM_PLAYERS; i++)
     {
-        playing[i] = inPlaying[i];
+        playing[i] = inPlayingRef[i];
     }
 }
 

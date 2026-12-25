@@ -58,6 +58,7 @@ private:
         Vector3Dd& point, Vector3Dd& normal) const;
     int cellVertex(long int i, long int j, long int k);
     void emitQuads(int axis);
+    /// OWN (return): new object; the caller deletes it.
     TriangleMesh* buildMesh() const;
     SolidBoundaryTessellator(const SolidBoundaryTessellator&);
     SolidBoundaryTessellator& operator=(const SolidBoundaryTessellator&);
@@ -67,6 +68,7 @@ public:
     // Returns a new mesh, owned by the caller, in world coordinates, or null
     // when the region is not finite and nonempty or the resolution is outside
     // 1..MAXIMUM_RESOLUTION. An empty mesh means no boundary was found.
+    /// OWN (return): new object; the caller deletes it.
     static TriangleMesh* tessellate(const SceneSolid& body, const GeometryBounds& region,
         int resolution, SolidBoundaryTessellationReport& report);
 };

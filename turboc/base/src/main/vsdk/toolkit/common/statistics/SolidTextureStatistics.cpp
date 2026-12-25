@@ -3,20 +3,21 @@
 #include "vsdk/toolkit/common/statistics/SolidTextureStatistics.h"
 
 SolidTextureStatistics::SolidTextureStatistics(
-    ArrayList<SolidTextureStatistics *> *partsPerThread)
+    ArrayList<SolidTextureStatistics *> *partsPerThreadRef)
 {
     reset();
 
-    if (partsPerThread == NULL) {
+    if (partsPerThreadRef == NULL) {
         return;
     }
 
-    for (long i = 0; i < partsPerThread->size(); ++i) {
-        const SolidTextureStatistics *part = partsPerThread->get(i);
-        if (part == NULL) {
+    for (long i = 0; i < partsPerThreadRef->size(); ++i) {
+        /// BORROW: element of `partsPerThreadRef`; valid in this function; never deleted here.
+        const SolidTextureStatistics *partRef = partsPerThreadRef->get(i);
+        if (partRef == NULL) {
             continue;
         }
-        callsToNoise += part->callsToNoise;
-        callsToDNoise += part->callsToDNoise;
+        callsToNoise += partRef->callsToNoise;
+        callsToDNoise += partRef->callsToDNoise;
     }
 }

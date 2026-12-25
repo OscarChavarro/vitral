@@ -39,8 +39,11 @@ class MidiPersistence
     enum { STATUS_BIT = 0x80 };
     /// The most bytes of one operation of an element, whose count is an int (of 16 bits on Turbo C++ 3.0)
     enum { PIECE = 0x4000 };
+    /// BORROW: string constant; never deleted.
     static const char *const SEQUENCE_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const TRACK_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const EVENT_TYPE;
 
     MidiPersistence();
@@ -49,22 +52,31 @@ class MidiPersistence
     Whether the status of an operation of the element is not a failure, which has the IOException of the Java element
     as its problem
     */
-    static BOOLEAN check(int status, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN check(int status, String *outProblemRef);
 
-    static MidiSequence *importChunks(PersistenceElement &in, long length, String *outProblem);
-    static BOOLEAN importTrack(_MidiPersistenceChunk &chunk, MidiTrack *outTrack, String *outProblem);
-    static BOOLEAN importEvents(_MidiPersistenceChunk &chunk, MidiTrack *outTrack, String *outProblem);
-    static BOOLEAN importEvent(_MidiPersistenceChunk &chunk, MidiEvent *outEvent, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static MidiSequence *importChunks(PersistenceElement &in, long length, String *outProblemRef);
+    /// BORROW: `outTrackRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importTrack(_MidiPersistenceChunk &chunk, MidiTrack *outTrackRef, String *outProblemRef);
+    /// BORROW: `outTrackRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importEvents(_MidiPersistenceChunk &chunk, MidiTrack *outTrackRef, String *outProblemRef);
+    /// BORROW: `outEventRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importEvent(_MidiPersistenceChunk &chunk, MidiEvent *outEventRef, String *outProblemRef);
 
     /**
     A number of variable length: 7 bits in each byte, from the high ones, the last one without its high bit
     */
-    static BOOLEAN importNumber(_MidiPersistenceChunk &chunk, long *outNumber, String *outProblem);
-    static BOOLEAN importBytes(_MidiPersistenceChunk &chunk, ArrayList<int> *outBytes, String *outProblem);
+    /// BORROW: `outNumberRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importNumber(_MidiPersistenceChunk &chunk, long *outNumberRef, String *outProblemRef);
+    /// BORROW: `outBytesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importBytes(_MidiPersistenceChunk &chunk, ArrayList<int> *outBytesRef, String *outProblemRef);
 
     static ArrayList<unsigned char> headerOf(const MidiSequence &sequence);
     static void putShort(ArrayList<unsigned char> &bytes, long value);
-    static BOOLEAN writeChunk(PersistenceElement &out, const char *type, const ArrayList<unsigned char> &bytes);
+    /// BORROW: `typeRef`: valid during the call; never deleted here.
+    static BOOLEAN writeChunk(PersistenceElement &out, const char *typeRef, const ArrayList<unsigned char> &bytes);
     static ArrayList<unsigned char> bytesOf(const MidiTrack &track);
     static void putNumber(ArrayList<unsigned char> &bytes, long number);
 
@@ -73,12 +85,15 @@ class MidiPersistence
     The music of a file of length bytes, owned by the caller. Throws java::IOException when it is not a Standard
     MIDI File, when a chunk goes past its end, or when it can not be read.
     */
-    static MidiSequence *importMidi(PersistenceElement &in, long length, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static MidiSequence *importMidi(PersistenceElement &in, long length, String *outProblemRef);
 
     /**
     Writes the header and one MTrk chunk for each track. Throws java::IOException when it can not write.
     */
-    static BOOLEAN exportMidi(const MidiSequence &sequence, PersistenceElement &out, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportMidi(const MidiSequence &sequence, PersistenceElement &out, String *outProblemRef);
 };
 
 #endif

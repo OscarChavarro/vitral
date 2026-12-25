@@ -18,45 +18,45 @@ RotateGizmo2DPainter::RotateGizmo2DPainter()
 {
 }
 
-void RotateGizmo2DPainter::paint(Gizmo2DDrawList* out,
-    const RotateGizmo* gizmo, const Camera* camera,
-    const ViewportElementScaler* scaler)
+void RotateGizmo2DPainter::paint(Gizmo2DDrawList* outRef,
+    const RotateGizmo* gizmoRef, const Camera* cameraRef,
+    const ViewportElementScaler* scalerRef)
 {
-    if ( out == NULL || gizmo == NULL || camera == NULL ) {
+    if ( outRef == NULL || gizmoRef == NULL || cameraRef == NULL ) {
         return;
     }
-    Gizmo2DProjector projector(camera, out);
+    Gizmo2DProjector projector(cameraRef, outRef);
 
-    RotateGizmo3DPainter::paint(&projector, gizmo);
-    paintArcLabel(projector, gizmo, scaler);
+    RotateGizmo3DPainter::paint(&projector, gizmoRef);
+    paintArcLabel(projector, gizmoRef, scalerRef);
 }
 
-void RotateGizmo2DPainter::paintArcLabel(Gizmo2DDrawList* out,
-    const RotateGizmo* gizmo, const Camera* camera,
-    const ViewportElementScaler* scaler)
+void RotateGizmo2DPainter::paintArcLabel(Gizmo2DDrawList* outRef,
+    const RotateGizmo* gizmoRef, const Camera* cameraRef,
+    const ViewportElementScaler* scalerRef)
 {
-    if ( out == NULL || gizmo == NULL || camera == NULL ) {
+    if ( outRef == NULL || gizmoRef == NULL || cameraRef == NULL ) {
         return;
     }
-    Gizmo2DProjector projector(camera, out);
-    paintArcLabel(projector, gizmo, scaler);
+    Gizmo2DProjector projector(cameraRef, outRef);
+    paintArcLabel(projector, gizmoRef, scalerRef);
 }
 
 void RotateGizmo2DPainter::paintArcLabel(Gizmo2DProjector& projector,
-    const RotateGizmo* gizmo, const ViewportElementScaler* scaler)
+    const RotateGizmo* gizmoRef, const ViewportElementScaler* scalerRef)
 {
     Vector3Dd anchor;
 
-    if ( gizmo->getArcLabelPosition(&anchor) ) {
+    if ( gizmoRef->getArcLabelPosition(&anchor) ) {
         double p[2];
 
         if ( projector.projectPoint(anchor, p) ) {
             projector.getGizmo2DDrawList()->addOverlayLabel((int)p[0],
                 (int)p[1],
-                InputGizmo::format(gizmo->getArcSweepInDegrees(),
+                InputGizmo::format(gizmoRef->getArcSweepInDegrees(),
                     RotateGizmo::ANGLE_DECIMALS) + DEGREE_SIGN,
-                gizmo->getArcColor(),
-                scaler->scaleSize(BASE_ARC_LABEL_FONT_SIZE),
+                gizmoRef->getArcColor(),
+                scalerRef->scaleSize(BASE_ARC_LABEL_FONT_SIZE),
                 Gizmo2DDrawList::Alignment::CENTER);
         }
     }

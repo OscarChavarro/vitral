@@ -61,13 +61,13 @@ Viewport::Viewport()
     frontCamera->setOrthogonalZoom(0.25);
     frontCamera->setName("Front");
 
-    activeCamera = perspectiveCamera;
+    activeCameraRef = perspectiveCamera;
     rendererConfiguration = new RendererConfiguration();
     // A new viewport starts with the perspective camera, whose surfaces
     // are shaded with Phong instead of the Gouraud default
     rendererConfiguration->setShadingType(
         RendererConfiguration::SHADING_TYPE_PHONG);
-    title = activeCamera->getName();
+    title = activeCameraRef->getName();
     renderMode = RENDER_MODE_Z_BUFFER;
     showGrid = TRUE;
 
@@ -121,16 +121,16 @@ void Viewport::setRequestedSizeYInPixels(int requestedSizeYInPixels)
 
 Camera* Viewport::getActiveCamera() const
 {
-    return activeCamera;
+    return activeCameraRef;
 }
 
-void Viewport::setActiveCamera(Camera* activeCamera)
+void Viewport::setActiveCamera(Camera* activeCameraRef)
 {
-    if ( activeCamera == NULL ) {
+    if ( activeCameraRef == NULL ) {
         return;
     }
-    this->activeCamera = activeCamera;
-    title = activeCamera->getName();
+    this->activeCameraRef = activeCameraRef;
+    title = activeCameraRef->getName();
 }
 
 Camera* Viewport::getPerspectiveCamera() const
@@ -407,16 +407,16 @@ void Viewport::updatePixelArea(int containerXSize, int containerYSize)
 
 String Viewport::getProjectionLocationCommand() const
 {
-    if ( activeCamera == topCamera ) {
+    if ( activeCameraRef == topCamera ) {
         return ViewportSetCommands::IDV_PROJECTION_LOCATION_TOP;
     }
-    else if ( activeCamera == bottomCamera ) {
+    else if ( activeCameraRef == bottomCamera ) {
         return ViewportSetCommands::IDV_PROJECTION_LOCATION_BOTTOM;
     }
-    else if ( activeCamera == leftCamera ) {
+    else if ( activeCameraRef == leftCamera ) {
         return ViewportSetCommands::IDV_PROJECTION_LOCATION_LEFT;
     }
-    else if ( activeCamera == frontCamera ) {
+    else if ( activeCameraRef == frontCamera ) {
         return ViewportSetCommands::IDV_PROJECTION_LOCATION_FRONT;
     }
     return ViewportSetCommands::IDV_PROJECTION_LOCATION_PERSPECTIVE;

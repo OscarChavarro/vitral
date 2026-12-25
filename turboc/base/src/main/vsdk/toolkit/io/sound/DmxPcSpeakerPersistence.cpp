@@ -3,7 +3,7 @@
 #include "vsdk/toolkit/media/sound/PcSpeakerSound.h"
 
 
-PcSpeakerSound *DmxPcSpeakerPersistence::importSound(PersistenceElement &in, long length, String *outProblem)
+PcSpeakerSound *DmxPcSpeakerPersistence::importSound(PersistenceElement &in, long length, String *outProblemRef)
 {
     String problem;
     const DoomLumpBytes lump(in, length, "DmxPcSpeakerPersistence", "vsdk.toolkit.media.sound.PcSpeakerSound",
@@ -11,7 +11,7 @@ PcSpeakerSound *DmxPcSpeakerPersistence::importSound(PersistenceElement &in, lon
 
     if (lump.hasFailed())
     {
-        *outProblem = problem;
+        *outProblemRef = problem;
         return NULL;
     }
     if (lump.size() < HEADER_SIZE || lump.readUnsignedByte(0) != PC_SPEAKER || lump.readUnsignedByte(1) != 0)

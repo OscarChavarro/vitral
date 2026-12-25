@@ -64,6 +64,7 @@ independent too.
 class CameraControlGizmo : public Gizmo {
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     enum {
@@ -115,14 +116,19 @@ private:
     /// Direction (i, j, k) of each region of the cube
     int regionDirections[NUMBER_OF_CUBE_REGIONS][3];
     /// Bodies of the regions, then the compass (owned)
+    /// OWN: elements deleted in `CameraControlGizmo::~CameraControlGizmo`.
     ArrayList<SimpleBody*> parts;
     /// Edges of the boundary representations of the parts, by part (null
     /// until they are first asked for)
+    /// OWN: deleted in `CameraControlGizmo::~CameraControlGizmo`.
     ArrayList<float>* edgeSegments;
+    /// OWN (return): new object; the caller deletes it.
     ArrayList<float>* createEdgeSegments();
 
     //= Presentation ====================================================
-    Camera* camera;
+    /// BORROW: camera of the application, may be null; must outlive this gizmo or be replaced
+    /// before; never deleted here.
+    Camera* cameraRef;
     Camera hudCamera;
     int baseSizeInPixels;
     int baseMarginInPixels;
@@ -147,11 +153,14 @@ private:
     //= Model construction ==============================================
 
     /**
-    @param out receives the interval [min, max] of the band `v` (-1, 0 or 1)
+    @param outRef receives the interval [min, max] of the band `v` (-1, 0 or 1)
     of an axis, without the gaps towards its neighbor bands
     */
-    static void band(int v, double out[2]);
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void band(int v, double outRef[2]);
     void buildModel();
+    /// OWN: `geometry`: ownership passes to the new body; deleted with it.
+    /// OWN (return): new object; the caller deletes it.
     static SimpleBody* createPart(Geometry* geometry, const Vector3Dd& position,
         const String& name);
 
@@ -177,6 +186,7 @@ public:
     space of the part (its body places it with its position), owned by the
     caller
     */
+    /// OWN (return): new solid; the caller deletes it.
     PolyhedralBoundedSolid* exportPartToPolyhedralBoundedSolid(int part) const;
 
     /**
@@ -190,9 +200,10 @@ public:
 
     /**
     @param region a region of the cube
-    @param out receives its direction (i, j, k), each component -1, 0 or 1
+    @param outRef receives its direction (i, j, k), each component -1, 0 or 1
     */
-    void getRegionDirectionComponents(int region, int out[3]) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void getRegionDirectionComponents(int region, int outRef[3]) const;
 
     /**
     @param region a region of the cube
@@ -271,17 +282,21 @@ public:
     //= Presentation ====================================================
 
     /**
-    @param camera camera of the view the gizmo shows and controls (not
+    @param cameraRef camera of the view the gizmo shows and controls (not
     owned)
     */
-    void setCamera(Camera* camera);
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner); never deleted here.
+    void setCamera(Camera* cameraRef);
+    /// BORROW (return): attribute `cameraRef`; never deleted by the caller.
     Camera* getCamera() const;
 
     /**
     @return the orthogonal camera the gizmo is seen through, oriented as the
     camera of the view, with a viewport of the size of the area of the gizmo
     */
+    /// BORROW (return): address of `hudCamera`; never deleted by the caller.
     Camera* getHudCamera();
+    /// BORROW (return): address of `hudCamera`; never deleted by the caller.
     const Camera* getHudCamera() const;
 
     /**
@@ -300,20 +315,22 @@ public:
     there is no title)
     @param titleAreaEndY first pixel under the title area (0 if there is no
     title)
-    @param scaler scaler of the viewport set, or null to use base sizes
+    @param scalerRef scaler of the viewport set, or null to use base sizes
     */
+    /// BORROW: `scalerRef`: valid during the call; never deleted here.
     void placeInViewport(int viewportSizeX, int titleAreaEndX,
-        int titleAreaEndY, const ViewportElementScaler* scaler);
+        int titleAreaEndY, const ViewportElementScaler* scalerRef);
 
     /**
     Makes the gizmo show and control the camera of a viewport, placed at its
     upper right corner, avoiding its title (see `Viewport::getTitleAreaSizeX`).
     Renderers and interaction techniques must place the gizmo the same way.
-    @param viewport viewport where the gizmo is presented
-    @param scaler scaler of the viewport set, or null to use base sizes
+    @param viewportRef viewport where the gizmo is presented
+    @param scalerRef scaler of the viewport set, or null to use base sizes
     */
-    void placeInViewport(const Viewport* viewport,
-        const ViewportElementScaler* scaler);
+    /// BORROW: `viewportRef`, `scalerRef`: valid during the call; never deleted here.
+    void placeInViewport(const Viewport* viewportRef,
+        const ViewportElementScaler* scalerRef);
 
     int getBaseSizeInPixels() const;
     void setBaseSizeInPixels(int baseSizeInPixels);
@@ -340,9 +357,10 @@ public:
 
     /**
     Projects a point of the model to the viewport.
-    @param out receives {x, y}, the pixel of the viewport (y from the top)
+    @param outRef receives {x, y}, the pixel of the viewport (y from the top)
     */
-    void projectToViewport(const Vector3Dd& p, double out[2]) const;
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    void projectToViewport(const Vector3Dd& p, double outRef[2]) const;
 
     /**
     @param region a face region

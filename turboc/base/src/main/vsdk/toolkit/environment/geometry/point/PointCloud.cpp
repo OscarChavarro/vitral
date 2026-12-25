@@ -43,9 +43,9 @@ int PointCloud::getPickVolumeCount() const { return (int)points.size(); }
 BOOLEAN PointCloud::isPickable() const { return valid; }
 
 BOOLEAN
-PointCloud::pickInterval(int index, const Ray& ray, double* start, double* end) const
+PointCloud::pickInterval(int index, const Ray& ray, double* startRef, double* endRef) const
 {
-    return _RayPickIntervals::sphere(ray, points.get(index), pickRadius, start, end);
+    return _RayPickIntervals::sphere(ray, points.get(index), pickRadius, startRef, endRef);
 }
 
 Vector3Dd
@@ -55,19 +55,19 @@ PointCloud::pickNormal(int index, const Vector3Dd& p) const
 }
 
 BOOLEAN
-PointCloud::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+PointCloud::doIntersectionFirstHit(const Ray& inRay, RayHit* outHitRef) const
 {
     RayHit local;
     return queryFirstHit(inRay,
         RayCrossingQuery(VSDK::EPSILON, Double::POSITIVE_INFINITY),
-        outHit != NULL ? outHit : &local) == RayFirstHitStatus::Hit;
+        outHitRef != NULL ? outHitRef : &local) == RayFirstHitStatus::Hit;
 }
 
 void
-PointCloud::doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const
+PointCloud::doExtraInformation(const Ray& inRay, double inT, RayHit* outHitRef) const
 {
-    if ( outHit != NULL ) {
-        queryFirstHit(inRay, RayCrossingQuery(inT, inT), outHit);
+    if ( outHitRef != NULL ) {
+        queryFirstHit(inRay, RayCrossingQuery(inT, inT), outHitRef);
     }
 }
 
@@ -80,16 +80,16 @@ PointCloud::emitRayCrossings(const Ray& ray, const RayCrossingQuery& query,
 
 RayFirstHitStatus::Value
 PointCloud::queryFirstHit(const Ray& ray, const RayCrossingQuery& query,
-    RayHit* result, RayBoundary* boundary) const
+    RayHit* resultRef, RayBoundary* boundaryRef) const
 {
-    return queryPickFirstHit(this, ray, query, result, boundary);
+    return queryPickFirstHit(this, ray, query, resultRef, boundaryRef);
 }
 
 RayFirstHitStatus::Value
 PointCloud::querySurfaceDetail(const Ray& ray, const RayBoundary& boundary,
-    RayHit* hit) const
+    RayHit* hitRef) const
 {
-    return queryPickSurfaceDetail(this, ray, boundary, hit);
+    return queryPickSurfaceDetail(this, ray, boundary, hitRef);
 }
 
 void
@@ -103,6 +103,7 @@ PointCloud::getBounds(GeometryBounds& result) const
 double*
 PointCloud::getMinMax() const
 {
+    /// OWN: returned to the caller.
     double* m = new double[6];
     m[0] = minimum.x();
     m[1] = minimum.y();
@@ -125,6 +126,7 @@ PointCloud::exportToPolyhedralBoundedSolid() const
     if ( !valid ) {
         return NULL;
     }
+    /// OWN: handed to `parentSolidRef`, returned to the caller.
     PolyhedralBoundedSolid* solid = new PolyhedralBoundedSolid();
     for ( int i = 0; i < (int)points.size(); i++ ) {
         PolyhedralBoundedSolidEulerOperators::mvfs(solid, points.get(i), i + 1, i + 1);

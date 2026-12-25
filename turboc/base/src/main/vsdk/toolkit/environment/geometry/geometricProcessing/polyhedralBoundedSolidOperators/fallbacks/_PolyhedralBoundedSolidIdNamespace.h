@@ -28,45 +28,52 @@ private:
     int nextFaceIdValue;
 
 public:
+    /** A namespace without operands: its identifiers start at 0 */
+    _PolyhedralBoundedSolidIdNamespace();
+
     /**
     Initialises the identifier range from the current maxima of both operands.
     Must be called after `updmaxnames` so that the IDs of solidB have
     already been offset past solidA.
-    @param solidA first boolean operand.
-    @param solidB second boolean operand (IDs already offset by updmaxnames).
+    @param solidARef first boolean operand.
+    @param solidBRef second boolean operand (IDs already offset by updmaxnames).
     */
-    _PolyhedralBoundedSolidIdNamespace(PolyhedralBoundedSolid* solidA,
-                                       PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    _PolyhedralBoundedSolidIdNamespace(PolyhedralBoundedSolid* solidARef,
+                                       PolyhedralBoundedSolid* solidBRef);
 
     /**
     Returns the next available vertex ID and advances the counter.
     Also updates both solids' stored maximum so that any subsequent Euler
     operator call sees a consistent state.
-    @param solidA first operand to keep in sync.
-    @param solidB second operand to keep in sync.
+    @param solidARef first operand to keep in sync.
+    @param solidBRef second operand to keep in sync.
     @return a vertex ID that is unique within this pipeline invocation.
     */
-    int nextVertexId(PolyhedralBoundedSolid* solidA,
-                     PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    int nextVertexId(PolyhedralBoundedSolid* solidARef,
+                     PolyhedralBoundedSolid* solidBRef);
 
     /**
     Returns the next available face ID and advances the counter.
     Also updates both solids' stored maximum.
-    @param solidA first operand to keep in sync.
-    @param solidB second operand to keep in sync.
+    @param solidARef first operand to keep in sync.
+    @param solidBRef second operand to keep in sync.
     @return a face ID that is unique within this pipeline invocation.
     */
-    int nextFaceId(PolyhedralBoundedSolid* solidA,
-                   PolyhedralBoundedSolid* solidB);
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call; never deleted here.
+    int nextFaceId(PolyhedralBoundedSolid* solidARef,
+                   PolyhedralBoundedSolid* solidBRef);
 
     /**
     Returns the next available face ID using only one solid's context — for
     use in the Finisher where the result solid is independent of the two
     original operands.
-    @param solid the result solid to keep in sync.
+    @param solidRef the result solid to keep in sync.
     @return a face ID unique within this pipeline invocation.
     */
-    int nextFaceId(PolyhedralBoundedSolid* solid);
+    /// BORROW: `solidRef`: valid during the call; never deleted here.
+    int nextFaceId(PolyhedralBoundedSolid* solidRef);
 
     /**
     @return the ID that the next `nextVertexId(...)` call would return.
@@ -81,26 +88,28 @@ public:
     /**
     Procedure `updmaxnames` functionality is described on section
     [MANT1988].15.4. Increments the face and vertex identifiers of
-    `solidToUpdate` so that they do not overlap with `referenceSolid`
+    `solidToUpdateRef` so that they do not overlap with `referenceSolidRef`
     identifiers.
-    @param solidToUpdate solid whose IDs are offset past the reference.
-    @param referenceSolid solid whose maxima define the offset.
+    @param solidToUpdateRef solid whose IDs are offset past the reference.
+    @param referenceSolidRef solid whose maxima define the offset.
     */
-    static void updmaxnames(PolyhedralBoundedSolid* solidToUpdate,
-                            PolyhedralBoundedSolid* referenceSolid);
+    /// BORROW: `solidToUpdateRef`, `referenceSolidRef`: valid during the call; never deleted here.
+    static void updmaxnames(PolyhedralBoundedSolid* solidToUpdateRef,
+                            PolyhedralBoundedSolid* referenceSolidRef);
 
     /**
     Resolves the next vertex ID through the given identifier range when available,
     falling back to the legacy `max(maxVertexId)+1` policy when no
     identifier range is active.
-    @param current first operand.
-    @param other second operand.
-    @param ns active identifier range, or null to use the fallback.
+    @param currentRef first operand.
+    @param otherRef second operand.
+    @param nsRef active identifier range, or null to use the fallback.
     @return a vertex ID unique within the current pipeline invocation.
     */
-    static int nextVertexId(PolyhedralBoundedSolid* current,
-                            PolyhedralBoundedSolid* other,
-                            _PolyhedralBoundedSolidIdNamespace* ns);
+    /// BORROW: `currentRef`, `otherRef`, `nsRef`: valid during the call; never deleted here.
+    static int nextVertexId(PolyhedralBoundedSolid* currentRef,
+                            PolyhedralBoundedSolid* otherRef,
+                            _PolyhedralBoundedSolidIdNamespace* nsRef);
 };
 
 #endif

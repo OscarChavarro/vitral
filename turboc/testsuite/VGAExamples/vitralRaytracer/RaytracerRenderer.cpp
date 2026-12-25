@@ -94,9 +94,9 @@ RaytracerRenderer::render(const char *path, int width, int height, int parallel,
             for (int x = 0; x < width; x++) {
                 img->getPixelRgb(x, y, &p);
                 unsigned char *dst = rgb + ((unsigned)y * (unsigned)width + (unsigned)x) * 3;
-                dst[0] = (unsigned char)p.r;
-                dst[1] = (unsigned char)p.g;
-                dst[2] = (unsigned char)p.b;
+                dst[0] = (unsigned char)p.getR();
+                dst[1] = (unsigned char)p.getG();
+                dst[2] = (unsigned char)p.getB();
             }
         }
         delete snapshot;

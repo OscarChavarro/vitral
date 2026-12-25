@@ -30,24 +30,27 @@ GeometryCalligraphicExporter::GeometryCalligraphicExporter()
 C++ port note: the meshes exported on the way are deleted here.
 */
 Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer(
-    Geometry* geometry)
+    Geometry* geometryRef)
 {
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines;
 
-    if ( geometry == NULL ) {
+    if ( geometryRef == NULL ) {
         return NULL;
     }
-    if ( geometry->instanceOf(Curve::CLASS) ) {
-        return ((Curve*)geometry)->exportToCalligraphic3DBuffer();
+    if ( geometryRef->instanceOf(Curve::CLASS) ) {
+        return ((Curve*)geometryRef)->exportToCalligraphic3DBuffer();
     }
-    if ( geometry->instanceOf(ParametricBiCubicPatch::CLASS) ) {
-        QuadMesh* mesh = ((ParametricBiCubicPatch*)geometry)->exportToQuadMesh();
+    if ( geometryRef->instanceOf(ParametricBiCubicPatch::CLASS) ) {
+        /// OWN: deleted in this function.
+        QuadMesh* mesh = ((ParametricBiCubicPatch*)geometryRef)->exportToQuadMesh();
         lines = exportEdges(*mesh);
         delete mesh;
         return lines;
     }
-    if ( geometry->instanceOf(FunctionalExplicitSurface::CLASS) ) {
-        QuadMesh* mesh = ((FunctionalExplicitSurface*)geometry)->exportToQuadMesh();
+    if ( geometryRef->instanceOf(FunctionalExplicitSurface::CLASS) ) {
+        /// OWN: deleted in this function.
+        QuadMesh* mesh = ((FunctionalExplicitSurface*)geometryRef)->exportToQuadMesh();
         if ( mesh == NULL ) {
             return NULL;
         }
@@ -55,9 +58,10 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
         delete mesh;
         return lines;
     }
-    if ( geometry->instanceOf(SubdividedBezierPatch::CLASS) ) {
+    if ( geometryRef->instanceOf(SubdividedBezierPatch::CLASS) ) {
+        /// OWN: deleted in this function.
         QuadMesh* mesh = BezierPatchTessellator::tessellateQuads(
-            *((SubdividedBezierPatch*)geometry), BEZIER_PATCH_STEPS,
+            *((SubdividedBezierPatch*)geometryRef), BEZIER_PATCH_STEPS,
             BEZIER_PATCH_STEPS);
         if ( mesh == NULL ) {
             return NULL;
@@ -66,15 +70,16 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
         delete mesh;
         return lines;
     }
-    if ( geometry->instanceOf(InfinitePlane::CLASS) ) {
-        return exportToCalligraphic3DBuffer(*((InfinitePlane*)geometry),
+    if ( geometryRef->instanceOf(InfinitePlane::CLASS) ) {
+        return exportToCalligraphic3DBuffer(*((InfinitePlane*)geometryRef),
             Vector3Dd(0, 0, 0));
     }
-    if ( geometry->instanceOf(QuadMesh::CLASS) ) {
-        return exportEdges(*((QuadMesh*)geometry));
+    if ( geometryRef->instanceOf(QuadMesh::CLASS) ) {
+        return exportEdges(*((QuadMesh*)geometryRef));
     }
-    if ( geometry->instanceOf(TriangleStripMesh::CLASS) ) {
-        TriangleMesh* mesh = ((TriangleStripMesh*)geometry)->exportToTriangleMesh();
+    if ( geometryRef->instanceOf(TriangleStripMesh::CLASS) ) {
+        /// OWN: deleted in this function.
+        TriangleMesh* mesh = ((TriangleStripMesh*)geometryRef)->exportToTriangleMesh();
         if ( mesh == NULL ) {
             return NULL;
         }
@@ -84,7 +89,7 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
     }
 
     TriangleMeshGroup meshes;
-    if ( !GeometryTriangulator::exportToTriangleMeshGroup(geometry, meshes) ) {
+    if ( !GeometryTriangulator::exportToTriangleMeshGroup(geometryRef, meshes) ) {
         return NULL;
     }
     lines = new Calligraphic3DBuffer();
@@ -100,11 +105,13 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
 Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer(
     const InfinitePlane& plane, const Vector3Dd& nearPoint)
 {
+    /// OWN: deleted in this function.
     QuadMesh* mesh = plane.exportToQuadMesh(nearPoint, INFINITE_PLANE_SIZE,
         INFINITE_PLANE_TILES);
     if ( mesh == NULL ) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = exportEdges(*mesh);
     delete mesh;
     return lines;
@@ -113,10 +120,12 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
 Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer(
     const Md2Mesh& model, int frame)
 {
+    /// OWN: deleted in this function.
     TriangleMesh* mesh = model.exportToTriangleMesh(frame);
     if ( mesh == NULL ) {
         return NULL;
     }
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = exportEdges(*mesh);
     delete mesh;
     return lines;
@@ -124,6 +133,7 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportToCalligraphic3DBuffer
 
 Calligraphic3DBuffer* GeometryCalligraphicExporter::exportEdges(QuadMesh& mesh)
 {
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
 
     addEdges(lines, mesh.getVertexPositions(), mesh.getQuadIndices(),
@@ -133,6 +143,7 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportEdges(QuadMesh& mesh)
 
 Calligraphic3DBuffer* GeometryCalligraphicExporter::exportEdges(TriangleMesh& mesh)
 {
+    /// OWN: returned to the caller.
     Calligraphic3DBuffer* lines = new Calligraphic3DBuffer();
 
     addEdges(lines, mesh.getVertexPositions(), mesh.getTriangleIndexes(),
@@ -144,7 +155,7 @@ Calligraphic3DBuffer* GeometryCalligraphicExporter::exportEdges(TriangleMesh& me
 C++ port note: the arrays are never null (an empty one has no faces), and
 the set of added edges is a map to a dummy value.
 */
-void GeometryCalligraphicExporter::addEdges(Calligraphic3DBuffer* lines,
+void GeometryCalligraphicExporter::addEdges(Calligraphic3DBuffer* linesRef,
     const ArrayList<double>& positions, const ArrayList<int>& faces,
     int numFaces, int sides)
 {
@@ -167,7 +178,7 @@ void GeometryCalligraphicExporter::addEdges(Calligraphic3DBuffer* lines,
                 continue;
             }
             added.put(key, 1);
-            lines->add3DLine(positions.get(3L*a), positions.get(3L*a + 1),
+            linesRef->add3DLine(positions.get(3L*a), positions.get(3L*a + 1),
                 positions.get(3L*a + 2), positions.get(3L*b), positions.get(3L*b + 1),
                 positions.get(3L*b + 2));
         }

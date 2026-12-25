@@ -13,18 +13,23 @@
 
 const char* const ParametricCurvePersistence::rootName = "ParametricCurve";
 
+/// BORROW: string constant; never deleted.
 static const char* const POINT = "Point";
+/// BORROW: string constant; never deleted.
 static const char* const VECTOR = "Vector3Dd";
+/// BORROW: string constant; never deleted.
 static const char* const APPROXIMATION_STEPS = "approximationSteps";
+/// BORROW: string constant; never deleted.
 static const char* const TYPE = "type";
 
 /**
 The vector of a `Vector3Dd` element: three numbers separated by white space.
 @throws XmlException if it has not three numbers
 */
-static Vector3Dd toVector(const Element* element)
+/// BORROW: `elementRef`: valid during the call; never deleted here.
+static Vector3Dd toVector(const Element* elementRef)
 {
-    String text = element->getTextContent().trim();
+    String text = elementRef->getTextContent().trim();
     StringTokenizer tokens(text);
     ArrayList<String> coordinates;
     while ( tokens.hasMoreTokens() ) {
@@ -61,18 +66,18 @@ static String text(double value)
     return Double::toString(value);
 }
 
-BOOLEAN ParametricCurvePersistence::isElement(const Node* node,
+BOOLEAN ParametricCurvePersistence::isElement(const Node* nodeRef,
                                               const String& name)
 {
-    return node != NULL && node->getNodeType() == Node::ELEMENT_NODE &&
-        node->getNodeName().equals(name);
+    return nodeRef != NULL && nodeRef->getNodeType() == Node::ELEMENT_NODE &&
+        nodeRef->getNodeName().equals(name);
 }
 
 ArrayList<Element*> ParametricCurvePersistence::childElements(
-    const Element* parent, const String& name)
+    const Element* parentRef, const String& name)
 {
     ArrayList<Element*> children;
-    NodeList nodes = parent->getChildNodes();
+    NodeList nodes = parentRef->getChildNodes();
     int i;
     for ( i = 0; i < nodes.getLength(); i++ ) {
         if ( isElement(nodes.item(i), name) ) {
@@ -82,10 +87,10 @@ ArrayList<Element*> ParametricCurvePersistence::childElements(
     return children;
 }
 
-int ParametricCurvePersistence::integerAttribute(const Element* element,
+int ParametricCurvePersistence::integerAttribute(const Element* elementRef,
                                                  const String& name)
 {
-    String value = element->getAttribute(name).trim();
+    String value = elementRef->getAttribute(name).trim();
     int result = 0;
     try {
         result = Integer::parseInt(value);
@@ -104,43 +109,47 @@ int ParametricCurvePersistence::integerAttribute(const Element* element,
 }
 
 /** Adds to the curve the points of the `Point` children of the element. */
-static void readPoints(ParametricCurve* curve, const Element* curveElement)
+/// BORROW: `curveRef`, `curveElementRef`: valid during the call; never deleted here.
+static void readPoints(ParametricCurve* curveRef, const Element* curveElementRef)
 {
     ArrayList<Element*> points =
-        ParametricCurvePersistence::childElements(curveElement, POINT);
+        ParametricCurvePersistence::childElements(curveElementRef, POINT);
     long int i;
     long int j;
     for ( i = 0; i < points.size(); i++ ) {
-        Element* point = points.get(i);
-        if ( !point->hasAttribute(TYPE) ) {
+        /// BORROW: element of `points`; valid in this function; never deleted here.
+        Element* pointRef = points.get(i);
+        if ( !pointRef->hasAttribute(TYPE) ) {
             throw XmlException("A point has no type");
         }
-        int type = ParametricCurvePersistence::integerAttribute(point, TYPE);
+        int type = ParametricCurvePersistence::integerAttribute(pointRef, TYPE);
         ArrayList<Element*> vectorElements =
-            ParametricCurvePersistence::childElements(point, VECTOR);
+            ParametricCurvePersistence::childElements(pointRef, VECTOR);
         // An empty list stands for Java's null vectors
         ArrayList<Vector3Dd> vectors;
         for ( j = 0; j < vectorElements.size(); j++ ) {
             vectors.add(toVector(vectorElements.get(j)));
         }
-        curve->addPoint(vectors, type);
+        curveRef->addPoint(vectors, type);
     }
 }
 
 ParametricCurve* ParametricCurvePersistence::nodeToParametricCurve(
-    const Node* nodeRoot)
+    const Node* nodeRootRef)
 {
-    if ( !isElement(nodeRoot, rootName) ) {
+    if ( !isElement(nodeRootRef, rootName) ) {
         throw XmlException("The node is not a curve");
     }
-    const Element* curveElement = (const Element*)nodeRoot;
+    /// BORROW: parameter `nodeRootRef`; valid in this function; never deleted here.
+    const Element* curveElementRef = (const Element*)nodeRootRef;
+    /// OWN: deleted in this function, returned to the caller.
     ParametricCurve* curve = new ParametricCurve();
     try {
-        if ( curveElement->hasAttribute(APPROXIMATION_STEPS) ) {
+        if ( curveElementRef->hasAttribute(APPROXIMATION_STEPS) ) {
             curve->setApproximationSteps(
-                integerAttribute(curveElement, APPROXIMATION_STEPS));
+                integerAttribute(curveElementRef, APPROXIMATION_STEPS));
         }
-        readPoints(curve, curveElement);
+        readPoints(curve, curveElementRef);
     }
 #ifndef VSDK_WITHOUT_EXCEPTIONS
     catch ( const XmlException& ) {
@@ -151,20 +160,23 @@ ParametricCurve* ParametricCurvePersistence::nodeToParametricCurve(
     return curve;
 }
 
-Element* ParametricCurvePersistence::toElement(ParametricCurve* curve,
-                                               Document* document)
+Element* ParametricCurvePersistence::toElement(ParametricCurve* curveRef,
+                                               Document* documentRef)
 {
-    Element* curveElement = document->createElement(rootName);
+    /// OWN: returned to the caller.
+    Element* curveElement = documentRef->createElement(rootName);
     curveElement->setAttribute(APPROXIMATION_STEPS,
-        String::valueOf(curve->getApproximationSteps()));
+        String::valueOf(curveRef->getApproximationSteps()));
     int i;
     long int j;
-    for ( i = 0; i < curve->getPointSize(); i++ ) {
-        Element* point = document->createElement(POINT);
-        point->setAttribute(TYPE, String::valueOf(curve->getPointType(i)));
-        const ArrayList<Vector3Dd>& vectors = curve->getPointVector(i);
+    for ( i = 0; i < curveRef->getPointSize(); i++ ) {
+        /// OWN: handed to list `children`, returned to the caller.
+        Element* point = documentRef->createElement(POINT);
+        point->setAttribute(TYPE, String::valueOf(curveRef->getPointType(i)));
+        const ArrayList<Vector3Dd>& vectors = curveRef->getPointVector(i);
         for ( j = 0; j < vectors.size(); j++ ) {
-            Element* vector = document->createElement(VECTOR);
+            /// OWN: handed to list `children`, returned to the caller.
+            Element* vector = documentRef->createElement(VECTOR);
             const Vector3Dd& v = vectors.get(j);
             String coordinates = text(v.x());
             coordinates += " ";

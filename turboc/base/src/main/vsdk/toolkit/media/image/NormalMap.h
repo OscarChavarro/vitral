@@ -22,12 +22,16 @@ private:
     // Three values (x, y, z) per texel, row by row
     ArrayList<double> data;
     // Allocates `data` (not owned)
-    ArrayAllocator *arrayAllocator;
+    /// BORROW: the `HeapArrayAllocator` singleton, or the allocator of the caller, which must
+    /// outlive this map; never deleted.
+    ArrayAllocator *arrayAllocatorRef;
 
+    /// OWN: deleted in the destructor, and in `setBumpMapScale` when it is replaced.
     Vector3Dd* bumpMapScale;
 
 public:
     static const Class CLASS;
+    /// BORROW (return): address of `CLASS`; never deleted by the caller.
     virtual const Class *getClass() const;
 
     NormalMap();
@@ -39,8 +43,12 @@ public:
     move to an array of the given allocator now, and the next `init` uses it
     too
     */
-    void setArrayAllocator(ArrayAllocator *inArrayAllocator);
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this map; never deleted
+    /// here.
+    void setArrayAllocator(ArrayAllocator *inArrayAllocatorRef);
     /** @return the allocator, `HeapArrayAllocator` by default */
+    /// BORROW (return): the `HeapArrayAllocator` singleton, or the allocator of the caller of the
+    /// setter; never deleted here.
     ArrayAllocator *getArrayAllocator() const;
     virtual int getSizeInBytes() const;
 
@@ -50,12 +58,14 @@ public:
 
     int getYSize() const;
 
+    /// OWN (return): new object; the caller deletes it.
     Vector3Dd* getBumpMapScale() const;
 
     void setBumpMapScale(const Vector3Dd& scale);
 
     void putNormal(int i, int j, const Vector3Dd& n);
 
+    /// OWN (return): new object; the caller deletes it.
     Vector3Dd* getNormal(int u, int v) const;
 
     /**
@@ -64,8 +74,10 @@ public:
     @param v v coordinate in [0, 1]
     @return interpolated normal
     */
+    /// OWN (return): new object; the caller deletes it.
     Vector3Dd* getNormalBiLinear(double u, double v) const;
 
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed* exportToRgbImage() const;
 
     /**
@@ -74,6 +86,7 @@ public:
     @return a new gray level image owned by the caller, or null if it could
     not be allocated
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBImageUncompressed* exportToRgbImageGradient() const;
 
     /**
@@ -82,8 +95,11 @@ public:
     @return a new image owned by the caller, or null if it could not be
     allocated
     */
+    /// OWN (return): new object; the caller deletes it.
     RGBAImageUncompressed* exportToRgbaImageGradient() const;
-    Vector3Dd importBumpMap(IndexedColorImageUncompressed* inBumpmap, const Vector3Dd& inScale);
+    /// BORROW: `inBumpmapRef`: valid during the call; never deleted here.
+    Vector3Dd importBumpMap(IndexedColorImageUncompressed* inBumpmapRef, const Vector3Dd& inScale);
+    /// OWN (return): new object; the caller deletes it.
     NormalMap* clone() const;
 };
 

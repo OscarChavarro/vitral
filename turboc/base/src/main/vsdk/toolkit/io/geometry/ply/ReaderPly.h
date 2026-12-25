@@ -21,11 +21,16 @@ class ReaderPly : public FilePersistenceElement {
     // NULL, with the problem when it is given, where Java throws: the stream
     // is not PLY, its format or a type is not supported, its header is
     // malformed, a value is not a number, or it ends before its data.
-    static ReaderPlyResult* importGeometry(const File& sceneFile, String* problem = 0);
-    static ReaderPlyResult* importGeometry(InputStream& inputStream, String* problem = 0);
+    /// BORROW: `problemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static ReaderPlyResult* importGeometry(const File& sceneFile, String* problemRef = 0);
+    /// BORROW: `problemRef`: valid during the call; never deleted here.
+    /// OWN (return): new object; the caller deletes it.
+    static ReaderPlyResult* importGeometry(InputStream& inputStream, String* problemRef = 0);
     // Reports the problem of a file that cannot be read, and a file without
     // triangles, through the Logger.
-    static void importEnvironment(const File& sceneFile, SimpleScene* scene);
+    /// BORROW: `sceneRef`: valid during the call; never deleted here.
+    static void importEnvironment(const File& sceneFile, SimpleScene* sceneRef);
 };
 
 #endif

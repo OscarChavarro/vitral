@@ -174,12 +174,13 @@ public:
     /**
     Adds an opaque screen space polygon (overlay), such as the triangle of a
     play button.
-    @param x horizontal coordinate of each vertex, in pixels (y grows down)
-    @param y vertical coordinate of each vertex, in pixels
+    @param xRef horizontal coordinate of each vertex, in pixels (y grows down)
+    @param yRef vertical coordinate of each vertex, in pixels
     @param vertexCount number of vertices
     @param color color to fill it with
     */
-    void addOverlayPolygon(const double* x, const double* y, int vertexCount,
+    /// BORROW: `xRef`, `yRef`: valid during the call; never deleted here.
+    void addOverlayPolygon(const double* xRef, const double* yRef, int vertexCount,
                            const ColorRgb& color);
 
     /**

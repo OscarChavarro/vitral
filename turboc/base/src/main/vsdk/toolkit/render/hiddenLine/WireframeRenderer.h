@@ -11,9 +11,10 @@ class Vector3Dd;
 
 class WireframeRenderer : public RenderingElement {
 public:
-    static void execute(Calligraphic2DBuffer* outLineSet,
+    /// BORROW: `outLineSetRef`, `cameraRef`: valid during the call; never deleted here.
+    static void execute(Calligraphic2DBuffer* outLineSetRef,
                         ArrayList<SimpleBody*>& simpleBodies,
-                        const Camera* camera);
+                        const Camera* cameraRef);
 };
 
 #endif

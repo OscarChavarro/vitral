@@ -36,14 +36,16 @@ class FmSynthesizer : public MidiSynthesizer
   private:
     FmSynthesizerVoice voices[VOICES];
     /// The same voices, as the notes take them
-    FmPlayedVoice *playedVoices[VOICES];
+    /// ARENA: elements of the member array `voices` of this synthesizer; they live as long as it.
+    FmPlayedVoice *playedVoicesRef[VOICES];
     FmNotes notes;
     double leftSide[BLOCK];
     double rightSide[BLOCK];
     double sampleRate;
     double time;
 
-    void renderBlock(short *samples, long firstFrame, long frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    void renderBlock(short *samplesRef, long firstFrame, long frames);
 
     static short toSample(double value);
 
@@ -73,7 +75,8 @@ class FmSynthesizer : public MidiSynthesizer
 
     virtual void processEvent(const MidiEvent &event);
 
-    virtual void render(short *samples, long firstFrame, long frames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void render(short *samplesRef, long firstFrame, long frames);
 };
 
 #endif

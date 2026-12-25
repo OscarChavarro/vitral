@@ -60,27 +60,49 @@ port in `outProblem` when it fails, and its result in its `out` parameter.
 class DoomWadPersistence
 {
   private:
+    /// BORROW: string constant; never deleted.
     static const char *const CONTENTS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const DEMO_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PALETTES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const COLOR_MAPS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const TEXT_SCREEN_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const GEOMETRY_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const BSP_2D_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const LEVELS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const FLAT_TEXTURES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const WALL_TEXTURES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SPRITES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const HUD_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const GUI_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const FONT_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const DEMOS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const SOUNDS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const MIDI_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PATCHES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const PATCH_NAMES_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const TEXTURE_DEFINITIONS_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const MUSIC_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const INSTRUMENT_BANK_TYPE;
 
     DoomWadPersistence();
@@ -88,7 +110,8 @@ class DoomWadPersistence
     /**
     C++ port note: the seek of the element, FALSE with the problem when it fails
     */
-    static BOOLEAN seek(PersistenceElement &wad, long position, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN seek(PersistenceElement &wad, long position, String *outProblemRef);
 
     /**
     The lumps of the folder of the lump that is at a place of the order, from
@@ -107,11 +130,15 @@ class DoomWadPersistence
     The folder of contents where the lumps of a kind are put, or NULL for the
     lumps that are directly in contents
     */
+    /// BORROW (return): attribute `LEVELS`, attribute `FLAT_TEXTURES`, attribute `WALL_TEXTURES`;
+    /// never deleted by the caller.
     static const char *folderOf(long kind);
 
     /**
     The type of the label of the folder of a kind: what its lumps are
     */
+    /// BORROW (return): attribute `LEVELS_TYPE`, attribute `FLAT_TEXTURES_TYPE`, attribute
+    /// `WALL_TEXTURES_TYPE`; never deleted by the caller.
     static const char *folderType(long kind);
 
     /**
@@ -129,40 +156,57 @@ class DoomWadPersistence
     /**
     The contents of a lump, with the reader of its kind
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importLump(PersistenceElement &wad, const WadDirectory &directory, long index, long kind,
-                              DoomPatchNames &patchNames, String *outProblem);
+                              DoomPatchNames &patchNames, String *outProblemRef);
 
     /**
     Seeks the lump that is at a distance from the marker of a map, and gives its size
     */
+    /// BORROW: `outSizeRef`, `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN seekMapLump(PersistenceElement &wad, const WadDirectory &directory, long marker, long distance,
-                               long *outSize, String *outProblem);
+                               long *outSizeRef, String *outProblemRef);
 
     /**
     The lumps of the map of a marker, in the order of the file
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN importMapLumps(PersistenceElement &wad, const WadDirectory &directory, long marker,
-                                  String *outProblem);
+                                  String *outProblemRef);
 
   public:
+    /// BORROW: string constant; never deleted.
     static const char *const GEOMETRY;
+    /// BORROW: string constant; never deleted.
     static const char *const BSP_2D;
+    /// BORROW: string constant; never deleted.
     static const char *const LEVELS;
+    /// BORROW: string constant; never deleted.
     static const char *const FLAT_TEXTURES;
+    /// BORROW: string constant; never deleted.
     static const char *const WALL_TEXTURES;
+    /// BORROW: string constant; never deleted.
     static const char *const SPRITES;
+    /// BORROW: string constant; never deleted.
     static const char *const HUD;
+    /// BORROW: string constant; never deleted.
     static const char *const GUI;
+    /// BORROW: string constant; never deleted.
     static const char *const FONT;
+    /// BORROW: string constant; never deleted.
     static const char *const DEMOS;
+    /// BORROW: string constant; never deleted.
     static const char *const SOUNDS;
+    /// BORROW: string constant; never deleted.
     static const char *const MIDI;
+    /// BORROW: string constant; never deleted.
     static const char *const PATCHES;
 
     /**
     Reads the file and gives its directory
     */
-    static BOOLEAN importWad(PersistenceElement &wad, WadDirectory *outDirectory, String *outProblem);
+    /// BORROW: `outDirectoryRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importWad(PersistenceElement &wad, WadDirectory *outDirectoryRef, String *outProblemRef);
 };
 
 #endif

@@ -10,22 +10,22 @@ ColorRgb SelectionCorners::getDefaultColor()
     return ColorRgb(1, 1, 1);
 }
 
-ArrayList<Vector3Dd> SelectionCorners::buildSegments(const double* minmax)
+ArrayList<Vector3Dd> SelectionCorners::buildSegments(const double* minmaxRef)
 {
-    return buildSegments(minmax, DEFAULT_BORDER_FRACTION,
+    return buildSegments(minmaxRef, DEFAULT_BORDER_FRACTION,
                          DEFAULT_LINE_FRACTION);
 }
 
 ArrayList<Vector3Dd> SelectionCorners::buildSegments(
-    const double* minmax, double borderFraction, double lineFraction)
+    const double* minmaxRef, double borderFraction, double lineFraction)
 {
     ArrayList<Vector3Dd> segments;
-    if ( minmax == NULL ) {
+    if ( minmaxRef == NULL ) {
         return segments;
     }
 
-    Vector3Dd minCorner(minmax[0], minmax[1], minmax[2]);
-    Vector3Dd maxCorner(minmax[3], minmax[4], minmax[5]);
+    Vector3Dd minCorner(minmaxRef[0], minmaxRef[1], minmaxRef[2]);
+    Vector3Dd maxCorner(minmaxRef[3], minmaxRef[4], minmaxRef[5]);
     Vector3Dd size = maxCorner.subtract(minCorner);
 
     minCorner = minCorner.subtract(size.multiply(borderFraction));

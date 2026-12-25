@@ -64,13 +64,22 @@ public:
   typedef _TriangulationDsFaceCirculator2  FaceCirculator;
 
   class Move {
-  public:
-    VertexHandle vertex;
+  private:
+    /// ARENA: vertex of the `_CompactContainer` of the triangulation; valid until it is erased.
+    VertexHandle vertexRef;
     Point2 position;
 
+  public:
     // Only used by ArrayList
-    Move() : vertex(NULL), position() {}
-    Move(VertexHandle v, const Point2& p) : vertex(v), position(p) {}
+    Move() : vertexRef(NULL), position() {}
+    /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    Move(VertexHandle vRef, const Point2& p) : vertexRef(vRef), position(p) {}
+
+    /// ARENA (return): vertex of the `_CompactContainer` of the triangulation; valid until it is
+    /// erased.
+    VertexHandle getVertex() const { return vertexRef; }
+    const Point2& getPosition() const { return position; }
   };
 
   typedef ArrayList<_DelaunayMeshVertexBase2*>  VertexList;
@@ -115,24 +124,29 @@ private:
   MoveList computeMoves(VertexList& movingVertices);
 
   /**
-   * Returns the move for vertex `v`.
+   * Returns the move for vertex `vRef`.
    *
    * `squaredMoveRatio` is the square of the move ratio mr(x) = |x - x*| / diameter(V) from
    * section [TOUR2010b].3, but relative to the smallest circumradius of the incident faces, that
    * is cheaper to find than the diameter of the cell V. A vertex with a ratio under the freeze
    * bound is not moved any more, which is not in the article.
    */
-  Vector2Dd computeMove(const VertexHandle& v);
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  Vector2Dd computeMove(const VertexHandle& vRef);
 
   /**
-   * Returns the minimum cicumradius length of faces incident to `v`.
+   * Returns the minimum cicumradius length of faces incident to `vRef`.
    */
-  double minimumSquaredCircumradius(const VertexHandle& v) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  double minimumSquaredCircumradius(const VertexHandle& vRef) const;
 
-  double squaredCircumradius(const FaceHandle& f) const
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  double squaredCircumradius(const FaceHandle& fRef) const
   {
-    Point2 cc = cdt.circumcenter(f);
-    Point2 p0 = f->vertex(0)->point();
+    Point2 cc = cdt.circumcenter(fRef);
+    Point2 p0 = fRef->vertex(0)->point();
     return cc.subtract(p0).lengthSquared();
   }
 

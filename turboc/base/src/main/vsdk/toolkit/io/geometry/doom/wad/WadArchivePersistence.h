@@ -25,16 +25,21 @@ class WadArchivePersistence
 {
   private:
     // Type names of the labels, as the classes are named in VITRAL
+    /// BORROW: string constant; never deleted.
     static const char *const DIRECTORY_TYPE;
+    /// BORROW: string constant; never deleted.
     static const char *const LUMP_TYPE;
 
-    static BOOLEAN check(int status, const char *what, String *outProblem);
-    static BOOLEAN readInt(PersistenceElement &in, long *outValue, String *outProblem);
+    /// BORROW: `whatRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN check(int status, const char *whatRef, String *outProblemRef);
+    /// BORROW: `outValueRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN readInt(PersistenceElement &in, long *outValueRef, String *outProblemRef);
 
     /**
     The text and null characters up to its size
     */
-    static BOOLEAN writeText(PersistenceElement &out, const String &text, long size, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN writeText(PersistenceElement &out, const String &text, long size, String *outProblemRef);
 
   public:
     // Sizes, in bytes: the header (identification, lump count, position of the
@@ -47,35 +52,41 @@ class WadArchivePersistence
     /**
     The header and then the directory, wherever the header says it is
     */
-    static BOOLEAN importDirectory(PersistenceElement &in, WadDirectory *outDirectory, String *outProblem);
+    /// BORROW: `outDirectoryRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importDirectory(PersistenceElement &in, WadDirectory *outDirectoryRef, String *outProblemRef);
     /**
     The header, at the start of the file
     */
-    static BOOLEAN importHeader(PersistenceElement &in, WadHeader *outHeader, String *outProblem);
+    /// BORROW: `outHeaderRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importHeader(PersistenceElement &in, WadHeader *outHeaderRef, String *outProblemRef);
     /**
     The entries of the directory of the header, at the position of the element
     */
-    static BOOLEAN importEntries(PersistenceElement &in, const WadHeader &header, WadDirectory *outDirectory,
-                                 String *outProblem);
+    /// BORROW: `outDirectoryRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importEntries(PersistenceElement &in, const WadHeader &header, WadDirectory *outDirectoryRef,
+                                 String *outProblemRef);
 
     /**
     C++ port note: the bytes are read in pieces, as the count of
     PersistenceElement::readBytes is an int (of 16 bits on Turbo C++ 3.0)
     */
-    static BOOLEAN importLump(PersistenceElement &in, const WadLump &lump, ArrayList<unsigned char> *outBytes,
-                              String *outProblem);
+    /// BORROW: `outBytesRef`, `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN importLump(PersistenceElement &in, const WadLump &lump, ArrayList<unsigned char> *outBytesRef,
+                              String *outProblemRef);
 
     /**
     The header, at the position of the element, with the position of the
     directory in the file
     */
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
     static BOOLEAN exportHeader(PersistenceElement &out, const WadDirectory &directory, long directoryPosition,
-                                String *outProblem);
+                                String *outProblemRef);
 
     /**
     The entries of the directory, at the position of the element
     */
-    static BOOLEAN exportDirectory(PersistenceElement &out, const WadDirectory &directory, String *outProblem);
+    /// BORROW: `outProblemRef`: valid during the call; never deleted here.
+    static BOOLEAN exportDirectory(PersistenceElement &out, const WadDirectory &directory, String *outProblemRef);
 };
 
 #endif

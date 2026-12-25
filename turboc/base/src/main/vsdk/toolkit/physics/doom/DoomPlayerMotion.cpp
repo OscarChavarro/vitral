@@ -147,7 +147,7 @@ void DoomPlayerMotion::calculateHeight(BOOLEAN onGround)
     }
 }
 
-void DoomPlayerMotion::moveOnThePlane(const WalkCommand &command, DoomWallCrossings *crossings)
+void DoomPlayerMotion::moveOnThePlane(const WalkCommand &command, DoomWallCrossings *crossingsRef)
 {
     fixed_t momentumX = body.getMomentumX();
     fixed_t momentumY = body.getMomentumY();
@@ -176,9 +176,9 @@ void DoomPlayerMotion::moveOnThePlane(const WalkCommand &command, DoomWallCrossi
             moveX = 0;
             moveY = 0;
         }
-        if (!collision.tryMove(body, tryX, tryY, crossings))
+        if (!collision.tryMove(body, tryX, tryY, crossingsRef))
         {
-            collision.slideMove(body, crossings);
+            collision.slideMove(body, crossingsRef);
         }
     } while (moveX != 0 || moveY != 0);
 
@@ -253,11 +253,11 @@ void DoomPlayerMotion::think(const WalkCommand &command)
     calculateHeight(grounded);
 }
 
-void DoomPlayerMotion::move(const WalkCommand &command, DoomWallCrossings *crossings)
+void DoomPlayerMotion::move(const WalkCommand &command, DoomWallCrossings *crossingsRef)
 {
     if (body.getMomentumX() != 0 || body.getMomentumY() != 0)
     {
-        moveOnThePlane(command, crossings);
+        moveOnThePlane(command, crossingsRef);
     }
     if (body.getZ() != body.getFloorZ() || body.getMomentumZ() != 0)
     {

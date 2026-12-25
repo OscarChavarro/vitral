@@ -93,7 +93,8 @@ private:
    * Innermost step of algorithm [TOUR2010b].1, "if f is blinded by e (use P) then tag f as
    * blinded by e".
    */
-  void tagFaceBlind(FaceHandle& f, const Edge& constraint);
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void tagFaceBlind(FaceHandle& fRef, const Edge& constraint);
 
   /**
    * Predicate P from section [TOUR2010b].2, in the opposite sense: returns true if the triangle
@@ -117,7 +118,8 @@ private:
    * Last loop of algorithm [TOUR2010b].1: puts in the stack the neighbors f' of f that are
    * finite, are not tagged as blind, and share with f an edge that is not constrained.
    */
-  void pushUnvisitedNeighbors(const FaceHandle& f,
+  /// ARENA: `fRef`: face of the `_CompactContainer` of the triangulation; valid until it is erased.
+  void pushUnvisitedNeighbors(const FaceHandle& fRef,
                               ArrayDeque<_DelaunayMeshFaceBase2*>& faces) const;
 
   /*--------------------------------------------------------------
@@ -139,14 +141,18 @@ public:
    * for the cells that are not bounded, which the article does not mention: it only builds the
    * cells of the vertices without constraints, that are the ones that the Lloyd iteration moves.
    */
-  ArrayList<Vector2Dd> boundedCell(VertexHandle v) const;
+  /// ARENA: `vRef`: vertex of the `_CompactContainer` of the triangulation; valid until it is
+  /// erased.
+  ArrayList<Vector2Dd> boundedCell(VertexHandle vRef) const;
 
 private:
   /** Point L_(f,f_next) ∩ S of algorithm [TOUR2010b].2. */
   Point intersect(const _PlanarLine& line, const Edge& constraint) const;
 
   /** Returns true iff the generator's cell is on the convex hull. */
-  BOOLEAN isCellUnbounded(const VertexHandle generator) const;
+  /// ARENA: `generatorRef`: vertex of the `_CompactContainer` of the triangulation; valid until it
+  /// is erased.
+  BOOLEAN isCellUnbounded(const VertexHandle generatorRef) const;
 }; // class ConstrainedVoronoiDiagram
 
 #endif // CGAL_BOUNDED_VORONOI_DIAGRAM_H

@@ -35,7 +35,8 @@ public:
     them. Commands pushed while they are applied wait for the next call.
     @return how many commands were applied
     */
-    int applyPending(GuiViewerController *controller);
+    /// BORROW: `controllerRef`: valid during the call; never deleted here.
+    int applyPending(GuiViewerController *controllerRef);
 };
 
 #endif

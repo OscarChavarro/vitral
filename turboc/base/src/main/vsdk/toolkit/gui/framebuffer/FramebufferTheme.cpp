@@ -53,7 +53,7 @@ FramebufferTheme::forSurface(const Framebuffer &surface)
 }
 
 int
-FramebufferTheme::colors(unsigned long *out, int size) const
+FramebufferTheme::colors(unsigned long *outRef, int size) const
 {
     unsigned long all[12];
     all[0] = text;
@@ -75,10 +75,10 @@ FramebufferTheme::colors(unsigned long *out, int size) const
         BOOLEAN seen = FALSE;
         int i;
         for ( i = 0; i < count && !seen; i++ ) {
-            seen = out[i] == color;
+            seen = outRef[i] == color;
         }
         if ( !seen && count < size ) {
-            out[count++] = color;
+            outRef[count++] = color;
         }
     }
     return count;

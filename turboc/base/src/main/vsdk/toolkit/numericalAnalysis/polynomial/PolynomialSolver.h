@@ -6,9 +6,11 @@ class PolynomialSolver {
     enum { MAX_ORDER = 7 };
 
     PolynomialSolver();
-    PolynomialSolver(int order, const double *coefficients);
+    /// BORROW: `coefficientsRef`: valid during the call; never deleted here.
+    PolynomialSolver(int order, const double *coefficientsRef);
 
-    int solve(double *roots, double minValue, double epsilon) const;
+    /// BORROW: `rootsRef`: valid during the call; never deleted here.
+    int solve(double *rootsRef, double minValue, double epsilon) const;
 
   private:
     int order;
@@ -18,19 +20,26 @@ class PolynomialSolver {
     enum { MAX_ITERATIONS = 50 };
     static const double POLYNOMIAL_MAX_DISTANCE;
 
+    /// BORROW: `remainderRef`: valid during the call; never deleted here.
     int polynomialRemainder(
-        const PolynomialSolver &divisor, PolynomialSolver *remainder) const;
+        const PolynomialSolver &divisor, PolynomialSolver *remainderRef) const;
+    /// BORROW: `rootRef`: valid during the call; never deleted here.
     int solveByRegulaFalsi(
-        double a, double b, double epsilon, double *root) const;
-    void bisectRoots(int sequenceLength, const PolynomialSolver *sturmSequence,
+        double a, double b, double epsilon, double *rootRef) const;
+    /// BORROW: `sturmSequenceRef`, `rootsRef`: valid during the call; never deleted here.
+    void bisectRoots(int sequenceLength, const PolynomialSolver *sturmSequenceRef,
         double minimumValue, double maximumValue, int changesAtMinimum,
-        int changesAtMaximum, double epsilon, double *roots) const;
+        int changesAtMaximum, double epsilon, double *rootsRef) const;
+    /// BORROW: `sturmSequenceRef`: valid during the call; never deleted here.
     int countSignChanges(
-        int sequenceLength, const PolynomialSolver *sturmSequence, double value) const;
+        int sequenceLength, const PolynomialSolver *sturmSequenceRef, double value) const;
     double evaluatePolynomial(double x) const;
-    int buildSturmSequence(PolynomialSolver *sturmSequence) const;
-    int countVisibleRoots(int sequenceLength, const PolynomialSolver *sturmSequence,
-        int *atNegative, int *atPositive) const;
+    /// BORROW: `sturmSequenceRef`: valid during the call; never deleted here.
+    int buildSturmSequence(PolynomialSolver *sturmSequenceRef) const;
+    /// BORROW: `sturmSequenceRef`, `atNegativeRef`, `atPositiveRef`: valid during the call; never
+    /// deleted here.
+    int countVisibleRoots(int sequenceLength, const PolynomialSolver *sturmSequenceRef,
+        int *atNegativeRef, int *atPositiveRef) const;
 };
 
 #endif

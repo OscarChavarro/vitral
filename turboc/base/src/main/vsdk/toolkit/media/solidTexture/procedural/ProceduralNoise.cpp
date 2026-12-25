@@ -21,10 +21,10 @@ ProceduralNoise::fabsInline(double x)
     return (x < 0.0) ? (0.0 - x) : x;
 }
 
-ProceduralNoise::ProceduralNoise(SolidTextureStatistics *solidTextureStatistics)
+ProceduralNoise::ProceduralNoise(SolidTextureStatistics *inSolidTextureStatisticsRef)
     : permutationTable(NULL), rTable(NULL),
       sineLookUpTable(11),
-      solidTextureStatistics(solidTextureStatistics)
+      solidTextureStatisticsRef(inSolidTextureStatisticsRef)
 {
 }
 
@@ -32,6 +32,16 @@ ProceduralNoise::~ProceduralNoise()
 {
     delete[] permutationTable;
     delete[] rTable;
+}
+
+void
+ProceduralNoise::reset(SolidTextureStatistics *inSolidTextureStatisticsRef)
+{
+    delete[] permutationTable;
+    delete[] rTable;
+    permutationTable = NULL;
+    rTable = NULL;
+    solidTextureStatisticsRef = inSolidTextureStatisticsRef;
 }
 
 /**
@@ -87,6 +97,8 @@ ProceduralNoise::initTextureTable()
 
     srand(0);
 
+    delete[] permutationTable;
+    permutationTable = NULL;
     permutationTable = new short int[4096];
     if (permutationTable == NULL) {
         Logger::reportMessage("ProceduralNoise", Logger::FATAL_ERROR, "", "Cannot allocate memory for hash table\n");
@@ -103,11 +115,11 @@ ProceduralNoise::initTextureTable()
 }
 
 int
-ProceduralNoise::r(Vector3Dd *v) const
+ProceduralNoise::r(Vector3Dd *vRef) const
 {
-    *v = Vector3Dd(v->x() * .12345, v->y() * .12345, v->z() * .12345);
+    *vRef = Vector3Dd(vRef->x() * .12345, vRef->y() * .12345, vRef->z() * .12345);
 
-    return (checksumLookUpTable.eval((char *)v, sizeof(Vector3Dd)));
+    return (checksumLookUpTable.eval((char *)vRef, sizeof(Vector3Dd)));
 }
 
 /**
@@ -122,6 +134,8 @@ ProceduralNoise::initRTable()
 
     initTextureTable();
 
+    delete[] rTable;
+    rTable = NULL;
     rTable = new double[MAXSIZE];
     if (rTable == NULL) {
         Logger::reportMessage("ProceduralNoise", Logger::FATAL_ERROR, "", "Cannot allocate memory for rTable\n");
@@ -149,31 +163,31 @@ Robert Skinner's Perlin-style Noise function, modified by AAC to ensure
 uniformly distributed values clamped between 0.0 and 1.0.
 */
 void
-ProceduralNoise::setupLattice(double *x, double *y, double *z, long *ix, long *iy, long *iz,
-    long *jx, long *jy, long *jz, double *sx, double *sy, double *sz,
-    double *tx, double *ty, double *tz) const
+ProceduralNoise::setupLattice(double *xRef, double *yRef, double *zRef, long *ixRef, long *iyRef, long *izRef,
+    long *jxRef, long *jyRef, long *jzRef, double *sxRef, double *syRef, double *szRef,
+    double *txRef, double *tyRef, double *tzRef) const
 {
     // Ensures the values are positive.
-    *x -= MIN_X;
-    *y -= MIN_Y;
-    *z -= MIN_Z;
+    *xRef -= MIN_X;
+    *yRef -= MIN_Y;
+    *zRef -= MIN_Z;
 
     // Its equivalent integer lattice point.
-    *ix = (long)*x;
-    *iy = (long)*y;
-    *iz = (long)*z;
-    *jx = *ix + 1;
-    *jy = *iy + 1;
-    *jz = *iz + 1;
+    *ixRef = (long)*xRef;
+    *iyRef = (long)*yRef;
+    *izRef = (long)*zRef;
+    *jxRef = *ixRef + 1;
+    *jyRef = *iyRef + 1;
+    *jzRef = *izRef + 1;
 
-    *sx = sCurve(*x - *ix);
-    *sy = sCurve(*y - *iy);
-    *sz = sCurve(*z - *iz);
+    *sxRef = sCurve(*xRef - *ixRef);
+    *syRef = sCurve(*yRef - *iyRef);
+    *szRef = sCurve(*zRef - *izRef);
 
     // The complement values of sx,sy,sz
-    *tx = 1.0 - *sx;
-    *ty = 1.0 - *sy;
-    *tz = 1.0 - *sz;
+    *txRef = 1.0 - *sxRef;
+    *tyRef = 1.0 - *syRef;
+    *tzRef = 1.0 - *szRef;
 }
 
 /**
@@ -198,8 +212,8 @@ ProceduralNoise::noise(double x, double y, double z) const
     double sum;
     short m;
 
-    if (solidTextureStatistics != NULL) {
-        solidTextureStatistics->setCallsToNoise(solidTextureStatistics->getCallsToNoise() + 1);
+    if (solidTextureStatisticsRef != NULL) {
+        solidTextureStatisticsRef->setCallsToNoise(solidTextureStatisticsRef->getCallsToNoise() + 1);
     }
 
     setupLattice(
@@ -247,7 +261,7 @@ ProceduralNoise::noise(double x, double y, double z) const
 Returns the gradient (directional derivatives) of the noise field.
 */
 void
-ProceduralNoise::differentialNoise(Vector3Dd *result, double x, double y, double z) const
+ProceduralNoise::differentialNoise(Vector3Dd *resultRef, double x, double y, double z) const
 {
     long ix;
     long iy;
@@ -267,8 +281,8 @@ ProceduralNoise::differentialNoise(Vector3Dd *result, double x, double y, double
     double tz;
     short m;
 
-    if (solidTextureStatistics != NULL) {
-        solidTextureStatistics->setCallsToDNoise(solidTextureStatistics->getCallsToDNoise() + 1);
+    if (solidTextureStatisticsRef != NULL) {
+        solidTextureStatisticsRef->setCallsToDNoise(solidTextureStatisticsRef->getCallsToDNoise() + 1);
     }
 
     setupLattice(
@@ -332,7 +346,7 @@ ProceduralNoise::differentialNoise(Vector3Dd *result, double x, double y, double
     rx += incrSum(m, s, px, py, pz);
     ry += incrSum(m + 4, s, px, py, pz);
     rz += incrSum(m + 8, s, px, py, pz);
-    *result = Vector3Dd(rx, ry, rz);
+    *resultRef = Vector3Dd(rx, ry, rz);
 }
 
 /**
@@ -360,7 +374,7 @@ Returns gradient of turbulent field by composing DNoise() over octaves.
 */
 void
 ProceduralNoise::differentialTurbulence(
-    Vector3Dd *result, double x, double y, double z, int octaves) const
+    Vector3Dd *resultRef, double x, double y, double z, int octaves) const
 {
     int i; // added -dmf
     double scale;
@@ -378,7 +392,7 @@ ProceduralNoise::differentialTurbulence(
         ry += value.y() * scale;
         rz += value.z() * scale;
     }
-    *result = Vector3Dd(rx, ry, rz);
+    *resultRef = Vector3Dd(rx, ry, rz);
 }
 
 /**

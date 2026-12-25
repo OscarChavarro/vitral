@@ -79,7 +79,8 @@ class MidiPortSynthesizer : public MidiSynthesizer
     /**
     Silence: what is heard comes from the port
     */
-    virtual void render(short *samples, long firstFrame, long inFrames);
+    /// BORROW: `samplesRef`: valid during the call; never deleted here.
+    virtual void render(short *samplesRef, long firstFrame, long inFrames);
 };
 
 #endif

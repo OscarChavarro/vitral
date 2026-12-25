@@ -68,63 +68,93 @@ public:
     */
     static double reach(double factor);
 
-    static GenerationResult setOpGenerate(PolyhedralBoundedSolid* inSolidA,
-        PolyhedralBoundedSolid* inSolidB, double reachFactor);
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand solid of the caller, edited in place; never
+    /// deleted here.
+    static GenerationResult setOpGenerate(PolyhedralBoundedSolid* inSolidARef,
+        PolyhedralBoundedSolid* inSolidBRef, double reachFactor);
 
 private:
-    PolyhedralBoundedSolid* solids[2];
+    /// BORROW: operand solid of the caller, edited in place; never deleted here.
+    PolyhedralBoundedSolid* solidsRef[2];
     double reachDistance;
     GenerationResult result;
 
     /** Vertex or face of the other solid that each vertex touches. */
+    /// ARENA: vertices of an operand solid; deleted with that solid.
     HashMap<_PolyhedralBoundedSolidVertex*,
         _PolyhedralBoundedSolidVertex*> vertexContacts;
+    /// ARENA: faces of an operand solid; deleted with that solid.
     HashMap<_PolyhedralBoundedSolidVertex*,
         _PolyhedralBoundedSolidFace*> faceContacts;
 
     /** Elements of each solid that are in the box of the other one. */
+    /// ARENA: vertices of an operand solid; deleted with that solid.
     ArrayList<_PolyhedralBoundedSolidVertex*> vertices[2];
+    /// ARENA: edges of an operand solid; deleted with that solid.
     ArrayList<_PolyhedralBoundedSolidEdge*> edges[2];
 
     // C++ port note: Java's `get` of the maps above, null when missing
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     _PolyhedralBoundedSolidVertex* vertexContactOf(
-        _PolyhedralBoundedSolidVertex* v);
+        _PolyhedralBoundedSolidVertex* vRef);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// ARENA (return): face of the solid's `polygonsList`; deleted with the solid.
     _PolyhedralBoundedSolidFace* faceContactOf(
-        _PolyhedralBoundedSolidVertex* v);
+        _PolyhedralBoundedSolidVertex* vRef);
 
-    _PolyhedralBoundedSolidSetIntersector(PolyhedralBoundedSolid* a,
-        PolyhedralBoundedSolid* b, double reach);
+    /// BORROW: `aRef`, `bRef`: operand solid of the caller, edited in place; never deleted here.
+    _PolyhedralBoundedSolidSetIntersector(PolyhedralBoundedSolid* aRef,
+        PolyhedralBoundedSolid* bRef, double reach);
     void selectElements();
-    static void box(PolyhedralBoundedSolid* solid, Vector3Dd corners[2]);
+    /// BORROW: `solidRef`, `cornersRef`: valid during the call; never deleted here.
+    static void box(PolyhedralBoundedSolid* solidRef, Vector3Dd cornersRef[2]);
+    /// BORROW: `eRef`: valid during the call; never deleted here.
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     static _PolyhedralBoundedSolidVertex* start(
-        _PolyhedralBoundedSolidEdge* e);
-    static _PolyhedralBoundedSolidVertex* end(_PolyhedralBoundedSolidEdge* e);
+        _PolyhedralBoundedSolidEdge* eRef);
+    /// BORROW: `eRef`: valid during the call; never deleted here.
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
+    static _PolyhedralBoundedSolidVertex* end(_PolyhedralBoundedSolidEdge* eRef);
     BOOLEAN boxesTouch(const Vector3Dd& a, const Vector3Dd& b, const Vector3Dd& c,
         const Vector3Dd& d);
     BOOLEAN intervalsTouch(double a, double b, double c, double d);
-    BOOLEAN isFree(_PolyhedralBoundedSolidVertex* v);
-    BOOLEAN touches(_PolyhedralBoundedSolidVertex* v,
-        _PolyhedralBoundedSolidFace* face);
-    void join(int solid, _PolyhedralBoundedSolidVertex* v,
-        _PolyhedralBoundedSolidVertex* other);
-    void join(int solid, _PolyhedralBoundedSolidVertex* v,
-        _PolyhedralBoundedSolidFace* face);
+    /// BORROW: `vRef`: valid during the call; never deleted here.
+    BOOLEAN isFree(_PolyhedralBoundedSolidVertex* vRef);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// BORROW: `faceRef`: valid during the call; never deleted here.
+    BOOLEAN touches(_PolyhedralBoundedSolidVertex* vRef,
+        _PolyhedralBoundedSolidFace* faceRef);
+    /// ARENA: `vRef`, `otherRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    void join(int solid, _PolyhedralBoundedSolidVertex* vRef,
+        _PolyhedralBoundedSolidVertex* otherRef);
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; deleted with the solid.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    void join(int solid, _PolyhedralBoundedSolidVertex* vRef,
+        _PolyhedralBoundedSolidFace* faceRef);
+    /// BORROW: `eRef`: valid during the call; never deleted here.
+    /// ARENA (return): vertex of the solid's `verticesList`; deleted with the solid.
     _PolyhedralBoundedSolidVertex* divide(int solid,
-        _PolyhedralBoundedSolidEdge* e, const Vector3Dd& position);
+        _PolyhedralBoundedSolidEdge* eRef, const Vector3Dd& position);
     void joinVerticesWithVertices();
     void joinVerticesWithEdges(int solid);
     void joinVerticesWithFaces(int solid);
-    BOOLEAN isInside(_PolyhedralBoundedSolidFace* face,
-        PolyhedralBoundedSolidFaceGeometry* geometry, const Vector3Dd& point);
+    /// BORROW: `faceRef`, `geometryRef`: valid during the call; never deleted here.
+    BOOLEAN isInside(_PolyhedralBoundedSolidFace* faceRef,
+        PolyhedralBoundedSolidFaceGeometry* geometryRef, const Vector3Dd& point);
     void joinEdgesWithEdges();
-    void joinEdges(_PolyhedralBoundedSolidEdge* a,
-        _PolyhedralBoundedSolidEdge* b);
-    BOOLEAN shareContact(_PolyhedralBoundedSolidEdge* a,
-        _PolyhedralBoundedSolidEdge* b);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    void joinEdges(_PolyhedralBoundedSolidEdge* aRef,
+        _PolyhedralBoundedSolidEdge* bRef);
+    /// BORROW: `aRef`, `bRef`: valid during the call; never deleted here.
+    BOOLEAN shareContact(_PolyhedralBoundedSolidEdge* aRef,
+        _PolyhedralBoundedSolidEdge* bRef);
     void joinEdgesWithFaces(int solid);
-    void joinEdgeWithFace(int solid, _PolyhedralBoundedSolidEdge* e,
-        _PolyhedralBoundedSolidFace* face,
-        PolyhedralBoundedSolidFaceGeometry* geometry);
+    /// BORROW: `eRef`, `geometryRef`: valid during the call; never deleted here.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; deleted with the solid.
+    void joinEdgeWithFace(int solid, _PolyhedralBoundedSolidEdge* eRef,
+        _PolyhedralBoundedSolidFace* faceRef,
+        PolyhedralBoundedSolidFaceGeometry* geometryRef);
 };
 
 #endif

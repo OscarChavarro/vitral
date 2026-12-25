@@ -1,8 +1,8 @@
 #include "vsdk/toolkit/io/image/doom/DoomLumpBytes.h"
 #include "vsdk/toolkit/io/image/doom/DoomPicturePersistence.h"
 
-BOOLEAN DoomPicturePersistence::importPicture(PersistenceElement &in, long length, DoomPicture *outPicture,
-                                              String *outProblem)
+BOOLEAN DoomPicturePersistence::importPicture(PersistenceElement &in, long length, DoomPicture *outPictureRef,
+                                              String *outProblemRef)
 {
     String problem;
     const DoomLumpBytes lump(in, length, "DoomPicturePersistence", "vsdk.toolkit.media.doom.DoomPicture", "picture",
@@ -18,7 +18,7 @@ BOOLEAN DoomPicturePersistence::importPicture(PersistenceElement &in, long lengt
     }
     if (lump.hasFailed())
     {
-        *outProblem = problem;
+        *outProblemRef = problem;
         return FALSE;
     }
 
@@ -58,15 +58,15 @@ BOOLEAN DoomPicturePersistence::importPicture(PersistenceElement &in, long lengt
     const long topOffset = lump.readShort(6);
     if (lump.hasFailed())
     {
-        *outProblem = problem;
+        *outProblemRef = problem;
         return FALSE;
     }
-    *outPicture = DoomPicture(width, height, leftOffset, topOffset, indexes, opaque);
+    *outPictureRef = DoomPicture(width, height, leftOffset, topOffset, indexes, opaque);
     return TRUE;
 }
 
-BOOLEAN DoomPicturePersistence::importFlat(PersistenceElement &in, long length, DoomPicture *outPicture,
-                                           String *outProblem)
+BOOLEAN DoomPicturePersistence::importFlat(PersistenceElement &in, long length, DoomPicture *outPictureRef,
+                                           String *outProblemRef)
 {
     String problem;
     const DoomLumpBytes lump(in, length, "DoomPicturePersistence", "vsdk.toolkit.media.doom.DoomPicture", "flat",
@@ -80,7 +80,7 @@ BOOLEAN DoomPicturePersistence::importFlat(PersistenceElement &in, long length, 
     }
     if (lump.hasFailed())
     {
-        *outProblem = problem;
+        *outProblemRef = problem;
         return FALSE;
     }
 
@@ -91,6 +91,6 @@ BOOLEAN DoomPicturePersistence::importFlat(PersistenceElement &in, long length, 
         indexes.add(((unsigned char)(lump.readUnsignedByte(i))));
         opaque.add(1);
     }
-    *outPicture = DoomPicture(FLAT_WIDTH, height, 0, 0, indexes, opaque);
+    *outPictureRef = DoomPicture(FLAT_WIDTH, height, 0, 0, indexes, opaque);
     return TRUE;
 }

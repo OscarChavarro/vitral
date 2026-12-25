@@ -29,18 +29,22 @@ publishes its result (or its failure) to the `Future` of the task.
 template<class T>
 class FutureTask : public Runnable {
 private:
+    /// OWN: deleted at the end of `FutureTask::run`, or in the destructor when the task did not run;
+    /// null after it ran.
     Callable<T>* callable_;
     SharedPointer<_FutureState<T> > state_;
 
-    void finish(const T* value, const char* errorMessage)
+    /// BORROW: `valueRef`: valid during the call; never deleted here.
+    /// BORROW: `errorMessageRef`: text copied during the call; never deleted here.
+    void finish(const T* valueRef, const char* errorMessageRef)
     {
         pthread_mutex_lock(&state_->getMutex());
-        if ( value != 0 ) {
-            state_->setValue(*value);
+        if ( valueRef != 0 ) {
+            state_->setValue(*valueRef);
         }
         else {
             state_->setFailed(TRUE);
-            state_->setErrorMessage(errorMessage);
+            state_->setErrorMessage(errorMessageRef);
         }
         state_->setDone(TRUE);
         pthread_cond_broadcast(&state_->getCond());
@@ -49,10 +53,29 @@ private:
 
 public:
     /**
-    @param callable work to do, deleted after it runs
+    @param callable work to do, deleted after it runs or with this task
     */
+    /// OWN: `callable`: ownership passes to this task; deleted at the end of `FutureTask::run`, or in
+    /// the destructor.
     explicit FutureTask(Callable<T>* callable)
         : callable_(callable), state_(new _FutureState<T>()) {}
+
+    /**
+    A task that is deleted without running gives a failure to its future, so
+    that no thread waits for it without end.
+    */
+    virtual ~FutureTask()
+    {
+        pthread_mutex_lock(&state_->getMutex());
+        if ( !state_->isDone() ) {
+            state_->setFailed(TRUE);
+            state_->setErrorMessage("task was cancelled");
+            state_->setDone(TRUE);
+            pthread_cond_broadcast(&state_->getCond());
+        }
+        pthread_mutex_unlock(&state_->getMutex());
+        delete callable_;
+    }
 
     Future<T> getFuture() const
     {
@@ -74,24 +97,35 @@ public:
         }
 #endif
         delete callable_;
+        callable_ = 0;
     }
 
     /**
     Emulation of `java.util.concurrent.ExecutorService.submit(Callable)`.
-    @param executor executor to run the task
+    @param executorRef executor to run the task
     @param callable work to do, deleted after it runs
     @return the future result of the work
     */
-    static Future<T> submit(ExecutorService* executor, Callable<T>* callable)
+    /// BORROW: `executorRef`: valid during the call; never deleted here.
+    /// OWN: `callable`: ownership passes to the task, which deletes it after it runs, or in its
+    /// destructor when the executor rejects the task.
+    static Future<T> submit(ExecutorService* executorRef, Callable<T>* callable)
     {
+        /// OWN: handed to `executorRef`, which deletes it after it runs; deleted here only when it
+        /// is rejected.
         FutureTask<T>* task = new FutureTask<T>(callable);
         Future<T> future = task->getFuture();
-        if ( !executor->execute(task) ) {
+        if ( !executorRef->execute(task) ) {
             task->finish(0, "executor rejected task");
             delete task;
         }
         return future;
     }
+
+private:
+    // Not copyable: declared and not defined
+    FutureTask(const FutureTask&);
+    FutureTask& operator=(const FutureTask&);
 };
 
 

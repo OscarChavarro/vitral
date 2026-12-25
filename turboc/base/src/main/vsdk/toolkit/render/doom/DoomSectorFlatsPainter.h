@@ -45,20 +45,22 @@ public:
     /**
     The place of a flat in the viewport
     @param flat CEILING or FLOOR
-    @param outRectangle receives left, top, right and bottom, in pixels from
+    @param outRectangleRef receives left, top, right and bottom, in pixels from
     the upper left corner of the viewport
     */
+    /// BORROW: `outRectangleRef`: valid during the call; never deleted here.
     static void calculateRectangle(int flat, int viewportWidth,
-                                   int viewportHeight, double outRectangle[4]);
+                                   int viewportHeight, double outRectangleRef[4]);
 
     /**
     The texture coordinates of a flat, for an image of width x height texels
     whose rows go up from 0, as those of VITRAL: the whole image of a flat,
     upright, and the square of the left of a wider one, such as a sky
-    @param outCoordinates receives those at the left, top, right and bottom
+    @param outCoordinatesRef receives those at the left, top, right and bottom
     */
+    /// BORROW: `outCoordinatesRef`: valid during the call; never deleted here.
     static void calculateTextureCoordinates(int width, int height,
-                                            double outCoordinates[4]);
+                                            double outCoordinatesRef[4]);
 
     /**
     The name of the flat of a sector, as the WAD names it
@@ -92,18 +94,20 @@ public:
     /**
     Adds what is behind the images of the flats
     */
-    static void paintBackground(Gizmo2DDrawList* out, int viewportWidth,
+    /// BORROW: `outRef`: valid during the call; never deleted here.
+    static void paintBackground(Gizmo2DDrawList* outRef, int viewportWidth,
                                 int viewportHeight);
 
     /**
     Adds the frame of each flat, with its name over it
-    @param measurer measures the text as the backend draws it, to put it over
+    @param measurerRef measures the text as the backend draws it, to put it over
     black
     */
-    static void paintFrame(Gizmo2DDrawList* out, const DoomSector& sector,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call; never deleted here.
+    static void paintFrame(Gizmo2DDrawList* outRef, const DoomSector& sector,
                            const DoomSkyBackground& sky, int viewportWidth,
                            int viewportHeight,
-                           const InputGizmo2DPainter::TextMeasurer* measurer);
+                           const InputGizmo2DPainter::TextMeasurer* measurerRef);
 };
 
 #endif

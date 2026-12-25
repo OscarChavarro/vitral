@@ -762,37 +762,37 @@ BOOLEAN DoomViewerElementPath::isFolder(const String& segment)
 }
 
 void DoomViewerElementPath::segmentsOf(const String& elementName,
-                                       ArrayList<String>* outSegments)
+                                       ArrayList<String>* outSegmentsRef)
 {
     ArrayList<String> segments;
 
     split(elementName, &segments);
     if ( segments.size() < 4 || !isInsideALump(segments) ||
          !isFolder(segments.get(2)) ) {
-        outSegments->addAll(segments);
+        outSegmentsRef->addAll(segments);
         return;
     }
-    withoutSegment(segments, 2, outSegments);
+    withoutSegment(segments, 2, outSegmentsRef);
 }
 
 void DoomViewerElementPath::mapSegmentsOf(const String& elementName,
-                                          ArrayList<String>* outSegments)
+                                          ArrayList<String>* outSegmentsRef)
 {
-    folderSegmentsOf(elementName, LEVELS, outSegments);
+    folderSegmentsOf(elementName, LEVELS, outSegmentsRef);
 }
 
 void DoomViewerElementPath::folderSegmentsOf(const String& elementName,
-                                             const char* folder,
-                                             ArrayList<String>* outSegments)
+                                             const char* folderRef,
+                                             ArrayList<String>* outSegmentsRef)
 {
     ArrayList<String> segments;
 
     split(elementName, &segments);
     if ( segments.size() < 4 || !isInsideALump(segments) ||
-         !segments.get(2).equals(folder) ) {
+         !segments.get(2).equals(folderRef) ) {
         return;
     }
-    withoutSegment(segments, 2, outSegments);
+    withoutSegment(segments, 2, outSegmentsRef);
 }
 
 String DoomViewerElementPath::withoutIndex(const String& segment)
@@ -812,29 +812,29 @@ String DoomViewerElementPath::withoutIndex(const String& segment)
 
 void DoomViewerElementPath::withoutSegment(const ArrayList<String>& segments,
                                            long index,
-                                           ArrayList<String>* outSegments)
+                                           ArrayList<String>* outSegmentsRef)
 {
     long i;
 
     for ( i = 0; i < segments.size(); i++ ) {
         if ( i != index ) {
-            outSegments->add(segments.get(i));
+            outSegmentsRef->add(segments.get(i));
         }
     }
 }
 
 void DoomViewerElementPath::split(const String& elementName,
-                                  ArrayList<String>* outSegments)
+                                  ArrayList<String>* outSegmentsRef)
 {
     int start = 0;
 
     while ( TRUE ) {
         int dot = elementName.indexOf('.', start);
         if ( dot < 0 ) {
-            outSegments->add(elementName.substring(start));
+            outSegmentsRef->add(elementName.substring(start));
             break;
         }
-        outSegments->add(elementName.substring(start, dot));
+        outSegmentsRef->add(elementName.substring(start, dot));
         start = dot + 1;
     }
 }
@@ -846,23 +846,23 @@ BOOLEAN DoomViewerElementPath::isInsideALump(const ArrayList<String>& segments)
 }
 
 BOOLEAN DoomViewerElementPath::segmentsOfGroupedArray(
-    const String& elementName, const char* group, const char* array,
-    ArrayList<String>* outSegments)
+    const String& elementName, const char* groupRef, const char* arrayRef,
+    ArrayList<String>* outSegmentsRef)
 {
     ArrayList<String> segments;
 
     mapSegmentsOf(elementName, &segments);
-    if ( segments.size() < 5 || !segments.get(3).equals(group) ||
-         !segments.get(4).equals(array) ) {
+    if ( segments.size() < 5 || !segments.get(3).equals(groupRef) ||
+         !segments.get(4).equals(arrayRef) ) {
         return FALSE;
     }
-    withoutSegment(segments, 3, outSegments);
+    withoutSegment(segments, 3, outSegmentsRef);
     return TRUE;
 }
 
-long DoomViewerElementPath::indexOf(const String& segment, const char* name)
+long DoomViewerElementPath::indexOf(const String& segment, const char* nameRef)
 {
-    String prefix(name);
+    String prefix(nameRef);
     long index = 0;
     int digits;
     int i;

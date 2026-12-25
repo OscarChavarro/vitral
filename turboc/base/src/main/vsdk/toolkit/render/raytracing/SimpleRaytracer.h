@@ -35,29 +35,43 @@ private:
 
     /** What the rays of one `execute` call read; the scene is borrowed */
     struct RenderPass {
-        const PreparedSimpleScene* scene;
-        ArrayList<Light*>* lights;
-        Background* background;
+        /// BORROW: tables of the snapshot or of the `execute` call; valid during the pass; never
+        /// deleted here.
+        const PreparedSimpleScene* sceneRef;
+        /// BORROW: of the scene snapshot; valid during the pass; never deleted here.
+        ArrayList<Light*>* lightsRef;
+        /// BORROW: of the scene snapshot; valid during the pass; never deleted here.
+        Background* backgroundRef;
         RenderContext context;
         ArrayList<int> detailMasks; // Surface data each body needs
-        RenderPass(const PreparedSimpleScene* scene, ArrayList<Light*>* lights, Background* background,
+        /// BORROW: `sceneRef`: kept in attribute `sceneRef` (see its owner); never deleted here.
+        /// BORROW: `lightsRef`: kept in attribute `lightsRef` (see its owner); never deleted here.
+        /// BORROW: `backgroundRef`: kept in attribute `backgroundRef` (see its owner); never
+        /// deleted here.
+        RenderPass(const PreparedSimpleScene* sceneRef, ArrayList<Light*>* lightsRef, Background* backgroundRef,
             const RenderContext& context);
     };
 
     TraceWorkspace workspace;
 
     static BOOLEAN hasNonAmbientLights(ArrayList<Light*>& lights);
-    static BOOLEAN isReflective(SimpleMaterial* material);
-    static BOOLEAN isTransmissive(SimpleMaterial* material);
-    static RenderContext buildRenderContext(const RendererConfiguration* qualitySelection,ArrayList<Light*>& lights);
+    /// BORROW: `materialRef`: valid during the call; never deleted here.
+    static BOOLEAN isReflective(SimpleMaterial* materialRef);
+    /// BORROW: `materialRef`: valid during the call; never deleted here.
+    static BOOLEAN isTransmissive(SimpleMaterial* materialRef);
+    /// BORROW: `qualitySelectionRef`: valid during the call; never deleted here.
+    static RenderContext buildRenderContext(const RendererConfiguration* qualitySelectionRef,ArrayList<Light*>& lights);
     static int buildSurfaceDetailMask(const SurfaceAppearance& appearance, const RenderContext& renderContext);
     static void assertSceneUnmodifiedDuringRender(const PreparedSimpleScene& scene,ArrayList<SimpleBody*>& bodies);
 
     ColorRgb shadeHit(const Ray& ray,const RayHit& firstHit,const RenderPass& pass,int recursions,int recursionLevel);
-    ColorRgb evaluateIlluminationModel(RayHit* info,double viewX,double viewY,double viewZ,const SurfaceAppearance& surface,const RenderPass& pass,int recursions,int recursionLevel);
+    /// BORROW: `infoRef`: kept in attribute `hitRef` (see its owner); never deleted here.
+    ColorRgb evaluateIlluminationModel(RayHit* infoRef,double viewX,double viewY,double viewZ,const SurfaceAppearance& surface,const RenderPass& pass,int recursions,int recursionLevel);
     ColorRgb shadeSecondaryRay(const Ray& ray,const RenderPass& pass,int recursions,int recursionLevel);
-    ColorRgb shadeTransmission(RayHit* info,double viewX,double viewY,double viewZ,const Vector3Dd& surfaceNormal,SimpleMaterial* material,const RenderPass& pass,int recursions,int recursionLevel);
-    BOOLEAN findNearestHit(const Ray& ray,const RenderPass& pass,RayHit* outHit);
+    /// BORROW: `infoRef`, `materialRef`: valid during the call; never deleted here.
+    ColorRgb shadeTransmission(RayHit* infoRef,double viewX,double viewY,double viewZ,const Vector3Dd& surfaceNormal,SimpleMaterial* materialRef,const RenderPass& pass,int recursions,int recursionLevel);
+    /// BORROW: `outHitRef`: valid during the call; never deleted here.
+    BOOLEAN findNearestHit(const Ray& ray,const RenderPass& pass,RayHit* outHitRef);
     ColorRgb followRayPath(const Ray& ray,const RenderPass& pass);
 
 public:
@@ -80,39 +94,60 @@ public:
     caller tracing from several threads calls it before starting them, so
     the calls from the threads find everything built and only read.
     */
+    /// BORROW: `qualitySelectionRef`: valid during the call; never deleted here.
     static void prepareAccelerationStructures(ArrayList<SimpleBody*>& bodies,
-        const RendererConfiguration* qualitySelection);
+        const RendererConfiguration* qualitySelectionRef);
 
-    void execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* inQualitySelection,SimpleSceneSnapshot* sceneSnapshot,ProgressMonitor* report);
-    void execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* inQualitySelection,SimpleSceneSnapshot* sceneSnapshot,ProgressMonitor* report,ZBuffer* depthmap);
-    void execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* inQualitySelection,SimpleSceneSnapshot* sceneSnapshot,ProgressMonitor* liveReport,ZBuffer* outDepthmap,int limx1,int limy1,int limx2,int limy2);
+    /// BORROW: `inoutViewportRef`: kept in attribute `imageRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inQualitySelectionRef`, `sceneSnapshotRef`, `reportRef`: valid during the call;
+    /// never deleted here.
+    void execute(RGBImageUncompressed* inoutViewportRef,const RendererConfiguration* inQualitySelectionRef,SimpleSceneSnapshot* sceneSnapshotRef,ProgressMonitor* reportRef);
+    /// BORROW: `inoutViewportRef`: kept in attribute `imageRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inQualitySelectionRef`, `sceneSnapshotRef`, `reportRef`, `depthmapRef`: valid
+    /// during the call; never deleted here.
+    void execute(RGBImageUncompressed* inoutViewportRef,const RendererConfiguration* inQualitySelectionRef,SimpleSceneSnapshot* sceneSnapshotRef,ProgressMonitor* reportRef,ZBuffer* depthmapRef);
+    /// BORROW: `inoutViewportRef`: kept in attribute `imageRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inQualitySelectionRef`, `sceneSnapshotRef`, `liveReportRef`, `outDepthmapRef`:
+    /// valid during the call; never deleted here.
+    void execute(RGBImageUncompressed* inoutViewportRef,const RendererConfiguration* inQualitySelectionRef,SimpleSceneSnapshot* sceneSnapshotRef,ProgressMonitor* liveReportRef,ZBuffer* outDepthmapRef,int limx1,int limy1,int limx2,int limy2);
 
     /**
     Raytraces a rectangular area of the image, optionally exporting a depth
     buffer of the primary rays.
-    @param inoutViewport image to fill; its size gives the resolution
-    @param inQualitySelection quality settings
-    @param sceneSnapshot scene to render, seen from its camera snapshot
-    @param liveReport progress monitor, or null
-    @param outDepthmap depth buffer of the same size as the image, or null
-    @param depthMode kind of values written in `outDepthmap` (see
+    @param inoutViewportRef image to fill; its size gives the resolution
+    @param inQualitySelectionRef quality settings
+    @param sceneSnapshotRef scene to render, seen from its camera snapshot
+    @param liveReportRef progress monitor, or null
+    @param outDepthmapRef depth buffer of the same size as the image, or null
+    @param depthMode kind of values written in `outDepthmapRef` (see
     `DepthBufferMode`); `NONE` leaves it untouched
     @param limx1 first column of the area
     @param limy1 first row of the area
     @param limx2 column after the last one of the area
     @param limy2 row after the last one of the area
     */
-    void execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* inQualitySelection,SimpleSceneSnapshot* sceneSnapshot,ProgressMonitor* liveReport,ZBuffer* outDepthmap,DepthBufferMode depthMode,int limx1,int limy1,int limx2,int limy2);
+    /// BORROW: `inoutViewportRef`: kept in attribute `imageRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inQualitySelectionRef`, `sceneSnapshotRef`, `liveReportRef`, `outDepthmapRef`:
+    /// valid during the call; never deleted here.
+    void execute(RGBImageUncompressed* inoutViewportRef,const RendererConfiguration* inQualitySelectionRef,SimpleSceneSnapshot* sceneSnapshotRef,ProgressMonitor* liveReportRef,ZBuffer* outDepthmapRef,DepthBufferMode depthMode,int limx1,int limy1,int limx2,int limy2);
 
     /**
     Raytraces a rectangular area of the image, exporting the depth buffer of
     the primary rays with the given encoder (with its own depth range).
-    @param outDepthmap depth buffer of the same size as the image, or null
-    @param depthEncoder converts the primary ray distances in depth values,
+    @param outDepthmapRef depth buffer of the same size as the image, or null
+    @param depthEncoderRef converts the primary ray distances in depth values,
     or null to not export depth
     (the other parameters as in the overload with `DepthBufferMode`)
     */
-    void execute(RGBImageUncompressed* inoutViewport,const RendererConfiguration* inQualitySelection,SimpleSceneSnapshot* sceneSnapshot,ProgressMonitor* liveReport,ZBuffer* outDepthmap,const DepthBufferEncoder* depthEncoder,int limx1,int limy1,int limx2,int limy2);
+    /// BORROW: `inoutViewportRef`: kept in attribute `imageRef` (see its owner); never deleted
+    /// here.
+    /// BORROW: `inQualitySelectionRef`, `sceneSnapshotRef`, `liveReportRef`, `outDepthmapRef`,
+    /// `depthEncoderRef`: valid during the call; never deleted here.
+    void execute(RGBImageUncompressed* inoutViewportRef,const RendererConfiguration* inQualitySelectionRef,SimpleSceneSnapshot* sceneSnapshotRef,ProgressMonitor* liveReportRef,ZBuffer* outDepthmapRef,const DepthBufferEncoder* depthEncoderRef,int limx1,int limy1,int limx2,int limy2);
 };
 
 #endif

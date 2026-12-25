@@ -10,7 +10,7 @@ WidgetBooleanVariable::getClass() const
 }
 
 WidgetBooleanVariable::WidgetBooleanVariable() :
-    WidgetVariable(), imageForTrueState(NULL), imageForFalseState(NULL)
+    WidgetVariable(), imageForTrueStateRef(NULL), imageForFalseStateRef(NULL)
 {
     this->validRange = "false, true";
 }
@@ -30,13 +30,13 @@ WidgetBooleanVariable::getValidRange() const
 Image*
 WidgetBooleanVariable::getImageForTrueState() const
 {
-    return imageForTrueState;
+    return imageForTrueStateRef;
 }
 
 Image*
 WidgetBooleanVariable::getImageForFalseState() const
 {
-    return imageForFalseState;
+    return imageForFalseStateRef;
 }
 
 void
@@ -46,13 +46,13 @@ WidgetBooleanVariable::setValidRange(const String& /*vr*/)
 }
 
 void
-WidgetBooleanVariable::setImageForTrueState(Image* imageForTrueState)
+WidgetBooleanVariable::setImageForTrueState(Image* imageForTrueStateRef)
 {
-    this->imageForTrueState = imageForTrueState;
+    this->imageForTrueStateRef = imageForTrueStateRef;
 }
 
 void
-WidgetBooleanVariable::setImageForFalseState(Image* imageForFalseState)
+WidgetBooleanVariable::setImageForFalseState(Image* imageForFalseStateRef)
 {
-    this->imageForFalseState = imageForFalseState;
+    this->imageForFalseStateRef = imageForFalseStateRef;
 }

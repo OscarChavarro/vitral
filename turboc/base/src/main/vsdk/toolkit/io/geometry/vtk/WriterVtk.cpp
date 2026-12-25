@@ -13,11 +13,12 @@ static void line(OutputStream& os, const String& text)
     FilePersistenceElement::writeAsciiLine(os, text.c_str());
 }
 
-static void exportMesh(OutputStream& os, TriangleMesh* mesh)
+/// BORROW: `meshRef`: valid during the call; never deleted here.
+static void exportMesh(OutputStream& os, TriangleMesh* meshRef)
 {
-    ArrayList<double>& v = mesh->getVertexPositions();
-    ArrayList<double>& n = mesh->getVertexNormals();
-    ArrayList<int>& t = mesh->getTriangleIndexes();
+    ArrayList<double>& v = meshRef->getVertexPositions();
+    ArrayList<double>& n = meshRef->getVertexNormals();
+    ArrayList<int>& t = meshRef->getTriangleIndexes();
     long vLength = v.size();
     long tLength = t.size();
 
@@ -65,7 +66,7 @@ static void exportMesh(OutputStream& os, TriangleMesh* mesh)
 
 
 void WriterVtk::exportEnvironment(OutputStream& outputStream,
-                                  SimpleScene* scene)
+                                  SimpleScene* sceneRef)
 {
     // C++ port note: the Java version wraps the stream in a
     // BufferedOutputStream and closes it after the mesh; here the stream is
@@ -78,22 +79,23 @@ void WriterVtk::exportEnvironment(OutputStream& outputStream,
     line(bos, "BINARY");
 
     //-----------------------------------------------------------------
-    ArrayList<SimpleBody*>& objs = scene->getSimpleBodies();
+    ArrayList<SimpleBody*>& objs = sceneRef->getSimpleBodies();
     BOOLEAN exported = FALSE;
     int i;
 
     for ( i = 0; i < objs.size(); i++ ) {
-        TriangleMesh* mesh = writerMeshOf(objs.get(i)->getGeometry());
-        if ( mesh == NULL ) {
+        /// BORROW: result of `writerMeshOf`; valid in this function; never deleted here.
+        TriangleMesh* meshRef = writerMeshOf(objs.get(i)->getGeometry());
+        if ( meshRef == NULL ) {
             Logger::reportMessage("WriterVtk", Logger::WARNING,
                 "WriterVtk.exportEnvironment",
                 "Current writer implementation only supports writing of triangle meshes. Object skipped.");
         }
 
         //-----------------------------------------------------------------
-        if ( mesh != NULL ) {
+        if ( meshRef != NULL ) {
             if ( !exported ) {
-                exportMesh(bos, mesh);
+                exportMesh(bos, meshRef);
                 exported = TRUE;
             }
             else {

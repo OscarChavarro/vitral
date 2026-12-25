@@ -3,20 +3,20 @@
 #include "vsdk/toolkit/common/linealAlgebra/Matrix4x4d.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactArithmetic.h"
 #include "vsdk/toolkit/environment/scene/csg/CsgExactTransform.h"
-BOOLEAN CsgExactTransform::exactSum(const double* a, const double* b, int count, double& result)
+BOOLEAN CsgExactTransform::exactSum(const double* aRef, const double* bRef, int count, double& result)
 {
-    if (!a || !b || count<=0 || count>4) return FALSE;
+    if (!aRef || !bRef || count<=0 || count>4) return FALSE;
     double candidate=0;
-    for (int i=0;i<count;++i) candidate+=a[i]*b[i];
+    for (int i=0;i<count;++i) candidate+=aRef[i]*bRef[i];
     if (!Double::isFinite(candidate)) return FALSE;
     const double c[4]={candidate,0,0,0}, d[4]={1,0,0,0};
-    if (!CsgExactArithmetic::equalSumProducts(a,b,c,d,count)) return FALSE;
+    if (!CsgExactArithmetic::equalSumProducts(aRef,bRef,c,d,count)) return FALSE;
     result=candidate;
     return TRUE;
 }
-BOOLEAN CsgExactTransform::inverseNumerator(const Matrix4x4d& forward, double result[4][4])
+BOOLEAN CsgExactTransform::inverseNumerator(const Matrix4x4d& forward, double resultRef[4][4])
 { int i; int j;
-    if (!result || forward.get(3,0)!=0 || forward.get(3,1)!=0 || forward.get(3,2)!=0 || forward.get(3,3)!=1) return FALSE;
+    if (!resultRef || forward.get(3,0)!=0 || forward.get(3,1)!=0 || forward.get(3,2)!=0 || forward.get(3,3)!=1) return FALSE;
     double cofactor[3][3];
     for (i =0;i<3;++i) for (j =0;j<3;++j) {
         const int r=(i+1)%3,s=(i+2)%3,c=(j+1)%3,d=(j+2)%3;
@@ -34,6 +34,6 @@ BOOLEAN CsgExactTransform::inverseNumerator(const Matrix4x4d& forward, double re
         if (!exactSum(candidate[i],translation,3,candidate[i][3])) return FALSE;
     }
     candidate[3][3]=determinant;
-    for (i =0;i<4;++i) for (j =0;j<4;++j) result[i][j]=candidate[i][j];
+    for (i =0;i<4;++i) for (j =0;j<4;++j) resultRef[i][j]=candidate[i][j];
     return TRUE;
 }
