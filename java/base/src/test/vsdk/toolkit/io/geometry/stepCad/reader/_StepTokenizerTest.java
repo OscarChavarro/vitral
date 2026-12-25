@@ -36,11 +36,11 @@ class _StepTokenizerTest
 
         // Assert
         assertThat(entities.keySet()).containsExactlyInAnyOrder(1, 2, 7);
-        assertThat(entities.get(1).name).isEqualTo("NAME");
-        assertThat(entities.get(1).params).containsExactly(
+        assertThat(entities.get(1).getName()).isEqualTo("NAME");
+        assertThat(entities.get(1).getParams()).containsExactly(
             "'a;b,(c''d)'", "(#2,(#3))", ".T.");
-        assertThat(entities.get(2).name).isEqualTo(_StepEntity.COMPLEX_NAME);
-        assertThat(entities.get(2).params).containsExactly("( A() B('))') )");
+        assertThat(entities.get(2).getName()).isEqualTo(_StepEntity.COMPLEX_NAME);
+        assertThat(entities.get(2).getParams()).containsExactly("( A() B('))') )");
         assertThat(entities.get(7).toString())
             .isEqualTo("#7=LOWER[1.5E0, $]");
     }

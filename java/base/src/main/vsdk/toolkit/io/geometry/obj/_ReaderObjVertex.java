@@ -8,9 +8,9 @@ one vertex of the mesh.
 */
 final class _ReaderObjVertex
 {
-    final int position;
-    final int textureCoordinate;
-    final int normal;
+    private final int position;
+    private final int textureCoordinate;
+    private final int normal;
 
     _ReaderObjVertex(int position, int textureCoordinate, int normal)
     {
@@ -69,5 +69,20 @@ final class _ReaderObjVertex
     public int hashCode()
     {
         return (position * 31 + textureCoordinate) * 31 + normal;
+    }
+
+    public int getPosition()
+    {
+        return position;
+    }
+
+    public int getTextureCoordinate()
+    {
+        return textureCoordinate;
+    }
+
+    public int getNormal()
+    {
+        return normal;
     }
 }

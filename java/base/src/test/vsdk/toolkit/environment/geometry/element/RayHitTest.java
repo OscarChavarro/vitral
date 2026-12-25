@@ -89,11 +89,11 @@ class RayHitTest
                 expectEq(searched.getMeshIndex(), other.getMeshIndex(), "ray " + k);
                 expectEq(searched.getTriangleIndex(), other.getTriangleIndex(), "ray " + k);
                 expectEq(searched.getRay().getT(), other.getRay().getT(), "ray " + k);
-                expectEq(searched.point, other.point, "ray " + k);
-                expectEq(searched.normal, other.normal, "ray " + k);
-                expectEq(searched.tangent, other.tangent, "ray " + k);
-                expectEq(searched.u, other.u, "ray " + k);
-                expectEq(searched.v, other.v, "ray " + k);
+                expectEq(searched.getPoint(), other.getPoint(), "ray " + k);
+                expectEq(searched.getNormal(), other.getNormal(), "ray " + k);
+                expectEq(searched.getTangent(), other.getTangent(), "ray " + k);
+                expectEq(searched.getU(), other.getU(), "ray " + k);
+                expectEq(searched.getV(), other.getV(), "ray " + k);
                 expectEq(searched.getMaterialIndex(), other.getMaterialIndex(), "ray " + k);
             }
             expectEq(first.getMeshIndex(), searched.getMeshIndex(), "ray " + k);

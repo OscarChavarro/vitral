@@ -38,8 +38,8 @@ public class _ConstraintArrangement {
             if (!arrangement.isConstrained(edge)) {
                 return false;
             }
-            _DelaunayMeshVertexBase2 a = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
-            _DelaunayMeshVertexBase2 b = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second));
+            _DelaunayMeshVertexBase2 a = edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond()));
+            _DelaunayMeshVertexBase2 b = edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond()));
             return arrangement.numberOfEnclosingConstraints(a, b) % 2 == 1;
         }
 
@@ -47,8 +47,8 @@ public class _ConstraintArrangement {
             if (!arrangement.isConstrained(edge)) {
                 return -1;
             }
-            _DelaunayMeshVertexBase2 a = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
-            _DelaunayMeshVertexBase2 b = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second));
+            _DelaunayMeshVertexBase2 a = edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond()));
+            _DelaunayMeshVertexBase2 b = edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond()));
             return arrangement.lowestEnclosingSegment(a, b);
         }
 
@@ -72,11 +72,11 @@ public class _ConstraintArrangement {
     private final ArrayList<Integer> faceEnds;
 
     private static void insertContours(Polygon2D polygon, _ConstrainedTriangulationPlus2 arrangement) {
-        for (int i = 0; i < polygon.loops.size(); ++i) {
-            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+        for (int i = 0; i < polygon.getLoops().size(); ++i) {
+            List<Vertex2D> loop = polygon.getLoops().get(i).getVertices();
             ArrayList<_DelaunayMeshVertexBase2> handles = new ArrayList<>();
             for (int j = 0; j < loop.size(); ++j) {
-                handles.add(arrangement.insert(new Vector2Dd(loop.get(j).x, loop.get(j).y)));
+                handles.add(arrangement.insert(new Vector2Dd(loop.get(j).getX(), loop.get(j).getY())));
             }
             for (int j = 0; j < handles.size(); ++j) {
                 _DelaunayMeshVertexBase2 next = handles.get((j + 1) % handles.size());
@@ -158,15 +158,15 @@ public class _ConstraintArrangement {
         }
 
         for (_HandlePair<_DelaunayMeshFaceBase2, Integer> edge : arrangement.finiteEdges()) {
-            Vector2Dd a = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second)).point();
-            Vector2Dd b = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second)).point();
+            Vector2Dd a = edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond())).point();
+            Vector2Dd b = edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond())).point();
             boolean isBorder = borders.isBorder(edge);
             if (isBorder) {
                 boundary.add(new _BoundaryEdge(a, b));
             }
             int segment = borders.segmentOf(edge);
-            _DelaunayMeshFaceBase2 neighbor = edge.first.neighbor(edge.second);
-            if (segment >= 0 && (edge.first.isInDomain() || neighbor.isInDomain())) {
+            _DelaunayMeshFaceBase2 neighbor = edge.getFirst().neighbor(edge.getSecond());
+            if (segment >= 0 && (edge.getFirst().isInDomain() || neighbor.isInDomain())) {
                 pieces.add(new _ConstraintPiece(a, b, segment, isBorder));
                 if (!isBorder) {
                     interiorEdges.add(new _BoundaryEdge(a, b));
@@ -283,7 +283,7 @@ public class _ConstraintArrangement {
             }
             int firstVertex = loop == 0 ? 0 : loopEnds.get(loop - 1);
             for (int i = firstVertex; i < loopEnds.get(loop); ++i) {
-                polygon.addVertex(loopVertices.get(i).x, loopVertices.get(i).y);
+                polygon.addVertex(loopVertices.get(i).x(), loopVertices.get(i).y());
             }
         }
     }

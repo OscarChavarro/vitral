@@ -30,13 +30,13 @@ class PolyhedralBoundedSolidKimrhMikrhTest
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidFace face1 = solid.getPolygonsList().get(0);
         _PolyhedralBoundedSolidFace face2 = solid.getPolygonsList().get(1);
-        _PolyhedralBoundedSolidLoop migratedLoop = face2.boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop migratedLoop = face2.getBoundariesList().get(0);
         _PolyhedralBoundedSolidHalfEdge migratedHalfEdge =
-            migratedLoop.boundaryStartHalfEdge;
+            migratedLoop.getBoundaryStartHalfEdge();
         int faceCountBefore = solid.getPolygonsList().size();
-        int face1LoopsBefore = face1.boundariesList.size();
-        int face2LoopsBefore = face2.boundariesList.size();
-        int removedFaceId = face2.id;
+        int face1LoopsBefore = face1.getBoundariesList().size();
+        int face2LoopsBefore = face2.getBoundariesList().size();
+        int removedFaceId = face2.getId();
 
         // Action
         PolyhedralBoundedSolidEulerOperators.lkimrh(solid, face1, face2);
@@ -44,11 +44,11 @@ class PolyhedralBoundedSolidKimrhMikrhTest
         // Assert
         assertThat(solid.getPolygonsList().size()).isEqualTo(faceCountBefore - 1);
         assertThat(solid.findFace(removedFaceId)).isNull();
-        assertThat(face1.boundariesList.size())
+        assertThat(face1.getBoundariesList().size())
             .isEqualTo(face1LoopsBefore + face2LoopsBefore);
-        assertThat(migratedHalfEdge.parentLoop.parentFace).isSameAs(face1);
-        assertThat(migratedHalfEdge.parentLoop).isNotSameAs(migratedLoop);
-        assertThat(faceContainsLoop(face1, migratedHalfEdge.parentLoop)).isTrue();
+        assertThat(migratedHalfEdge.getParentLoop().getParentFace()).isSameAs(face1);
+        assertThat(migratedHalfEdge.getParentLoop()).isNotSameAs(migratedLoop);
+        assertThat(faceContainsLoop(face1, migratedHalfEdge.getParentLoop())).isTrue();
     }
 
     @Test
@@ -60,7 +60,7 @@ class PolyhedralBoundedSolidKimrhMikrhTest
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidFace face1 = solid.getPolygonsList().get(0);
         _PolyhedralBoundedSolidFace face2 = solid.getPolygonsList().get(1);
-        _PolyhedralBoundedSolidLoop loopToPromote = face2.boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop loopToPromote = face2.getBoundariesList().get(0);
 
         PolyhedralBoundedSolidEulerOperators.lkimrh(solid, face1, face2);
         int facesAfterLkimrh = solid.getPolygonsList().size();
@@ -72,11 +72,11 @@ class PolyhedralBoundedSolidKimrhMikrhTest
 
         // Assert
         assertThat(newFace).isNotNull();
-        assertThat(newFace.id).isEqualTo(newFaceId);
+        assertThat(newFace.getId()).isEqualTo(newFaceId);
         assertThat(solid.getPolygonsList().size()).isEqualTo(facesAfterLkimrh + 1);
-        assertThat(loopToPromote.parentFace).isSameAs(newFace);
-        assertThat(newFace.boundariesList.size()).isEqualTo(1);
-        assertThat(newFace.boundariesList.get(0)).isSameAs(loopToPromote);
+        assertThat(loopToPromote.getParentFace()).isSameAs(newFace);
+        assertThat(newFace.getBoundariesList().size()).isEqualTo(1);
+        assertThat(newFace.getBoundariesList().get(0)).isSameAs(loopToPromote);
         assertThat(faceContainsLoop(face1, loopToPromote)).isFalse();
     }
 
@@ -84,8 +84,8 @@ class PolyhedralBoundedSolidKimrhMikrhTest
         _PolyhedralBoundedSolidLoop loop)
     {
         int i;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            if ( face.boundariesList.get(i) == loop ) {
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            if ( face.getBoundariesList().get(i) == loop ) {
                 return true;
             }
         }

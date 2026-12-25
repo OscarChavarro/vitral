@@ -129,10 +129,10 @@ final class StepperMotorGuideCsgFixture
     {
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             for ( int j = 0;
-                  j < solid.getPolygonsList().get(i).boundariesList.size();
+                  j < solid.getPolygonsList().get(i).getBoundariesList().size();
                   j++ ) {
-                if ( solid.getPolygonsList().get(i).boundariesList.get(j)
-                        .halfEdgesList.size() < 3 ) {
+                if ( solid.getPolygonsList().get(i).getBoundariesList().get(j)
+                        .getHalfEdgesList().size() < 3 ) {
                     return true;
                 }
             }

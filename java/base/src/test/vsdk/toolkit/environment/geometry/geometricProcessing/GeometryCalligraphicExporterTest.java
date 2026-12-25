@@ -284,10 +284,10 @@ class GeometryCalligraphicExporterTest
     {
         // 1. Arrange
         Md2Mesh model = new Md2Mesh();
-        model.frameVertices.add(new float[9]);
-        model.frameVertices.add(new float[] { 0, 0, 1, 2, 0, 1, 0, 3, 1 });
-        model.numTriangles = 1;
-        model.triangles = new int[][] { { 0, 1, 2 }, { 0, 0, 0 } };
+        model.getFrameVertices().add(new float[9]);
+        model.getFrameVertices().add(new float[] { 0, 0, 1, 2, 0, 1, 0, 3, 1 });
+        model.setNumTriangles(1);
+        model.setTriangles(new int[][] { { 0, 1, 2 }, { 0, 0, 0 } });
 
         // Action
         Calligraphic3DBuffer lines =

@@ -145,9 +145,9 @@ public class CameraControllerWalker extends CameraController
 
     private boolean setKey(KeyEvent keyEvent, boolean down)
     {
-        running = (keyEvent.modifierMask & KeyEvent.MASK_SHIFT) != 0;
-        strafing = (keyEvent.modifierMask & KeyEvent.MASK_ALT) != 0;
-        switch ( keyEvent.keycode ) {
+        running = (keyEvent.getModifierMask() & KeyEvent.MASK_SHIFT) != 0;
+        strafing = (keyEvent.getModifierMask() & KeyEvent.MASK_ALT) != 0;
+        switch ( keyEvent.getKeycode() ) {
             case KeyEvent.KEY_UP:
             case KeyEvent.KEY_w:
             case KeyEvent.KEY_W:

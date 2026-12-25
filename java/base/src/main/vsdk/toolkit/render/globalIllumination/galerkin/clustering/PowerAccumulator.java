@@ -49,7 +49,7 @@ and ignores intra-cluster visibility.
         }
 
         ColorRgb rad;
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ||
+        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
              galerkinState.isJacobi() ) {
             rad = galerkinElement.getRadiance()[0].toColorRgb();
         }

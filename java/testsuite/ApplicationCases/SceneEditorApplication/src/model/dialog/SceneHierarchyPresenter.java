@@ -37,9 +37,9 @@ public final class SceneHierarchyPresenter {
         DialogTreeNode cameras = new DialogTreeNode(text("IDM_SELECTOR_CAMERAS", "Cameras"), null);
         DialogTreeNode bodies = new DialogTreeNode(text("IDM_SELECTOR_OBJECTS", "Geometry objects"), null);
         root.add(lights); root.add(cameras); root.add(bodies);
-        addEntries(lights, Kind.LIGHT, scene.scene.getLights(), scene);
-        addEntries(cameras, Kind.CAMERA, scene.scene.getCameras(), scene);
-        addEntries(bodies, Kind.BODY, scene.scene.getSimpleBodies(), scene);
+        addEntries(lights, Kind.LIGHT, scene.getScene().getLights(), scene);
+        addEntries(cameras, Kind.CAMERA, scene.getScene().getCameras(), scene);
+        addEntries(bodies, Kind.BODY, scene.getScene().getSimpleBodies(), scene);
         return root;
     }
     private void addEntries(DialogTreeNode parent, Kind kind, ArrayList<?> elements, Scene scene) {
@@ -69,9 +69,9 @@ public final class SceneHierarchyPresenter {
         if (!(node.getIdentity() instanceof Entry entry)) return false;
         Scene scene = model.getScene();
         return switch (entry.kind) {
-            case BODY -> selected(scene.scene.getSimpleBodies(), entry.element, scene.selectedThings);
-            case LIGHT -> selected(scene.scene.getLights(), entry.element, scene.selectedLights);
-            case GIZMO -> selected(scene.debugThingGroups, entry.element, scene.selectedDebugThingGroups);
+            case BODY -> selected(scene.getScene().getSimpleBodies(), entry.element, scene.getSelectedThings());
+            case LIGHT -> selected(scene.getScene().getLights(), entry.element, scene.getSelectedLights());
+            case GIZMO -> selected(scene.getDebugThingGroups(), entry.element, scene.getSelectedDebugThingGroups());
             default -> false;
         };
     }
@@ -80,14 +80,14 @@ public final class SceneHierarchyPresenter {
     }
     public void select(List<DialogTreeNode> nodes) {
         Scene scene = model.getScene();
-        boolean[] beforeB = SceneSelectionOperation.capture(scene.selectedThings);
-        boolean[] beforeL = SceneSelectionOperation.capture(scene.selectedLights);
-        boolean[] beforeG = SceneSelectionOperation.capture(scene.selectedDebugThingGroups);
-        scene.selectedThings.unselectAll(); scene.selectedLights.unselectAll(); scene.selectedDebugThingGroups.unselectAll();
+        boolean[] beforeB = SceneSelectionOperation.capture(scene.getSelectedThings());
+        boolean[] beforeL = SceneSelectionOperation.capture(scene.getSelectedLights());
+        boolean[] beforeG = SceneSelectionOperation.capture(scene.getSelectedDebugThingGroups());
+        scene.getSelectedThings().unselectAll(); scene.getSelectedLights().unselectAll(); scene.getSelectedDebugThingGroups().unselectAll();
         for (DialogTreeNode node : nodes) selectEntry(node, scene);
-        boolean[] afterB = SceneSelectionOperation.capture(scene.selectedThings);
-        boolean[] afterL = SceneSelectionOperation.capture(scene.selectedLights);
-        boolean[] afterG = SceneSelectionOperation.capture(scene.selectedDebugThingGroups);
+        boolean[] afterB = SceneSelectionOperation.capture(scene.getSelectedThings());
+        boolean[] afterL = SceneSelectionOperation.capture(scene.getSelectedLights());
+        boolean[] afterG = SceneSelectionOperation.capture(scene.getSelectedDebugThingGroups());
         if (!SceneSelectionOperation.isSame(beforeB, afterB) || !SceneSelectionOperation.isSame(beforeL, afterL)
             || !SceneSelectionOperation.isSame(beforeG, afterG))
             model.getEditHistory().getSceneHistory().getQueue().record(new SceneSelectionOperation(
@@ -98,16 +98,16 @@ public final class SceneHierarchyPresenter {
     private void selectEntry(DialogTreeNode node, Scene scene) {
         if (!(node.getIdentity() instanceof Entry entry)) return;
         switch (entry.kind) {
-            case BODY -> scene.selectedThings.select(scene.scene.getSimpleBodies().indexOf(entry.element));
-            case LIGHT -> scene.selectedLights.select(scene.scene.getLights().indexOf(entry.element));
-            case GIZMO -> scene.selectedDebugThingGroups.select(scene.debugThingGroups.indexOf(entry.element));
+            case BODY -> scene.getSelectedThings().select(scene.getScene().getSimpleBodies().indexOf(entry.element));
+            case LIGHT -> scene.getSelectedLights().select(scene.getScene().getLights().indexOf(entry.element));
+            case GIZMO -> scene.getSelectedDebugThingGroups().select(scene.getDebugThingGroups().indexOf(entry.element));
             default -> { }
         }
     }
     public void deleteSelected() {
         Scene scene = model.getScene();
-        if (scene.selectedThings.numberOfSelections() == 0 && scene.selectedLights.numberOfSelections() == 0
-            && scene.selectedDebugThingGroups.numberOfSelections() == 0) return;
+        if (scene.getSelectedThings().numberOfSelections() == 0 && scene.getSelectedLights().numberOfSelections() == 0
+            && scene.getSelectedDebugThingGroups().numberOfSelections() == 0) return;
         model.getEditHistory().getSceneHistory().perform(text("IDM_SELECTOR_DELETE", "Delete selected"),
             () -> new SceneSelectionEditor(scene).deleteSelected());
         repaint.run();

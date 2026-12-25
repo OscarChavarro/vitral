@@ -55,14 +55,14 @@ class ElevationGridSurfaceTest
 
         // Assert
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(10 - 1.75).isCloseTo(boundary.t, within(TOLERANCE));
-        assertThat(plane).isEqualTo(boundary.geometry);
+        assertThat(10 - 1.75).isCloseTo(boundary.getT(), within(TOLERANCE));
+        assertThat(plane).isEqualTo(boundary.getGeometry());
         // Cell (1, 0), its first triangle (below the diagonal from (2, 0) to (1, 1))
-        assertThat(boundary.surfaceIndex).isEqualTo(2);
-        assertThat(hit.normal.subtract(new Vector3Dd(-1, 1, -1).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(2);
+        assertThat(hit.getNormal().subtract(new Vector3Dd(-1, 1, -1).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
         // Default texture coordinates: s along +X, t along +Z, 0 to 1
-        assertThat(hit.u).isCloseTo(0.625, within(TOLERANCE));
-        assertThat(hit.v).isCloseTo(0.25, within(TOLERANCE));
+        assertThat(hit.getU()).isCloseTo(0.625, within(TOLERANCE));
+        assertThat(hit.getV()).isCloseTo(0.25, within(TOLERANCE));
         assertThat(plane.getPolygonCount()).isEqualTo(8);
 
         // The bump: on cell (0, 0) the second triangle holds the middle point
@@ -95,10 +95,10 @@ class ElevationGridSurfaceTest
         RayFirstHitStatus status = perCell.querySurfaceDetail(downAt(1.9, 0.1), boundary, detail);
 
         // Assert
-        assertThat(a.normal.y()).isLessThan(0);
-        assertThat(b.normal.subtract(new Vector3Dd(1, 1, 0).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(a.getNormal().y()).isLessThan(0);
+        assertThat(b.getNormal().subtract(new Vector3Dd(1, 1, 0).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(detail.normal.subtract(new Vector3Dd(1, 1, 0).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(detail.getNormal().subtract(new Vector3Dd(1, 1, 0).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
     }
 
     @Test
@@ -186,8 +186,8 @@ class ElevationGridSurfaceTest
         RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_UV, false);
         assertThat(same.queryFirstHit(downAt(1.25, 1), new RayCrossingQuery(0, 100), hit, null))
             .isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(hit.u).isCloseTo(1.25, within(TOLERANCE));
-        assertThat(hit.v).isCloseTo(0.5, within(TOLERANCE));
+        assertThat(hit.getU()).isCloseTo(1.25, within(TOLERANCE));
+        assertThat(hit.getV()).isCloseTo(0.5, within(TOLERANCE));
     }
 
     @Test
@@ -205,13 +205,13 @@ class ElevationGridSurfaceTest
 
         // Action
         RayFirstHitStatus status = plane.querySurfaceDetail(ray, boundary, hit);
-        plane.doExtraInformation(ray, boundary.t, extra);
+        plane.doExtraInformation(ray, boundary.getT(), extra);
         double[] minMax = plane.getMinMax();
 
         // Assert
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(hit.point.subtract(new Vector3Dd(1.25, 1.75, 0.5)).length()).isLessThan(TOLERANCE);
-        assertThat(extra.point.subtract(hit.point).length()).isLessThan(TOLERANCE);
+        assertThat(hit.getPoint().subtract(new Vector3Dd(1.25, 1.75, 0.5)).length()).isLessThan(TOLERANCE);
+        assertThat(extra.getPoint().subtract(hit.getPoint()).length()).isLessThan(TOLERANCE);
         assertThat(minMax).containsExactly(new double[] {0, 0, 0, 2, 4, 2}, within(TOLERANCE));
         assertThat(other.querySurfaceDetail(ray, boundary, hit)).isEqualTo(RayFirstHitStatus.InvalidInput);
         assertThat(hit.hasHitDistance()).isFalse();

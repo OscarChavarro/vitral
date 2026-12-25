@@ -38,8 +38,8 @@ class TransformationGizmosCommandsTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.keycode = keycode;
-        event.unicodeId = character;
+        event.setKeycode(keycode);
+        event.setUnicodeId(character);
         return event;
     }
 
@@ -226,8 +226,8 @@ class TransformationGizmosCommandsTest
         KeyEvent down = key(KeyEvent.KEY_DOWN, '\0');
         KeyEvent other = key(KeyEvent.KEY_F1, '\0');
 
-        left.modifierMask = KeyEvent.MASK_CTRL;
-        down.modifierMask = KeyEvent.MASK_CTRL;
+        left.setModifierMask(KeyEvent.MASK_CTRL);
+        down.setModifierMask(KeyEvent.MASK_CTRL);
 
         // Action
         boolean changed = gizmo.processKeyPressedEvent(left) && gizmo.processKeyPressedEvent(down);

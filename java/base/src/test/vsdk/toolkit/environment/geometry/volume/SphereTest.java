@@ -42,8 +42,8 @@ class SphereTest
         // Assert
         expectTrue(hitFound);
         expectDoubleEq(1, hit.getHitDistance());
-        expectDoubleEq(-1, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(-1, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
         expectNe(null, hit.getRay());
         expectDoubleEq(2, hit.getRay().getDirection().x());
         expectEq(2L, crossings.roots.size());
@@ -67,8 +67,8 @@ class SphereTest
         // Assert
         expectTrue(firstHitFound);
         expectDoubleEq(0.5, hit.getHitDistance());
-        expectDoubleEq(1, hit.point.x());
-        expectDoubleEq(1, hit.normal.x());
+        expectDoubleEq(1, hit.getPoint().x());
+        expectDoubleEq(1, hit.getNormal().x());
 
         // Action
         ray = ray.withOrigin(new Vector3Dd(-3,0,0));
@@ -78,7 +78,7 @@ class SphereTest
         // Assert
         expectTrue(secondHitFound);
         expectDoubleEq(2, hit.getHitDistance());
-        expectDoubleEq(1, hit.point.x());
+        expectDoubleEq(1, hit.getPoint().x());
 
         // Action
         final boolean thirdHitFound =
@@ -144,8 +144,8 @@ class SphereTest
         expectTrue(secondHitFound);
         expectDoubleEq(1, distance.getHitDistance());
         expectDoubleEq(distance.getHitDistance(), detail.getHitDistance());
-        expectDoubleEq(9, detail.point.x());
-        expectDoubleEq(-1, detail.normal.x());
+        expectDoubleEq(9, detail.getPoint().x());
+        expectDoubleEq(-1, detail.getNormal().x());
         expectNe(null, detail.getRay());
         expectDoubleEq(2, detail.getRay().getDirection().x());
 
@@ -159,7 +159,7 @@ class SphereTest
         expectTrue(fourthHitFound);
         expectDoubleEq(0.5, distance.getHitDistance());
         expectDoubleEq(distance.getHitDistance(), detail.getHitDistance());
-        expectDoubleEq(11, detail.point.x());
+        expectDoubleEq(11, detail.getPoint().x());
     }
 
     @Test
@@ -180,8 +180,8 @@ class SphereTest
         // Assert
         expectTrue(firstHitFound);
         expectDoubleEq(2, hit.getHitDistance());
-        expectDoubleEq(8, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(8, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
         expectNe(null, hit.getRay());
         expectDoubleEq(2, hit.getRay().getDirection().x());
 
@@ -192,8 +192,8 @@ class SphereTest
         // Assert
         expectTrue(secondHitFound);
         expectDoubleEq(1, hit.getHitDistance());
-        expectDoubleEq(12, hit.point.x());
-        expectDoubleEq(1, hit.normal.x());
+        expectDoubleEq(12, hit.getPoint().x());
+        expectDoubleEq(1, hit.getNormal().x());
     }
 
     @Test
@@ -275,8 +275,8 @@ class SphereTest
     {
         RayHit hit = sphereHitToward(direction);
         expectNe(0, hit.getAvailableDetailMask() & RayHit.DETAIL_UV);
-        u[0] = hit.u - Math.floor(hit.u);
-        v[0] = hit.v;
+        u[0] = hit.getU() - Math.floor(hit.getU());
+        v[0] = hit.getV();
     }
 
     /**

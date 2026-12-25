@@ -4,8 +4,8 @@ import java.util.List;
 
 public final class SolidTextureStatistics
 {
-    public long callsToNoise;
-    public long callsToDNoise;
+    private long callsToNoise;
+    private long callsToDNoise;
 
     public SolidTextureStatistics()
     {
@@ -30,5 +30,25 @@ public final class SolidTextureStatistics
     {
         callsToNoise = 0L;
         callsToDNoise = 0L;
+    }
+
+    public long getCallsToNoise()
+    {
+        return callsToNoise;
+    }
+
+    public void setCallsToNoise(long value)
+    {
+        callsToNoise = value;
+    }
+
+    public long getCallsToDNoise()
+    {
+        return callsToDNoise;
+    }
+
+    public void setCallsToDNoise(long value)
+    {
+        callsToDNoise = value;
     }
 }

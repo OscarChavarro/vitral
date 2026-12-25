@@ -85,22 +85,22 @@ public class ReaderPly extends FilePersistenceElement {
         double y = 0.0;
         double z = 0.0;
 
-        for ( _ReaderPlyHeader.Property property : element.properties ) {
+        for ( _ReaderPlyHeader.Property property : element.getProperties() ) {
             if ( !records.hasMore() ) {
                 break;
             }
-            if ( property.list ) {
+            if ( property.isList() ) {
                 records.skipList(property);
                 continue;
             }
-            double value = records.readDouble(property.type);
-            if ( property.name.equals("x") ) {
+            double value = records.readDouble(property.getType());
+            if ( property.getName().equals("x") ) {
                 x = value;
             }
-            else if ( property.name.equals("y") ) {
+            else if ( property.getName().equals("y") ) {
                 y = value;
             }
-            else if ( property.name.equals("z") ) {
+            else if ( property.getName().equals("z") ) {
                 z = value;
             }
         }
@@ -113,23 +113,23 @@ public class ReaderPly extends FilePersistenceElement {
         _ReaderPlyRecords records,
         ArrayList<TriangleIndices> triangles) throws IOException
     {
-        for ( _ReaderPlyHeader.Property property : element.properties ) {
+        for ( _ReaderPlyHeader.Property property : element.getProperties() ) {
             if ( !records.hasMore() ) {
                 break;
             }
             if ( property.isFaceIndexList() ) {
-                int count = records.readInt(property.countType);
+                int count = records.readInt(property.getCountType());
                 ArrayList<Integer> indices = new ArrayList<Integer>();
                 for ( int i = 0; i < count && records.hasMore(); i++ ) {
-                    indices.add(records.readInt(property.type));
+                    indices.add(records.readInt(property.getType()));
                 }
                 addFaceTriangles(indices, triangles);
             }
-            else if ( property.list ) {
+            else if ( property.isList() ) {
                 records.skipList(property);
             }
             else {
-                records.skip(property.type);
+                records.skip(property.getType());
             }
         }
     }
@@ -227,16 +227,16 @@ public class ReaderPly extends FilePersistenceElement {
         ArrayList<Vector3Dd> vertices = new ArrayList<Vector3Dd>();
         ArrayList<TriangleIndices> triangles = new ArrayList<TriangleIndices>();
 
-        for ( _ReaderPlyHeader.Element element : header.elements ) {
-            if ( element.name.equals("vertex") ) {
-                vertices.ensureCapacity(element.count);
+        for ( _ReaderPlyHeader.Element element : header.getElements() ) {
+            if ( element.getName().equals("vertex") ) {
+                vertices.ensureCapacity(element.getCount());
             }
-            for ( int i = 0; i < element.count; i++ ) {
+            for ( int i = 0; i < element.getCount(); i++ ) {
                 records.begin();
-                if ( element.name.equals("vertex") ) {
+                if ( element.getName().equals("vertex") ) {
                     vertices.add(readVertex(element, records));
                 }
-                else if ( element.name.equals("face") ) {
+                else if ( element.getName().equals("face") ) {
                     readFace(element, records, triangles);
                 }
                 else {
@@ -248,8 +248,8 @@ public class ReaderPly extends FilePersistenceElement {
         rotateLikeObj(vertices);
 
         ReaderPlyResult result = new ReaderPlyResult();
-        result.pointCloud = vertices;
-        result.triangleMesh = buildTriangleMesh(vertices, triangles);
+        result.setPointCloud(vertices);
+        result.setTriangleMesh(buildTriangleMesh(vertices, triangles));
         return result;
     }
 
@@ -258,12 +258,12 @@ public class ReaderPly extends FilePersistenceElement {
         SimpleScene inoutSimpleScene) throws Exception
     {
         ReaderPlyResult result = importGeometry(inSceneFileFd);
-        if ( result.triangleMesh == null ) {
+        if ( result.getTriangleMesh() == null ) {
             Logger.reportMessage(null, VSDK.WARNING,
                 "ReaderPly.importEnvironment",
                 "PLY file contains no triangle mesh");
             return;
         }
-        addThing(result.triangleMesh, inoutSimpleScene.getSimpleBodies());
+        addThing(result.getTriangleMesh(), inoutSimpleScene.getSimpleBodies());
     }
 }

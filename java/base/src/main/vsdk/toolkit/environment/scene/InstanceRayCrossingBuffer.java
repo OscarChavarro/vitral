@@ -39,8 +39,8 @@ public class InstanceRayCrossingBuffer implements RayCrossingSink {
     public void crossing(RayCrossing event) {
     if (failed) return;
     RayBoundary boundary = new RayBoundary(event);
-    if (!boundary.appendInstance(instance) || !boundaries.add(boundary) || !kinds.add(event.kind) ||
-        !bodies.add(event.body != null ? event.body : body) || !materials.add(event.material != null ? event.material : material))
+    if (!boundary.appendInstance(instance) || !boundaries.add(boundary) || !kinds.add(event.getKind()) ||
+        !bodies.add(event.getBody() != null ? event.getBody() : body) || !materials.add(event.getMaterial() != null ? event.getMaterial() : material))
         failed = true;
 }
 
@@ -49,9 +49,9 @@ public class InstanceRayCrossingBuffer implements RayCrossingSink {
     public void deliver(RayCrossingSink sink) {
     if (failed) return;
     for (long i=0; i<boundaries.size(); ++i) {
-        RayCrossing event = new RayCrossing(boundaries.get((int)(i)).t, boundaries.get((int)(i)).geometry, kinds.get((int)(i)));
+        RayCrossing event = new RayCrossing(boundaries.get((int)(i)).getT(), boundaries.get((int)(i)).getGeometry(), kinds.get((int)(i)));
         event.assign(boundaries.get((int)(i))); // RayBoundary part (cpp static_cast<RayBoundary&>)
-        event.body = bodies.get((int)(i)); event.material = materials.get((int)(i));
+        event.setBody(bodies.get((int)(i))); event.setMaterial(materials.get((int)(i)));
         sink.crossing(event);
     }
 }

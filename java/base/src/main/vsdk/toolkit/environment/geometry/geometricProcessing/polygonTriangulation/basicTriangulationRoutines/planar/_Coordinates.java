@@ -31,16 +31,24 @@ import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 
 /** Coordinates of a point, or of the vector between two points. */
 class _Coordinates<Number extends _PlanarNumber<Number>> {
-    public final Number x;
-    public final Number y;
+    private final Number x;
+    private final Number y;
 
     public _Coordinates(Vector2Dd point, DoubleFunction<Number> numberType) {
-        x = numberType.apply(point.x);
-        y = numberType.apply(point.y);
+        x = numberType.apply(point.x());
+        y = numberType.apply(point.y());
     }
 
     public _Coordinates(_Coordinates<Number> from, _Coordinates<Number> to) {
         x = to.x.subtract(from.x);
         y = to.y.subtract(from.y);
+    }
+
+    public Number getX() {
+        return x;
+    }
+
+    public Number getY() {
+        return y;
     }
 }

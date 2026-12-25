@@ -31,12 +31,12 @@ public final class ConstantTextureShader extends Shader {
 
         if ( surface.getTexture() != null ) {
             ColorRgb textureColor =
-                CpuTextureSamplingConfig.sample(surface.getTexture(), info.u, 1 - info.v);
+                CpuTextureSamplingConfig.sample(surface.getTexture(), info.getU(), 1 - info.getV());
             r *= textureColor.r();
             g *= textureColor.g();
             b *= textureColor.b();
         }
 
-        return new LocalShadingResult(info.normal, new ColorRgb(r, g, b));
+        return new LocalShadingResult(info.getNormal(), new ColorRgb(r, g, b));
     }
 }

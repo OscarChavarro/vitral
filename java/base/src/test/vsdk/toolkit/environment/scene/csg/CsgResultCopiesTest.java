@@ -49,14 +49,14 @@ class CsgResultCopiesTest
 
     private void assertDifference(CsgRayClassification result)
     {
-        assertThat(result.getSolid().boundaries.size()).isEqualTo(2);
-        assertThat(result.getSolid().boundaries.get(0).t).isEqualTo(2);
-        assertThat(result.getSolid().boundaries.get(1).t).isEqualTo(3.5);
+        assertThat(result.getSolid().getBoundaries().size()).isEqualTo(2);
+        assertThat(result.getSolid().getBoundaries().get(0).getT()).isEqualTo(2);
+        assertThat(result.getSolid().getBoundaries().get(1).getT()).isEqualTo(3.5);
         assertThat(result.getLeaves().size()).isEqualTo(2);
         assertThat(result.getLeaves().get(1).getPath().getOperand(0)).isSameAs(rightOperand);
         assertThat(result.getOwnerGroupCount()).isEqualTo(2);
-        assertThat(result.getOwner(0, 0).leafIndex).isEqualTo(0);
-        assertThat(result.getOwner(1, 0).leafIndex).isEqualTo(1);
+        assertThat(result.getOwner(0, 0).getLeafIndex()).isEqualTo(0);
+        assertThat(result.getOwner(1, 0).getLeafIndex()).isEqualTo(1);
         assertThat(result.getVersions().isCurrent()).isTrue();
     }
 
@@ -66,7 +66,7 @@ class CsgResultCopiesTest
         assertThat(events.getT(0)).isEqualTo(2);
         assertThat(events.getT(1)).isEqualTo(3.5);
         assertThat(events.getLeaves().size()).isEqualTo(2);
-        assertThat(events.get(1).leafIndex).isEqualTo(1);
+        assertThat(events.get(1).getLeafIndex()).isEqualTo(1);
         assertThat(events.getVersions().isCurrent()).isTrue();
     }
 

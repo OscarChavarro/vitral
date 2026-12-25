@@ -102,17 +102,17 @@ public final class PolyhedralBoundedSolidShading
             }
             faceNormal = faceNormal.normalized();
 
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
-                if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
+                if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                     continue;
                 }
-                _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+                _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge he = start;
                 do {
-                    if ( he.startingVertex != null &&
-                         he.startingVertex.position != null ) {
-                        Vector3Dd p = he.startingVertex.position;
+                    if ( he.getStartingVertex() != null &&
+                         he.getStartingVertex().getPosition() != null ) {
+                        Vector3Dd p = he.getStartingVertex().getPosition();
                         String key = vertexKey(p.x(), p.y(), p.z());
                         ArrayList<Vector3Dd> current = incidentNormals.get(key);
                         if ( current == null ) {

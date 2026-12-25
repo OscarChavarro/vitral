@@ -721,7 +721,7 @@ public class PianoRollController extends Controller
 
     public boolean processKeyPressedEvent(KeyEvent e)
     {
-        switch ( e.keycode ) {
+        switch ( e.getKeycode() ) {
           case KeyEvent.KEY_SPACE:
             playOrPause();
             return true;

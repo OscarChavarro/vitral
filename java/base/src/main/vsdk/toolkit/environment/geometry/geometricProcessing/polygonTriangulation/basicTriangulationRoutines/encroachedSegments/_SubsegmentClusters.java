@@ -62,34 +62,46 @@ public class _SubsegmentClusters {
     */
     public static class Cluster {
         /** Is the cluster reduced? */
-        public boolean reduced;
+        private boolean reduced;
 
         /** the two vertices defining the smallest angle in the cluster. */
-        public _HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> smallestAngle;
+        private _HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> smallestAngle;
 
         /**
         Square of r_min from section [SHEW2000].6, that is the minimum insertion radius of the
         vertices that would be added if all the edges of the cluster were split: the length of the
         shortest edge that would appear between them.
         */
-        public double squaredRmin; // squaredRmin has no meaning if reduced=false
+        private double squaredRmin; // squaredRmin has no meaning if reduced=false
 
         /** Of the edges of the cluster. */
-        public double minimumSquaredLength;
+        private double minimumSquaredLength;
 
         /** Vertex of the cluster. */
         public static class Member {
-            public final _DelaunayMeshVertexBase2 vertex;
+            private final _DelaunayMeshVertexBase2 vertex;
             /** Has the corresponding segment already been split? */
-            public boolean reduced;
+            private boolean reduced;
 
             public Member(_DelaunayMeshVertexBase2 vertex, boolean reduced) {
                 this.vertex = vertex;
                 this.reduced = reduced;
             }
+
+            public _DelaunayMeshVertexBase2 getVertex() {
+                return vertex;
+            }
+
+            public boolean isReduced() {
+                return reduced;
+            }
+
+            public void setReduced(boolean value) {
+                reduced = value;
+            }
         }
 
-        public final ArrayList<Member> members;
+        private final ArrayList<Member> members;
 
         public Cluster() {
             reduced = false;
@@ -111,14 +123,14 @@ public class _SubsegmentClusters {
             members.clear();
             for (int i = 0; i < other.members.size(); ++i) {
                 Member member = other.members.get(i);
-                members.add(new Member(member.vertex, member.reduced));
+                members.add(new Member(member.getVertex(), member.isReduced()));
             }
         }
 
         /** Position of `v` among the members, or -1 if it is not one of them. */
         public int indexOf(_DelaunayMeshVertexBase2 v) {
             for (int i = 0; i < members.size(); ++i) {
-                if (members.get(i).vertex == v)
+                if (members.get(i).getVertex() == v)
                     return i;
             }
             return -1;
@@ -130,12 +142,12 @@ public class _SubsegmentClusters {
             if (i < 0)
                 members.add(new Member(v, b));
             else
-                members.get(i).reduced = b;
+                members.get(i).setReduced(b);
         }
 
         public boolean areAllMembersReduced() {
             for (int i = 0; i < members.size(); ++i) {
-                if (!members.get(i).reduced)
+                if (!members.get(i).isReduced())
                     return false;
             }
             return true;
@@ -143,6 +155,38 @@ public class _SubsegmentClusters {
 
         public boolean isReduced() {
             return reduced;
+        }
+
+        public void setReduced(boolean value) {
+            reduced = value;
+        }
+
+        public _HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> getSmallestAngle() {
+            return smallestAngle;
+        }
+
+        public void setSmallestAngle(_HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> value) {
+            smallestAngle = value;
+        }
+
+        public double getSquaredRmin() {
+            return squaredRmin;
+        }
+
+        public void setSquaredRmin(double value) {
+            squaredRmin = value;
+        }
+
+        public double getMinimumSquaredLength() {
+            return minimumSquaredLength;
+        }
+
+        public void setMinimumSquaredLength(double value) {
+            minimumSquaredLength = value;
+        }
+
+        public ArrayList<Member> getMembers() {
+            return members;
         }
     }
 
@@ -240,14 +284,14 @@ public class _SubsegmentClusters {
     private void constructCluster(
         _DelaunayMeshVertexBase2 v, _FilterCirculator begin, _FilterCirculator end, Cluster initialCluster) {
         Cluster c = new Cluster(initialCluster);
-        if (c.members.isEmpty()) {
-            c.reduced = false;
+        if (c.getMembers().isEmpty()) {
+            c.setReduced(false);
             // c.squaredRmin is not initialized because
             // reduced=false!
-            c.minimumSquaredLength = _PlanarConstructions.squaredDistance(v.point(), target(begin).point());
+            c.setMinimumSquaredLength(_PlanarConstructions.squaredDistance(v.point(), target(begin).point()));
             _FilterCirculator second = new _FilterCirculator(begin);
             second.increment();
-            c.smallestAngle = new _HandlePair<>(target(begin), target(second));
+            c.setSmallestAngle(new _HandlePair<>(target(begin), target(second)));
         }
 
         boolean allEdgesInCluster = begin.equals(end); // tell if all incident edges
@@ -255,7 +299,7 @@ public class _SubsegmentClusters {
         Vector2Dd vp = v.point();
 
         double greatestCosine = squaredCosineOfAngleTimes4(
-            c.smallestAngle.first.point(), v.point(), c.smallestAngle.second.point());
+            c.getSmallestAngle().getFirst().point(), v.point(), c.getSmallestAngle().getSecond().point());
 
         boolean oneFullLoopIsNeeded = allEdgesInCluster;
 
@@ -265,14 +309,14 @@ public class _SubsegmentClusters {
         while (!stop) {
             c.setReduced(target(circ), false);
             double l = _PlanarConstructions.squaredDistance(vp, target(circ).point());
-            c.minimumSquaredLength = c.minimumSquaredLength < l ? c.minimumSquaredLength : l;
+            c.setMinimumSquaredLength(c.getMinimumSquaredLength() < l ? c.getMinimumSquaredLength() : l);
 
             if (!circ.equals(end) || oneFullLoopIsNeeded) {
                 double cosine =
                     squaredCosineOfAngleTimes4(target(circ).point(), v.point(), target(next).point());
                 if (cosine > greatestCosine) {
                     greatestCosine = cosine;
-                    c.smallestAngle = new _HandlePair<>(target(circ), target(next));
+                    c.setSmallestAngle(new _HandlePair<>(target(circ), target(next)));
                 }
             }
 
@@ -300,33 +344,33 @@ public class _SubsegmentClusters {
 
         int vbIndex = c.indexOf(vb);
         if (vbIndex >= 0)
-            c.members.remove(vbIndex);
+            c.getMembers().remove(vbIndex);
         c.setReduced(vm, reduction);
 
         if (!reduction) {
-            for (int i = 0; i < c.members.size(); ++i)
-                c.members.get(i).reduced = false;
+            for (int i = 0; i < c.getMembers().size(); ++i)
+                c.getMembers().get(i).setReduced(false);
         }
 
-        if (vb == c.smallestAngle.first)
-            c.smallestAngle = new _HandlePair<>(vm, c.smallestAngle.second);
-        if (vb == c.smallestAngle.second)
-            c.smallestAngle = new _HandlePair<>(c.smallestAngle.first, vm);
+        if (vb == c.getSmallestAngle().getFirst())
+            c.setSmallestAngle(new _HandlePair<>(vm, c.getSmallestAngle().getSecond()));
+        if (vb == c.getSmallestAngle().getSecond())
+            c.setSmallestAngle(new _HandlePair<>(c.getSmallestAngle().getFirst(), vm));
 
         double l = _PlanarConstructions.squaredDistance(va.point(), vm.point());
-        if (l < c.minimumSquaredLength)
-            c.minimumSquaredLength = l;
+        if (l < c.getMinimumSquaredLength())
+            c.setMinimumSquaredLength(l);
 
         if (!c.isReduced() && c.areAllMembersReduced())
-            c.reduced = true;
+            c.setReduced(true);
 
         // "Because all the subsegments in the cluster have the same length, r_min depends upon the
         // smallest angle in the subsegment cluster" (section [SHEW2000].6). It is half of the distance
         // between the ends of the two edges that form that angle.
         if (c.isReduced())
-            c.squaredRmin = _PlanarConstructions.squaredDistance(
-                                c.smallestAngle.first.point(), c.smallestAngle.second.point()) /
-                4;
+            c.setSquaredRmin(_PlanarConstructions.squaredDistance(
+                                c.getSmallestAngle().getFirst().point(), c.getSmallestAngle().getSecond().point()) /
+                4);
         clusterMap.get(va).add(new Cluster(c));
     }
 
@@ -387,6 +431,6 @@ public class _SubsegmentClusters {
 
     private _DelaunayMeshVertexBase2 target(_TriangulationDsEdgeCirculator2 ec) {
         _HandlePair<_DelaunayMeshFaceBase2, Integer> edge = ec.get();
-        return edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
+        return edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond()));
     }
 }

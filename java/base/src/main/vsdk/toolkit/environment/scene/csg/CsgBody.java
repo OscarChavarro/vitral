@@ -39,9 +39,9 @@ public class CsgBody extends SimpleBody {
         CsgRayClassification classification = new CsgRayClassification();
         if (CsgRothRayClassifier.classify(getExpression(), localRay, query, classification) !=
             RaySolidQueryStatus.Supported) return false;
-        final ArrayList<RayBoundary> boundaries = classification.getSolid().boundaries;
+        final ArrayList<RayBoundary> boundaries = classification.getSolid().getBoundaries();
         for (long i = 0; i < boundaries.size(); i++) {
-            final double candidate = boundaries.get((int)(i)).t;
+            final double candidate = boundaries.get((int)(i)).getT();
             if (firstVisible) { if (candidate > VSDK.EPSILON) { selected = i; break; } }
             else if (Math.abs(candidate - t) < bestDistance) { bestDistance = Math.abs(candidate - t); selected = i; }
         }
@@ -59,10 +59,10 @@ public class CsgBody extends SimpleBody {
     }
     if (selected < 0) return false;
     final CsgRayEventReference reference = events.get(selected);
-    final CsgRayLeaf leaf = reference != null ? events.getLeaves().get(reference.leafIndex) : null;
-    if (leaf == null || reference.boundaryIndex < 0 ||
-        reference.boundaryIndex >= leaf.getClassification().boundaries.size()) return false;
-    result.assign(leaf.getClassification().boundaries.get((int)(reference.boundaryIndex)));
+    final CsgRayLeaf leaf = reference != null ? events.getLeaves().get(reference.getLeafIndex()) : null;
+    if (leaf == null || reference.getBoundaryIndex() < 0 ||
+        reference.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()) return false;
+    result.assign(leaf.getClassification().getBoundaries().get((int)(reference.getBoundaryIndex())));
     return true;
 }
 
@@ -108,7 +108,7 @@ public class CsgBody extends SimpleBody {
     RayInstanceStep step = new RayInstanceStep();
     if (!boundary.getInstance(0, step)) return -1;
     for (long i = 0; i < leaves.size(); i++) {
-        if ((Entity)(leaves.get((int)(i))) == step.instance) return i;
+        if ((Entity)(leaves.get((int)(i))) == step.getInstance()) return i;
     }
     return -1;
 }
@@ -200,7 +200,7 @@ public class CsgBody extends SimpleBody {
     RayBoundary boundary = new RayBoundary();
     if (!toLocalRay(inOutRay, localRay, forward, inverse) ||
         !findBoundary(localRay[0], true, 0.0, boundary)) return false;
-    final double t = boundary.t;
+    final double t = boundary.getT();
     if (outHit != null) {
         if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
             final Ray worldRay = inOutRay.withT(t);
@@ -228,15 +228,15 @@ public class CsgBody extends SimpleBody {
     outData.setRay(leafRay);
     leaf.doExtraInformation(leafRay, inT, outData);
     if (outData.needsNormal()) {
-        Vector3Dd n = outData.normal;
-        if (boundary.normalReversed) n = new Vector3Dd(-n.x(), -n.y(), -n.z());
-        outData.normal = new Vector3Dd(
+        Vector3Dd n = outData.getNormal();
+        if (boundary.isNormalReversed()) n = new Vector3Dd(-n.x(), -n.y(), -n.z());
+        outData.setNormal(new Vector3Dd(
             inverse[0].get(0,0)*n.x()+inverse[0].get(1,0)*n.y()+inverse[0].get(2,0)*n.z(),
             inverse[0].get(0,1)*n.x()+inverse[0].get(1,1)*n.y()+inverse[0].get(2,1)*n.z(),
-            inverse[0].get(0,2)*n.x()+inverse[0].get(1,2)*n.y()+inverse[0].get(2,2)*n.z()).normalized();
+            inverse[0].get(0,2)*n.x()+inverse[0].get(1,2)*n.y()+inverse[0].get(2,2)*n.z()).normalized());
     }
-    if (outData.needsPoint()) outData.point = forward[0].multiply(outData.point);
-    if (outData.needsTangent()) outData.tangent = forward[0].withoutTranslation().multiply(outData.tangent).normalized();
+    if (outData.needsPoint()) outData.setPoint(forward[0].multiply(outData.getPoint()));
+    if (outData.needsTangent()) outData.setTangent(forward[0].withoutTranslation().multiply(outData.getTangent()).normalized());
     int firstMaterialIndex = 1;
     for (long i = 0; i < leafIndex; i++) firstMaterialIndex += leaves.get((int)(i)).getNumberOfAppearances();
     final int leafMaterialIndex = outData.getMaterialIndex() > 0 ? outData.getMaterialIndex() : 0;
@@ -257,8 +257,8 @@ public class CsgBody extends SimpleBody {
     if (status != RaySolidQueryStatus.Supported) return status;
     result.assign(classification.getSolid());
     final RayInstanceStep step = new RayInstanceStep(this, forward[0], inverse[0]);
-    for (long i = 0; i < result.boundaries.size(); i++) {
-        if (!result.boundaries.get((int)(i)).appendInstance(step)) {
+    for (long i = 0; i < result.getBoundaries().size(); i++) {
+        if (!result.getBoundaries().get((int)(i)).appendInstance(step)) {
             result.clear();
             return RaySolidQueryStatus.Indeterminate;
         }

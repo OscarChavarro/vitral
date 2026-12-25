@@ -48,9 +48,9 @@ class PointCloudTest
 
         // Assert
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.t).isCloseTo(2.9, within(TOLERANCE));
-        assertThat(boundary.surfaceIndex).isEqualTo(2);
-        assertThat(hit.normal.subtract(new Vector3Dd(0, 0, -1)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(boundary.getT()).isCloseTo(2.9, within(TOLERANCE));
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(2);
+        assertThat(hit.getNormal().subtract(new Vector3Dd(0, 0, -1)).length()).isCloseTo(0.0, within(TOLERANCE));
         assertThat(crossings.roots.size()).isEqualTo(2);
         assertThat(crossings.roots.get(0)).isCloseTo(0.9, within(TOLERANCE));
         assertThat(crossings.roots.get(1)).isCloseTo(1.25, within(TOLERANCE));
@@ -111,17 +111,17 @@ class PointCloudTest
         // Action
         RayFirstHitStatus status = cloud.querySurfaceDetail(ray, boundary, detail);
         RayFirstHitStatus ofOther = other.querySurfaceDetail(ray, boundary, extra);
-        cloud.doExtraInformation(ray, boundary.t, extra);
+        cloud.doExtraInformation(ray, boundary.getT(), extra);
 
         // Assert
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
         assertThat(ofOther).isEqualTo(RayFirstHitStatus.InvalidInput);
-        assertThat(hit.point.subtract(detail.point).length()).isCloseTo(0.0, within(TOLERANCE));
-        assertThat(hit.normal.subtract(detail.normal).length()).isCloseTo(0.0, within(TOLERANCE));
-        assertThat(hit.point.subtract(extra.point).length()).isCloseTo(0.0, within(TOLERANCE));
-        assertThat(hit.normal.subtract(extra.normal).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.getPoint().subtract(detail.getPoint()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.getNormal().subtract(detail.getNormal()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.getPoint().subtract(extra.getPoint()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.getNormal().subtract(extra.getNormal()).length()).isCloseTo(0.0, within(TOLERANCE));
         // On the sphere of radius 0.1 around (4, 0, 0)
-        assertThat(hit.point.subtract(new Vector3Dd(4, 0, 0)).length()).isCloseTo(0.1, within(TOLERANCE));
+        assertThat(hit.getPoint().subtract(new Vector3Dd(4, 0, 0)).length()).isCloseTo(0.1, within(TOLERANCE));
     }
 
     @Test

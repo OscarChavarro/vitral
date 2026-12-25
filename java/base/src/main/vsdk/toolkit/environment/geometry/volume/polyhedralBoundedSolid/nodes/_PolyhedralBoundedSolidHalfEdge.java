@@ -28,18 +28,18 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
     @Serial private static final long serialVersionUID = 20061118L;
 
     /// Defined as presented in [MANT1988].10.2.1
-    public _PolyhedralBoundedSolidLoop parentLoop;
+    private _PolyhedralBoundedSolidLoop parentLoop;
 
     /// Defined as presented in [MANT1988].10.2.2. Note that as commented in
     /// [MANT1988].10.2.2, this reference can be `null` in the special case
     /// of empty loops.
-    public _PolyhedralBoundedSolidEdge parentEdge;
+    private _PolyhedralBoundedSolidEdge parentEdge;
 
     /// Defined as presented in [MANT1988].10.2.1
-    public _PolyhedralBoundedSolidVertex startingVertex;
+    private _PolyhedralBoundedSolidVertex startingVertex;
 
     //
-    public int id;
+    private int id;
     private static int currentId = 1;
 
     /// Place of this half-edge in `parentLoop.halfEdgesList`. It plays the
@@ -87,7 +87,7 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
     */
     public _PolyhedralBoundedSolidHalfEdge previous()
     {
-        return parentLoop.halfEdgesList.previousOf(this);
+        return parentLoop.getHalfEdgesList().previousOf(this);
     }
 
     /**
@@ -96,7 +96,7 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
     */
     public _PolyhedralBoundedSolidHalfEdge next()
     {
-        return parentLoop.halfEdgesList.nextOf(this);
+        return parentLoop.getHalfEdgesList().nextOf(this);
     }
 
     /**
@@ -111,10 +111,10 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
     {
         if ( parentEdge == null ) return null;
 
-        if ( this == parentEdge.rightHalf ) {
-            return parentEdge.leftHalf;
+        if ( this == parentEdge.getRightHalf() ) {
+            return parentEdge.getLeftHalf();
         }
-        return parentEdge.rightHalf;
+        return parentEdge.getRightHalf();
     }
 
     /**
@@ -131,8 +131,8 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
     vertexPositionMatch(_PolyhedralBoundedSolidHalfEdge other, double tolerance)
     {
         return Vector3Dd.distance(
-            this.startingVertex.position,
-            other.startingVertex.position
+            this.startingVertex.getPosition(),
+            other.startingVertex.getPosition()
         ) <= tolerance;
     }
 
@@ -142,19 +142,19 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
         String msg;
         msg = "HalfEdge id " + id + ". ";
 
-        msg = msg + "From vertex [" + startingVertex.id + "] ";
-        msg = msg + "to vertex [" + next().startingVertex.id + "]. ";
+        msg = msg + "From vertex [" + startingVertex.getId() + "] ";
+        msg = msg + "to vertex [" + next().startingVertex.getId() + "]. ";
 
-        msg += "Parent face [" + parentLoop.parentFace.id + "]. ";
+        msg += "Parent face [" + parentLoop.getParentFace().getId() + "]. ";
         if ( parentEdge == null ) {
             msg = msg + "<without parent edge>. ";
           }
           else {
-            msg = msg + "Parent edge " + parentEdge.id + " ";
-            if ( this == parentEdge.leftHalf ) {
+            msg = msg + "Parent edge " + parentEdge.getId() + " ";
+            if ( this == parentEdge.getLeftHalf() ) {
                 msg = msg + "(left)";
               }
-              else if ( this == parentEdge.rightHalf ) {
+              else if ( this == parentEdge.getRightHalf() ) {
                 msg = msg + "(right)";
               }
               else {
@@ -164,5 +164,45 @@ public class _PolyhedralBoundedSolidHalfEdge extends FundamentalEntity
         }
         msg = msg + "Next halfedge: " + next().id + ".";
         return msg;
+    }
+
+    public _PolyhedralBoundedSolidLoop getParentLoop()
+    {
+        return parentLoop;
+    }
+
+    public void setParentLoop(_PolyhedralBoundedSolidLoop value)
+    {
+        parentLoop = value;
+    }
+
+    public _PolyhedralBoundedSolidEdge getParentEdge()
+    {
+        return parentEdge;
+    }
+
+    public void setParentEdge(_PolyhedralBoundedSolidEdge value)
+    {
+        parentEdge = value;
+    }
+
+    public _PolyhedralBoundedSolidVertex getStartingVertex()
+    {
+        return startingVertex;
+    }
+
+    public void setStartingVertex(_PolyhedralBoundedSolidVertex value)
+    {
+        startingVertex = value;
+    }
+
+    public int getId()
+    {
+        return id;
+    }
+
+    public void setId(int value)
+    {
+        id = value;
     }
 }

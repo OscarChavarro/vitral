@@ -65,7 +65,7 @@ final class _StlFaceTriangulator
         InfinitePlane plane = face.getContainingPlane();
         if ( plane == null ) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id
+                "STL export rejected: face " + face.getId()
                 + " has no containing plane");
         }
 
@@ -82,7 +82,7 @@ final class _StlFaceTriangulator
         int triangleCount = triangulator.triangulate(polygon, triangles);
         if ( triangleCount <= 0 || triangles.isEmpty() ) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id
+                "STL export rejected: face " + face.getId()
                 + " triangulation produced no triangles");
         }
 
@@ -115,14 +115,14 @@ final class _StlFaceTriangulator
         List<Vector3Dd> originalVertices)
     {
         Polygon2D polygon = new Polygon2D();
-        polygon.loops.clear();
+        polygon.getLoops().clear();
 
         int i;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i
+                    "STL export rejected: face " + face.getId() + " loop " + i
                     + " has no traversable half-edge");
             }
 
@@ -130,7 +130,7 @@ final class _StlFaceTriangulator
                 loop, basis);
             if ( loopVertices.size() < 3 ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i
+                    "STL export rejected: face " + face.getId() + " loop " + i
                     + " has fewer than 3 vertices");
             }
 
@@ -139,7 +139,7 @@ final class _StlFaceTriangulator
                  PolyhedralBoundedSolidNumericPolicy.areaTolerance2D(
                      numericContext) ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i
+                    "STL export rejected: face " + face.getId() + " loop " + i
                     + " has near-zero projected area");
             }
 
@@ -153,7 +153,7 @@ final class _StlFaceTriangulator
             }
         }
 
-        if ( !polygon.loops.isEmpty() && polygon.loops.get(0).vertices.isEmpty() ) {
+        if ( !polygon.getLoops().isEmpty() && polygon.getLoops().get(0).getVertices().isEmpty() ) {
             polygon.eraseLastLoop();
         }
         return polygon;
@@ -166,23 +166,23 @@ final class _StlFaceTriangulator
         FaceBasis basis)
     {
         ArrayList<ProjectedVertex> vertices = new ArrayList<>();
-        _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge current = start;
         do {
-            if ( current == null || current.startingVertex == null ||
-                 current.startingVertex.position == null ) {
+            if ( current == null || current.getStartingVertex() == null ||
+                 current.getStartingVertex().getPosition() == null ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop "
+                    "STL export rejected: face " + face.getId() + " loop "
                     + loopIndex + " is not traversable");
             }
-            Vector3Dd point = current.startingVertex.position;
+            Vector3Dd point = current.getStartingVertex().getPosition();
             Vector3Dd delta = point.subtract(basis.origin);
             vertices.add(new ProjectedVertex(point,
                 delta.dotProduct(basis.u), delta.dotProduct(basis.v)));
             current = current.next();
             if ( current == null ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop "
+                    "STL export rejected: face " + face.getId() + " loop "
                     + loopIndex + " is not closed");
             }
         } while ( current != start );
@@ -199,15 +199,15 @@ final class _StlFaceTriangulator
     {
         validateTriangleIndices(face, triangle, originalVertices.size());
 
-        Vector3Dd a = originalVertices.get(triangle.point0);
-        Vector3Dd b = originalVertices.get(triangle.point1);
-        Vector3Dd c = originalVertices.get(triangle.point2);
+        Vector3Dd a = originalVertices.get(triangle.getPoint0());
+        Vector3Dd b = originalVertices.get(triangle.getPoint1());
+        Vector3Dd c = originalVertices.get(triangle.getPoint2());
 
         if ( !PolyhedralBoundedSolidNumericPolicy.pointsSeparated(a, b, numericContext) ||
              !PolyhedralBoundedSolidNumericPolicy.pointsSeparated(b, c, numericContext) ||
              !PolyhedralBoundedSolidNumericPolicy.pointsSeparated(a, c, numericContext) ) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id + " triangulation produced "
+                "STL export rejected: face " + face.getId() + " triangulation produced "
                 + "a repeated-vertex triangle at index " + triangleIndex);
         }
 
@@ -217,7 +217,7 @@ final class _StlFaceTriangulator
              PolyhedralBoundedSolidNumericPolicy.areaTolerance2D(
                  numericContext) ) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id + " triangulation produced "
+                "STL export rejected: face " + face.getId() + " triangulation produced "
                 + "a zero-area triangle at index " + triangleIndex);
         }
         normal = normal.multiply(1.0 / normalLength);
@@ -240,11 +240,11 @@ final class _StlFaceTriangulator
         MonotoneDecompositionTriangulator.Triangle triangle,
         int vertexCount)
     {
-        if ( triangle.point0 < 0 || triangle.point0 >= vertexCount ||
-             triangle.point1 < 0 || triangle.point1 >= vertexCount ||
-             triangle.point2 < 0 || triangle.point2 >= vertexCount ) {
+        if ( triangle.getPoint0() < 0 || triangle.getPoint0() >= vertexCount ||
+             triangle.getPoint1() < 0 || triangle.getPoint1() >= vertexCount ||
+             triangle.getPoint2() < 0 || triangle.getPoint2() >= vertexCount ) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id
+                "STL export rejected: face " + face.getId()
                 + " triangulation returned an out-of-range index");
         }
     }
@@ -264,15 +264,15 @@ final class _StlFaceTriangulator
     private static Vector3Dd chooseFaceAnchor(_PolyhedralBoundedSolidFace face)
     {
         int i;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop != null && loop.boundaryStartHalfEdge != null &&
-                 loop.boundaryStartHalfEdge.startingVertex != null ) {
-                return loop.boundaryStartHalfEdge.startingVertex.position;
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop != null && loop.getBoundaryStartHalfEdge() != null &&
+                 loop.getBoundaryStartHalfEdge().getStartingVertex() != null ) {
+                return loop.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
             }
         }
         throw new IllegalStateException(
-            "STL export rejected: face " + face.id + " has no anchor vertex");
+            "STL export rejected: face " + face.getId() + " has no anchor vertex");
     }
 
     private static Vector3Dd chooseReferenceAxis(Vector3Dd normal)

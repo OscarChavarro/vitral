@@ -24,9 +24,9 @@ public class _StepEntity {
 
     public static final String COMPLEX_NAME = "**COMPLEX**";
 
-    public final int id;
-    public final String name;
-    public final List<String> params;
+    private final int id;
+    private final String name;
+    private final List<String> params;
 
     public _StepEntity(int id, String name, List<String> params)
     {
@@ -39,5 +39,20 @@ public class _StepEntity {
     public String toString()
     {
         return "#" + id + "=" + name + params;
+    }
+
+    public int getId()
+    {
+        return id;
+    }
+
+    public String getName()
+    {
+        return name;
+    }
+
+    public List<String> getParams()
+    {
+        return params;
     }
 }

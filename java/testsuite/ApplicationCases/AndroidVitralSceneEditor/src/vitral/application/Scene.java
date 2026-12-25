@@ -31,10 +31,10 @@ This should evolve to the point of being equivalent to "Scene" class used at
 */
 public class Scene
 {
-    public Camera camera;
-    public SimpleScene scene;
-    public int selectedObjectIndex = -1;
-    public SimpleBackground simpleBackground;
+    private Camera camera;
+    private SimpleScene scene;
+    private int selectedObjectIndex = -1;
+    private SimpleBackground simpleBackground;
     private Random randomNumberGenerator;
 
     // Others
@@ -263,4 +263,23 @@ public class Scene
         camera.updateViewportResize(originalWidth, originalHeight);
     }
 
+    public Camera getCamera()
+    {
+        return camera;
+    }
+
+    public SimpleScene getScene()
+    {
+        return scene;
+    }
+
+    public int getSelectedObjectIndex()
+    {
+        return selectedObjectIndex;
+    }
+
+    public SimpleBackground getSimpleBackground()
+    {
+        return simpleBackground;
+    }
 }

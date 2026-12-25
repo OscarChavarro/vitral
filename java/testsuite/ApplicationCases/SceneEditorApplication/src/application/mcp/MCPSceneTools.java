@@ -82,9 +82,9 @@ class MCPSceneTools
     {
         recordSceneChange("scene.clear", () -> {
             Scene scene = scene();
-            scene.scene.getSimpleBodies().clear();
-            scene.scene.getLights().clear();
-            scene.debugThingGroups.clear();
+            scene.getScene().getSimpleBodies().clear();
+            scene.getScene().getLights().clear();
+            scene.getDebugThingGroups().clear();
         });
     }
 
@@ -118,7 +118,7 @@ class MCPSceneTools
         double r = MCPJson.numberProperty(request, "r", 1.0);
         double g = MCPJson.numberProperty(request, "g", 1.0);
         double b = MCPJson.numberProperty(request, "b", 1.0);
-        scene().scene.addLight(new PointLight(new Vector3Dd(x, y, z),
+        scene().getScene().addLight(new PointLight(new Vector3Dd(x, y, z),
             new ColorRgb(r, g, b)));
     }
 
@@ -189,7 +189,7 @@ class MCPSceneTools
     void moveBody(String request)
     {
         recordSceneChange("scene.move_body", () -> {
-            ArrayList<SimpleBody> bodies = scene().scene.getSimpleBodies();
+            ArrayList<SimpleBody> bodies = scene().getScene().getSimpleBodies();
             int index = (int)MCPJson.numberProperty(request, "index", bodies.size() - 1);
 
             if ( index < 0 || index >= bodies.size() ) {
@@ -214,12 +214,12 @@ class MCPSceneTools
         Scene scene = scene();
         int index = (int)MCPJson.numberProperty(request, "index", -1);
 
-        scene.selectedThings.unselectAll();
+        scene.getSelectedThings().unselectAll();
         if ( index >= 0 ) {
-            if ( index >= scene.scene.getSimpleBodies().size() ) {
+            if ( index >= scene.getScene().getSimpleBodies().size() ) {
                 throw new IllegalArgumentException("Body index out of range: " + index);
             }
-            scene.selectedThings.select(index);
+            scene.getSelectedThings().select(index);
         }
     }
 
@@ -257,8 +257,8 @@ class MCPSceneTools
             }
             sb.append('"').append(MCPJson.escape(messages.get(i))).append('"');
         }
-        sb.append("],\"bodies\":").append(scene().scene.getSimpleBodies().size())
-            .append(",\"lights\":").append(scene().scene.getLights().size())
+        sb.append("],\"bodies\":").append(scene().getScene().getSimpleBodies().size())
+            .append(",\"lights\":").append(scene().getScene().getLights().size())
             .append('}');
         return sb.toString();
     }

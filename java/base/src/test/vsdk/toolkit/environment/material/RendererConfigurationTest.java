@@ -32,7 +32,7 @@ class RendererConfigurationTest
         quality.setShadingType(RendererConfiguration.SHADING_TYPE_PHONG);
         RendererConfigurationController controller = new RendererConfigurationController(quality);
         KeyEvent event = new KeyEvent();
-        event.keycode = KeyEvent.KEY_F7;
+        event.setKeycode(KeyEvent.KEY_F7);
 
         // Action
         boolean isFirstEventProcessed = controller.processKeyPressedEvent(event);

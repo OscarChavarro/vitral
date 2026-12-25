@@ -41,12 +41,12 @@ class TreapTest
             else if ( operation == 1 && expected.size() > 0 ) {
                 int position = random.nextInt(expected.size());
                 _Treap.Node<Integer> node = expected.get(position);
-                expected.add(position, tree.addBefore(node.value, node));
+                expected.add(position, tree.addBefore(node.getValue(), node));
             }
             else {
                 int value = random.nextInt(50);
                 int position = 0;
-                while ( position < expected.size() && expected.get(position).value <= value ) {
+                while ( position < expected.size() && expected.get(position).getValue() <= value ) {
                     ++position;
                 }
                 expected.add(position, tree.add(value, new IsLess()));

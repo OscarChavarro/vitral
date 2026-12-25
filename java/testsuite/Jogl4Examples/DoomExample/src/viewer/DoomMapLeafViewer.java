@@ -235,10 +235,10 @@ public class DoomMapLeafViewer
         double highY = -Double.MAX_VALUE;
         for ( int i = 0; i < boundary.getEdgeCount(); i++ ) {
             final Vector2Dd corner = boundary.getEdgeStart(i);
-            lowX = Math.min(lowX, corner.x);
-            lowY = Math.min(lowY, corner.y);
-            highX = Math.max(highX, corner.x);
-            highY = Math.max(highY, corner.y);
+            lowX = Math.min(lowX, corner.x());
+            lowY = Math.min(lowY, corner.y());
+            highX = Math.max(highX, corner.x());
+            highY = Math.max(highY, corner.y());
         }
         DoomViewerPlanView.frame(camera,
             new Vector3Dd(lowX - LEAF_MARGIN, lowY - LEAF_MARGIN, minimum.z()),

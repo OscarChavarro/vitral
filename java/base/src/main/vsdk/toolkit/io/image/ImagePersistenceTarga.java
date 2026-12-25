@@ -45,7 +45,7 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
     private short pixelDepth;
     private short imageDescriptor;
     /// The pixels as red, green, blue (and alpha) bytes, in the order of the file
-    public byte[] pixels;
+    private byte[] pixels;
 
     public ImagePersistenceTarga()
     {

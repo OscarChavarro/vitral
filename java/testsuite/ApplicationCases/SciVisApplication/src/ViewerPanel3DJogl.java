@@ -41,7 +41,7 @@ public class ViewerPanel3DJogl extends ViewerPanel implements GLEventListener, A
     private int viewportXsize;
     private int viewportYsize;
     private boolean viewportResizeNeeded;
-    public GLJPanel canvas;
+    private GLJPanel canvas;
 
     private static final int MODE_2D_DIRECT = 1;
     private static final int MODE_2D_POLYGON = 2;
@@ -72,7 +72,7 @@ public class ViewerPanel3DJogl extends ViewerPanel implements GLEventListener, A
         canvas.addKeyListener(this);
 
         canvas.setComponentPopupMenu(
-            SwingGuiCacheRenderer.buildPopupMenu(container.parentGui, 
+            SwingGuiCacheRenderer.buildPopupMenu(container.getParentGui(), 
                                                  "POPUP_PANEL_MANAGER_VIEW", this).getPopupMenu());
 
         setLayout(new BorderLayout());
@@ -128,9 +128,9 @@ public class ViewerPanel3DJogl extends ViewerPanel implements GLEventListener, A
 
         Image reference = null;
 
-        timeTake = parent.study.getTimeTake(parent.currentTimeTake);
+        timeTake = parent.getStudy().getTimeTake(parent.getCurrentTimeTake());
         if ( timeTake != null ) {
-            reference = parent.study.getSliceImageAt(parent.currentTimeTake, 0);
+            reference = parent.getStudy().getSliceImageAt(parent.getCurrentTimeTake(), 0);
         }
 
         if ( timeTake == null && reference != null ) {
@@ -161,7 +161,7 @@ public class ViewerPanel3DJogl extends ViewerPanel implements GLEventListener, A
             pixelFactor = 2.0 / ((double) xs);
         }
 
-        Vector3Dd s = parent.study.getVoxelSizeFactor();
+        Vector3Dd s = parent.getStudy().getVoxelSizeFactor();
         double z = -pixelFactor*((double)timeTake.getNumSlices()/2.0);
 
         //-----------------------------------------------------------------
@@ -194,7 +194,7 @@ public class ViewerPanel3DJogl extends ViewerPanel implements GLEventListener, A
         z = -pixelFactor*((double)timeTake.getNumSlices()/2.0);
         for ( i = 0; i < timeTake.getNumSlices(); i++ ) {
             if ( i == selectedSlice ) {
-                reference = parent.study.getSliceImageAt(parent.currentTimeTake, i);
+                reference = parent.getStudy().getSliceImageAt(parent.getCurrentTimeTake(), i);
                 if ( reference != null ) {
                     gl.glEnable(gl.GL_TEXTURE_2D);
                     Jogl2ImageRenderer.activate(gl, reference);
@@ -319,7 +319,7 @@ public class ViewerPanel3DJogl extends ViewerPanel implements GLEventListener, A
                 break;
               case '2':
                 TimeTake timeTake;
-                timeTake = parent.study.getTimeTake(parent.currentTimeTake);
+                timeTake = parent.getStudy().getTimeTake(parent.getCurrentTimeTake());
                 if ( timeTake != null ) {
                     selectedSlice++;
                     if ( selectedSlice >= timeTake.getNumSlices() ) {
@@ -351,4 +351,7 @@ public class ViewerPanel3DJogl extends ViewerPanel implements GLEventListener, A
         ;
     }
 
+    public GLJPanel getCanvas() {
+        return canvas;
+    }
 }

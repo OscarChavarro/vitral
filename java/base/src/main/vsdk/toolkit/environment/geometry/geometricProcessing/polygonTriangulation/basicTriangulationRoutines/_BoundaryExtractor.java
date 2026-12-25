@@ -19,11 +19,11 @@ rule, from its exterior. Contours that cross or overlap are split where they do.
 public class _BoundaryExtractor {
     // `arrangement` keeps, for every edge, the number of contour edges that overlap on it.
     private static void insertContours(Polygon2D polygon, _ConstrainedTriangulationPlus2 arrangement) {
-        for (int i = 0; i < polygon.loops.size(); ++i) {
-            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+        for (int i = 0; i < polygon.getLoops().size(); ++i) {
+            List<Vertex2D> loop = polygon.getLoops().get(i).getVertices();
             ArrayList<_DelaunayMeshVertexBase2> handles = new ArrayList<>();
             for (int j = 0; j < loop.size(); ++j) {
-                handles.add(arrangement.insert(new Vector2Dd(loop.get(j).x, loop.get(j).y)));
+                handles.add(arrangement.insert(new Vector2Dd(loop.get(j).getX(), loop.get(j).getY())));
             }
             for (int j = 0; j < handles.size(); ++j) {
                 _DelaunayMeshVertexBase2 next = handles.get((j + 1) % handles.size());
@@ -43,8 +43,8 @@ public class _BoundaryExtractor {
         if (!arrangement.isConstrained(edge)) {
             return false;
         }
-        _DelaunayMeshVertexBase2 a = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
-        _DelaunayMeshVertexBase2 b = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second));
+        _DelaunayMeshVertexBase2 a = edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond()));
+        _DelaunayMeshVertexBase2 b = edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond()));
         return arrangement.numberOfEnclosingConstraints(a, b) % 2 == 1;
     }
 
@@ -59,8 +59,8 @@ public class _BoundaryExtractor {
         for (_HandlePair<_DelaunayMeshFaceBase2, Integer> edge : arrangement.finiteEdges()) {
             if (isBoundary(arrangement, edge)) {
                 boundary.add(
-                    new _BoundaryEdge(edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second)).point(),
-                        edge.first.vertex(_TriangulationCwCcw2.cw(edge.second)).point()));
+                    new _BoundaryEdge(edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond())).point(),
+                        edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond())).point()));
             }
         }
         return boundary;

@@ -31,8 +31,8 @@ public class Jogl2RGBAImageCompressedRenderer extends Jogl2Renderer
             compiledImages.add(item);
         }
 
-        gl.glBindTexture(GL.GL_TEXTURE_2D, item.glList);
-        return item.glList;
+        gl.glBindTexture(GL.GL_TEXTURE_2D, item.getGlList());
+        return item.getGlList();
     }
 
     public static void deactivate(GL2 gl, RGBAImageCompressed img)
@@ -48,9 +48,9 @@ public class Jogl2RGBAImageCompressedRenderer extends Jogl2Renderer
         for ( i = 0; i < compiledImages.size(); i++ ) {
             _JoglRGBAImageCompressedRendererAssociation item;
             item = compiledImages.get(i);
-            if ( item.image == img ) {
+            if ( item.getImage() == img ) {
                 int[] tmp;
-                tmp = new int[] { item.glList };
+                tmp = new int[] { item.getGlList() };
                 gl.glDeleteTextures(1, tmp, 0);
                 compiledImages.remove(i);
                 return;
@@ -108,10 +108,10 @@ public class Jogl2RGBAImageCompressedRenderer extends Jogl2Renderer
 
         _JoglRGBAImageCompressedRendererAssociation item;
         item = new _JoglRGBAImageCompressedRendererAssociation();
-        item.image = img;
-        item.glList = tmp[0];
+        item.setImage(img);
+        item.setGlList(tmp[0]);
 
-        gl.glBindTexture(GL.GL_TEXTURE_2D, item.glList);
+        gl.glBindTexture(GL.GL_TEXTURE_2D, item.getGlList());
         gl.glPixelStorei(GL.GL_UNPACK_ALIGNMENT, 1);
         gl.glCompressedTexImage2D(
             GL.GL_TEXTURE_2D,
@@ -139,7 +139,7 @@ public class Jogl2RGBAImageCompressedRenderer extends Jogl2Renderer
         for ( i = 0; i < compiledImages.size(); i++ ) {
             _JoglRGBAImageCompressedRendererAssociation item;
             item = compiledImages.get(i);
-            if ( item.image == img ) {
+            if ( item.getImage() == img ) {
                 return item;
             }
         }

@@ -244,12 +244,12 @@ public class Jogl4Md2MeshRenderer extends Jogl4Renderer
 
     private static int updateTexture(GL4 gl, Md2Mesh md2Mesh)
     {
-        if ( md2Mesh.skins == null || md2Mesh.skins.length == 0 || md2Mesh.skins[0] == null ) {
+        if ( md2Mesh.getSkins() == null || md2Mesh.getSkins().length == 0 || md2Mesh.getSkins()[0] == null ) {
             textureOwner = null;
             textureId = 0;
             return 0;
         }
-        Image current = md2Mesh.skins[0];
+        Image current = md2Mesh.getSkins()[0];
         if ( current != textureOwner ) {
             textureOwner = current;
             textureId = Jogl4ImageRenderer.activate(gl, current);

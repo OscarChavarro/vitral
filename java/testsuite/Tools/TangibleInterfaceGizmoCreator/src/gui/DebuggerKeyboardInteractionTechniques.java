@@ -34,7 +34,7 @@ public class DebuggerKeyboardInteractionTechniques
         boolean repaint = false;
         boolean handled = false;
 
-        if ( event.keycode == KeyEvent.KEY_ESC ) {
+        if ( event.getKeycode() == KeyEvent.KEY_ESC ) {
             actions.requestExit();
             return false;
         }
@@ -47,7 +47,7 @@ public class DebuggerKeyboardInteractionTechniques
             repaint = true;
         }
 
-        switch ( event.keycode ) {
+        switch ( event.getKeycode() ) {
           case KeyEvent.KEY_v:
             model.setDebugVertices(model.notDebugVertices());
             handled = true;
@@ -157,7 +157,7 @@ public class DebuggerKeyboardInteractionTechniques
         _PolyhedralBoundedSolidFace face =
             model.getSolid().getPolygonsList().get(faceIndex);
         double area = calculateFaceArea(face);
-        System.out.println("Face " + face.id + " area: "
+        System.out.println("Face " + face.getId() + " area: "
             + String.format(Locale.US, "%.8f", area));
     }
 
@@ -170,20 +170,20 @@ public class DebuggerKeyboardInteractionTechniques
 
         FaceBasis basis = buildBasis(face, plane);
         Polygon2D polygon = new Polygon2D();
-        polygon.loops.clear();
+        polygon.getLoops().clear();
         ArrayList<ProjectedVertex> vertices = new ArrayList<ProjectedVertex>();
 
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
 
             polygon.nextLoop();
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             do {
-                Vector3Dd position = he.startingVertex.position;
+                Vector3Dd position = he.getStartingVertex().getPosition();
                 double x = projectToAxis(position.subtract(basis.origin), basis.u);
                 double y = projectToAxis(position.subtract(basis.origin), basis.v);
                 polygon.addVertex(x, y);
@@ -192,7 +192,7 @@ public class DebuggerKeyboardInteractionTechniques
             } while ( he != start );
         }
 
-        if ( !polygon.loops.isEmpty() && polygon.loops.get(0).vertices.isEmpty() ) {
+        if ( !polygon.getLoops().isEmpty() && polygon.getLoops().get(0).getVertices().isEmpty() ) {
             polygon.eraseLastLoop();
         }
         if ( vertices.size() < 3 ) {
@@ -208,9 +208,9 @@ public class DebuggerKeyboardInteractionTechniques
         double area = 0.0;
         for ( int i = 0; i < triangles.size(); i++ ) {
             MonotoneDecompositionTriangulator.Triangle triangle = triangles.get(i);
-            ProjectedVertex a = vertices.get(triangle.point0);
-            ProjectedVertex b = vertices.get(triangle.point1);
-            ProjectedVertex c = vertices.get(triangle.point2);
+            ProjectedVertex a = vertices.get(triangle.getPoint0());
+            ProjectedVertex b = vertices.get(triangle.getPoint1());
+            ProjectedVertex c = vertices.get(triangle.getPoint2());
             area += Math.abs(
                 (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) * 0.5;
         }
@@ -231,10 +231,10 @@ public class DebuggerKeyboardInteractionTechniques
 
     private static Vector3Dd chooseFaceAnchor(_PolyhedralBoundedSolidFace face)
     {
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop != null && loop.boundaryStartHalfEdge != null ) {
-                return loop.boundaryStartHalfEdge.startingVertex.position;
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop != null && loop.getBoundaryStartHalfEdge() != null ) {
+                return loop.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
             }
         }
         return new Vector3Dd();

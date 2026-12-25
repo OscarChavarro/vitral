@@ -448,7 +448,7 @@ class BooleansFromReferenceObjectPairsTest
             int j;
             for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
                 _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-                int loopsInFace = face.boundariesList.size();
+                int loopsInFace = face.getBoundariesList().size();
                 loopsPerFace.add(Integer.valueOf(loopsInFace));
                 loopCount += loopsInFace;
                 if ( loopsInFace > 1 ) {
@@ -456,7 +456,7 @@ class BooleansFromReferenceObjectPairsTest
                 }
                 for ( j = 0; j < loopsInFace; j++ ) {
                     verticesPerLoop.add(Integer.valueOf(
-                        face.boundariesList.get(j).halfEdgesList.size()));
+                        face.getBoundariesList().get(j).getHalfEdgesList().size()));
                 }
             }
 

@@ -119,7 +119,7 @@ public class PolyhedralBoundedSolidMeshConstructions
 
         private static int meshIndex(_PolyhedralBoundedSolidVertex vertex)
         {
-            return vertex.id - 1;
+            return vertex.getId() - 1;
         }
 
         //= Mesh checks =====================================================
@@ -165,15 +165,15 @@ public class PolyhedralBoundedSolidMeshConstructions
             CircularArrayList<_PolyhedralBoundedSolidEdge> edges = solid.getEdgesList();
             for ( ; registeredEdges < edges.size(); registeredEdges++ ) {
                 _PolyhedralBoundedSolidEdge edge = edges.get(registeredEdges);
-                registerHalfEdge(edge.rightHalf);
-                registerHalfEdge(edge.leftHalf);
+                registerHalfEdge(edge.getRightHalf());
+                registerHalfEdge(edge.getLeftHalf());
             }
         }
 
         private void registerHalfEdge(_PolyhedralBoundedSolidHalfEdge he)
         {
-            int from = meshIndex(he.startingVertex);
-            int to = meshIndex(he.mirrorHalfEdge().startingVertex);
+            int from = meshIndex(he.getStartingVertex());
+            int to = meshIndex(he.mirrorHalfEdge().getStartingVertex());
             halfEdges.put(key(from, to), he);
             outgoing.get(from).add(he);
         }
@@ -186,7 +186,7 @@ public class PolyhedralBoundedSolidMeshConstructions
         private static _PolyhedralBoundedSolidFace faceOf(
             _PolyhedralBoundedSolidHalfEdge he)
         {
-            return he.parentLoop.parentFace;
+            return he.getParentLoop().getParentFace();
         }
 
         //= Construction ====================================================
@@ -354,7 +354,7 @@ public class PolyhedralBoundedSolidMeshConstructions
         private void connect(_PolyhedralBoundedSolidHalfEdge corner,
             _PolyhedralBoundedSolidHalfEdge target)
         {
-            if ( corner.parentLoop == target.parentLoop ) {
+            if ( corner.getParentLoop() == target.getParentLoop() ) {
                 // The new face is the one from target to corner
                 PolyhedralBoundedSolidEulerOperators.lmef(solid, target, corner,
                     solid.getMaxFaceId() + 1);
@@ -370,16 +370,16 @@ public class PolyhedralBoundedSolidMeshConstructions
                         "Mesh construction tried to merge a finished face");
                 }
                 // Both loops in one face: a ring of the other one
-                if ( targetFace.boundariesList.size() == 1 ) {
+                if ( targetFace.getBoundariesList().size() == 1 ) {
                     PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, cornerFace, targetFace);
                 }
-                else if ( cornerFace.boundariesList.size() == 1 ) {
+                else if ( cornerFace.getBoundariesList().size() == 1 ) {
                     PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, targetFace, cornerFace);
                 }
                 else {
-                    while ( targetFace.boundariesList.size() > 1 ) {
+                    while ( targetFace.getBoundariesList().size() > 1 ) {
                         PolyhedralBoundedSolidEulerOperators.lringmv(solid,
-                            targetFace.boundariesList.get(1), cornerFace, false);
+                            targetFace.getBoundariesList().get(1), cornerFace, false);
                     }
                     PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, cornerFace, targetFace);
                 }
@@ -407,8 +407,8 @@ public class PolyhedralBoundedSolidMeshConstructions
                 return candidates.get(0);
             }
             for ( _PolyhedralBoundedSolidHalfEdge he : candidates ) {
-                int incoming = meshIndex(he.previous().startingVertex);
-                int outgoingTo = meshIndex(he.mirrorHalfEdge().startingVertex);
+                int incoming = meshIndex(he.previous().getStartingVertex());
+                int outgoingTo = meshIndex(he.mirrorHalfEdge().getStartingVertex());
                 int g = faceOfDirectedEdge.get(key(incoming, x));
                 int end = faceOfDirectedEdge.get(key(x, outgoingTo));
                 for ( int steps = 0; steps <= faces.size(); steps++ ) {
@@ -444,15 +444,15 @@ public class PolyhedralBoundedSolidMeshConstructions
         {
             _PolyhedralBoundedSolidHalfEdge he =
                 halfEdges.get(key(polygon[0], polygon[1]));
-            _PolyhedralBoundedSolidLoop loop = he.parentLoop;
-            _PolyhedralBoundedSolidFace face = loop.parentFace;
+            _PolyhedralBoundedSolidLoop loop = he.getParentLoop();
+            _PolyhedralBoundedSolidFace face = loop.getParentFace();
 
-            if ( loop.halfEdgesList.size() != polygon.length || !isOpen(face) ) {
+            if ( loop.getHalfEdgesList().size() != polygon.length || !isOpen(face) ) {
                 throw new IllegalStateException(
                     "Mesh construction could not close a face of " +
                     polygon.length + " vertices");
             }
-            if ( face.boundariesList.size() > 1 ) {
+            if ( face.getBoundariesList().size() > 1 ) {
                 face = PolyhedralBoundedSolidEulerOperators.lmfkrh(solid, loop,
                     solid.getMaxFaceId() + 1);
             }

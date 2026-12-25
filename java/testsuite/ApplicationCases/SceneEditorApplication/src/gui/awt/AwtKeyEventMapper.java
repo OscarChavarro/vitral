@@ -49,7 +49,7 @@ public final class AwtKeyEventMapper
             return;
         }
         shift = (modifiers & InputEvent.SHIFT_DOWN_MASK) != 0;
-        event.keycode = (shift ? KeyEvent.KEY_A : KeyEvent.KEY_a) +
-            (keyCode - java.awt.event.KeyEvent.VK_A);
+        event.setKeycode((shift ? KeyEvent.KEY_A : KeyEvent.KEY_a) +
+            (keyCode - java.awt.event.KeyEvent.VK_A));
     }
 }

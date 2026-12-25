@@ -110,19 +110,109 @@ final class _ParametricBiCubicPatchIntersector
     */
     static final class PatchHit
     {
-        double t;
-        double u;
-        double v;
-        double pointX;
-        double pointY;
-        double pointZ;
-        double triangleNx;
-        double triangleNy;
-        double triangleNz;
+        private double t;
+        private double u;
+        private double v;
+        private double pointX;
+        private double pointY;
+        private double pointZ;
+        private double triangleNx;
+        private double triangleNy;
+        private double triangleNz;
 
         private PatchHit()
         {
             t = Double.MAX_VALUE;
+        }
+
+        public double getT()
+        {
+            return t;
+        }
+
+        public void setT(double value)
+        {
+            t = value;
+        }
+
+        public double getU()
+        {
+            return u;
+        }
+
+        public void setU(double value)
+        {
+            u = value;
+        }
+
+        public double getV()
+        {
+            return v;
+        }
+
+        public void setV(double value)
+        {
+            v = value;
+        }
+
+        public double getPointX()
+        {
+            return pointX;
+        }
+
+        public void setPointX(double value)
+        {
+            pointX = value;
+        }
+
+        public double getPointY()
+        {
+            return pointY;
+        }
+
+        public void setPointY(double value)
+        {
+            pointY = value;
+        }
+
+        public double getPointZ()
+        {
+            return pointZ;
+        }
+
+        public void setPointZ(double value)
+        {
+            pointZ = value;
+        }
+
+        public double getTriangleNx()
+        {
+            return triangleNx;
+        }
+
+        public void setTriangleNx(double value)
+        {
+            triangleNx = value;
+        }
+
+        public double getTriangleNy()
+        {
+            return triangleNy;
+        }
+
+        public void setTriangleNy(double value)
+        {
+            triangleNy = value;
+        }
+
+        public double getTriangleNz()
+        {
+            return triangleNz;
+        }
+
+        public void setTriangleNz(double value)
+        {
+            triangleNz = value;
         }
     }
 
@@ -220,7 +310,7 @@ final class _ParametricBiCubicPatchIntersector
 
         PatchHit best = new PatchHit();
         walkTree(root, o, d, directionLengthSquared, best);
-        if ( best.t == Double.MAX_VALUE ) {
+        if ( best.getT() == Double.MAX_VALUE ) {
             return null;
         }
         return best;
@@ -486,7 +576,7 @@ final class _ParametricBiCubicPatchIntersector
                           double directionLengthSquared, PatchHit best)
     {
         if ( !sphericalBoundsCheck(node, o, d, directionLengthSquared,
-                 best.t) ) {
+                 best.getT()) ) {
             return;
         }
         if ( node.children != null ) {
@@ -501,13 +591,13 @@ final class _ParametricBiCubicPatchIntersector
         double[] c = node.corners;
         double[] result = new double[3];
         if ( intersectTriangle(o, d, c, 0, 1, 2, result) &&
-             result[0] < best.t ) {
+             result[0] < best.getT() ) {
             double u = node.uMin + result[2] * (node.uMax - node.uMin);
             double v = node.vMin + (result[1] + result[2]) * (node.vMax - node.vMin);
             acceptHit(node, o, d, c, 0, 1, 2, result[0], u, v, best);
         }
         if ( intersectTriangle(o, d, c, 0, 2, 3, result) &&
-             result[0] < best.t ) {
+             result[0] < best.getT() ) {
             double u = node.uMin + (result[1] + result[2]) * (node.uMax - node.uMin);
             double v = node.vMin + result[1] * (node.vMax - node.vMin);
             acceptHit(node, o, d, c, 0, 2, 3, result[0], u, v, best);
@@ -624,16 +714,16 @@ final class _ParametricBiCubicPatchIntersector
             v = refined[1];
             t = refined[2];
         }
-        if ( t >= best.t ) {
+        if ( t >= best.getT() ) {
             return;
         }
 
-        best.t = t;
-        best.u = clamp01(u);
-        best.v = clamp01(v);
-        best.pointX = o[0] + t * d[0];
-        best.pointY = o[1] + t * d[1];
-        best.pointZ = o[2] + t * d[2];
+        best.setT(t);
+        best.setU(clamp01(u));
+        best.setV(clamp01(v));
+        best.setPointX(o[0] + t * d[0]);
+        best.setPointY(o[1] + t * d[1]);
+        best.setPointZ(o[2] + t * d[2]);
 
         double e1x = corners[3*b] - corners[3*a];
         double e1y = corners[3*b + 1] - corners[3*a + 1];
@@ -641,9 +731,9 @@ final class _ParametricBiCubicPatchIntersector
         double e2x = corners[3*c] - corners[3*a];
         double e2y = corners[3*c + 1] - corners[3*a + 1];
         double e2z = corners[3*c + 2] - corners[3*a + 2];
-        best.triangleNx = e1y*e2z - e1z*e2y;
-        best.triangleNy = e1z*e2x - e1x*e2z;
-        best.triangleNz = e1x*e2y - e1y*e2x;
+        best.setTriangleNx(e1y*e2z - e1z*e2y);
+        best.setTriangleNy(e1z*e2x - e1x*e2z);
+        best.setTriangleNz(e1x*e2y - e1y*e2x);
     }
 
     /**

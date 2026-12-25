@@ -17,40 +17,40 @@ import vsdk.toolkit.media.image.Image;
  * @author 
  */
 public class Md2Mesh {
-    public int ident;                  // magic number: "IDP2" (844121161)
-    public int version;                // version: must be 8
-    public int skinWidth;              // texture width
-    public int skinHeight;             // texture height
-    public int frameSize;              // size in bytes of a frame
-    public int numSkins;               // number of skins
-    public int numVertices;            // number of vertices per frame
-    public int numTexCoords;           // number of texture coordinates
-    public int numTriangles;           // number of triangles
-    public int numGlCommands;          // number of opengl commands
-    public int numFrames;              // number of frames
-    public int offsetSkins;            // offset skin data
-    public int offsetTexCoords;        // offset texture coordinate data
-    public int offsetTriangles;        // offset triangle data
-    public int offsetFrames;           // offset frame data
-    public int offsetGlCommands;       // offset OpenGL command data
-    public int offsetEnd;              // offset end of file
+    private int ident;                  // magic number: "IDP2" (844121161)
+    private int version;                // version: must be 8
+    private int skinWidth;              // texture width
+    private int skinHeight;             // texture height
+    private int frameSize;              // size in bytes of a frame
+    private int numSkins;               // number of skins
+    private int numVertices;            // number of vertices per frame
+    private int numTexCoords;           // number of texture coordinates
+    private int numTriangles;           // number of triangles
+    private int numGlCommands;          // number of opengl commands
+    private int numFrames;              // number of frames
+    private int offsetSkins;            // offset skin data
+    private int offsetTexCoords;        // offset texture coordinate data
+    private int offsetTriangles;        // offset triangle data
+    private int offsetFrames;           // offset frame data
+    private int offsetGlCommands;       // offset OpenGL command data
+    private int offsetEnd;              // offset end of file
   
-    public ArrayList<String> skinNames = new ArrayList<String>();
-    public Image[] skins;
-    public ArrayList<String> frameNames = new ArrayList<String>();
-    public ArrayList<float[]> frameVertices = new ArrayList<float[]>();
-    public ArrayList<short[]> frameNormalIndices = new ArrayList<short[]>();
-    public ArrayList<float[]> glCmdTexCoordsStrip = new ArrayList<float[]>();
-    public ArrayList<int[]> glCmdVertIndexStrip = new ArrayList<int[]>();
-    public ArrayList<float[]> glCmdTexCoordsFan = new ArrayList<float[]>();
-    public ArrayList<int[]> glCmdVertIndexFan = new ArrayList<int[]>();
+    private ArrayList<String> skinNames = new ArrayList<String>();
+    private Image[] skins;
+    private ArrayList<String> frameNames = new ArrayList<String>();
+    private ArrayList<float[]> frameVertices = new ArrayList<float[]>();
+    private ArrayList<short[]> frameNormalIndices = new ArrayList<short[]>();
+    private ArrayList<float[]> glCmdTexCoordsStrip = new ArrayList<float[]>();
+    private ArrayList<int[]> glCmdVertIndexStrip = new ArrayList<int[]>();
+    private ArrayList<float[]> glCmdTexCoordsFan = new ArrayList<float[]>();
+    private ArrayList<int[]> glCmdVertIndexFan = new ArrayList<int[]>();
     /**
     One entry per OpenGL command, in the order of the file: true for a
     strip, false for a fan.
     */
-    public ArrayList<Boolean> glCmdIsStrip = new ArrayList<Boolean>();
-    public float[]  texCoords;
-    public int[][] triangles;
+    private ArrayList<Boolean> glCmdIsStrip = new ArrayList<Boolean>();
+    private float[]  texCoords;
+    private int[][] triangles;
     private ArrayList<_AnimationInfo> aniInfos = new ArrayList<_AnimationInfo>();
     private float frameTimeSeg = 0.25f;
     private float elapsedTimeSeg;
@@ -144,8 +144,8 @@ public class Md2Mesh {
         if(aniInfos.isEmpty()) {
             fillAniInfo();
         }
-        outStartEnd[0] = aniInfos.get(inIndex).start;
-        outStartEnd[1] = aniInfos.get(inIndex).end;
+        outStartEnd[0] = aniInfos.get(inIndex).getStart();
+        outStartEnd[1] = aniInfos.get(inIndex).getEnd();
     }
     
     // If frameNames is empty or inNameAnim is not found, return 0 and 0 in
@@ -163,8 +163,8 @@ public class Md2Mesh {
         }
         ai = getAniInfo(inNameAnim);
         if(ai != null){
-            outStartEnd[0] = ai.start;
-            outStartEnd[1] = ai.end;
+            outStartEnd[0] = ai.getStart();
+            outStartEnd[1] = ai.getEnd();
         }
         else {
             outStartEnd[0] = 0;
@@ -190,12 +190,12 @@ public class Md2Mesh {
         if ( safeIndex >= aniInfos.size() ) {
             safeIndex = aniInfos.size() - 1;
         }
-        return aniInfos.get(safeIndex).name;
+        return aniInfos.get(safeIndex).getName();
     }
     
     private _AnimationInfo getAniInfo(String nameAnim) {
         for(_AnimationInfo ai : aniInfos) {
-            if(ai.name.equals(nameAnim.trim())) return ai;
+            if(ai.getName().equals(nameAnim.trim())) return ai;
         }
         return null;
     }
@@ -208,7 +208,7 @@ public class Md2Mesh {
         aniInfoT = new _AnimationInfo();
         // aniInfoT.name initially must be different from any frame name,
         // this is guaranteed with a length superior to 16.
-        aniInfoT.name = "12345678901234567890";
+        aniInfoT.setName("12345678901234567890");
         for(i=0;i<frameNames.size ();++i) {
             fName = frameNames.get(i);
             fName = fName.trim();
@@ -220,18 +220,18 @@ public class Md2Mesh {
             while(pos!=-1 && Character.isDigit(fName.charAt(pos)))
                 --pos;
             fName = fName.substring(0, pos+1);
-            if(!fName.equals(aniInfoT.name)) {
+            if(!fName.equals(aniInfoT.getName())) {
                 if(i != 0) {
-                    aniInfoT.end = (short)(i-1);
+                    aniInfoT.setEnd((short)(i-1));
                     aniInfos.add(aniInfoT);
                 }
                 aniInfoT = new _AnimationInfo();
-                aniInfoT.name = fName;
-                aniInfoT.start = i;
+                aniInfoT.setName(fName);
+                aniInfoT.setStart(i);
             }
         }
         // The last animation(needs the 'i' final value).
-        aniInfoT.end = (short)(i-1);
+        aniInfoT.setEnd((short)(i-1));
         aniInfos.add(aniInfoT);
         maxAnimationInd = (short)(aniInfos.size()-1);
     }
@@ -401,19 +401,239 @@ public class Md2Mesh {
         {-0.587785f, -0.425325f, -0.688191f}, 
         {-0.688191f, -0.587785f, -0.425325f}
     };
+
+    public int getIdent() {
+        return ident;
+    }
+
+    public void setIdent(int value) {
+        ident = value;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int value) {
+        version = value;
+    }
+
+    public int getSkinWidth() {
+        return skinWidth;
+    }
+
+    public void setSkinWidth(int value) {
+        skinWidth = value;
+    }
+
+    public int getSkinHeight() {
+        return skinHeight;
+    }
+
+    public void setSkinHeight(int value) {
+        skinHeight = value;
+    }
+
+    public int getFrameSize() {
+        return frameSize;
+    }
+
+    public void setFrameSize(int value) {
+        frameSize = value;
+    }
+
+    public int getNumSkins() {
+        return numSkins;
+    }
+
+    public void setNumSkins(int value) {
+        numSkins = value;
+    }
+
+    public int getNumVertices() {
+        return numVertices;
+    }
+
+    public void setNumVertices(int value) {
+        numVertices = value;
+    }
+
+    public int getNumTexCoords() {
+        return numTexCoords;
+    }
+
+    public void setNumTexCoords(int value) {
+        numTexCoords = value;
+    }
+
+    public int getNumTriangles() {
+        return numTriangles;
+    }
+
+    public void setNumTriangles(int value) {
+        numTriangles = value;
+    }
+
+    public int getNumGlCommands() {
+        return numGlCommands;
+    }
+
+    public void setNumGlCommands(int value) {
+        numGlCommands = value;
+    }
+
+    public int getNumFrames() {
+        return numFrames;
+    }
+
+    public void setNumFrames(int value) {
+        numFrames = value;
+    }
+
+    public int getOffsetSkins() {
+        return offsetSkins;
+    }
+
+    public void setOffsetSkins(int value) {
+        offsetSkins = value;
+    }
+
+    public int getOffsetTexCoords() {
+        return offsetTexCoords;
+    }
+
+    public void setOffsetTexCoords(int value) {
+        offsetTexCoords = value;
+    }
+
+    public int getOffsetTriangles() {
+        return offsetTriangles;
+    }
+
+    public void setOffsetTriangles(int value) {
+        offsetTriangles = value;
+    }
+
+    public int getOffsetFrames() {
+        return offsetFrames;
+    }
+
+    public void setOffsetFrames(int value) {
+        offsetFrames = value;
+    }
+
+    public int getOffsetGlCommands() {
+        return offsetGlCommands;
+    }
+
+    public void setOffsetGlCommands(int value) {
+        offsetGlCommands = value;
+    }
+
+    public int getOffsetEnd() {
+        return offsetEnd;
+    }
+
+    public void setOffsetEnd(int value) {
+        offsetEnd = value;
+    }
+
+    public ArrayList<String> getSkinNames() {
+        return skinNames;
+    }
+
+    public Image[] getSkins() {
+        return skins;
+    }
+
+    public void setSkins(Image[] value) {
+        skins = value;
+    }
+
+    public ArrayList<String> getFrameNames() {
+        return frameNames;
+    }
+
+    public ArrayList<float[]> getFrameVertices() {
+        return frameVertices;
+    }
+
+    public ArrayList<short[]> getFrameNormalIndices() {
+        return frameNormalIndices;
+    }
+
+    public ArrayList<float[]> getGlCmdTexCoordsStrip() {
+        return glCmdTexCoordsStrip;
+    }
+
+    public ArrayList<int[]> getGlCmdVertIndexStrip() {
+        return glCmdVertIndexStrip;
+    }
+
+    public ArrayList<float[]> getGlCmdTexCoordsFan() {
+        return glCmdTexCoordsFan;
+    }
+
+    public ArrayList<int[]> getGlCmdVertIndexFan() {
+        return glCmdVertIndexFan;
+    }
+
+    public ArrayList<Boolean> getGlCmdIsStrip() {
+        return glCmdIsStrip;
+    }
+
+    public float[] getTexCoords() {
+        return texCoords;
+    }
+
+    public void setTexCoords(float[] value) {
+        texCoords = value;
+    }
+
+    public int[][] getTriangles() {
+        return triangles;
+    }
+
+    public void setTriangles(int[][] value) {
+        triangles = value;
+    }
 }
 
 class _AnimationInfo {
-    String name;
+    private String name;
     //int number; // Not the number of frames but the order.
-    short start;
-    short end;
+    private short start;
+    private short end;
     public _AnimationInfo() {
     }
     public _AnimationInfo(_AnimationInfo ai) {
         name = ai.name;
         start = ai.start;
         end = ai.end;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String value) {
+        name = value;
+    }
+
+    public short getStart() {
+        return start;
+    }
+
+    public void setStart(short value) {
+        start = value;
+    }
+
+    public short getEnd() {
+        return end;
+    }
+
+    public void setEnd(short value) {
+        end = value;
     }
 }
 /*

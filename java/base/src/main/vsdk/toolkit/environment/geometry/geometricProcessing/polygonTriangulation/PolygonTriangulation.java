@@ -41,10 +41,10 @@ public class PolygonTriangulation {
         pointVertexIndices = new ArrayList<>();
         triangleEdgeSegments = new ArrayList<>();
         triangleEdgeBoundaries = new ArrayList<>();
-        for (int i = 0; i < polygon.loops.size(); ++i) {
-            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+        for (int i = 0; i < polygon.getLoops().size(); ++i) {
+            List<Vertex2D> loop = polygon.getLoops().get(i).getVertices();
             for (int j = 0; j < loop.size(); ++j) {
-                vertices.add(new Vector2Dd(loop.get(j).x, loop.get(j).y));
+                vertices.add(new Vector2Dd(loop.get(j).getX(), loop.get(j).getY()));
             }
         }
         inputVertexCount = vertices.size();
@@ -136,7 +136,7 @@ public class PolygonTriangulation {
         Vector2Dd a = getTriangleVertex(triangleIndex, 0);
         Vector2Dd b = getTriangleVertex(triangleIndex, 1);
         Vector2Dd c = getTriangleVertex(triangleIndex, 2);
-        return ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2.0;
+        return ((b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x())) / 2.0;
     }
 
     /**

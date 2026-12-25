@@ -44,7 +44,7 @@ public final class PatchFrame {
 
     /** Point in space of the frame coordinates */
     public Vector3Dd toSpace(Vector2Dd point) {
-        return origin.add(xAxis.multiply(point.x)).add(yAxis.multiply(point.y));
+        return origin.add(xAxis.multiply(point.x())).add(yAxis.multiply(point.y()));
     }
 
     public Vector3Dd getOrigin() {

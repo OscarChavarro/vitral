@@ -176,9 +176,9 @@ public class AwtJogl4SceneEditorApplication implements AwtApplicationHost {
         applicationModel.getRaytracedImage().init(
             applicationModel.getRaytracedImageWidth(),
             applicationModel.getRaytracedImageHeight());
-        if ( applicationModel.getScene().selectedBackground == 1 ) {
+        if ( applicationModel.getScene().getSelectedBackground() == 1 ) {
             ImageProcessing.resize(
-                applicationModel.getScene().fixedBackground.getImage(),
+                applicationModel.getScene().getFixedBackground().getImage(),
                 applicationModel.getRaytracedImage());
         }
     }

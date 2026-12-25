@@ -77,10 +77,10 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         _PolyhedralBoundedSolidSetIntersector.GenerationResult generation;
 
         generation = _PolyhedralBoundedSolidSetIntersector.setOpGenerate(
-            inSolidA, inSolidB, ctx.reachFactor);
-        ctx.sonvv = generation.sonvv();
-        ctx.sonva = generation.sonva();
-        ctx.sonvb = generation.sonvb();
+            inSolidA, inSolidB, ctx.getReachFactor());
+        ctx.setSonvv(generation.sonvv());
+        ctx.setSonva(generation.sonva());
+        ctx.setSonvb(generation.sonvb());
     }
 
     private static void weldCoincidentVerticesOfOperand(
@@ -199,13 +199,13 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     {
         ArrayList<String> violations = new ArrayList<String>();
 
-        if ( ctx.sonfa == null ) {
+        if ( ctx.getSonfa() == null ) {
             return violations;
         }
-        collectNullFaceViolations("A", ctx.sonfa, violations);
-        collectNullFaceViolations("B", ctx.sonfb, violations);
-        collectCoincidentLoopViolations("A", inSolidA, ctx.sonfa, violations);
-        collectCoincidentLoopViolations("B", inSolidB, ctx.sonfb, violations);
+        collectNullFaceViolations("A", ctx.getSonfa(), violations);
+        collectNullFaceViolations("B", ctx.getSonfb(), violations);
+        collectCoincidentLoopViolations("A", inSolidA, ctx.getSonfa(), violations);
+        collectCoincidentLoopViolations("B", inSolidB, ctx.getSonfb(), violations);
         return violations;
     }
 
@@ -224,9 +224,9 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
             // strut rings, left where the section curve runs straight
             // through a vertex of one face) bounds no section and is
             // discarded by finish; it is not a section-curve face.
-            if ( f.boundariesList.size() != 2 && !isPointLikeFace(f) ) {
-                violations.add(label + ": null face " + f.id + " has " +
-                    f.boundariesList.size() + " loops instead of 2");
+            if ( f.getBoundariesList().size() != 2 && !isPointLikeFace(f) ) {
+                violations.add(label + ": null face " + f.getId() + " has " +
+                    f.getBoundariesList().size() + " loops instead of 2");
             }
         }
     }
@@ -236,15 +236,15 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         Vector3Dd first = null;
         int i;
 
-        for ( i = 0; i < f.boundariesList.size(); i++ ) {
+        for ( i = 0; i < f.getBoundariesList().size(); i++ ) {
             _PolyhedralBoundedSolidHalfEdge start =
-                f.boundariesList.get(i).boundaryStartHalfEdge;
+                f.getBoundariesList().get(i).getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             if ( start == null ) {
                 continue;
             }
             do {
-                Vector3Dd p = he.startingVertex.position;
+                Vector3Dd p = he.getStartingVertex().getPosition();
                 if ( first == null ) {
                     first = p;
                 }
@@ -269,15 +269,15 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace f = solid.getPolygonsList().get(i);
-            if ( f.boundariesList.size() < 2 ||
+            if ( f.getBoundariesList().size() < 2 ||
                  (nullFaces != null && nullFaces.contains(f)) ) {
                 continue;
             }
-            for ( j = 0; j < f.boundariesList.size(); j++ ) {
-                for ( k = j + 1; k < f.boundariesList.size(); k++ ) {
-                    if ( loopsCoincide(f.boundariesList.get(j),
-                             f.boundariesList.get(k)) ) {
-                        violations.add(label + ": face " + f.id +
+            for ( j = 0; j < f.getBoundariesList().size(); j++ ) {
+                for ( k = j + 1; k < f.getBoundariesList().size(); k++ ) {
+                    if ( loopsCoincide(f.getBoundariesList().get(j),
+                             f.getBoundariesList().get(k)) ) {
+                        violations.add(label + ": face " + f.getId() +
                             " has coincident loops " + j + " and " + k);
                     }
                 }
@@ -291,16 +291,16 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         int i;
         int j;
 
-        if ( a.halfEdgesList.size() != b.halfEdgesList.size() ||
-             a.halfEdgesList.size() < 3 ) {
+        if ( a.getHalfEdgesList().size() != b.getHalfEdgesList().size() ||
+             a.getHalfEdgesList().size() < 3 ) {
             return false;
         }
-        for ( i = 0; i < a.halfEdgesList.size(); i++ ) {
-            Vector3Dd p = a.halfEdgesList.get(i).startingVertex.position;
+        for ( i = 0; i < a.getHalfEdgesList().size(); i++ ) {
+            Vector3Dd p = a.getHalfEdgesList().get(i).getStartingVertex().getPosition();
             boolean found = false;
-            for ( j = 0; j < b.halfEdgesList.size() && !found; j++ ) {
+            for ( j = 0; j < b.getHalfEdgesList().size() && !found; j++ ) {
                 found = PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    p, b.halfEdgesList.get(j).startingVertex.position,
+                    p, b.getHalfEdgesList().get(j).getStartingVertex().getPosition(),
                     numericContext);
             }
             if ( !found ) {
@@ -327,14 +327,14 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         int j;
 
         for ( i = 0; i < nv; i++ ) {
-            Vector3Dd p = result.getVerticesList().get(i).position;
+            Vector3Dd p = result.getVerticesList().get(i).getPosition();
             for ( j = i + 1; j < nv; j++ ) {
                 if ( Vector3Dd.distance(p,
-                         result.getVerticesList().get(j).position) <=
+                         result.getVerticesList().get(j).getPosition()) <=
                      tolerance ) {
                     return "vertices " +
-                        result.getVerticesList().get(i).id + " and " +
-                        result.getVerticesList().get(j).id +
+                        result.getVerticesList().get(i).getId() + " and " +
+                        result.getVerticesList().get(j).getId() +
                         " coincide at " + p;
                 }
             }
@@ -344,10 +344,10 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
             for ( j = i + 1; j < ne; j++ ) {
                 _PolyhedralBoundedSolidEdge f = result.getEdgesList().get(j);
                 if ( sameEndpoints(e, f) ) {
-                    return "edges " + e.id + " and " + f.id +
+                    return "edges " + e.getId() + " and " + f.getId() +
                         " join the same points " +
-                        e.rightHalf.startingVertex.position + " - " +
-                        e.leftHalf.startingVertex.position;
+                        e.getRightHalf().getStartingVertex().getPosition() + " - " +
+                        e.getLeftHalf().getStartingVertex().getPosition();
                 }
             }
         }
@@ -357,10 +357,10 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     private static boolean sameEndpoints(_PolyhedralBoundedSolidEdge e,
         _PolyhedralBoundedSolidEdge f)
     {
-        _PolyhedralBoundedSolidVertex e1 = e.rightHalf.startingVertex;
-        _PolyhedralBoundedSolidVertex e2 = e.leftHalf.startingVertex;
-        _PolyhedralBoundedSolidVertex f1 = f.rightHalf.startingVertex;
-        _PolyhedralBoundedSolidVertex f2 = f.leftHalf.startingVertex;
+        _PolyhedralBoundedSolidVertex e1 = e.getRightHalf().getStartingVertex();
+        _PolyhedralBoundedSolidVertex e2 = e.getLeftHalf().getStartingVertex();
+        _PolyhedralBoundedSolidVertex f1 = f.getRightHalf().getStartingVertex();
+        _PolyhedralBoundedSolidVertex f2 = f.getLeftHalf().getStartingVertex();
 
         return (e1 == f1 && e2 == f2) || (e1 == f2 && e2 == f1);
     }
@@ -602,8 +602,8 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         String resultPath = "normal-pipeline";
         _SetOperationContext ctx = new _SetOperationContext(reachFactor);
 
-        ctx.sonea = new ArrayList<_PolyhedralBoundedSolidEdge>();
-        ctx.soneb = new ArrayList<_PolyhedralBoundedSolidEdge>();
+        ctx.setSonea(new ArrayList<_PolyhedralBoundedSolidEdge>());
+        ctx.setSoneb(new ArrayList<_PolyhedralBoundedSolidEdge>());
         setIdNamespace(new _PolyhedralBoundedSolidIdNamespace(inSolidA,
             inSolidB));
         setNumericContext(
@@ -635,7 +635,7 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         // [MANT1988] Sec. 15.4: without null edges the surfaces do not cross
         // and there is nothing to connect. The result has whole shells of
         // the operands, or none.
-        if ( ctx.sonea.isEmpty() ) {
+        if ( ctx.getSonea().isEmpty() ) {
             lastResultPath.set("no-intersection-after-classify");
             _PolyhedralBoundedSolidSetFinisher.finishWithoutCurve(
                 PolyhedralBoundedSolidStructuralCopy.copy(untouchedA),

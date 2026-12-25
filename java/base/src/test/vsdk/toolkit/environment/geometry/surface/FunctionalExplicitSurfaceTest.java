@@ -76,8 +76,8 @@ class FunctionalExplicitSurfaceTest
         assertThat(found).isTrue();
         assertThat(hitRay.getT()).isCloseTo(4.85, within(EPSILON));
         for ( RayHit h : new RayHit[] { hit, extra } ) {
-            assertThat(h.point.subtract(new Vector3Dd(0.3, 0.1, 0.15)).length()).isLessThan(EPSILON);
-            assertThat(h.normal.subtract(normal).length()).isLessThan(EPSILON);
+            assertThat(h.getPoint().subtract(new Vector3Dd(0.3, 0.1, 0.15)).length()).isLessThan(EPSILON);
+            assertThat(h.getNormal().subtract(normal).length()).isLessThan(EPSILON);
         }
         assertThat(surface.doIntersectionFirstHit(away)).isNull();
         assertThat(surface.doContainmentTest(new Vector3Dd(0, 0, 0.05), 0.1))

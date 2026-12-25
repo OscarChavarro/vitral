@@ -96,15 +96,15 @@ public class ScratchVisibilityStrategy {
 Create a scratch software renderer for various operations on clusters
 */
     public static void scratchInit(GalerkinState galerkinState) {
-        galerkinState.scratchVisibilityWorkspace = new ScratchVisibilityWorkspace(galerkinState.scratchFrameBufferSize);
+        galerkinState.setScratchVisibilityWorkspace(new ScratchVisibilityWorkspace(galerkinState.getScratchFrameBufferSize()));
     }
 
     /**
 Terminates scratch rendering
 */
     public static void scratchTerminate(GalerkinState galerkinState) {
-        if ( galerkinState.scratchVisibilityWorkspace != null ) {
-            galerkinState.scratchVisibilityWorkspace = null;
+        if ( galerkinState.getScratchVisibilityWorkspace() != null ) {
+            galerkinState.setScratchVisibilityWorkspace(null);
         }
     }
 
@@ -185,7 +185,7 @@ computes the average radiance of the virtual screen
             for ( int x = viewport.getMinX(); x <= viewport.getMaxX(); x++ ) {
                 final GalerkinElement element = scratch.getSample(x, y);
                 if ( element != null ) {
-                    if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ||
+                    if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
                          galerkinState.isJacobi() ) {
                         rad[0] += element.getRadiance()[0].getR();
                         rad[1] += element.getRadiance()[0].getG();

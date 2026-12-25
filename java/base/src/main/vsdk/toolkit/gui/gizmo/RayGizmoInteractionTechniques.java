@@ -55,7 +55,7 @@ public class RayGizmoInteractionTechniques {
             return false;
         }
         active = gizmo.isVisible();
-        if ( isActivationKey(event) || event.keycode == KeyEvent.KEY_NUM5 ) {
+        if ( isActivationKey(event) || event.getKeycode() == KeyEvent.KEY_NUM5 ) {
             setActive(!active);
             return true;
         }
@@ -91,7 +91,7 @@ public class RayGizmoInteractionTechniques {
     }
 
     private boolean processNumericPadCommand(KeyEvent event) {
-        switch ( event.keycode ) {
+        switch ( event.getKeycode() ) {
           case KeyEvent.KEY_NUM4:
             origin = origin.add(new Vector3Dd(-ORIGIN_STEP, 0, 0));
             return true;
@@ -137,7 +137,7 @@ public class RayGizmoInteractionTechniques {
 
     private boolean isActivationKey(KeyEvent event) {
         for ( int key : activationKeys ) {
-            if ( event.keycode == key ) {
+            if ( event.getKeycode() == key ) {
                 return true;
             }
         }

@@ -155,7 +155,7 @@ class SolidExportTest
         // Assert
         assertThat(BrepMeasures.volume(solid)).isPositive();
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            assertThat(blob.evaluateField(solid.getVerticesList().get(i).position))
+            assertThat(blob.evaluateField(solid.getVerticesList().get(i).getPosition()))
                 .isCloseTo(0, within(0.05));
         }
     }

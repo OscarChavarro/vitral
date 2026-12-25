@@ -102,7 +102,7 @@ public class Reader3ds
         try ( PersistenceLabel label = source.startLabel(
             _Reader3dsChunk.TYPE, "chunk") ) {
             _Reader3dsChunk main = _Reader3dsChunk.readMain(source);
-            if ( main.id != _Reader3dsChunk.ID_MAIN ) {
+            if ( main.getId() != _Reader3dsChunk.ID_MAIN ) {
                 throw new IOException("\"" + sourceName +
                     "\" is not a 3DS format file, doesn't start with " +
                     "0x4D4D header chunk.");
@@ -118,14 +118,14 @@ public class Reader3ds
 
     private void readMain(_Reader3dsChunk main) throws IOException
     {
-        PersistenceElement data = main.data;
+        PersistenceElement data = main.getData();
         try ( PersistenceLabel label = data.startLabel(SimpleScene.class,
             "scene") ) {
             while ( main.hasSubChunk() ) {
                 try ( PersistenceLabel l = data.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = main.nextSubChunk();
-                    if ( chunk.id == _Reader3dsChunk.ID_MESH ) {
+                    if ( chunk.getId() == _Reader3dsChunk.ID_MESH ) {
                         readMesh(chunk);
                     }
                     long rest = chunk.remaining();
@@ -139,17 +139,17 @@ public class Reader3ds
 
     private void readMesh(_Reader3dsChunk mesh) throws IOException
     {
-        PersistenceElement data = mesh.data;
+        PersistenceElement data = mesh.getData();
         try ( PersistenceLabel label = data.startLabel(SimpleScene.class,
             "editor") ) {
             while ( mesh.hasSubChunk() ) {
                 try ( PersistenceLabel l = data.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = mesh.nextSubChunk();
-                    if ( chunk.id == _Reader3dsChunk.ID_MATERIAL ) {
+                    if ( chunk.getId() == _Reader3dsChunk.ID_MATERIAL ) {
                         materials.read(chunk);
                     }
-                    else if ( chunk.id == _Reader3dsChunk.ID_OBJECT_BLOCK ) {
+                    else if ( chunk.getId() == _Reader3dsChunk.ID_OBJECT_BLOCK ) {
                         readObjectBlock(chunk);
                     }
                     long rest = chunk.remaining();
@@ -165,7 +165,7 @@ public class Reader3ds
     private void readObjectBlock(_Reader3dsChunk objectBlock)
         throws IOException
     {
-        PersistenceElement data = objectBlock.data;
+        PersistenceElement data = objectBlock.getData();
         try ( PersistenceLabel label = data.startLabel(SimpleBody.class,
             "object") ) {
             String name = data.readAsciiString();
@@ -173,7 +173,7 @@ public class Reader3ds
                 try ( PersistenceLabel l = data.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = objectBlock.nextSubChunk();
-                    if ( chunk.id == _Reader3dsChunk.ID_TRIANGLE_MESH ) {
+                    if ( chunk.getId() == _Reader3dsChunk.ID_TRIANGLE_MESH ) {
                         SimpleBody body = _ImportedBody.create(
                             _Reader3dsMeshBuilder.read(chunk, materials),
                             _ImportedBody.defaultMaterial(true));

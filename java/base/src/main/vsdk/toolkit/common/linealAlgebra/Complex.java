@@ -18,9 +18,9 @@ public class Complex extends FundamentalEntity {
     @Serial private static final long serialVersionUID = 20070712L;
 
     /// Current complex number real part
-    public double r;
+    private double r;
     /// Current complex number imaginary part
-    public double i;
+    private double i;
 
     /**
     Create a new object with the given real and imaginary parts
@@ -181,4 +181,11 @@ public class Complex extends FundamentalEntity {
         return VSDK.formatDouble(r) + " + " + VSDK.formatDouble(i) + "i";
     }
 
+    public double getR() {
+        return r;
+    }
+
+    public double getI() {
+        return i;
+    }
 }

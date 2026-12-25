@@ -96,7 +96,7 @@ public class RaytracedViewportFrames
     public void raytrace(Scene scene, DrawingArea drawingArea,
                          RGBImageUncompressed image, ZBuffer depth)
     {
-        Camera camera = scene.activeCamera;
+        Camera camera = scene.getActiveCamera();
         int width = image.getXSize();
         int height = image.getYSize();
         long generation = drawingArea.getContentGeneration();
@@ -213,8 +213,8 @@ public class RaytracedViewportFrames
     */
     private static void prefillBackground(Scene scene, RGBImageUncompressed image)
     {
-        if ( scene.selectedBackground == 1 && scene.fixedBackground != null ) {
-            ImageProcessing.resize(scene.fixedBackground.getImage(), image);
+        if ( scene.getSelectedBackground() == 1 && scene.getFixedBackground() != null ) {
+            ImageProcessing.resize(scene.getFixedBackground().getImage(), image);
         }
     }
 

@@ -33,18 +33,26 @@ public enum StepLengthUnit {
     KILOMETERS(".KILO.", 1e-3);
 
     /** SI prefix token used inside SI_UNIT(...) in the STEP file. */
-    public final String siPrefix;
+    private final String siPrefix;
 
     /**
     Factor to multiply internal metre coordinates by to obtain the
     value in this unit.  Conversely, divide coordinates read from a
     file in this unit by {@code metreScale} to obtain metres.
     */
-    public final double metreScale;
+    private final double metreScale;
 
     StepLengthUnit(String siPrefix, double metreScale)
     {
         this.siPrefix = siPrefix;
         this.metreScale = metreScale;
+    }
+
+    public String getSiPrefix() {
+        return siPrefix;
+    }
+
+    public double getMetreScale() {
+        return metreScale;
     }
 }

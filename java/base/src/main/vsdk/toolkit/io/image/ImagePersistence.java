@@ -254,7 +254,7 @@ public class ImagePersistence extends FilePersistenceElement
             try {
                 NativeImageReaderWrapper.readPngHeader(header,
                     inImageFd.getAbsolutePath());
-                retImage.initNoFill((int)header.xSize, (int)header.ySize);
+                retImage.initNoFill((int)header.getXSize(), (int)header.getYSize());
                 NativeImageReaderWrapper.readPngDataRGBA(header, retImage.getRawImageDirectBuffer());
                 return retImage;
             }
@@ -455,7 +455,7 @@ public class ImagePersistence extends FilePersistenceElement
             try {
                 NativeImageReaderWrapper.readPngHeader(header,
                     inImageFd.getAbsolutePath());
-                retImage.initNoFill((int)header.xSize, (int)header.ySize);
+                retImage.initNoFill((int)header.getXSize(), (int)header.getYSize());
                 NativeImageReaderWrapper.readPngDataRGB(header, retImage.getRawImageDirectBuffer());
                 return (T)retImage;
             }

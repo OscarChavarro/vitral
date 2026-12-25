@@ -21,18 +21,18 @@ the quality keys edit, the index of the object the XYZ keys move (-1 for the
 camera), and the element of the model the host selected (null for none).
 */
 public class DebuggerModel {
-    public Camera camera;
-    public List<Light> lights;
-    public RendererConfiguration qualitySelection;
-    public SimpleScene scene;
-    public Md2Mesh md2Mesh;
+    private Camera camera;
+    private List<Light> lights;
+    private RendererConfiguration qualitySelection;
+    private SimpleScene scene;
+    private Md2Mesh md2Mesh;
 
-    public double x;
-    public Vertex2D point0;
-    public Vertex2D point1;
-    public Vertex2D point2;
-    public int selectedObject;
-    public Md2ViewerSelection selection;
+    private double x;
+    private Vertex2D point0;
+    private Vertex2D point1;
+    private Vertex2D point2;
+    private int selectedObject;
+    private Md2ViewerSelection selection;
 
     public DebuggerModel() {
         scene = new SimpleScene();
@@ -58,5 +58,61 @@ public class DebuggerModel {
 
         selectedObject = -1;
         selection = null;
+    }
+
+    public Camera getCamera() {
+        return camera;
+    }
+
+    public List<Light> getLights() {
+        return lights;
+    }
+
+    public RendererConfiguration getQualitySelection() {
+        return qualitySelection;
+    }
+
+    public SimpleScene getScene() {
+        return scene;
+    }
+
+    public Md2Mesh getMd2Mesh() {
+        return md2Mesh;
+    }
+
+    public void setMd2Mesh(Md2Mesh value) {
+        md2Mesh = value;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public Vertex2D getPoint0() {
+        return point0;
+    }
+
+    public Vertex2D getPoint1() {
+        return point1;
+    }
+
+    public Vertex2D getPoint2() {
+        return point2;
+    }
+
+    public int getSelectedObject() {
+        return selectedObject;
+    }
+
+    public void setSelectedObject(int value) {
+        selectedObject = value;
+    }
+
+    public Md2ViewerSelection getSelection() {
+        return selection;
+    }
+
+    public void setSelection(Md2ViewerSelection value) {
+        selection = value;
     }
 }

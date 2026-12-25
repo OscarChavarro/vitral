@@ -90,14 +90,14 @@ public final class LocalMesh {
         final DiscontinuityTable table = mesh.getDiscontinuities();
         for ( int i = 0; i < table.getNumberOfSegments(); i++ ) {
             final DiscontinuitySegment segment = table.getSegment(i);
-            constraints.addSegment(segment.getStart().x, segment.getStart().y, segment.getEnd().x, segment.getEnd().y);
+            constraints.addSegment(segment.getStart().x(), segment.getStart().y(), segment.getEnd().x(), segment.getEnd().y());
         }
         final ArrayList<Vector2Dd> corners = new ArrayList<>();
         for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
             collectCorners(mesh.getRoot(i), corners);
         }
         for ( int i = 0; i < corners.size(); i++ ) {
-            constraints.addPoint(corners.get(i).x, corners.get(i).y);
+            constraints.addPoint(corners.get(i).x(), corners.get(i).y());
         }
         final PolygonTriangulation triangulation = triangulator.triangulate(polygon, constraints);
         final int numberOfTriangles = triangulation.getTriangleCount();
@@ -268,17 +268,17 @@ public final class LocalMesh {
         if ( triangles.size() == 0 ) {
             return;
         }
-        double maximumX = triangles.get(0).getVertex(0).x;
-        double maximumY = triangles.get(0).getVertex(0).y;
+        double maximumX = triangles.get(0).getVertex(0).x();
+        double maximumY = triangles.get(0).getVertex(0).y();
         minimumX = maximumX;
         minimumY = maximumY;
         for ( int t = 0; t < triangles.size(); t++ ) {
             for ( int k = 0; k < 3; k++ ) {
                 final Vector2Dd p = triangles.get(t).getVertex(k);
-                minimumX = p.x < minimumX ? p.x : minimumX;
-                minimumY = p.y < minimumY ? p.y : minimumY;
-                maximumX = p.x > maximumX ? p.x : maximumX;
-                maximumY = p.y > maximumY ? p.y : maximumY;
+                minimumX = p.x() < minimumX ? p.x() : minimumX;
+                minimumY = p.y() < minimumY ? p.y() : minimumY;
+                maximumX = p.x() > maximumX ? p.x() : maximumX;
+                maximumY = p.y() > maximumY ? p.y() : maximumY;
             }
         }
         final int side = (int)Math.ceil(Math.sqrt((double)triangles.size()));
@@ -295,16 +295,16 @@ public final class LocalMesh {
         for ( int pass = 0; pass < 2; pass++ ) {
             for ( int t = 0; t < triangles.size(); t++ ) {
                 final QuadraticTriangle triangle = triangles.get(t);
-                double x0 = triangle.getVertex(0).x;
+                double x0 = triangle.getVertex(0).x();
                 double x1 = x0;
-                double y0 = triangle.getVertex(0).y;
+                double y0 = triangle.getVertex(0).y();
                 double y1 = y0;
                 for ( int k = 1; k < 3; k++ ) {
                     final Vector2Dd p = triangle.getVertex(k);
-                    x0 = p.x < x0 ? p.x : x0;
-                    x1 = p.x > x1 ? p.x : x1;
-                    y0 = p.y < y0 ? p.y : y0;
-                    y1 = p.y > y1 ? p.y : y1;
+                    x0 = p.x() < x0 ? p.x() : x0;
+                    x1 = p.x() > x1 ? p.x() : x1;
+                    y0 = p.y() < y0 ? p.y() : y0;
+                    y1 = p.y() > y1 ? p.y() : y1;
                 }
                 cellRange(x0, x1, y0, y1, range);
                 for ( int r = range[2]; r <= range[3]; r++ ) {
@@ -339,7 +339,7 @@ public final class LocalMesh {
             return mesh.leafAt(point).getRadiance();
         }
         final int[] range = new int[4];
-        cellRange(point.x, point.x, point.y, point.y, range);
+        cellRange(point.x(), point.x(), point.y(), point.y(), range);
         final int cell = range[2] * columns + range[0];
         int best = -1;
         double bestSmallest = 0.0;

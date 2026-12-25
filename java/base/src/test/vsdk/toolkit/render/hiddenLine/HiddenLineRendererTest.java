@@ -94,19 +94,19 @@ class HiddenLineRendererTest
                 new Calligraphic2DBuffer());
 
         // Assert
-        for ( int i = 0; i < dump.edges.size(); i++ ) {
-            HiddenLineRenderer.AppelEdgeDump edge = dump.edges.get(i);
-            for ( int j = 0; j < edge.segments.size(); j++ ) {
-                HiddenLineRenderer.AppelSegmentDump segment = edge.segments.get(j);
+        for ( int i = 0; i < dump.getEdges().size(); i++ ) {
+            HiddenLineRenderer.AppelEdgeDump edge = dump.getEdges().get(i);
+            for ( int j = 0; j < edge.getSegments().size(); j++ ) {
+                HiddenLineRenderer.AppelSegmentDump segment = edge.getSegments().get(j);
                 boolean classifiedVisible =
-                    "visible".equals(segment.classification);
+                    "visible".equals(segment.getClassification());
                 boolean unoccluded =
-                    segment.midpointQuantitativeInvisibility == 0;
+                    segment.getMidpointQuantitativeInvisibility() == 0;
                 assertThat(classifiedVisible)
                     .as("Segment of edge %d (type=%s) classified '%s' but "
                         + "midpoint QI is %d; classification must agree with QI",
-                        edge.edgeIndex, edge.edgeTypeName, segment.classification,
-                        segment.midpointQuantitativeInvisibility)
+                        edge.getEdgeIndex(), edge.getEdgeTypeName(), segment.getClassification(),
+                        segment.getMidpointQuantitativeInvisibility())
                     .isEqualTo(unoccluded);
             }
         }
@@ -130,9 +130,9 @@ class HiddenLineRendererTest
                 new Calligraphic2DBuffer());
 
         // Assert
-        for ( int i = 0; i < dump.edges.size(); i++ ) {
-            HiddenLineRenderer.AppelEdgeDump edge = dump.edges.get(i);
-            assertThat(isEdgeEndpointPairPresentInBody(solid, body, edge.start, edge.end))
+        for ( int i = 0; i < dump.getEdges().size(); i++ ) {
+            HiddenLineRenderer.AppelEdgeDump edge = dump.getEdges().get(i);
+            assertThat(isEdgeEndpointPairPresentInBody(solid, body, edge.getStart(), edge.getEnd()))
                 .as("Dumped edge endpoints must stay on transformed solid edges")
                 .isTrue();
         }
@@ -172,24 +172,24 @@ class HiddenLineRendererTest
 
         // Assert
         Vector3Dd eye = camera.getPosition();
-        for ( int i = 0; i < dump.edges.size(); i++ ) {
-            HiddenLineRenderer.AppelEdgeDump edge = dump.edges.get(i);
-            for ( int j = 0; j < edge.segments.size(); j++ ) {
-                HiddenLineRenderer.AppelSegmentDump segment = edge.segments.get(j);
-                int oracle = independentStableQi(solid, eye, segment.midpoint);
+        for ( int i = 0; i < dump.getEdges().size(); i++ ) {
+            HiddenLineRenderer.AppelEdgeDump edge = dump.getEdges().get(i);
+            for ( int j = 0; j < edge.getSegments().size(); j++ ) {
+                HiddenLineRenderer.AppelSegmentDump segment = edge.getSegments().get(j);
+                int oracle = independentStableQi(solid, eye, segment.getMidpoint());
                 if ( oracle < 0 ) {
                     // Oracle itself unstable here (true silhouette grazing):
                     // the point is geometrically ambiguous, so skip it.
                     continue;
                 }
                 boolean classifiedVisible =
-                    "visible".equals(segment.classification);
+                    "visible".equals(segment.getClassification());
                 assertThat(classifiedVisible)
                     .as("Edge %d segment classified '%s' but independent ray "
                         + "oracle QI is %d at midpoint (%.4f,%.4f,%.4f)",
-                        edge.edgeIndex, segment.classification, oracle,
-                        segment.midpoint.x(), segment.midpoint.y(),
-                        segment.midpoint.z())
+                        edge.getEdgeIndex(), segment.getClassification(), oracle,
+                        segment.getMidpoint().x(), segment.getMidpoint().y(),
+                        segment.getMidpoint().z())
                     .isEqualTo(oracle == 0);
             }
         }
@@ -226,27 +226,27 @@ class HiddenLineRendererTest
                     new Calligraphic2DBuffer(), new Calligraphic2DBuffer(),
                     new Calligraphic2DBuffer());
 
-            for ( int i = 0; i < dump.edges.size(); i++ ) {
-                HiddenLineRenderer.AppelEdgeDump edge = dump.edges.get(i);
-                for ( int j = 0; j < edge.segments.size(); j++ ) {
+            for ( int i = 0; i < dump.getEdges().size(); i++ ) {
+                HiddenLineRenderer.AppelEdgeDump edge = dump.getEdges().get(i);
+                for ( int j = 0; j < edge.getSegments().size(); j++ ) {
                     HiddenLineRenderer.AppelSegmentDump segment =
-                        edge.segments.get(j);
+                        edge.getSegments().get(j);
                     int oracle = independentStableQi(solid, body, eye,
-                        segment.midpoint);
+                        segment.getMidpoint());
                     if ( oracle < 0 ) {
                         continue;
                     }
                     boolean classifiedVisible =
-                        "visible".equals(segment.classification);
+                        "visible".equals(segment.getClassification());
                     if ( classifiedVisible != (oracle == 0) ) {
                         disagreements.append(String.format(
                             "angle=%.0f edge=%d type=%s seg=%d class=%s "
                             + "oracleQI=%d rendererQI=%d mid=(%.3f,%.3f,%.3f)%n",
-                            anglesDeg[a], edge.edgeIndex, edge.edgeTypeName, j,
-                            segment.classification, oracle,
-                            segment.midpointQuantitativeInvisibility,
-                            segment.midpoint.x(), segment.midpoint.y(),
-                            segment.midpoint.z()));
+                            anglesDeg[a], edge.getEdgeIndex(), edge.getEdgeTypeName(), j,
+                            segment.getClassification(), oracle,
+                            segment.getMidpointQuantitativeInvisibility(),
+                            segment.getMidpoint().x(), segment.getMidpoint().y(),
+                            segment.getMidpoint().z()));
                     }
                 }
             }
@@ -352,28 +352,28 @@ class HiddenLineRendererTest
 
         // Assert
         HiddenLineRenderer.AppelEdgeDump edge = null;
-        for ( int i = 0; i < dump.edges.size(); i++ ) {
-            if ( dump.edges.get(i).edgeIndex == 31 ) {
-                edge = dump.edges.get(i);
+        for ( int i = 0; i < dump.getEdges().size(); i++ ) {
+            if ( dump.getEdges().get(i).getEdgeIndex() == 31 ) {
+                edge = dump.getEdges().get(i);
             }
         }
         for ( int k = 1; k < samples; k++ ) {
             double t = (double) k / samples;
-            Vector3Dd p = edge.start.multiply(1 - t).add(edge.end.multiply(t));
+            Vector3Dd p = edge.getStart().multiply(1 - t).add(edge.getEnd().multiply(t));
             boolean occ = featuredOccluded(mInv, eye, p);
-            Vector3Dd pa = edge.start.multiply(1 - (t - band))
-                .add(edge.end.multiply(t - band));
-            Vector3Dd pb = edge.start.multiply(1 - (t + band))
-                .add(edge.end.multiply(t + band));
+            Vector3Dd pa = edge.getStart().multiply(1 - (t - band))
+                .add(edge.getEnd().multiply(t - band));
+            Vector3Dd pb = edge.getStart().multiply(1 - (t + band))
+                .add(edge.getEnd().multiply(t + band));
             if ( featuredOccluded(mInv, eye, pa) != occ ||
                  featuredOccluded(mInv, eye, pb) != occ ) {
                 continue;
             }
             String cls = null;
-            for ( int j = 0; j < edge.segments.size(); j++ ) {
-                HiddenLineRenderer.AppelSegmentDump sd = edge.segments.get(j);
-                if ( t >= sd.tStart - 1e-9 && t <= sd.tEnd + 1e-9 ) {
-                    cls = sd.classification;
+            for ( int j = 0; j < edge.getSegments().size(); j++ ) {
+                HiddenLineRenderer.AppelSegmentDump sd = edge.getSegments().get(j);
+                if ( t >= sd.getTStart() - 1e-9 && t <= sd.getTEnd() + 1e-9 ) {
+                    cls = sd.getClassification();
                     break;
                 }
             }
@@ -418,8 +418,8 @@ class HiddenLineRendererTest
                     new Calligraphic2DBuffer(), new Calligraphic2DBuffer(),
                     new Calligraphic2DBuffer());
 
-            for ( int ei = 0; ei < dump.edges.size(); ei++ ) {
-                HiddenLineRenderer.AppelEdgeDump e = dump.edges.get(ei);
+            for ( int ei = 0; ei < dump.getEdges().size(); ei++ ) {
+                HiddenLineRenderer.AppelEdgeDump e = dump.getEdges().get(ei);
                 int samples = 40;
                 double band = 1.5 / samples;
                 for ( int k = 1; k < samples; k++ ) {
@@ -430,10 +430,10 @@ class HiddenLineRendererTest
                         continue;
                     }
                     String cls = null;
-                    for ( int j = 0; j < e.segments.size(); j++ ) {
-                        HiddenLineRenderer.AppelSegmentDump sd = e.segments.get(j);
-                        if ( t >= sd.tStart - 1e-9 && t <= sd.tEnd + 1e-9 ) {
-                            cls = sd.classification;
+                    for ( int j = 0; j < e.getSegments().size(); j++ ) {
+                        HiddenLineRenderer.AppelSegmentDump sd = e.getSegments().get(j);
+                        if ( t >= sd.getTStart() - 1e-9 && t <= sd.getTEnd() + 1e-9 ) {
+                            cls = sd.getClassification();
                             break;
                         }
                     }
@@ -441,7 +441,7 @@ class HiddenLineRendererTest
                     if ( rendVisible == occ ) {
                         bad.append(String.format(
                             "rot(%d,%d) edge=%d t=%.3f truth=%s renderer=%s%n",
-                            r[0], r[1], e.edgeIndex, t, occ ? "hidden" : "visible",
+                            r[0], r[1], e.getEdgeIndex(), t, occ ? "hidden" : "visible",
                             rendVisible ? "visible" : "hidden"));
                     }
                 }
@@ -498,10 +498,10 @@ class HiddenLineRendererTest
                     new Calligraphic2DBuffer(), new Calligraphic2DBuffer(),
                     new Calligraphic2DBuffer());
 
-            for ( int i = 0; i < dump.edges.size(); i++ ) {
-                HiddenLineRenderer.AppelEdgeDump e = dump.edges.get(i);
-                int signA = faceFrontSign(solid, m, eye, e.face1Id);
-                int signB = faceFrontSign(solid, m, eye, e.face2Id);
+            for ( int i = 0; i < dump.getEdges().size(); i++ ) {
+                HiddenLineRenderer.AppelEdgeDump e = dump.getEdges().get(i);
+                int signA = faceFrontSign(solid, m, eye, e.getFace1Id());
+                int signB = faceFrontSign(solid, m, eye, e.getFace2Id());
                 if ( signA == 0 || signB == 0 ) {
                     continue; // near-silhouette face: ambiguous, skip
                 }
@@ -509,11 +509,11 @@ class HiddenLineRendererTest
                 boolean frontB = signB > 0;
                 String expected = (frontA && frontB) ? "visible" :
                     ((frontA || frontB) ? "contour" : "hidden");
-                if ( !expected.equals(e.edgeTypeName) ) {
+                if ( !expected.equals(e.getEdgeTypeName()) ) {
                     bad.append(String.format(
                         "rot(%d,%d) edge=%d faces=[%d,%d] expected=%s renderer=%s%n",
-                        rotations[a][0], rotations[a][1], e.edgeIndex,
-                        e.face1Id, e.face2Id, expected, e.edgeTypeName));
+                        rotations[a][0], rotations[a][1], e.getEdgeIndex(),
+                        e.getFace1Id(), e.getFace2Id(), expected, e.getEdgeTypeName()));
                 }
             }
         }
@@ -532,7 +532,7 @@ class HiddenLineRendererTest
     {
         _PolyhedralBoundedSolidFace face = null;
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            if ( solid.getPolygonsList().get(i).id == faceId ) {
+            if ( solid.getPolygonsList().get(i).getId() == faceId ) {
                 face = solid.getPolygonsList().get(i);
                 break;
             }
@@ -569,7 +569,7 @@ class HiddenLineRendererTest
     private static boolean edgePointOccluded(Matrix4x4d mInv, Vector3Dd eye,
         HiddenLineRenderer.AppelEdgeDump e, double t)
     {
-        Vector3Dd p = e.start.multiply(1.0 - t).add(e.end.multiply(t));
+        Vector3Dd p = e.getStart().multiply(1.0 - t).add(e.getEnd().multiply(t));
         Vector3Dd d = p.subtract(eye);
         int n = 3000;
         for ( int i = 1; i < n; i++ ) {
@@ -723,18 +723,18 @@ class HiddenLineRendererTest
         _PolyhedralBoundedSolidFace face, Matrix4x4d m)
     {
         ArrayList<Vector3Dd> poly = new ArrayList<Vector3Dd>();
-        if ( face.boundariesList.size() == 0 ) {
+        if ( face.getBoundariesList().size() == 0 ) {
             return poly;
         }
-        _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(0);
-        if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
+        if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
             return poly;
         }
-        _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge start = he;
         do {
-            if ( he.startingVertex != null ) {
-                poly.add(m.multiply(he.startingVertex.position));
+            if ( he.getStartingVertex() != null ) {
+                poly.add(m.multiply(he.getStartingVertex().getPosition()));
             }
             he = he.next();
         } while ( he != null && he != start );
@@ -749,7 +749,7 @@ class HiddenLineRendererTest
         double z = 0.0;
         int count = 0;
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            Vector3Dd p = m.multiply(solid.getVerticesList().get(i).position);
+            Vector3Dd p = m.multiply(solid.getVerticesList().get(i).getPosition());
             x += p.x();
             y += p.y();
             z += p.z();
@@ -899,11 +899,11 @@ class HiddenLineRendererTest
 
     private static Vector3Dd oracleFirstVertex(_PolyhedralBoundedSolidFace face)
     {
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop != null && loop.boundaryStartHalfEdge != null &&
-                 loop.boundaryStartHalfEdge.startingVertex != null ) {
-                return loop.boundaryStartHalfEdge.startingVertex.position;
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop != null && loop.getBoundaryStartHalfEdge() != null &&
+                 loop.getBoundaryStartHalfEdge().getStartingVertex() != null ) {
+                return loop.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
             }
         }
         return null;
@@ -921,22 +921,22 @@ class HiddenLineRendererTest
         double pv = oracleProj(p, drop, false);
         boolean inside = false;
 
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge start = he;
             do {
                 _PolyhedralBoundedSolidHalfEdge nx = he.next();
                 if ( nx == null ) {
                     break;
                 }
-                double au = oracleProj(he.startingVertex.position, drop, true);
-                double av = oracleProj(he.startingVertex.position, drop, false);
-                double bu = oracleProj(nx.startingVertex.position, drop, true);
-                double bv = oracleProj(nx.startingVertex.position, drop, false);
+                double au = oracleProj(he.getStartingVertex().getPosition(), drop, true);
+                double av = oracleProj(he.getStartingVertex().getPosition(), drop, false);
+                double bu = oracleProj(nx.getStartingVertex().getPosition(), drop, true);
+                double bv = oracleProj(nx.getStartingVertex().getPosition(), drop, false);
                 if ( (av > pv) != (bv > pv) ) {
                     double uAtP = au + (pv - av) / (bv - av) * (bu - au);
                     if ( pu < uAtP ) {
@@ -999,23 +999,23 @@ class HiddenLineRendererTest
                     new Calligraphic2DBuffer());
 
             // Assert
-            for ( HiddenLineRenderer.AppelEdgeDump edge : dump.edges ) {
+            for ( HiddenLineRenderer.AppelEdgeDump edge : dump.getEdges() ) {
                 for ( HiddenLineRenderer.AppelSegmentDump segment :
-                          edge.segments ) {
-                    if ( segment.end.subtract(segment.start).length() < 1e-4 ) {
+                          edge.getSegments() ) {
+                    if ( segment.getEnd().subtract(segment.getStart()).length() < 1e-4 ) {
                         continue;
                     }
                     int qi = oracleQi(solid, eye,
-                        inverse.multiply(segment.midpoint));
+                        inverse.multiply(segment.getMidpoint()));
                     if ( qi < 0 ) {
                         continue;
                     }
                     checked++;
-                    assertThat("visible".equals(segment.classification))
+                    assertThat("visible".equals(segment.getClassification()))
                         .as("rotation %d %d %d, edge %d (%s), segment " +
                             "[%.6f, %.6f] with oracle QI %d", angles[0],
-                            angles[1], angles[2], edge.edgeIndex,
-                            edge.edgeTypeName, segment.tStart, segment.tEnd,
+                            angles[1], angles[2], edge.getEdgeIndex(),
+                            edge.getEdgeTypeName(), segment.getTStart(), segment.getTEnd(),
                             qi)
                         .isEqualTo(qi == 0);
                 }
@@ -1185,20 +1185,20 @@ class HiddenLineRendererTest
         double pv = oracleProj(p, drop, false);
         double best = Double.MAX_VALUE;
 
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge start = he;
             do {
                 _PolyhedralBoundedSolidHalfEdge nx = he.next();
                 if ( nx == null ) {
                     break;
                 }
-                Vector3Dd a = he.startingVertex.position;
-                Vector3Dd b = nx.startingVertex.position;
+                Vector3Dd a = he.getStartingVertex().getPosition();
+                Vector3Dd b = nx.getStartingVertex().getPosition();
                 best = Math.min(best, pointSegmentDistance2D(pu, pv,
                     oracleProj(a, drop, true), oracleProj(a, drop, false),
                     oracleProj(b, drop, true), oracleProj(b, drop, false)));
@@ -1374,9 +1374,9 @@ class HiddenLineRendererTest
         for ( int i = 0; i < solid.getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
             Vector3Dd edgeStart = body.getTransformationMatrix().multiply(
-                edge.leftHalf.startingVertex.position);
+                edge.getLeftHalf().getStartingVertex().getPosition());
             Vector3Dd edgeEnd = body.getTransformationMatrix().multiply(
-                edge.rightHalf.startingVertex.position);
+                edge.getRightHalf().getStartingVertex().getPosition());
             if ( sameSegment(start, end, edgeStart, edgeEnd) ) {
                 return true;
             }

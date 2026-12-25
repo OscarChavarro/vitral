@@ -134,8 +134,8 @@ public class GridTriangleHierarchy extends TriangleAccelerationStructure {
             return false;
         }
         outT[0] = result.getParameter();
-        outU[0] = test.bestU;
-        outV[0] = test.bestV;
+        outU[0] = test.getBestU();
+        outV[0] = test.getBestV();
         outTriangle[0] = result.getPrimitive();
         return true;
     }

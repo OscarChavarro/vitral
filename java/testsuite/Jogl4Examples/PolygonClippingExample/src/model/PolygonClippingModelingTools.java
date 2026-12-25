@@ -101,25 +101,25 @@ public class PolygonClippingModelingTools
         int i;
         int j;
 
-        if ( polygon == null || polygon.loops == null ) {
+        if ( polygon == null || polygon.getLoops() == null ) {
             return 0;
         }
 
-        for ( i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContourWA loop = polygon.loops.get(i);
-            if ( loop.vertices == null || loop.vertices.getHead() == null ) {
+        for ( i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContourWA loop = polygon.getLoops().get(i);
+            if ( loop.getVertices() == null || loop.getVertices().getHead() == null ) {
                 continue;
             }
-            _DoubleLinkedListNode<_VertexNode2D> head = loop.vertices.getHead();
+            _DoubleLinkedListNode<_VertexNode2D> head = loop.getVertices().getHead();
             _DoubleLinkedListNode<_VertexNode2D> cursor = head;
             j = 0;
             do {
-                if ( cursor.data != null && cursor.data.pairNode != null ) {
+                if ( cursor.getData() != null && cursor.getData().getPairNode() != null ) {
                     paired++;
                 }
-                cursor = cursor.next;
+                cursor = cursor.getNext();
                 j++;
-            } while ( cursor != head && j <= loop.vertices.size() + 1 );
+            } while ( cursor != head && j <= loop.getVertices().size() + 1 );
         }
 
         return paired / 2;
@@ -163,21 +163,21 @@ public class PolygonClippingModelingTools
         int i;
         int j;
 
-        if ( polygon == null || polygon.loops == null ) {
+        if ( polygon == null || polygon.getLoops() == null ) {
             return;
         }
 
-        for ( i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContour loop = polygon.loops.get(i);
-            for ( j = 0; j < loop.vertices.size(); j++ ) {
-                bounds.include(loop.vertices.get(j).x, loop.vertices.get(j).y);
+        for ( i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContour loop = polygon.getLoops().get(i);
+            for ( j = 0; j < loop.getVertices().size(); j++ ) {
+                bounds.include(loop.getVertices().get(j).getX(), loop.getVertices().get(j).getY());
             }
         }
     }
 
     private static void resetPolygonToEmpty(Polygon2D polygon)
     {
-        polygon.loops.clear();
+        polygon.getLoops().clear();
         polygon.nextLoop();
     }
 

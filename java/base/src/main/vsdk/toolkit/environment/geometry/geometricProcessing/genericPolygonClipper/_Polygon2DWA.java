@@ -13,7 +13,7 @@ import vsdk.toolkit.environment.geometry.surface.polygon._Polygon2DContour;
  */
 public class _Polygon2DWA {
 
-    public ArrayList<_Polygon2DContourWA> loops;
+    private ArrayList<_Polygon2DContourWA> loops;
     private static final double MERGE_FRACTION = 0.0001;
     private static final double COLLINEARITY_FRACTION = 0.000001;
     private _Polygon2DContourWA currentLoop;
@@ -51,37 +51,37 @@ public class _Polygon2DWA {
         collinearityDistance = COLLINEARITY_FRACTION * scale;
         loops = new ArrayList<_Polygon2DContourWA>();
 //        for ( _Polygon2DContour contourToCopy : polyToCopy.loops ) {
-        for ( i = 0; i < polyToCopy.loops.size(); ++i ) {
-            _Polygon2DContour contourToCopy = polyToCopy.loops.get(i);
+        for ( i = 0; i < polyToCopy.getLoops().size(); ++i ) {
+            _Polygon2DContour contourToCopy = polyToCopy.getLoops().get(i);
             oneOrMoreLoops = true;
             nextLoop();
-            if ( contourToCopy.vertices.isEmpty() ) {
+            if ( contourToCopy.getVertices().isEmpty() ) {
                 if ( copyClean ) {
                     loops.remove(loops.size() - 1);
                     currentLoop = null;
                 }
                 continue;
             }
-            if ( contourToCopy.vertices.size() == 1 ) {
-                prevV = contourToCopy.vertices.get(0);
-                addVertex(prevV.x, prevV.y, prevV.color.r(), prevV.color.g(), prevV.color.b());
+            if ( contourToCopy.getVertices().size() == 1 ) {
+                prevV = contourToCopy.getVertices().get(0);
+                addVertex(prevV.getX(), prevV.getY(), prevV.getColor().r(), prevV.getColor().g(), prevV.getColor().b());
             } else {
-                prevV = contourToCopy.vertices.get(contourToCopy.vertices.size() - 1);
-                prevPV = contourToCopy.vertices.get(contourToCopy.vertices.size() - 2);
+                prevV = contourToCopy.getVertices().get(contourToCopy.getVertices().size() - 1);
+                prevPV = contourToCopy.getVertices().get(contourToCopy.getVertices().size() - 2);
                 removeLast = false;
                 isFirst = true;
 //                for ( Vertex2D v : contourToCopy.vertices ) {
-                for ( j = 0; j < contourToCopy.vertices.size(); ++j ) {
-                    Vertex2D v = contourToCopy.vertices.get(j);
+                for ( j = 0; j < contourToCopy.getVertices().size(); ++j ) {
+                    Vertex2D v = contourToCopy.getVertices().get(j);
                     if ( copyClean ) {
-                        if ( Math.abs(prevV.x - v.x) > mergeDistance || Math.abs(prevV.y - v.y) > mergeDistance ) {
-                            addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+                        if ( Math.abs(prevV.getX() - v.getX()) > mergeDistance || Math.abs(prevV.getY() - v.getY()) > mergeDistance ) {
+                            addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
                             if ( areCollinearAndOposite2DVectors(prevPV, prevV, v) ) {
                                 if ( isFirst ) {
                                     removeLast = true;
-                                } else if ( currentLoop.vertices.size() >= 2 ) {
+                                } else if ( currentLoop.getVertices().size() >= 2 ) {
                                     //Remove prevV in the copy:
-                                    currentLoop.removeVertex(currentLoop.vertices.size() - 2);
+                                    currentLoop.removeVertex(currentLoop.getVertices().size() - 2);
                                 }
                             } else //If prevV is not removed from the copy:
                             {
@@ -91,29 +91,29 @@ public class _Polygon2DWA {
                         }
                         isFirst = false;
                     } else {
-                        addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+                        addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
                     }
                 }
-                if ( removeLast && currentLoop.vertices.size() > 0 ) {
-                    currentLoop.removeVertex(currentLoop.vertices.size() - 1);
+                if ( removeLast && currentLoop.getVertices().size() > 0 ) {
+                    currentLoop.removeVertex(currentLoop.getVertices().size() - 1);
                 }
-                if ( !copyClean && currentLoop.vertices.size() == 0 ) { //In the case of two or more repeated points.
-                    prevV = contourToCopy.vertices.get(0);
-                    addVertex(prevV.x, prevV.y, prevV.color.r(), prevV.color.g(), prevV.color.b());
+                if ( !copyClean && currentLoop.getVertices().size() == 0 ) { //In the case of two or more repeated points.
+                    prevV = contourToCopy.getVertices().get(0);
+                    addVertex(prevV.getX(), prevV.getY(), prevV.getColor().r(), prevV.getColor().g(), prevV.getColor().b());
                 }
             }
             if ( copyClean ) {
                 double area = 0.0;
-                _DoubleLinkedListNode<_VertexNode2D> head = currentLoop.vertices.getHead();
+                _DoubleLinkedListNode<_VertexNode2D> head = currentLoop.getVertices().getHead();
                 if ( head != null ) {
                     _DoubleLinkedListNode<_VertexNode2D> node = head;
                     do {
-                        area += (node.data.x - head.data.x) * (node.next.data.y - head.data.y) -
-                            (node.data.y - head.data.y) * (node.next.data.x - head.data.x);
-                        node = node.next;
+                        area += (node.getData().getX() - head.getData().getX()) * (node.getNext().getData().getY() - head.getData().getY()) -
+                            (node.getData().getY() - head.getData().getY()) * (node.getNext().getData().getX() - head.getData().getX());
+                        node = node.getNext();
                     } while ( node != head );
                 }
-                if ( currentLoop.vertices.size() < 3 || area == 0.0 ) {
+                if ( currentLoop.getVertices().size() < 3 || area == 0.0 ) {
                     loops.remove(loops.size() - 1);
                     currentLoop = null;
                 }
@@ -141,10 +141,10 @@ public class _Polygon2DWA {
      * edges, as a circle, the angles are small but the vertices are needed.
      */
     private boolean areCollinearAndOposite2DVectors(Vertex2D vEndA, Vertex2D vStartAB, Vertex2D vEndB) {
-        double ax = vEndA.x - vStartAB.x;
-        double ay = vEndA.y - vStartAB.y;
-        double bx = vEndB.x - vStartAB.x;
-        double by = vEndB.y - vStartAB.y;
+        double ax = vEndA.getX() - vStartAB.getX();
+        double ay = vEndA.getY() - vStartAB.getY();
+        double bx = vEndB.getX() - vStartAB.getX();
+        double by = vEndB.getY() - vStartAB.getY();
         double length = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
 
         return ax * bx + ay * by < 0 && Math.abs(ax * by - ay * bx) <= collinearityDistance * length;
@@ -163,4 +163,7 @@ public class _Polygon2DWA {
         loops.add(currentLoop);
     }
 
+    public ArrayList<_Polygon2DContourWA> getLoops() {
+        return loops;
+    }
 }

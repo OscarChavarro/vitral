@@ -28,7 +28,7 @@ public final class PianoTypingKeys
     */
     public static int findSemitone(KeyEvent e)
     {
-        final char letter = letterOf(e.keycode);
+        final char letter = letterOf(e.getKeycode());
         if ( letter == ' ' ) {
             return -1;
         }

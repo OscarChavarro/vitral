@@ -34,8 +34,8 @@ class SignalProcessingTest
     {
         assertThat(actual).hasSameSizeAs(expected);
         for ( int i = 0; i < expected.length; i++ ) {
-            assertThat(actual[i].r).isCloseTo(expected[i].r, within(EPSILON));
-            assertThat(actual[i].i).isCloseTo(expected[i].i, within(EPSILON));
+            assertThat(actual[i].getR()).isCloseTo(expected[i].getR(), within(EPSILON));
+            assertThat(actual[i].getI()).isCloseTo(expected[i].getI(), within(EPSILON));
         }
     }
 
@@ -51,8 +51,8 @@ class SignalProcessingTest
             double imaginary = 0;
             for ( int n = 0; n < size; n++ ) {
                 final double angle = -2 * Math.PI * k * n / size;
-                real += signal[n].r * Math.cos(angle) - signal[n].i * Math.sin(angle);
-                imaginary += signal[n].r * Math.sin(angle) + signal[n].i * Math.cos(angle);
+                real += signal[n].getR() * Math.cos(angle) - signal[n].getI() * Math.sin(angle);
+                imaginary += signal[n].getR() * Math.sin(angle) + signal[n].getI() * Math.cos(angle);
             }
             expected[k] = new Complex(real, imaginary);
         }

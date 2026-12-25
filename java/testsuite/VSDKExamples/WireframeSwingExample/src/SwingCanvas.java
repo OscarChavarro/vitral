@@ -168,7 +168,7 @@ public class SwingCanvas extends JPanel implements
         KeyEvent vsdke = AwtSystem.awt2vsdkEvent(e);
         Vector3Dd p;
 
-        if ( vsdke.keycode == KeyEvent.KEY_ESC ) {
+        if ( vsdke.getKeycode() == KeyEvent.KEY_ESC ) {
             if ( !appletMode ) {
                 System.exit(0);
             }
@@ -177,7 +177,7 @@ public class SwingCanvas extends JPanel implements
         if ( cameraController.processKeyPressedEvent(vsdke) ) {
             repaint();
         }
-        switch ( vsdke.keycode ) {
+        switch ( vsdke.getKeycode() ) {
           case KeyEvent.KEY_1:
             p = scene.getSimpleBodies().get(0).getPosition();
             p = p.withX(p.x() + 0.1);

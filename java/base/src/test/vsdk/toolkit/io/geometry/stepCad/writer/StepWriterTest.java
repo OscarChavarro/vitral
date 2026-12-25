@@ -73,8 +73,8 @@ class StepWriterTest
 
             // Assert
             assertThat(text).as(unit.name())
-                .contains("SI_UNIT(" + unit.siPrefix + ",.METRE.)")
-                .contains(_StepEntityBuffer.fmt(3.0 * unit.metreScale) + "))");
+                .contains("SI_UNIT(" + unit.getSiPrefix() + ",.METRE.)")
+                .contains(_StepEntityBuffer.fmt(3.0 * unit.getMetreScale()) + "))");
         }
     }
 

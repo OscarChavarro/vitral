@@ -35,7 +35,7 @@ class ViewportSetInteractionTechniquesTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.unicodeId = character;
+        event.setUnicodeId(character);
         return event;
     }
 
@@ -43,7 +43,7 @@ class ViewportSetInteractionTechniquesTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 
@@ -129,7 +129,7 @@ class ViewportSetInteractionTechniquesTest
         ViewportSetInteractionTechniques techniques = new ViewportSetInteractionTechniques(set);
         KeyEvent altW = typed('w');
 
-        altW.modifierMask = KeyEvent.MASK_ALT;
+        altW.setModifierMask(KeyEvent.MASK_ALT);
 
         // Action
         boolean nextProcessed = techniques.processKeyPressedEvent(typed(';'));

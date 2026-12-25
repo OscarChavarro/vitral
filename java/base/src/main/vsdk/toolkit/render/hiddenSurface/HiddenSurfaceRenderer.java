@@ -41,15 +41,15 @@ with several main contours), with the measures used to sort and to clip it.
 */
 class _WeilerAthertonArea extends RenderingElement
 {
-    final Polygon2D polygon;
-    final double minX;
-    final double minY;
-    final double maxX;
-    final double maxY;
+    private final Polygon2D polygon;
+    private final double minX;
+    private final double minY;
+    private final double maxX;
+    private final double maxY;
     /// Area enclosed (holes discounted)
-    final double area;
+    private final double area;
     /// Length of all the contours
-    final double perimeter;
+    private final double perimeter;
 
     _WeilerAthertonArea(Polygon2D polygon)
     {
@@ -68,6 +68,41 @@ class _WeilerAthertonArea extends RenderingElement
         return maxX >= other.minX && minX <= other.maxX &&
             maxY >= other.minY && minY <= other.maxY;
     }
+
+    public Polygon2D getPolygon()
+    {
+        return polygon;
+    }
+
+    public double getMinX()
+    {
+        return minX;
+    }
+
+    public double getMinY()
+    {
+        return minY;
+    }
+
+    public double getMaxX()
+    {
+        return maxX;
+    }
+
+    public double getMaxY()
+    {
+        return maxY;
+    }
+
+    public double getArea()
+    {
+        return area;
+    }
+
+    public double getPerimeter()
+    {
+        return perimeter;
+    }
 }
 
 /**
@@ -79,28 +114,128 @@ original polygon, not the pieces left of it after previous clips.
 class _WeilerAthertonSourcePolygon extends RenderingElement
 {
     /// Area of the polygon on the x-y plane of the viewing space
-    _WeilerAthertonArea template;
+    private _WeilerAthertonArea template;
     /// Plane of the polygon in the viewing space, as depth =
     /// depthSlopeX * x + depthSlopeY * y + depthOffset,
     /// where a smaller depth is closer to the observer
-    double depthSlopeX;
-    double depthSlopeY;
-    double depthOffset;
+    private double depthSlopeX;
+    private double depthSlopeY;
+    private double depthOffset;
     /// Key of the preliminary depth sort: the nearest depth of the polygon
-    double nearestDepth;
-    SimpleBody body;
-    _PolyhedralBoundedSolidFace face;
-    InfinitePlane worldPlane;
+    private double nearestDepth;
+    private SimpleBody body;
+    private _PolyhedralBoundedSolidFace face;
+    private InfinitePlane worldPlane;
     /// False if the near, far or window clips of the view removed part of
     /// the face
-    boolean complete;
+    private boolean complete;
     /// Polygon of the whole view this one was clipped from by the screen
     /// subdivision (itself if it was not clipped)
-    _WeilerAthertonSourcePolygon original = this;
+    private _WeilerAthertonSourcePolygon original = this;
 
     double depthAt(double x, double y)
     {
         return depthSlopeX * x + depthSlopeY * y + depthOffset;
+    }
+
+    public _WeilerAthertonArea getTemplate()
+    {
+        return template;
+    }
+
+    public void setTemplate(_WeilerAthertonArea value)
+    {
+        template = value;
+    }
+
+    public double getDepthSlopeX()
+    {
+        return depthSlopeX;
+    }
+
+    public void setDepthSlopeX(double value)
+    {
+        depthSlopeX = value;
+    }
+
+    public double getDepthSlopeY()
+    {
+        return depthSlopeY;
+    }
+
+    public void setDepthSlopeY(double value)
+    {
+        depthSlopeY = value;
+    }
+
+    public double getDepthOffset()
+    {
+        return depthOffset;
+    }
+
+    public void setDepthOffset(double value)
+    {
+        depthOffset = value;
+    }
+
+    public double getNearestDepth()
+    {
+        return nearestDepth;
+    }
+
+    public void setNearestDepth(double value)
+    {
+        nearestDepth = value;
+    }
+
+    public SimpleBody getBody()
+    {
+        return body;
+    }
+
+    public void setBody(SimpleBody value)
+    {
+        body = value;
+    }
+
+    public _PolyhedralBoundedSolidFace getFace()
+    {
+        return face;
+    }
+
+    public void setFace(_PolyhedralBoundedSolidFace value)
+    {
+        face = value;
+    }
+
+    public InfinitePlane getWorldPlane()
+    {
+        return worldPlane;
+    }
+
+    public void setWorldPlane(InfinitePlane value)
+    {
+        worldPlane = value;
+    }
+
+    public boolean isComplete()
+    {
+        return complete;
+    }
+
+    public void setComplete(boolean value)
+    {
+        complete = value;
+    }
+
+    public _WeilerAthertonSourcePolygon getOriginal()
+    {
+        return original;
+    }
+
+    public void setOriginal(_WeilerAthertonSourcePolygon value)
+    {
+        original = value;
     }
 }
 
@@ -110,14 +245,24 @@ elements of the inside and outside lists of [WEIL1977].216, figure 2.
 */
 class _WeilerAthertonPiece extends RenderingElement
 {
-    final _WeilerAthertonArea area;
-    final _WeilerAthertonSourcePolygon source;
+    private final _WeilerAthertonArea area;
+    private final _WeilerAthertonSourcePolygon source;
 
     _WeilerAthertonPiece(_WeilerAthertonArea area,
                          _WeilerAthertonSourcePolygon source)
     {
         this.area = area;
         this.source = source;
+    }
+
+    public _WeilerAthertonArea getArea()
+    {
+        return area;
+    }
+
+    public _WeilerAthertonSourcePolygon getSource()
+    {
+        return source;
     }
 }
 
@@ -130,11 +275,26 @@ source face.
 class _WeilerAthertonLitFace extends RenderingElement
 {
     /// The whole face is visible from the light
-    boolean whole;
+    private boolean whole;
     /// Otherwise, the lit regions: each one a list of contours (main
     /// contours and holes), each contour a list of points
-    final List<List<List<Vector3Dd>>> regions =
+    private final List<List<List<Vector3Dd>>> regions =
         new ArrayList<List<List<Vector3Dd>>>();
+
+    public boolean isWhole()
+    {
+        return whole;
+    }
+
+    public void setWhole(boolean value)
+    {
+        whole = value;
+    }
+
+    public List<List<List<Vector3Dd>>> getRegions()
+    {
+        return regions;
+    }
 }
 
 /**
@@ -159,8 +319,8 @@ class _WeilerAthertonEdgeGrid extends RenderingElement
         double[] box = HiddenSurfaceRenderer.boundingBox(polygon);
         int edges = 0;
 
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            edges += loop.vertices.size();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            edges += loop.getVertices().size();
         }
         this.tolerance = tolerance;
         this.minX = box[0] - tolerance;
@@ -176,16 +336,16 @@ class _WeilerAthertonEdgeGrid extends RenderingElement
         for ( int i = 0; i < columns * rows; i++ ) {
             cells.add(null);
         }
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            int n = loop.vertices.size();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            int n = loop.getVertices().size();
             for ( int i = 0; i < n; i++ ) {
-                Vertex2D a = loop.vertices.get(i);
-                Vertex2D b = loop.vertices.get((i + 1) % n);
-                double[] edge = {a.x, a.y, b.x, b.y};
-                int c0 = column(Math.min(a.x, b.x) - tolerance);
-                int c1 = column(Math.max(a.x, b.x) + tolerance);
-                int r0 = row(Math.min(a.y, b.y) - tolerance);
-                int r1 = row(Math.max(a.y, b.y) + tolerance);
+                Vertex2D a = loop.getVertices().get(i);
+                Vertex2D b = loop.getVertices().get((i + 1) % n);
+                double[] edge = {a.getX(), a.getY(), b.getX(), b.getY()};
+                int c0 = column(Math.min(a.getX(), b.getX()) - tolerance);
+                int c1 = column(Math.max(a.getX(), b.getX()) + tolerance);
+                int r0 = row(Math.min(a.getY(), b.getY()) - tolerance);
+                int r1 = row(Math.max(a.getY(), b.getY()) + tolerance);
                 for ( int r = r0; r <= r1; r++ ) {
                     for ( int c = c0; c <= c1; c++ ) {
                         List<double[]> cell = cells.get(r * columns + c);
@@ -246,13 +406,23 @@ Part of a visible area of a face, with the lights that reach it.
 */
 class _WeilerAthertonShadedPart extends RenderingElement
 {
-    final _WeilerAthertonArea area;
-    final List<Light> lights;
+    private final _WeilerAthertonArea area;
+    private final List<Light> lights;
 
     _WeilerAthertonShadedPart(_WeilerAthertonArea area, List<Light> lights)
     {
         this.area = area;
         this.lights = lights;
+    }
+
+    public _WeilerAthertonArea getArea()
+    {
+        return area;
+    }
+
+    public List<Light> getLights()
+    {
+        return lights;
     }
 }
 
@@ -379,25 +549,50 @@ public class HiddenSurfaceRenderer extends RenderingElement
         /// of the camera (from <-1, -1> at the lower left corner of the view
         /// to <1, 1> at its upper right corner). Main contours are
         /// counterclockwise and holes clockwise.
-        public final Polygon2D area;
+        private final Polygon2D area;
         /// Body the face belongs to
-        public final SimpleBody body;
+        private final SimpleBody body;
         /// Face whose visible area is given
-        public final _PolyhedralBoundedSolidFace face;
+        private final _PolyhedralBoundedSolidFace face;
         /// Plane of the face in world coordinates, with an outward normal
-        public final InfinitePlane worldPlane;
+        private final InfinitePlane worldPlane;
         /// Lights reaching the area (ambient lights included), or null if
         /// shadows were not computed
-        public final List<Light> lights;
+        private final List<Light> lights;
 
         VisiblePolygon(Polygon2D area, _WeilerAthertonSourcePolygon source,
                        List<Light> lights)
         {
             this.area = area;
-            this.body = source.body;
-            this.face = source.face;
-            this.worldPlane = source.worldPlane;
+            this.body = source.getBody();
+            this.face = source.getFace();
+            this.worldPlane = source.getWorldPlane();
             this.lights = lights;
+        }
+
+        public Polygon2D getArea()
+        {
+            return area;
+        }
+
+        public SimpleBody getBody()
+        {
+            return body;
+        }
+
+        public _PolyhedralBoundedSolidFace getFace()
+        {
+            return face;
+        }
+
+        public InfinitePlane getWorldPlane()
+        {
+            return worldPlane;
+        }
+
+        public List<Light> getLights()
+        {
+            return lights;
         }
     }
 
@@ -441,7 +636,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
 
         for ( _WeilerAthertonPiece piece : renderer.output ) {
             visible.add(new VisiblePolygon(toNormalizedDeviceCoordinates(
-                piece.area.polygon), piece.source, null));
+                piece.getArea().getPolygon()), piece.getSource(), null));
         }
         return visible;
     }
@@ -487,13 +682,13 @@ public class HiddenSurfaceRenderer extends RenderingElement
         for ( _WeilerAthertonPiece piece : renderer.output ) {
             List<_WeilerAthertonShadedPart> parts =
                 new ArrayList<_WeilerAthertonShadedPart>();
-            parts.add(new _WeilerAthertonShadedPart(piece.area,
+            parts.add(new _WeilerAthertonShadedPart(piece.getArea(),
                 new ArrayList<Light>(ambientLights)));
             for ( int k = 0; k < castingLights.size(); k++ ) {
                 Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace> faces =
-                    litFaces.get(k).get(piece.source.body);
+                    litFaces.get(k).get(piece.getSource().getBody());
                 _WeilerAthertonLitFace lit = faces != null ?
-                    faces.get(piece.source.face) : null;
+                    faces.get(piece.getSource().getFace()) : null;
                 if ( lit != null ) {
                     parts = renderer.divideByLitArea(parts, lit,
                         castingLights.get(k), projection);
@@ -501,7 +696,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
             }
             for ( _WeilerAthertonShadedPart part : parts ) {
                 visible.add(new VisiblePolygon(toNormalizedDeviceCoordinates(
-                    part.area.polygon), piece.source, part.lights));
+                    part.getArea().getPolygon()), piece.getSource(), part.getLights()));
             }
         }
         return visible;
@@ -584,17 +779,17 @@ public class HiddenSurfaceRenderer extends RenderingElement
         _WeilerAthertonSourcePolygon source, double minX, double minY,
         double maxX, double maxY)
     {
-        _WeilerAthertonArea template = source.template;
+        _WeilerAthertonArea template = source.getTemplate();
 
-        if ( template.maxX <= minX || template.minX >= maxX ||
-             template.maxY <= minY || template.minY >= maxY ) {
+        if ( template.getMaxX() <= minX || template.getMinX() >= maxX ||
+             template.getMaxY() <= minY || template.getMinY() >= maxY ) {
             return null;
         }
-        if ( template.minX >= minX && template.maxX <= maxX &&
-             template.minY >= minY && template.maxY <= maxY ) {
+        if ( template.getMinX() >= minX && template.getMaxX() <= maxX &&
+             template.getMinY() >= minY && template.getMaxY() <= maxY ) {
             return source;
         }
-        Polygon2D polygon = clipByHalfPlane(template.polygon, 1.0, 0.0, -minX);
+        Polygon2D polygon = clipByHalfPlane(template.getPolygon(), 1.0, 0.0, -minX);
         if ( polygon != null ) {
             polygon = clipByHalfPlane(polygon, -1.0, 0.0, maxX);
         }
@@ -611,20 +806,20 @@ public class HiddenSurfaceRenderer extends RenderingElement
         }
 
         _WeilerAthertonSourcePolygon clipped = new _WeilerAthertonSourcePolygon();
-        clipped.template = merged(parts);
-        clipped.depthSlopeX = source.depthSlopeX;
-        clipped.depthSlopeY = source.depthSlopeY;
-        clipped.depthOffset = source.depthOffset;
-        clipped.body = source.body;
-        clipped.face = source.face;
-        clipped.worldPlane = source.worldPlane;
-        clipped.complete = false;
-        clipped.original = source.original;
-        clipped.nearestDepth = Double.MAX_VALUE;
-        for ( _Polygon2DContour loop : clipped.template.polygon.loops ) {
-            for ( Vertex2D v : loop.vertices ) {
-                clipped.nearestDepth = Math.min(clipped.nearestDepth,
-                    clipped.depthAt(v.x, v.y));
+        clipped.setTemplate(merged(parts));
+        clipped.setDepthSlopeX(source.getDepthSlopeX());
+        clipped.setDepthSlopeY(source.getDepthSlopeY());
+        clipped.setDepthOffset(source.getDepthOffset());
+        clipped.setBody(source.getBody());
+        clipped.setFace(source.getFace());
+        clipped.setWorldPlane(source.getWorldPlane());
+        clipped.setComplete(false);
+        clipped.setOriginal(source.getOriginal());
+        clipped.setNearestDepth(Double.MAX_VALUE);
+        for ( _Polygon2DContour loop : clipped.getTemplate().getPolygon().getLoops() ) {
+            for ( Vertex2D v : loop.getVertices() ) {
+                clipped.setNearestDepth(Math.min(clipped.getNearestDepth(),
+                    clipped.depthAt(v.getX(), v.getY())));
             }
         }
         return clipped;
@@ -644,18 +839,18 @@ public class HiddenSurfaceRenderer extends RenderingElement
         // Step a) of [WEIL1977].215: preliminary rough depth sort, from the
         // polygons closest to the observer to those furthest away
         Collections.sort(sources, (p, q) ->
-            Double.compare(p.nearestDepth, q.nearestDepth));
+            Double.compare(p.getNearestDepth(), q.getNearestDepth()));
 
         polygonList = new ArrayList<_WeilerAthertonPiece>();
         for ( i = 0; i < sources.size(); i++ ) {
-            polygonList.add(new _WeilerAthertonPiece(sources.get(i).template,
+            polygonList.add(new _WeilerAthertonPiece(sources.get(i).getTemplate(),
                 sources.get(i)));
         }
 
         // [WEIL1977].216: the process is continued until the outside list
         // is exhausted
         while ( !polygonList.isEmpty() ) {
-            polygonList = subdivide(polygonList.get(0).source, polygonList);
+            polygonList = subdivide(polygonList.get(0).getSource(), polygonList);
         }
     }
 
@@ -691,47 +886,47 @@ public class HiddenSurfaceRenderer extends RenderingElement
             // The visible areas of a face, added over the windows of the
             // screen subdivision
             for ( _WeilerAthertonPiece piece : renderer.output ) {
-                double[] sum = visibleAreas.get(piece.source.original);
+                double[] sum = visibleAreas.get(piece.getSource().getOriginal());
                 if ( sum == null ) {
                     sum = new double[1];
-                    visibleAreas.put(piece.source.original, sum);
+                    visibleAreas.put(piece.getSource().getOriginal(), sum);
                 }
-                sum[0] += piece.area.area;
+                sum[0] += piece.getArea().getArea();
             }
             for ( _WeilerAthertonPiece piece : renderer.output ) {
-                _WeilerAthertonSourcePolygon source = piece.source;
+                _WeilerAthertonSourcePolygon source = piece.getSource();
                 Map<_PolyhedralBoundedSolidFace, _WeilerAthertonLitFace> faces =
-                    lit.get(source.body);
+                    lit.get(source.getBody());
                 if ( faces == null ) {
                     faces = new IdentityHashMap<_PolyhedralBoundedSolidFace,
                         _WeilerAthertonLitFace>();
-                    lit.put(source.body, faces);
+                    lit.put(source.getBody(), faces);
                 }
-                _WeilerAthertonLitFace litFace = faces.get(source.face);
+                _WeilerAthertonLitFace litFace = faces.get(source.getFace());
                 if ( litFace == null ) {
                     litFace = new _WeilerAthertonLitFace();
-                    faces.put(source.face, litFace);
+                    faces.put(source.getFace(), litFace);
                 }
-                if ( litFace.whole ) {
+                if ( litFace.isWhole() ) {
                     continue;
                 }
                 // A face entirely in the view and not hidden at all is lit
                 // whole: its visible pieces add up to its area (but for the
                 // slivers the screen subdivision may discard)
-                _WeilerAthertonSourcePolygon original = source.original;
-                if ( original.complete && visibleAreas.get(original)[0] >=
-                     original.template.area * (1.0 - 1.0e-9) - AREA_EPSILON -
-                     SLIVER_WIDTH * original.template.perimeter ) {
-                    litFace.whole = true;
-                    litFace.regions.clear();
+                _WeilerAthertonSourcePolygon original = source.getOriginal();
+                if ( original.isComplete() && visibleAreas.get(original)[0] >=
+                     original.getTemplate().getArea() * (1.0 - 1.0e-9) - AREA_EPSILON -
+                     SLIVER_WIDTH * original.getTemplate().getPerimeter() ) {
+                    litFace.setWhole(true);
+                    litFace.getRegions().clear();
                     continue;
                 }
                 List<List<Vector3Dd>> region = new ArrayList<List<Vector3Dd>>();
-                for ( _Polygon2DContour loop : piece.area.polygon.loops ) {
+                for ( _Polygon2DContour loop : piece.getArea().getPolygon().getLoops() ) {
                     List<Vector3Dd> contour = new ArrayList<Vector3Dd>();
-                    for ( Vertex2D v : loop.vertices ) {
-                        Vector3Dd p = unprojectToPlane(inverse, v.x / SCALE,
-                            v.y / SCALE, source.worldPlane);
+                    for ( Vertex2D v : loop.getVertices() ) {
+                        Vector3Dd p = unprojectToPlane(inverse, v.getX() / SCALE,
+                            v.getY() / SCALE, source.getWorldPlane());
                         if ( p != null ) {
                             contour.add(p);
                         }
@@ -741,7 +936,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
                     }
                 }
                 if ( !region.isEmpty() ) {
-                    litFace.regions.add(region);
+                    litFace.getRegions().add(region);
                 }
             }
         }
@@ -884,19 +1079,19 @@ public class HiddenSurfaceRenderer extends RenderingElement
             Matrix4x4d transform = body.getTransformationMatrix();
             for ( int i = 0; i < brep.getPolygonsList().size(); i++ ) {
                 _PolyhedralBoundedSolidFace face = brep.getPolygonsList().get(i);
-                for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                    _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
+                for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                    _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
                     _PolyhedralBoundedSolidHalfEdge he =
-                        loop != null ? loop.boundaryStartHalfEdge : null;
+                        loop != null ? loop.getBoundaryStartHalfEdge() : null;
                     _PolyhedralBoundedSolidHalfEdge heStart = he;
                     if ( he == null ) {
                         continue;
                     }
                     do {
-                        if ( he == null || he.startingVertex == null ) {
+                        if ( he == null || he.getStartingVertex() == null ) {
                             break;
                         }
-                        Vector3Dd p = transform.multiply(he.startingVertex.position);
+                        Vector3Dd p = transform.multiply(he.getStartingVertex().getPosition());
                         points.add(p);
                         box[0] = Math.min(box[0], p.x());
                         box[1] = Math.min(box[1], p.y());
@@ -933,16 +1128,16 @@ public class HiddenSurfaceRenderer extends RenderingElement
         List<_WeilerAthertonShadedPart> result =
             new ArrayList<_WeilerAthertonShadedPart>();
 
-        if ( lit.whole ) {
+        if ( lit.isWhole() ) {
             for ( _WeilerAthertonShadedPart part : parts ) {
-                result.add(new _WeilerAthertonShadedPart(part.area,
-                    withLight(part.lights, light)));
+                result.add(new _WeilerAthertonShadedPart(part.getArea(),
+                    withLight(part.getLights(), light)));
             }
             return result;
         }
 
         List<_WeilerAthertonArea> regions = new ArrayList<_WeilerAthertonArea>();
-        for ( List<List<Vector3Dd>> region : lit.regions ) {
+        for ( List<List<Vector3Dd>> region : lit.getRegions() ) {
             _WeilerAthertonArea area = projectRegion(region, projection);
             if ( area != null ) {
                 regions.add(area);
@@ -954,7 +1149,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
             // once
             List<_WeilerAthertonArea> remaining = new ArrayList<_WeilerAthertonArea>();
             List<_WeilerAthertonArea> litAreas = new ArrayList<_WeilerAthertonArea>();
-            remaining.add(part.area);
+            remaining.add(part.getArea());
             for ( _WeilerAthertonArea region : regions ) {
                 List<_WeilerAthertonArea> next = new ArrayList<_WeilerAthertonArea>();
                 for ( _WeilerAthertonArea area : remaining ) {
@@ -967,13 +1162,13 @@ public class HiddenSurfaceRenderer extends RenderingElement
                 remaining = next;
             }
             if ( !litAreas.isEmpty() ) {
-                List<Light> lights = withLight(part.lights, light);
+                List<Light> lights = withLight(part.getLights(), light);
                 for ( _WeilerAthertonArea area : litAreas ) {
                     result.add(new _WeilerAthertonShadedPart(area, lights));
                 }
             }
             for ( _WeilerAthertonArea area : remaining ) {
-                result.add(new _WeilerAthertonShadedPart(area, part.lights));
+                result.add(new _WeilerAthertonShadedPart(area, part.getLights()));
             }
         }
         return result;
@@ -996,7 +1191,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
         List<List<Vector3Dd>> region, Matrix4x4d projection)
     {
         Polygon2D polygon = new Polygon2D();
-        polygon.loops.clear();
+        polygon.getLoops().clear();
 
         for ( List<Vector3Dd> contour : region ) {
             List<Vector4Dd> clipLoop = new ArrayList<Vector4Dd>();
@@ -1017,28 +1212,28 @@ public class HiddenSurfaceRenderer extends RenderingElement
                 addLoop(polygon, loop);
             }
         }
-        if ( polygon.loops.isEmpty() ) {
+        if ( polygon.getLoops().isEmpty() ) {
             return null;
         }
         // The light and the observer see the same side of the face, so the
         // orientation is kept; it is checked anyway
         if ( enclosedArea(polygon) < 0.0 ) {
-            for ( _Polygon2DContour loop : polygon.loops ) {
-                Collections.reverse(loop.vertices);
+            for ( _Polygon2DContour loop : polygon.getLoops() ) {
+                Collections.reverse(loop.getVertices());
             }
         }
         _WeilerAthertonArea area = new _WeilerAthertonArea(polygon);
-        return area.area > AREA_EPSILON ? area : null;
+        return area.getArea() > AREA_EPSILON ? area : null;
     }
 
     private static Polygon2D toNormalizedDeviceCoordinates(Polygon2D polygon)
     {
         Polygon2D ndc = new Polygon2D();
-        ndc.loops.clear();
-        for ( _Polygon2DContour loop : polygon.loops ) {
+        ndc.getLoops().clear();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
             ndc.nextLoop();
-            for ( Vertex2D v : loop.vertices ) {
-                ndc.addVertex(v.x / SCALE, v.y / SCALE);
+            for ( Vertex2D v : loop.getVertices() ) {
+                ndc.addVertex(v.getX() / SCALE, v.getY() / SCALE);
             }
         }
         return ndc;
@@ -1081,8 +1276,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
             _WeilerAthertonPiece offending = null;
             for ( i = 0; i < insideList.size(); i++ ) {
                 _WeilerAthertonPiece piece = insideList.get(i);
-                if ( piece.source != clipPolygon &&
-                     !clipStack.contains(piece.source) ) {
+                if ( piece.getSource() != clipPolygon &&
+                     !clipStack.contains(piece.getSource()) ) {
                     offending = piece;
                     break;
                 }
@@ -1091,19 +1286,19 @@ public class HiddenSurfaceRenderer extends RenderingElement
                 break;
             }
             clipStack.add(clipPolygon);
-            insideList = subdivide(offending.source, insideList);
+            insideList = subdivide(offending.getSource(), insideList);
             clipStack.remove(clipStack.size() - 1);
         }
 
         // The inside list is displayed: first the parts of the clip polygon,
         // then the parts of the cyclic overlaps, which are in front of it
         for ( i = 0; i < insideList.size(); i++ ) {
-            if ( insideList.get(i).source == clipPolygon ) {
+            if ( insideList.get(i).getSource() == clipPolygon ) {
                 display(insideList.get(i));
             }
         }
         for ( i = 0; i < insideList.size(); i++ ) {
-            if ( insideList.get(i).source != clipPolygon ) {
+            if ( insideList.get(i).getSource() != clipPolygon ) {
                 display(insideList.get(i));
             }
         }
@@ -1120,24 +1315,24 @@ public class HiddenSurfaceRenderer extends RenderingElement
                            List<_WeilerAthertonPiece> outsideList)
     {
         // The parts of a polygon are inside its own original copy
-        if ( piece.source == clipPolygon ) {
+        if ( piece.getSource() == clipPolygon ) {
             insideList.add(piece);
             return;
         }
         // Areas that do not overlap need no clip
-        if ( !piece.area.overlapsBox(clipPolygon.template) ) {
+        if ( !piece.getArea().overlapsBox(clipPolygon.getTemplate()) ) {
             outsideList.add(piece);
             return;
         }
 
         List<_WeilerAthertonArea> inside = new ArrayList<_WeilerAthertonArea>();
         List<_WeilerAthertonArea> outside = new ArrayList<_WeilerAthertonArea>();
-        verifiedClip(clipPolygon.template, piece.area, inside, outside);
+        verifiedClip(clipPolygon.getTemplate(), piece.getArea(), inside, outside);
         for ( _WeilerAthertonArea area : inside ) {
-            insideList.add(new _WeilerAthertonPiece(area, piece.source));
+            insideList.add(new _WeilerAthertonPiece(area, piece.getSource()));
         }
         for ( _WeilerAthertonArea area : outside ) {
-            outsideList.add(new _WeilerAthertonPiece(area, piece.source));
+            outsideList.add(new _WeilerAthertonPiece(area, piece.getSource()));
         }
     }
 
@@ -1156,7 +1351,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
 
         for ( i = 0; i < insideList.size(); i++ ) {
             _WeilerAthertonPiece piece = insideList.get(i);
-            if ( piece.source == clipPolygon ) {
+            if ( piece.getSource() == clipPolygon ) {
                 remaining.add(piece);
                 continue;
             }
@@ -1189,10 +1384,10 @@ public class HiddenSurfaceRenderer extends RenderingElement
         boolean front = false;
         boolean behind = false;
 
-        for ( _Polygon2DContour loop : piece.area.polygon.loops ) {
-            for ( Vertex2D v : loop.vertices ) {
-                double difference = piece.source.depthAt(v.x, v.y) -
-                    clipPolygon.depthAt(v.x, v.y);
+        for ( _Polygon2DContour loop : piece.getArea().getPolygon().getLoops() ) {
+            for ( Vertex2D v : loop.getVertices() ) {
+                double difference = piece.getSource().depthAt(v.getX(), v.getY()) -
+                    clipPolygon.depthAt(v.getX(), v.getY());
                 if ( difference < -DEPTH_EPSILON ) {
                     front = true;
                 }
@@ -1219,17 +1414,17 @@ public class HiddenSurfaceRenderer extends RenderingElement
                               List<_WeilerAthertonPiece> remaining)
     {
         // Points with da*x + db*y + dc < 0 are in front of the clip polygon
-        double da = piece.source.depthSlopeX - clipPolygon.depthSlopeX;
-        double db = piece.source.depthSlopeY - clipPolygon.depthSlopeY;
-        double dc = piece.source.depthOffset - clipPolygon.depthOffset;
-        _WeilerAthertonArea area = piece.area;
-        double margin = 1.0 + 0.01 * ((area.maxX - area.minX) +
-            (area.maxY - area.minY));
+        double da = piece.getSource().getDepthSlopeX() - clipPolygon.getDepthSlopeX();
+        double db = piece.getSource().getDepthSlopeY() - clipPolygon.getDepthSlopeY();
+        double dc = piece.getSource().getDepthOffset() - clipPolygon.getDepthOffset();
+        _WeilerAthertonArea area = piece.getArea();
+        double margin = 1.0 + 0.01 * ((area.getMaxX() - area.getMinX()) +
+            (area.getMaxY() - area.getMinY()));
         double[][] box = {
-            {area.minX - margin, area.minY - margin},
-            {area.maxX + margin, area.minY - margin},
-            {area.maxX + margin, area.maxY + margin},
-            {area.minX - margin, area.maxY + margin}
+            {area.getMinX() - margin, area.getMinY() - margin},
+            {area.getMaxX() + margin, area.getMinY() - margin},
+            {area.getMaxX() + margin, area.getMaxY() + margin},
+            {area.getMinX() - margin, area.getMaxY() + margin}
         };
         List<double[]> halfPlane = new ArrayList<double[]>();
         int i;
@@ -1261,7 +1456,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
         List<_WeilerAthertonArea> back = new ArrayList<_WeilerAthertonArea>();
         verifiedClip(new _WeilerAthertonArea(frontRegion), area, front, back);
         for ( _WeilerAthertonArea part : front ) {
-            remaining.add(new _WeilerAthertonPiece(part, piece.source));
+            remaining.add(new _WeilerAthertonPiece(part, piece.getSource()));
         }
     }
 
@@ -1295,13 +1490,13 @@ public class HiddenSurfaceRenderer extends RenderingElement
             double shift = attempt * RETRY_SHIFT;
             // Golden angle: the directions of the moves do not repeat
             double angle = attempt * 2.399963229728653;
-            Polygon2D clipPolygon = attempt == 0 ? clip.polygon :
-                translated(clip.polygon, shift * Math.cos(angle),
+            Polygon2D clipPolygon = attempt == 0 ? clip.getPolygon() :
+                translated(clip.getPolygon(), shift * Math.cos(angle),
                            shift * Math.sin(angle));
             Polygon2D insidePolygon = new Polygon2D();
             Polygon2D outsidePolygon = new Polygon2D();
 
-            clipper.clipPolygons(clipPolygon, subject.polygon, insidePolygon,
+            clipper.clipPolygons(clipPolygon, subject.getPolygon(), insidePolygon,
                 outsidePolygon);
             if ( clipper.isLastClipAbandoned() ) {
                 continue;
@@ -1319,13 +1514,13 @@ public class HiddenSurfaceRenderer extends RenderingElement
         // The clipper could not solve the contacts: a convex clip polygon
         // (the usual case) is solved exactly by half planes instead, and a
         // concave one by the half planes of its trapezoids
-        if ( isConvex(clip.polygon) ) {
-            clipByConvexPolygon(clip.polygon, subject, inside, outside);
+        if ( isConvex(clip.getPolygon()) ) {
+            clipByConvexPolygon(clip.getPolygon(), subject, inside, outside);
             return;
         }
         List<_WeilerAthertonArea> remaining = new ArrayList<_WeilerAthertonArea>();
         remaining.add(subject);
-        for ( Polygon2D trapezoid : trapezoids(clip.polygon) ) {
+        for ( Polygon2D trapezoid : trapezoids(clip.getPolygon()) ) {
             List<_WeilerAthertonArea> next = new ArrayList<_WeilerAthertonArea>();
             _WeilerAthertonArea trapezoidArea = new _WeilerAthertonArea(trapezoid);
             for ( _WeilerAthertonArea area : remaining ) {
@@ -1354,15 +1549,15 @@ public class HiddenSurfaceRenderer extends RenderingElement
         List<double[]> edges = new ArrayList<double[]>();
         List<Double> xs = new ArrayList<Double>();
 
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            int n = loop.vertices.size();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            int n = loop.getVertices().size();
             for ( int i = 0; i < n; i++ ) {
-                Vertex2D p = loop.vertices.get(i);
-                Vertex2D q = loop.vertices.get((i + 1) % n);
-                xs.add(p.x);
-                if ( p.x != q.x ) {
-                    edges.add(p.x < q.x ? new double[] {p.x, p.y, q.x, q.y} :
-                                          new double[] {q.x, q.y, p.x, p.y});
+                Vertex2D p = loop.getVertices().get(i);
+                Vertex2D q = loop.getVertices().get((i + 1) % n);
+                xs.add(p.getX());
+                if ( p.getX() != q.getX() ) {
+                    edges.add(p.getX() < q.getX() ? new double[] {p.getX(), p.getY(), q.getX(), q.getY()} :
+                                          new double[] {q.getX(), q.getY(), p.getX(), p.getY()});
                 }
             }
         }
@@ -1394,7 +1589,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
                 if ( corners.size() >= 3 &&
                      Math.abs(signedArea(corners)) > AREA_EPSILON ) {
                     Polygon2D trapezoid = new Polygon2D();
-                    trapezoid.loops.clear();
+                    trapezoid.getLoops().clear();
                     addLoop(trapezoid, corners);
                     result.add(trapezoid);
                 }
@@ -1430,8 +1625,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
                                             List<_WeilerAthertonArea> inside,
                                             List<_WeilerAthertonArea> outside)
     {
-        List<Vertex2D> vertices = clip.loops.get(0).vertices;
-        Polygon2D remaining = subject.polygon;
+        List<Vertex2D> vertices = clip.getLoops().get(0).getVertices();
+        Polygon2D remaining = subject.getPolygon();
         int n = vertices.size();
 
         for ( int i = 0; i < n && remaining != null; i++ ) {
@@ -1439,13 +1634,13 @@ public class HiddenSurfaceRenderer extends RenderingElement
             Vertex2D q = vertices.get((i + 1) % n);
             // An edge of (almost) no length gives no direction: its half
             // plane would cut at random
-            if ( Math.hypot(q.x - p.x, q.y - p.y) <= MINIMUM_EDGE_LENGTH ) {
+            if ( Math.hypot(q.getX() - p.getX(), q.getY() - p.getY()) <= MINIMUM_EDGE_LENGTH ) {
                 continue;
             }
             // Inside is at the left of the edge: a*x + b*y + c >= 0
-            double a = -(q.y - p.y);
-            double b = q.x - p.x;
-            double c = -(a * p.x + b * p.y);
+            double a = -(q.getY() - p.getY());
+            double b = q.getX() - p.getX();
+            double c = -(a * p.getX() + b * p.getY());
             Polygon2D out = clipByHalfPlane(remaining, -a, -b, -c);
             if ( out != null ) {
                 addWithoutSlivers(outside, out);
@@ -1465,22 +1660,22 @@ public class HiddenSurfaceRenderer extends RenderingElement
                                              double b, double c)
     {
         Polygon2D result = new Polygon2D();
-        result.loops.clear();
-        for ( _Polygon2DContour loop : polygon.loops ) {
+        result.getLoops().clear();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
             List<double[]> clipped = new ArrayList<double[]>();
-            int n = loop.vertices.size();
+            int n = loop.getVertices().size();
             for ( int i = 0; i < n; i++ ) {
-                Vertex2D p = loop.vertices.get(i);
-                Vertex2D q = loop.vertices.get((i + 1) % n);
-                double fp = a * p.x + b * p.y + c;
-                double fq = a * q.x + b * q.y + c;
+                Vertex2D p = loop.getVertices().get(i);
+                Vertex2D q = loop.getVertices().get((i + 1) % n);
+                double fp = a * p.getX() + b * p.getY() + c;
+                double fq = a * q.getX() + b * q.getY() + c;
                 if ( fp >= 0.0 ) {
-                    clipped.add(new double[] {p.x, p.y});
+                    clipped.add(new double[] {p.getX(), p.getY()});
                 }
                 if ( (fp >= 0.0) != (fq >= 0.0) ) {
                     double t = fp / (fp - fq);
-                    clipped.add(new double[] {p.x + t * (q.x - p.x),
-                                              p.y + t * (q.y - p.y)});
+                    clipped.add(new double[] {p.getX() + t * (q.getX() - p.getX()),
+                                              p.getY() + t * (q.getY() - p.getY())});
                 }
             }
             if ( clipped.size() >= 3 ) {
@@ -1495,21 +1690,21 @@ public class HiddenSurfaceRenderer extends RenderingElement
     */
     private static boolean isConvex(Polygon2D polygon)
     {
-        if ( polygon.loops.size() != 1 ) {
+        if ( polygon.getLoops().size() != 1 ) {
             return false;
         }
-        List<Vertex2D> vertices = polygon.loops.get(0).vertices;
+        List<Vertex2D> vertices = polygon.getLoops().get(0).getVertices();
         int n = vertices.size();
-        if ( n < 3 || signedArea(polygon.loops.get(0)) <= 0.0 ) {
+        if ( n < 3 || signedArea(polygon.getLoops().get(0)) <= 0.0 ) {
             return false;
         }
         for ( int i = 0; i < n; i++ ) {
             Vertex2D p = vertices.get(i);
             Vertex2D q = vertices.get((i + 1) % n);
             Vertex2D r = vertices.get((i + 2) % n);
-            double cross = (q.x - p.x) * (r.y - q.y) - (q.y - p.y) * (r.x - q.x);
-            double scale = Math.hypot(q.x - p.x, q.y - p.y) *
-                Math.hypot(r.x - q.x, r.y - q.y);
+            double cross = (q.getX() - p.getX()) * (r.getY() - q.getY()) - (q.getY() - p.getY()) * (r.getX() - q.getX());
+            double scale = Math.hypot(q.getX() - p.getX(), q.getY() - p.getY()) *
+                Math.hypot(r.getX() - q.getX(), r.getY() - q.getY());
             if ( cross < -1.0e-9 * scale ) {
                 return false;
             }
@@ -1531,34 +1726,34 @@ public class HiddenSurfaceRenderer extends RenderingElement
         double insideArea = inside != null ? enclosedArea(inside) : 0.0;
         double outsideArea = outside != null ? enclosedArea(outside) : 0.0;
         double length = shift + SLIVER_WIDTH;
-        double tolerance = 1.0e-7 * subject.area + AREA_EPSILON +
-            4.0 * length * (subject.perimeter + 2.0 *
-                ((subject.maxX - subject.minX) + (subject.maxY - subject.minY)));
+        double tolerance = 1.0e-7 * subject.getArea() + AREA_EPSILON +
+            4.0 * length * (subject.getPerimeter() + 2.0 *
+                ((subject.getMaxX() - subject.getMinX()) + (subject.getMaxY() - subject.getMinY())));
 
         if ( insideArea < -tolerance || outsideArea < -tolerance ) {
             return false;
         }
-        if ( Math.abs(insideArea + outsideArea - subject.area) > tolerance ) {
+        if ( Math.abs(insideArea + outsideArea - subject.getArea()) > tolerance ) {
             return false;
         }
-        if ( insideArea > Math.min(subject.area, clip.area) + tolerance ) {
+        if ( insideArea > Math.min(subject.getArea(), clip.getArea()) + tolerance ) {
             return false;
         }
         if ( inside != null ) {
             double[] box = boundingBox(inside);
             double slack = 2.0 * length;
-            if ( box[0] < Math.max(subject.minX, clip.minX) - slack ||
-                 box[1] < Math.max(subject.minY, clip.minY) - slack ||
-                 box[2] > Math.min(subject.maxX, clip.maxX) + slack ||
-                 box[3] > Math.min(subject.maxY, clip.maxY) + slack ) {
+            if ( box[0] < Math.max(subject.getMinX(), clip.getMinX()) - slack ||
+                 box[1] < Math.max(subject.getMinY(), clip.getMinY()) - slack ||
+                 box[2] > Math.min(subject.getMaxX(), clip.getMaxX()) + slack ||
+                 box[3] > Math.min(subject.getMaxY(), clip.getMaxY()) + slack ) {
                 return false;
             }
         }
         if ( outside != null ) {
             double[] box = boundingBox(outside);
             double slack = 2.0 * length;
-            if ( box[0] < subject.minX - slack || box[1] < subject.minY - slack ||
-                 box[2] > subject.maxX + slack || box[3] > subject.maxY + slack ) {
+            if ( box[0] < subject.getMinX() - slack || box[1] < subject.getMinY() - slack ||
+                 box[2] > subject.getMaxX() + slack || box[3] > subject.getMaxY() + slack ) {
                 return false;
             }
         }
@@ -1571,7 +1766,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
         // border), or a contour of the subject identical to the clip polygon
         double slack = 2.0 * length;
         List<double[]> samples = samplePoints(clipPolygon);
-        samples.addAll(samplePoints(subject.polygon));
+        samples.addAll(samplePoints(subject.getPolygon()));
         if ( inside != null ) {
             samples.addAll(samplePoints(inside));
         }
@@ -1581,7 +1776,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
         _WeilerAthertonEdgeGrid clipBorder =
             new _WeilerAthertonEdgeGrid(clipPolygon, slack);
         _WeilerAthertonEdgeGrid subjectBorder =
-            new _WeilerAthertonEdgeGrid(subject.polygon, slack);
+            new _WeilerAthertonEdgeGrid(subject.getPolygon(), slack);
         _WeilerAthertonEdgeGrid insideBorder = inside != null ?
             new _WeilerAthertonEdgeGrid(inside, slack) : null;
         _WeilerAthertonEdgeGrid outsideBorder = outside != null ?
@@ -1593,7 +1788,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
                  subjectBorder.isNearBorder(x, y) ) {
                 continue;
             }
-            boolean inSubject = contains(subject.polygon, x, y);
+            boolean inSubject = contains(subject.getPolygon(), x, y);
             boolean inClip = contains(clipPolygon, x, y);
             if ( !isOnExpectedSide(inside, insideBorder, x, y,
                                    inSubject && inClip) ||
@@ -1631,16 +1826,16 @@ public class HiddenSurfaceRenderer extends RenderingElement
     private static List<double[]> samplePoints(Polygon2D polygon)
     {
         List<double[]> points = new ArrayList<double[]>();
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            int n = loop.vertices.size();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            int n = loop.getVertices().size();
             for ( int i = 0; i < n; i++ ) {
-                Vertex2D p = loop.vertices.get((i + n - 1) % n);
-                Vertex2D q = loop.vertices.get(i);
-                Vertex2D r = loop.vertices.get((i + 1) % n);
-                points.add(new double[] {q.x, q.y});
-                points.add(new double[] {(q.x + r.x) / 2.0, (q.y + r.y) / 2.0});
-                points.add(new double[] {(p.x + q.x + r.x) / 3.0,
-                                         (p.y + q.y + r.y) / 3.0});
+                Vertex2D p = loop.getVertices().get((i + n - 1) % n);
+                Vertex2D q = loop.getVertices().get(i);
+                Vertex2D r = loop.getVertices().get((i + 1) % n);
+                points.add(new double[] {q.getX(), q.getY()});
+                points.add(new double[] {(q.getX() + r.getX()) / 2.0, (q.getY() + r.getY()) / 2.0});
+                points.add(new double[] {(p.getX() + q.getX() + r.getX()) / 3.0,
+                                         (p.getY() + q.getY() + r.getY()) / 3.0});
             }
         }
         return points;
@@ -1658,8 +1853,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
         }
         Polygon2D clean = new Polygon2D();
         boolean empty = true;
-        clean.loops.clear();
-        for ( _Polygon2DContour loop : polygon.loops ) {
+        clean.getLoops().clear();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
             double area = Math.abs(signedArea(loop));
             double halfPerimeter = perimeter(loop) / 2.0;
             if ( halfPerimeter <= 0.0 || area / halfPerimeter < SLIVER_WIDTH ) {
@@ -1670,7 +1865,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
         }
         if ( !empty ) {
             _WeilerAthertonArea area = new _WeilerAthertonArea(clean);
-            if ( area.area > AREA_EPSILON ) {
+            if ( area.getArea() > AREA_EPSILON ) {
                 list.add(area);
             }
         }
@@ -1730,20 +1925,20 @@ public class HiddenSurfaceRenderer extends RenderingElement
         // the near and far planes
         List<List<double[]>> loops = new ArrayList<List<double[]>>();
         boolean complete = true;
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
             List<Vector4Dd> clipLoop = new ArrayList<Vector4Dd>();
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge heStart = he;
             do {
-                if ( he == null || he.startingVertex == null ) {
+                if ( he == null || he.getStartingVertex() == null ) {
                     break;
                 }
                 clipLoop.add(projection.multiply(new Vector4Dd(
-                    transform.multiply(he.startingVertex.position))));
+                    transform.multiply(he.getStartingVertex().getPosition()))));
                 he = he.next();
             } while ( he != heStart );
 
@@ -1795,7 +1990,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
         }
 
         Polygon2D projected = new Polygon2D();
-        projected.loops.clear();
+        projected.getLoops().clear();
         addLoop(projected, loops.get(outer));
         for ( int i = 0; i < loops.size(); i++ ) {
             if ( i != outer ) {
@@ -1808,8 +2003,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
         if ( !template.overlapsBox(window) ) {
             return null;
         }
-        if ( template.minX < window.minX || template.maxX > window.maxX ||
-             template.minY < window.minY || template.maxY > window.maxY ) {
+        if ( template.getMinX() < window.getMinX() || template.getMaxX() > window.getMaxX() ||
+             template.getMinY() < window.getMinY() || template.getMaxY() > window.getMaxY() ) {
             List<_WeilerAthertonArea> inside = new ArrayList<_WeilerAthertonArea>();
             List<_WeilerAthertonArea> outside = new ArrayList<_WeilerAthertonArea>();
             verifiedClip(window, template, inside, outside);
@@ -1820,18 +2015,18 @@ public class HiddenSurfaceRenderer extends RenderingElement
             complete = false;
         }
 
-        source.template = template;
-        source.nearestDepth = Double.MAX_VALUE;
-        for ( _Polygon2DContour loop : template.polygon.loops ) {
-            for ( Vertex2D v : loop.vertices ) {
-                source.nearestDepth = Math.min(source.nearestDepth,
-                    source.depthAt(v.x, v.y));
+        source.setTemplate(template);
+        source.setNearestDepth(Double.MAX_VALUE);
+        for ( _Polygon2DContour loop : template.getPolygon().getLoops() ) {
+            for ( Vertex2D v : loop.getVertices() ) {
+                source.setNearestDepth(Math.min(source.getNearestDepth(),
+                    source.depthAt(v.getX(), v.getY())));
             }
         }
-        source.body = body;
-        source.face = face;
-        source.worldPlane = worldPlane;
-        source.complete = complete;
+        source.setBody(body);
+        source.setFace(face);
+        source.setWorldPlane(worldPlane);
+        source.setComplete(complete);
         return source;
     }
 
@@ -1897,9 +2092,9 @@ public class HiddenSurfaceRenderer extends RenderingElement
         cx /= n;
         cy /= n;
         cz /= n;
-        source.depthSlopeX = -nx / nz;
-        source.depthSlopeY = -ny / nz;
-        source.depthOffset = cz - source.depthSlopeX * cx - source.depthSlopeY * cy;
+        source.setDepthSlopeX(-nx / nz);
+        source.setDepthSlopeY(-ny / nz);
+        source.setDepthOffset(cz - source.getDepthSlopeX() * cx - source.getDepthSlopeY() * cy);
         return true;
     }
 
@@ -1953,13 +2148,13 @@ public class HiddenSurfaceRenderer extends RenderingElement
         if ( localPlane == null ) {
             return null;
         }
-        for ( int i = 0; i < face.boundariesList.size() && pointOnFace == null;
+        for ( int i = 0; i < face.getBoundariesList().size() && pointOnFace == null;
               i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
             _PolyhedralBoundedSolidHalfEdge he =
-                loop != null ? loop.boundaryStartHalfEdge : null;
-            if ( he != null && he.startingVertex != null ) {
-                pointOnFace = he.startingVertex.position;
+                loop != null ? loop.getBoundaryStartHalfEdge() : null;
+            if ( he != null && he.getStartingVertex() != null ) {
+                pointOnFace = he.getStartingVertex().getPosition();
             }
         }
         if ( pointOnFace == null ) {
@@ -1986,19 +2181,19 @@ public class HiddenSurfaceRenderer extends RenderingElement
     private static void copyLoop(Polygon2D polygon, _Polygon2DContour loop)
     {
         polygon.nextLoop();
-        for ( Vertex2D v : loop.vertices ) {
-            polygon.addVertex(v.x, v.y);
+        for ( Vertex2D v : loop.getVertices() ) {
+            polygon.addVertex(v.getX(), v.getY());
         }
     }
 
     private static Polygon2D translated(Polygon2D polygon, double dx, double dy)
     {
         Polygon2D result = new Polygon2D();
-        result.loops.clear();
-        for ( _Polygon2DContour loop : polygon.loops ) {
+        result.getLoops().clear();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
             result.nextLoop();
-            for ( Vertex2D v : loop.vertices ) {
-                result.addVertex(v.x + dx, v.y + dy);
+            for ( Vertex2D v : loop.getVertices() ) {
+                result.addVertex(v.getX() + dx, v.getY() + dy);
             }
         }
         return result;
@@ -2014,9 +2209,9 @@ public class HiddenSurfaceRenderer extends RenderingElement
             return areas.get(0);
         }
         Polygon2D result = new Polygon2D();
-        result.loops.clear();
+        result.getLoops().clear();
         for ( _WeilerAthertonArea area : areas ) {
-            for ( _Polygon2DContour loop : area.polygon.loops ) {
+            for ( _Polygon2DContour loop : area.getPolygon().getLoops() ) {
                 copyLoop(result, loop);
             }
         }
@@ -2038,11 +2233,11 @@ public class HiddenSurfaceRenderer extends RenderingElement
     static double signedArea(_Polygon2DContour loop)
     {
         double area = 0.0;
-        int n = loop.vertices.size();
+        int n = loop.getVertices().size();
         for ( int i = 0; i < n; i++ ) {
-            Vertex2D p = loop.vertices.get(i);
-            Vertex2D q = loop.vertices.get((i + 1) % n);
-            area += p.x * q.y - q.x * p.y;
+            Vertex2D p = loop.getVertices().get(i);
+            Vertex2D q = loop.getVertices().get((i + 1) % n);
+            area += p.getX() * q.getY() - q.getX() * p.getY();
         }
         return area / 2.0;
     }
@@ -2050,11 +2245,11 @@ public class HiddenSurfaceRenderer extends RenderingElement
     static double perimeter(_Polygon2DContour loop)
     {
         double length = 0.0;
-        int n = loop.vertices.size();
+        int n = loop.getVertices().size();
         for ( int i = 0; i < n; i++ ) {
-            Vertex2D p = loop.vertices.get(i);
-            Vertex2D q = loop.vertices.get((i + 1) % n);
-            length += Math.hypot(q.x - p.x, q.y - p.y);
+            Vertex2D p = loop.getVertices().get(i);
+            Vertex2D q = loop.getVertices().get((i + 1) % n);
+            length += Math.hypot(q.getX() - p.getX(), q.getY() - p.getY());
         }
         return length;
     }
@@ -2062,7 +2257,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
     static double perimeter(Polygon2D polygon)
     {
         double length = 0.0;
-        for ( _Polygon2DContour loop : polygon.loops ) {
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
             length += perimeter(loop);
         }
         return length;
@@ -2076,7 +2271,7 @@ public class HiddenSurfaceRenderer extends RenderingElement
     static double enclosedArea(Polygon2D polygon)
     {
         double area = 0.0;
-        for ( _Polygon2DContour loop : polygon.loops ) {
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
             area += signedArea(loop);
         }
         return area;
@@ -2091,9 +2286,9 @@ public class HiddenSurfaceRenderer extends RenderingElement
         Polygon2D clean = new Polygon2D();
         boolean empty = true;
 
-        clean.loops.clear();
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            if ( loop.vertices.size() < 3 ||
+        clean.getLoops().clear();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            if ( loop.getVertices().size() < 3 ||
                  Math.abs(signedArea(loop)) <= AREA_EPSILON ) {
                 continue;
             }
@@ -2109,8 +2304,8 @@ public class HiddenSurfaceRenderer extends RenderingElement
     static boolean contains(Polygon2D polygon, double x, double y)
     {
         boolean inside = false;
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            if ( loop.vertices.size() >= 3 && containsInLoop(loop, x, y) ) {
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            if ( loop.getVertices().size() >= 3 && containsInLoop(loop, x, y) ) {
                 inside = !inside;
             }
         }
@@ -2121,12 +2316,12 @@ public class HiddenSurfaceRenderer extends RenderingElement
                                           double y)
     {
         boolean inside = false;
-        int n = loop.vertices.size();
+        int n = loop.getVertices().size();
         for ( int i = 0, j = n - 1; i < n; j = i++ ) {
-            Vertex2D a = loop.vertices.get(i);
-            Vertex2D b = loop.vertices.get(j);
-            if ( (a.y > y) != (b.y > y) &&
-                 x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ) {
+            Vertex2D a = loop.getVertices().get(i);
+            Vertex2D b = loop.getVertices().get(j);
+            if ( (a.getY() > y) != (b.getY() > y) &&
+                 x < (b.getX() - a.getX()) * (y - a.getY()) / (b.getY() - a.getY()) + a.getX() ) {
                 inside = !inside;
             }
         }
@@ -2140,12 +2335,12 @@ public class HiddenSurfaceRenderer extends RenderingElement
     {
         double[] box = {Double.MAX_VALUE, Double.MAX_VALUE,
                         -Double.MAX_VALUE, -Double.MAX_VALUE};
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            for ( Vertex2D v : loop.vertices ) {
-                box[0] = Math.min(box[0], v.x);
-                box[1] = Math.min(box[1], v.y);
-                box[2] = Math.max(box[2], v.x);
-                box[3] = Math.max(box[3], v.y);
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            for ( Vertex2D v : loop.getVertices() ) {
+                box[0] = Math.min(box[0], v.getX());
+                box[1] = Math.min(box[1], v.getY());
+                box[2] = Math.max(box[2], v.getX());
+                box[3] = Math.max(box[3], v.getY());
             }
         }
         return box;

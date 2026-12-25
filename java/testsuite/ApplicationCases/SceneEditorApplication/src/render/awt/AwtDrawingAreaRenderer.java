@@ -208,8 +208,8 @@ public class AwtDrawingAreaRenderer
         boolean hiddenSurfaces =
             viewport.getRenderMode() == Viewport.RENDER_MODE_HIDDEN_SURFACES;
 
-        theScene.activeCamera = viewport.getActiveCamera();
-        theScene.qualityTemplate = viewport.getRendererConfiguration();
+        theScene.setActiveCamera(viewport.getActiveCamera());
+        theScene.setQualityTemplate(viewport.getRendererConfiguration());
 
         if ( raytraced ) {
             theScene.activateSelectedBackground();
@@ -220,8 +220,8 @@ public class AwtDrawingAreaRenderer
         }
         else {
             g.setColor(AwtProjectedLineLayerRenderer.toAwtColor(
-                theScene.simpleBackground.colorInDireccion(
-                    theScene.activeCamera.getFront())));
+                theScene.getSimpleBackground().colorInDireccion(
+                    theScene.getActiveCamera().getFront())));
             g.fillRect(x, y, width, height);
         }
 
@@ -290,7 +290,7 @@ public class AwtDrawingAreaRenderer
     private void drawGizmos(Graphics2D g, Viewport viewport, int x, int y,
                             int width, int height)
     {
-        Camera camera = theScene.activeCamera;
+        Camera camera = theScene.getActiveCamera();
 
         gizmoDrawList.clear();
         switch ( gizmoPresenter.prepareForView(camera) ) {

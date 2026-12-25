@@ -119,7 +119,7 @@ public class JoglTriangularRenderer
         float fillR, float fillG, float fillB,
         float lineR, float lineG, float lineB)
     {
-        if ( polygon == null || polygon.loops == null || polygon.loops.isEmpty() ) {
+        if ( polygon == null || polygon.getLoops() == null || polygon.getLoops().isEmpty() ) {
             return;
         }
         if ( config == null ) {
@@ -181,7 +181,7 @@ public class JoglTriangularRenderer
         List<Float> out = new ArrayList<>(triangleCount * 9);
         for ( int i = 0; i < triangleCount; i++ ) {
             MonotoneDecompositionTriangulator.Triangle t = triangles.get(i);
-            addFillTriangle(out, vertices.get(t.point0), vertices.get(t.point1), vertices.get(t.point2));
+            addFillTriangle(out, vertices.get(t.getPoint0()), vertices.get(t.getPoint1()), vertices.get(t.getPoint2()));
         }
         return out;
     }
@@ -194,9 +194,9 @@ public class JoglTriangularRenderer
     {
         for ( int i = 0; i < triangleCount; i++ ) {
             MonotoneDecompositionTriangulator.Triangle t = triangles.get(i);
-            double[] a = vertices.get(t.point0);
-            double[] b2 = vertices.get(t.point1);
-            double[] c = vertices.get(t.point2);
+            double[] a = vertices.get(t.getPoint0());
+            double[] b2 = vertices.get(t.getPoint1());
+            double[] c = vertices.get(t.getPoint2());
             addLineEdge(positions, colors, a, b2, r, g, b);
             addLineEdge(positions, colors, b2, c, r, g, b);
             addLineEdge(positions, colors, c, a, r, g, b);
@@ -211,9 +211,9 @@ public class JoglTriangularRenderer
     {
         for ( int i = 0; i < triangleCount; i++ ) {
             MonotoneDecompositionTriangulator.Triangle t = triangles.get(i);
-            addLinePoint(positions, colors, vertices.get(t.point0), r, g, b);
-            addLinePoint(positions, colors, vertices.get(t.point1), r, g, b);
-            addLinePoint(positions, colors, vertices.get(t.point2), r, g, b);
+            addLinePoint(positions, colors, vertices.get(t.getPoint0()), r, g, b);
+            addLinePoint(positions, colors, vertices.get(t.getPoint1()), r, g, b);
+            addLinePoint(positions, colors, vertices.get(t.getPoint2()), r, g, b);
         }
     }
 
@@ -412,17 +412,17 @@ public class JoglTriangularRenderer
     private List<double[]> flattenVertices(Polygon2D polygon)
     {
         List<double[]> vertices = new ArrayList<>();
-        if ( polygon == null || polygon.loops == null ) {
+        if ( polygon == null || polygon.getLoops() == null ) {
             return vertices;
         }
 
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
-            if ( contour.vertices == null ) {
+        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContour contour = polygon.getLoops().get(i);
+            if ( contour.getVertices() == null ) {
                 continue;
             }
-            for ( Vertex2D vertex : contour.vertices ) {
-                vertices.add(new double[] { vertex.x, vertex.y });
+            for ( Vertex2D vertex : contour.getVertices() ) {
+                vertices.add(new double[] { vertex.getX(), vertex.getY() });
             }
         }
         return vertices;

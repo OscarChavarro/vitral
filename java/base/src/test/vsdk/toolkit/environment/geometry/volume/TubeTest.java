@@ -51,7 +51,7 @@ class TubeTest
         // Assert
         assertThat(hitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(3, within(EPS));
-        assertThat(hit.normal.x()).isCloseTo(-1, within(EPS));
+        assertThat(hit.getNormal().x()).isCloseTo(-1, within(EPS));
     }
 
     @Test
@@ -67,7 +67,7 @@ class TubeTest
         // Assert
         assertThat(hitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(1, within(EPS));
-        assertThat(hit.normal.x()).isCloseTo(-1, within(EPS));
+        assertThat(hit.getNormal().x()).isCloseTo(-1, within(EPS));
     }
 
     @Test
@@ -85,7 +85,7 @@ class TubeTest
         // Assert
         assertThat(firstHitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(7, within(EPS));
-        assertThat(hit.normal.z()).isCloseTo(1, within(EPS));
+        assertThat(hit.getNormal().z()).isCloseTo(1, within(EPS));
         assertThat(secondHitFound).isFalse();
         assertThat(thirdHitFound).isFalse();
     }
@@ -103,9 +103,9 @@ class TubeTest
 
         // Assert
         assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(c.boundaries).hasSize(2);
-        assertThat(c.boundaries.get(0).t).isCloseTo(3, within(EPS));
-        assertThat(c.boundaries.get(1).t).isCloseTo(7, within(EPS));
+        assertThat(c.getBoundaries()).hasSize(2);
+        assertThat(c.getBoundaries().get(0).getT()).isCloseTo(3, within(EPS));
+        assertThat(c.getBoundaries().get(1).getT()).isCloseTo(7, within(EPS));
     }
 
     @Test
@@ -122,11 +122,11 @@ class TubeTest
 
         // Assert
         assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(c.insideSegments.get(0)).isFalse();
-        assertThat(c.boundaries).hasSize(4);
+        assertThat(c.getInsideSegments().get(0)).isFalse();
+        assertThat(c.getBoundaries()).hasSize(4);
         for ( int i = 0; i < 4; i++ ) {
-            assertThat(c.boundaries.get(i).t).isCloseTo(expected[i], within(EPS));
-            assertThat(c.insideSegments.get(i + 1)).isEqualTo(i % 2 == 0);
+            assertThat(c.getBoundaries().get(i).getT()).isCloseTo(expected[i], within(EPS));
+            assertThat(c.getInsideSegments().get(i + 1)).isEqualTo(i % 2 == 0);
         }
     }
 
@@ -141,9 +141,9 @@ class TubeTest
         tube.classifyRay(ray(-5, 0, 1, 1, 0, 0), new RayCrossingQuery(3.5, 100), c);
 
         // Assert
-        assertThat(c.insideSegments.get(0)).isTrue();
-        assertThat(c.boundaries).hasSize(3);
-        assertThat(c.boundaries.get(0).t).isCloseTo(4, within(EPS));
+        assertThat(c.getInsideSegments().get(0)).isTrue();
+        assertThat(c.getBoundaries()).hasSize(3);
+        assertThat(c.getBoundaries().get(0).getT()).isCloseTo(4, within(EPS));
     }
 
     @Test
@@ -186,7 +186,7 @@ class TubeTest
         assertThat(washer.isWasher()).isTrue();
         assertThat(firstHitFound).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(5, within(EPS));
-        assertThat(hit.normal.z()).isCloseTo(1, within(EPS));
+        assertThat(hit.getNormal().z()).isCloseTo(1, within(EPS));
 
         // Action
         boolean secondHitFound = washer.doIntersectionFirstHit(ray(1.5, 0, -5, 0, 0, 1), hit);
@@ -197,11 +197,11 @@ class TubeTest
 
         // Assert
         assertThat(secondHitFound).isTrue();
-        assertThat(hit.normal.z()).isCloseTo(-1, within(EPS));
+        assertThat(hit.getNormal().z()).isCloseTo(-1, within(EPS));
         assertThat(thirdHitFound).isFalse();
         assertThat(firstContainment).isEqualTo(Geometry.LIMIT);
         assertThat(secondContainment).isEqualTo(Geometry.OUTSIDE);
-        assertThat(c.boundaries).isEmpty();
+        assertThat(c.getBoundaries()).isEmpty();
     }
 
     private static void assertValidBrep(PolyhedralBoundedSolid solid,
@@ -237,8 +237,8 @@ class TubeTest
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
             Vector3Dd normal = face.getContainingPlane().getNormal();
-            Vector3Dd p = face.boundariesList.get(0).boundaryStartHalfEdge
-                .startingVertex.position;
+            Vector3Dd p = face.getBoundariesList().get(0).getBoundaryStartHalfEdge()
+                .getStartingVertex().getPosition();
             Vector3Dd centroid = faceCentroid(face);
             if ( Math.abs(normal.z()) > 0.5 ) {
                 // Caps: outward along Z
@@ -272,7 +272,7 @@ class TubeTest
         assertThat(topology.getEdgeCount()).isEqualTo(2 * n);
         assertThat(topology.getFaceCount()).isEqualTo(2);
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            assertThat(solid.getPolygonsList().get(i).boundariesList.size())
+            assertThat(solid.getPolygonsList().get(i).getBoundariesList().size())
                 .isEqualTo(2);
         }
     }
@@ -293,12 +293,12 @@ class TubeTest
 
     private static Vector3Dd faceCentroid(_PolyhedralBoundedSolidFace face)
     {
-        var start = face.boundariesList.get(0).boundaryStartHalfEdge;
+        var start = face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
         var he = start;
         Vector3Dd sum = new Vector3Dd(0, 0, 0);
         int count = 0;
         do {
-            sum = sum.add(he.startingVertex.position);
+            sum = sum.add(he.getStartingVertex().getPosition());
             count++;
             he = he.next();
         } while ( he != start );

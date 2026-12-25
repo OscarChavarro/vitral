@@ -280,7 +280,7 @@ class ScaleGizmoInteractionTechniqueTest
         ScaleGizmoInteractionTechnique technique = new ScaleGizmoInteractionTechnique(gizmo);
         KeyEvent digit = new KeyEvent();
 
-        digit.unicodeId = '5';
+        digit.setUnicodeId('5');
 
         // Action
         boolean isInputGizmoKey = technique.isInputGizmoKey(digit);

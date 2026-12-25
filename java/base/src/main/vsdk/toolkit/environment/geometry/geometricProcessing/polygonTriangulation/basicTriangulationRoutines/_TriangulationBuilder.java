@@ -39,7 +39,7 @@ public class _TriangulationBuilder {
 
         private double center(int index, boolean x) {
             _ConstraintPiece p = pieces.get(index);
-            return x ? p.getStart().x / 2 + p.getEnd().x / 2 : p.getStart().y / 2 + p.getEnd().y / 2;
+            return x ? p.getStart().x() / 2 + p.getEnd().x() / 2 : p.getStart().y() / 2 + p.getEnd().y() / 2;
         }
 
         private int build(int begin, int end) {
@@ -53,16 +53,16 @@ public class _TriangulationBuilder {
                 _ConstraintPiece p = pieces.get(order[i]);
                 Vector2Dd a = p.getStart();
                 Vector2Dd b = p.getEnd();
-                double dx = b.x - a.x;
-                double dy = b.y - a.y;
+                double dx = b.x() - a.x();
+                double dy = b.y() - a.y();
                 double length = Math.sqrt(dx * dx + dy * dy);
-                double magnitude = Math.max(Math.max(Math.abs(a.x), Math.abs(a.y)),
-                    Math.max(Math.abs(b.x), Math.abs(b.y)));
+                double magnitude = Math.max(Math.max(Math.abs(a.x()), Math.abs(a.y())),
+                    Math.max(Math.abs(b.x()), Math.abs(b.y())));
                 double margin = 2.0e-12 * (length + magnitude);
-                double minX = Math.min(a.x, b.x) - margin;
-                double maxX = Math.max(a.x, b.x) + margin;
-                double minY = Math.min(a.y, b.y) - margin;
-                double maxY = Math.max(a.y, b.y) + margin;
+                double minX = Math.min(a.x(), b.x()) - margin;
+                double maxX = Math.max(a.x(), b.x()) + margin;
+                double minY = Math.min(a.y(), b.y()) - margin;
+                double maxY = Math.max(a.y(), b.y()) + margin;
                 if (i == begin) {
                     node.minX = minX; node.maxX = maxX; node.minY = minY; node.maxY = maxY;
                 }
@@ -106,7 +106,7 @@ public class _TriangulationBuilder {
         boolean empty() { return count == 0; }
         boolean contains(int index, Vector2Dd p) {
             Node n = nodes[index];
-            return p.x >= n.minX && p.x <= n.maxX && p.y >= n.minY && p.y <= n.maxY;
+            return p.x() >= n.minX && p.x() <= n.maxX && p.y() >= n.minY && p.y() <= n.maxY;
         }
         int left(int index) { return nodes[index].left; }
         int right(int index) { return nodes[index].right; }
@@ -122,7 +122,7 @@ public class _TriangulationBuilder {
         candidateEdges = new ArrayList<>();
         for (int i = 0; i < result.getVertexCount(); ++i) {
             Vector2Dd vertex = result.getVertex(i);
-            indices.putIfAbsent(new _PlanarPointKey(vertex.x, vertex.y), i);
+            indices.putIfAbsent(new _PlanarPointKey(vertex.x(), vertex.y()), i);
         }
         int firstConstraintVertex = result.getVertexCount();
         result.setConstraintCounts(constraints.getSegmentCount(), constraints.getPointCount());
@@ -144,7 +144,7 @@ public class _TriangulationBuilder {
     /** Index of the vertex at the position, which is added if there is not one yet. */
     public int indexOf(Vector2Dd position) {
         int nextIndex = result.getVertexCount();
-        Integer index = indices.putIfAbsent(new _PlanarPointKey(position.x, position.y), nextIndex);
+        Integer index = indices.putIfAbsent(new _PlanarPointKey(position.x(), position.y()), nextIndex);
         if (index == null) {
             result.addVertex(position);
             return nextIndex;
@@ -175,21 +175,21 @@ public class _TriangulationBuilder {
     private static boolean isOnPiece(Vector2Dd point, _ConstraintPiece piece) {
         Vector2Dd start = piece.getStart();
         Vector2Dd end = piece.getEnd();
-        if ((point.x == start.x && point.y == start.y) || (point.x == end.x && point.y == end.y)) {
+        if ((point.x() == start.x() && point.y() == start.y()) || (point.x() == end.x() && point.y() == end.y())) {
             return true;
         }
-        double dx = end.x - start.x;
-        double dy = end.y - start.y;
+        double dx = end.x() - start.x();
+        double dy = end.y() - start.y();
         double length = Math.sqrt(dx * dx + dy * dy);
         if (length == 0.0) {
             return false;
         }
         double magnitude = Math.max(
-            Math.max(Math.abs(start.x), Math.abs(start.y)),
-            Math.max(Math.abs(end.x), Math.abs(end.y)));
+            Math.max(Math.abs(start.x()), Math.abs(start.y())),
+            Math.max(Math.abs(end.x()), Math.abs(end.y())));
         double tolerance = PIECE_TOLERANCE * (length + magnitude);
-        double px = point.x - start.x;
-        double py = point.y - start.y;
+        double px = point.x() - start.x();
+        double py = point.y() - start.y();
         double along = (px * dx + py * dy) / length;
         double across = (dx * py - dy * px) / length;
         return Math.abs(across) <= tolerance && along >= -tolerance && along <= length + tolerance;

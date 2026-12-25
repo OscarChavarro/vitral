@@ -170,7 +170,7 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         List<Light> activeLights = Jogl4LightRenderer.getActiveLights();
         Vector3Dd cameraPosition = camera.getPosition();
 
-        if ( quality.isSurfacesSet() && mesh.vertexCount > 0 ) {
+        if ( quality.isSurfacesSet() && mesh.getVertexCount() > 0 ) {
             gl.glEnable(GL4.GL_DEPTH_TEST);
             gl.glDepthMask(true);
             gl.glDepthFunc(GL4.GL_LESS);
@@ -189,7 +189,7 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
                  RendererConfiguration.SHADING_TYPE_FLAT ) {
                 PolyhedralBoundedSolidShading.FlatShadedTriangles flatSurfaces =
                     PolyhedralBoundedSolidShading.buildFlatShadedTriangles(
-                        mesh.positions, mesh.normals, modelMatrix,
+                        mesh.getPositions(), mesh.getNormals(), modelMatrix,
                         modelViewITLocal, material, activeLights,
                         cameraPosition);
                 if ( flatSurfaces.getPositions().length > 0 ) {
@@ -331,21 +331,21 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         gl.glBindVertexArray(meshVaoId);
 
         gl.glBindBuffer(GL4.GL_ARRAY_BUFFER, meshPositionVboId);
-        upload(gl, mesh.positions);
+        upload(gl, mesh.getPositions());
         gl.glEnableVertexAttribArray(0);
         gl.glVertexAttribPointer(0, 4, GL4.GL_FLOAT, false, 0, 0L);
 
         gl.glBindBuffer(GL4.GL_ARRAY_BUFFER, meshNormalVboId);
-        upload(gl, mesh.normals);
+        upload(gl, mesh.getNormals());
         gl.glEnableVertexAttribArray(1);
         gl.glVertexAttribPointer(1, 3, GL4.GL_FLOAT, false, 0, 0L);
 
         gl.glBindBuffer(GL4.GL_ARRAY_BUFFER, meshUvVboId);
-        upload(gl, mesh.uvs);
+        upload(gl, mesh.getUvs());
         gl.glEnableVertexAttribArray(2);
         gl.glVertexAttribPointer(2, 2, GL4.GL_FLOAT, false, 0, 0L);
 
-        gl.glDrawArrays(mode, 0, mesh.vertexCount);
+        gl.glDrawArrays(mode, 0, mesh.getVertexCount());
 
         gl.glDisableVertexAttribArray(0);
         gl.glDisableVertexAttribArray(1);
@@ -496,20 +496,20 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
         GLU.gluTessCallback(tess, GLU.GLU_TESS_ERROR, collector);
 
         GLU.gluTessBeginPolygon(tess, null);
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
             GLU.gluTessBeginContour(tess);
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge start = he;
             do {
                 he = he.next();
                 if ( he == null ) {
                     break;
                 }
-                Vector3Dd p = he.startingVertex.position;
+                Vector3Dd p = he.getStartingVertex().getPosition();
                 double[] vertex = new double[] { p.x(), p.y(), p.z() };
                 collector.keepReference(vertex);
                 GLU.gluTessVertex(tess, vertex, 0, vertex);
@@ -532,10 +532,10 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
 
     static final class MeshData
     {
-        final float[] positions;
-        final float[] normals;
-        final float[] uvs;
-        final int vertexCount;
+        private final float[] positions;
+        private final float[] normals;
+        private final float[] uvs;
+        private final int vertexCount;
 
         private MeshData(float[] positions, float[] normals, float[] uvs)
         {
@@ -543,6 +543,26 @@ public class Jogl4PolyhedralBoundedSolidRenderer extends Jogl4Renderer
             this.normals = normals;
             this.uvs = uvs;
             this.vertexCount = positions.length / 4;
+        }
+
+        public float[] getPositions()
+        {
+            return positions;
+        }
+
+        public float[] getNormals()
+        {
+            return normals;
+        }
+
+        public float[] getUvs()
+        {
+            return uvs;
+        }
+
+        public int getVertexCount()
+        {
+            return vertexCount;
         }
     }
 

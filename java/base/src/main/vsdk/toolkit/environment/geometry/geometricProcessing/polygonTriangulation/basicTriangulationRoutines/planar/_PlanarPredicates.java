@@ -53,12 +53,12 @@ public class _PlanarPredicates {
 
     private static <Number extends _PlanarNumber<Number>> Number determinant(
         _Coordinates<Number> u, _Coordinates<Number> v) {
-        return u.x.multiply(v.y).subtract(u.y.multiply(v.x));
+        return u.getX().multiply(v.getY()).subtract(u.getY().multiply(v.getX()));
     }
 
     private static <Number extends _PlanarNumber<Number>> Number dotProduct(
         _Coordinates<Number> u, _Coordinates<Number> v) {
-        return u.x.multiply(v.x).add(u.y.multiply(v.y));
+        return u.getX().multiply(v.getX()).add(u.getY().multiply(v.getY()));
     }
 
     private static <Number extends _PlanarNumber<Number>> boolean findOrientation(
@@ -110,15 +110,15 @@ public class _PlanarPredicates {
         // Everything is relative to the first corner of the triangle, where the
         // circumcenter is (q2*r.y - r2*q.y, r2*q.x - q2*r.x) / (2*determinant(q, r)),
         // with q2 and r2 the squared lengths of q and r.
-        _Coordinates<Number> origin = new _Coordinates<>(triangle.corners[0], numberType);
+        _Coordinates<Number> origin = new _Coordinates<>(triangle.getCorners()[0], numberType);
         _Coordinates<Number> q =
-            new _Coordinates<>(origin, new _Coordinates<>(triangle.corners[1], numberType));
+            new _Coordinates<>(origin, new _Coordinates<>(triangle.getCorners()[1], numberType));
         _Coordinates<Number> r =
-            new _Coordinates<>(origin, new _Coordinates<>(triangle.corners[2], numberType));
-        _Coordinates<Number> source = new _Coordinates<>(segment.source, numberType);
+            new _Coordinates<>(origin, new _Coordinates<>(triangle.getCorners()[2], numberType));
+        _Coordinates<Number> source = new _Coordinates<>(segment.getSource(), numberType);
         _Coordinates<Number> start = new _Coordinates<>(origin, source);
         _Coordinates<Number> direction =
-            new _Coordinates<>(source, new _Coordinates<>(segment.target, numberType));
+            new _Coordinates<>(source, new _Coordinates<>(segment.getTarget(), numberType));
         Number doubleArea = determinant(q, r);
         Number result = dotProduct(r, r)
                             .multiply(dotProduct(direction, q))
@@ -144,21 +144,21 @@ public class _PlanarPredicates {
     the difference with `Vector2Dd.equals`.
     */
     public static boolean areEqual(Vector2Dd p, Vector2Dd q) {
-        return p.x == q.x && p.y == q.y;
+        return p.x() == q.x() && p.y() == q.y();
     }
 
     public static int compareX(Vector2Dd p, Vector2Dd q) {
-        return compare(p.x, q.x);
+        return compare(p.x(), q.x());
     }
 
     public static int compareY(Vector2Dd p, Vector2Dd q) {
-        return compare(p.y, q.y);
+        return compare(p.y(), q.y());
     }
 
     /** Lexicographic order: first x, then y. */
     public static int compareXY(Vector2Dd p, Vector2Dd q) {
-        int order = compare(p.x, q.x);
-        return order != 0 ? order : compare(p.y, q.y);
+        int order = compare(p.x(), q.x());
+        return order != 0 ? order : compare(p.y(), q.y());
     }
 
     /**
@@ -177,10 +177,10 @@ public class _PlanarPredicates {
     the one that the article proves, 8.8872057372592758e-16, so the filter is still valid.
     */
     public static int orientation(Vector2Dd p, Vector2Dd q, Vector2Dd r) {
-        double pqx = q.x - p.x;
-        double pqy = q.y - p.y;
-        double prx = r.x - p.x;
-        double pry = r.y - p.y;
+        double pqx = q.x() - p.x();
+        double pqy = q.y() - p.y();
+        double prx = r.x() - p.x();
+        double pry = r.y() - p.y();
         double xExtent = larger(Math.abs(pqx), Math.abs(prx));
         double yExtent = larger(Math.abs(pqy), Math.abs(pry));
         double smallest = smaller(xExtent, yExtent);
@@ -217,16 +217,16 @@ public class _PlanarPredicates {
     constants: they are the ones of CGAL.
     */
     public static int sideOfOrientedCircle(Vector2Dd p, Vector2Dd q, Vector2Dd r, Vector2Dd t) {
-        double pqx = q.x - p.x;
-        double pqy = q.y - p.y;
-        double prx = r.x - p.x;
-        double pry = r.y - p.y;
-        double ptx = t.x - p.x;
-        double pty = t.y - p.y;
-        double qtx = t.x - q.x;
-        double qty = t.y - q.y;
-        double qrx = r.x - q.x;
-        double qry = r.y - q.y;
+        double pqx = q.x() - p.x();
+        double pqy = q.y() - p.y();
+        double prx = r.x() - p.x();
+        double pry = r.y() - p.y();
+        double ptx = t.x() - p.x();
+        double pty = t.y() - p.y();
+        double qtx = t.x() - q.x();
+        double qty = t.y() - q.y();
+        double qrx = r.x() - q.x();
+        double qry = r.y() - q.y();
         double xExtent = larger(Math.abs(pqx), Math.abs(prx));
         xExtent = larger(xExtent, larger(Math.abs(ptx), larger(Math.abs(qtx), Math.abs(qrx))));
         double yExtent = larger(Math.abs(pqy), Math.abs(pry));
@@ -292,18 +292,18 @@ public class _PlanarPredicates {
 
     /** Whether the segment and the box have some point in common. */
     public static boolean intersects(_PlanarBox box, _PlanarSegment segment) {
-        Vector2Dd p = segment.source;
-        Vector2Dd q = segment.target;
-        if (larger(p.x, q.x) < box.xMin || smaller(p.x, q.x) > box.xMax || larger(p.y, q.y) < box.yMin ||
-            smaller(p.y, q.y) > box.yMax) {
+        Vector2Dd p = segment.getSource();
+        Vector2Dd q = segment.getTarget();
+        if (larger(p.x(), q.x()) < box.getXMin() || smaller(p.x(), q.x()) > box.getXMax() || larger(p.y(), q.y()) < box.getYMin() ||
+            smaller(p.y(), q.y()) > box.getYMax()) {
             return false;
         }
 
         // The line of the segment only misses the box when it leaves the four
         // corners strictly on the same side.
-        int side = orientation(p, q, new Vector2Dd(box.xMin, box.yMin));
-        return side == 0 || side != orientation(p, q, new Vector2Dd(box.xMax, box.yMin)) ||
-            side != orientation(p, q, new Vector2Dd(box.xMax, box.yMax)) ||
-            side != orientation(p, q, new Vector2Dd(box.xMin, box.yMax));
+        int side = orientation(p, q, new Vector2Dd(box.getXMin(), box.getYMin()));
+        return side == 0 || side != orientation(p, q, new Vector2Dd(box.getXMax(), box.getYMin())) ||
+            side != orientation(p, q, new Vector2Dd(box.getXMax(), box.getYMax())) ||
+            side != orientation(p, q, new Vector2Dd(box.getXMin(), box.getYMax()));
     }
 }

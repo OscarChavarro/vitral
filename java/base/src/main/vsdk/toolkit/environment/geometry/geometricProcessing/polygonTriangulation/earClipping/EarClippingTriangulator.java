@@ -34,14 +34,26 @@ public class EarClippingTriangulator implements PolygonTriangulator {
     concatenated, first loop first).
     */
     public static final class Triangle {
-        public final int point0;
-        public final int point1;
-        public final int point2;
+        private final int point0;
+        private final int point1;
+        private final int point2;
 
         public Triangle(int point0, int point1, int point2) {
             this.point0 = point0;
             this.point1 = point1;
             this.point2 = point2;
+        }
+
+        public int getPoint0() {
+            return point0;
+        }
+
+        public int getPoint1() {
+            return point1;
+        }
+
+        public int getPoint2() {
+            return point2;
         }
     }
 
@@ -52,7 +64,7 @@ public class EarClippingTriangulator implements PolygonTriangulator {
 
         PolygonTriangulation triangulation = new PolygonTriangulation(input);
         for (Triangle triangle : triangles) {
-            triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
+            triangulation.addTriangle(triangle.getPoint0(), triangle.getPoint1(), triangle.getPoint2());
         }
         _TriangulationBuilder.markEdges(triangulation, new ArrayList<>());
         return triangulation;
@@ -109,8 +121,8 @@ public class EarClippingTriangulator implements PolygonTriangulator {
         for (int holeIndex = 0; holeIndex < holes.size(); holeIndex++) {
             _IndexedVertex candidate = holes.get(holeIndex).get(findRightmostVertexIndex(holes.get(holeIndex)));
             if (bestVertex == null ||
-                candidate.x > bestVertex.x + EPSILON ||
-                (Math.abs(candidate.x - bestVertex.x) <= EPSILON && candidate.y < bestVertex.y)) {
+                candidate.getX() > bestVertex.getX() + EPSILON ||
+                (Math.abs(candidate.getX() - bestVertex.getX()) <= EPSILON && candidate.getY() < bestVertex.getY())) {
                 bestVertex = candidate;
                 bestHoleIndex = holeIndex;
             }
@@ -182,8 +194,8 @@ public class EarClippingTriangulator implements PolygonTriangulator {
                 continue;
             }
 
-            double midX = (holeVertex.x + polygonVertex.x) * 0.5;
-            double midY = (holeVertex.y + polygonVertex.y) * 0.5;
+            double midX = (holeVertex.getX() + polygonVertex.getX()) * 0.5;
+            double midY = (holeVertex.getY() + polygonVertex.getY()) * 0.5;
             if (!_FilledRegionFinder.containsPoint(polygon, midX, midY)) {
                 continue;
             }
@@ -250,13 +262,13 @@ public class EarClippingTriangulator implements PolygonTriangulator {
             _IndexedVertex edgeEnd = boundary.get((i + 1) % boundary.size());
 
             if (!_FilledRegionFinder.samePoint(a, edgeStart) && !_FilledRegionFinder.samePoint(b, edgeStart) &&
-                _FilledRegionFinder.pointOnSegment(edgeStart.x, edgeStart.y, a, b)) {
+                _FilledRegionFinder.pointOnSegment(edgeStart.getX(), edgeStart.getY(), a, b)) {
                 return true;
             }
 
             if (allowedVertexIndex >= 0) {
-                if (edgeStart.originalIndex == boundary.get(allowedVertexIndex).originalIndex ||
-                    edgeEnd.originalIndex == boundary.get(allowedVertexIndex).originalIndex) {
+                if (edgeStart.getOriginalIndex() == boundary.get(allowedVertexIndex).getOriginalIndex() ||
+                    edgeEnd.getOriginalIndex() == boundary.get(allowedVertexIndex).getOriginalIndex()) {
                     continue;
                 }
             }
@@ -316,9 +328,9 @@ public class EarClippingTriangulator implements PolygonTriangulator {
                 }
 
                 output.add(new Triangle(
-                    previous.originalIndex,
-                    current.originalIndex,
-                    next.originalIndex));
+                    previous.getOriginalIndex(),
+                    current.getOriginalIndex(),
+                    next.getOriginalIndex()));
                 work.remove(i);
                 simplifyCollinearVertices(work);
                 clippedEar = true;
@@ -333,9 +345,9 @@ public class EarClippingTriangulator implements PolygonTriangulator {
         if (work.size() == 3 && !hasRepeatedVertex(work.get(0), work.get(1), work.get(2)) &&
             Math.abs(cross(work.get(0), work.get(1), work.get(2))) > EPSILON) {
             output.add(new Triangle(
-                work.get(0).originalIndex,
-                work.get(1).originalIndex,
-                work.get(2).originalIndex));
+                work.get(0).getOriginalIndex(),
+                work.get(1).getOriginalIndex(),
+                work.get(2).getOriginalIndex()));
             return true;
         }
 
@@ -347,9 +359,9 @@ public class EarClippingTriangulator implements PolygonTriangulator {
         _IndexedVertex b,
         _IndexedVertex c)
     {
-        return a.originalIndex == b.originalIndex ||
-            b.originalIndex == c.originalIndex ||
-            a.originalIndex == c.originalIndex;
+        return a.getOriginalIndex() == b.getOriginalIndex() ||
+            b.getOriginalIndex() == c.getOriginalIndex() ||
+            a.getOriginalIndex() == c.getOriginalIndex();
     }
 
     private static void simplifyCollinearVertices(ArrayList<_IndexedVertex> polygon) {
@@ -378,8 +390,8 @@ public class EarClippingTriangulator implements PolygonTriangulator {
         _IndexedVertex bestVertex = contour.get(0);
         for (int i = 1; i < contour.size(); i++) {
             _IndexedVertex candidate = contour.get(i);
-            if (candidate.x > bestVertex.x + EPSILON ||
-                (Math.abs(candidate.x - bestVertex.x) <= EPSILON && candidate.y < bestVertex.y)) {
+            if (candidate.getX() > bestVertex.getX() + EPSILON ||
+                (Math.abs(candidate.getX() - bestVertex.getX()) <= EPSILON && candidate.getY() < bestVertex.getY())) {
                 bestVertex = candidate;
                 bestIndex = i;
             }
@@ -407,12 +419,12 @@ public class EarClippingTriangulator implements PolygonTriangulator {
     }
 
     private static double cross(_IndexedVertex a, _IndexedVertex b, _IndexedVertex c) {
-        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        return (b.getX() - a.getX()) * (c.getY() - a.getY()) - (b.getY() - a.getY()) * (c.getX() - a.getX());
     }
 
     private static double squaredDistance(_IndexedVertex a, _IndexedVertex b) {
-        double dx = a.x - b.x;
-        double dy = a.y - b.y;
+        double dx = a.getX() - b.getX();
+        double dy = a.getY() - b.getY();
         return dx * dx + dy * dy;
     }
 
@@ -433,7 +445,7 @@ public class EarClippingTriangulator implements PolygonTriangulator {
 
         if (Math.abs(abC) <= EPSILON && Math.abs(abD) <= EPSILON &&
             Math.abs(cdA) <= EPSILON && Math.abs(cdB) <= EPSILON) {
-            return rangesOverlap(a.x, b.x, c.x, d.x) && rangesOverlap(a.y, b.y, c.y, d.y);
+            return rangesOverlap(a.getX(), b.getX(), c.getX(), d.getX()) && rangesOverlap(a.getY(), b.getY(), c.getY(), d.getY());
         }
 
         return ((abC > EPSILON && abD < -EPSILON) || (abC < -EPSILON && abD > EPSILON)) &&

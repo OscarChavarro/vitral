@@ -24,8 +24,8 @@ public class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
     public static void insertBoundary(
         ArrayList<_BoundaryEdge> boundary, double edgeLength, _ConstrainedMesh mesh) {
         for (int edge = 0; edge < boundary.size(); ++edge) {
-            Vector2Dd a = boundary.get(edge).start;
-            Vector2Dd b = boundary.get(edge).end;
+            Vector2Dd a = boundary.get(edge).getStart();
+            Vector2Dd b = boundary.get(edge).getEnd();
             int pieces = 1;
             if (edgeLength > 0.0) {
                 double length = Math.sqrt(_PlanarConstructions.squaredDistance(a, b));
@@ -35,7 +35,7 @@ public class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
             for (int i = 1; i <= pieces; ++i) {
                 double t = (double) i / pieces;
                 Vector2Dd point = i == pieces ? new Vector2Dd(b) :
-                                                new Vector2Dd(a.x + t * (b.x - a.x), a.y + t * (b.y - a.y));
+                                                new Vector2Dd(a.x() + t * (b.x() - a.x()), a.y() + t * (b.y() - a.y()));
                 _DelaunayMeshVertexBase2 current = mesh.insert(point);
                 if (current != previous) {
                     mesh.insertConstraint(previous, current);
@@ -58,11 +58,11 @@ public class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
     private static boolean isInside(ArrayList<_BoundaryEdge> boundary, Vector2Dd point) {
         boolean inside = false;
         for (int i = 0; i < boundary.size(); ++i) {
-            Vector2Dd a = boundary.get(i).start;
-            Vector2Dd b = boundary.get(i).end;
-            if ((a.y > point.y) != (b.y > point.y)) {
+            Vector2Dd a = boundary.get(i).getStart();
+            Vector2Dd b = boundary.get(i).getEnd();
+            if ((a.y() > point.y()) != (b.y() > point.y())) {
                 int side = _PlanarPredicates.orientation(a, b, point);
-                if ((b.y > a.y && side > 0) || (b.y < a.y && side < 0)) {
+                if ((b.y() > a.y() && side > 0) || (b.y() < a.y() && side < 0)) {
                     inside = !inside;
                 }
             }
@@ -134,7 +134,7 @@ public class _ConstrainedMesh extends _ConstrainedDelaunayTriangulation2 {
 
     public static double signedArea(_ConstrainedMesh mesh, _DelaunayMeshFaceBase2 face) {
         _PlanarTriangle triangle = mesh.triangle(face);
-        return _PlanarConstructions.signedArea(triangle.corners[0], triangle.corners[1], triangle.corners[2]);
+        return _PlanarConstructions.signedArea(triangle.getCorners()[0], triangle.getCorners()[1], triangle.getCorners()[2]);
     }
 
     public static double interiorArea(_ConstrainedMesh mesh) {

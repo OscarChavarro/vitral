@@ -19,8 +19,8 @@ class _GridTriangleRayTest implements PrimitiveRayTest {
     private final double[] v = new double[1];
 
     int best;
-    double bestU;
-    double bestV;
+    private double bestU;
+    private double bestV;
 
     _GridTriangleRayTest()
     {
@@ -60,5 +60,15 @@ class _GridTriangleRayTest implements PrimitiveRayTest {
         bestV = v[0];
         hitT[0] = rayParameter[0];
         return true;
+    }
+
+    public double getBestU()
+    {
+        return bestU;
+    }
+
+    public double getBestV()
+    {
+        return bestV;
     }
 }

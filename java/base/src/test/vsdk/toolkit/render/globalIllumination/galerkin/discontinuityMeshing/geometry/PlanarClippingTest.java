@@ -66,9 +66,9 @@ class PlanarClippingTest {
         PlanarClipping.makeCounterClockwise(clockwise);
 
         // Assert
-        expectDoubleEq(2.0, polygon.get(1).x);
+        expectDoubleEq(2.0, polygon.get(1).x());
         expectDoubleEq(2.0, PlanarClipping.doubleSignedArea(clockwise));
-        expectDoubleEq(2.0, clockwise.get(0).x);
+        expectDoubleEq(2.0, clockwise.get(0).x());
     }
 
     @Test
@@ -83,10 +83,10 @@ class PlanarClippingTest {
 
         // Assert
         expectTrue(kept);
-        expectNear(0.0, a.x, TOLERANCE);
-        expectNear(1.0, b.x, TOLERANCE);
-        expectNear(0.25, a.y, TOLERANCE);
-        expectNear(0.25, b.y, TOLERANCE);
+        expectNear(0.0, a.x(), TOLERANCE);
+        expectNear(1.0, b.x(), TOLERANCE);
+        expectNear(0.25, a.y(), TOLERANCE);
+        expectNear(0.25, b.y(), TOLERANCE);
     }
 
     @Test
@@ -120,8 +120,8 @@ class PlanarClippingTest {
 
         // Assert
         expectTrue(kept);
-        expectNear(-0.125, a.y, TOLERANCE);
-        expectNear(1.125, b.y, TOLERANCE);
+        expectNear(-0.125, a.y(), TOLERANCE);
+        expectNear(1.125, b.y(), TOLERANCE);
     }
 
     @Test
@@ -135,8 +135,8 @@ class PlanarClippingTest {
         // Assert
         expectNear(0.5, PlanarClipping.doubleSignedArea(clipped), TOLERANCE);
         for ( int i = 0; i < clipped.size(); i++ ) {
-            expectTrue(clipped.get(i).x >= 0.5 - TOLERANCE && clipped.get(i).x <= 1.0 + TOLERANCE);
-            expectTrue(clipped.get(i).y >= 0.5 - TOLERANCE && clipped.get(i).y <= 1.0 + TOLERANCE);
+            expectTrue(clipped.get(i).x() >= 0.5 - TOLERANCE && clipped.get(i).x() <= 1.0 + TOLERANCE);
+            expectTrue(clipped.get(i).y() >= 0.5 - TOLERANCE && clipped.get(i).y() <= 1.0 + TOLERANCE);
         }
     }
 
@@ -215,10 +215,10 @@ class PlanarClippingTest {
 
         // Assert: from the start of the segment to its end
         expectEq(4, pieces.size());
-        expectNear(4.0, pieces.get(0).x, TOLERANCE);
-        expectNear(3.0, pieces.get(1).x, TOLERANCE);
-        expectNear(1.0, pieces.get(2).x, TOLERANCE);
-        expectNear(0.0, pieces.get(3).x, TOLERANCE);
+        expectNear(4.0, pieces.get(0).x(), TOLERANCE);
+        expectNear(3.0, pieces.get(1).x(), TOLERANCE);
+        expectNear(1.0, pieces.get(2).x(), TOLERANCE);
+        expectNear(0.0, pieces.get(3).x(), TOLERANCE);
     }
 
     @Test
@@ -238,8 +238,8 @@ class PlanarClippingTest {
 
         // Assert
         expectEq(2, pieces.size());
-        expectNear(0.25, pieces.get(0).x, TOLERANCE);
-        expectNear(1.75, pieces.get(1).x, TOLERANCE);
+        expectNear(0.25, pieces.get(0).x(), TOLERANCE);
+        expectNear(1.75, pieces.get(1).x(), TOLERANCE);
         expectEq(0, none.size());
     }
 
@@ -258,7 +258,7 @@ class PlanarClippingTest {
         PlanarClipping.copyPolygon(source, target);
 
         // Assert
-        expectEq(2, target.loops.size());
+        expectEq(2, target.getLoops().size());
         expectEq(1, PlanarClipping.classifyPoint(target, new Vector2Dd(0.5, 2), TOLERANCE));
         expectEq(-1, PlanarClipping.classifyPoint(target, new Vector2Dd(2, 2), TOLERANCE));
     }
@@ -300,9 +300,9 @@ class PlanarClippingTest {
         PlanarClipping.sanitizePolygon(source, 1.0e-7, 1.0e-5, target);
 
         // Assert
-        expectEq(2, target.loops.size());
-        expectEq(4, target.loops.get(0).vertices.size());
-        expectEq(4, target.loops.get(1).vertices.size());
+        expectEq(2, target.getLoops().size());
+        expectEq(4, target.getLoops().get(0).getVertices().size());
+        expectEq(4, target.getLoops().get(1).getVertices().size());
         expectEq(1, PlanarClipping.classifyPoint(target, new Vector2Dd(2, 2), TOLERANCE));
         expectEq(1, PlanarClipping.classifyPoint(target, new Vector2Dd(20.5, 0.5), TOLERANCE));
     }
@@ -338,7 +338,7 @@ class PlanarClippingTest {
 
         // Assert
         expectEq(2, hull.size());
-        expectDoubleEq(0.0, hull.get(0).y);
-        expectDoubleEq(1.0, hull.get(1).y);
+        expectDoubleEq(0.0, hull.get(0).y());
+        expectDoubleEq(1.0, hull.get(1).y());
     }
 }

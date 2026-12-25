@@ -158,7 +158,7 @@ public class ApplicationModel
     */
     public void useImportedSceneCameraInViewports()
     {
-        Camera importedCamera = scene.activeCamera;
+        Camera importedCamera = scene.getActiveCamera();
         for ( ViewportSet viewportSet : viewportSets ) {
             for ( Viewport viewport : viewportSet.getViewports() ) {
                 Camera perspectiveCamera = viewport.getPerspectiveCamera();
@@ -184,22 +184,22 @@ public class ApplicationModel
 
     public Camera getCamera()
     {
-        return scene.camera;
+        return scene.getCamera();
     }
 
     public Camera getActiveCamera()
     {
-        return scene.activeCamera;
+        return scene.getActiveCamera();
     }
 
     public void setActiveCamera(Camera activeCamera)
     {
-        scene.activeCamera = activeCamera;
+        scene.setActiveCamera(activeCamera);
     }
 
     public List<Light> getLights()
     {
-        return scene.scene.getLights();
+        return scene.getScene().getLights();
     }
 
     /**
@@ -219,7 +219,7 @@ public class ApplicationModel
 
     public List<SimpleBody> getSimpleBodies()
     {
-        return scene.scene.getSimpleBodies();
+        return scene.getScene().getSimpleBodies();
     }
 
     /**
@@ -256,8 +256,8 @@ public class ApplicationModel
     {
         Viewport viewport = getDrawingArea().getViewportSet().getSelectedViewport();
         if ( viewport != null ) {
-            scene.activeCamera = viewport.getActiveCamera();
-            scene.qualityTemplate.clone(viewport.getRendererConfiguration());
+            scene.setActiveCamera(viewport.getActiveCamera());
+            scene.getQualityTemplate().clone(viewport.getRendererConfiguration());
         }
         scene.raytrace(raytracedImage);
     }
@@ -370,13 +370,13 @@ public class ApplicationModel
             Intersection closest = null;
             double closestT = Double.MAX_VALUE;
 
-            for ( SimpleBody body : scene.scene.getSimpleBodies() ) {
+            for ( SimpleBody body : scene.getScene().getSimpleBodies() ) {
                 RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL);
                 if ( body.doIntersectionFirstHit(ray, hit) && hit.hasHitDistance() ) {
                     double t = hit.getHitDistance();
                     if ( t > VSDK.EPSILON && t < closestT ) {
                         closestT = t;
-                        closest = new Intersection(t, hit.point, hit.normal);
+                        closest = new Intersection(t, hit.getPoint(), hit.getNormal());
                     }
                 }
             }

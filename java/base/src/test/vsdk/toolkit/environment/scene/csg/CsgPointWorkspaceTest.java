@@ -97,8 +97,8 @@ class CsgPointWorkspaceTest
                     ++compared;
                     if (full==GeometryContainment.Inside || full==GeometryContainment.Outside ||
                         full==GeometryContainment.Boundary) ++definite;
-                    expectEq(0, workspace.results.size());
-                    expectEq(0, workspace.path.size());
+                    expectEq(0, workspace.getResults().size());
+                    expectEq(0, workspace.getPath().size());
                 }
             }
         }
@@ -188,8 +188,8 @@ class CsgPointWorkspaceTest
             expectEq(RaySolidQueryStatus.Supported, workspaceStatus);
             expectEq(fresh.size(), reused.size());
             for (long k=0;k<fresh.size();++k) {
-                expectEq(fresh.get(k).leafIndex, reused.get(k).leafIndex);
-                expectEq(fresh.get(k).boundaryIndex, reused.get(k).boundaryIndex);
+                expectEq(fresh.get(k).getLeafIndex(), reused.get(k).getLeafIndex());
+                expectEq(fresh.get(k).getBoundaryIndex(), reused.get(k).getBoundaryIndex());
                 expectDoubleEq(fresh.getT(k), reused.getT(k));
             }
             // Difference: both outer crossings plus the hole crossings inside the ball.

@@ -37,6 +37,7 @@ import vsdk.toolkit.physics.doom.DoomDemoPlayback;
 import vsdk.toolkit.physics.doom.DoomPlayerMotion;
 import vsdk.toolkit.physics.doom.DoomSceneWalker;
 import vsdk.toolkit.render.jogl.Jogl4DoomLineSideElevationRenderer;
+import vsdk.toolkit.render.jogl.Jogl4DoomMapThingViewerRenderer;
 import vsdk.toolkit.render.jogl.Jogl4DoomSectorFlatsRenderer;
 
 /**
@@ -55,7 +56,7 @@ lines with a sector behind them (the doors, the secret doors, the windows)
 and only the one sided walls stop it. Home puts the player at its start
 again. Tab goes to the free camera, over the whole map and looking at its
 center, with a yellow arrow where the player is and facing where it looks
-(`DoomMapThingViewer`), which flies with the keys and the mouse of
+(`Jogl4DoomMapThingViewerRenderer`), which flies with the keys and the mouse of
 `CameraControllerAquynza` (Home puts it over the map again), and back to the
 player where it was. The function keys change the configuration of the
 renderer (`RendererConfigurationController`: F2 wires, F3 surfaces, F7 the
@@ -79,7 +80,7 @@ player. At the eyes of the player only Tab and the keys of the renderer act,
 and the maps do not change while it plays; `stopDemo` goes back to the mode
 before it.
 
-`selectThings` shows things of the map in its scene (`DoomMapThingViewer`):
+`selectThings` shows things of the map in its scene (`Jogl4DoomMapThingViewerRenderer`):
 all of them or one, as blocks of the shape and the color of their category
 (yellow arrows for the starts of the players, red arrows for the monsters,
 cyan stars for the destinations of the teleports...), in both modes: over
@@ -271,7 +272,7 @@ public class DoomMapViewer
     private final RendererConfigurationController qualityController;
     private DoomMapScene scene;
     /// The selected things of the map, and where the player is in the free mode
-    private final DoomMapThingViewer things;
+    private final Jogl4DoomMapThingViewerRenderer things;
     private final DoomMapVertexViewer vertices;
     private final DoomMapLineViewer lines;
     private final DoomMapSectorViewer sectors;
@@ -328,7 +329,7 @@ public class DoomMapViewer
         quality = new RendererConfiguration();
         qualityController = new RendererConfigurationController(quality);
         scene = null;
-        things = new DoomMapThingViewer();
+        things = new Jogl4DoomMapThingViewerRenderer();
         vertices = new DoomMapVertexViewer();
         lines = new DoomMapLineViewer();
         sectors = new DoomMapSectorViewer();
@@ -1679,7 +1680,7 @@ public class DoomMapViewer
             keyPressedInTheDemo(keyEvent);
             return;
         }
-        switch ( keyEvent.keycode ) {
+        switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_PAGEDOWN:
             show(gl, (current + 1) % maps.size());
             break;
@@ -1688,7 +1689,7 @@ public class DoomMapViewer
             break;
           case KeyEvent.KEY_2:
             // Shift-2: the next map, none after the last one
-            if ( (keyEvent.modifierMask & KeyEvent.MASK_SHIFT) == 0 ) {
+            if ( (keyEvent.getModifierMask() & KeyEvent.MASK_SHIFT) == 0 ) {
                 activeController().processKeyPressedEvent(keyEvent);
             }
             else if ( current + 1 < maps.size() ) {
@@ -1697,7 +1698,7 @@ public class DoomMapViewer
             break;
           case KeyEvent.KEY_1:
             // Shift-1: the previous map, none before the first one
-            if ( (keyEvent.modifierMask & KeyEvent.MASK_SHIFT) == 0 ) {
+            if ( (keyEvent.getModifierMask() & KeyEvent.MASK_SHIFT) == 0 ) {
                 activeController().processKeyPressedEvent(keyEvent);
             }
             else if ( current > 0 ) {
@@ -1738,7 +1739,7 @@ public class DoomMapViewer
     */
     private void keyPressedInTheDemo(KeyEvent keyEvent)
     {
-        switch ( keyEvent.keycode ) {
+        switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_TAB:
             setMode(mode == GAME_MODE ? FREE_MODE : GAME_MODE);
             break;

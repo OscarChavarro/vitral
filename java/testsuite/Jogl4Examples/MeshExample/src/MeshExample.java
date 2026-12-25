@@ -58,7 +58,7 @@ public class MeshExample
     private RendererConfigurationController qualityController;
     private MeshMouseInteractionTechniques mouseInteractionTechniques;
     private MeshKeyboardInteractionTechniques keyboardInteractionTechniques;
-    public GLCanvas canvas;
+    private GLCanvas canvas;
     private Jogl4DebuggerRenderer renderer;
 
     public MeshExample(String fileName) {
@@ -255,4 +255,7 @@ public class MeshExample
         ;
     }
 
+    public GLCanvas getCanvas() {
+        return canvas;
+    }
 }

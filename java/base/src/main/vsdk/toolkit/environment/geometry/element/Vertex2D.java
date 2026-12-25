@@ -8,9 +8,9 @@ public class Vertex2D extends FundamentalEntity
 {
     @Serial private static final long serialVersionUID = 20090816L;
 
-    public double x;
-    public double y;
-    public ColorRgb color;
+    private double x;
+    private double y;
+    private ColorRgb color;
 
     public Vertex2D(double x, double y)
     {
@@ -32,5 +32,20 @@ public class Vertex2D extends FundamentalEntity
         String msg = "<" + VSDK.formatDouble(x) + ", " +
             VSDK.formatDouble(y) + ">";
         return msg;
+    }
+
+    public double getX()
+    {
+        return x;
+    }
+
+    public double getY()
+    {
+        return y;
+    }
+
+    public ColorRgb getColor()
+    {
+        return color;
     }
 }

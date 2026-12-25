@@ -158,8 +158,8 @@ public class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
 
         while (!stack.isEmpty()) {
             _HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> constraint = stack.pop();
-            vaa = constraint.first;
-            vbb = constraint.second;
+            vaa = constraint.getFirst();
+            vbb = constraint.getSecond();
             _DelaunayMeshVertexBase2[] vi = new _DelaunayMeshVertexBase2[1];
 
             _DelaunayMeshFaceBase2[] fr = new _DelaunayMeshFaceBase2[1];

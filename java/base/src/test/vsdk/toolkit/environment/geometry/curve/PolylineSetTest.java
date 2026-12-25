@@ -74,10 +74,10 @@ class PolylineSetTest
 
         // Assert
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.t).isCloseTo(2.9, within(TOLERANCE));
-        assertThat(boundary.surfaceIndex).isEqualTo(0);
-        assertThat(lines).isEqualTo(boundary.geometry);
-        assertThat(hit.normal.subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(boundary.getT()).isCloseTo(2.9, within(TOLERANCE));
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(0);
+        assertThat(lines).isEqualTo(boundary.getGeometry());
+        assertThat(hit.getNormal().subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
         assertThat(2 + 4 + 1).isEqualTo(lines.getSegmentCount());
 
         // Past the end of a segment its half sphere is hit; beyond the radius, nothing
@@ -88,8 +88,8 @@ class PolylineSetTest
         // The single point is a sphere, surface index 6
         assertThat(lines.queryFirstHit(Ray.fromAffine(new Vector3Dd(9, 9, 0), new Vector3Dd(0, 0, 1)),
             new RayCrossingQuery(0, 100), null, boundary)).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.t).isCloseTo(8.9, within(TOLERANCE));
-        assertThat(boundary.surfaceIndex).isEqualTo(6);
+        assertThat(boundary.getT()).isCloseTo(8.9, within(TOLERANCE));
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(6);
     }
 
     @Test
@@ -113,7 +113,7 @@ class PolylineSetTest
         assertThat(crossings.surfaceIndices.get(0)).isEqualTo(0);
         assertThat(lines.querySurfaceDetail(Ray.fromAffine(new Vector3Dd(-1, 0, 0), new Vector3Dd(1, 0, 0)),
             new RayBoundary(3.1, lines, false, crossings.surfaceIndices.get(1)), detail)).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(detail.normal.subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(detail.getNormal().subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
     }
 
     @Test
@@ -207,7 +207,7 @@ class PolylineSetTest
         assertThat(solid).isNotNull();
         assertThat(bent).isNotNull();
         _PolyhedralBoundedSolidVertex corner = bent.getVerticesList().get(0);
-        corner.position = corner.position.add(new Vector3Dd(0.25, 0.25, 0.25));
+        corner.setPosition(corner.getPosition().add(new Vector3Dd(0.25, 0.25, 0.25)));
 
         // Action and assert: the flag changes nothing for faces with area
         assertThat(PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, true)).isTrue();
@@ -229,13 +229,13 @@ class PolylineSetTest
             .isEqualTo(RayFirstHitStatus.Hit);
 
         // Action
-        lines.doExtraInformation(ray, boundary.t, extra);
+        lines.doExtraInformation(ray, boundary.getT(), extra);
 
         // Assert
-        assertThat(hit.point.subtract(extra.point).length()).isCloseTo(0.0, within(TOLERANCE));
-        assertThat(hit.normal.subtract(extra.normal).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.getPoint().subtract(extra.getPoint()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.getNormal().subtract(extra.getNormal()).length()).isCloseTo(0.0, within(TOLERANCE));
         // On the cylinder of radius 0.1 around the x axis
-        assertThat(new Vector3Dd(0, hit.point.y(), hit.point.z()).length()).isCloseTo(0.1, within(TOLERANCE));
+        assertThat(new Vector3Dd(0, hit.getPoint().y(), hit.getPoint().z()).length()).isCloseTo(0.1, within(TOLERANCE));
     }
 
     @Test

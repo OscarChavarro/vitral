@@ -159,8 +159,8 @@ public class DoomMapSurfacesTest
     static void expectCorner(DoomSurface wall, int corner, double z, double column, double row)
     {
         expectDoubleEq(z, wall.getVertices().get(corner).z(), "corner " + corner);
-        expectDoubleEq(column, wall.getTexels().get(corner).x, "corner " + corner);
-        expectDoubleEq(row, wall.getTexels().get(corner).y, "corner " + corner);
+        expectDoubleEq(column, wall.getTexels().get(corner).x(), "corner " + corner);
+        expectDoubleEq(row, wall.getTexels().get(corner).y(), "corner " + corner);
     }
 
     @Test
@@ -344,8 +344,8 @@ public class DoomMapSurfacesTest
         final ArrayList<DoomSurface> floors = surfacesOf(plain, "FLOOR");
         final DoomSurface floor = floors.get(0);
         for ( int i = 0; i < floor.getVertices().size(); i++ ) {
-            expectDoubleEq(floor.getVertices().get(i).x(), floor.getTexels().get(i).x);
-            expectDoubleEq(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y);
+            expectDoubleEq(floor.getVertices().get(i).x(), floor.getTexels().get(i).x());
+            expectDoubleEq(-floor.getVertices().get(i).y(), floor.getTexels().get(i).y());
         }
         expectTrue(floor.isFlat());
     }

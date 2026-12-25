@@ -109,13 +109,13 @@ class PolynomialSurfaceTest
                     .isEqualTo(i % 2 == 0 ? RayCrossingKind.Entering : RayCrossingKind.Leaving);
             }
             assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-            assertThat(classification.boundaries).hasSize(4);
-            assertThat(classification.insideSegments).hasSize(5);
-            for ( int i = 0; i < 5; ++i ) assertThat(classification.insideSegments.get(i)).isEqualTo(i % 2 == 1);
+            assertThat(classification.getBoundaries()).hasSize(4);
+            assertThat(classification.getInsideSegments()).hasSize(5);
+            for ( int i = 0; i < 5; ++i ) assertThat(classification.getInsideSegments().get(i)).isEqualTo(i % 2 == 1);
             assertThat(firstHitStatus).isEqualTo(RayFirstHitStatus.Hit);
-            expectNear(boundary.t, 1.25, 1e-9);
-            expectNear(hit.point.x(), -2.5, 1e-9);
-            expectNear(hit.normal.x(), -1, 1e-9);
+            expectNear(boundary.getT(), 1.25, 1e-9);
+            expectNear(hit.getPoint().x(), -2.5, 1e-9);
+            expectNear(hit.getNormal().x(), -1, 1e-9);
             assertThat(secondHitStatus).isEqualTo(RayFirstHitStatus.Miss);
         }
     }
@@ -175,9 +175,9 @@ class PolynomialSurfaceTest
 
         // Assert
         assertThat(firstStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries).hasSize(2);
-        expectNear(classification.boundaries.get(0).t, 2.2, 1e-8);
-        expectNear(classification.boundaries.get(1).t, 3.8, 1e-8);
+        assertThat(classification.getBoundaries()).hasSize(2);
+        expectNear(classification.getBoundaries().get(0).getT(), 2.2, 1e-8);
+        expectNear(classification.getBoundaries().get(1).getT(), 3.8, 1e-8);
 
         // Action
         RaySolidQueryStatus secondStatus =

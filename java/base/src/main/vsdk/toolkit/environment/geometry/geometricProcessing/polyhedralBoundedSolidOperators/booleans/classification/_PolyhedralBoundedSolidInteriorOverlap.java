@@ -161,9 +161,9 @@ final class _PolyhedralBoundedSolidInteriorOverlap
     {
         int i;
 
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             if ( he == null ) {
                 continue;
@@ -173,8 +173,8 @@ final class _PolyhedralBoundedSolidInteriorOverlap
                 if ( next == null ) {
                     break;
                 }
-                addCut(he.startingVertex.position,
-                    next.startingVertex.position, origin, u, v, cuts);
+                addCut(he.getStartingVertex().getPosition(),
+                    next.getStartingVertex().getPosition(), origin, u, v, cuts);
                 he = next;
             } while ( he != start );
         }
@@ -195,10 +195,10 @@ final class _PolyhedralBoundedSolidInteriorOverlap
         int i;
         int j;
 
-        for ( i = 0; i < otherFace.boundariesList.size(); i++ ) {
+        for ( i = 0; i < otherFace.getBoundariesList().size(); i++ ) {
             _PolyhedralBoundedSolidLoop loop =
-                otherFace.boundariesList.get(i);
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+                otherFace.getBoundariesList().get(i);
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             if ( he == null ) {
                 continue;
@@ -208,8 +208,8 @@ final class _PolyhedralBoundedSolidInteriorOverlap
                 if ( next == null ) {
                     break;
                 }
-                Vector3Dd p = he.startingVertex.position;
-                Vector3Dd q = next.startingVertex.position;
+                Vector3Dd p = he.getStartingVertex().getPosition();
+                Vector3Dd q = next.getStartingVertex().getPosition();
                 double dp = plane.pointDistance(p);
                 double dq = plane.pointDistance(q);
                 boolean pOn = Math.abs(dp) <= eps;
@@ -429,12 +429,12 @@ final class _PolyhedralBoundedSolidInteriorOverlap
 
     private static Vector3Dd firstVertex(_PolyhedralBoundedSolidFace face)
     {
-        if ( face.boundariesList.size() < 1 ||
-             face.boundariesList.get(0).boundaryStartHalfEdge == null ) {
+        if ( face.getBoundariesList().size() < 1 ||
+             face.getBoundariesList().get(0).getBoundaryStartHalfEdge() == null ) {
             return null;
         }
-        return face.boundariesList.get(0).boundaryStartHalfEdge
-            .startingVertex.position;
+        return face.getBoundariesList().get(0).getBoundaryStartHalfEdge()
+            .getStartingVertex().getPosition();
     }
 
     private static Vector3Dd unit(Vector3Dd vector)

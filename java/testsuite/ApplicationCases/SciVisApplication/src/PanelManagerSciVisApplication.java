@@ -24,11 +24,11 @@ public class PanelManagerSciVisApplication extends PanelManager
 
         System.out.println("Show take " + currentTimeTake + ", slice " + currentSlice);
 
-        if ( parent.study == null ) {
+        if ( parent.getStudy() == null ) {
             return;
         }
 
-        img = parent.study.getSliceImageAt(currentTimeTake, currentSlice);
+        img = parent.getStudy().getSliceImageAt(currentTimeTake, currentSlice);
 
         int i;
 
@@ -52,14 +52,14 @@ public class PanelManagerSciVisApplication extends PanelManager
             ViewerPanel p = new ViewerPanel2DSwing(parent, this);
             panels.add(p);
             reorganizePanels();
-            parent.mainWindowWidget.pack();
+            parent.getMainWindowWidget().pack();
         }
         else if ( label.equals("IDC_PANEL_MANAGER_NEW_AREA_3D") ) {
             ViewerPanel p = new ViewerPanel3DJogl(parent, this);
             p.configureTestColor();
             panels.add(p);
             reorganizePanels();
-            parent.mainWindowWidget.pack();
+            parent.getMainWindowWidget().pack();
         }
         else if ( label.equals("IDC_PANEL_MANAGER_DELETE_AREA") ) {
             for ( i = 0; i < panels.size(); i++ ) {
@@ -69,10 +69,10 @@ public class PanelManagerSciVisApplication extends PanelManager
                 }
             }
             reorganizePanels();
-            parent.mainWindowWidget.pack();
+            parent.getMainWindowWidget().pack();
         }
         else { 
-            parent.executorPanel.actionPerformed(ev);
+            parent.getExecutorPanel().actionPerformed(ev);
         }
     }
 }

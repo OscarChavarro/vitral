@@ -5,9 +5,9 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper;
  */
 public class _Polygon2DContourWA {
 
-    public _CircularDoubleLinkedList<_VertexNode2D> vertices;
-    public boolean isClipped = false;
-    public boolean isHole = false;
+    private _CircularDoubleLinkedList<_VertexNode2D> vertices;
+    private boolean clipped = false;
+    private boolean hole = false;
 //    /** Classified signify: is a hole or not. */
 //    public boolean isClassified = false;
 
@@ -27,4 +27,23 @@ public class _Polygon2DContourWA {
         vertices.remove(ind);
     }
 
+    public _CircularDoubleLinkedList<_VertexNode2D> getVertices() {
+        return vertices;
+    }
+
+    public boolean isClipped() {
+        return clipped;
+    }
+
+    public void setClipped(boolean value) {
+        clipped = value;
+    }
+
+    public boolean isHole() {
+        return hole;
+    }
+
+    public void setHole(boolean value) {
+        hole = value;
+    }
 }

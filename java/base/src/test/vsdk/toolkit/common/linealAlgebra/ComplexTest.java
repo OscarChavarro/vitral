@@ -16,8 +16,8 @@ class ComplexTest
 
     private static void expectComplex(Complex actual, double real, double imaginary)
     {
-        assertThat(actual.r).isCloseTo(real, EPS);
-        assertThat(actual.i).isCloseTo(imaginary, EPS);
+        assertThat(actual.getR()).isCloseTo(real, EPS);
+        assertThat(actual.getI()).isCloseTo(imaginary, EPS);
     }
 
     @Test
@@ -54,7 +54,7 @@ class ComplexTest
         // Assert
         assertThat(modulus).isCloseTo(5.0, EPS);
         assertThat(phaseOfNegativeReal).isCloseTo(Math.PI, EPS);
-        expectComplex(rebuilt, first.r, first.i);
+        expectComplex(rebuilt, first.getR(), first.getI());
     }
 
     @Test
@@ -100,10 +100,10 @@ class ComplexTest
         final Complex pythagoras = sine.times(sine).plus(cosine.times(cosine));
 
         // Assert
-        expectComplex(sine, expectedSine.r, expectedSine.i);
-        expectComplex(cosine, expectedCosine.r, expectedCosine.i);
+        expectComplex(sine, expectedSine.getR(), expectedSine.getI());
+        expectComplex(cosine, expectedCosine.getR(), expectedCosine.getI());
         expectComplex(pythagoras, 1.0, 0.0);
-        expectComplex(tangent.times(cosine), sine.r, sine.i);
+        expectComplex(tangent.times(cosine), sine.getR(), sine.getI());
     }
 
     @Test

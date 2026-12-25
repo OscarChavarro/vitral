@@ -32,7 +32,7 @@ public class RayInstancePath {
     }
     public long getSurfaceIndex() { return surfaceIndex; }
     public boolean appendInstance(RayInstanceStep step)
-    { return step.instance != null && instances.add(new RayInstanceStep(step)); }
+    { return step.getInstance() != null && instances.add(new RayInstanceStep(step)); }
     public long getInstanceCount() { return instances.size(); }
     public boolean getInstance(long index, RayInstanceStep result)
     {

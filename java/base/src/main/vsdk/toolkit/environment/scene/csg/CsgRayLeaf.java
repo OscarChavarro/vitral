@@ -53,7 +53,7 @@ public class CsgRayLeaf {
     public void reverseOrientation()
     {
         path.reverseOrientation();
-        for (int i=0;i<classification.boundaries.size();++i)
-            classification.boundaries.get(i).normalReversed=!classification.boundaries.get(i).normalReversed;
+        for (int i=0;i<classification.getBoundaries().size();++i)
+            classification.getBoundaries().get(i).setNormalReversed(!classification.getBoundaries().get(i).isNormalReversed());
     }
 }

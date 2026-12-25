@@ -62,16 +62,16 @@ public abstract class ImplicitSolid extends Solid {
     final Vector3Dd d = ray.getDirection();
     if (!Double.isFinite(o.x()) || !Double.isFinite(o.y()) || !Double.isFinite(o.z()) ||
         !Double.isFinite(d.x()) || !Double.isFinite(d.y()) || !Double.isFinite(d.z()) ||
-        Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT > query.maxT)
+        Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT())
         return RayFirstHitStatus.InvalidInput;
     length[0] = d.length();
     if (!(length[0] > 0) || !Double.isFinite(length[0])) return RayFirstHitStatus.InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double.NEGATIVE_INFINITY ||
-        !Double.isFinite(query.minT)) return RayFirstHitStatus.Unsupported;
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double.NEGATIVE_INFINITY ||
+        !Double.isFinite(query.getMinT())) return RayFirstHitStatus.Unsupported;
     unit[0] = d.multiply(1.0/length[0]);
-    start[0] = o.add(d.multiply(query.minT));
-    maximumDistance[0] = query.maxT == Double.POSITIVE_INFINITY ?
-        Double.POSITIVE_INFINITY : (query.maxT - query.minT)*length[0];
+    start[0] = o.add(d.multiply(query.getMinT()));
+    maximumDistance[0] = query.getMaxT() == Double.POSITIVE_INFINITY ?
+        Double.POSITIVE_INFINITY : (query.getMaxT() - query.getMinT())*length[0];
     if (!Double.isFinite(start[0].x()) || !Double.isFinite(start[0].y()) ||
         !Double.isFinite(start[0].z()) || Double.isNaN(maximumDistance[0]))
         return RayFirstHitStatus.Indeterminate;
@@ -238,8 +238,8 @@ public abstract class ImplicitSolid extends Solid {
     final Vector3Dd start = startH[0], unit = unitH[0];
     final double length = lengthH[0], maximumDistance = maximumDistanceH[0];
     if (status != RayFirstHitStatus.Hit) return status;
-    final double t = query.minT + distances.get((int)(0))/length;
-    if (t > query.maxT) return RayFirstHitStatus.Miss;
+    final double t = query.getMinT() + distances.get((int)(0))/length;
+    if (t > query.getMaxT()) return RayFirstHitStatus.Miss;
     if (boundary != null) boundary.assign(new RayBoundary(t, this));
     if (hit != null) {
         hit.setHitDistance(t);
@@ -252,15 +252,15 @@ public abstract class ImplicitSolid extends Solid {
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
     if (hit != null) hit.clear();
-    if (hit == null || boundary.geometry != this || !Double.isFinite(boundary.t))
+    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-    hit.setHitDistance(boundary.t);
-    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
-    this.doExtraInformation(ray, boundary.t, hit);
-    if (boundary.normalReversed && hit.needsNormal() &&
+    hit.setHitDistance(boundary.getT());
+    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
+    this.doExtraInformation(ray, boundary.getT(), hit);
+    if (boundary.isNormalReversed() && hit.needsNormal() &&
         (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
-        hit.normal = hit.normal.multiply(-1);
+        hit.setNormal(hit.getNormal().multiply(-1));
     return RayFirstHitStatus.Hit;
 }
 
@@ -283,7 +283,7 @@ public abstract class ImplicitSolid extends Solid {
     for (long i = 0; i < distances.size(); ++i) {
         final RayCrossingKind kind = inside.get((int)(i)) == inside.get((int)(i+1)) ? RayCrossingKind.Tangent :
             inside.get((int)(i+1)) ? RayCrossingKind.Entering : RayCrossingKind.Leaving;
-        sink.crossing(new RayCrossing(query.minT + distances.get((int)(i))/length, this, kind));
+        sink.crossing(new RayCrossing(query.getMinT() + distances.get((int)(i))/length, this, kind));
     }
     return RayCrossingSupport.Supported;
 }
@@ -291,8 +291,8 @@ public abstract class ImplicitSolid extends Solid {
     @Override
     public RaySolidQueryStatus classifyRay(Ray ray, RayCrossingQuery query, RaySolidClassification result) {
     result.clear();
-    if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) ||
-        query.minT >= query.maxT) return RaySolidQueryStatus.InvalidInput;
+    if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) ||
+        query.getMinT() >= query.getMaxT()) return RaySolidQueryStatus.InvalidInput;
     ArrayList<Double> distances = new ArrayList<Double>();
     Vector3Dd[] startH = {new Vector3Dd()}, unitH = {new Vector3Dd()};
     double[] lengthH = {0}, maximumDistanceH = {0};
@@ -307,12 +307,12 @@ public abstract class ImplicitSolid extends Solid {
     if (classifySegments(distances, start, unit, maximumDistance, inside) !=
         RaySolidQueryStatus.Supported) return RaySolidQueryStatus.Indeterminate;
     boolean state = inside.get((int)(0));
-    result.insideSegments.add(state);
+    result.getInsideSegments().add(state);
     for (long i = 0; i < distances.size(); ++i) {
         if (inside.get((int)(i+1)) == state) continue;
         state = inside.get((int)(i+1));
-        if (!result.boundaries.add(new RaySolidBoundary(query.minT + distances.get((int)(i))/length, this)) ||
-            !result.insideSegments.add(state)) {
+        if (!result.getBoundaries().add(new RaySolidBoundary(query.getMinT() + distances.get((int)(i))/length, this)) ||
+            !result.getInsideSegments().add(state)) {
             result.clear(); return RaySolidQueryStatus.Indeterminate;
         }
     }
@@ -330,12 +330,12 @@ public abstract class ImplicitSolid extends Solid {
     if (hit == null) return;
     hit.beginDetailEvaluation();
     final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit.needsPoint()) { hit.point = point; hit.markDetailAvailable(RayHit.DETAIL_POINT); }
+    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
     if (hit.needsNormal()) {
         final Vector3Dd normal = evaluateFieldGradient(point);
         final double length = normal.length();
         if (Double.isFinite(length) && length > 0) {
-            hit.normal = normal.multiply(1.0/length);
+            hit.setNormal(normal.multiply(1.0/length));
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }

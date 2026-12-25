@@ -95,7 +95,7 @@ class GalerkinSolverTest
             geometries.setClusterRoot(node);
             geometries.addToSceneWorld(node);
 
-            solver.getState().clustered = clustered ? 1 : 0;
+            solver.getState().setClustered(clustered ? 1 : 0);
             solver.setFaces(faces);
             solver.setGeometries(geometries);
             solver.setRadiometry(GalerkinRadiometry.fromFaces(faces));

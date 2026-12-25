@@ -6,9 +6,9 @@ package vsdk.toolkit.environment.scene.csg;
 Indexes into the input leaf batch and that leaf's boundary array.
 */
 public class CsgRayEventReference {
-    public long leafIndex;
+    private long leafIndex;
 
-    public long boundaryIndex;
+    private long boundaryIndex;
 
     public CsgRayEventReference() {
         this.leafIndex = -1;
@@ -17,5 +17,13 @@ public class CsgRayEventReference {
     public CsgRayEventReference(long leaf, long boundary) {
         this.leafIndex = leaf;
         this.boundaryIndex = boundary;}
+
+    public long getLeafIndex() {
+        return leafIndex;
+    }
+
+    public long getBoundaryIndex() {
+        return boundaryIndex;
+    }
 }
 

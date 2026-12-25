@@ -83,12 +83,12 @@ public class ProjectedViewsDebugger
         drawingArea.setProjectedViewsDebugRequested(false);
 
         //-----------------------------------------------------------------
-        int selectedThing = scene.selectedThings.firstSelected();
+        int selectedThing = scene.getSelectedThings().firstSelected();
         SimpleBody referenceBody = null;
         int i;
 
         if ( selectedThing >= 0 ) {
-            referenceBody = scene.scene.getSimpleBodies().get(selectedThing);
+            referenceBody = scene.getScene().getSimpleBodies().get(selectedThing);
         }
 
         if ( referenceBody == null ) {
@@ -99,9 +99,9 @@ public class ProjectedViewsDebugger
             SimpleBodyGroup bodySet;
             bodySet = new SimpleBodyGroup();
 
-            for ( i = 0; i < scene.selectedThings.size(); i++ ) {
-                if ( scene.selectedThings.isSelected(i) ) {
-                    referenceBody = scene.scene.getSimpleBodies().get(i);
+            for ( i = 0; i < scene.getSelectedThings().size(); i++ ) {
+                if ( scene.getSelectedThings().isSelected(i) ) {
+                    referenceBody = scene.getScene().getSimpleBodies().get(i);
                     bodySet.getBodies().add(referenceBody);
                 }
             }
@@ -109,7 +109,7 @@ public class ProjectedViewsDebugger
             group = addDebugProjectedView(renderer, bodySet);
 
             if ( group != null ) {
-                scene.debugThingGroups.add(group);
+                scene.getDebugThingGroups().add(group);
             }
             else {
                 host.showStatusMessage("ERROR: cannot create Pbuffer, you need recent 3D hardware acceleration for this function");

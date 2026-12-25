@@ -131,8 +131,8 @@ class QuadMeshTest
         assertThat(firstHit.getT()).isCloseTo(2, within(EPSILON));
         assertThat(secondHit.getT()).isCloseTo(2, within(EPSILON));
         assertThat(missHit).isNull();
-        assertThat(extra.point.subtract(new Vector3Dd(0.8, 0.2, 0)).length()).isLessThan(EPSILON);
-        assertThat(extra.normal.subtract(new Vector3Dd(0, 0, 1)).length()).isLessThan(EPSILON);
+        assertThat(extra.getPoint().subtract(new Vector3Dd(0.8, 0.2, 0)).length()).isLessThan(EPSILON);
+        assertThat(extra.getNormal().subtract(new Vector3Dd(0, 0, 1)).length()).isLessThan(EPSILON);
     }
 
     @Test

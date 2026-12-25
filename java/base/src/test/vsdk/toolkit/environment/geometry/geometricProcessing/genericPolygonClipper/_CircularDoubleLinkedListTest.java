@@ -29,10 +29,10 @@ class _CircularDoubleLinkedListTest
         _DoubleLinkedListNode<Integer> node = list.getHead();
         if ( node != null ) {
             do {
-                assertThat(node.isHead).isEqualTo(node == list.getHead());
-                assertThat(node.next.previous).isSameAs(node);
-                data.add(node.data);
-                node = node.next;
+                assertThat(node.isHead()).isEqualTo(node == list.getHead());
+                assertThat(node.getNext().getPrevious()).isSameAs(node);
+                data.add(node.getData());
+                node = node.getNext();
             } while ( node != list.getHead() );
         }
         assertThat(list.size()).isEqualTo(data.size());
@@ -63,9 +63,9 @@ class _CircularDoubleLinkedListTest
                 if ( position < model.size() ) {
                     _DoubleLinkedListNode<Integer> node = list.getHead();
                     for ( int j = 0; j < position; j++ ) {
-                        node = node.next;
+                        node = node.getNext();
                     }
-                    assertThat(list.insertBefore(i, node).data).isEqualTo(i);
+                    assertThat(list.insertBefore(i, node).getData()).isEqualTo(i);
                     model.add(position, i);
                 }
                 break;

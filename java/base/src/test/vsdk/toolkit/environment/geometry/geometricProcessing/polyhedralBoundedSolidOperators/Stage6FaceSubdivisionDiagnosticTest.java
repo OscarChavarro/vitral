@@ -103,9 +103,9 @@ class Stage6FaceSubdivisionDiagnosticTest
         int vi;
 
         for ( vi = 0; vi < solid.getVerticesList().size(); vi++ ) {
-            double x = solid.getVerticesList().get(vi).position.x();
-            double y = solid.getVerticesList().get(vi).position.y();
-            double z = solid.getVerticesList().get(vi).position.z();
+            double x = solid.getVerticesList().get(vi).getPosition().x();
+            double y = solid.getVerticesList().get(vi).getPosition().y();
+            double z = solid.getVerticesList().get(vi).getPosition().z();
             double az = Math.toDegrees(Math.atan2(y, x));
             double r = Math.sqrt(x * x + y * y);
 
@@ -144,11 +144,11 @@ class Stage6FaceSubdivisionDiagnosticTest
                 .validateFaceIsPlanar(face);
             if ( !planar || residual > 1.0e-6 ) {
                 double[] c = faceCentroidCylindrical(face);
-                System.out.println(tag + " f" + face.id
+                System.out.println(tag + " f" + face.getId()
                     + String.format(
                         " residual=%.3e planar=%b az=%7.1f z=%6.3f r=%6.3f n=%d",
                         residual, planar, c[0], c[1], c[2],
-                        face.boundariesList.get(0).halfEdgesList.size()));
+                        face.getBoundariesList().get(0).getHalfEdgesList().size()));
             }
         }
     }
@@ -162,11 +162,11 @@ class Stage6FaceSubdivisionDiagnosticTest
         if ( face.getContainingPlane() == null ) {
             return Double.NaN;
         }
-        for ( li = 0; li < face.boundariesList.size(); li++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(li);
-            for ( k = 0; k < loop.halfEdgesList.size(); k++ ) {
+        for ( li = 0; li < face.getBoundariesList().size(); li++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(li);
+            for ( k = 0; k < loop.getHalfEdgesList().size(); k++ ) {
                 double d = Math.abs(face.getContainingPlane().pointDistance(
-                    loop.halfEdgesList.get(k).startingVertex.position));
+                    loop.getHalfEdgesList().get(k).getStartingVertex().getPosition()));
                 if ( d > worst ) {
                     worst = d;
                 }
@@ -177,17 +177,17 @@ class Stage6FaceSubdivisionDiagnosticTest
 
     private double[] faceCentroidCylindrical(_PolyhedralBoundedSolidFace face)
     {
-        _PolyhedralBoundedSolidLoop outer = face.boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop outer = face.getBoundariesList().get(0);
         double cx = 0.0;
         double cy = 0.0;
         double cz = 0.0;
-        int n = outer.halfEdgesList.size();
+        int n = outer.getHalfEdgesList().size();
         int k;
 
         for ( k = 0; k < n; k++ ) {
-            cx += outer.halfEdgesList.get(k).startingVertex.position.x();
-            cy += outer.halfEdgesList.get(k).startingVertex.position.y();
-            cz += outer.halfEdgesList.get(k).startingVertex.position.z();
+            cx += outer.getHalfEdgesList().get(k).getStartingVertex().getPosition().x();
+            cy += outer.getHalfEdgesList().get(k).getStartingVertex().getPosition().y();
+            cz += outer.getHalfEdgesList().get(k).getStartingVertex().getPosition().z();
         }
         cx /= n;
         cy /= n;
@@ -236,17 +236,17 @@ class Stage6FaceSubdivisionDiagnosticTest
             boolean planar;
 
             face = result.getPolygonsList().get(fi);
-            outer = face.boundariesList.get(0);
-            size = outer.halfEdgesList.size();
+            outer = face.getBoundariesList().get(0);
+            size = outer.getHalfEdgesList().size();
             histogram.merge(size, 1, Integer::sum);
             planar = PolyhedralBoundedSolidGeometricValidator
                 .validateFaceIsPlanar(face);
             if ( !planar ) {
                 nonPlanarCount++;
             }
-            if ( size >= 8 || face.boundariesList.size() > 1 ) {
-                bigFaces.add("f" + face.id + ":n=" + size
-                    + ":loops=" + face.boundariesList.size()
+            if ( size >= 8 || face.getBoundariesList().size() > 1 ) {
+                bigFaces.add("f" + face.getId() + ":n=" + size
+                    + ":loops=" + face.getBoundariesList().size()
                     + ":planar=" + planar);
             }
         }
@@ -295,8 +295,8 @@ class Stage6FaceSubdivisionDiagnosticTest
             _PolyhedralBoundedSolidLoop outer;
 
             face = result.getPolygonsList().get(fi);
-            outer = face.boundariesList.get(0);
-            if ( outer.halfEdgesList.size() != 3 ) {
+            outer = face.getBoundariesList().get(0);
+            if ( outer.getHalfEdgesList().size() != 3 ) {
                 continue;
             }
 
@@ -306,9 +306,9 @@ class Stage6FaceSubdivisionDiagnosticTest
             int k;
 
             for ( k = 0; k < 3; k++ ) {
-                cx += outer.halfEdgesList.get(k).startingVertex.position.x();
-                cy += outer.halfEdgesList.get(k).startingVertex.position.y();
-                cz += outer.halfEdgesList.get(k).startingVertex.position.z();
+                cx += outer.getHalfEdgesList().get(k).getStartingVertex().getPosition().x();
+                cy += outer.getHalfEdgesList().get(k).getStartingVertex().getPosition().y();
+                cz += outer.getHalfEdgesList().get(k).getStartingVertex().getPosition().z();
             }
             cx /= 3.0;
             cy /= 3.0;
@@ -317,7 +317,7 @@ class Stage6FaceSubdivisionDiagnosticTest
             double azimuthDeg = Math.toDegrees(Math.atan2(cy, cx));
             double radial = Math.sqrt(cx * cx + cy * cy);
 
-            System.out.println(tag + " tri f" + face.id
+            System.out.println(tag + " tri f" + face.getId()
                 + String.format(" az=%7.1f z=%6.3f r=%6.3f",
                     azimuthDeg, cz, radial));
         }

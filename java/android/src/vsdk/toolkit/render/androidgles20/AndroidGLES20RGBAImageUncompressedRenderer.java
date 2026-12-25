@@ -48,7 +48,7 @@ public class AndroidGLES20RGBAImageUncompressedRenderer extends AndroidGLES20Ren
         int i;
         for ( i = 0; i < compiledImages.size(); i++ ) {
             item = compiledImages.get(i);
-            if ( item.image == img ) {
+            if ( item.getImage() == img ) {
                 glListIsCompiled = true;
                 break;
             }
@@ -60,25 +60,25 @@ public class AndroidGLES20RGBAImageUncompressedRenderer extends AndroidGLES20Ren
         if ( glListIsCompiled == false ) {
             //----
             item = new _AndroidGLES20RGBAImageUncompressedRendererAssociation();
-            item.image = img;
-            item.glList = 1;
+            item.setImage(img);
+            item.setGlList(1);
             compiledImages.add(item);
 
             //----
             GLES20.glGenTextures(1, lists, 0);
-            item.glList = lists[0];
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, item.glList);
+            item.setGlList(lists[0]);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, item.getGlList());
 
             GLES20.glTexImage2D(
                 GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, x_tam, y_tam, 0, GLES20.GL_RGBA,
-                GLES20.GL_UNSIGNED_BYTE, item.image.getRawImageDirectBuffer());
+                GLES20.GL_UNSIGNED_BYTE, item.getImage().getRawImageDirectBuffer());
             checkGlError("glTexImage2D");
         }
 
         //- 4. Use the image's glList -------------------------------------
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, item.glList);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, item.getGlList());
 
-        return item.glList;
+        return item.getGlList();
     }
 
 }

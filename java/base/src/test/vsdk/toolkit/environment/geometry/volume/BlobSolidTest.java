@@ -51,13 +51,13 @@ class BlobSolidTest
 
             // Assert
             assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-            assertThat(classification.boundaries).hasSize(2);
-            expectNear(classification.boundaries.get(0).t, 5 - radius, 1e-9);
-            expectNear(classification.boundaries.get(1).t, 5 + radius, 1e-9);
-            assertThat(classification.insideSegments.get(0)).isFalse();
-            assertThat(classification.insideSegments.get(1)).isTrue();
+            assertThat(classification.getBoundaries()).hasSize(2);
+            expectNear(classification.getBoundaries().get(0).getT(), 5 - radius, 1e-9);
+            expectNear(classification.getBoundaries().get(1).getT(), 5 + radius, 1e-9);
+            assertThat(classification.getInsideSegments().get(0)).isFalse();
+            assertThat(classification.getInsideSegments().get(1)).isTrue();
             assertThat(hitFound).isTrue();
-            expectNear(hit.normal.x(), -1, 1e-12);
+            expectNear(hit.getNormal().x(), -1, 1e-12);
             assertThat(firstContainment).isEqualTo(GeometryContainment.Inside);
             assertThat(secondContainment).isEqualTo(GeometryContainment.Outside);
             assertThat(thirdContainment).isEqualTo(GeometryContainment.Boundary);

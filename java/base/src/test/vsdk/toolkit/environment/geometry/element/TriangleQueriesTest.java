@@ -147,13 +147,13 @@ class TriangleQueriesTest
         RayCrossingQuery negativeChord = all();
         RayCrossingQuery chord = all();
         RayCrossingQuery approach = all();
-        reversed.minT = 6;
-        reversed.maxT = 5;
-        nanMinimum.minT = Double.NaN;
-        nanMaximum.maxT = Double.NaN;
-        negativeChord.minimumChordSquared = -1;
-        chord.minimumChordSquared = 1;
-        approach.minimumExteriorApproach = Double.NaN;
+        reversed.setMinT(6);
+        reversed.setMaxT(5);
+        nanMinimum.setMinT(Double.NaN);
+        nanMaximum.setMaxT(Double.NaN);
+        negativeChord.setMinimumChordSquared(-1);
+        chord.setMinimumChordSquared(1);
+        approach.setMinimumExteriorApproach(Double.NaN);
 
         // Action
         RayFirstHitStatus valid = query(origin, down, A, B, C, all());

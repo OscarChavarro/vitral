@@ -94,9 +94,9 @@ class TextureUtilsTest
         utils.getProceduralNoise().noise(1, 2, 3);
 
         // Assert
-        assertThat(first.callsToDNoise).isEqualTo(5L);
-        assertThat(first.callsToNoise).isZero();
-        assertThat(second.callsToNoise).isEqualTo(1L);
+        assertThat(first.getCallsToDNoise()).isEqualTo(5L);
+        assertThat(first.getCallsToNoise()).isZero();
+        assertThat(second.getCallsToNoise()).isEqualTo(1L);
     }
 
     @Test

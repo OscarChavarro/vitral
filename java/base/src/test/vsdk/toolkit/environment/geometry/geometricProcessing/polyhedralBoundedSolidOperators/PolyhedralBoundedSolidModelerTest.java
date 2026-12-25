@@ -59,7 +59,7 @@ class PolyhedralBoundedSolidModelerTest
         // Action
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidModeler.createBrepFromParametricCurve(curve);
-        int loops = solid.getPolygonsList().get(0).boundariesList.size();
+        int loops = solid.getPolygonsList().get(0).getBoundariesList().size();
         PolyhedralBoundedSolidEulerConstructions.translationalSweepExtrudeFacePlanar(
             solid, solid.getPolygonsList().get(0), translation(0, 0, 2));
 
@@ -122,7 +122,7 @@ class PolyhedralBoundedSolidModelerTest
         PolyhedralBoundedSolid solid = new OrientedBox(1, 1, 1, translation(0, 0, 0)).toSolid();
         double lowest = Double.POSITIVE_INFINITY;
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            lowest = Math.min(lowest, solid.getVerticesList().get(i).position.z());
+            lowest = Math.min(lowest, solid.getVerticesList().get(i).getPosition().z());
         }
         InfinitePlane plane = new InfinitePlane(new Vector3Dd(0, 0, 1),
             new Vector3Dd(0, 0, lowest + 0.25));

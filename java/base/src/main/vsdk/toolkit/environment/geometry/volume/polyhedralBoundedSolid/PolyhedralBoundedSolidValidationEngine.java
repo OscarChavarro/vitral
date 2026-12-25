@@ -258,12 +258,12 @@ public class PolyhedralBoundedSolidValidationEngine
         boolean[] matched = new boolean[n];
         for ( int i = 0; i < n; i++ ) {
             vsdk.toolkit.common.linealAlgebra.Vector3Dd pa =
-                a.getVerticesList().get(i).position;
+                a.getVerticesList().get(i).getPosition();
             boolean found = false;
             for ( int j = 0; j < n; j++ ) {
                 if ( matched[j] ) continue;
                 vsdk.toolkit.common.linealAlgebra.Vector3Dd pb =
-                    b.getVerticesList().get(j).position;
+                    b.getVerticesList().get(j).getPosition();
                 if ( Math.abs(pa.x() - pb.x()) <= tolerance
                      && Math.abs(pa.y() - pb.y()) <= tolerance
                      && Math.abs(pa.z() - pb.z()) <= tolerance ) {

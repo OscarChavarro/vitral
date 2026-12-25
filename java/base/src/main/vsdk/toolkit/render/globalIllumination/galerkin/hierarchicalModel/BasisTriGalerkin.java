@@ -11,19 +11,21 @@ public final class BasisTriGalerkin {
             return instance;
         }
 
-        GalerkinBasis triBasis = new GalerkinBasis();
-        triBasis.description = "orthonormal basis for the standard triangle";
-        triBasis.size = GalerkinBasis.MAX_BASIS_SIZE;
-        triBasis.function[0] = BasisTriGalerkin::tg0;
-        triBasis.function[1] = BasisTriGalerkin::tg1;
-        triBasis.function[2] = BasisTriGalerkin::tg2;
-        triBasis.function[3] = BasisTriGalerkin::tg3;
-        triBasis.function[4] = BasisTriGalerkin::tg4;
-        triBasis.function[5] = BasisTriGalerkin::tg5;
-        triBasis.function[6] = BasisTriGalerkin::tg6;
-        triBasis.function[7] = BasisTriGalerkin::tg7;
-        triBasis.function[8] = BasisTriGalerkin::tg8;
-        triBasis.function[9] = BasisTriGalerkin::tg9;
+        GalerkinBasis triBasis = new GalerkinBasis(
+            "orthonormal basis for the standard triangle",
+            GalerkinBasis.MAX_BASIS_SIZE,
+            new GalerkinBasis.BasisFunction[] {
+                BasisTriGalerkin::tg0,
+                BasisTriGalerkin::tg1,
+                BasisTriGalerkin::tg2,
+                BasisTriGalerkin::tg3,
+                BasisTriGalerkin::tg4,
+                BasisTriGalerkin::tg5,
+                BasisTriGalerkin::tg6,
+                BasisTriGalerkin::tg7,
+                BasisTriGalerkin::tg8,
+                BasisTriGalerkin::tg9
+            });
         instance = triBasis;
         return instance;
     }

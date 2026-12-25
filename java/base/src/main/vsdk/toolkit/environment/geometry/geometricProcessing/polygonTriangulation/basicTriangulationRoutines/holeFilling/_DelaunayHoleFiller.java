@@ -102,8 +102,8 @@ public class _DelaunayHoleFiller {
 
             // if the hole has only three edges, create the triangle
             if (hole.size() == 3) {
-                triangulation.createFace(hole.get(0).first, hole.get(0).second, hole.get(1).first,
-                    hole.get(1).second, hole.get(2).first, hole.get(2).second);
+                triangulation.createFace(hole.get(0).getFirst(), hole.get(0).getSecond(), hole.get(1).getFirst(),
+                    hole.get(1).getSecond(), hole.get(2).getFirst(), hole.get(2).getSecond());
                 holeList.remove(holeList.size() - 1);
                 continue;
             }
@@ -118,8 +118,8 @@ public class _DelaunayHoleFiller {
             // is the first of the hole
             boolean finite = false;
             while (!finite) {
-                ff = hole.get(0).first;
-                ii = hole.get(0).second;
+                ff = hole.get(0).getFirst();
+                ii = hole.get(0).getSecond();
                 if (triangulation.isInfinite(ff.vertex(_TriangulationCwCcw2.cw(ii))) ||
                     triangulation.isInfinite(ff.vertex(_TriangulationCwCcw2.ccw(ii)))) {
                     hole.add(hole.get(0));
@@ -129,8 +129,8 @@ public class _DelaunayHoleFiller {
             }
 
             // take the first neighboring face and pop it;
-            ff = hole.get(0).first;
-            ii = hole.get(0).second;
+            ff = hole.get(0).getFirst();
+            ii = hole.get(0).getSecond();
             hole.remove(0);
 
             _DelaunayMeshVertexBase2 q0 = ff.vertex(_TriangulationCwCcw2.cw(ii));
@@ -145,8 +145,8 @@ public class _DelaunayHoleFiller {
             // to null neighbor,
             // stop at the before last face;
             for (int hit = 0; hit < hole.size() - 1; ++hit) {
-                fn = hole.get(hit).first;
-                in = hole.get(hit).second;
+                fn = hole.get(hit).getFirst();
+                in = hole.get(hit).getSecond();
                 _DelaunayMeshVertexBase2 vv = fn.vertex(_TriangulationCwCcw2.ccw(in));
                 if (triangulation.isInfinite(vv)) {
                     if (triangulation.isInfinite(qi))
@@ -174,15 +174,15 @@ public class _DelaunayHoleFiller {
             // the hole remain a single hole
             // otherwise it is split in two holes
 
-            fn = hole.get(0).first;
-            in = hole.get(0).second;
+            fn = hole.get(0).getFirst();
+            in = hole.get(0).getSecond();
             if (fn.hasVertex(qi, i) && i[0] == _TriangulationCwCcw2.ccw(in)) {
                 newf = triangulation.createFace(ff, ii, fn, in);
                 hole.set(0, new _HandlePair<_DelaunayMeshFaceBase2, Integer>(newf, 1));
             } else {
                 int last = hole.size() - 1;
-                fn = hole.get(last).first;
-                in = hole.get(last).second;
+                fn = hole.get(last).getFirst();
+                in = hole.get(last).getSecond();
                 if (fn.hasVertex(qi, i) && i[0] == _TriangulationCwCcw2.cw(in)) {
                     newf = triangulation.createFace(fn, in, ff, ii);
                     hole.set(last, new _HandlePair<_DelaunayMeshFaceBase2, Integer>(newf, 1));

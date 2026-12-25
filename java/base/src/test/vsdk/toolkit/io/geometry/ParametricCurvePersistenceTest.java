@@ -88,7 +88,7 @@ class ParametricCurvePersistenceTest
     {
         assertThat(read.getApproximationSteps())
             .isEqualTo(expected.getApproximationSteps());
-        assertThat(read.types).isEqualTo(expected.types);
+        assertThat(read.getTypes()).isEqualTo(expected.getTypes());
         assertThat(read.getPointSize()).isEqualTo(expected.getPointSize());
         for ( int i = 0; i < expected.getPointSize(); i++ ) {
             assertThat(read.getPoint(i)).as("point %d", i)

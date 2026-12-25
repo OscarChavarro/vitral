@@ -124,7 +124,7 @@ public class DoomBspLeafPolygons
         ArrayList<Double> distances = new ArrayList<Double>();
         for ( int i = 0; i < polygon.size(); i++ ) {
             final Vector2Dd relative = polygon.get(i).subtract(origin);
-            final double distance = (direction.x * relative.y - direction.y * relative.x) / length;
+            final double distance = (direction.x() * relative.y() - direction.y() * relative.x()) / length;
             distances.add(Math.abs(distance) < ON_LINE ? 0.0 : distance);
         }
         for ( int i = 0; i < polygon.size(); i++ ) {

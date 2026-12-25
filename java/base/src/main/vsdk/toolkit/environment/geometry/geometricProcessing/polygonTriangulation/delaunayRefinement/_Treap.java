@@ -23,11 +23,11 @@ added.
 */
 public class _Treap<T> {
     public static class Node<T> {
-        public final T value;
-        public final int priority;
-        public Node<T> parent;
-        public Node<T> left;
-        public Node<T> right;
+        private final T value;
+        private final int priority;
+        private Node<T> parent;
+        private Node<T> left;
+        private Node<T> right;
 
         public Node(T value, int priority, Node<T> parent) {
             this.value = value;
@@ -35,6 +35,38 @@ public class _Treap<T> {
             this.parent = parent;
             left = null;
             right = null;
+        }
+
+        public T getValue() {
+            return value;
+        }
+
+        public int getPriority() {
+            return priority;
+        }
+
+        public Node<T> getParent() {
+            return parent;
+        }
+
+        public void setParent(Node<T> value) {
+            parent = value;
+        }
+
+        public Node<T> getLeft() {
+            return left;
+        }
+
+        public void setLeft(Node<T> value) {
+            left = value;
+        }
+
+        public Node<T> getRight() {
+            return right;
+        }
+
+        public void setRight(Node<T> value) {
+            right = value;
         }
     }
 
@@ -58,11 +90,11 @@ public class _Treap<T> {
     /** Null for the last node. */
     public Node<T> next(Node<T> start) {
         Node<T> node = start;
-        if (node.right != null)
-            return leftmost(node.right);
-        while (node.parent != null && node == node.parent.right)
-            node = node.parent;
-        return node.parent;
+        if (node.getRight() != null)
+            return leftmost(node.getRight());
+        while (node.getParent() != null && node == node.getParent().getRight())
+            node = node.getParent();
+        return node.getParent();
     }
 
     /**
@@ -73,9 +105,9 @@ public class _Treap<T> {
     public Node<T> add(T value, BiPredicate<T, T> goesBefore) {
         Node<T> parent = null;
         boolean atLeft = false;
-        for (Node<T> node = root; node != null; node = atLeft ? node.left : node.right) {
+        for (Node<T> node = root; node != null; node = atLeft ? node.getLeft() : node.getRight()) {
             parent = node;
-            atLeft = goesBefore.test(value, node.value);
+            atLeft = goesBefore.test(value, node.getValue());
         }
         return addLeaf(value, parent, atLeft);
     }
@@ -86,11 +118,11 @@ public class _Treap<T> {
     end of the right spine of that subtree.
     */
     public Node<T> addBefore(T value, Node<T> position) {
-        if (position.left == null)
+        if (position.getLeft() == null)
             return addLeaf(value, position, true);
-        Node<T> previous = position.left;
-        while (previous.right != null)
-            previous = previous.right;
+        Node<T> previous = position.getLeft();
+        while (previous.getRight() != null)
+            previous = previous.getRight();
         return addLeaf(value, previous, false);
     }
 
@@ -100,19 +132,19 @@ public class _Treap<T> {
     the larger priority goes up (section [SEID1996].5.2).
     */
     public void remove(Node<T> node) {
-        while (node.left != null || node.right != null) {
-            if (node.right == null || (node.left != null && node.left.priority > node.right.priority))
-                rotateUp(node.left);
+        while (node.getLeft() != null || node.getRight() != null) {
+            if (node.getRight() == null || (node.getLeft() != null && node.getLeft().getPriority() > node.getRight().getPriority()))
+                rotateUp(node.getLeft());
             else
-                rotateUp(node.right);
+                rotateUp(node.getRight());
         }
-        replaceChild(node.parent, node, null);
+        replaceChild(node.getParent(), node, null);
     }
 
     private static <T> Node<T> leftmost(Node<T> start) {
         Node<T> node = start;
-        while (node.left != null)
-            node = node.left;
+        while (node.getLeft() != null)
+            node = node.getLeft();
         return node;
     }
 
@@ -125,11 +157,11 @@ public class _Treap<T> {
         if (parent == null)
             root = node;
         else if (atLeft)
-            parent.left = node;
+            parent.setLeft(node);
         else
-            parent.right = node;
+            parent.setRight(node);
 
-        while (node.parent != null && node.parent.priority < node.priority)
+        while (node.getParent() != null && node.getParent().getPriority() < node.getPriority())
             rotateUp(node);
         return node;
     }
@@ -137,12 +169,12 @@ public class _Treap<T> {
     private void replaceChild(Node<T> parent, Node<T> child, Node<T> replacement) {
         if (parent == null)
             root = replacement;
-        else if (parent.left == child)
-            parent.left = replacement;
+        else if (parent.getLeft() == child)
+            parent.setLeft(replacement);
         else
-            parent.right = replacement;
+            parent.setRight(replacement);
         if (replacement != null)
-            replacement.parent = parent;
+            replacement.setParent(parent);
     }
 
     /**
@@ -151,19 +183,19 @@ public class _Treap<T> {
     (section [SEID1996].5.3).
     */
     private void rotateUp(Node<T> node) {
-        Node<T> parent = node.parent;
-        Node<T> moved = node == parent.left ? node.right : node.left;
+        Node<T> parent = node.getParent();
+        Node<T> moved = node == parent.getLeft() ? node.getRight() : node.getLeft();
 
-        replaceChild(parent.parent, parent, node);
-        if (node == parent.left) {
-            parent.left = moved;
-            node.right = parent;
+        replaceChild(parent.getParent(), parent, node);
+        if (node == parent.getLeft()) {
+            parent.setLeft(moved);
+            node.setRight(parent);
         } else {
-            parent.right = moved;
-            node.left = parent;
+            parent.setRight(moved);
+            node.setLeft(parent);
         }
         if (moved != null)
-            moved.parent = parent;
-        parent.parent = node;
+            moved.setParent(parent);
+        parent.setParent(node);
     }
 }

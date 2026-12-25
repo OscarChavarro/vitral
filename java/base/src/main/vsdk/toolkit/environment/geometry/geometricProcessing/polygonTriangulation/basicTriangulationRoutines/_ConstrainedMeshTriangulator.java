@@ -31,7 +31,7 @@ public abstract class _ConstrainedMeshTriangulator implements PolygonTriangulato
         TreeMap<_PlanarPointKey, Integer> indices = new TreeMap<>();
         for (int i = 0; i < result.getVertexCount(); ++i) {
             Vector2Dd vertex = result.getVertex(i);
-            indices.putIfAbsent(new _PlanarPointKey(vertex.x, vertex.y), i);
+            indices.putIfAbsent(new _PlanarPointKey(vertex.x(), vertex.y()), i);
         }
 
         for (_DelaunayMeshFaceBase2 face : mesh.finiteFaceHandles()) {
@@ -42,7 +42,7 @@ public abstract class _ConstrainedMeshTriangulator implements PolygonTriangulato
             for (int i = 0; i < 3; ++i) {
                 Vector2Dd point = face.vertex(i).point();
                 int nextIndex = result.getVertexCount();
-                Integer index = indices.putIfAbsent(new _PlanarPointKey(point.x, point.y), nextIndex);
+                Integer index = indices.putIfAbsent(new _PlanarPointKey(point.x(), point.y()), nextIndex);
                 triangle[i] = index == null ? nextIndex : index;
                 if (triangle[i] == nextIndex) {
                     result.addVertex(point);

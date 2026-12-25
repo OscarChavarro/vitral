@@ -57,13 +57,13 @@ class ExtrusionSurfaceTest
         double sum = 0;
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge first = face.boundariesList.get(j).boundaryStartHalfEdge;
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidHalfEdge first = face.getBoundariesList().get(j).getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge he = first;
                 do {
-                    Vector3Dd a = he.startingVertex.position;
-                    Vector3Dd b = he.next().startingVertex.position;
-                    sum += first.startingVertex.position.dotProduct(a.crossProduct(b)) / 6.0;
+                    Vector3Dd a = he.getStartingVertex().getPosition();
+                    Vector3Dd b = he.next().getStartingVertex().getPosition();
+                    sum += first.getStartingVertex().getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                     he = he.next();
                 } while ( he != first );
             }
@@ -94,16 +94,16 @@ class ExtrusionSurfaceTest
 
         // Assert
         assertThat(sideT).isCloseTo(4.0, within(TOLERANCE));
-        assertThat(side.normal.subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(side.getNormal().subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
         // A quarter of the edge from (1, 1) to (1, -1), which is a quarter of the square's length
-        assertThat(0.25 / 4).isCloseTo(side.u, within(TOLERANCE));
-        assertThat(side.v).isCloseTo(0.25, within(TOLERANCE));
+        assertThat(0.25 / 4).isCloseTo(side.getU(), within(TOLERANCE));
+        assertThat(side.getV()).isCloseTo(0.25, within(TOLERANCE));
         assertThat(topT).isCloseTo(4.0, within(TOLERANCE));
-        assertThat(top.normal.subtract(new Vector3Dd(0, 1, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
-        assertThat(top.u).isCloseTo(0.75, within(TOLERANCE));
-        assertThat(top.v).isCloseTo(0.5, within(TOLERANCE));
+        assertThat(top.getNormal().subtract(new Vector3Dd(0, 1, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(top.getU()).isCloseTo(0.75, within(TOLERANCE));
+        assertThat(top.getV()).isCloseTo(0.5, within(TOLERANCE));
         assertThat(bottomT).isCloseTo(5.0, within(TOLERANCE));
-        assertThat(bottom.normal.subtract(new Vector3Dd(0, -1, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(bottom.getNormal().subtract(new Vector3Dd(0, -1, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
         // 8 side triangles and 2 caps
         assertThat(box.getPolygonCount()).isEqualTo(10);
         assertThat(solid).isNotNull();
@@ -135,7 +135,7 @@ class ExtrusionSurfaceTest
 
         // Assert
         assertThat(endT).isCloseTo(5.0, within(TOLERANCE));
-        assertThat(end.normal.subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(end.getNormal().subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0.0, within(TOLERANCE));
         assertThat(outsideT).isEqualTo(-1.0);
     }
 

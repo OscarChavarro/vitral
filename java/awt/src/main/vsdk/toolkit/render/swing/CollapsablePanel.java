@@ -97,7 +97,7 @@ class _CollapsablePanelHeader extends JPanel {
 
         g2.drawLine(5, 10, 15, 10);
 
-        if (!parent.selected) {
+        if (!parent.isSelected()) {
             g2.drawLine(10, 5, 10, 15);
         }
     }
@@ -106,7 +106,7 @@ class _CollapsablePanelHeader extends JPanel {
 public class CollapsablePanel extends JPanel {
     @Serial private static final long serialVersionUID = 20140314L;
 
-    public boolean selected;
+    private boolean selected;
     private JPanel contentPanel;
     private _CollapsablePanelHeader headerPanel;
     public CollapsablePanel(String text, JPanel panel) {
@@ -155,5 +155,9 @@ public class CollapsablePanel extends JPanel {
         validate();
 
         headerPanel.repaint();
+    }
+
+    public boolean isSelected() {
+        return selected;
     }
 }

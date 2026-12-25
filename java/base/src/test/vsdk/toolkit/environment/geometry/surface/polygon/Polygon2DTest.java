@@ -63,7 +63,7 @@ class Polygon2DTest
         polygon.classifyContourHoles();
 
         // Assert
-        List<_Polygon2DContour> loops = polygon.loops;
+        List<_Polygon2DContour> loops = polygon.getLoops();
         List<_Polygon2DContour> inTree = new ArrayList<>();
         collect(polygon.getHeadNode().getChild(), inTree);
         assertThat(loops.get(outer).getExteriorContour()).isNull();
@@ -81,7 +81,7 @@ class Polygon2DTest
         // 1. Arrange
         Polygon2D polygon = buildSquares(0, 1, 20, 2, 20, 3);
         polygon.classifyContourHoles();
-        _Polygon2DContour first = polygon.loops.get(0);
+        _Polygon2DContour first = polygon.getLoops().get(0);
 
         // Action
         polygon.eraseLastLoop();
@@ -89,8 +89,8 @@ class Polygon2DTest
         polygon.addVertex(7, 7);
 
         // Assert
-        assertThat(polygon.loops).containsExactly(first);
-        assertThat(first.vertices).hasSize(5);
+        assertThat(polygon.getLoops()).containsExactly(first);
+        assertThat(first.getVertices()).hasSize(5);
     }
 
     @Test
@@ -105,7 +105,7 @@ class Polygon2DTest
         polygon.eraseLastLoop();
 
         // Assert
-        List<_Polygon2DContour> loops = polygon.loops;
+        List<_Polygon2DContour> loops = polygon.getLoops();
         assertThat(loops).hasSize(3);
         assertThat(loops.get(0).getExteriorContour()).isSameAs(loops.get(2));
         assertThat(loops.get(1).getExteriorContour()).isNull();
@@ -121,7 +121,7 @@ class Polygon2DTest
         double x, double y, int expected)
     {
         // 1. Arrange
-        List<Vertex2D> contour = buildSquares(0, 1).loops.get(0).vertices;
+        List<Vertex2D> contour = buildSquares(0, 1).getLoops().get(0).getVertices();
 
         // Action
         byte side = Polygon2D.isPointInsideContour(new Vertex2D(x, y), contour);
@@ -145,9 +145,9 @@ class Polygon2DTest
         polygon.invert();
 
         // Assert
-        assertThat(polygon.loops.get(0).vertices).extracting(v -> v.x).containsExactly(3.0, 1.0, 5.0);
-        assertThat(polygon.loops.get(0).vertices.get(1).color.g()).isEqualTo(0.2);
-        assertThat(polygon.loops.get(0).vertices.get(1).toString()).isEqualTo("<1.00, 2.00>");
+        assertThat(polygon.getLoops().get(0).getVertices()).extracting(v -> v.getX()).containsExactly(3.0, 1.0, 5.0);
+        assertThat(polygon.getLoops().get(0).getVertices().get(1).getColor().g()).isEqualTo(0.2);
+        assertThat(polygon.getLoops().get(0).getVertices().get(1).toString()).isEqualTo("<1.00, 2.00>");
     }
 
     @Test
@@ -158,17 +158,17 @@ class Polygon2DTest
 
         // Action
         double[] minMax = polygon.getMinMax();
-        double[] contourMinMax = polygon.loops.get(1).getMinMax();
+        double[] contourMinMax = polygon.getLoops().get(1).getMinMax();
         double[] emptyMinMax = new _Polygon2DContour().getMinMax();
 
         // Assert
         assertThat(minMax).containsExactly(-12, -2, 0, -4, 2, 0);
         assertThat(contourMinMax).containsExactly(-12, -2, 0, -8, 2, 0);
         assertThat(emptyMinMax[0]).isGreaterThan(emptyMinMax[3]);
-        assertThat(polygon.loops.get(1).calcMinMaxArea(false)).isEqualTo(16);
-        assertThat(polygon.loops.get(0)).isLessThan(polygon.loops.get(1));
-        assertThat(polygon.loops.get(1)).isGreaterThan(polygon.loops.get(0));
-        assertThat(polygon.loops.get(0)).isEqualByComparingTo(polygon.loops.get(0));
+        assertThat(polygon.getLoops().get(1).calcMinMaxArea(false)).isEqualTo(16);
+        assertThat(polygon.getLoops().get(0)).isLessThan(polygon.getLoops().get(1));
+        assertThat(polygon.getLoops().get(1)).isGreaterThan(polygon.getLoops().get(0));
+        assertThat(polygon.getLoops().get(0)).isEqualByComparingTo(polygon.getLoops().get(0));
     }
 
     @Test

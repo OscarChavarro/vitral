@@ -50,12 +50,12 @@ public class LinkingSimpleStrategy {
         }
 
         GalerkinCandidateList oldCandidateList = candidateList[0];
-        if ( (galerkinState.exactVisibility != 0
-              || galerkinState.shaftCullMode == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING)
+        if ( (galerkinState.getExactVisibility() != 0
+              || galerkinState.getShaftCullMode() == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING)
              && oldCandidateList != null ) {
             Shaft shaft = new Shaft(faces, galerkinState.getGeometries());
 
-            if ( galerkinState.exactVisibility != 0 ) {
+            if ( galerkinState.getExactVisibility() != 0 ) {
                 if ( receiverElement != null && sourceElement != null ) {
                     ShaftPolygon receiverPolygon = new ShaftPolygon();
                     ShaftPolygon sourcePolygon = new ShaftPolygon();
@@ -72,7 +72,7 @@ public class LinkingSimpleStrategy {
             shaft.setShaftOmit(topElement.getFaceIndex());
             shaft.setShaftOmit(face);
             GalerkinCandidateList culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList, culled, galerkinState.shaftCullStrategy, epsilon);
+            shaft.doCulling(oldCandidateList, culled, galerkinState.getShaftCullStrategy(), epsilon);
             candidateList[0] = culled;
 
             if ( shaft.isCut() ) {
@@ -99,15 +99,15 @@ public class LinkingSimpleStrategy {
         GalerkinCandidateList geometryListReferences = candidateList[0];
         FormFactorStrategy.computeAreaToAreaFormFactorVisibility(
             galerkinState.getVisibilityWorkspace(),
-            galerkinState.formFactorWorkspace,
+            galerkinState.getFormFactorWorkspace(),
             geometryListReferences,
             isSceneGeometry,
             isClusteredGeometry,
             link,
             galerkinState, epsilon);
 
-        if ( galerkinState.exactVisibility != 0
-             || galerkinState.shaftCullMode == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING ) {
+        if ( galerkinState.getExactVisibility() != 0
+             || galerkinState.getShaftCullMode() == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING ) {
             candidateList[0] = oldCandidateList;
         }
 
@@ -116,7 +116,7 @@ public class LinkingSimpleStrategy {
 
             // Store interactions with the source patch for the progressive radiosity
             // method and with the receiving patch for gathering methods.
-            if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
+            if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
                 if ( sourceElement != null ) {
                     sourceElement.addInteraction(newLink);
                 }
@@ -157,7 +157,7 @@ public class LinkingSimpleStrategy {
             shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
             shaft.setShaftOmit(topElement.getFaceIndex());
             GalerkinCandidateList culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList, culled, galerkinState.shaftCullStrategy, epsilon);
+            shaft.doCulling(oldCandidateList, culled, galerkinState.getShaftCullStrategy(), epsilon);
             candidateList[0] = culled;
         }
 

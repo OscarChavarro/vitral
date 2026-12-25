@@ -124,7 +124,7 @@ public final class SpatialIndexTestSupport
                     (double)minimumT, (double)maximumT, hit) ) {
                 return false;
             }
-            final double t = hit.distance;
+            final double t = hit.getDistance();
             if ( t == maximumT && acceptedPrimitive >= 0 && primitive > acceptedPrimitive ) {
                 return false;
             }

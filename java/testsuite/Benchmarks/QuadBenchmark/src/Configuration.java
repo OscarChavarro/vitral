@@ -3,15 +3,15 @@ import java.io.FileInputStream;
 
 public class Configuration
 {
-    public int windowXSize;
-    public int windowYSize;
-    public int numberOfFrames;
-    boolean withDisplayList;
-    boolean withVertexArrays;
+    private int windowXSize;
+    private int windowYSize;
+    private int numberOfFrames;
+    private boolean withDisplayList;
+    private boolean withVertexArrays;
     boolean withBackFaceCulling;
-    public String dataset;
-    public FileInputStream fisGeometry;
-    public FileInputStream fisColors;
+    private String dataset;
+    private FileInputStream fisGeometry;
+    private FileInputStream fisColors;
 
     public Configuration()
     {
@@ -83,5 +83,45 @@ public class Configuration
                 System.exit(0);
             }
         }
+    }
+
+    public int getWindowXSize()
+    {
+        return windowXSize;
+    }
+
+    public int getWindowYSize()
+    {
+        return windowYSize;
+    }
+
+    public int getNumberOfFrames()
+    {
+        return numberOfFrames;
+    }
+
+    public boolean isWithDisplayList()
+    {
+        return withDisplayList;
+    }
+
+    public boolean isWithVertexArrays()
+    {
+        return withVertexArrays;
+    }
+
+    public String getDataset()
+    {
+        return dataset;
+    }
+
+    public FileInputStream getFisGeometry()
+    {
+        return fisGeometry;
+    }
+
+    public FileInputStream getFisColors()
+    {
+        return fisColors;
     }
 }

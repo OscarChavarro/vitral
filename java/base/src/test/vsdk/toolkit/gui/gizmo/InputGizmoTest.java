@@ -30,7 +30,7 @@ class InputGizmoTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.unicodeId = unicode;
+        event.setUnicodeId(unicode);
         return event;
     }
 
@@ -38,7 +38,7 @@ class InputGizmoTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 
@@ -178,7 +178,7 @@ class InputGizmoTest
     {
         // 1. Arrange
         KeyEvent shiftTab = key(KeyEvent.KEY_TAB);
-        shiftTab.modifierMask = KeyEvent.MASK_SHIFT;
+        shiftTab.setModifierMask(KeyEvent.MASK_SHIFT);
 
         // Action
         InputGizmo gizmo = createGizmo();
@@ -405,7 +405,7 @@ class InputGizmoTest
         InputGizmo gizmo = createGizmo();
         KeyEvent ctrlOne = character('1');
 
-        ctrlOne.modifierMask = KeyEvent.MASK_CTRL;
+        ctrlOne.setModifierMask(KeyEvent.MASK_CTRL);
 
         // Action
         boolean isFirstKeyConsumed = gizmo.consumesKey(ctrlOne);
@@ -503,7 +503,7 @@ class InputGizmoTest
         InputGizmo gizmo = createGizmo();
         KeyEvent ctrlUp = key(KeyEvent.KEY_UP);
 
-        ctrlUp.modifierMask = KeyEvent.MASK_CTRL;
+        ctrlUp.setModifierMask(KeyEvent.MASK_CTRL);
 
         // Action
         boolean isFirstKeyConsumed = gizmo.consumesKey(ctrlUp);

@@ -615,7 +615,7 @@ public final class GeneralModelsBuilder
             throw new IllegalStateException(
                 "Unable to extract glyph '" + character + "' from font " + fontFile);
         }
-        if ( curve.types == null || curve.types.size() < 2 ) {
+        if ( curve.getTypes() == null || curve.getTypes().size() < 2 ) {
             throw new IllegalStateException(
                 "Glyph '" + character + "' from font " + fontFile
                 + " did not produce a usable parametric curve");
@@ -775,12 +775,12 @@ public final class GeneralModelsBuilder
         Vector3Dd v;
         Matrix4x4d M;
 
-        first = solid.getPolygonsList().get(0).boundariesList.get(0).boundaryStartHalfEdge;
-        while ( first.parentEdge != first.next().parentEdge ) {
+        first = solid.getPolygonsList().get(0).getBoundariesList().get(0).getBoundaryStartHalfEdge();
+        while ( first.getParentEdge() != first.next().getParentEdge() ) {
             first = first.next();
         }
         last = first.next();
-        while ( last.parentEdge != last.next().parentEdge ) {
+        while ( last.getParentEdge() != last.next().getParentEdge() ) {
             last = last.next();
         }
         cfirst = first;
@@ -789,11 +789,11 @@ public final class GeneralModelsBuilder
 
         int i;
         for ( i = 0; i < nfaces-1; i++ ) {
-            v = M.multiply(cfirst.next().startingVertex.position);
+            v = M.multiply(cfirst.next().getStartingVertex().getPosition());
             PolyhedralBoundedSolidEulerOperators.lmev(solid, cfirst.next(), cfirst.next(), solid.getMaxVertexId()+1, v);
             scan = cfirst.next();
             while ( scan != last.next() ) {
-                v = M.multiply(scan.previous().startingVertex.position);
+                v = M.multiply(scan.previous().getStartingVertex().getPosition());
                 PolyhedralBoundedSolidEulerOperators.lmev(solid, scan.previous(), scan.previous(), solid.getMaxVertexId()+1, v);
                 PolyhedralBoundedSolidEulerOperators.lmef(solid, scan.previous().previous(), scan.next(), solid.getMaxFaceId()+1);
                 scan = (scan.next().next()).mirrorHalfEdge();
@@ -832,9 +832,9 @@ public final class GeneralModelsBuilder
         if ( solid.getPolygonsList().size() > 1 ) {
             // Assume it's a lamina
             closedFigure = true;
-            h = solid.getPolygonsList().get(0).boundariesList.get(0).boundaryStartHalfEdge;
+            h = solid.getPolygonsList().get(0).getBoundariesList().get(0).getBoundaryStartHalfEdge();
             PolyhedralBoundedSolidEulerOperators.lmev(solid, h, (h.mirrorHalfEdge()).next(),
-                       solid.getMaxVertexId()+1, h.startingVertex.position);
+                       solid.getMaxVertexId()+1, h.getStartingVertex().getPosition());
 
             PolyhedralBoundedSolidEulerOperators.lkef(solid, h.previous(), (h.previous()).mirrorHalfEdge());
             headf = solid.getPolygonsList().get(0);
@@ -842,12 +842,12 @@ public final class GeneralModelsBuilder
         }
 
         //-----------------------------------------------------------------
-        first = solid.getPolygonsList().get(0).boundariesList.get(0).boundaryStartHalfEdge;
-        while ( first.parentEdge != first.next().parentEdge ) {
+        first = solid.getPolygonsList().get(0).getBoundariesList().get(0).getBoundaryStartHalfEdge();
+        while ( first.getParentEdge() != first.next().getParentEdge() ) {
             first = first.next();
         }
         last = first.next();
-        while ( last.parentEdge != last.next().parentEdge ) {
+        while ( last.getParentEdge() != last.next().getParentEdge() ) {
             last = last.next();
         }
         cfirst = first;
@@ -856,11 +856,11 @@ public final class GeneralModelsBuilder
 
         int i;
         for ( i = 0; i < nfaces-1; i++ ) {
-            v = M.multiply(cfirst.next().startingVertex.position);
+            v = M.multiply(cfirst.next().getStartingVertex().getPosition());
             PolyhedralBoundedSolidEulerOperators.lmev(solid, cfirst.next(), cfirst.next(), solid.getMaxVertexId()+1, v);
             scan = cfirst.next();
             while ( scan != last.next() ) {
-                v = M.multiply(scan.previous().startingVertex.position);
+                v = M.multiply(scan.previous().getStartingVertex().getPosition());
                 PolyhedralBoundedSolidEulerOperators.lmev(solid, scan.previous(), scan.previous(), solid.getMaxVertexId()+1, v);
                 PolyhedralBoundedSolidEulerOperators.lmef(solid, scan.previous().previous(), scan.next(), solid.getMaxFaceId()+1);
                 scan = (scan.next().next()).mirrorHalfEdge();
@@ -877,7 +877,7 @@ public final class GeneralModelsBuilder
         //-----------------------------------------------------------------
         if ( closedFigure ) {
             PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headf, tailf);
-            PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headf.id);
+            PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headf.getId());
         }
 
         //-----------------------------------------------------------------

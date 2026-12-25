@@ -48,17 +48,17 @@ public class PolygonTopologicalMerger
         canonicalContours = new ArrayList<List<Vertex2D>>();
         contourBins = new HashMap<Long, List<Integer>>();
         unindexedContours = new ArrayList<Integer>();
-        for ( i = 0; i < polygon.loops.size(); ++i ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
+        for ( i = 0; i < polygon.getLoops().size(); ++i ) {
+            _Polygon2DContour contour = polygon.getLoops().get(i);
             List<Vertex2D> normalized = normalizeContour(contour, epsilon);
             if ( normalized.size() < 3 ) {
                 continue;
             }
 
-            double minX = normalized.get(0).x;
+            double minX = normalized.get(0).getX();
             for ( j = 1; j < normalized.size(); ++j ) {
-                if ( normalized.get(j).x < minX ) {
-                    minX = normalized.get(j).x;
+                if ( normalized.get(j).getX() < minX ) {
+                    minX = normalized.get(j).getX();
                 }
             }
             double cell = epsilon > 0 ? minX / epsilon : 0;
@@ -108,20 +108,20 @@ public class PolygonTopologicalMerger
         canonicalContours = weldInternalEdges(canonicalContours, epsilon);
 
         merged = new Polygon2D();
-        merged.loops.clear();
+        merged.getLoops().clear();
         for ( i = 0; i < canonicalContours.size(); ++i ) {
             List<Vertex2D> contour = canonicalContours.get(i);
             merged.nextLoop();
             for ( Vertex2D v : contour ) {
-                merged.addVertex(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+                merged.addVertex(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
             }
         }
 
-        if ( merged.loops.isEmpty() ) {
+        if ( merged.getLoops().isEmpty() ) {
             merged.nextLoop();
         }
 
-        polygon.loops = merged.loops;
+        polygon.setLoops(merged.getLoops());
     }
 
     private static List<Vertex2D> normalizeContour(_Polygon2DContour contour,
@@ -132,7 +132,7 @@ public class PolygonTopologicalMerger
         List<Vertex2D> withoutDuplicates;
         List<Vertex2D> simplified;
 
-        input = contour.vertices;
+        input = contour.getVertices();
         withoutDuplicates = new ArrayList<Vertex2D>();
         for ( i = 0; i < input.size(); ++i ) {
             Vertex2D v = input.get(i);
@@ -199,21 +199,21 @@ public class PolygonTopologicalMerger
 
     private static Vertex2D copyVertex(Vertex2D v)
     {
-        return new Vertex2D(v.x, v.y, v.color.r(), v.color.g(), v.color.b());
+        return new Vertex2D(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b());
     }
 
     private static boolean samePoint(Vertex2D a, Vertex2D b, double epsilon)
     {
-        return Math.abs(a.x - b.x) <= epsilon && Math.abs(a.y - b.y) <= epsilon;
+        return Math.abs(a.getX() - b.getX()) <= epsilon && Math.abs(a.getY() - b.getY()) <= epsilon;
     }
 
     private static boolean areCollinear(Vertex2D a, Vertex2D b, Vertex2D c,
         double epsilon)
     {
-        double abx = b.x - a.x;
-        double aby = b.y - a.y;
-        double bcx = c.x - b.x;
-        double bcy = c.y - b.y;
+        double abx = b.getX() - a.getX();
+        double aby = b.getY() - a.getY();
+        double bcx = c.getX() - b.getX();
+        double bcy = c.getY() - b.getY();
         double cross = abx * bcy - aby * bcx;
         return Math.abs(cross) <= epsilon;
     }
@@ -277,7 +277,7 @@ public class PolygonTopologicalMerger
         int candidateScratch[] = new int[vertexCount];
         for ( i = 0; i < vertexCount; ++i ) {
             Vertex2D p = i % 2 == 0 ? segments.get(i / 2).start : segments.get(i / 2).end;
-            vertices[i] = new MergerVertexIndex(p.x, p.y, i);
+            vertices[i] = new MergerVertexIndex(p.getX(), p.getY(), i);
         }
         sortMergerVertices(vertices, scratch, 0, vertexCount);
         for ( i = 0; i < segments.size(); ++i ) {
@@ -286,10 +286,10 @@ public class PolygonTopologicalMerger
 
             splitPoints.add(new SplitPoint(0.0, seg.start));
             splitPoints.add(new SplitPoint(1.0, seg.end));
-            double minX = (seg.start.x < seg.end.x ? seg.start.x : seg.end.x) - epsilon;
-            double maxX = (seg.start.x > seg.end.x ? seg.start.x : seg.end.x) + epsilon;
-            double minY = (seg.start.y < seg.end.y ? seg.start.y : seg.end.y) - epsilon;
-            double maxY = (seg.start.y > seg.end.y ? seg.start.y : seg.end.y) + epsilon;
+            double minX = (seg.start.getX() < seg.end.getX() ? seg.start.getX() : seg.end.getX()) - epsilon;
+            double maxX = (seg.start.getX() > seg.end.getX() ? seg.start.getX() : seg.end.getX()) + epsilon;
+            double minY = (seg.start.getY() < seg.end.getY() ? seg.start.getY() : seg.end.getY()) - epsilon;
+            double maxY = (seg.start.getY() > seg.end.getY() ? seg.start.getY() : seg.end.getY()) + epsilon;
             int low = 0;
             int high = vertexCount;
             while ( low < high ) {
@@ -391,8 +391,8 @@ public class PolygonTopologicalMerger
     private static double parameterOnSegment(Segment2D seg, Vertex2D p,
         double epsilon)
     {
-        double dx = seg.end.x - seg.start.x;
-        double dy = seg.end.y - seg.start.y;
+        double dx = seg.end.getX() - seg.start.getX();
+        double dy = seg.end.getY() - seg.start.getY();
         double len2 = dx * dx + dy * dy;
         double t;
         double projx;
@@ -402,7 +402,7 @@ public class PolygonTopologicalMerger
         if ( len2 <= epsilon * epsilon ) {
             return -1.0;
         }
-        t = ((p.x - seg.start.x) * dx + (p.y - seg.start.y) * dy) / len2;
+        t = ((p.getX() - seg.start.getX()) * dx + (p.getY() - seg.start.getY()) * dy) / len2;
         if ( t < -epsilon || t > 1.0 + epsilon ) {
             return -1.0;
         }
@@ -411,9 +411,9 @@ public class PolygonTopologicalMerger
         } else if ( t > 1.0 ) {
             t = 1.0;
         }
-        projx = seg.start.x + t * dx;
-        projy = seg.start.y + t * dy;
-        dist2 = (p.x - projx) * (p.x - projx) + (p.y - projy) * (p.y - projy);
+        projx = seg.start.getX() + t * dx;
+        projy = seg.start.getY() + t * dy;
+        dist2 = (p.getX() - projx) * (p.getX() - projx) + (p.getY() - projy) * (p.getY() - projy);
         if ( dist2 > epsilon * epsilon ) {
             return -1.0;
         }
@@ -472,8 +472,8 @@ public class PolygonTopologicalMerger
         DirectedEdge startEdge = edges.get(startEdgeIndex);
         Vertex2D start = startEdge.start;
         Vertex2D current = startEdge.end;
-        double prevDx = startEdge.end.x - startEdge.start.x;
-        double prevDy = startEdge.end.y - startEdge.start.y;
+        double prevDx = startEdge.end.getX() - startEdge.start.getX();
+        double prevDy = startEdge.end.getY() - startEdge.start.getY();
         int guard = edges.size() * 2 + 4;
         int currentEdge = startEdgeIndex;
 
@@ -494,8 +494,8 @@ public class PolygonTopologicalMerger
             used.add(Integer.valueOf(nextEdge));
             currentEdge = nextEdge;
             DirectedEdge e = edges.get(currentEdge);
-            prevDx = e.end.x - e.start.x;
-            prevDy = e.end.y - e.start.y;
+            prevDx = e.end.getX() - e.start.getX();
+            prevDy = e.end.getY() - e.start.getY();
             current = e.end;
             if ( !samePoint(current, start, epsilon) ) {
                 loop.add(copyVertex(current));
@@ -523,8 +523,8 @@ public class PolygonTopologicalMerger
                 continue;
             }
             DirectedEdge e = edges.get(idx);
-            double dx = e.end.x - e.start.x;
-            double dy = e.end.y - e.start.y;
+            double dx = e.end.getX() - e.start.getX();
+            double dy = e.end.getY() - e.start.getY();
             double cross = prevDx * dy - prevDy * dx;
             double dot = prevDx * dx + prevDy * dy;
             double angle = Math.atan2(cross, dot);
@@ -602,8 +602,8 @@ public class PolygonTopologicalMerger
 
         PointKey(Vertex2D p, double epsilon)
         {
-            quantizedX = Math.round(p.x / epsilon);
-            quantizedY = Math.round(p.y / epsilon);
+            quantizedX = Math.round(p.getX() / epsilon);
+            quantizedY = Math.round(p.getY() / epsilon);
         }
 
         @Override

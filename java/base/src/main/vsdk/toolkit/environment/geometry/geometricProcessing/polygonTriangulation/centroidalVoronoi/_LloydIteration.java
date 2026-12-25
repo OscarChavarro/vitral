@@ -101,7 +101,7 @@ public class _LloydIteration {
     public void setFrozenPoints(ArrayList<Vector2Dd> points) {
         frozenPoints.clear();
         for (int i = 0; i < points.size(); ++i)
-            frozenPoints.add(new _PlanarPointKey(points.get(i).x, points.get(i).y));
+            frozenPoints.add(new _PlanarPointKey(points.get(i).x(), points.get(i).y()));
     }
 
     /**
@@ -122,7 +122,7 @@ public class _LloydIteration {
         for (_FilterIterator<_DelaunayMeshVertexBase2> vit = cdt.finiteVerticesBegin(); !vit.equals(end);
              vit.increment()) {
             if (!cdt.areThereIncidentConstraints(vit.get()) &&
-                !frozenPoints.contains(new _PlanarPointKey(vit.get().point().x, vit.get().point().y)))
+                !frozenPoints.contains(new _PlanarPointKey(vit.get().point().x(), vit.get().point().y())))
                 movingVertices.add(vit.get());
         }
 

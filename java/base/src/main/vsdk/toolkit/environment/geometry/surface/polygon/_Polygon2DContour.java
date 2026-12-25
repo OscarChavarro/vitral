@@ -11,10 +11,10 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
 {
     @Serial
     private static final long serialVersionUID = 20260419L;
-    public List<Vertex2D> vertices;
+    private List<Vertex2D> vertices;
     // If this contour is a hole, exteriorContour is the contour that contains it.
     private _Polygon2DContour exteriorContour;
-    public boolean fleetingFlag; //Caution, not a long term flag.
+    private boolean fleetingFlag; //Caution, not a long term flag.
 
     public _Polygon2DContour()
     {
@@ -56,10 +56,10 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
         size = vertices.size();
         if(size>0) {
             v = vertices.get(0);
-            minX = v.x;
-            minY = v.y;
-            maxX = v.x;
-            maxY = v.y;
+            minX = v.getX();
+            minY = v.getY();
+            maxX = v.getX();
+            maxY = v.getY();
         } else {// To operate in the same way that others getMinMax() functions.
             minX = Double.MAX_VALUE;
             minY = Double.MAX_VALUE;
@@ -68,17 +68,17 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
         }
         for ( i = 1; i < size; ++i ) {
             v = vertices.get(i);
-            if ( v.x > maxX ) {
-                maxX = v.x;
+            if ( v.getX() > maxX ) {
+                maxX = v.getX();
             }
-            if ( v.x < minX ) {
-                minX = v.x;
+            if ( v.getX() < minX ) {
+                minX = v.getX();
             }
-            if ( v.y > maxY ) {
-                maxY = v.y;
+            if ( v.getY() > maxY ) {
+                maxY = v.getY();
             }
-            if ( v.y < minY ) {
-                minY = v.y;
+            if ( v.getY() < minY ) {
+                minY = v.getY();
             }
         }
 
@@ -156,5 +156,20 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
             return -1;
         else
             return 1;
+    }
+
+    public List<Vertex2D> getVertices()
+    {
+        return vertices;
+    }
+
+    public boolean isFleetingFlag()
+    {
+        return fleetingFlag;
+    }
+
+    public void setFleetingFlag(boolean value)
+    {
+        fleetingFlag = value;
     }
 }

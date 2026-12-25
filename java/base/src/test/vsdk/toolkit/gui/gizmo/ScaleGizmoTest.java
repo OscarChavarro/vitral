@@ -593,8 +593,8 @@ class ScaleGizmoTest
         KeyEvent digit = new KeyEvent();
         KeyEvent enter = new KeyEvent();
 
-        digit.unicodeId = '3';
-        enter.keycode = KeyEvent.KEY_ENTER;
+        digit.setUnicodeId('3');
+        enter.setKeycode(KeyEvent.KEY_ENTER);
 
         // Action
         gizmo.processKeyPressedEvent(digit);
@@ -614,7 +614,7 @@ class ScaleGizmoTest
         ScaleGizmo gizmo = createGizmo(createCamera());
         KeyEvent upperX = new KeyEvent();
 
-        upperX.unicodeId = 'X';
+        upperX.setUnicodeId('X');
 
         // Action
         boolean changed = gizmo.processKeyPressedEvent(upperX);
@@ -635,7 +635,7 @@ class ScaleGizmoTest
         ScaleGizmo gizmo = createGizmo(createCamera());
         KeyEvent up = new KeyEvent();
 
-        up.keycode = KeyEvent.KEY_UP;
+        up.setKeycode(KeyEvent.KEY_UP);
 
         // Action
         boolean changed = gizmo.processKeyPressedEvent(up);
@@ -654,8 +654,8 @@ class ScaleGizmoTest
         ScaleGizmo gizmo = createGizmo(createCamera());
         KeyEvent up = new KeyEvent();
 
-        up.keycode = KeyEvent.KEY_UP;
-        up.modifierMask = KeyEvent.MASK_CTRL;
+        up.setKeycode(KeyEvent.KEY_UP);
+        up.setModifierMask(KeyEvent.MASK_CTRL);
 
         // Action
         boolean changed = gizmo.processKeyPressedEvent(up);

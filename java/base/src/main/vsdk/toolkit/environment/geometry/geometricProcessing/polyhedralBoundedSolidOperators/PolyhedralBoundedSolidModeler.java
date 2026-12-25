@@ -61,7 +61,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
         int i;
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex vertex = solid.getVerticesList().get(i);
-            vertex.position = transformation.multiply(vertex.position);
+            vertex.setPosition(transformation.multiply(vertex.getPosition()));
         }
     }
 
@@ -71,13 +71,13 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
         _PolyhedralBoundedSolidHalfEdge first;
         _PolyhedralBoundedSolidHalfEdge last;
 
-        first = solid.getPolygonsList().get(0).boundariesList.get(0)
-            .boundaryStartHalfEdge;
-        while ( first.parentEdge != first.next().parentEdge ) {
+        first = solid.getPolygonsList().get(0).getBoundariesList().get(0)
+            .getBoundaryStartHalfEdge();
+        while ( first.getParentEdge() != first.next().getParentEdge() ) {
             first = first.next();
         }
         last = first.next();
-        while ( last.parentEdge != last.next().parentEdge ) {
+        while ( last.getParentEdge() != last.next().getParentEdge() ) {
             last = last.next();
         }
         return new _PolyhedralBoundedSolidHalfEdge[] { first, last  };
@@ -96,15 +96,15 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
         }
 
         int i;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             if ( he == null ) {
                 continue;
             }
             do {
-                he.startingVertex.position = new Vector3Dd(x, 0.0, 0.0);
+                he.getStartingVertex().setPosition(new Vector3Dd(x, 0.0, 0.0));
                 he = he.next();
             } while ( he != null && he != start );
         }
@@ -133,9 +133,9 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
 
         double axisTolerance = VSDK.EPSILON * 100.0;
         Vector3Dd firstEndpointPosition = new Vector3Dd(
-            first.next().startingVertex.position);
+            first.next().getStartingVertex().getPosition());
         Vector3Dd lastEndpointPosition = new Vector3Dd(
-            last.next().startingVertex.position);
+            last.next().getStartingVertex().getPosition());
         boolean firstEndpointOnAxis = isOnXAxis(firstEndpointPosition,
             axisTolerance);
         boolean lastEndpointOnAxis = isOnXAxis(lastEndpointPosition,
@@ -153,13 +153,13 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
 
         int i;
         for ( i = 0; i < numberOfFaces-1; i++ ) {
-            v = rotation.multiply(cfirst.next().startingVertex.position);
+            v = rotation.multiply(cfirst.next().getStartingVertex().getPosition());
             PolyhedralBoundedSolidEulerOperators.lmev(solid, cfirst.next(), cfirst.next(), solid.getMaxVertexId()+1,
                 v);
             scan = cfirst.next();
 
             while ( scan != last.next() ) {
-                v = rotation.multiply(scan.previous().startingVertex.position);
+                v = rotation.multiply(scan.previous().getStartingVertex().getPosition());
                 PolyhedralBoundedSolidEulerOperators.lmev(solid, scan.previous(), scan.previous(),
                     solid.getMaxVertexId()+1, v);
                 PolyhedralBoundedSolidEulerOperators.lmef(solid, scan.previous().previous(), scan.next(),
@@ -198,7 +198,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
 
     private static boolean isBreakMarker(ParametricCurve curve, int segmentIndex)
     {
-        return curve.types.get(segmentIndex) == ParametricCurve.BREAK;
+        return curve.getTypes().get(segmentIndex) == ParametricCurve.BREAK;
     }
 
     private static List<Vector3Dd> sampleCurveSegment(ParametricCurve curve,
@@ -211,46 +211,46 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
     private static void startLoopWithSeedPoint(_BoundaryRepresentationFromCurveBuildState state,
                                                Vector3Dd point)
     {
-        state.beginningOfLoop = false;
-        if ( state.firstLoop ) {
+        state.setBeginningOfLoop(false);
+        if ( state.isFirstLoop() ) {
             // [MANT1988] 12.2: first contour starts with MVFS.
-            PolyhedralBoundedSolidEulerOperators.mvfs(state.solid, new Vector3Dd(point), state.nextVertexId,
-                state.nextFaceId);
-            state.nextVertexId++;
-            state.nextFaceId++;
+            PolyhedralBoundedSolidEulerOperators.mvfs(state.getSolid(), new Vector3Dd(point), state.getNextVertexId(),
+                state.getNextFaceId());
+            state.setNextVertexId(state.getNextVertexId() + 1);
+            state.setNextFaceId(state.getNextFaceId() + 1);
         }
         else {
             // Additional contours are connected and converted into rings.
-            PolyhedralBoundedSolidEulerOperators.smev(state.solid, 1, state.nextVertexId-1, state.nextVertexId,
+            PolyhedralBoundedSolidEulerOperators.smev(state.getSolid(), 1, state.getNextVertexId()-1, state.getNextVertexId(),
                 new Vector3Dd(point));
-            state.nextVertexId++;
-            PolyhedralBoundedSolidEulerOperators.kemr(state.solid, 1, 1, state.nextVertexId-2, state.nextVertexId-1,
-                state.nextVertexId-1, state.nextVertexId-2);
-            state.lastLoopStartVertexId = state.nextVertexId-1;
+            state.setNextVertexId(state.getNextVertexId() + 1);
+            PolyhedralBoundedSolidEulerOperators.kemr(state.getSolid(), 1, 1, state.getNextVertexId()-2, state.getNextVertexId()-1,
+                state.getNextVertexId()-1, state.getNextVertexId()-2);
+            state.setLastLoopStartVertexId(state.getNextVertexId()-1);
         }
 
-        state.firstPointInLoop = new Vector3Dd(point);
-        state.lastAcceptedPoint = new Vector3Dd(point);
-        state.verticesInCurrentLoop = 1;
+        state.setFirstPointInLoop(new Vector3Dd(point));
+        state.setLastAcceptedPoint(new Vector3Dd(point));
+        state.setVerticesInCurrentLoop(1);
     }
 
     private static boolean shouldAcceptPolyLinePoint(_BoundaryRepresentationFromCurveBuildState state,
                                                      Vector3Dd point)
     {
-        return Vector3Dd.distance(point, state.lastAcceptedPoint) >
-            state.weldEpsilon &&
-            Vector3Dd.distance(point, state.firstPointInLoop) >
-            state.weldEpsilon;
+        return Vector3Dd.distance(point, state.getLastAcceptedPoint()) >
+            state.getWeldEpsilon() &&
+            Vector3Dd.distance(point, state.getFirstPointInLoop()) >
+            state.getWeldEpsilon();
     }
 
     private static void appendPointToCurrentLoop(_BoundaryRepresentationFromCurveBuildState state,
                                                  Vector3Dd point)
     {
-        PolyhedralBoundedSolidEulerOperators.smev(state.solid, 1, state.nextVertexId-1, state.nextVertexId,
+        PolyhedralBoundedSolidEulerOperators.smev(state.getSolid(), 1, state.getNextVertexId()-1, state.getNextVertexId(),
             new Vector3Dd(point));
-        state.nextVertexId++;
-        state.lastAcceptedPoint = new Vector3Dd(point);
-        state.verticesInCurrentLoop++;
+        state.setNextVertexId(state.getNextVertexId() + 1);
+        state.setLastAcceptedPoint(new Vector3Dd(point));
+        state.setVerticesInCurrentLoop(state.getVerticesInCurrentLoop() + 1);
     }
 
     private static void processSampledSegment(_BoundaryRepresentationFromCurveBuildState state,
@@ -259,7 +259,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
         int j;
         for ( j = 0; j < polyline.size(); j++ ) {
             Vector3Dd point = polyline.get(j);
-            if ( state.beginningOfLoop ) {
+            if ( state.isBeginningOfLoop() ) {
                 startLoopWithSeedPoint(state, point);
             }
             else if ( shouldAcceptPolyLinePoint(state, point) ) {
@@ -270,26 +270,26 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
 
     private static void closeLoopWithMef(_BoundaryRepresentationFromCurveBuildState state)
     {
-        if ( state.verticesInCurrentLoop < 3 ) {
+        if ( state.getVerticesInCurrentLoop() < 3 ) {
             Logger.reportMessage(null, VSDK.WARNING, "closeLoopWithMef",
-                "Degenerate glyph loop with " + state.verticesInCurrentLoop +
+                "Degenerate glyph loop with " + state.getVerticesInCurrentLoop() +
                 " distinct vertices after welding; result may be invalid.");
         }
 
         // [MANT1988] 12.2: close current wire by creating the face boundary.
-        PolyhedralBoundedSolidEulerOperators.mef(state.solid, 1, 1,
-            state.lastLoopStartVertexId, state.lastLoopStartVertexId+1,
-            state.nextVertexId-1, state.nextVertexId-2, state.nextFaceId);
-        state.nextFaceId++;
+        PolyhedralBoundedSolidEulerOperators.mef(state.getSolid(), 1, 1,
+            state.getLastLoopStartVertexId(), state.getLastLoopStartVertexId()+1,
+            state.getNextVertexId()-1, state.getNextVertexId()-2, state.getNextFaceId());
+        state.setNextFaceId(state.getNextFaceId() + 1);
 
-        if ( !state.firstLoop ) {
+        if ( !state.isFirstLoop() ) {
             // For inner contours, merge ring into the first face.
-            PolyhedralBoundedSolidEulerOperators.kfmrh(state.solid, 2, state.nextFaceId-1);
+            PolyhedralBoundedSolidEulerOperators.kfmrh(state.getSolid(), 2, state.getNextFaceId()-1);
         }
-        state.firstLoop = false;
-        state.beginningOfLoop = true;
-        state.lastAcceptedPoint = null;
-        state.verticesInCurrentLoop = 0;
+        state.setFirstLoop(false);
+        state.setBeginningOfLoop(true);
+        state.setLastAcceptedPoint(null);
+        state.setVerticesInCurrentLoop(0);
     }
 
     public static PolyhedralBoundedSolid createBrepFromParametricCurve(
@@ -314,9 +314,9 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
             dz = minMax[5] - minMax[2];
             bboxDiagonal = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if ( Double.isFinite(bboxDiagonal) && bboxDiagonal > 0.0 ) {
-                state.weldEpsilon = Math.max(
+                state.setWeldEpsilon(Math.max(
                     PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON,
-                    GLYPH_WELD_RELATIVE_FACTOR * bboxDiagonal);
+                    GLYPH_WELD_RELATIVE_FACTOR * bboxDiagonal));
             }
             else {
                 Logger.reportMessage(null, VSDK.WARNING,
@@ -325,7 +325,7 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
             }
         }
 
-        for ( i = 1; i < curve.types.size(); i++ ) {
+        for ( i = 1; i < curve.getTypes().size(); i++ ) {
             if ( isBreakMarker(curve, i) ) {
                 i++;
                 closeLoopWithMef(state);
@@ -337,8 +337,8 @@ public class PolyhedralBoundedSolidModeler extends ProcessingElement
         closeLoopWithMef(state);
 
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(
-            state.solid, false);
-        return state.solid;
+            state.getSolid(), false);
+        return state.getSolid();
     }
 
     /**

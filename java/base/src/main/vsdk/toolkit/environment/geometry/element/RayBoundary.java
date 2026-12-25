@@ -4,11 +4,11 @@ import vsdk.toolkit.environment.geometry.Geometry;
 
 /** Mathematical provenance only. Scene resolves appearance from the borrowed leaf. */
 public class RayBoundary {
-    public double t;
-    public Geometry geometry;
-    public boolean normalReversed;
+    private double t;
+    private Geometry geometry;
+    private boolean normalReversed;
     /** Face/element within the leaf geometry, or -1 when not applicable. */
-    public long surfaceIndex;
+    private long surfaceIndex;
     // Ordered from the leaf instance outward. Values are snapshots, identities borrowed.
     private final RayInstancePath path;
 
@@ -34,4 +34,13 @@ public class RayBoundary {
     public RayBoundary(double t, Geometry geometry, boolean normalReversed) { this(t, geometry, normalReversed, -1); }
     public RayBoundary(double value, Geometry leaf, boolean reversed, long index)
     { t = value; geometry = leaf; normalReversed = reversed; surfaceIndex = index; path = new RayInstancePath(); }
+
+    public double getT() { return t; }
+    public void setT(double value) { t = value; }
+    public Geometry getGeometry() { return geometry; }
+    public void setGeometry(Geometry value) { geometry = value; }
+    public boolean isNormalReversed() { return normalReversed; }
+    public void setNormalReversed(boolean value) { normalReversed = value; }
+    public long getSurfaceIndex() { return surfaceIndex; }
+    public void setSurfaceIndex(long value) { surfaceIndex = value; }
 }

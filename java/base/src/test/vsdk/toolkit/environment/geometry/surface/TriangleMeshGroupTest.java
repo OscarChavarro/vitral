@@ -93,8 +93,8 @@ class TriangleMeshGroupTest
             expectEq(found0, hit0.getTriangleIndex() >= 0, "ray " + k);
             if ( found0 ) {
                 hits++;
-                expectEq(hit0.point, hit1.point, "ray " + k);
-                expectEq(hit0.normal, hit1.normal, "ray " + k);
+                expectEq(hit0.getPoint(), hit1.getPoint(), "ray " + k);
+                expectEq(hit0.getNormal(), hit1.getNormal(), "ray " + k);
             }
         }
 
@@ -227,9 +227,9 @@ class TriangleMeshGroupTest
 
         // Assert
         assertThat(hit.getMeshIndex()).isEqualTo(1);
-        assertThat(hit.point.subtract(new Vector3Dd(0.2, 0.3, 1)).length()).isLessThan(1e-12);
-        assertThat(hit.normal.subtract(new Vector3Dd(0, 0, 1)).length()).isLessThan(1e-12);
+        assertThat(hit.getPoint().subtract(new Vector3Dd(0.2, 0.3, 1)).length()).isLessThan(1e-12);
+        assertThat(hit.getNormal().subtract(new Vector3Dd(0, 0, 1)).length()).isLessThan(1e-12);
         assertThat(withoutMesh.getMeshIndex()).isEqualTo(1);
-        assertThat(withoutMesh.point.subtract(hit.point).length()).isLessThan(1e-12);
+        assertThat(withoutMesh.getPoint().subtract(hit.getPoint()).length()).isLessThan(1e-12);
     }
 }

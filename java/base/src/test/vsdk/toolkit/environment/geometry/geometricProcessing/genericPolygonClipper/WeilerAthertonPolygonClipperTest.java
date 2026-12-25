@@ -45,7 +45,7 @@ class WeilerAthertonPolygonClipperTest
             Collections.reverse(vertexes);
         }
         for ( Vertex2D v : vertexes ) {
-            polygon.addVertex(v.x, v.y);
+            polygon.addVertex(v.getX(), v.getY());
         }
     }
 
@@ -106,12 +106,12 @@ class WeilerAthertonPolygonClipperTest
     private static double areaOf(Polygon2D polygon)
     {
         double area = 0;
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            int n = contour.vertices.size();
+        for ( _Polygon2DContour contour : polygon.getLoops() ) {
+            int n = contour.getVertices().size();
             for ( int i = 0; i < n; i++ ) {
-                Vertex2D a = contour.vertices.get(i);
-                Vertex2D b = contour.vertices.get((i + 1) % n);
-                area += (a.x*b.y - b.x*a.y)/2;
+                Vertex2D a = contour.getVertices().get(i);
+                Vertex2D b = contour.getVertices().get((i + 1) % n);
+                area += (a.getX()*b.getY() - b.getX()*a.getY())/2;
             }
         }
         return area;
@@ -120,12 +120,12 @@ class WeilerAthertonPolygonClipperTest
     private static boolean contains(Polygon2D polygon, double x, double y)
     {
         boolean inside = false;
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            int n = contour.vertices.size();
+        for ( _Polygon2DContour contour : polygon.getLoops() ) {
+            int n = contour.getVertices().size();
             for ( int i = 0; i < n; i++ ) {
-                Vertex2D a = contour.vertices.get(i);
-                Vertex2D b = contour.vertices.get((i + 1) % n);
-                if ( a.y > y != b.y > y && x < (b.x - a.x)*(y - a.y)/(b.y - a.y) + a.x ) {
+                Vertex2D a = contour.getVertices().get(i);
+                Vertex2D b = contour.getVertices().get((i + 1) % n);
+                if ( a.getY() > y != b.getY() > y && x < (b.getX() - a.getX())*(y - a.getY())/(b.getY() - a.getY()) + a.getX() ) {
                     inside = !inside;
                 }
             }
@@ -135,16 +135,16 @@ class WeilerAthertonPolygonClipperTest
 
     private static boolean isNearBorder(Polygon2D polygon, double x, double y)
     {
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            int n = contour.vertices.size();
+        for ( _Polygon2DContour contour : polygon.getLoops() ) {
+            int n = contour.getVertices().size();
             for ( int i = 0; i < n; i++ ) {
-                Vertex2D a = contour.vertices.get(i);
-                Vertex2D b = contour.vertices.get((i + 1) % n);
-                double dx = b.x - a.x;
-                double dy = b.y - a.y;
-                double t = ((x - a.x)*dx + (y - a.y)*dy)/(dx*dx + dy*dy);
+                Vertex2D a = contour.getVertices().get(i);
+                Vertex2D b = contour.getVertices().get((i + 1) % n);
+                double dx = b.getX() - a.getX();
+                double dy = b.getY() - a.getY();
+                double t = ((x - a.getX())*dx + (y - a.getY())*dy)/(dx*dx + dy*dy);
                 t = Math.max(0, Math.min(1, t));
-                if ( Math.hypot(a.x + t*dx - x, a.y + t*dy - y) < MARGIN ) {
+                if ( Math.hypot(a.getX() + t*dx - x, a.getY() + t*dy - y) < MARGIN ) {
                     return true;
                 }
             }
@@ -276,8 +276,8 @@ class WeilerAthertonPolygonClipperTest
             buildRectangle(-1, -1, 3, 3), subject, inner, outer);
 
         // Assert
-        assertThat(inner.loops).hasSize(1);
-        assertThat(inner.loops.get(0).vertices).hasSize(7);
+        assertThat(inner.getLoops()).hasSize(1);
+        assertThat(inner.getLoops().get(0).getVertices()).hasSize(7);
         assertThat(areaOf(inner)).isEqualTo(4);
         assertThat(areaOf(outer)).isZero();
     }
@@ -343,9 +343,9 @@ class WeilerAthertonPolygonClipperTest
         clipper.clipPolygons(buildRectangle(5, 5, 6, 6), subject, new Polygon2D(), new Polygon2D());
 
         // Assert
-        assertThat(clipper.getSubjectPolyWA().loops).extracting(loop -> loop.isHole)
+        assertThat(clipper.getSubjectPolyWA().getLoops()).extracting(loop -> loop.isHole())
             .containsExactly(false, true);
-        assertThat(clipper.getClipPolyWA().loops).extracting(loop -> loop.isHole)
+        assertThat(clipper.getClipPolyWA().getLoops()).extracting(loop -> loop.isHole())
             .containsExactly(false);
     }
 
@@ -401,12 +401,12 @@ class WeilerAthertonPolygonClipperTest
         double minX = 1e300, maxX = -1e300, minY = 1e300, maxY = -1e300;
         Polygon2D[] polygons = {a, b};
         for ( int p = 0; p < 2; p++ ) {
-            for ( _Polygon2DContour contour : polygons[p].loops ) {
-                for ( Vertex2D v : contour.vertices ) {
-                    minX = v.x < minX ? v.x : minX;
-                    maxX = v.x > maxX ? v.x : maxX;
-                    minY = v.y < minY ? v.y : minY;
-                    maxY = v.y > maxY ? v.y : maxY;
+            for ( _Polygon2DContour contour : polygons[p].getLoops() ) {
+                for ( Vertex2D v : contour.getVertices() ) {
+                    minX = v.getX() < minX ? v.getX() : minX;
+                    maxX = v.getX() > maxX ? v.getX() : maxX;
+                    minY = v.getY() < minY ? v.getY() : minY;
+                    maxY = v.getY() > maxY ? v.getY() : maxY;
                 }
             }
         }
@@ -416,18 +416,18 @@ class WeilerAthertonPolygonClipperTest
     private static double distanceToBorder(Polygon2D polygon, double x, double y)
     {
         double best = 1e300;
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            int n = contour.vertices.size();
+        for ( _Polygon2DContour contour : polygon.getLoops() ) {
+            int n = contour.getVertices().size();
             for ( int j = 0; j < n; j++ ) {
-                Vertex2D a = contour.vertices.get(j);
-                Vertex2D b = contour.vertices.get((j + 1) % n);
-                double dx = b.x - a.x;
-                double dy = b.y - a.y;
+                Vertex2D a = contour.getVertices().get(j);
+                Vertex2D b = contour.getVertices().get((j + 1) % n);
+                double dx = b.getX() - a.getX();
+                double dy = b.getY() - a.getY();
                 double length2 = dx*dx + dy*dy;
-                double t = length2 > 0 ? ((x - a.x)*dx + (y - a.y)*dy)/length2 : 0;
+                double t = length2 > 0 ? ((x - a.getX())*dx + (y - a.getY())*dy)/length2 : 0;
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
-                double ex = a.x + t*dx - x;
-                double ey = a.y + t*dy - y;
+                double ex = a.getX() + t*dx - x;
+                double ey = a.getY() + t*dy - y;
                 double d = Math.sqrt(ex*ex + ey*ey);
                 best = d < best ? d : best;
             }
@@ -437,7 +437,7 @@ class WeilerAthertonPolygonClipperTest
 
     private static double sideOf(Vertex2D a, Vertex2D b, Vertex2D c)
     {
-        return (b.x - a.x)*(c.y - a.y) - (b.y - a.y)*(c.x - a.x);
+        return (b.getX() - a.getX())*(c.getY() - a.getY()) - (b.getY() - a.getY())*(c.getX() - a.getX());
     }
 
     /** Edges that cross at a point inside both; collinear ones do not count. */
@@ -445,11 +445,11 @@ class WeilerAthertonPolygonClipperTest
     {
         List<Vertex2D> starts = new ArrayList<Vertex2D>();
         List<Vertex2D> ends = new ArrayList<Vertex2D>();
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            int n = contour.vertices.size();
+        for ( _Polygon2DContour contour : polygon.getLoops() ) {
+            int n = contour.getVertices().size();
             for ( int j = 0; j < n; j++ ) {
-                starts.add(contour.vertices.get(j));
-                ends.add(contour.vertices.get((j + 1) % n));
+                starts.add(contour.getVertices().get(j));
+                ends.add(contour.getVertices().get((j + 1) % n));
             }
         }
         int crossings = 0;
@@ -459,8 +459,8 @@ class WeilerAthertonPolygonClipperTest
                 Vertex2D b = ends.get(i);
                 Vertex2D c = starts.get(j);
                 Vertex2D d = ends.get(j);
-                double tolerance = 1.0e-12*Math.sqrt((b.x - a.x)*(b.x - a.x) + (b.y - a.y)*(b.y - a.y))*
-                    Math.sqrt((d.x - c.x)*(d.x - c.x) + (d.y - c.y)*(d.y - c.y));
+                double tolerance = 1.0e-12*Math.sqrt((b.getX() - a.getX())*(b.getX() - a.getX()) + (b.getY() - a.getY())*(b.getY() - a.getY()))*
+                    Math.sqrt((d.getX() - c.getX())*(d.getX() - c.getX()) + (d.getY() - c.getY())*(d.getY() - c.getY()));
                 double s1 = sideOf(c, d, a);
                 double s2 = sideOf(c, d, b);
                 double s3 = sideOf(a, b, c);
@@ -501,12 +501,12 @@ class WeilerAthertonPolygonClipperTest
         double minX = 1e300, maxX = -1e300, minY = 1e300, maxY = -1e300;
         Polygon2D[] polygons = {clip, subject};
         for ( int p = 0; p < 2; p++ ) {
-            for ( _Polygon2DContour contour : polygons[p].loops ) {
-                for ( Vertex2D v : contour.vertices ) {
-                    minX = v.x < minX ? v.x : minX;
-                    maxX = v.x > maxX ? v.x : maxX;
-                    minY = v.y < minY ? v.y : minY;
-                    maxY = v.y > maxY ? v.y : maxY;
+            for ( _Polygon2DContour contour : polygons[p].getLoops() ) {
+                for ( Vertex2D v : contour.getVertices() ) {
+                    minX = v.getX() < minX ? v.getX() : minX;
+                    maxX = v.getX() > maxX ? v.getX() : maxX;
+                    minY = v.getY() < minY ? v.getY() : minY;
+                    maxY = v.getY() > maxY ? v.getY() : maxY;
                 }
             }
         }
@@ -688,11 +688,11 @@ class WeilerAthertonPolygonClipperTest
             clipper.unionPolygons(accumulated, piece, joined);
             assertThat(clipper.isLastClipAbandoned()).as("piece %d", p).isFalse();
             assertThat(countCrossings(joined)).as("piece %d", p).isZero();
-            accumulated.loops.clear();
-            for ( _Polygon2DContour contour : joined.loops ) {
+            accumulated.getLoops().clear();
+            for ( _Polygon2DContour contour : joined.getLoops() ) {
                 accumulated.nextLoop();
-                for ( Vertex2D v : contour.vertices ) {
-                    accumulated.addVertex(v.x, v.y);
+                for ( Vertex2D v : contour.getVertices() ) {
+                    accumulated.addVertex(v.getX(), v.getY());
                 }
             }
         }
@@ -763,9 +763,9 @@ class WeilerAthertonPolygonClipperTest
         clipper.unionPolygons(a, b, both);
 
         // Assert
-        assertThat(both.loops).hasSize(2);
-        assertThat(both.loops.get(0).vertices).hasSize(4);
-        assertThat(both.loops.get(1).vertices).hasSize(4);
+        assertThat(both.getLoops()).hasSize(2);
+        assertThat(both.getLoops().get(0).getVertices()).hasSize(4);
+        assertThat(both.getLoops().get(1).getVertices()).hasSize(4);
         assertThat(areaOf(both)).isCloseTo(2.0, within(1.0e-12));
     }
 

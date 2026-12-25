@@ -168,7 +168,7 @@ public class TangibleInterfaceCubeFixture {
         int faceEulerContribution = 0;
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             faceEulerContribution +=
-                2 - solid.getPolygonsList().get(i).boundariesList.size();
+                2 - solid.getPolygonsList().get(i).getBoundariesList().size();
         }
         int eulerCharacteristic =
             solid.getVerticesList().size()
@@ -206,9 +206,9 @@ public class TangibleInterfaceCubeFixture {
                     _PolyhedralBoundedSolidEdge edge =
                         solid.getEdgesList().get(i);
                     _PolyhedralBoundedSolidFace right =
-                        edge.rightHalf.parentLoop.parentFace;
+                        edge.getRightHalf().getParentLoop().getParentFace();
                     _PolyhedralBoundedSolidFace left =
-                        edge.leftHalf.parentLoop.parentFace;
+                        edge.getLeftHalf().getParentLoop().getParentFace();
                     _PolyhedralBoundedSolidFace adjacent = null;
                     if ( right == current ) {
                         adjacent = left;
@@ -773,8 +773,8 @@ public class TangibleInterfaceCubeFixture {
         double maxY = -Double.MAX_VALUE;
         double maxZ = -Double.MAX_VALUE;
 
-        for ( int i = 0; i < curve.points.size(); i++ ) {
-            var controlPoints = curve.points.get(i);
+        for ( int i = 0; i < curve.getPoints().size(); i++ ) {
+            var controlPoints = curve.getPoints().get(i);
             if ( controlPoints == null ) {
                 continue;
             }
@@ -795,8 +795,8 @@ public class TangibleInterfaceCubeFixture {
 
     private void glyphTransformCurve(ParametricCurve curve, Matrix4x4d transform)
     {
-        for ( int i = 0; i < curve.points.size(); i++ ) {
-            var controlPoints = curve.points.get(i);
+        for ( int i = 0; i < curve.getPoints().size(); i++ ) {
+            var controlPoints = curve.getPoints().get(i);
             if ( controlPoints == null ) {
                 continue;
             }

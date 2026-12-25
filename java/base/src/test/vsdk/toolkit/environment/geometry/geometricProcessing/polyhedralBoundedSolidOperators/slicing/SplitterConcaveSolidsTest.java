@@ -118,23 +118,23 @@ class SplitterConcaveSolidsTest
         Tube tube = new Tube(0.5, 1, 2);
         PolyhedralBoundedSolid solid = tube.exportToPolyhedralBoundedSolid();
         _PolyhedralBoundedSolidSplitterSectorClassification sector = new _PolyhedralBoundedSolidSplitterSectorClassification();
-        sector.sector = solid.getPolygonsList().get(0).boundariesList.get(0).boundaryStartHalfEdge;
+        sector.setSector(solid.getPolygonsList().get(0).getBoundariesList().get(0).getBoundaryStartHalfEdge());
 
         // Action / Assert
-        sector.classification = _PolyhedralBoundedSolidSectorClassification.ABOVE;
-        sector.situation = _PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE;
-        sector.isWide = false;
+        sector.setClassification(_PolyhedralBoundedSolidSectorClassification.ABOVE);
+        sector.setSituation(_PolyhedralBoundedSolidSectorClassification.COPLANAR_FACE);
+        sector.setWide(false);
         assertThat(sector.toString().contains(" ABOVE<COPLANAR_FACE>}")).isTrue();
-        sector.classification = _PolyhedralBoundedSolidSectorClassification.BELOW;
-        sector.situation = _PolyhedralBoundedSolidSectorClassification.INPLANE_EDGE;
+        sector.setClassification(_PolyhedralBoundedSolidSectorClassification.BELOW);
+        sector.setSituation(_PolyhedralBoundedSolidSectorClassification.INPLANE_EDGE);
         assertThat(sector.toString().contains(" BELOW<INPLANE_EDGE>}")).isTrue();
-        sector.classification = _PolyhedralBoundedSolidSectorClassification.ON;
-        sector.situation = _PolyhedralBoundedSolidSectorClassification.CROSSING_EDGE;
-        sector.isWide = true;
+        sector.setClassification(_PolyhedralBoundedSolidSectorClassification.ON);
+        sector.setSituation(_PolyhedralBoundedSolidSectorClassification.CROSSING_EDGE);
+        sector.setWide(true);
         assertThat(sector.toString().contains(" ON (W) <CROSSING_EDGE>}")).isTrue();
-        sector.classification = 99;
-        sector.situation = _PolyhedralBoundedSolidSectorClassification.UNDEFINED;
-        sector.isWide = false;
+        sector.setClassification(99);
+        sector.setSituation(_PolyhedralBoundedSolidSectorClassification.UNDEFINED);
+        sector.setWide(false);
         assertThat(sector.toString().contains("<INVALID!><UNDEFINED>}")).isTrue();
     }
 }

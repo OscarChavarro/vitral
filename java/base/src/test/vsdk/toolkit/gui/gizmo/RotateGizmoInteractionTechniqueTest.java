@@ -77,7 +77,7 @@ class RotateGizmoInteractionTechniqueTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.unicodeId = unicode;
+        event.setUnicodeId(unicode);
         return event;
     }
 
@@ -85,7 +85,7 @@ class RotateGizmoInteractionTechniqueTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 

@@ -42,7 +42,7 @@ public class _StepUnitContextEmitter {
         lengthUnitId = emitLengthUnit();
         planeAngleUnitId = emitPlaneAngleUnit();
         solidAngleUnitId = emitSolidAngleUnit();
-        uncertaintyId = emitUncertainty(toleranceMeters * lengthUnit.metreScale);
+        uncertaintyId = emitUncertainty(toleranceMeters * lengthUnit.getMetreScale());
         return emitGeometricRepresentationContext();
     }
 
@@ -53,7 +53,7 @@ public class _StepUnitContextEmitter {
         int id = buffer.nextId();
         buffer.appendEntity(id,
             "( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT("
-            + lengthUnit.siPrefix + ",.METRE.) )");
+            + lengthUnit.getSiPrefix() + ",.METRE.) )");
         return id;
     }
 

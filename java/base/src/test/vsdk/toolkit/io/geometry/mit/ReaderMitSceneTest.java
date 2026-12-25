@@ -400,7 +400,7 @@ class ReaderMitSceneTest
         expectDoubleEq(-4, bounds.getMinimum().y());
         expectDoubleEq(10, bounds.getMaximum().z());
         assertThat(hitFound).isTrue();
-        expectDoubleEq(-4, groundHit.point.y());
+        expectDoubleEq(-4, groundHit.getPoint().y());
 
         assertThat(bodies.get(1).getGeometry()).isInstanceOf(TriangleMesh.class);
         for (int i = 0; i < cow.getNumTriangles() && !found; ++i) {
@@ -420,8 +420,8 @@ class ReaderMitSceneTest
                 RayBoundary boundary = new RayBoundary();
                 expectEq(RayFirstHitStatus.Hit,
                     cow.queryFirstHit(sample, new RayCrossingQuery(0,10), typed, boundary));
-                assertThat(boundary.geometry).isSameAs(cow);
-                expectGe(boundary.surfaceIndex, 0);
+                assertThat(boundary.getGeometry()).isSameAs(cow);
+                expectGe(boundary.getSurfaceIndex(), 0);
             }
         }
         expectTrue(found);
@@ -447,9 +447,9 @@ class ReaderMitSceneTest
         assertThat(bodies.get(0).getGeometry()).isInstanceOf(PlanarHalfSpace.class);
         assertThat(bodies.get(1).getGeometry()).isInstanceOf(Box.class);
         assertThat(boxRayStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries.size()).isEqualTo(2);
-        expectNear(0.8,result.boundaries.get(0).t,1e-12);
-        expectNear(2.1,result.boundaries.get(1).t,1e-12);
+        assertThat(result.getBoundaries().size()).isEqualTo(2);
+        expectNear(0.8,result.getBoundaries().get(0).getT(),1e-12);
+        expectNear(2.1,result.getBoundaries().get(1).getT(),1e-12);
 
         // Action
         final Ray groundRay=Ray.fromAffine(new Vector3Dd(0,0,2),new Vector3Dd(0,0,-1));
@@ -458,11 +458,11 @@ class ReaderMitSceneTest
 
         // Assert
         assertThat(groundRayStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries.size()).isEqualTo(1);
-        assertThat(result.insideSegments.size()).isEqualTo(2);
-        expectDoubleEq(2,result.boundaries.get(0).t);
-        expectFalse(result.insideSegments.get(0).booleanValue());
-        expectTrue(result.insideSegments.get(1).booleanValue());
+        assertThat(result.getBoundaries().size()).isEqualTo(1);
+        assertThat(result.getInsideSegments().size()).isEqualTo(2);
+        expectDoubleEq(2,result.getBoundaries().get(0).getT());
+        expectFalse(result.getInsideSegments().get(0).booleanValue());
+        expectTrue(result.getInsideSegments().get(1).booleanValue());
     }
 
     @Test
@@ -493,7 +493,7 @@ class ReaderMitSceneTest
             hit.reset(RayHit.DETAIL_POINT|RayHit.DETAIL_NORMAL);
             assertThat(csg.doIntersectionFirstHit(Ray.fromAffine(new Vector3Dd(0.6,0,3),new Vector3Dd(0,0,-1)),hit)).isTrue();
             expectNear(1.45,hit.getHitDistance(),1e-12);
-            expectNear(1,hit.normal.z(),1e-12);
+            expectNear(1,hit.getNormal().z(),1e-12);
             assertThat(csg.getAppearance(hit.getMaterialIndex()).getMaterial()).isSameAs(csg.getLeaf(0).getMaterial());
         }
     }
@@ -550,7 +550,7 @@ class ReaderMitSceneTest
         CsgBody saddle = (CsgBody)bodies.get(2);
         assertThat(firstHitFound).isTrue();
         expectNear(6 - 1.7 - 1.6, hit.getHitDistance(), 1e-9);
-        expectNear(-1, hit.normal.x(), 1e-9);
+        expectNear(-1, hit.getNormal().x(), 1e-9);
         assertThat(bodies.get(2)).isInstanceOf(CsgBody.class);
         assertThat(saddle.getLeafCount()).isEqualTo(2);
         expectNe(null, saddle.getLeaf(0).getGeometry() instanceof PolynomialSurface ? saddle.getLeaf(0).getGeometry() : null);
@@ -619,7 +619,7 @@ class ReaderMitSceneTest
         // Assert
         assertThat(found).isTrue();
         expectNear(5 - 1.4, hit.getHitDistance(), 0.02);
-        expectGt(hit.normal.z(), 0.9);
+        expectGt(hit.getNormal().z(), 0.9);
     }
 
     @Test
@@ -680,7 +680,7 @@ class ReaderMitSceneTest
         expectDoubleEq(0.6, terrain.getMinimum().y());
         assertThat(hitFound).isTrue();
         expectNear(10 - 0.15*terrain.getHeight(32, 32), hit.getHitDistance(), 1e-9);
-        expectGt(hit.normal.z(), 0);
+        expectGt(hit.getNormal().z(), 0);
     }
 
     @Test

@@ -100,9 +100,9 @@ public class Triangle extends FundamentalEntity
     {
         final Vector3Dd p = ray.getOrigin();
         final Vector3Dd d = ray.getDirection();
-        if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) || query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach) ||
+        if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) || query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach()) ||
             !Double.isFinite(p.x()) || !Double.isFinite(p.y()) || !Double.isFinite(p.z()) ||
             !Double.isFinite(d.x()) || !Double.isFinite(d.y()) || !Double.isFinite(d.z()) ||
             (d.x() == 0 && d.y() == 0 && d.z() == 0) ||
@@ -110,11 +110,11 @@ public class Triangle extends FundamentalEntity
             !Double.isFinite(v1.x()) || !Double.isFinite(v1.y()) || !Double.isFinite(v1.z()) ||
             !Double.isFinite(v2.x()) || !Double.isFinite(v2.y()) || !Double.isFinite(v2.z()))
             return RayFirstHitStatus.InvalidInput;
-        if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double.NEGATIVE_INFINITY)
+        if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double.NEGATIVE_INFINITY)
             return RayFirstHitStatus.Unsupported;
         final double lengthSquared = d.dotProduct(d);
         if (!Double.isFinite(lengthSquared) || lengthSquared == 0) return RayFirstHitStatus.Indeterminate;
-        return intersectRayCore(ray, v0, v1, v2, query.minT, query.maxT, 0, true, true, t, u, v);
+        return intersectRayCore(ray, v0, v1, v2, query.getMinT(), query.getMaxT(), 0, true, true, t, u, v);
     }
 
     public static Intersection doIntersectionWithTriangle(

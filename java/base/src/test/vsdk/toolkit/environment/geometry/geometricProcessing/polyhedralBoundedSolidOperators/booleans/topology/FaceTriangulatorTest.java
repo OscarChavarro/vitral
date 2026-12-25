@@ -27,10 +27,10 @@ class FaceTriangulatorTest
 
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex v = solid.getVerticesList().get(i);
-            Vector3Dd p = v.position;
+            Vector3Dd p = v.getPosition();
             if ( p.z() > 0.5 ) {
-                v.position = new Vector3Dd(p.x(), p.y(),
-                    p.z() + 0.01 * p.x() * p.y());
+                v.setPosition(new Vector3Dd(p.x(), p.y(),
+                    p.z() + 0.01 * p.x() * p.y()));
             }
         }
         return solid;
@@ -58,15 +58,15 @@ class FaceTriangulatorTest
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            if ( face.boundariesList.get(0).halfEdgesList.size() != 3 ) {
+            if ( face.getBoundariesList().get(0).getHalfEdgesList().size() != 3 ) {
                 continue;
             }
-            Vector3Dd p = face.boundariesList.get(0).halfEdgesList.get(0)
-                .startingVertex.position;
-            Vector3Dd q = face.boundariesList.get(0).halfEdgesList.get(1)
-                .startingVertex.position;
-            Vector3Dd r = face.boundariesList.get(0).halfEdgesList.get(2)
-                .startingVertex.position;
+            Vector3Dd p = face.getBoundariesList().get(0).getHalfEdgesList().get(0)
+                .getStartingVertex().getPosition();
+            Vector3Dd q = face.getBoundariesList().get(0).getHalfEdgesList().get(1)
+                .getStartingVertex().getPosition();
+            Vector3Dd r = face.getBoundariesList().get(0).getHalfEdgesList().get(2)
+                .getStartingVertex().getPosition();
             double twice = q.subtract(p).crossProduct(r.subtract(p)).z();
             assertThat(twice).isGreaterThan(0.0);
             area += twice / 2.0;

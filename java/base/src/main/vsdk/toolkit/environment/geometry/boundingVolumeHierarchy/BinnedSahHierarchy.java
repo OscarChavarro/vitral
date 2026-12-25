@@ -126,8 +126,8 @@ public class BinnedSahHierarchy {
     private void setNodeBounds(int node, _BinnedSahBox box)
     {
         for ( int a = 0; a < 3; a++ ) {
-            nodeBounds[6 * node + a] = box.minimum[a];
-            nodeBounds[6 * node + 3 + a] = box.maximum[a];
+            nodeBounds[6 * node + a] = box.getMinimum()[a];
+            nodeBounds[6 * node + 3 + a] = box.getMaximum()[a];
         }
     }
 
@@ -166,7 +166,7 @@ public class BinnedSahHierarchy {
             }
             // [WALD2007].3.1 Bins of equal width over the centroid bounds; all
             // three axes are tried, [WALD2007] bins only the widest one.
-            final double lo = centroidBox.minimum[axis];
+            final double lo = centroidBox.getMinimum()[axis];
             final double scale = (double)BINS / extent;
 
             // [WALD2007].3.4 Bin updates: count and full 3D bounds per bin,
@@ -259,8 +259,8 @@ public class BinnedSahHierarchy {
         for ( int i = 0; i < primitiveCount; i++ ) {
             _BinnedSahBox box = new _BinnedSahBox();
             for ( int a = 0; a < 3; a++ ) {
-                box.minimum[a] = boxValues.get(6 * i + a);
-                box.maximum[a] = boxValues.get(6 * i + 3 + a);
+                box.getMinimum()[a] = boxValues.get(6 * i + a);
+                box.getMaximum()[a] = boxValues.get(6 * i + 3 + a);
             }
             boxes.add(box);
         }
@@ -287,10 +287,10 @@ public class BinnedSahHierarchy {
 
         ArrayList<_BinnedSahBuildTask> stack = new ArrayList<>();
         _BinnedSahBuildTask task = new _BinnedSahBuildTask();
-        task.node = 0;
-        task.first = 0;
-        task.count = primitiveCount;
-        task.depth = 1;
+        task.setNode(0);
+        task.setFirst(0);
+        task.setCount(primitiveCount);
+        task.setDepth(1);
         stack.add(task);
 
         ArrayList<Integer> scratch = new ArrayList<>(primitiveCount);
@@ -305,7 +305,7 @@ public class BinnedSahHierarchy {
             _BinnedSahBox bounds = new _BinnedSahBox();
             _BinnedSahBox centroidBox = new _BinnedSahBox();
             double[] c = new double[3];
-            for ( int i = task.first; i < task.first + task.count; i++ ) {
+            for ( int i = task.getFirst(); i < task.getFirst() + task.getCount(); i++ ) {
                 final _BinnedSahBox box = boxes.get(primitiveOrder[i]);
                 bounds.enclose(box);
                 for ( int a = 0; a < 3; a++ ) {
@@ -313,12 +313,12 @@ public class BinnedSahHierarchy {
                 }
                 centroidBox.enclosePoint(c);
             }
-            setNodeBounds(task.node, bounds);
-            setNodeLinks(task.node, task.first, task.count);
+            setNodeBounds(task.getNode(), bounds);
+            setNodeLinks(task.getNode(), task.getFirst(), task.getCount());
 
             // [WALD2007].3.8 Termination a): few primitives. The depth cap is
             // not in [WALD2007]: it bounds the traversal stack.
-            if ( task.count <= maximumLeafSize || task.depth >= MAXIMUM_DEPTH ) {
+            if ( task.getCount() <= maximumLeafSize || task.getDepth() >= MAXIMUM_DEPTH ) {
                 continue;
             }
 
@@ -326,26 +326,26 @@ public class BinnedSahHierarchy {
             splitBinHolder[0] = 0;
             splitCostHolder[0] = 0.0;
             int leftCount = 0;
-            if ( findSplit(boxes, primitiveOrder, task.first, task.count,
+            if ( findSplit(boxes, primitiveOrder, task.getFirst(), task.getCount(),
                     centroidBox, axisHolder, splitBinHolder, splitCostHolder) ) {
                 final int axis = axisHolder[0];
                 final int splitBin = splitBinHolder[0];
                 final double splitCost = splitCostHolder[0];
-                final double leafCost = (double)task.count * bounds.halfArea();
+                final double leafCost = (double)task.getCount() * bounds.halfArea();
                 // [WALD2007].3.8 Termination c): the split costs more than the
                 // leaf (only for nodes small enough to stay a leaf).
-                if ( splitCost >= leafCost && task.count <= 2 * maximumLeafSize ) {
+                if ( splitCost >= leafCost && task.getCount() <= 2 * maximumLeafSize ) {
                     continue;
                 }
                 // [WALD2007].3.6 ID list partitioning with a temporary array;
                 // stable: members of bins [0, splitBin] first.
-                final double lo = centroidBox.minimum[axis];
+                final double lo = centroidBox.getMinimum()[axis];
                 final double scale = (double)BIN_COUNT / centroidBox.extent(axis);
                 scratch.clear();
-                for ( int i = task.first; i < task.first + task.count; i++ ) {
+                for ( int i = task.getFirst(); i < task.getFirst() + task.getCount(); i++ ) {
                     final int p = primitiveOrder[i];
                     if ( binOf(boxes.get(p).centroid(axis), lo, scale) <= splitBin ) {
-                        primitiveOrder[task.first + leftCount] = p;
+                        primitiveOrder[task.getFirst() + leftCount] = p;
                         leftCount++;
                     }
                     else {
@@ -353,32 +353,32 @@ public class BinnedSahHierarchy {
                     }
                 }
                 for ( int i = 0; i < scratch.size(); i++ ) {
-                    primitiveOrder[task.first + leftCount + i] = scratch.get(i);
+                    primitiveOrder[task.getFirst() + leftCount + i] = scratch.get(i);
                 }
             }
             else {
                 // Every centroid is the same point: [WALD2007].3.8 b) would make
                 // a leaf; the range is split in halves so the leaf size stays
                 // bounded.
-                leftCount = task.count / 2;
+                leftCount = task.getCount() / 2;
             }
 
             final int left = addEmptyNode();
             addEmptyNode();
-            setNodeLinks(task.node, left, 0);
+            setNodeLinks(task.getNode(), left, 0);
 
             // Right first, so the left subtree is flattened first (depth first).
             _BinnedSahBuildTask rightTask = new _BinnedSahBuildTask();
-            rightTask.node = left + 1;
-            rightTask.first = task.first + leftCount;
-            rightTask.count = task.count - leftCount;
-            rightTask.depth = task.depth + 1;
+            rightTask.setNode(left + 1);
+            rightTask.setFirst(task.getFirst() + leftCount);
+            rightTask.setCount(task.getCount() - leftCount);
+            rightTask.setDepth(task.getDepth() + 1);
             stack.add(rightTask);
             _BinnedSahBuildTask leftTask = new _BinnedSahBuildTask();
-            leftTask.node = left;
-            leftTask.first = task.first;
-            leftTask.count = leftCount;
-            leftTask.depth = task.depth + 1;
+            leftTask.setNode(left);
+            leftTask.setFirst(task.getFirst());
+            leftTask.setCount(leftCount);
+            leftTask.setDepth(task.getDepth() + 1);
             stack.add(leftTask);
         }
         freezeNodes();
@@ -565,9 +565,9 @@ public class BinnedSahHierarchy {
 
     /** Slab entry parameters of a ray, shared by the traversals */
     public static final class RaySlab {
-        public final double[] origin = new double[3];
-        public final double[] inverse = new double[3];
-        public final boolean[] parallel = new boolean[3];
+        private final double[] origin = new double[3];
+        private final double[] inverse = new double[3];
+        private final boolean[] parallel = new boolean[3];
 
         /** A slab to be set to a ray (see `set`), reused by a workspace */
         public RaySlab()
@@ -631,6 +631,21 @@ public class BinnedSahHierarchy {
                 }
             }
             return tNear;
+        }
+
+        public double[] getOrigin()
+        {
+            return origin;
+        }
+
+        public double[] getInverse()
+        {
+            return inverse;
+        }
+
+        public boolean[] getParallel()
+        {
+            return parallel;
         }
     }
 }

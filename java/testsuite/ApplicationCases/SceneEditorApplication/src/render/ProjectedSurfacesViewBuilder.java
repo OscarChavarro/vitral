@@ -113,7 +113,7 @@ public class ProjectedSurfacesViewBuilder
         }
 
         List<SimpleBody> solids = new ArrayList<SimpleBody>();
-        for ( SimpleBody body : scene.scene.getSimpleBodies() ) {
+        for ( SimpleBody body : scene.getScene().getSimpleBodies() ) {
             if ( scene.isHidden(body) || body.getGeometry() == null ) {
                 continue;
             }
@@ -124,7 +124,7 @@ public class ProjectedSurfacesViewBuilder
         }
 
         List<ProjectedPolygon> polygons = new ArrayList<ProjectedPolygon>();
-        List<Light> lights = scene.scene.getLights();
+        List<Light> lights = scene.getScene().getLights();
         boolean shadows = withShadows && lights != null && !lights.isEmpty();
         if ( !solids.isEmpty() ) {
             List<HiddenSurfaceRenderer.VisiblePolygon> visible = shadows ?
@@ -137,18 +137,18 @@ public class ProjectedSurfacesViewBuilder
             Map<List<Object>, ColorRgb> colors = new HashMap<List<Object>, ColorRgb>();
             for ( HiddenSurfaceRenderer.VisiblePolygon polygon : visible ) {
                 List<Object> key = new ArrayList<Object>();
-                key.add(polygon.face);
-                key.add(polygon.body);
-                if ( polygon.lights != null ) {
-                    key.addAll(polygon.lights);
+                key.add(polygon.getFace());
+                key.add(polygon.getBody());
+                if ( polygon.getLights() != null ) {
+                    key.addAll(polygon.getLights());
                 }
                 ColorRgb color = colors.get(key);
                 if ( color == null ) {
                     color = shadeFace(polygon, scene, camera,
-                        polygon.lights != null ? polygon.lights : lights);
+                        polygon.getLights() != null ? polygon.getLights() : lights);
                     colors.put(key, color);
                 }
-                polygons.add(new ProjectedPolygon(polygon.area, color));
+                polygons.add(new ProjectedPolygon(polygon.getArea(), color));
             }
         }
 
@@ -171,9 +171,9 @@ public class ProjectedSurfacesViewBuilder
     private ColorRgb shadeFace(HiddenSurfaceRenderer.VisiblePolygon polygon,
                                Scene scene, Camera camera, List<Light> lights)
     {
-        SimpleMaterial material = polygon.body.getMaterial();
-        Vector3Dd normal = polygon.worldPlane.getNormal();
-        Vector3Dd center = faceCenter(polygon.face, polygon.body);
+        SimpleMaterial material = polygon.getBody().getMaterial();
+        Vector3Dd normal = polygon.getWorldPlane().getNormal();
+        Vector3Dd center = faceCenter(polygon.getFace(), polygon.getBody());
         Vector3Dd toEye;
 
         if ( material == null ) {
@@ -185,7 +185,7 @@ public class ProjectedSurfacesViewBuilder
         else {
             toEye = camera.getPosition().subtract(center).normalized();
         }
-        if ( polygon.lights == null && (lights == null || lights.isEmpty()) ) {
+        if ( polygon.getLights() == null && (lights == null || lights.isEmpty()) ) {
             // Without lights, a light at the eye
             double factor = Math.abs(normal.dotProduct(toEye));
             ColorRgb diffuse = material.getDiffuse();
@@ -195,8 +195,8 @@ public class ProjectedSurfacesViewBuilder
         }
 
         RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL, false);
-        hit.point = center;
-        hit.normal = normal;
+        hit.setPoint(center);
+        hit.setNormal(normal);
         ColorRgb color = shader.shadeLocal(hit, toEye.x(), toEye.y(), toEye.z(),
             lights, new PreparedSimpleScene(Collections.<SimpleBody>emptyList()),
             new SurfaceAppearance(material), workspace).color();
@@ -214,20 +214,20 @@ public class ProjectedSurfacesViewBuilder
         double z = 0.0;
         int n = 0;
 
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge heStart = he;
             do {
-                if ( he == null || he.startingVertex == null ) {
+                if ( he == null || he.getStartingVertex() == null ) {
                     break;
                 }
-                x += he.startingVertex.position.x();
-                y += he.startingVertex.position.y();
-                z += he.startingVertex.position.z();
+                x += he.getStartingVertex().getPosition().x();
+                y += he.getStartingVertex().getPosition().y();
+                z += he.getStartingVertex().getPosition().z();
                 n++;
                 he = he.next();
             } while ( he != heStart );

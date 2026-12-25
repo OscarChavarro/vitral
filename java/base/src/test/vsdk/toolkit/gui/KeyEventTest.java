@@ -19,9 +19,9 @@ class KeyEventTest
         KeyEvent event = new KeyEvent();
 
         // Assert
-        assertThat(event.keycode).isEqualTo(KeyEvent.KEY_NONE);
-        assertThat((int)event.unicodeId).isEqualTo(KeyEvent.KEY_NONE);
-        assertThat(event.modifierMask).isZero();
+        assertThat(event.getKeycode()).isEqualTo(KeyEvent.KEY_NONE);
+        assertThat((int)event.getUnicodeId()).isEqualTo(KeyEvent.KEY_NONE);
+        assertThat(event.getModifierMask()).isZero();
     }
 
     @Test

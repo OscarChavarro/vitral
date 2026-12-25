@@ -60,13 +60,13 @@ class PolyhedralBoundedSolidStructuralCopyTest
         for ( i = 0; i < source.getVerticesList().size(); i++ ) {
             assertThat(copy.getVerticesList().get(i))
                 .isNotSameAs(source.getVerticesList().get(i));
-            assertThat(copy.getVerticesList().get(i).position)
-                .isNotSameAs(source.getVerticesList().get(i).position);
-            assertThat(copy.getVerticesList().get(i).id)
-                .isEqualTo(source.getVerticesList().get(i).id);
+            assertThat(copy.getVerticesList().get(i).getPosition())
+                .isNotSameAs(source.getVerticesList().get(i).getPosition());
+            assertThat(copy.getVerticesList().get(i).getId())
+                .isEqualTo(source.getVerticesList().get(i).getId());
         }
         for ( i = 0; i < source.getPolygonsList().size(); i++ ) {
-            assertThat(copy.getPolygonsList().get(i).parentSolid)
+            assertThat(copy.getPolygonsList().get(i).getParentSolid())
                 .isSameAs(copy);
         }
     }
@@ -86,11 +86,11 @@ class PolyhedralBoundedSolidStructuralCopyTest
         int faces = copy.getPolygonsList().size();
 
         for ( i = 0; i < source.getVerticesList().size(); i++ ) {
-            source.getVerticesList().get(i).position = source.getVerticesList()
-                .get(i).position.multiply(3.0);
+            source.getVerticesList().get(i).setPosition(source.getVerticesList()
+                .get(i).getPosition().multiply(3.0));
         }
-        source.getPolygonsList().get(0).boundariesList.get(0)
-            .halfEdgesList.get(0).startingVertex = null;
+        source.getPolygonsList().get(0).getBoundariesList().get(0)
+            .getHalfEdgesList().get(0).setStartingVertex(null);
 
         // Assert
         assertThat(PolyhedralBoundedSolidVolumeOracle.solidVolume(copy))

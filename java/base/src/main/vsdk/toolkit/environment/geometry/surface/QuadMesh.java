@@ -84,27 +84,27 @@ public class QuadMesh extends Surface {
     }
 
     public void getVertexAt(int i, Vertex vertex) {
-        vertex.position = vertex.position.withX(vertexPositions[3*i]);
-        vertex.position = vertex.position.withY(vertexPositions[3*i+1]);
-        vertex.position = vertex.position.withZ(vertexPositions[3*i+2]);
+        vertex.setPosition(vertex.getPosition().withX(vertexPositions[3*i]));
+        vertex.setPosition(vertex.getPosition().withY(vertexPositions[3*i+1]));
+        vertex.setPosition(vertex.getPosition().withZ(vertexPositions[3*i+2]));
         if ( vertexNormals != null ) {
             vertex.normal = vertex.normal.withX(vertexNormals[3*i]);
             vertex.normal = vertex.normal.withY(vertexNormals[3*i+1]);
             vertex.normal = vertex.normal.withZ(vertexNormals[3*i+2]);
         }
         if ( vertexBinormals != null ) {
-            vertex.binormal = vertex.binormal.withX(vertexBinormals[3*i]);
-            vertex.binormal = vertex.binormal.withY(vertexBinormals[3*i+1]);
-            vertex.binormal = vertex.binormal.withZ(vertexBinormals[3*i+2]);
+            vertex.setBinormal(vertex.getBinormal().withX(vertexBinormals[3*i]));
+            vertex.setBinormal(vertex.getBinormal().withY(vertexBinormals[3*i+1]));
+            vertex.setBinormal(vertex.getBinormal().withZ(vertexBinormals[3*i+2]));
         }
         if ( vertexTangents != null ) {
-            vertex.tangent = vertex.tangent.withX(vertexTangents[3*i]);
-            vertex.tangent = vertex.tangent.withY(vertexTangents[3*i+1]);
-            vertex.tangent = vertex.tangent.withZ(vertexTangents[3*i+2]);
+            vertex.setTangent(vertex.getTangent().withX(vertexTangents[3*i]));
+            vertex.setTangent(vertex.getTangent().withY(vertexTangents[3*i+1]));
+            vertex.setTangent(vertex.getTangent().withZ(vertexTangents[3*i+2]));
         }
         if ( vertexUvs != null ) {
-            vertex.u = vertexUvs[2*i];
-            vertex.v = vertexUvs[2*i+1];
+            vertex.setU(vertexUvs[2*i]);
+            vertex.setV(vertexUvs[2*i+1]);
         }
     }
 
@@ -163,9 +163,9 @@ public class QuadMesh extends Surface {
         //initVertexTangentsArray();
 
         for ( i = 0; i < n; i++ ) {
-            vertexPositions[3*i] = vertexes[i].position.x();
-            vertexPositions[3*i+1] = vertexes[i].position.y();
-            vertexPositions[3*i+2] = vertexes[i].position.z();
+            vertexPositions[3*i] = vertexes[i].getPosition().x();
+            vertexPositions[3*i+1] = vertexes[i].getPosition().y();
+            vertexPositions[3*i+2] = vertexes[i].getPosition().z();
             vertexNormals[3*i] = vertexes[i].normal.x();
             vertexNormals[3*i+1] = vertexes[i].normal.y();
             vertexNormals[3*i+2] = vertexes[i].normal.z();
@@ -193,27 +193,27 @@ public class QuadMesh extends Surface {
     @param vertex
     */
     public void setVertexAt(int i, Vertex vertex) {
-        vertexPositions[3*i] = vertex.position.x();
-        vertexPositions[3*i+1] = vertex.position.y();
-        vertexPositions[3*i+2] = vertex.position.z();
+        vertexPositions[3*i] = vertex.getPosition().x();
+        vertexPositions[3*i+1] = vertex.getPosition().y();
+        vertexPositions[3*i+2] = vertex.getPosition().z();
         if ( vertexNormals != null ) {
             vertexNormals[3*i] = vertex.normal.x();
             vertexNormals[3*i+1] = vertex.normal.y();
             vertexNormals[3*i+2] = vertex.normal.z();
         }
         if ( vertexBinormals != null ) {
-            vertexBinormals[3*i] = vertex.binormal.x();
-            vertexBinormals[3*i+1] = vertex.binormal.y();
-            vertexBinormals[3*i+2] = vertex.binormal.z();
+            vertexBinormals[3*i] = vertex.getBinormal().x();
+            vertexBinormals[3*i+1] = vertex.getBinormal().y();
+            vertexBinormals[3*i+2] = vertex.getBinormal().z();
         }
         if ( vertexTangents != null ) {
-            vertexTangents[3*i] = vertex.tangent.x();
-            vertexTangents[3*i+1] = vertex.tangent.y();
-            vertexTangents[3*i+2] = vertex.tangent.z();
+            vertexTangents[3*i] = vertex.getTangent().x();
+            vertexTangents[3*i+1] = vertex.getTangent().y();
+            vertexTangents[3*i+2] = vertex.getTangent().z();
         }
         if ( vertexUvs != null ) {
-            vertexUvs[2*i] = vertex.u;
-            vertexUvs[2*i+1] = vertex.v;
+            vertexUvs[2*i] = vertex.getU();
+            vertexUvs[2*i+1] = vertex.getV();
         }
     }
 

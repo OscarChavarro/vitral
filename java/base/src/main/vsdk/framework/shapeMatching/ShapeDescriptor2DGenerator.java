@@ -56,8 +56,8 @@ public class ShapeDescriptor2DGenerator extends Component
             }
             fourierCoefficients = SignalProcessing.fft(function);
             for ( k = 0; k < 16; k++ ) {
-                hr = fourierCoefficients[k].r;
-                hi = fourierCoefficients[k].i;
+                hr = fourierCoefficients[k].getR();
+                hi = fourierCoefficients[k].getI();
                 fourierShapeDescriptor.setFeature(j, k, hr, hi);
             }
         }

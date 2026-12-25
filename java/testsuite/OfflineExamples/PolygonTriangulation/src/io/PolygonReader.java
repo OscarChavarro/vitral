@@ -110,8 +110,8 @@ public class PolygonReader
         readContours(input, fileName, polygon);
         readConstraints(input, fileName, constraints);
 
-        if ( polygon.loops.size() > 0 && polygon.loops.get(0).vertices.size() == 0 ) {
-            polygon.loops.remove(0);
+        if ( polygon.getLoops().size() > 0 && polygon.getLoops().get(0).getVertices().size() == 0 ) {
+            polygon.getLoops().remove(0);
         }
     }
 }

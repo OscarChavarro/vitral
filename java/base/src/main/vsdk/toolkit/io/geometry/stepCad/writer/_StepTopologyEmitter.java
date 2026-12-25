@@ -58,7 +58,7 @@ public class _StepTopologyEmitter {
     {
         this.buffer = buffer;
         this.geometry = geometry;
-        this.scale = lengthUnit.metreScale;
+        this.scale = lengthUnit.getMetreScale();
         this.vertexPointByVertexId = new HashMap<>();
         this.cartesianPointByVertexId = new HashMap<>();
         this.edgeCurveByEdgeId = new HashMap<>();
@@ -85,12 +85,12 @@ public class _StepTopologyEmitter {
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex v = solid.getVerticesList().get(i);
             int cpId = geometry.emitCartesianPoint(
-                v.position.x() * scale,
-                v.position.y() * scale,
-                v.position.z() * scale);
+                v.getPosition().x() * scale,
+                v.getPosition().y() * scale,
+                v.getPosition().z() * scale);
             int vpId = geometry.emitVertexPoint(cpId);
-            cartesianPointByVertexId.put(v.id, cpId);
-            vertexPointByVertexId.put(v.id, vpId);
+            cartesianPointByVertexId.put(v.getId(), cpId);
+            vertexPointByVertexId.put(v.getId(), vpId);
         }
     }
 
@@ -99,30 +99,30 @@ public class _StepTopologyEmitter {
         int i;
         for ( i = 0; i < solid.getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            edgeCurveByEdgeId.put(edge.id, emitEdgeCurve(edge));
+            edgeCurveByEdgeId.put(edge.getId(), emitEdgeCurve(edge));
         }
     }
 
     private int emitEdgeCurve(_PolyhedralBoundedSolidEdge edge)
     {
-        _PolyhedralBoundedSolidHalfEdge rightHe = edge.rightHalf;
-        _PolyhedralBoundedSolidHalfEdge leftHe = edge.leftHalf;
+        _PolyhedralBoundedSolidHalfEdge rightHe = edge.getRightHalf();
+        _PolyhedralBoundedSolidHalfEdge leftHe = edge.getLeftHalf();
         if ( rightHe == null || leftHe == null ) {
             throw new IllegalStateException(
-                "Edge " + edge.id + " has a missing half-edge; "
+                "Edge " + edge.getId() + " has a missing half-edge; "
                 + "solid topology is not manifold.");
         }
 
-        _PolyhedralBoundedSolidVertex startVertex = rightHe.startingVertex;
-        _PolyhedralBoundedSolidVertex endVertex = leftHe.startingVertex;
-        Vector3Dd start = startVertex.position;
-        Vector3Dd end = endVertex.position;
+        _PolyhedralBoundedSolidVertex startVertex = rightHe.getStartingVertex();
+        _PolyhedralBoundedSolidVertex endVertex = leftHe.getStartingVertex();
+        Vector3Dd start = startVertex.getPosition();
+        Vector3Dd end = endVertex.getPosition();
         Vector3Dd delta = end.subtract(start);
         double length = delta.length();
         if ( length <= 0.0 ) {
             throw new IllegalStateException(
-                "Edge " + edge.id + " has zero length between vertices "
-                + startVertex.id + " and " + endVertex.id + ".");
+                "Edge " + edge.getId() + " has zero length between vertices "
+                + startVertex.getId() + " and " + endVertex.getId() + ".");
         }
         Vector3Dd direction = delta.multiply(1.0 / length);
 
@@ -130,10 +130,10 @@ public class _StepTopologyEmitter {
             direction.x(), direction.y(), direction.z());
         int vectorId = geometry.emitVector(directionId, length * scale);
         int lineId = geometry.emitLine(
-            cartesianPointByVertexId.get(startVertex.id), vectorId);
+            cartesianPointByVertexId.get(startVertex.getId()), vectorId);
 
-        int vpStart = vertexPointByVertexId.get(startVertex.id);
-        int vpEnd = vertexPointByVertexId.get(endVertex.id);
+        int vpStart = vertexPointByVertexId.get(startVertex.getId());
+        int vpEnd = vertexPointByVertexId.get(endVertex.getId());
 
         int id = buffer.nextId();
         buffer.appendEntity(id,
@@ -158,7 +158,7 @@ public class _StepTopologyEmitter {
         InfinitePlane plane = face.getContainingPlane();
         if ( plane == null ) {
             throw new IllegalStateException(
-                "Face " + face.id + " has no containing plane; "
+                "Face " + face.getId() + " has no containing plane; "
                 + "geometry is degenerate.");
         }
         Vector3Dd normal = plane.getNormal().normalized();
@@ -175,10 +175,10 @@ public class _StepTopologyEmitter {
             originCpId, normalDirId, refXDirId);
         int planeId = geometry.emitPlane(axisId);
 
-        List<Integer> boundIds = new ArrayList<>(face.boundariesList.size());
+        List<Integer> boundIds = new ArrayList<>(face.getBoundariesList().size());
         int i;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
             int edgeLoopId = emitEdgeLoop(loop);
             int boundId = buffer.nextId();
             if ( i == 0 ) {
@@ -201,20 +201,20 @@ public class _StepTopologyEmitter {
 
     private int emitEdgeLoop(_PolyhedralBoundedSolidLoop loop)
     {
-        if ( loop.boundaryStartHalfEdge == null ) {
+        if ( loop.getBoundaryStartHalfEdge() == null ) {
             throw new IllegalStateException(
                 "Loop without starting half-edge in face "
-                + loop.parentFace.id);
+                + loop.getParentFace().getId());
         }
         List<Integer> orientedEdgeIds = new ArrayList<>();
-        _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge he = start;
         do {
             orientedEdgeIds.add(emitOrientedEdge(he));
             he = he.next();
             if ( he == null ) {
                 throw new IllegalStateException(
-                    "Open loop detected in face " + loop.parentFace.id);
+                    "Open loop detected in face " + loop.getParentFace().getId());
             }
         } while ( he != start );
 
@@ -226,16 +226,16 @@ public class _StepTopologyEmitter {
 
     private int emitOrientedEdge(_PolyhedralBoundedSolidHalfEdge he)
     {
-        if ( he.parentEdge == null ) {
+        if ( he.getParentEdge() == null ) {
             throw new IllegalStateException(
-                "Half-edge " + he.id + " has no parent edge.");
+                "Half-edge " + he.getId() + " has no parent edge.");
         }
-        Integer ecId = edgeCurveByEdgeId.get(he.parentEdge.id);
+        Integer ecId = edgeCurveByEdgeId.get(he.getParentEdge().getId());
         if ( ecId == null ) {
             throw new IllegalStateException(
-                "Edge " + he.parentEdge.id + " was not emitted as EDGE_CURVE.");
+                "Edge " + he.getParentEdge().getId() + " was not emitted as EDGE_CURVE.");
         }
-        String orientation = (he == he.parentEdge.rightHalf) ? ".T." : ".F.";
+        String orientation = (he == he.getParentEdge().getRightHalf()) ? ".T." : ".F.";
         int id = buffer.nextId();
         buffer.appendEntity(id,
             "ORIENTED_EDGE('',*,*,#" + ecId + "," + orientation + ")");
@@ -263,8 +263,8 @@ public class _StepTopologyEmitter {
 
     private static Vector3Dd chooseFaceAnchor(_PolyhedralBoundedSolidFace face)
     {
-        _PolyhedralBoundedSolidLoop outer = face.boundariesList.get(0);
-        return outer.boundaryStartHalfEdge.startingVertex.position;
+        _PolyhedralBoundedSolidLoop outer = face.getBoundariesList().get(0);
+        return outer.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
     }
 
     private static Vector3Dd chooseReferenceX(Vector3Dd normal)

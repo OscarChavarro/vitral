@@ -74,15 +74,15 @@ public class _EncroachedSubsegmentsLevelVisitor extends _NullMeshVisitor {
     */
     @Override
     public void beforeConflicts(_HandlePair<_DelaunayMeshFaceBase2, Integer> e, Vector2Dd p) {
-        _DelaunayMeshFaceBase2 fh = e.first;
-        int edgeIndex = e.second;
+        _DelaunayMeshFaceBase2 fh = e.getFirst();
+        int edgeIndex = e.getSecond();
 
         _EncroachedSubsegmentsLevelBase.SplitSubsegment subsegment =
             new _EncroachedSubsegmentsLevelBase.SplitSubsegment();
-        subsegment.startVertex = fh.vertex(_TriangulationCwCcw2.cw(edgeIndex));
-        subsegment.endVertex = fh.vertex(_TriangulationCwCcw2.ccw(edgeIndex));
-        subsegment.isRightInDomain = fh.isInDomain();
-        subsegment.isLeftInDomain = fh.neighbor(edgeIndex).isInDomain();
+        subsegment.setStartVertex(fh.vertex(_TriangulationCwCcw2.cw(edgeIndex)));
+        subsegment.setEndVertex(fh.vertex(_TriangulationCwCcw2.ccw(edgeIndex)));
+        subsegment.setRightInDomain(fh.isInDomain());
+        subsegment.setLeftInDomain(fh.neighbor(edgeIndex).isInDomain());
         edgesMesher.setSplitSubsegment(subsegment);
     }
 
@@ -90,8 +90,8 @@ public class _EncroachedSubsegmentsLevelVisitor extends _NullMeshVisitor {
     public void beforeInsertion(_HandlePair<_DelaunayMeshFaceBase2, Integer> e, Vector2Dd p, Zone z) {
         facesMesher.beforeInsertionImpl(null, p, z);
         zoneFaces.clear();
-        if (z.locateType == _Triangulation2.LocateType.VERTEX) {
-            zoneFaces.addAll(z.faces);
+        if (z.getLocateType() == _Triangulation2.LocateType.VERTEX) {
+            zoneFaces.addAll(z.getFaces());
         }
     }
 
@@ -104,7 +104,7 @@ public class _EncroachedSubsegmentsLevelVisitor extends _NullMeshVisitor {
         int[] dummy = new int[1];
         _DelaunayMeshFaceBase2[] fh = new _DelaunayMeshFaceBase2[1];
 
-        tr.isEdge(subsegment.startVertex, v, fh, dummy);
+        tr.isEdge(subsegment.getStartVertex(), v, fh, dummy);
         // set fh to the face at the right of [va,v]
 
         _TriangulationDsFaceCirculator2 fc = tr.incidentFaces(v, fh[0]);
@@ -113,13 +113,13 @@ public class _EncroachedSubsegmentsLevelVisitor extends _NullMeshVisitor {
         // [va,v]
         do {
             if (!tr.isInfinite(fc.handle()))
-                fc.handle().setInDomain(subsegment.isRightInDomain);
+                fc.handle().setInDomain(subsegment.isRightInDomain());
             fc.increment();
-        } while (fc.handle().vertex(_TriangulationCwCcw2.ccw(fc.handle().index(v))) != subsegment.endVertex);
+        } while (fc.handle().vertex(_TriangulationCwCcw2.ccw(fc.handle().index(v))) != subsegment.getEndVertex());
         // we are now at the left of [va,vb]
         do {
             if (!tr.isInfinite(fc.handle()))
-                fc.handle().setInDomain(subsegment.isLeftInDomain);
+                fc.handle().setInDomain(subsegment.isLeftInDomain());
             fc.increment();
         } while (!fc.equals(fcbegin));
 

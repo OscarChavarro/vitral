@@ -75,7 +75,7 @@ public final class GalerkinIndirectIlluminationProvider extends IndirectIllumina
         }
 
         Vector2Dd uv = new Vector2Dd();
-        galerkinState.getFaces().getFace(faceIndex).uniformParameters(query.getHit().point, uv);
+        galerkinState.getFaces().getFace(faceIndex).uniformParameters(query.getHit().getPoint(), uv);
         double[] u = {uv.x()};
         double[] v = {uv.y()};
         final GalerkinElement leaf = topLevelElement.regularLeafAtPoint(u, v);
@@ -87,8 +87,8 @@ public final class GalerkinIndirectIlluminationProvider extends IndirectIllumina
             irradianceOverPi(radiance.getR(), emitted.getR(), reflectance.getR()),
             irradianceOverPi(radiance.getG(), emitted.getG(), reflectance.getG()),
             irradianceOverPi(radiance.getB(), emitted.getB(), reflectance.getB()));
-        if ( galerkinState.useAmbientRadiance != 0 ) {
-            irradiance = irradiance.add(galerkinState.ambientRadiance);
+        if ( galerkinState.getUseAmbientRadiance() != 0 ) {
+            irradiance = irradiance.add(galerkinState.getAmbientRadiance());
         }
         return irradiance;
     }

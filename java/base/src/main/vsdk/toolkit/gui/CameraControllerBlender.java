@@ -70,9 +70,9 @@ public class CameraControllerBlender extends CameraController {
         Vector3Dd up = axis(R, 2);
         Vector3Dd zAxis = new Vector3Dd(0, 0, 1);
         double angle = Math.toRadians(5);
-        boolean control = (keyEvent.modifierMask & KeyEvent.MASK_CTRL) != 0;
+        boolean control = (keyEvent.getModifierMask() & KeyEvent.MASK_CTRL) != 0;
 
-        switch ( keyEvent.keycode ) {
+        switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_NUM5:
             camera.setProjectionMode(otherProjectionMode(camera.getProjectionMode()));
             break;

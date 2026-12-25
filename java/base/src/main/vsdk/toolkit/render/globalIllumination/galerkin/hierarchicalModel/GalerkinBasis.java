@@ -22,18 +22,42 @@ public class GalerkinBasis {
         double evaluate(double u, double v);
     }
 
-    public String description; // For debugging
-    public int size; // Number of basis functions
+    private String description; // For debugging
+    private int size; // Number of basis functions
 
     // function[alpha](u,v) evaluates phi_\alpha at (u, v)
-    public BasisFunction[] function = new BasisFunction[MAX_BASIS_SIZE];
+    private BasisFunction[] function = new BasisFunction[MAX_BASIS_SIZE];
 
     // Push-pull filter coefficients for regular subdivision.
     // regular_filter[sigma][alpha][beta] is the filter coefficient
     // relating basis function alpha on the parent element with
     // basis function beta on the regular sub-element with index
     // sigma. See PushRadiance() and PullRadiance() in basis.c
-    public double[][][] regularFilter = new double[4][MAX_BASIS_SIZE][MAX_BASIS_SIZE];
+    private double[][][] regularFilter = new double[4][MAX_BASIS_SIZE][MAX_BASIS_SIZE];
+
+    public GalerkinBasis(String description, int size, BasisFunction[] inFunction) {
+        this.description = description;
+        this.size = size;
+        for ( int alpha = 0; alpha < MAX_BASIS_SIZE; alpha++ ) {
+            function[alpha] = inFunction[alpha];
+        }
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public int getSize() {
+        return size;
+    }
+
+    public BasisFunction getFunction(int alpha) {
+        return function[alpha];
+    }
+
+    public double getRegularFilter(int sigma, int alpha, int beta) {
+        return regularFilter[sigma][alpha][beta];
+    }
 
     public static ColorRgb radianceAtPoint(
         GalerkinElement element,
@@ -192,7 +216,7 @@ public class GalerkinBasis {
             }
 
             if ( galerkinState.isJacobi()
-                || galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ) {
+                || galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ) {
                 // Add self-emitted radiance. Bup is a new approximation of the total radiance
                 // add this leaf element
                 ColorRgb Ed = element.getGalerkinState().topLevelElement(element.getFaceIndex()).getEd().toColorRgb();
@@ -251,7 +275,7 @@ public class GalerkinBasis {
         }
 
         if ( galerkinState.isJacobi()
-            || galerkinState.galerkinIterationMethod == GalerkinIterationMethod.GAUSS_SEIDEL ) {
+            || galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ) {
             // Gathering method: Bup is new approximation of the total radiance at this level of detail
             ColorRgbMath.arrayCopy(element.getRadiance(), bup, element.getBasisSize());
         }

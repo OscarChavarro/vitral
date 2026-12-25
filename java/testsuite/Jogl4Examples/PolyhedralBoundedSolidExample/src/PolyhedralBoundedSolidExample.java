@@ -112,7 +112,7 @@ public class PolyhedralBoundedSolidExample
 
         face = model.getSolid().getPolygonsList().get(faceIndex);
         System.out.println("[PolyhedralBoundedSolidExample] Selected face id=" +
-            face.id + " index=" + faceIndex + " loops=" + face.boundariesList.size());
+            face.getId() + " index=" + faceIndex + " loops=" + face.getBoundariesList().size());
     }
 
     private static int findFaceIndexById(PolyhedralBoundedSolid solid, int faceId)
@@ -121,7 +121,7 @@ public class PolyhedralBoundedSolidExample
             return -1;
         }
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            if ( solid.getPolygonsList().get(i).id == faceId ) {
+            if ( solid.getPolygonsList().get(i).getId() == faceId ) {
                 return i;
             }
         }
@@ -380,71 +380,71 @@ public class PolyhedralBoundedSolidExample
         appendJsonMatrix(json, "rotation", model.getCamera().getRotation(), 4);
         json.append("\n  },\n");
         json.append("  \"edgeIndex\": ").append(model.getEdgeIndex()).append(",\n");
-        json.append("  \"edgeCount\": ").append(dump.edges.size()).append(",\n");
+        json.append("  \"edgeCount\": ").append(dump.getEdges().size()).append(",\n");
         json.append("  \"edges\": [\n");
-        for ( int i = 0; i < dump.edges.size(); i++ ) {
-            HiddenLineRenderer.AppelEdgeDump edge = dump.edges.get(i);
+        for ( int i = 0; i < dump.getEdges().size(); i++ ) {
+            HiddenLineRenderer.AppelEdgeDump edge = dump.getEdges().get(i);
             json.append("    {\n");
-            json.append("      \"edgeIndex\": ").append(edge.edgeIndex).append(",\n");
+            json.append("      \"edgeIndex\": ").append(edge.getEdgeIndex()).append(",\n");
             json.append("      \"edgeType\": ");
-            appendJsonString(json, edge.edgeTypeName);
+            appendJsonString(json, edge.getEdgeTypeName());
             json.append(",\n");
             json.append("      \"faceIds\": [")
-                .append(edge.face1Id).append(", ")
-                .append(edge.face2Id).append("],\n");
-            appendJsonVector(json, "start", edge.start, 6);
+                .append(edge.getFace1Id()).append(", ")
+                .append(edge.getFace2Id()).append("],\n");
+            appendJsonVector(json, "start", edge.getStart(), 6);
             json.append(",\n");
-            appendJsonVector(json, "end", edge.end, 6);
+            appendJsonVector(json, "end", edge.getEnd(), 6);
             json.append(",\n");
             json.append("      \"initialQI\": ")
-                .append(edge.initialQuantitativeInvisibility).append(",\n");
+                .append(edge.getInitialQuantitativeInvisibility()).append(",\n");
             json.append("      \"events\": [\n");
-            for ( int j = 0; j < edge.events.size(); j++ ) {
-                HiddenLineRenderer.AppelEventDump event = edge.events.get(j);
+            for ( int j = 0; j < edge.getEvents().size(); j++ ) {
+                HiddenLineRenderer.AppelEventDump event = edge.getEvents().get(j);
                 json.append("        {\"t\": ")
-                    .append(formatDouble(event.lineParameter))
+                    .append(formatDouble(event.getLineParameter()))
                     .append(", \"deltaQI\": ")
-                    .append(event.deltaQI)
+                    .append(event.getDeltaQI())
                     .append(", \"contourEdgeIndex\": ")
-                    .append(event.contourEdgeIndex)
+                    .append(event.getContourEdgeIndex())
                     .append(", \"visibleFaceId\": ")
-                    .append(event.visibleFaceId)
+                    .append(event.getVisibleFaceId())
                     .append("}");
-                if ( j + 1 < edge.events.size() ) {
+                if ( j + 1 < edge.getEvents().size() ) {
                     json.append(",");
                 }
                 json.append("\n");
             }
             json.append("      ],\n");
             json.append("      \"segments\": [\n");
-            for ( int j = 0; j < edge.segments.size(); j++ ) {
-                HiddenLineRenderer.AppelSegmentDump segment = edge.segments.get(j);
+            for ( int j = 0; j < edge.getSegments().size(); j++ ) {
+                HiddenLineRenderer.AppelSegmentDump segment = edge.getSegments().get(j);
                 json.append("        {\n");
                 json.append("          \"t\": [")
-                    .append(formatDouble(segment.tStart)).append(", ")
-                    .append(formatDouble(segment.tEnd)).append("],\n");
-                appendJsonVector(json, "start", segment.start, 10);
+                    .append(formatDouble(segment.getTStart())).append(", ")
+                    .append(formatDouble(segment.getTEnd())).append("],\n");
+                appendJsonVector(json, "start", segment.getStart(), 10);
                 json.append(",\n");
-                appendJsonVector(json, "end", segment.end, 10);
+                appendJsonVector(json, "end", segment.getEnd(), 10);
                 json.append(",\n");
-                appendJsonVector(json, "midpoint", segment.midpoint, 10);
+                appendJsonVector(json, "midpoint", segment.getMidpoint(), 10);
                 json.append(",\n");
                 json.append("          \"midpointQI\": ")
-                    .append(segment.midpointQuantitativeInvisibility).append(",\n");
+                    .append(segment.getMidpointQuantitativeInvisibility()).append(",\n");
                 json.append("          \"midpointContributorFaceIds\": ");
-                appendJsonIntArray(json, segment.midpointContributorFaceIds);
+                appendJsonIntArray(json, segment.getMidpointContributorFaceIds());
                 json.append(",\n");
                 json.append("          \"classification\": ");
-                appendJsonString(json, segment.classification);
+                appendJsonString(json, segment.getClassification());
                 json.append("\n        }");
-                if ( j + 1 < edge.segments.size() ) {
+                if ( j + 1 < edge.getSegments().size() ) {
                     json.append(",");
                 }
                 json.append("\n");
             }
             json.append("      ]\n");
             json.append("    }");
-            if ( i + 1 < dump.edges.size() ) {
+            if ( i + 1 < dump.getEdges().size() ) {
                 json.append(",");
             }
             json.append("\n");

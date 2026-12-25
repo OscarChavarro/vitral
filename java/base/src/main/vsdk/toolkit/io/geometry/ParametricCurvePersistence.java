@@ -82,7 +82,7 @@ public class ParametricCurvePersistence extends FilePersistenceElement {
                                   "" + curve.getApproximationSteps());
         for ( int i = 0; i < curve.getPointSize(); i++ ) {
             Element point = document.createElement(POINT);
-            point.setAttribute(TYPE, "" + curve.types.get(i));
+            point.setAttribute(TYPE, "" + curve.getTypes().get(i));
             Vector3Dd[] vectors = curve.getPoint(i);
             for ( int j = 0; vectors != null && j < vectors.length; j++ ) {
                 Element vector = document.createElement(VECTOR);

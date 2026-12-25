@@ -73,7 +73,7 @@ class DoomBspLeafPolygonsTest
         for ( int i = 0; i < polygon.size(); i++ ) {
             final Vector2Dd a = polygon.get(i);
             final Vector2Dd b = polygon.get((i + 1) % polygon.size());
-            area += a.x * b.y - b.x * a.y;
+            area += a.x() * b.y() - b.x() * a.y();
         }
         return area / 2.0;
     }
@@ -84,7 +84,7 @@ class DoomBspLeafPolygonsTest
         for ( int i = 0; i < polygon.size(); i++ ) {
             final Vector2Dd a = polygon.get(i);
             final Vector2Dd b = polygon.get((i + 1) % polygon.size());
-            length += Math.sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+            length += Math.sqrt((b.x() - a.x()) * (b.x() - a.x()) + (b.y() - a.y()) * (b.y() - a.y()));
         }
         return length;
     }
@@ -212,7 +212,7 @@ class DoomBspLeafPolygonsTest
             }
             expectGt(signedArea(polygon), 0.0, map.getName() + ", sub sector " + i);
             final Vector2Dd center = centroid(polygon);
-            final Vector2Di point = new Vector2Di((int)Math.floor(center.x + 0.5), (int)Math.floor(center.y + 0.5));
+            final Vector2Di point = new Vector2Di((int)Math.floor(center.x() + 0.5), (int)Math.floor(center.y() + 0.5));
             // The centroid rounded to integers is inside the polygons that are not slivers (about four units wide
             // at least: the node builders of some WADs leave slivers of one unit, and thin triangles)
             if ( signedArea(polygon) > 64.0 && signedArea(polygon) > 2.0 * perimeter(polygon) &&
@@ -238,8 +238,8 @@ class DoomBspLeafPolygonsTest
         expectEq(2, polygons.getPolygonCount());
         expectDoubleEq(64.0 * 128.0, signedArea(polygons.getPolygon(0)));
         expectDoubleEq(64.0 * 128.0, signedArea(polygons.getPolygon(1)));
-        expectDoubleEq(96.0, centroid(polygons.getPolygon(0)).x);
-        expectDoubleEq(32.0, centroid(polygons.getPolygon(1)).x);
+        expectDoubleEq(96.0, centroid(polygons.getPolygon(0)).x());
+        expectDoubleEq(32.0, centroid(polygons.getPolygon(1)).x());
     }
 
     /**

@@ -76,7 +76,7 @@ public class TriangulationPrinter
         for ( int i = first; i < first + triangulation.getConstraintVertexCount(); ++i ) {
             Vector2Dd vertex = triangulation.getVertex(i);
             System.out.print("constraint vertex #" + i + ": " +
-                formatGeneral(vertex.x) + " " + formatGeneral(vertex.y) + "\n");
+                formatGeneral(vertex.x()) + " " + formatGeneral(vertex.y()) + "\n");
         }
     }
 
@@ -86,7 +86,7 @@ public class TriangulationPrinter
         for ( int i = first; i < triangulation.getVertexCount(); ++i ) {
             Vector2Dd vertex = triangulation.getVertex(i);
             System.out.print("added vertex #" + i + ": " +
-                formatGeneral(vertex.x) + " " + formatGeneral(vertex.y) + "\n");
+                formatGeneral(vertex.x()) + " " + formatGeneral(vertex.y()) + "\n");
         }
     }
 

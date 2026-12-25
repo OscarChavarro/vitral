@@ -47,7 +47,7 @@ public class Result implements Comparable <Result>
         distance = Double.MAX_VALUE;
 
         for ( i = 0; i < parts.size(); i++ ) {
-            d = parts.get(i).distance;
+            d = parts.get(i).getDistance();
             if ( d < distance ) {
                 distance = d;
             }

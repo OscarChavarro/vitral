@@ -178,8 +178,8 @@ class ProceduralNoiseTest
         counted.differentialTurbulence(1, 2, 3, 2);
 
         // Assert
-        assertThat(statistics.callsToNoise).isEqualTo(5L);
-        assertThat(statistics.callsToDNoise).isEqualTo(3L);
+        assertThat(statistics.getCallsToNoise()).isEqualTo(5L);
+        assertThat(statistics.getCallsToDNoise()).isEqualTo(3L);
     }
 
     @Test

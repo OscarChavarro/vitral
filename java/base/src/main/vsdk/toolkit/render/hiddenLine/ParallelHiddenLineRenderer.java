@@ -292,11 +292,11 @@ public class ParallelHiddenLineRenderer
             HiddenLineRenderer.beginVisibilityQueries(generation, generation);
         long preparedTime = System.nanoTime();
         callTimings.setPreparationNanoseconds(preparedTime - startTime);
-        callTimings.setNumberOfEdges(generation.cache.size());
+        callTimings.setNumberOfEdges(generation.getCache().size());
 
         try {
             //- 3. Divide the ordered edge cache in contiguous blocks -----
-            int numberOfEdges = generation.cache.size();
+            int numberOfEdges = generation.getCache().size();
             int blockSize = requestedEdgesPerBlock > 0 ?
                 requestedEdgesPerBlock :
                 Math.max(MINIMUM_EDGES_PER_BLOCK, (numberOfEdges +
@@ -304,13 +304,13 @@ public class ParallelHiddenLineRenderer
                     (numberOfThreads * BLOCKS_PER_THREAD));
             int numberOfBlocks = (numberOfEdges + blockSize - 1) / blockSize;
 
-            if ( !generation.onlyPolyhedralBoundedSolids ||
+            if ( !generation.isOnlyPolyhedralBoundedSolids() ||
                  numberOfBlocks < 2 ) {
                 // Mixed geometry or a small scene: on this thread
                 _AppelEdgeOutput output = new _AppelEdgeOutput(
                     outVisibleContourLineSet, outVisibleNonContourLineSet,
                     outHiddenLineSet);
-                output.edgeDumps = collectDiagnostics ? dump.edges : null;
+                output.setEdgeDumps(collectDiagnostics ? dump.getEdges() : null);
                 HiddenLineRenderer.processEdgeRange(generation, 0,
                     numberOfEdges, output);
                 callTimings.setEdgeProcessingNanoseconds(
@@ -326,14 +326,14 @@ public class ParallelHiddenLineRenderer
                 long mergeStart = System.nanoTime();
                 for ( int i = 0; i < numberOfBlocks; i++ ) {
                     _AppelEdgeOutput block = results[i];
-                    outVisibleContourLineSet.append(block.visibleContourLines);
+                    outVisibleContourLineSet.append(block.getVisibleContourLines());
                     outVisibleNonContourLineSet.append(
-                        block.visibleNonContourLines);
-                    outHiddenLineSet.append(block.hiddenLines);
+                        block.getVisibleNonContourLines());
+                    outHiddenLineSet.append(block.getHiddenLines());
                     if ( collectDiagnostics ) {
-                        dump.edges.addAll(block.edgeDumps);
+                        dump.getEdges().addAll(block.getEdgeDumps());
                     }
-                    for ( String message : block.debugMessages ) {
+                    for ( String message : block.getDebugMessages() ) {
                         System.out.println(message);
                     }
                 }
@@ -493,7 +493,7 @@ public class ParallelHiddenLineRenderer
             while ( !cancelled.get() &&
                     (block = pendingBlocks.poll()) != null ) {
                 int firstEdge = block * blockSize;
-                int endEdge = Math.min(generation.cache.size(),
+                int endEdge = Math.min(generation.getCache().size(),
                     firstEdge + blockSize);
                 // Room for about two segments per edge before growing
                 int initialLines = 2 * (endEdge - firstEdge);
@@ -501,9 +501,9 @@ public class ParallelHiddenLineRenderer
                     new Calligraphic2DBuffer(initialLines),
                     new Calligraphic2DBuffer(initialLines),
                     new Calligraphic2DBuffer(initialLines));
-                output.edgeDumps = generation.collectDiagnostics ?
-                    new ArrayList<HiddenLineRenderer.AppelEdgeDump>() : null;
-                output.debugMessages = new ArrayList<String>();
+                output.setEdgeDumps(generation.isCollectDiagnostics() ?
+                    new ArrayList<HiddenLineRenderer.AppelEdgeDump>() : null);
+                output.setDebugMessages(new ArrayList<String>());
                 try {
                     HiddenLineRenderer.processEdgeRange(generation, firstEdge,
                         endEdge, output);

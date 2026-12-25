@@ -103,15 +103,15 @@ class EulerOperatorSequenceFuzzTest
                 // lkev removes the starting vertex of its first argument:
                 // the vertex lmev made, along the edge lmev made.
                 _PolyhedralBoundedSolidHalfEdge he =
-                    edge.rightHalf.startingVertex.id == vertexId ?
-                    edge.rightHalf : edge.leftHalf;
+                    edge.getRightHalf().getStartingVertex().getId() == vertexId ?
+                    edge.getRightHalf() : edge.getLeftHalf();
                 PolyhedralBoundedSolidEulerOperators.lkev(solid, he,
                     he.mirrorHalfEdge());
                 label += " lkev";
             }
             else {
                 PolyhedralBoundedSolidEulerOperators.lkef(solid,
-                    edge.rightHalf, edge.leftHalf);
+                    edge.getRightHalf(), edge.getLeftHalf());
                 label += " lkef";
             }
             assertInvariants(label, solid, before, volume);
@@ -156,9 +156,9 @@ class EulerOperatorSequenceFuzzTest
     {
         _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(
             random.nextInt(solid.getEdgesList().size()));
-        _PolyhedralBoundedSolidHalfEdge he = edge.rightHalf;
-        Vector3Dd a = he.startingVertex.position;
-        Vector3Dd b = he.next().startingVertex.position;
+        _PolyhedralBoundedSolidHalfEdge he = edge.getRightHalf();
+        Vector3Dd a = he.getStartingVertex().getPosition();
+        Vector3Dd b = he.next().getStartingVertex().getPosition();
         double t = 0.3 + 0.4 * random.nextDouble();
         int id = solid.getMaxVertexId() + 1;
 
@@ -180,11 +180,11 @@ class EulerOperatorSequenceFuzzTest
     {
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(
             random.nextInt(solid.getPolygonsList().size()));
-        if ( face.boundariesList.size() != 1 ) {
+        if ( face.getBoundariesList().size() != 1 ) {
             return null;
         }
         _PolyhedralBoundedSolidHalfEdge start =
-            face.boundariesList.get(0).boundaryStartHalfEdge;
+            face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
         int count = 0;
         _PolyhedralBoundedSolidHalfEdge he = start;
         do {
@@ -209,8 +209,8 @@ class EulerOperatorSequenceFuzzTest
                     he.next().next(), solid.getMaxFaceId() + 1);
             assertThat(solid.getPolygonsList().size())
                 .isEqualTo(faceCount + 1);
-            return made.boundariesList.get(0).boundaryStartHalfEdge
-                .parentEdge == null ? null : newestEdge(solid);
+            return made.getBoundariesList().get(0).getBoundaryStartHalfEdge()
+                .getParentEdge() == null ? null : newestEdge(solid);
         }
         return null;
     }
@@ -230,9 +230,9 @@ class EulerOperatorSequenceFuzzTest
     private static boolean isEar(_PolyhedralBoundedSolidHalfEdge he,
         Vector3Dd normal)
     {
-        Vector3Dd a = he.startingVertex.position;
-        Vector3Dd b = he.next().startingVertex.position;
-        Vector3Dd c = he.next().next().startingVertex.position;
+        Vector3Dd a = he.getStartingVertex().getPosition();
+        Vector3Dd b = he.next().getStartingVertex().getPosition();
+        Vector3Dd c = he.next().next().getStartingVertex().getPosition();
         double size = b.subtract(a).length() * c.subtract(b).length();
 
         if ( b.subtract(a).crossProduct(c.subtract(b)).dotProduct(normal) <=
@@ -241,7 +241,7 @@ class EulerOperatorSequenceFuzzTest
         }
         _PolyhedralBoundedSolidHalfEdge other = he.next().next().next();
         while ( other != he ) {
-            Vector3Dd p = other.startingVertex.position;
+            Vector3Dd p = other.getStartingVertex().getPosition();
             if ( side(a, b, p, normal) >= -1.0e-9 * size &&
                  side(b, c, p, normal) >= -1.0e-9 * size &&
                  side(c, a, p, normal) >= -1.0e-9 * size ) {

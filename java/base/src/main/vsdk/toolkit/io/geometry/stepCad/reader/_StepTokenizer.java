@@ -87,7 +87,7 @@ public class _StepTokenizer {
             }
             _StepEntity entity = parseEntityString(trimmed);
             if ( entity != null ) {
-                entities.put(entity.id, entity);
+                entities.put(entity.getId(), entity);
             }
         }
         return entities;

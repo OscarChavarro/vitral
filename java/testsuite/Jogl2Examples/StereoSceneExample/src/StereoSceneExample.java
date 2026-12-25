@@ -41,7 +41,7 @@ import vsdk.toolkit.render.jogl.Jogl2StereoStrategyWiggleRenderer;
 
 public class StereoSceneExample {
 
-    public Jogl2StereoStrategyRenderer stereoStrategy;
+    private Jogl2StereoStrategyRenderer stereoStrategy;
     private JFrame mainWindowWidget;
     private JoglDrawingArea drawingArea;
     private EventDispatcher eventDispatcher;
@@ -51,16 +51,16 @@ public class StereoSceneExample {
     private boolean fullScreenGuiMode;
     private int stereoStrategyId;
 
-    public GLJPanel canvas;
-    public Scene scene;
-    public double angle;
-    public Animator animator;
-    public boolean isRotating;
+    private GLJPanel canvas;
+    private Scene scene;
+    private double angle;
+    private Animator animator;
+    private boolean rotating;
 
     public StereoSceneExample(int stereoStrategyId)
     {
         angle = -90;
-        isRotating = false;
+        rotating = false;
         fullScreenGuiMode = true;
         this.stereoStrategyId = stereoStrategyId;
 
@@ -279,4 +279,48 @@ public class StereoSceneExample {
         instance.createGUI();
     }
 
+    public Jogl2StereoStrategyRenderer getStereoStrategy()
+    {
+        return stereoStrategy;
+    }
+
+    public GLJPanel getCanvas()
+    {
+        return canvas;
+    }
+
+    public Scene getScene()
+    {
+        return scene;
+    }
+
+    public double getAngle()
+    {
+        return angle;
+    }
+
+    public void setAngle(double value)
+    {
+        angle = value;
+    }
+
+    public Animator getAnimator()
+    {
+        return animator;
+    }
+
+    public void setAnimator(Animator value)
+    {
+        animator = value;
+    }
+
+    public boolean isRotating()
+    {
+        return rotating;
+    }
+
+    public void setRotating(boolean value)
+    {
+        rotating = value;
+    }
 }

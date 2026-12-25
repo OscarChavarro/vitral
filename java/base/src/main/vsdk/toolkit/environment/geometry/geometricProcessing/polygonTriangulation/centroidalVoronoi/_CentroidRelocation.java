@@ -77,7 +77,7 @@ public class _CentroidRelocation {
         }
 
         // x* - x
-        return new Vector2Dd(integralOfYRho.x / integralOfRho, integralOfYRho.y / integralOfRho);
+        return new Vector2Dd(integralOfYRho.x() / integralOfRho, integralOfYRho.y() / integralOfRho);
     }
 
     /**

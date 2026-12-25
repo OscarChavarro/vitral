@@ -24,8 +24,8 @@ class PatchFrameTest {
         final Vector3Dd q = frame.toSpace(new Vector2Dd(3, 4));
 
         // Assert
-        expectDoubleEq(3.0, p.x);
-        expectDoubleEq(4.0, p.y);
+        expectDoubleEq(3.0, p.x());
+        expectDoubleEq(4.0, p.y());
         expectDoubleEq(3.0, q.x());
         expectDoubleEq(4.0, q.y());
         expectDoubleEq(0.0, q.z());

@@ -46,18 +46,18 @@ GLEventListener, MouseListener, MouseMotionListener, MouseWheelListener,
 KeyListener
 {
     // Application data model
-    public Camera camera1;
-    public Camera camera2;
-    public Camera lastPerspectiveCamera;
-    public Vector3Dd point0;
-    public Vector3Dd point1;
-    public Vector3Dd testVector;
+    private Camera camera1;
+    private Camera camera2;
+    private Camera lastPerspectiveCamera;
+    private Vector3Dd point0;
+    private Vector3Dd point1;
+    private Vector3Dd testVector;
 
     // Application GUI artifacts
     private ControlPanel controls;
     private JMenuBar menubar;
-    public CameraController cameraController;
-    public GLCanvas canvas;
+    private CameraController cameraController;
+    private GLCanvas canvas;
     int cameraMode;
 
     public static final int TOPVIEW = 1;
@@ -424,4 +424,47 @@ KeyListener
         return newMenubar;
     }
 
+    public Camera getCamera1() {
+        return camera1;
+    }
+
+    public Camera getCamera2() {
+        return camera2;
+    }
+
+    public Camera getLastPerspectiveCamera() {
+        return lastPerspectiveCamera;
+    }
+
+    public Vector3Dd getPoint0() {
+        return point0;
+    }
+
+    public void setPoint0(Vector3Dd value) {
+        point0 = value;
+    }
+
+    public Vector3Dd getPoint1() {
+        return point1;
+    }
+
+    public void setPoint1(Vector3Dd value) {
+        point1 = value;
+    }
+
+    public Vector3Dd getTestVector() {
+        return testVector;
+    }
+
+    public CameraController getCameraController() {
+        return cameraController;
+    }
+
+    public void setCameraController(CameraController value) {
+        cameraController = value;
+    }
+
+    public GLCanvas getCanvas() {
+        return canvas;
+    }
 }

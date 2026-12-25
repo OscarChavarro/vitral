@@ -21,7 +21,7 @@ class RevisedTumblinRushmeierToneMapTest
 
     private double displayAdaptation()
     {
-        return context.maximumDisplayLuminance / Math.sqrt(context.maximumDisplayContrast);
+        return context.getMaximumDisplayLuminance() / Math.sqrt(context.getMaximumDisplayContrast());
     }
 
     private ColorRgb grayOfLuminance(double luminance)
@@ -39,7 +39,7 @@ class RevisedTumblinRushmeierToneMapTest
     void given_worldAdaptationEqualToTheDisplayOne_when_scaled_then_luminanceIsKept(double luminance)
     {
         // 1. Arrange
-        context.realWorldAdaptionLuminance = displayAdaptation();
+        context.setRealWorldAdaptionLuminance(displayAdaptation());
         toneMap.init(context);
         final ColorRgb color = grayOfLuminance(luminance);
 
@@ -48,7 +48,7 @@ class RevisedTumblinRushmeierToneMapTest
             context.getColorSpace().getEfficacyInLumensPerWatt();
         // scaleForDisplay takes PI times the luminance as that of the world
         final double displayed = toneMap.scaleForDisplay(color.multiply(1.0 / Math.PI)).getG() *
-            context.maximumDisplayLuminance;
+            context.getMaximumDisplayLuminance();
 
         // Assert
         assertThat(computed).isCloseTo(luminance, Percentage.withPercentage(0.001));
@@ -64,7 +64,7 @@ class RevisedTumblinRushmeierToneMapTest
     void given_luminanceRatio_when_scaled_then_itIsRaisedToTheRatioOfGammas(double worldAdaptation)
     {
         // 1. Arrange
-        context.realWorldAdaptionLuminance = worldAdaptation;
+        context.setRealWorldAdaptionLuminance(worldAdaptation);
         toneMap.init(context);
         final double worldGamma =
             worldAdaptation > 100.0 ? 2.655 : 1.855 + 0.4 * Math.log10(worldAdaptation);

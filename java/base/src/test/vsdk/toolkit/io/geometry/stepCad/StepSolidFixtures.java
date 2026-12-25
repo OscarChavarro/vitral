@@ -77,7 +77,7 @@ public final class StepSolidFixtures
     {
         List<String> positions = new ArrayList<>();
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            Vector3Dd p = solid.getVerticesList().get(i).position;
+            Vector3Dd p = solid.getVerticesList().get(i).getPosition();
             positions.add(round(p.x()) + " " + round(p.y()) + " " +
                 round(p.z()));
         }

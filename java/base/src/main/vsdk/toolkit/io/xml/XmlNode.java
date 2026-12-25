@@ -30,7 +30,7 @@ public class XmlNode extends FilePersistenceElement
     {
         this(name);
         XmlNodeParam p = new XmlNodeParam(CONTENT_PARAM);
-        p.value = content;
+        p.setValue(content);
         params.add(p);
     }
 
@@ -64,10 +64,10 @@ public class XmlNode extends FilePersistenceElement
     public boolean isEmpty()
     {
         if ( !name.equals(NOTAG_NAME) || params.size() != 1 ||
-             !params.get(0).param.equals(CONTENT_PARAM) ) {
+             !params.get(0).getParam().equals(CONTENT_PARAM) ) {
             return false;
         }
-        String content = params.get(0).value;
+        String content = params.get(0).getValue();
         if ( content == null ) {
             return true;
         }
@@ -94,7 +94,7 @@ public class XmlNode extends FilePersistenceElement
     public void addString(String val)
     {
         if ( currentParam != null ) {
-            currentParam.value = val;
+            currentParam.setValue(val);
         }
     }
 
@@ -105,8 +105,8 @@ public class XmlNode extends FilePersistenceElement
     public String getValueByParam(String key)
     {
         for ( XmlNodeParam p : params ) {
-            if ( p.param.equals(key) ) {
-                return p.value;
+            if ( p.getParam().equals(key) ) {
+                return p.getValue();
             }
         }
         return null;
@@ -130,8 +130,8 @@ public class XmlNode extends FilePersistenceElement
         StringBuilder msg = new StringBuilder(getName());
         for ( int i = 0; i < params.size(); i++ ) {
             msg.append(i == 0 ? ": " : ", ");
-            msg.append(params.get(i).param);
-            String val = params.get(i).value;
+            msg.append(params.get(i).getParam());
+            String val = params.get(i).getValue();
             if ( val != null && !val.isEmpty() ) {
                 msg.append("=").append(val);
             }

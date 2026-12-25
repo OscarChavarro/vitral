@@ -59,52 +59,52 @@ public final class PolyhedralBoundedSolidStructuralCopy
         for ( i = 0; i < source.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex v = source.getVerticesList().get(i);
             _PolyhedralBoundedSolidVertex c = new _PolyhedralBoundedSolidVertex(
-                target, v.position, v.id);
-            c.debugColor = v.debugColor;
+                target, v.getPosition(), v.getId());
+            c.setDebugColor(v.getDebugColor());
             vertices.put(v, c);
         }
         for ( i = 0; i < source.getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge e = source.getEdgesList().get(i);
             _PolyhedralBoundedSolidEdge c = new _PolyhedralBoundedSolidEdge(
                 target);
-            c.id = e.id;
-            c.debugColor = e.debugColor;
+            c.setId(e.getId());
+            c.setDebugColor(e.getDebugColor());
             edges.put(e, c);
         }
         for ( i = 0; i < source.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace f = source.getPolygonsList().get(i);
             _PolyhedralBoundedSolidFace cf = new _PolyhedralBoundedSolidFace(
-                target, f.id);
-            for ( j = 0; j < f.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop l = f.boundariesList.get(j);
+                target, f.getId());
+            for ( j = 0; j < f.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop l = f.getBoundariesList().get(j);
                 _PolyhedralBoundedSolidLoop cl = new _PolyhedralBoundedSolidLoop(
                     cf);
-                for ( k = 0; k < l.halfEdgesList.size(); k++ ) {
-                    _PolyhedralBoundedSolidHalfEdge he = l.halfEdgesList.get(k);
+                for ( k = 0; k < l.getHalfEdgesList().size(); k++ ) {
+                    _PolyhedralBoundedSolidHalfEdge he = l.getHalfEdgesList().get(k);
                     _PolyhedralBoundedSolidHalfEdge ch =
                         new _PolyhedralBoundedSolidHalfEdge(
-                            mapVertex(vertices, target, he.startingVertex),
+                            mapVertex(vertices, target, he.getStartingVertex()),
                             cl, target);
-                    ch.id = he.id;
-                    ch.parentEdge = he.parentEdge == null ? null :
-                        mapEdge(edges, target, he.parentEdge);
-                    cl.halfEdgesList.add(ch);
+                    ch.setId(he.getId());
+                    ch.setParentEdge(he.getParentEdge() == null ? null :
+                        mapEdge(edges, target, he.getParentEdge()));
+                    cl.getHalfEdgesList().add(ch);
                     halfEdges.put(he, ch);
                 }
-                cl.boundaryStartHalfEdge = halfEdges.get(
-                    l.boundaryStartHalfEdge);
+                cl.setBoundaryStartHalfEdge(halfEdges.get(
+                    l.getBoundaryStartHalfEdge()));
             }
         }
         for ( java.util.Map.Entry<_PolyhedralBoundedSolidEdge,
                   _PolyhedralBoundedSolidEdge> entry : edges.entrySet() ) {
-            entry.getValue().rightHalf = halfEdges.get(
-                entry.getKey().rightHalf);
-            entry.getValue().leftHalf = halfEdges.get(entry.getKey().leftHalf);
+            entry.getValue().setRightHalf(halfEdges.get(
+                entry.getKey().getRightHalf()));
+            entry.getValue().setLeftHalf(halfEdges.get(entry.getKey().getLeftHalf()));
         }
         for ( java.util.Map.Entry<_PolyhedralBoundedSolidVertex,
                   _PolyhedralBoundedSolidVertex> entry : vertices.entrySet() ) {
-            entry.getValue().emanatingHalfEdge = halfEdges.get(
-                entry.getKey().emanatingHalfEdge);
+            entry.getValue().setEmanatingHalfEdge(halfEdges.get(
+                entry.getKey().getEmanatingHalfEdge()));
         }
         target.setMaxVertexId(source.getMaxVertexId());
         target.setMaxFaceId(source.getMaxFaceId());
@@ -121,7 +121,7 @@ public final class PolyhedralBoundedSolidStructuralCopy
     {
         _PolyhedralBoundedSolidVertex c = vertices.get(v);
         if ( c == null && v != null ) {
-            c = new _PolyhedralBoundedSolidVertex(target, v.position, v.id);
+            c = new _PolyhedralBoundedSolidVertex(target, v.getPosition(), v.getId());
             vertices.put(v, c);
         }
         return c;
@@ -137,7 +137,7 @@ public final class PolyhedralBoundedSolidStructuralCopy
         _PolyhedralBoundedSolidEdge c = edges.get(e);
         if ( c == null ) {
             c = new _PolyhedralBoundedSolidEdge(target);
-            c.id = e.id;
+            c.setId(e.getId());
             edges.put(e, c);
         }
         return c;

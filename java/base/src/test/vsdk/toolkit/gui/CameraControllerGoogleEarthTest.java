@@ -19,7 +19,7 @@ class CameraControllerGoogleEarthTest
     private static KeyEvent key(int keycode)
     {
         KeyEvent event = new KeyEvent();
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 

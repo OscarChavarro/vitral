@@ -254,15 +254,15 @@ public class CameraControlGizmo2DPainter
 
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            if ( face.boundariesList.size() != 1 ) {
+            if ( face.getBoundariesList().size() != 1 ) {
                 continue;
             }
             ArrayList<Vector3Dd> points = new ArrayList<Vector3Dd>();
             _PolyhedralBoundedSolidHalfEdge start =
-                face.boundariesList.get(0).boundaryStartHalfEdge;
+                face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             do {
-                points.add(he.startingVertex.position.add(offset));
+                points.add(he.getStartingVertex().getPosition().add(offset));
                 he = he.next();
             } while ( he != start );
             addPolygon(list, gizmo, projection, viewDirection,

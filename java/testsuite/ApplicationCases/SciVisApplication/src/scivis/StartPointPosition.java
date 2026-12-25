@@ -2,8 +2,8 @@ package scivis;
 
 public class StartPointPosition
 {
-    public int x;
-    public int y;
+    private int x;
+    private int y;
 
     public StartPointPosition()
     {
@@ -16,4 +16,14 @@ public class StartPointPosition
         this.x = x;
         this.y = y;
     } 
+
+    public int getX()
+    {
+        return x;
+    }
+
+    public int getY()
+    {
+        return y;
+    }
 }

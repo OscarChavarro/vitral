@@ -23,7 +23,7 @@ public final class QuadraticTriangle {
     @param values the 6 node values: the vertices, then the edge midpoints
     */
     public QuadraticTriangle(Vector2Dd a, Vector2Dd b, Vector2Dd c, ColorRgb[] values) {
-        doubleArea = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+        doubleArea = (b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y());
         vertex = new Vector2Dd[] {a, b, c};
         node = new ColorRgb[NUMBER_OF_NODES];
         for ( int i = 0; i < NUMBER_OF_NODES; i++ ) {
@@ -47,7 +47,7 @@ public final class QuadraticTriangle {
         for ( int i = 0; i < 3; i++ ) {
             final Vector2Dd p = vertex[(i + 1) % 3];
             final Vector2Dd q = vertex[(i + 2) % 3];
-            lambda[i] = ((q.x - p.x) * (point.y - p.y) - (point.x - p.x) * (q.y - p.y)) / doubleArea;
+            lambda[i] = ((q.x() - p.x()) * (point.y() - p.y()) - (point.x() - p.x()) * (q.y() - p.y())) / doubleArea;
             if ( lambda[i] < smallest ) {
                 smallest = lambda[i];
             }

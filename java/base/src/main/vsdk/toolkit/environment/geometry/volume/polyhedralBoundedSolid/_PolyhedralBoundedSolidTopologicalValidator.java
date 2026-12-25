@@ -40,15 +40,15 @@ public class _PolyhedralBoundedSolidTopologicalValidator
 
         for ( i = 0; i < solid.getEdgesList().size(); i++ ) {
             e = solid.getEdgesList().get(i);
-            h1 = e.rightHalf;
-            h2 = e.leftHalf;
+            h1 = e.getRightHalf();
+            h2 = e.getLeftHalf();
             if ( h1 == null || h2 == null ) {
                 Logger.reportMessage(solid, VSDK.WARNING, "validateTopologicalIntegrity",
                 "Edge with null halfedge!");
                 return false;
             }
-            if ( h1.parentLoop.parentFace.parentSolid !=
-                 h2.parentLoop.parentFace.parentSolid ) {
+            if ( h1.getParentLoop().getParentFace().getParentSolid() !=
+                 h2.getParentLoop().getParentFace().getParentSolid() ) {
                 Logger.reportMessage(solid, VSDK.WARNING, "validateTopologicalIntegrity",
                 "Edge belonging to two different solids!");
                 return false;
@@ -63,12 +63,12 @@ public class _PolyhedralBoundedSolidTopologicalValidator
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             f = solid.getPolygonsList().get(i);
-            for ( j = 0; j < f.boundariesList.size(); j++ ) {
+            for ( j = 0; j < f.getBoundariesList().size(); j++ ) {
                 _PolyhedralBoundedSolidHalfEdge he;
                 _PolyhedralBoundedSolidHalfEdge heStart;
-                l = f.boundariesList.get(j);
+                l = f.getBoundariesList().get(j);
 
-                he = l.boundaryStartHalfEdge;
+                he = l.getBoundaryStartHalfEdge();
                 if ( he == null ) {
                     Logger.reportMessage(solid, VSDK.WARNING,
                     "validateTopologicalIntegrity",
@@ -87,7 +87,7 @@ public class _PolyhedralBoundedSolidTopologicalValidator
                     }
 
                     for ( k = 0; k < edgeCount.length; k++ ) {
-                        if ( he.parentEdge == solid.getEdgesList().get(k) ) {
+                        if ( he.getParentEdge() == solid.getEdgesList().get(k) ) {
                             edgeCount[k]++;
                             break;
                         }
@@ -129,19 +129,19 @@ public class _PolyhedralBoundedSolidTopologicalValidator
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
-                if ( loop.boundaryStartHalfEdge == null ||
-                     !loop.halfEdgesList.contains(
-                         loop.boundaryStartHalfEdge) ) {
-                    msg.append("  - Face [").append(face.id)
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
+                if ( loop.getBoundaryStartHalfEdge() == null ||
+                     !loop.getHalfEdgesList().contains(
+                         loop.getBoundaryStartHalfEdge()) ) {
+                    msg.append("  - Face [").append(face.getId())
                        .append("] has a loop whose start half-edge is not")
                        .append(" a member of the loop.\n");
                     ok = false;
                 }
-                for ( k = 0; k < loop.halfEdgesList.size(); k++ ) {
-                    if ( loop.halfEdgesList.get(k).parentLoop != loop ) {
-                        msg.append("  - Face [").append(face.id)
+                for ( k = 0; k < loop.getHalfEdgesList().size(); k++ ) {
+                    if ( loop.getHalfEdgesList().get(k).getParentLoop() != loop ) {
+                        msg.append("  - Face [").append(face.getId())
                            .append("] has a half-edge whose parent loop")
                            .append(" is another loop.\n");
                         ok = false;
@@ -153,21 +153,21 @@ public class _PolyhedralBoundedSolidTopologicalValidator
 
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex v = solid.getVerticesList().get(i);
-            _PolyhedralBoundedSolidHalfEdge he = v.emanatingHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = v.getEmanatingHalfEdge();
             if ( he == null ) {
-                msg.append("  - Vertex [").append(v.id)
+                msg.append("  - Vertex [").append(v.getId())
                    .append("] has no emanating half-edge.\n");
                 ok = false;
             }
-            else if ( he.startingVertex != v ) {
-                msg.append("  - Vertex [").append(v.id)
+            else if ( he.getStartingVertex() != v ) {
+                msg.append("  - Vertex [").append(v.getId())
                    .append("] emanating half-edge starts at another")
                    .append(" vertex.\n");
                 ok = false;
             }
-            else if ( he.parentLoop == null ||
-                      !he.parentLoop.halfEdgesList.contains(he) ) {
-                msg.append("  - Vertex [").append(v.id)
+            else if ( he.getParentLoop() == null ||
+                      !he.getParentLoop().getHalfEdgesList().contains(he) ) {
+                msg.append("  - Vertex [").append(v.getId())
                    .append("] emanating half-edge is not a member of its")
                    .append(" loop.\n");
                 ok = false;

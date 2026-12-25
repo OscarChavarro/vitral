@@ -27,7 +27,7 @@ class ToneMapTest
     private static ColorRgb displayValueOf(ToneMap toneMap, double worldAdaptationLuminance, ColorRgb radiance)
     {
         final ToneMappingContext context = new ToneMappingContext(1.0e-6);
-        context.realWorldAdaptionLuminance = worldAdaptationLuminance;
+        context.setRealWorldAdaptionLuminance(worldAdaptationLuminance);
         toneMap.init(context);
         return toneMap.scaleForDisplay(radiance);
     }
@@ -40,8 +40,8 @@ class ToneMapTest
         final ToneMappingContext context = new ToneMappingContext(1.0e-6);
         final WardToneMap ward = new WardToneMap();
         ward.init(context);
-        final double ldMax = context.maximumDisplayLuminance;
-        final double lwa = context.realWorldAdaptionLuminance;
+        final double ldMax = context.getMaximumDisplayLuminance();
+        final double lwa = context.getRealWorldAdaptionLuminance();
         final double sf = Math.pow((1.219 + Math.pow(ldMax / 2.0, 0.4)) /
                                    (1.219 + Math.pow(lwa, 0.4)), 2.5) / ldMax;
         final double expected = 0.01 * context.getColorSpace().getEfficacyInLumensPerWatt() * sf;
@@ -195,7 +195,7 @@ class ToneMapTest
     {
         // 1. Arrange
         final ToneMappingContext context = new ToneMappingContext(1.0e-6);
-        context.powBrightnessAdjust = 0.25;
+        context.setPowBrightnessAdjust(0.25);
         ToneMap.setActiveToneMap(new DoublingToneMap());
 
         // Action

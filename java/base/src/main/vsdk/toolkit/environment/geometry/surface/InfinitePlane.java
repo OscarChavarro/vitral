@@ -91,10 +91,10 @@ public class InfinitePlane extends HalfSpace {
             !Double.isFinite(origin.z()) || !Double.isFinite(direction.x()) ||
             !Double.isFinite(direction.y()) || !Double.isFinite(direction.z()) ||
             (direction.x() == 0 && direction.y() == 0 && direction.z() == 0) ||
-            Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT > query.maxT ||
-            !Double.isFinite(query.minimumChordSquared) || query.minimumChordSquared < 0 ||
-            Double.isNaN(query.minimumExteriorApproach)) return RayFirstHitStatus.InvalidInput;
-        if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double.NEGATIVE_INFINITY)
+            Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT() ||
+            !Double.isFinite(query.getMinimumChordSquared()) || query.getMinimumChordSquared() < 0 ||
+            Double.isNaN(query.getMinimumExteriorApproach())) return RayFirstHitStatus.InvalidInput;
+        if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double.NEGATIVE_INFINITY)
             return RayFirstHitStatus.Unsupported;
         final Vector3Dd normal = new Vector3Dd(a,b,c);
         final double squared = normal.dotProduct(normal);
@@ -109,7 +109,7 @@ public class InfinitePlane extends HalfSpace {
              (c != 0 && direction.z() != 0 && c * direction.z() == 0)))
             return RayFirstHitStatus.Indeterminate;
         final RayFirstHitStatus status = intersectionDepth(numerator, denominator, 0,
-            query.minT, query.maxT, true, depth);
+            query.getMinT(), query.getMaxT(), true, depth);
         if (status != RayFirstHitStatus.Hit) return status;
         final Vector3Dd point = origin.add(direction.multiply(depth[0]));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
@@ -155,17 +155,17 @@ public class InfinitePlane extends HalfSpace {
         RayHit hit)
     {
         if (hit != null) hit.clear();
-        if (hit == null || boundary.geometry != this || !Double.isFinite(boundary.t))
+        if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-        final RayFirstHitStatus status = queryFirstHit(ray, new RayCrossingQuery(boundary.t, boundary.t), null);
+        final RayFirstHitStatus status = queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status != RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
-        doExtraInformation(ray, boundary.t, hit);
-        if (boundary.normalReversed && hit.needsNormal() &&
+        hit.setHitDistance(boundary.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
+        doExtraInformation(ray, boundary.getT(), hit);
+        if (boundary.isNormalReversed() && hit.needsNormal() &&
             (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
-            hit.normal = hit.normal.multiply(-1);
+            hit.setNormal(hit.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -306,12 +306,12 @@ public class InfinitePlane extends HalfSpace {
                                   RayHit outData) {
         if ( outData == null ) return;
         outData.beginDetailEvaluation();
-        outData.point = new Vector3Dd(
+        outData.setPoint(new Vector3Dd(
             inRay.getOrigin().x() + inT*inRay.getDirection().x(),
             inRay.getOrigin().y() + inT*inRay.getDirection().y(),
             inRay.getOrigin().z() + inT*inRay.getDirection().z()
-        );
-        outData.normal = surfaceNormal();
+        ));
+        outData.setNormal(surfaceNormal());
         if (outData.needsPoint()) outData.markDetailAvailable(RayHit.DETAIL_POINT);
         if (outData.needsNormal()) outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
     }

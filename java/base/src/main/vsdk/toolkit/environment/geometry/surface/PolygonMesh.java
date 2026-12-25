@@ -257,7 +257,7 @@ public class PolygonMesh extends Surface {
         hit.beginDetailEvaluation();
         Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
         if ( hit.needsPoint() ) {
-            hit.point = p;
+            hit.setPoint(p);
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         ArrayList<Double> weights = new ArrayList<Double>();
@@ -277,7 +277,7 @@ public class PolygonMesh extends Surface {
                 normal = sum.length() > 0 ? sum.normalized() : normal;
             }
             if ( normal.length() > 0 && Double.isFinite(normal.length()) ) {
-                hit.normal = normalReversed ? normal.multiply(-1) : normal;
+                hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
                 hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
@@ -285,12 +285,12 @@ public class PolygonMesh extends Surface {
             double u = 0;
             double v = 0;
             for ( int i = 0; i < indexes.size(); i++ ) {
-                u += uvs.get(indexes.get(i)).x * weights.get(i);
-                v += uvs.get(indexes.get(i)).y * weights.get(i);
+                u += uvs.get(indexes.get(i)).x() * weights.get(i);
+                v += uvs.get(indexes.get(i)).y() * weights.get(i);
             }
             if ( Double.isFinite(u) && Double.isFinite(v) ) {
-                hit.u = u;
-                hit.v = v;
+                hit.setU(u);
+                hit.setV(v);
                 hit.markDetailAvailable(RayHit.DETAIL_UV);
             }
         }
@@ -304,19 +304,19 @@ public class PolygonMesh extends Surface {
     {
         Vector3Dd p = ray.getOrigin();
         Vector3Dd d = ray.getDirection();
-        if ( Double.isNaN(query.minT) || Double.isNaN(query.maxT) ||
-             query.minT > query.maxT ||
-             !Double.isFinite(query.minimumChordSquared) ||
-             query.minimumChordSquared < 0 ||
-             Double.isNaN(query.minimumExteriorApproach) ||
+        if ( Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) ||
+             query.getMinT() > query.getMaxT() ||
+             !Double.isFinite(query.getMinimumChordSquared()) ||
+             query.getMinimumChordSquared() < 0 ||
+             Double.isNaN(query.getMinimumExteriorApproach()) ||
              !Double.isFinite(p.x()) || !Double.isFinite(p.y()) ||
              !Double.isFinite(p.z()) || !Double.isFinite(d.x()) ||
              !Double.isFinite(d.y()) || !Double.isFinite(d.z()) ||
              (d.x() == 0 && d.y() == 0 && d.z() == 0) || !valid ) {
             return RayFirstHitStatus.InvalidInput;
         }
-        if ( query.minimumChordSquared != 0 ||
-             query.minimumExteriorApproach != Double.NEGATIVE_INFINITY ) {
+        if ( query.getMinimumChordSquared() != 0 ||
+             query.getMinimumExteriorApproach() != Double.NEGATIVE_INFINITY ) {
             return RayFirstHitStatus.Unsupported;
         }
         return RayFirstHitStatus.Hit;
@@ -561,7 +561,7 @@ public class PolygonMesh extends Surface {
         ArrayList<Integer> hitFaces = new ArrayList<Integer>();
         double[] t = {0};
         for ( int face = 0; face < (int)faces.size(); face++ ) {
-            if ( !faceHit(face, ray, query.minT, query.maxT, t) ) {
+            if ( !faceHit(face, ray, query.getMinT(), query.getMaxT(), t) ) {
                 continue;
             }
             if ( !Double.isFinite(t[0]) ) {
@@ -576,7 +576,7 @@ public class PolygonMesh extends Surface {
         }
         for ( int i = 0; i < depths.size(); i++ ) {
             RayCrossing event = new RayCrossing(depths.get(i), this, RayCrossingKind.Unclassified);
-            event.surfaceIndex = hitFaces.get(i);
+            event.setSurfaceIndex(hitFaces.get(i));
             sink.crossing(event);
         }
         return RayCrossingSupport.Supported;
@@ -599,7 +599,7 @@ public class PolygonMesh extends Surface {
         double bestT = 0;
         double[] t = {0};
         for ( int face = 0; face < (int)faces.size(); face++ ) {
-            if ( faceHit(face, ray, query.minT, query.maxT, t) &&
+            if ( faceHit(face, ray, query.getMinT(), query.getMaxT(), t) &&
                  (best < 0 || t[0] < bestT) ) {
                 best = face;
                 bestT = t[0];
@@ -630,29 +630,29 @@ public class PolygonMesh extends Surface {
         if ( hit != null ) {
             hit.clear();
         }
-        if ( hit == null || boundary.geometry != this ||
-             boundary.surfaceIndex < 0 || boundary.surfaceIndex >= faces.size() ||
-             !Double.isFinite(boundary.t) ) {
+        if ( hit == null || boundary.getGeometry() != this ||
+             boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() >= faces.size() ||
+             !Double.isFinite(boundary.getT()) ) {
             return RayFirstHitStatus.InvalidInput;
         }
         if ( boundary.getInstanceCount() != 0 ) {
             return RayFirstHitStatus.Unsupported;
         }
         RayFirstHitStatus status = validateQuery(ray,
-            new RayCrossingQuery(boundary.t, boundary.t));
+            new RayCrossingQuery(boundary.getT(), boundary.getT()));
         if ( status != RayFirstHitStatus.Hit ) {
             return status;
         }
-        int face = (int)boundary.surfaceIndex;
+        int face = (int)boundary.getSurfaceIndex();
         double[] t = {0};
-        if ( !faceHit(face, ray, boundary.t, boundary.t, t) ) {
+        if ( !faceHit(face, ray, boundary.getT(), boundary.getT(), t) ) {
             return RayFirstHitStatus.Miss;
         }
         hit.setHitDistance(t[0]);
         if ( hit.shouldStoreRay() ) {
             hit.setRay(ray.withT(t[0]));
         }
-        fillDetail(ray, t[0], face, boundary.normalReversed, hit);
+        fillDetail(ray, t[0], face, boundary.isNormalReversed(), hit);
         return RayFirstHitStatus.Hit;
     }
 

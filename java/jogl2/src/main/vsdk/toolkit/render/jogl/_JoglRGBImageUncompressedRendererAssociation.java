@@ -8,7 +8,31 @@ import vsdk.toolkit.media.image.RGBImageUncompressed;
 
 public class _JoglRGBImageUncompressedRendererAssociation extends Jogl2Renderer
 {
-    public int glList;
-    public Texture renderer;
-    public RGBImageUncompressed image;
+    private int glList;
+    private Texture renderer;
+    private RGBImageUncompressed image;
+
+    public int getGlList() {
+        return glList;
+    }
+
+    public void setGlList(int value) {
+        glList = value;
+    }
+
+    public Texture getRenderer() {
+        return renderer;
+    }
+
+    public void setRenderer(Texture value) {
+        renderer = value;
+    }
+
+    public RGBImageUncompressed getImage() {
+        return image;
+    }
+
+    public void setImage(RGBImageUncompressed value) {
+        image = value;
+    }
 }

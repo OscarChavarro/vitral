@@ -87,8 +87,8 @@ public final class DiscontinuitySegment {
                 return keys[i] < 0 ? -1 : 1;
             }
         }
-        final double[] coordinates = {start.x - other.start.x, start.y - other.start.y,
-            end.x - other.end.x, end.y - other.end.y};
+        final double[] coordinates = {start.x() - other.start.x(), start.y() - other.start.y(),
+            end.x() - other.end.x(), end.y() - other.end.y()};
         for ( int i = 0; i < 4; i++ ) {
             if ( coordinates[i] != 0.0 ) {
                 return coordinates[i] < 0.0 ? -1 : 1;

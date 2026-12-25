@@ -61,13 +61,13 @@ public class ServerDaemon extends JoglShapeMatchingOfflineRenderable implements 
     // Search engine and its configuration
     private SearchEngine searchEngine;
     private ShapeDatabaseFile shapeDatabase;
-    public String command[];
+    private String command[];
     private int distanceFieldSide = 64;
 
     // Exporter for html file generation & socket control
     private FileOutputStream fos;
     private BufferedOutputStream writer;
-    public boolean terminate = false;
+    private boolean terminate = false;
 
     private ServerDaemon()
     {
@@ -228,5 +228,25 @@ public class ServerDaemon extends JoglShapeMatchingOfflineRenderable implements 
             frame.setSize(size);
             frame.setVisible(true);
         }
+    }
+
+    public String[] getCommand()
+    {
+        return command;
+    }
+
+    public void setCommand(String[] value)
+    {
+        command = value;
+    }
+
+    public boolean isTerminate()
+    {
+        return terminate;
+    }
+
+    public void setTerminate(boolean value)
+    {
+        terminate = value;
     }
 }

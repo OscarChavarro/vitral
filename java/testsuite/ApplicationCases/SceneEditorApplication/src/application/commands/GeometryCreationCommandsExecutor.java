@@ -225,12 +225,12 @@ class GeometryCreationCommandsExecutor
     private void createSphericalHarmonicDebugSpheres()
     {
         SimpleBody voxelBody = null;
-        int selectedThing = scene().selectedThings.firstSelected();
+        int selectedThing = scene().getSelectedThings().firstSelected();
 
         Geometry referenceGeometry = null;
 
         if ( selectedThing >= 0 ) {
-            voxelBody = scene().scene.getSimpleBodies().get(selectedThing);
+            voxelBody = scene().getScene().getSimpleBodies().get(selectedThing);
             referenceGeometry = voxelBody.getGeometry();
         }
 
@@ -272,7 +272,7 @@ class GeometryCreationCommandsExecutor
                 body = addDebugSphere(voxelBody, i, cm, averageDistance);
                 group.getBodies().add(body);
             }
-            scene().debugThingGroups.add(group);
+            scene().getDebugThingGroups().add(group);
             // Subspheres account for translation & scale
             group.setRotation(BodyPlacement.editableRotation(voxelBody));
         }
@@ -281,14 +281,14 @@ class GeometryCreationCommandsExecutor
     private boolean createVolume()
     {
         //- The volume is built from the selected object -------------------
-        int selectedThing = scene().selectedThings.firstSelected();
+        int selectedThing = scene().getSelectedThings().firstSelected();
 
         if ( selectedThing < 0 ) {
             presenter.showStatusMessage(model.getI18nContext().getMessage(
                 "IDM_CREATE_VOLUME_NO_SELECTION"));
             return false;
         }
-        SimpleBody thing = scene().scene.getSimpleBodies().get(selectedThing);
+        SimpleBody thing = scene().getScene().getSimpleBodies().get(selectedThing);
         Geometry referenceGeometry = thing.getGeometry();
         if ( !BodyPlacement.isEditable(thing) ) {
             // Its placement has a shear: no rotation nor scale for the volume

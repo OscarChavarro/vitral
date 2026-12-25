@@ -29,7 +29,7 @@ public class PolygonTriangulationQuality
     {
         Vector2Dd u = a.subtract(apex);
         Vector2Dd v = b.subtract(apex);
-        return Math.toDegrees(Math.atan2(Math.abs(u.x * v.y - u.y * v.x), u.x * v.x + u.y * v.y));
+        return Math.toDegrees(Math.atan2(Math.abs(u.x() * v.y() - u.y() * v.x()), u.x() * v.x() + u.y() * v.y()));
     }
 
     public static PolygonTriangulationQuality measure(PolygonTriangulation triangulation)

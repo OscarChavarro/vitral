@@ -96,8 +96,8 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         PositionedEdge(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
             edge = e;
-            first = e.first.vertex(ccw(e.second)).point();
-            second = e.first.vertex(cw(e.second)).point();
+            first = e.getFirst().vertex(ccw(e.getSecond())).point();
+            second = e.getFirst().vertex(cw(e.getSecond())).point();
         }
 
         @Override
@@ -204,8 +204,8 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         while (!edges.isEmpty()) {
             _HandlePair<_DelaunayMeshFaceBase2, Integer> e = edges.peekFirst();
-            f = e.first;
-            i = e.second;
+            f = e.getFirst();
+            i = e.getSecond();
 
             _DelaunayMeshFaceBase2 ni = f.neighbor(i);
             flip(f, i);
@@ -395,8 +395,8 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
         stack.push(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(startFace, startIndex));
         while (!stack.isEmpty()) {
             _HandlePair<_DelaunayMeshFaceBase2, Integer> edge = stack.pop();
-            _DelaunayMeshFaceBase2 fh = edge.first;
-            int i = edge.second;
+            _DelaunayMeshFaceBase2 fh = edge.getFirst();
+            int i = edge.getSecond();
             _DelaunayMeshFaceBase2 fn = fh.neighbor(i);
             if (fh.isConstrained(i) || !testConflict(p, fn)) {
                 boundary.add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(fn, fn.index(fh)));
@@ -477,8 +477,8 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         // initialization of the set of edges to be flip
         for (int k = 0; k < edges.size(); ++k) {
-            f = edges.get(k).first;
-            i = edges.get(k).second;
+            f = edges.get(k).getFirst();
+            i = edges.get(k).getSecond();
             if (isFlippable(f, i)) {
                 edgeSet.add(canonicalEdge(f, i));
             }
@@ -486,8 +486,8 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         // flip edges and updates the set of edges to be flipped
         while (!edgeSet.isEmpty()) {
-            f = edgeSet.first().edge.first;
-            indf = edgeSet.first().edge.second;
+            f = edgeSet.first().edge.getFirst();
+            indf = edgeSet.first().edge.getSecond();
 
             // erase from edgeSet the 4 edges of the wing of the edge to be
             // flipped (the first one), i.e. the edges of the faces f and
@@ -502,7 +502,7 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
                 new _HandlePair<_DelaunayMeshFaceBase2, Integer>(ni, ccw(indn)));
 
             for (i = 0; i < 4; i++) {
-                edgeSet.remove(canonicalEdge(e.get(i).first, e.get(i).second));
+                edgeSet.remove(canonicalEdge(e.get(i).getFirst(), e.get(i).getSecond()));
             }
 
             // here is the flip
@@ -516,8 +516,8 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
                 new _HandlePair<_DelaunayMeshFaceBase2, Integer>(ni, cw(indn)));
 
             for (i = 0; i < 4; i++) {
-                if (isFlippable(e.get(i).first, e.get(i).second)) {
-                    edgeSet.add(canonicalEdge(e.get(i).first, e.get(i).second));
+                if (isFlippable(e.get(i).getFirst(), e.get(i).getSecond())) {
+                    edgeSet.add(canonicalEdge(e.get(i).getFirst(), e.get(i).getSecond()));
                 }
             }
         }

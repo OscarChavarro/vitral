@@ -300,11 +300,11 @@ public final class SpherePolyhedralCache
         for ( int f = 0; f < solid.getPolygonsList().size(); f++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(f);
 
-            if ( face.boundariesList.size() < 1 ) {
+            if ( face.getBoundariesList().size() < 1 ) {
                 continue;
             }
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(0);
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
             ArrayList<Vector3Dd> polygon = new ArrayList<Vector3Dd>();
 
             if ( start == null ) {
@@ -312,7 +312,7 @@ public final class SpherePolyhedralCache
             }
             _PolyhedralBoundedSolidHalfEdge he = start;
             do {
-                polygon.add(he.startingVertex.position);
+                polygon.add(he.getStartingVertex().getPosition());
                 he = he.next();
             } while ( he != start && he != null );
 

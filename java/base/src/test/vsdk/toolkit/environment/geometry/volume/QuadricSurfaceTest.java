@@ -46,18 +46,18 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, firstHitStatus);
-        expectDoubleEq(1, boundary.t);
-        expectEq(ellipsoid, boundary.geometry);
-        expectDoubleEq(-1, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(1, boundary.getT());
+        expectEq(ellipsoid, boundary.getGeometry());
+        expectDoubleEq(-1, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
 
         // Action
-        boundary.normalReversed = true;
+        boundary.setNormalReversed(true);
         final RayFirstHitStatus secondHitStatus = ellipsoid.querySurfaceDetail(ray, boundary, deferred);
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, secondHitStatus);
-        expectDoubleEq(1, deferred.normal.x());
+        expectDoubleEq(1, deferred.getNormal().x());
 
         // Action
         RayCrossingTestCollector events = new RayCrossingTestCollector();
@@ -80,7 +80,7 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, thirdHitStatus);
-        expectDoubleEq(1, boundary.t);
+        expectDoubleEq(1, boundary.getT());
 
         // Action
         RayCrossingTestCollector verticalEvents = new RayCrossingTestCollector();
@@ -116,14 +116,14 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, firstStatus);
-        expectEq(2, result.boundaries.size());
-        expectEq(3, result.insideSegments.size());
-        expectDoubleEq(2, result.boundaries.get(0).t);
-        expectDoubleEq(4, result.boundaries.get(1).t);
-        expectEq(solid, result.boundaries.get(0).geometry);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(2, result.getBoundaries().size());
+        expectEq(3, result.getInsideSegments().size());
+        expectDoubleEq(2, result.getBoundaries().get(0).getT());
+        expectDoubleEq(4, result.getBoundaries().get(1).getT());
+        expectEq(solid, result.getBoundaries().get(0).getGeometry());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
 
         // Action
         final RaySolidQueryStatus secondStatus =
@@ -131,10 +131,10 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, secondStatus);
-        expectEq(3, result.insideSegments.size());
-        expectTrue(result.insideSegments.get(0));
-        expectFalse(result.insideSegments.get(1));
-        expectTrue(result.insideSegments.get(2));
+        expectEq(3, result.getInsideSegments().size());
+        expectTrue(result.getInsideSegments().get(0));
+        expectFalse(result.getInsideSegments().get(1));
+        expectTrue(result.getInsideSegments().get(2));
 
         // Action
         final RaySolidQueryStatus thirdStatus =
@@ -142,9 +142,9 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, thirdStatus);
-        expectEq(0, result.boundaries.size());
-        expectEq(1, result.insideSegments.size());
-        expectTrue(result.insideSegments.get(0));
+        expectEq(0, result.getBoundaries().size());
+        expectEq(1, result.getInsideSegments().size());
+        expectTrue(result.getInsideSegments().get(0));
 
         // Action
         final RaySolidQueryStatus fourthStatus =
@@ -152,10 +152,10 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, fourthStatus);
-        expectEq(3, result.insideSegments.size());
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(3, result.getInsideSegments().size());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
     }
 
     @Test
@@ -174,11 +174,11 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, paraboloidStatus);
-        expectEq(1, result.boundaries.size());
-        expectEq(2, result.insideSegments.size());
-        expectDoubleEq(1, result.boundaries.get(0).t);
-        expectTrue(result.insideSegments.get(0));
-        expectFalse(result.insideSegments.get(1));
+        expectEq(1, result.getBoundaries().size());
+        expectEq(2, result.getInsideSegments().size());
+        expectDoubleEq(1, result.getBoundaries().get(0).getT());
+        expectTrue(result.getInsideSegments().get(0));
+        expectFalse(result.getInsideSegments().get(1));
 
         // Action
         final Ray tangent=Ray.fromAffine(new Vector3Dd(-3,1,0),new Vector3Dd(1,0,0));
@@ -187,9 +187,9 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, sphereStatus);
-        expectEq(0, result.boundaries.size());
-        expectEq(1, result.insideSegments.size());
-        expectFalse(result.insideSegments.get(0));
+        expectEq(0, result.getBoundaries().size());
+        expectEq(1, result.getInsideSegments().size());
+        expectFalse(result.getInsideSegments().get(0));
 
         // Action
         final RaySolidQueryStatus inverseStatus =
@@ -197,8 +197,8 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, inverseStatus);
-        expectEq(1, result.insideSegments.size());
-        expectTrue(result.insideSegments.get(0));
+        expectEq(1, result.getInsideSegments().size());
+        expectTrue(result.getInsideSegments().get(0));
 
         // Action
         QuadricSurface plane = new QuadricSurface(new Vector3Dd(),new Vector3Dd(),new Vector3Dd(0,0,1),0);
@@ -207,8 +207,8 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Indeterminate, planeStatus);
-        expectEq(0, result.insideSegments.size());
-        expectEq(0, result.boundaries.size());
+        expectEq(0, result.getInsideSegments().size());
+        expectEq(0, result.getBoundaries().size());
     }
 
     @Test
@@ -228,11 +228,11 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, status);
-        expectEq(2, result.boundaries.size());
-        expectDoubleEq(1, result.boundaries.get(0).t);
-        expectDoubleEq(3, result.boundaries.get(1).t);
-        expectEq(quadric, result.boundaries.get(0).geometry);
-        expectEq(1, result.boundaries.get(0).getInstanceCount());
+        expectEq(2, result.getBoundaries().size());
+        expectDoubleEq(1, result.getBoundaries().get(0).getT());
+        expectDoubleEq(3, result.getBoundaries().get(1).getT());
+        expectEq(quadric, result.getBoundaries().get(0).getGeometry());
+        expectEq(1, result.getBoundaries().get(0).getInstanceCount());
     }
 
     @Test
@@ -326,12 +326,12 @@ class QuadricSurfaceTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, status);
-        expectEq(2, result.boundaries.size());
-        expectEq(3, result.insideSegments.size());
-        expectDoubleEq(2, result.boundaries.get(0).t);
-        expectDoubleEq(4, result.boundaries.get(1).t);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(2, result.getBoundaries().size());
+        expectEq(3, result.getInsideSegments().size());
+        expectDoubleEq(2, result.getBoundaries().get(0).getT());
+        expectDoubleEq(4, result.getBoundaries().get(1).getT());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
     }
 }

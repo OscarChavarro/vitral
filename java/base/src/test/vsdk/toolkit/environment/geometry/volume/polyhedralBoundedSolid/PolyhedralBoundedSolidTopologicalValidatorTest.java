@@ -41,7 +41,7 @@ class PolyhedralBoundedSolidTopologicalValidatorTest
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(0);
-        edge.leftHalf = null;
+        edge.setLeftHalf(null);
 
         // Action
         boolean result = _PolyhedralBoundedSolidTopologicalValidator

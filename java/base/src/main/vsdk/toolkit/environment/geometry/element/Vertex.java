@@ -14,9 +14,10 @@ and shaders.
 This class is meant as a modeling facility for polygon meshes, and a common
 structure for operation signatures.
 
-Note that this is NOT a class, but merely a data structure, and as such,
-all its attributes are public.  This structure is not supposed to evolve or
-change in time radically.
+Note that this is merely a data structure: its attributes are reached with
+their get and set methods, except `normal`, which is public because
+`setNormal` normalizes its argument.  This structure is not supposed to
+evolve or change in time radically.
 
 This class is supposed to be used as basic element for building polygons in
 three dimensional space. Note that is being currently used in polygon meshes
@@ -28,23 +29,23 @@ public class Vertex extends FundamentalEntity
     @Serial private static final long serialVersionUID = 20060502L;
 
     ///
-    public Vector3Dd position;
+    private Vector3Dd position;
 
     ///
     public Vector3Dd normal;
 
     ///
-    public Vector3Dd binormal;
+    private Vector3Dd binormal;
 
     ///
-    public Vector3Dd tangent;
+    private Vector3Dd tangent;
 
     /// Texture coordinates
-    public double u;
-    public double v;
+    private double u;
+    private double v;
 
     ///
-    public ArrayList<Triangle> incidentTriangles;
+    private ArrayList<Triangle> incidentTriangles;
 
     public Vertex(double x, double y, double z) {
         position = new Vector3Dd(x, y, z);

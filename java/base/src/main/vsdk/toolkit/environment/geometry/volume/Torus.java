@@ -1423,7 +1423,7 @@ public class Torus extends Solid
             inRay.getOrigin().x() + intT*inRay.getDirection().x(),
             inRay.getOrigin().y() + intT*inRay.getDirection().y(),
             inRay.getOrigin().z() + intT*inRay.getDirection().z());
-        outData.point = hitPoint;
+        outData.setPoint(hitPoint);
         double r2=minorRadius*minorRadius;
         double R2=majorRadius*majorRadius;
         double hitNormSquared =
@@ -1431,11 +1431,11 @@ public class Torus extends Solid
             hitPoint.y()*hitPoint.y() +
             hitPoint.z()*hitPoint.z();
      
-        outData.normal = new Vector3Dd(
+        outData.setNormal(new Vector3Dd(
             4 * hitPoint.x() * (hitNormSquared - r2 - R2),
             4 * hitPoint.y() * (hitNormSquared - r2 - R2),
             4 * hitPoint.z() * (hitNormSquared - r2 - R2) + 8 * R2 * hitPoint.z()
-        ).normalized();
+        ).normalized());
     }
 
     @Override
@@ -1508,8 +1508,8 @@ public class Torus extends Solid
         R = R.axisRotation(-Math.PI/2.0, 1, 0, 0);
         M = T.multiply(R);
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
-            solid.getVerticesList().get(i).position =
-                M.multiply(solid.getVerticesList().get(i).position);
+            solid.getVerticesList().get(i).setPosition(
+                M.multiply(solid.getVerticesList().get(i).getPosition()));
         }
 
         //- Rotational sweep of face 1 about the Z axis -------------------
@@ -1525,7 +1525,7 @@ public class Torus extends Solid
         _PolyhedralBoundedSolidFace headFace = solid.findFace(2);
         _PolyhedralBoundedSolidFace tailFace = solid.findFace(1);
         PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headFace, tailFace);
-        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFace.id);
+        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFace.getId());
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         return solid;

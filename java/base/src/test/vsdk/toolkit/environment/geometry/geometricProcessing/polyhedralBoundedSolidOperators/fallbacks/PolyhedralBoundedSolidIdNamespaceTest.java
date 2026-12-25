@@ -23,11 +23,11 @@ class PolyhedralBoundedSolidIdNamespaceTest
 
         // Assert
         for ( int i = 0; i < pair[1].getVerticesList().size(); i++ ) {
-            assertThat(pair[1].getVerticesList().get(i).id)
+            assertThat(pair[1].getVerticesList().get(i).getId())
                 .isGreaterThan(maxVertex).isLessThanOrEqualTo(pair[1].getMaxVertexId());
         }
         for ( int i = 0; i < pair[1].getPolygonsList().size(); i++ ) {
-            assertThat(pair[1].getPolygonsList().get(i).id)
+            assertThat(pair[1].getPolygonsList().get(i).getId())
                 .isGreaterThan(maxFace).isLessThanOrEqualTo(pair[1].getMaxFaceId());
         }
     }

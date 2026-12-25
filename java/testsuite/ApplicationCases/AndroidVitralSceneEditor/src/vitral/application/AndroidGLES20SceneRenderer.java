@@ -20,14 +20,14 @@ public class AndroidGLES20SceneRenderer extends AndroidGLES20Renderer
     private static void drawBase(Scene scene, Camera c, RendererConfiguration r)
     {
         int i;
-        ArrayList<SimpleBody> bodies = scene.scene.getSimpleBodies();
+        ArrayList<SimpleBody> bodies = scene.getScene().getSimpleBodies();
         SimpleBody gi;
         RendererConfiguration r2 = r.clone();
 
         for ( i = 0; i < bodies.size(); i++ ) {
             gi = bodies.get(i);
             
-            if ( i == scene.selectedObjectIndex ) {
+            if ( i == scene.getSelectedObjectIndex() ) {
                 r2.setSelectionCorners(true);
             }
             else {
@@ -42,17 +42,17 @@ public class AndroidGLES20SceneRenderer extends AndroidGLES20Renderer
 
     public static void draw(Scene s, RendererConfiguration r)
     {
-        AndroidGLES20CameraRenderer.activate(s.camera);
+        AndroidGLES20CameraRenderer.activate(s.getCamera());
 
         glMatrixMode(GL_MODELVIEW);
 
-        for ( int i = 0; i < s.scene.getLights().size(); i++ ) {
-            AndroidGLES20LightRenderer.draw(s.scene.getLights().get(i));
-            AndroidGLES20LightRenderer.activate(s.scene.getLights().get(i));
+        for ( int i = 0; i < s.getScene().getLights().size(); i++ ) {
+            AndroidGLES20LightRenderer.draw(s.getScene().getLights().get(i));
+            AndroidGLES20LightRenderer.activate(s.getScene().getLights().get(i));
         }
         
         glPushMatrix();
-        drawBase(s, s.camera, r);
+        drawBase(s, s.getCamera(), r);
         glPopMatrix();
     }
 }

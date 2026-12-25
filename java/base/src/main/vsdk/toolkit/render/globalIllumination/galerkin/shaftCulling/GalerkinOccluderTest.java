@@ -67,7 +67,7 @@ public final class GalerkinOccluderTest {
         final PlanarFace.RayHit hit = new PlanarFace.RayHit();
         if ( faces.getFace(face).rayHit(
                 ray.getOrigin(), ray.getDirection(), acceptFront, acceptBack, minimumDistance, maximumDistance[0], hit) ) {
-            maximumDistance[0] = hit.distance;
+            maximumDistance[0] = hit.getDistance();
             return true;
         }
         return false;

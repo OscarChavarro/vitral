@@ -26,7 +26,7 @@ import vsdk.toolkit.render.swing.SwingGuiRenderer;
 public class AwtImageControlWindow
 {
     private JFrame windowWidget;
-    public JLabel statusMessage;
+    private JLabel statusMessage;
     private RGBImageUncompressed controlledImage;
     private ImageDisplayPanel workArea;
 
@@ -81,6 +81,11 @@ public class AwtImageControlWindow
         panel.add(statusMessage);
 
         return panel;
+    }
+
+    public JLabel getStatusMessage()
+    {
+        return statusMessage;
     }
 }
 

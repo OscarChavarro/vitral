@@ -37,11 +37,11 @@ public class LinkingClusteredStrategy {
         switch ( role ) {
             case RECEIVER:
                 receiverElement = element;
-                sourceElement = galerkinState.topCluster;
+                sourceElement = galerkinState.getTopCluster();
                 break;
             case SOURCE:
                 sourceElement = element;
-                receiverElement = galerkinState.topCluster;
+                receiverElement = galerkinState.getTopCluster();
                 break;
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLinkWithTopCluster", "Invalid role");
@@ -110,7 +110,7 @@ public class LinkingClusteredStrategy {
 
         // Store interactions with the source patch for the progressive radiosity method
         // and with the receiving patch for gathering methods
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
+        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
             sourceElement.addInteraction(newLink);
         } else {
             receiverElement.addInteraction(newLink);

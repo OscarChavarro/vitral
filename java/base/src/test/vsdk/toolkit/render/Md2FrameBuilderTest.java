@@ -19,15 +19,15 @@ class Md2FrameBuilderTest
     {
         Md2Mesh mesh = new Md2Mesh();
 
-        mesh.frameNames.add("run1");
-        mesh.frameNames.add("run2");
-        mesh.frameVertices.add(new float[] {0, 0, 0, 1, 0, 0, 0, 1, 0});
-        mesh.frameVertices.add(new float[] {2, 0, 0, 3, 0, 0, 2, 1, 0});
-        mesh.frameNormalIndices.add(new short[] {0, 0, 0});
-        mesh.frameNormalIndices.add(new short[] {2, 2, 2});
-        mesh.numTriangles = 1;
-        mesh.triangles = new int[][] { {0, 1, 2}, {0, 1, 2} };
-        mesh.texCoords = new float[] {0, 0, 1, 0, 0, 0.25f};
+        mesh.getFrameNames().add("run1");
+        mesh.getFrameNames().add("run2");
+        mesh.getFrameVertices().add(new float[] {0, 0, 0, 1, 0, 0, 0, 1, 0});
+        mesh.getFrameVertices().add(new float[] {2, 0, 0, 3, 0, 0, 2, 1, 0});
+        mesh.getFrameNormalIndices().add(new short[] {0, 0, 0});
+        mesh.getFrameNormalIndices().add(new short[] {2, 2, 2});
+        mesh.setNumTriangles(1);
+        mesh.setTriangles(new int[][] { {0, 1, 2}, {0, 1, 2} });
+        mesh.setTexCoords(new float[] {0, 0, 1, 0, 0, 0.25f});
         mesh.setFrameTimeSeg(0.25f);
         return mesh;
     }
@@ -76,10 +76,10 @@ class Md2FrameBuilderTest
         // 1. Arrange
         Md2Mesh mesh = createMesh();
 
-        mesh.glCmdVertIndexStrip.add(new int[] {0, 1, 2, 0});
-        mesh.glCmdTexCoordsStrip.add(new float[] {0, 0, 1, 0, 0, 1, 0, 0});
-        mesh.glCmdVertIndexFan.add(new int[] {2, 0, 1});
-        mesh.glCmdTexCoordsFan.add(new float[] {0, 1, 0, 0, 1, 0});
+        mesh.getGlCmdVertIndexStrip().add(new int[] {0, 1, 2, 0});
+        mesh.getGlCmdTexCoordsStrip().add(new float[] {0, 0, 1, 0, 0, 1, 0, 0});
+        mesh.getGlCmdVertIndexFan().add(new int[] {2, 0, 1});
+        mesh.getGlCmdTexCoordsFan().add(new float[] {0, 1, 0, 0, 1, 0});
 
         // Action
         Md2FrameBuilder.Frame frame = Md2FrameBuilder.buildFrame(mesh);

@@ -39,18 +39,18 @@ class PolyhedralBoundedSolidEulerOperatorsRejectionTest
         solid = new Box(1, 2, 3).exportToPolyhedralBoundedSolid();
         first = halfEdge(0);
         other = halfEdge(1);
-        face1 = solid.getPolygonsList().get(0).id;
-        face2 = solid.getPolygonsList().get(1).id;
+        face1 = solid.getPolygonsList().get(0).getId();
+        face2 = solid.getPolygonsList().get(1).getId();
         // start1-end1 is an edge of the first face, and start2-end2 of the second one
-        start1 = first.startingVertex.id;
-        end1 = first.next().startingVertex.id;
-        start2 = other.startingVertex.id;
-        end2 = other.next().startingVertex.id;
+        start1 = first.getStartingVertex().getId();
+        end1 = first.next().getStartingVertex().getId();
+        start2 = other.getStartingVertex().getId();
+        end2 = other.next().getStartingVertex().getId();
     }
 
     private _PolyhedralBoundedSolidHalfEdge halfEdge(int face)
     {
-        return solid.getPolygonsList().get(face).boundariesList.get(0).boundaryStartHalfEdge;
+        return solid.getPolygonsList().get(face).getBoundariesList().get(0).getBoundaryStartHalfEdge();
     }
 
     private void assertUnchanged()
@@ -195,7 +195,7 @@ class PolyhedralBoundedSolidEulerOperatorsRejectionTest
     void given_validArguments_when_called_then_theyReturnTrue()
     {
         // 1. Arrange
-        int opposite = first.next().next().startingVertex.id;
+        int opposite = first.next().next().getStartingVertex().getId();
 
         // Action
         boolean split = PolyhedralBoundedSolidEulerOperators.smef(solid,

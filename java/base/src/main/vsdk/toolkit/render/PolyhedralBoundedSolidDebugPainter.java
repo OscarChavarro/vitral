@@ -135,15 +135,15 @@ public final class PolyhedralBoundedSolidDebugPainter
     {
         for ( int i = 0; i < solid.getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            if ( edge.rightHalf == null || edge.leftHalf == null ) {
+            if ( edge.getRightHalf() == null || edge.getLeftHalf() == null ) {
                 continue;
             }
-            Vector3Dd start = edge.rightHalf.startingVertex.position;
-            Vector3Dd end = edge.leftHalf.startingVertex.position;
+            Vector3Dd start = edge.getRightHalf().getStartingVertex().getPosition();
+            Vector3Dd end = edge.getLeftHalf().getStartingVertex().getPosition();
             if ( start == null || end == null ) {
                 continue;
             }
-            ColorRgb c = edge.debugColor;
+            ColorRgb c = edge.getDebugColor();
             boolean white = c.r() >= 1 - VSDK.EPSILON &&
                 c.g() >= 1 - VSDK.EPSILON && c.b() >= 1 - VSDK.EPSILON;
             out.addSegment(start, end, c,
@@ -160,10 +160,10 @@ public final class PolyhedralBoundedSolidDebugPainter
     {
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex vertex = solid.getVerticesList().get(i);
-            ColorRgb c = vertex.debugColor;
+            ColorRgb c = vertex.getDebugColor();
             boolean red = c.r() >= 1 - VSDK.EPSILON && c.g() <= VSDK.EPSILON &&
                 c.b() <= VSDK.EPSILON;
-            out.addPoint(vertex.position, c,
+            out.addPoint(vertex.getPosition(), c,
                 red ? VERTEX_POINT_SIZE : MARKED_VERTEX_POINT_SIZE,
                 POINTS_DEPTH_BIAS);
         }
@@ -184,19 +184,19 @@ public final class PolyhedralBoundedSolidDebugPainter
             }
             Vector3Dd normal = plane.getNormal().normalized();
 
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
-                if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
+                if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                     continue;
                 }
-                _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+                _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge start = he;
                 do {
                     he = he.next();
                     if ( he == null ) {
                         break;
                     }
-                    Vector3Dd p = he.startingVertex.position;
+                    Vector3Dd p = he.getStartingVertex().getPosition();
                     out.addSegment(
                         p.add(normal.multiply(NORMAL_LINE_LENGTH / 100.0)),
                         p.add(normal.multiply(NORMAL_LINE_LENGTH)),
@@ -241,20 +241,20 @@ public final class PolyhedralBoundedSolidDebugPainter
         if ( face == null ) {
             return;
         }
-        for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge start = he;
             do {
                 _PolyhedralBoundedSolidHalfEdge next = he.next();
                 if ( next == null ) {
                     break;
                 }
-                out.addSegment(he.startingVertex.position,
-                    next.startingVertex.position, DEGENERATE_FACE_COLOR,
+                out.addSegment(he.getStartingVertex().getPosition(),
+                    next.getStartingVertex().getPosition(), DEGENERATE_FACE_COLOR,
                     DEGENERATE_FACE_LINE_WIDTH, HIGHLIGHT_DEPTH_BIAS);
                 he = next;
             } while ( he != start );
@@ -304,12 +304,12 @@ public final class PolyhedralBoundedSolidDebugPainter
                 FACE_LINE_WIDTH;
             ColorRgb color = colorForFaceIndex(i);
 
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
-                if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
+                if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                     continue;
                 }
-                _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+                _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge start = he;
                 do {
                     _PolyhedralBoundedSolidHalfEdge next = he.next();
@@ -336,19 +336,19 @@ public final class PolyhedralBoundedSolidDebugPainter
                                          double invert, ColorRgb color,
                                          double width)
     {
-        if ( he.startingVertex == null || next.startingVertex == null ) {
+        if ( he.getStartingVertex() == null || next.getStartingVertex() == null ) {
             return;
         }
-        Vector3Dd startPoint = he.startingVertex.position;
-        Vector3Dd endPoint = next.startingVertex.position;
+        Vector3Dd startPoint = he.getStartingVertex().getPosition();
+        Vector3Dd endPoint = next.getStartingVertex().getPosition();
         _PolyhedralBoundedSolidHalfEdge nextNext = next.next();
 
-        if ( nextNext == null || nextNext.startingVertex == null ) {
+        if ( nextNext == null || nextNext.getStartingVertex() == null ) {
             out.addSegment(startPoint, endPoint, color, width,
                 HIGHLIGHT_DEPTH_BIAS);
             return;
         }
-        Vector3Dd thirdPoint = nextNext.startingVertex.position;
+        Vector3Dd thirdPoint = nextNext.getStartingVertex().getPosition();
         Vector3Dd a = endPoint.subtract(startPoint);
         Vector3Dd b = thirdPoint.subtract(startPoint);
         if ( a.length() <= VSDK.EPSILON || b.length() <= VSDK.EPSILON ) {
@@ -359,9 +359,9 @@ public final class PolyhedralBoundedSolidDebugPainter
 
         Vector3Dd planeNormal = a.normalized().crossProduct(b.normalized());
         if ( planeNormal.length() <= VSDK.EPSILON ) {
-            InfinitePlane containingPlane = he.parentLoop != null &&
-                he.parentLoop.parentFace != null
-                ? he.parentLoop.parentFace.getContainingPlane()
+            InfinitePlane containingPlane = he.getParentLoop() != null &&
+                he.getParentLoop().getParentFace() != null
+                ? he.getParentLoop().getParentFace().getContainingPlane()
                 : null;
             if ( containingPlane == null ||
                  containingPlane.getNormal().length() <= VSDK.EPSILON ) {
@@ -407,16 +407,16 @@ public final class PolyhedralBoundedSolidDebugPainter
             }
 
             _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            if ( edge.leftHalf == null || edge.rightHalf == null ) {
+            if ( edge.getLeftHalf() == null || edge.getRightHalf() == null ) {
                 continue;
             }
-            Vector3Dd start = edge.rightHalf.startingVertex.position;
-            Vector3Dd end = edge.leftHalf.startingVertex.position;
+            Vector3Dd start = edge.getRightHalf().getStartingVertex().getPosition();
+            Vector3Dd end = edge.getLeftHalf().getStartingVertex().getPosition();
             if ( start == null || end == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace face1 = edge.leftHalf.parentLoop.parentFace;
-            _PolyhedralBoundedSolidFace face2 = edge.rightHalf.parentLoop.parentFace;
+            _PolyhedralBoundedSolidFace face1 = edge.getLeftHalf().getParentLoop().getParentFace();
+            _PolyhedralBoundedSolidFace face2 = edge.getRightHalf().getParentLoop().getParentFace();
 
             ColorRgb color = VISIBLE_EDGE_COLOR;
             double width = VISIBLE_EDGE_LINE_WIDTH;

@@ -84,8 +84,8 @@ public final class Md2ViewerElementPath
         }
         Element element = element(segments, "triangles", "triangle");
         if ( element != null ) {
-            if ( element.index >= mesh.numTriangles ||
-                 mesh.triangles == null ) {
+            if ( element.index >= mesh.getNumTriangles() ||
+                 mesh.getTriangles() == null ) {
                 return null;
             }
             int corner = corner(element.rest);
@@ -93,7 +93,7 @@ public final class Md2ViewerElementPath
                 element.index, corner, elementName, type);
         }
         Element command = element(segments, "glCommands", "glCommand");
-        if ( command != null && command.index < mesh.glCmdIsStrip.size() ) {
+        if ( command != null && command.index < mesh.getGlCmdIsStrip().size() ) {
             return selection(Md2ViewerSelectionKind.GL_COMMAND,
                 command.index, elementName, type);
         }

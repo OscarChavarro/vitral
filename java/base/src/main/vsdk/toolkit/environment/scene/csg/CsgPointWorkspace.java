@@ -10,18 +10,34 @@ must not be shared between concurrent queries; its contents are meaningful
 only during a query. The lists are used as stacks by the recursive queries.
 */
 public class CsgPointWorkspace {
-    public final ArrayList<CsgExpression> path = new ArrayList<CsgExpression>();
+    private final ArrayList<CsgExpression> path = new ArrayList<CsgExpression>();
 
-    public final ArrayList<GeometryContainment> results = new ArrayList<GeometryContainment>();
+    private final ArrayList<GeometryContainment> results = new ArrayList<GeometryContainment>();
 
-    public final ArrayList<CsgRayEventReference> events = new ArrayList<CsgRayEventReference>();
+    private final ArrayList<CsgRayEventReference> events = new ArrayList<CsgRayEventReference>();
 
     // Scratch storage of the leaf ray queries.
-    public final CsgRayWorkspace ray = new CsgRayWorkspace();
+    private final CsgRayWorkspace ray = new CsgRayWorkspace();
 
     public CsgPointWorkspace() {
         }
 
     public void clear() { path.clear(); results.clear(); events.clear(); }
+
+    public ArrayList<CsgExpression> getPath() {
+        return path;
+    }
+
+    public ArrayList<GeometryContainment> getResults() {
+        return results;
+    }
+
+    public ArrayList<CsgRayEventReference> getEvents() {
+        return events;
+    }
+
+    public CsgRayWorkspace getRay() {
+        return ray;
+    }
 }
 

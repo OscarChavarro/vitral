@@ -60,7 +60,7 @@ towards the samplePoint point
         GalerkinState galerkinState,
         double epsilon)
     {
-        switch ( galerkinState.clusteringStrategy ) {
+        switch ( galerkinState.getClusteringStrategy() ) {
             case ISOTROPIC:
                 // A copy of the cells, as the C++ return by value
                 return sourceElement.getRadiance()[0].toColorRgb();
@@ -96,7 +96,7 @@ towards the samplePoint point
                     return sourceRadiance;
                 }
             default:
-                Logger.reportMessage(null, Logger.FATAL_ERROR, "clusterRadianceToSamplePoint", String.format("Invalid clustering strategy %s\n", galerkinState.clusteringStrategy));
+                Logger.reportMessage(null, Logger.FATAL_ERROR, "clusterRadianceToSamplePoint", String.format("Invalid clustering strategy %s\n", galerkinState.getClusteringStrategy()));
                 return new ColorRgb(0.0, 0.0, 0.0); // Not reached: a FATAL_ERROR report throws
         }
     }
@@ -151,7 +151,7 @@ ignoring intra-receiver visibility
             return receiverElement.getArea();
         }
 
-        switch ( galerkinState.clusteringStrategy ) {
+        switch ( galerkinState.getClusteringStrategy() ) {
             case ISOTROPIC:
                 return receiverElement.getArea();
             case ORIENTED: {
@@ -177,7 +177,7 @@ ignoring intra-receiver visibility
                 }
             }
             default:
-                Logger.reportMessage(null, Logger.FATAL_ERROR, "receiverArea", String.format("Invalid clustering strategy %s", galerkinState.clusteringStrategy));
+                Logger.reportMessage(null, Logger.FATAL_ERROR, "receiverArea", String.format("Invalid clustering strategy %s", galerkinState.getClusteringStrategy()));
                 return 0.0; // Not reached: a FATAL_ERROR report throws
         }
     }
@@ -222,7 +222,7 @@ receiver cluster
             Logger.reportMessage(null, Logger.FATAL_ERROR, "gatherRadiance", "Source and receiver are the same or receiver is not a cluster");
         }
 
-        switch ( galerkinState.clusteringStrategy ) {
+        switch ( galerkinState.getClusteringStrategy() ) {
             case ISOTROPIC:
                 isotropicGatherRadiance(receiverElement, 1.0, link, srcRad);
                 break;
@@ -243,7 +243,7 @@ receiver cluster
                 break;
             }
             default:
-                Logger.reportMessage(null, Logger.FATAL_ERROR, "gatherRadiance", String.format("Invalid clustering strategy %s", galerkinState.clusteringStrategy));
+                Logger.reportMessage(null, Logger.FATAL_ERROR, "gatherRadiance", String.format("Invalid clustering strategy %s", galerkinState.getClusteringStrategy()));
         }
     }
 

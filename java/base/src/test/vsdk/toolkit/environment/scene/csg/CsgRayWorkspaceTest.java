@@ -70,15 +70,15 @@ class CsgRayWorkspaceTest
             // Assert
             expectEq(RaySolidQueryStatus.Supported, firstStatus);
             expectEq(RaySolidQueryStatus.Supported, secondStatus);
-            expectEq(fresh.getSolid().boundaries.size(), reused.getSolid().boundaries.size());
-            expectEq(fresh.getSolid().insideSegments.size(), reused.getSolid().insideSegments.size());
+            expectEq(fresh.getSolid().getBoundaries().size(), reused.getSolid().getBoundaries().size());
+            expectEq(fresh.getSolid().getInsideSegments().size(), reused.getSolid().getInsideSegments().size());
             expectEq(fresh.getLeaves().size(), reused.getLeaves().size());
-            for (long k=0;k<fresh.getSolid().boundaries.size();++k) {
-                expectEq(fresh.getSolid().boundaries.get((int)(k)).t, reused.getSolid().boundaries.get((int)(k)).t);
-                expectEq(fresh.getSolid().boundaries.get((int)(k)).normalReversed, reused.getSolid().boundaries.get((int)(k)).normalReversed);
-                expectEq(fresh.getSolid().boundaries.get((int)(k)).getInstanceCount(), reused.getSolid().boundaries.get((int)(k)).getInstanceCount());
+            for (long k=0;k<fresh.getSolid().getBoundaries().size();++k) {
+                expectEq(fresh.getSolid().getBoundaries().get((int)(k)).getT(), reused.getSolid().getBoundaries().get((int)(k)).getT());
+                expectEq(fresh.getSolid().getBoundaries().get((int)(k)).isNormalReversed(), reused.getSolid().getBoundaries().get((int)(k)).isNormalReversed());
+                expectEq(fresh.getSolid().getBoundaries().get((int)(k)).getInstanceCount(), reused.getSolid().getBoundaries().get((int)(k)).getInstanceCount());
                 expectEq(fresh.getOwnerCount(k), reused.getOwnerCount(k));
-                expectEq(fresh.getOwner(k,0).leafIndex, reused.getOwner(k,0).leafIndex);
+                expectEq(fresh.getOwner(k,0).getLeafIndex(), reused.getOwner(k,0).getLeafIndex());
             }
             for (long k=0;k<fresh.getLeaves().size();++k)
                 expectEq(fresh.getLeaves().get(k).getPath().getLength(), reused.getLeaves().get(k).getPath().getLength());
@@ -97,7 +97,7 @@ class CsgRayWorkspaceTest
         expectTrue(uncertainAdded);
         expectEq(RaySolidQueryStatus.Unsupported, thirdStatus);
         expectEq(0, reused.getLeaves().size());
-        expectEq(0, reused.getSolid().insideSegments.size());
+        expectEq(0, reused.getSolid().getInsideSegments().size());
         expectFalse(reused.getVersions().isCaptured());
     }
 }

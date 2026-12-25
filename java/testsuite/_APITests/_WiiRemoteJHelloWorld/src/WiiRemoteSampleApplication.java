@@ -95,7 +95,7 @@ class MyFileThread implements Runnable
             //byte[] address = new byte[]{0x0F, 0x04, 0x00, 0x01, 0x01, 0x04};
                                 
             /**/
-            byte[] data = parent.remote.readData(new byte[]{0x00, 0x00, 0x00, 0x00}, 0x0040);
+            byte[] data = parent.getRemote().readData(new byte[]{0x00, 0x00, 0x00, 0x00}, 0x0040);
             System.out.println("Read complete (data)");
             if ( !dataF.exists() ) {
                 DataOutputStream dataOS = new DataOutputStream(new FileOutputStream(dataF));
@@ -193,14 +193,14 @@ class MyMouseTestPanel extends JPanel
     {
         graphics.clearRect(0, 0, 4*cellSize, 7*cellSize);
         graphics.setColor(Color.YELLOW);
-        if ( parent.status == 0 ) {
-            graphics.fillRect(parent.status*cellSize, (parent.accelerometerStatus+1)*cellSize, cellSize, cellSize);
+        if ( parent.getStatus() == 0 ) {
+            graphics.fillRect(parent.getStatus()*cellSize, (parent.accelerometerStatus+1)*cellSize, cellSize, cellSize);
         }
-        else if ( parent.status == 3 ) {
-            graphics.fillRect(parent.status*cellSize, (parent.analogStickStatus+1)*cellSize, cellSize, cellSize);
+        else if ( parent.getStatus() == 3 ) {
+            graphics.fillRect(parent.getStatus()*cellSize, (parent.analogStickStatus+1)*cellSize, cellSize, cellSize);
         }
         else {
-            graphics.fillRect(parent.status*cellSize, cellSize, cellSize, cellSize);
+            graphics.fillRect(parent.getStatus()*cellSize, cellSize, cellSize, cellSize);
         }
                     
         graphics.setColor(Color.BLACK);
@@ -229,14 +229,14 @@ public class WiiRemoteSampleApplication extends WiiRemoteAdapter
     
     private static boolean mouseTestingOn;
 
-    public int status = 0;
+    private int status = 0;
     public static int accelerometerStatus = 0;
     public static int analogStickStatus = 0;
 
     private static JFrame mouseTestFrame;
     private static JPanel mouseTestPanel;
     
-    public WiiRemote remote;
+    private WiiRemote remote;
     private static JFrame graphFrame;
     private static JPanel graph;
     private static int[][] pixels;
@@ -698,4 +698,14 @@ public class WiiRemoteSampleApplication extends WiiRemoteAdapter
     }
     
     
+
+    public int getStatus()
+    {
+        return status;
+    }
+
+    public WiiRemote getRemote()
+    {
+        return remote;
+    }
 }

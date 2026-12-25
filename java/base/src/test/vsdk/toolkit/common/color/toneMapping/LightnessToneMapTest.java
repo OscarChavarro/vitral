@@ -21,7 +21,7 @@ class LightnessToneMapTest
     void createOperator()
     {
         context = new ToneMappingContext(1.0e-6);
-        context.referenceLuminance = 200.0;
+        context.setReferenceLuminance(200.0);
         toneMap = new LightnessToneMap();
         toneMap.init(context);
         whiteRadiance = 200.0 / context.getColorSpace().getEfficacyInLumensPerWatt();
@@ -96,7 +96,7 @@ class LightnessToneMapTest
         // Action
         final ColorRgb black = toneMap.scaleForDisplay(new ColorRgb());
         final ColorRgb notInitialized = withoutContext.scaleForDisplay(color);
-        context.referenceLuminance = 0.0;
+        context.setReferenceLuminance(0.0);
         final ColorRgb withoutReference = toneMap.scaleForDisplay(color);
 
         // Assert

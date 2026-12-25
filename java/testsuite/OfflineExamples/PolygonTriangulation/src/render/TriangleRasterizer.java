@@ -89,12 +89,12 @@ public class TriangleRasterizer
             Vector2Dd vertexB = triangulation.getTriangleVertex(i, 1);
             Vector2Dd vertexC = triangulation.getTriangleVertex(i, 2);
 
-            int ax = (int)transform.projectX(vertexA.x);
-            int ay = (int)transform.projectY(vertexA.y);
-            int bx = (int)transform.projectX(vertexB.x);
-            int by = (int)transform.projectY(vertexB.y);
-            int cx = (int)transform.projectX(vertexC.x);
-            int cy = (int)transform.projectY(vertexC.y);
+            int ax = (int)transform.projectX(vertexA.x());
+            int ay = (int)transform.projectY(vertexA.y());
+            int bx = (int)transform.projectX(vertexB.x());
+            int by = (int)transform.projectY(vertexB.y());
+            int cx = (int)transform.projectX(vertexC.x());
+            int cy = (int)transform.projectY(vertexC.y());
 
             RGBPixel fillColor = fillColorOf(i);
             fillTriangle(image, ax, ay, bx, by, cx, cy, fillColor);

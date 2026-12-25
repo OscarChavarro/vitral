@@ -20,12 +20,12 @@ public class PolygonClippingKeyboardInteractionTechniques
         boolean handled = false;
         boolean handledLetterShortcut = false;
 
-        if ( event.keycode == KeyEvent.KEY_ESC ) {
+        if ( event.getKeycode() == KeyEvent.KEY_ESC ) {
             actions.requestExit();
             return false;
         }
 
-        switch ( event.keycode ) {
+        switch ( event.getKeycode() ) {
           case KeyEvent.KEY_1:
             model.stepTest(-1);
             actions.rebuildScene();

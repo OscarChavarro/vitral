@@ -83,12 +83,12 @@ public class SimpleRaytracer extends RenderingElement {
     */
     public RenderRayStatistics getRayStatistics()
     {
-        return traceWorkspace.get().rayStatistics;
+        return traceWorkspace.get().getRayStatistics();
     }
 
     public void clearRayStatistics()
     {
-        traceWorkspace.get().rayStatistics.clear();
+        traceWorkspace.get().getRayStatistics().clear();
     }
 
     /** What the rays of one `execute` call read; the scene is borrowed */
@@ -156,12 +156,12 @@ public class SimpleRaytracer extends RenderingElement {
         SurfaceAppearance appearance,
         RenderContext renderContext)
     {
-        final boolean needsPoint = renderContext.localLightingEnabled ||
+        final boolean needsPoint = renderContext.isLocalLightingEnabled() ||
             isReflective(appearance.getMaterial()) || isTransmissive(appearance.getMaterial());
         final boolean needsTangent =
-            needsPoint && renderContext.bumpMappingEnabled && appearance.getNormalMap() != null;
+            needsPoint && renderContext.isBumpMappingEnabled() && appearance.getNormalMap() != null;
         final boolean needsUv =
-            needsTangent || (renderContext.textureEnabled && appearance.getTexture() != null);
+            needsTangent || (renderContext.isTextureEnabled() && appearance.getTexture() != null);
         int detailMask = RayHit.DETAIL_NONE;
 
         if ( needsPoint ) {
@@ -215,7 +215,7 @@ public class SimpleRaytracer extends RenderingElement {
         TraceWorkspace workspace)
     {
         final SimpleMaterial material = surface.getMaterial();
-        Shader.LocalShadingResult localShading = pass.context.localShader.shadeLocal(
+        Shader.LocalShadingResult localShading = pass.context.getLocalShader().shadeLocal(
             info,
             viewX,
             viewY,
@@ -247,12 +247,12 @@ public class SimpleRaytracer extends RenderingElement {
                 double reflectZ = twoT*surfaceNormalZ - viewZ;
                 Vector3Dd reflect = new Vector3Dd(reflectX, reflectY, reflectZ);
                 Vector3Dd poffset = new Vector3Dd(
-                    info.point.x() + VSDK.EPSILON*reflectX,
-                    info.point.y() + VSDK.EPSILON*reflectY,
-                    info.point.z() + VSDK.EPSILON*reflectZ);
-                workspace.rayQuery.getStatistics().recordReflectionRay();
+                    info.getPoint().x() + VSDK.EPSILON*reflectX,
+                    info.getPoint().y() + VSDK.EPSILON*reflectY,
+                    info.getPoint().z() + VSDK.EPSILON*reflectZ);
+                workspace.getRayQuery().getStatistics().recordReflectionRay();
                 Ray reflected_ray = new Ray(poffset, reflect);
-                workspace.rayStatistics.recordReflectedRay();
+                workspace.getRayStatistics().recordReflectedRay();
 
                 //delete reflect;
                 //delete poffset;
@@ -302,7 +302,7 @@ public class SimpleRaytracer extends RenderingElement {
         int recursionLevel,
         TraceWorkspace workspace)
     {
-        RayHit info = workspace.shadingHits[recursionLevel];
+        RayHit info = workspace.getShadingHits()[recursionLevel];
         pass.scene.resolveSurface(ray.withT(firstHit.getHitDistance()), firstHit,
             pass.detailMasks[firstHit.getInstanceIndex()], info);
         // The maps are only read with the surface data they need
@@ -331,7 +331,7 @@ public class SimpleRaytracer extends RenderingElement {
         int recursionLevel,
         TraceWorkspace workspace)
     {
-        RayHit secondaryHit = workspace.reflectionHits[recursionLevel];
+        RayHit secondaryHit = workspace.getReflectionHits()[recursionLevel];
         if ( !findNearestHit(ray, pass, secondaryHit, workspace) ) {
             return pass.background.colorInDireccion(ray.getDirection());
         }
@@ -358,7 +358,7 @@ public class SimpleRaytracer extends RenderingElement {
         int recursionLevel,
         TraceWorkspace workspace)
     {
-        ArrayList<Double> media = workspace.mediumIndices;
+        ArrayList<Double> media = workspace.getMediumIndices();
         double nx = surfaceNormal.x(), ny = surfaceNormal.y(), nz = surfaceNormal.z();
         double length = Math.sqrt(nx*nx + ny*ny + nz*nz);
         double vlength = Math.sqrt(viewX*viewX + viewY*viewY + viewZ*viewZ);
@@ -383,17 +383,17 @@ public class SimpleRaytracer extends RenderingElement {
             !SnellRefraction.refract(towardViewer, normal, n1 / n2, direction);
         if ( totalInternalReflection ) {
             direction[0] = SnellRefraction.reflect(towardViewer, normal);
-            workspace.rayStatistics.recordReflectedRay();
+            workspace.getRayStatistics().recordReflectedRay();
         } else if ( n1 != n2 ) {
-            workspace.rayStatistics.recordRefractedRay();
+            workspace.getRayStatistics().recordRefractedRay();
         } else {
-            workspace.rayStatistics.recordTransmittedRay();
+            workspace.getRayStatistics().recordTransmittedRay();
         }
         double dx = direction[0].x(), dy = direction[0].y(), dz = direction[0].z();
         Vector3Dd origin = new Vector3Dd(
-            info.point.x() + VSDK.EPSILON*dx,
-            info.point.y() + VSDK.EPSILON*dy,
-            info.point.z() + VSDK.EPSILON*dz);
+            info.getPoint().x() + VSDK.EPSILON*dx,
+            info.getPoint().y() + VSDK.EPSILON*dy,
+            info.getPoint().z() + VSDK.EPSILON*dz);
         Ray transmittedRay = new Ray(origin, new Vector3Dd(dx, dy, dz));
 
         // The medium stack follows the ray: entering pushes the solid's index,
@@ -429,9 +429,9 @@ public class SimpleRaytracer extends RenderingElement {
         RayHit outHit,
         TraceWorkspace workspace)
     {
-        workspace.rayStatistics.recordRay();
+        workspace.getRayStatistics().recordRay();
         return pass.scene.closestHit(ray, VSDK.EPSILON, outHit,
-            workspace.traversalCandidateHit, workspace.rayQuery);
+            workspace.getTraversalCandidateHit(), workspace.getRayQuery());
     }
 
     /**
@@ -444,7 +444,7 @@ public class SimpleRaytracer extends RenderingElement {
         RenderPass pass,
         TraceWorkspace workspace)
     {
-        RayHit hitInfo = workspace.nearestHit;
+        RayHit hitInfo = workspace.getNearestHit();
         if ( findNearestHit(ray, pass, hitInfo, workspace) ) {
             return shadeHit(ray, hitInfo, pass, MAX_RECURSION_LEVEL, 0, workspace);
         }
@@ -664,14 +664,14 @@ public class SimpleRaytracer extends RenderingElement {
                 }
                 for ( x = tileX0; x < tileX1; x++ ) {
                     //- Trazado individual de un rayo --------------------------
-                    workspace.rayQuery.getStatistics().recordPrimaryRay();
+                    workspace.getRayQuery().getStatistics().recordPrimaryRay();
                     // Through the pixel center
                     rayo = raySampler.generateRay(x + 0.5, y + 0.5);
                     color = followRayPath(rayo, pass, workspace);
                     if ( outDepthmap != null ) {
                         outDepthmap.setZ(x, y, depthEncoder.encode(
                             rayo.getOrigin(), rayo.getDirection(),
-                            workspace.nearestHit.getHitDistance()));
+                            workspace.getNearestHit().getHitDistance()));
                     }
                     //- Exporto el result de color del pixel ----------------
                     outputPixel.r = (byte)(255 * color.r());
@@ -684,7 +684,7 @@ public class SimpleRaytracer extends RenderingElement {
         //delete color;
         //delete ray;
         // The counts of this thread reach the totals once per call
-        RaytraceStatistics.merge(workspace.rayQuery.getStatistics());
+        RaytraceStatistics.merge(workspace.getRayQuery().getStatistics());
 
         if ( liveReport != null ) {
             liveReport.end();

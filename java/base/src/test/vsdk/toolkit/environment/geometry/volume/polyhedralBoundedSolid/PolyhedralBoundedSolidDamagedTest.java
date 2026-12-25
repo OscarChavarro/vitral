@@ -26,7 +26,7 @@ class PolyhedralBoundedSolidDamagedTest
 
     private static _PolyhedralBoundedSolidLoop outerLoop(PolyhedralBoundedSolid solid, int face)
     {
-        return solid.getPolygonsList().get(face).boundariesList.get(0);
+        return solid.getPolygonsList().get(face).getBoundariesList().get(0);
     }
 
     private static PolyhedralBoundedSolid createLamina(Vector3Dd p0, Vector3Dd p1, Vector3Dd p2)
@@ -45,7 +45,7 @@ class PolyhedralBoundedSolidDamagedTest
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
             InfinitePlane plane = face.getContainingPlane();
             Vector3Dd normal = plane.getNormal();
-            Vector3Dd p = face.boundariesList.get(0).boundaryStartHalfEdge.startingVertex.position;
+            Vector3Dd p = face.getBoundariesList().get(0).getBoundaryStartHalfEdge().getStartingVertex().getPosition();
             if ( normal.z() * normalZ > 0.5 && Math.abs(p.z() - z) < 1.0e-9 ) {
                 return i;
             }
@@ -59,7 +59,7 @@ class PolyhedralBoundedSolidDamagedTest
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
         PolyhedralBoundedSolid other = createBox();
-        solid.getEdgesList().get(0).leftHalf = other.getEdgesList().get(0).leftHalf;
+        solid.getEdgesList().get(0).setLeftHalf(other.getEdgesList().get(0).getLeftHalf());
 
         // Action
         boolean valid = _PolyhedralBoundedSolidTopologicalValidator.validateTopologicalIntegrity(solid);
@@ -73,7 +73,7 @@ class PolyhedralBoundedSolidDamagedTest
     {
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
-        outerLoop(solid, 2).boundaryStartHalfEdge = null;
+        outerLoop(solid, 2).setBoundaryStartHalfEdge(null);
         StringBuilder msg = new StringBuilder();
 
         // Action
@@ -93,9 +93,9 @@ class PolyhedralBoundedSolidDamagedTest
         PolyhedralBoundedSolid solid = createBox();
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
         _PolyhedralBoundedSolidLoop loop = outerLoop(solid, 0);
-        _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
-        loop.halfEdgesList.locateWindowAtElem(start);
-        loop.halfEdgesList.removeElemAtWindow();
+        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
+        loop.getHalfEdgesList().locateWindowAtElem(start);
+        loop.getHalfEdgesList().removeElemAtWindow();
 
         // Action / Assert
         assertThat(start.next()).isNull();
@@ -104,7 +104,7 @@ class PolyhedralBoundedSolidDamagedTest
         assertThat(solid.toString().contains("(not closed loop)")).isTrue();
 
         // The loop has its half-edge again
-        loop.halfEdgesList.add(start);
+        loop.getHalfEdgesList().add(start);
     }
 
     @Test
@@ -112,7 +112,7 @@ class PolyhedralBoundedSolidDamagedTest
     {
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
-        outerLoop(solid, 0).halfEdgesList.get(1).parentLoop = outerLoop(solid, 1);
+        outerLoop(solid, 0).getHalfEdgesList().get(1).setParentLoop(outerLoop(solid, 1));
         StringBuilder msg = new StringBuilder();
 
         // Action
@@ -128,8 +128,8 @@ class PolyhedralBoundedSolidDamagedTest
     {
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
-        solid.getVerticesList().get(0).emanatingHalfEdge = solid.getVerticesList().get(1).emanatingHalfEdge;
-        solid.getVerticesList().get(2).emanatingHalfEdge = null;
+        solid.getVerticesList().get(0).setEmanatingHalfEdge(solid.getVerticesList().get(1).getEmanatingHalfEdge());
+        solid.getVerticesList().get(2).setEmanatingHalfEdge(null);
         StringBuilder msg = new StringBuilder();
 
         // Action
@@ -155,8 +155,8 @@ class PolyhedralBoundedSolidDamagedTest
         PolyhedralBoundedSolid repeated = createBox();
         PolyhedralBoundedSolid tooLarge = createBox();
         PolyhedralBoundedSolid healthy = createBox();
-        repeated.getPolygonsList().get(3).id = repeated.getPolygonsList().get(1).id;
-        repeated.getVerticesList().get(5).id = repeated.getVerticesList().get(4).id;
+        repeated.getPolygonsList().get(3).setId(repeated.getPolygonsList().get(1).getId());
+        repeated.getVerticesList().get(5).setId(repeated.getVerticesList().get(4).getId());
         tooLarge.setMaxFaceId(5);
         tooLarge.setMaxVertexId(7);
         StringBuilder msg = new StringBuilder();
@@ -186,7 +186,7 @@ class PolyhedralBoundedSolidDamagedTest
         // 1. Arrange
         PolyhedralBoundedSolid healthy = createBox();
         PolyhedralBoundedSolid broken = createBox();
-        broken.getEdgesList().get(0).leftHalf = null;
+        broken.getEdgesList().get(0).setLeftHalf(null);
         StringBuilder msg = new StringBuilder();
 
         // Action
@@ -207,9 +207,9 @@ class PolyhedralBoundedSolidDamagedTest
         PolyhedralBoundedSolid sameBox = createBox();
         PolyhedralBoundedSolid largerBox = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 2.0, 0.0, 0.0, 0.0);
         PolyhedralBoundedSolid splitBox = createBox();
-        _PolyhedralBoundedSolidHalfEdge start = outerLoop(splitBox, 0).boundaryStartHalfEdge;
-        PolyhedralBoundedSolidEulerOperators.smef(splitBox, splitBox.getPolygonsList().get(0).id,
-            start.startingVertex.id, start.next().next().startingVertex.id, 7);
+        _PolyhedralBoundedSolidHalfEdge start = outerLoop(splitBox, 0).getBoundaryStartHalfEdge();
+        PolyhedralBoundedSolidEulerOperators.smef(splitBox, splitBox.getPolygonsList().get(0).getId(),
+            start.getStartingVertex().getId(), start.next().next().getStartingVertex().getId(), 7);
 
         // Action / Assert
         assertThat(PolyhedralBoundedSolidValidationEngine.areGeometricallyIdentical(
@@ -339,7 +339,7 @@ class PolyhedralBoundedSolidDamagedTest
         assertThat(PolyhedralBoundedSolidGeometricValidator.validateAllFacesPlanarityAndPlanes(box, msg)).isTrue();
 
         // Action
-        outerLoop(box, 0).boundaryStartHalfEdge.startingVertex.position = new Vector3Dd(3, 5, 7);
+        outerLoop(box, 0).getBoundaryStartHalfEdge().getStartingVertex().setPosition(new Vector3Dd(3, 5, 7));
 
         // Assert
         assertThat(PolyhedralBoundedSolidGeometricValidator.validateAllFacesPlanarityAndPlanes(box, msg)).isFalse();
@@ -351,38 +351,38 @@ class PolyhedralBoundedSolidDamagedTest
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
         _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(0);
-        _PolyhedralBoundedSolidHalfEdge right = edge.rightHalf;
-        _PolyhedralBoundedSolidHalfEdge left = edge.leftHalf;
-        String start = String.valueOf(right.startingVertex.id);
-        String end = String.valueOf(left.startingVertex.id);
-        String rightText = ("HalfEdge id ") + String.valueOf(right.id) +
+        _PolyhedralBoundedSolidHalfEdge right = edge.getRightHalf();
+        _PolyhedralBoundedSolidHalfEdge left = edge.getLeftHalf();
+        String start = String.valueOf(right.getStartingVertex().getId());
+        String end = String.valueOf(left.getStartingVertex().getId());
+        String rightText = ("HalfEdge id ") + String.valueOf(right.getId()) +
             ". From vertex [" + start + "] to vertex [" + end + "]. Parent face [" +
-            String.valueOf(right.parentLoop.parentFace.id) + "]. ";
-        String next = (". Next halfedge: ") + String.valueOf(right.next().id) + ".";
-        String edgeName = ("Parent edge ") + String.valueOf(edge.id) + " ";
+            String.valueOf(right.getParentLoop().getParentFace().getId()) + "]. ";
+        String next = (". Next halfedge: ") + String.valueOf(right.next().getId()) + ".";
+        String edgeName = ("Parent edge ") + String.valueOf(edge.getId()) + " ";
 
         // Action / Assert
-        assertThat(edge.getStartingVertexId()).isEqualTo(right.startingVertex.id);
-        assertThat(edge.getEndingVertexId()).isEqualTo(left.startingVertex.id);
+        assertThat(edge.getStartingVertexId()).isEqualTo(right.getStartingVertex().getId());
+        assertThat(edge.getEndingVertexId()).isEqualTo(left.getStartingVertex().getId());
         assertThat(right.toString()).isEqualTo((rightText + edgeName + "(right)" + next));
         assertThat(left.toString().contains(edgeName + "(left)")).isTrue();
-        assertThat(right.parentLoop.toString()).isEqualTo((("Loop, parent face ") +
-            String.valueOf(right.parentLoop.parentFace.id)));
+        assertThat(right.getParentLoop().toString()).isEqualTo((("Loop, parent face ") +
+            String.valueOf(right.getParentLoop().getParentFace().getId())));
 
         // Action
-        edge.rightHalf = null;
+        edge.setRightHalf(null);
         String inconsistent = right.toString();
-        right.parentEdge = null;
+        right.setParentEdge(null);
         String withoutEdge = right.toString();
-        right.startingVertex.emanatingHalfEdge = null;
+        right.getStartingVertex().setEmanatingHalfEdge(null);
 
         // Assert
         assertThat(inconsistent).isEqualTo((rightText + edgeName + "(INCONSISTENT!)" + next));
         assertThat(withoutEdge).isEqualTo((rightText + "<without parent edge>" + next));
-        assertThat(right.startingVertex.toString().contains("No associated half-edge.")).isTrue();
+        assertThat(right.getStartingVertex().toString().contains("No associated half-edge.")).isTrue();
         assertThat(edge.getStartingVertexId()).isEqualTo(-1);
         assertThat(edge.toString().contains(" / Half2: null. ")).isTrue();
-        edge.leftHalf = null;
+        edge.setLeftHalf(null);
         assertThat(edge.getEndingVertexId()).isEqualTo(-1);
         assertThat(edge.toString().contains("Half1: null. ")).isTrue();
     }
@@ -395,7 +395,7 @@ class PolyhedralBoundedSolidDamagedTest
         _PolyhedralBoundedSolidLoop loop = outerLoop(solid, 1);
 
         // Action
-        loop.boundaryStartHalfEdge = null;
+        loop.setBoundaryStartHalfEdge(null);
 
         // Assert
         assertThat(solid.findVertex(999)).isNull();

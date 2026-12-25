@@ -85,7 +85,7 @@ class TranslateGizmoInteractionTechniqueTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.unicodeId = unicode;
+        event.setUnicodeId(unicode);
         return event;
     }
 
@@ -526,7 +526,7 @@ class TranslateGizmoInteractionTechniqueTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 

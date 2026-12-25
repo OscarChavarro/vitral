@@ -4,10 +4,10 @@ import vsdk.toolkit.environment.geometry.element.GeometryContainment;
 
 /** Working value for one operand at a single point and tolerance. */
 public class CsgPointCandidate {
-    public GeometryContainment result;
-    public final CsgPointWitness witness;
-    public final CsgPointProof proof;
-    public final CsgPointAttribution attribution;
+    private GeometryContainment result;
+    private final CsgPointWitness witness;
+    private final CsgPointProof proof;
+    private final CsgPointAttribution attribution;
 
     public CsgPointCandidate()
     {
@@ -26,5 +26,30 @@ public class CsgPointCandidate {
     {
         if (this!=other) { result=other.result; witness.assign(other.witness); proof.assign(other.proof); attribution.assign(other.attribution); }
         return this;
+    }
+
+    public GeometryContainment getResult()
+    {
+        return result;
+    }
+
+    public void setResult(GeometryContainment value)
+    {
+        result = value;
+    }
+
+    public CsgPointWitness getWitness()
+    {
+        return witness;
+    }
+
+    public CsgPointProof getProof()
+    {
+        return proof;
+    }
+
+    public CsgPointAttribution getAttribution()
+    {
+        return attribution;
     }
 }

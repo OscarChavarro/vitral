@@ -23,25 +23,25 @@ public class ViewerPanel2DSwing extends ViewerPanel
 
     private void cycleSlices(Graphics dc)
     {
-        if ( parent.study == null ) {
+        if ( parent.getStudy() == null ) {
             return;
         }
-        parent.currentSlice = 0;
-        parent.currentTimeTake = 0;
+        parent.setCurrentSlice(0);
+        parent.setCurrentTimeTake(0);
 
         //-----------------------------------------------------------------
         Image img = null;
         int i;
-        TimeTake timeTake = parent.study.getTimeTake(0);
+        TimeTake timeTake = parent.getStudy().getTimeTake(0);
 
-        img = parent.study.getSliceImageAt(parent.currentTimeTake, pendingCycles);
+        img = parent.getStudy().getSliceImageAt(parent.getCurrentTimeTake(), pendingCycles);
         AwtRGBImageUncompressedRenderer.draw(dc, (RGBImageUncompressed)img, 10, 10);
     }
 
     public void setCyclePending(boolean flag)
     {
         if ( flag == true ) {
-            TimeTake timeTake = parent.study.getTimeTake(0);
+            TimeTake timeTake = parent.getStudy().getTimeTake(0);
             pendingCycles = timeTake.getNumSlices() - 1;
         }
         else {

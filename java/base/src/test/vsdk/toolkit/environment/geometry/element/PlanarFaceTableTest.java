@@ -67,7 +67,7 @@ class PlanarFaceTableTest
                  filter.accepts(i) ) {
                 found = i;
                 hit.assign(candidate);
-                bestDistance[0] = candidate.distance;
+                bestDistance[0] = candidate.getDistance();
                 if ( anyHit ) {
                     break;
                 }
@@ -173,10 +173,10 @@ class PlanarFaceTableTest
         // Assert
         assertThat(nearestFace).isEqualTo(2);
         assertThat(nearest[0]).isEqualTo(4);
-        assertThat(nearestHit.side).isEqualTo(PlanarFace.Side.FRONT);
-        assertThat(nearestHit.pointZ).isEqualTo(1);
-        assertThat(nearestHit.u).isCloseTo(0.25, within(1e-12));
-        assertThat(nearestHit.v).isCloseTo(0.5, within(1e-12));
+        assertThat(nearestHit.getSide()).isEqualTo(PlanarFace.Side.FRONT);
+        assertThat(nearestHit.getPointZ()).isEqualTo(1);
+        assertThat(nearestHit.getU()).isCloseTo(0.25, within(1e-12));
+        assertThat(nearestHit.getV()).isCloseTo(0.5, within(1e-12));
         assertThat(anyFace).isZero();
         assertThat(any[0]).isEqualTo(5);
     }
@@ -195,7 +195,7 @@ class PlanarFaceTableTest
         empty.close();
         double[] distance = { 100 };
         PlanarFace.RayHit hit = new PlanarFace.RayHit();
-        hit.distance = -7;
+        hit.setDistance(-7);
 
         // Action
         int parallel = table.rangeHit(0, 1, origin, new Vector3Dd(1, 0, 0), true, true, 0, distance, false,
@@ -211,6 +211,6 @@ class PlanarFaceTableTest
         assertThat(new int[] { parallel, fromTheFront, withoutFaces, inEmptyTable })
             .containsOnly(-1);
         assertThat(distance[0]).isEqualTo(100);
-        assertThat(hit.distance).isEqualTo(-7);
+        assertThat(hit.getDistance()).isEqualTo(-7);
     }
 }

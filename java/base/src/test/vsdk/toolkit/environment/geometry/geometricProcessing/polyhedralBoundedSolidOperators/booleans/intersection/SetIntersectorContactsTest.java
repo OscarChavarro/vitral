@@ -43,16 +43,16 @@ class SetIntersectorContactsTest
         assertThat(found.sonva()).hasSize(vertexOfAOnFace);
         assertThat(found.sonvb()).hasSize(vertexOfBOnFace);
         for ( i = 0; i < found.sonvv().size(); i++ ) {
-            vertices.add(found.sonvv().get(i).va);
-            vertices.add(found.sonvv().get(i).vb);
-            assertThat(found.sonvv().get(i).va.position)
-                .isEqualTo(found.sonvv().get(i).vb.position);
+            vertices.add(found.sonvv().get(i).getVa());
+            vertices.add(found.sonvv().get(i).getVb());
+            assertThat(found.sonvv().get(i).getVa().getPosition())
+                .isEqualTo(found.sonvv().get(i).getVb().getPosition());
         }
         for ( i = 0; i < found.sonva().size(); i++ ) {
-            vertices.add(found.sonva().get(i).v);
+            vertices.add(found.sonva().get(i).getV());
         }
         for ( i = 0; i < found.sonvb().size(); i++ ) {
-            vertices.add(found.sonvb().get(i).v);
+            vertices.add(found.sonvb().get(i).getV());
         }
         assertThat(vertices).hasSize(2 * vertexVertex + vertexOfAOnFace +
             vertexOfBOnFace);

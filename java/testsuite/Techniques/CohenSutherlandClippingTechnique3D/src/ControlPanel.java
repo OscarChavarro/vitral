@@ -136,32 +136,32 @@ public class ControlPanel extends JPanel implements AdjustmentListener, ActionLi
         double val = (((double)ev.getValue()) - 50.0) / 10.0;
 
         if ( ((JScrollBar)ev.getAdjustable()).getName().equals("x1") ) {
-            parent.point0 = parent.point0.withX(val);
+            parent.setPoint0(parent.getPoint0().withX(val));
         }
         else if ( ((JScrollBar)ev.getAdjustable()).getName().equals("y1") ) {
-            parent.point0 = parent.point0.withY(val);
+            parent.setPoint0(parent.getPoint0().withY(val));
         }
         else if ( ((JScrollBar)ev.getAdjustable()).getName().equals("z1") ) {
-            parent.point0 = parent.point0.withZ(val);
+            parent.setPoint0(parent.getPoint0().withZ(val));
         }
         else if ( ((JScrollBar)ev.getAdjustable()).getName().equals("x2") ) {
-            parent.point1 = parent.point1.withX(val);
+            parent.setPoint1(parent.getPoint1().withX(val));
         }
         else if ( ((JScrollBar)ev.getAdjustable()).getName().equals("y2") ) {
-            parent.point1 = parent.point1.withY(val);
+            parent.setPoint1(parent.getPoint1().withY(val));
         }
         else if ( ((JScrollBar)ev.getAdjustable()).getName().equals("z2") ) {
-            parent.point1 = parent.point1.withZ(val);
+            parent.setPoint1(parent.getPoint1().withZ(val));
         }
-        parent.canvas.repaint();
+        parent.getCanvas().repaint();
     }
 
     @Override
     public void actionPerformed(ActionEvent e)
     {
         if ( ((String)e.getActionCommand()).equals("ActivateCamera1") ) {
-            parent.cameraController = 
-                new CameraControllerAquynza(parent.camera1);
+            parent.setCameraController(
+                new CameraControllerAquynza(parent.getCamera1()));
         }
         else if ( ((String)e.getActionCommand()).equals("Top view") ) {
             parent.setTopView();
@@ -176,10 +176,10 @@ public class ControlPanel extends JPanel implements AdjustmentListener, ActionLi
             parent.setPerspectiveView();
         }
         else {
-            parent.cameraController = 
-                new CameraControllerAquynza(parent.camera2);
+            parent.setCameraController(
+                new CameraControllerAquynza(parent.getCamera2()));
         }
 
-        parent.canvas.repaint();
+        parent.getCanvas().repaint();
     }
 }

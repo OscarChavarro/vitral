@@ -372,7 +372,7 @@ class ParametricCurveTest
         curve.addPoint(at(v(1, 1)), ParametricCurve.CORNER);
 
         // Assert
-        assertThat(curve.types).containsExactly(ParametricCurve.CORNER, ParametricCurve.BREAK,
+        assertThat(curve.getTypes()).containsExactly(ParametricCurve.CORNER, ParametricCurve.BREAK,
             ParametricCurve.CORNER);
     }
 
@@ -387,7 +387,7 @@ class ParametricCurveTest
         curve.addPoint(at(v(1, 1), v(0, 1), v(2, 1 + 1.0e-7)), ParametricCurve.BEZIER);
 
         // Assert
-        assertThat(curve.types).containsExactly(ParametricCurve.BEZIER);
+        assertThat(curve.getTypes()).containsExactly(ParametricCurve.BEZIER);
     }
 
     @Test
@@ -444,7 +444,7 @@ class ParametricCurveTest
         assertThat(curve.getPointSize()).isEqualTo(2);
         assertThat(curve.getPoint(0)).isSameAs(replaced);
         assertThat(curve.getPoint(1)).isSameAs(inserted);
-        assertThat(curve.types).containsExactly(ParametricCurve.CORNER, ParametricCurve.CORNER);
+        assertThat(curve.getTypes()).containsExactly(ParametricCurve.CORNER, ParametricCurve.CORNER);
     }
 
     /// A curve is infinitely thin

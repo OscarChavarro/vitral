@@ -33,9 +33,9 @@ public final class RevisedTumblinRushmeierToneMap extends ToneMap
     protected void initParameters(ToneMappingContext toneMapOptions)
     {
         // World adaptation L_wa, used again by every mapping in Equation (17)
-        lwaRTR = toneMapOptions.realWorldAdaptionLuminance;
-        final double maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
-        final double maximumDisplayContrast = toneMapOptions.maximumDisplayContrast;
+        lwaRTR = toneMapOptions.getRealWorldAdaptionLuminance();
+        final double maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
+        final double maximumDisplayContrast = toneMapOptions.getMaximumDisplayContrast();
 
         // Display adaptation L_da = L_dmax / sqrt(C_max), as [TUMB1993](14)
         ldaRTR = maximumDisplayLuminance / Math.sqrt(maximumDisplayContrast);

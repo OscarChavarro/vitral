@@ -15,13 +15,13 @@ import vsdk.toolkit.environment.light.PointLight;
 
 public class Scene
 {
-    public Camera camera;
-    public Camera activeCamera;
-    public ArrayList<SimpleBody> bodies;
-    public ArrayList<Light> lights;
-    public RendererConfiguration qualitySelection;
-    public double eyeDistance;
-    public double eyeTorsionAngle;
+    private Camera camera;
+    private Camera activeCamera;
+    private ArrayList<SimpleBody> bodies;
+    private ArrayList<Light> lights;
+    private RendererConfiguration qualitySelection;
+    private double eyeDistance;
+    private double eyeTorsionAngle;
 
     public Scene()
     {
@@ -88,5 +88,55 @@ public class Scene
         m = m.withPhongExponent(80);
         m = m.withDoubleSided(false);
         return m;
+    }
+
+    public Camera getCamera()
+    {
+        return camera;
+    }
+
+    public Camera getActiveCamera()
+    {
+        return activeCamera;
+    }
+
+    public void setActiveCamera(Camera value)
+    {
+        activeCamera = value;
+    }
+
+    public ArrayList<SimpleBody> getBodies()
+    {
+        return bodies;
+    }
+
+    public ArrayList<Light> getLights()
+    {
+        return lights;
+    }
+
+    public RendererConfiguration getQualitySelection()
+    {
+        return qualitySelection;
+    }
+
+    public double getEyeDistance()
+    {
+        return eyeDistance;
+    }
+
+    public void setEyeDistance(double value)
+    {
+        eyeDistance = value;
+    }
+
+    public double getEyeTorsionAngle()
+    {
+        return eyeTorsionAngle;
+    }
+
+    public void setEyeTorsionAngle(double value)
+    {
+        eyeTorsionAngle = value;
     }
 }

@@ -25,8 +25,8 @@ public final class Vector2Dd extends FundamentalEntity {
     @Serial
     private static final long serialVersionUID = 20060502L;
 
-    public double x;
-    public double y;
+    private double x;
+    private double y;
 
     /**
     The default Vector3Dd value is the zero value
@@ -150,5 +150,13 @@ public final class Vector2Dd extends FundamentalEntity {
         int result = Double.hashCode(x);
         result = 31 * result + Double.hashCode(y);
         return result;
+    }
+
+    public void setX(double value) {
+        x = value;
+    }
+
+    public void setY(double value) {
+        y = value;
     }
 }

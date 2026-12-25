@@ -46,15 +46,15 @@ public class _PolyhedralBoundedSolidVertex extends FundamentalEntity
     }
 
     /// Defined as presented in [MANT1988].10.2.1
-    public int id;
+    private int id;
 
     /// Defined as presented in [MANT1988].10.2.1
-    public Vector3Dd position;
+    private Vector3Dd position;
 
     /// Defined as presented in [MANT1988].10.2.2
-    public _PolyhedralBoundedSolidHalfEdge emanatingHalfEdge;
+    private _PolyhedralBoundedSolidHalfEdge emanatingHalfEdge;
 
-    public ColorRgb debugColor;
+    private ColorRgb debugColor;
 
     //=================================================================
     public _PolyhedralBoundedSolidVertex(PolyhedralBoundedSolid parentSolid,
@@ -82,8 +82,48 @@ public class _PolyhedralBoundedSolidVertex extends FundamentalEntity
             msg = msg + "No associated half-edge.";
         }
         else {
-            msg = msg + "H.E. " + emanatingHalfEdge.id;
+            msg = msg + "H.E. " + emanatingHalfEdge.getId();
         }
         return msg;
+    }
+
+    public int getId()
+    {
+        return id;
+    }
+
+    public void setId(int value)
+    {
+        id = value;
+    }
+
+    public Vector3Dd getPosition()
+    {
+        return position;
+    }
+
+    public void setPosition(Vector3Dd value)
+    {
+        position = value;
+    }
+
+    public _PolyhedralBoundedSolidHalfEdge getEmanatingHalfEdge()
+    {
+        return emanatingHalfEdge;
+    }
+
+    public void setEmanatingHalfEdge(_PolyhedralBoundedSolidHalfEdge value)
+    {
+        emanatingHalfEdge = value;
+    }
+
+    public ColorRgb getDebugColor()
+    {
+        return debugColor;
+    }
+
+    public void setDebugColor(ColorRgb value)
+    {
+        debugColor = value;
     }
 }

@@ -217,9 +217,9 @@ class SetOpContractTest
         PolyhedralBoundedSolid box = new OrientedBox(1, 1, 1,
             translation(0.3, 0.2, 0.1)).toSolid();
 
-        warped.getVerticesList().get(0).position =
-            warped.getVerticesList().get(0).position.add(
-                new Vector3Dd(0.1, 0.2, 0.3));
+        warped.getVerticesList().get(0).setPosition(
+            warped.getVerticesList().get(0).getPosition().add(
+                new Vector3Dd(0.1, 0.2, 0.3)));
 
         // Action / Assert
         assertThatThrownBy(() -> PolyhedralBoundedSolidModeler.setOp(

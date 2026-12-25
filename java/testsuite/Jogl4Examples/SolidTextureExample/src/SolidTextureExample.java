@@ -59,7 +59,7 @@ public class SolidTextureExample
     private RendererConfigurationController qualityController;
     private SolidTextureMouseInteractionTechniques mouseInteractionTechniques;
     private SolidTextureKeyboardInteractionTechniques keyboardInteractionTechniques;
-    public GLCanvas canvas;
+    private GLCanvas canvas;
     private Jogl4DebuggerRenderer renderer;
 
     public SolidTextureExample(String fileName) {
@@ -257,4 +257,7 @@ public class SolidTextureExample
         ;
     }
 
+    public GLCanvas getCanvas() {
+        return canvas;
+    }
 }

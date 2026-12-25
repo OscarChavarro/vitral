@@ -28,7 +28,7 @@ class TumblinRushmeierToneMapTest
     void createOperator()
     {
         context = new ToneMappingContext(1.0e-6);
-        context.realWorldAdaptionLuminance = 500.0;
+        context.setRealWorldAdaptionLuminance(500.0);
         toneMap = new TumblinRushmeierToneMap();
         toneMap.init(context);
         efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
@@ -45,7 +45,7 @@ class TumblinRushmeierToneMapTest
 
     private double displayAdaptation()
     {
-        return context.maximumDisplayLuminance / Math.sqrt(context.maximumDisplayContrast);
+        return context.getMaximumDisplayLuminance() / Math.sqrt(context.getMaximumDisplayContrast());
     }
 
     @ParameterizedTest
@@ -63,7 +63,7 @@ class TumblinRushmeierToneMapTest
         // Assert
         final double displayLuminance = efficacy * scaled.getG();
         assertThat(logBrightness(displayLuminance, displayAdaptation())).isCloseTo(
-            logBrightness(worldLuminance, context.realWorldAdaptionLuminance), Offset.offset(1.0e-9));
+            logBrightness(worldLuminance, context.getRealWorldAdaptionLuminance()), Offset.offset(1.0e-9));
     }
 
     /**
@@ -81,11 +81,11 @@ class TumblinRushmeierToneMapTest
             toneMap.scaleForDisplay(new ColorRgb(radiance, radiance, radiance));
 
         // Assert
-        final double displayLuminance = context.maximumDisplayLuminance *
-            (display.getG() + 1.0 / context.maximumDisplayContrast);
+        final double displayLuminance = context.getMaximumDisplayLuminance() *
+            (display.getG() + 1.0 / context.getMaximumDisplayContrast());
         assertThat(display.getG()).isPositive();
         assertThat(logBrightness(displayLuminance, displayAdaptation())).isCloseTo(
-            logBrightness(worldLuminance, context.realWorldAdaptionLuminance), Offset.offset(1.0e-9));
+            logBrightness(worldLuminance, context.getRealWorldAdaptionLuminance()), Offset.offset(1.0e-9));
     }
 
     @Test
@@ -93,7 +93,7 @@ class TumblinRushmeierToneMapTest
     {
         // 1. Arrange
         final ColorRgb color = new ColorRgb(0.1, 0.2, 0.3);
-        context.realWorldAdaptionLuminance = displayAdaptation();
+        context.setRealWorldAdaptionLuminance(displayAdaptation());
         toneMap.init(context);
 
         // Action

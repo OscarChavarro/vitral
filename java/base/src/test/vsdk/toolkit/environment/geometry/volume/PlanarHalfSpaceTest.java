@@ -49,18 +49,18 @@ class PlanarHalfSpaceTest
             body.classifyRay(ray, new RayCrossingQuery(0,5), workspace.solidResult());
         RayInstanceStep step = new RayInstanceStep();
         final boolean instanceFound =
-            workspace.solidResult().boundaries.get(0).getInstance(0, step);
+            workspace.solidResult().getBoundaries().get(0).getInstance(0, step);
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, status);
-        expectEq(1, workspace.solidResult().boundaries.size());
-        expectDoubleEq(2, workspace.solidResult().boundaries.get(0).t);
-        expectEq(half, workspace.solidResult().boundaries.get(0).geometry);
-        expectEq(2, workspace.solidResult().insideSegments.size());
-        expectFalse(workspace.solidResult().insideSegments.get(0));
-        expectTrue(workspace.solidResult().insideSegments.get(1));
+        expectEq(1, workspace.solidResult().getBoundaries().size());
+        expectDoubleEq(2, workspace.solidResult().getBoundaries().get(0).getT());
+        expectEq(half, workspace.solidResult().getBoundaries().get(0).getGeometry());
+        expectEq(2, workspace.solidResult().getInsideSegments().size());
+        expectFalse(workspace.solidResult().getInsideSegments().get(0));
+        expectTrue(workspace.solidResult().getInsideSegments().get(1));
         expectTrue(instanceFound);
-        expectEq(body, step.instance);
+        expectEq(body, step.getInstance());
     }
 
     @Test
@@ -77,18 +77,18 @@ class PlanarHalfSpaceTest
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, firstHitStatus);
-        expectEq(solid, boundary.geometry);
-        expectDoubleEq(5, boundary.t);
+        expectEq(solid, boundary.getGeometry());
+        expectDoubleEq(5, boundary.getT());
 
         // Action
-        boundary.normalReversed=true;
+        boundary.setNormalReversed(true);
         RayHit detail = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL,false);
         final RayFirstHitStatus secondHitStatus = solid.querySurfaceDetail(ray,boundary,detail);
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, secondHitStatus);
-        expectDoubleEq(2, detail.point.x());
-        expectDoubleEq(-1, detail.normal.x());
+        expectDoubleEq(2, detail.getPoint().x());
+        expectDoubleEq(-1, detail.getNormal().x());
     }
 
     @Test
@@ -162,14 +162,14 @@ class PlanarHalfSpaceTest
         assertThat(crossings.kinds.get(0)).isEqualTo(RayCrossingKind.Leaving);
         assertThat(crossings.geometries.get(0)).isSameAs(half);
         assertThat(hitStatus).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.geometry).isSameAs(half);
-        expectDoubleEq(1, hit.point.x());
-        expectDoubleEq(1, hit.normal.x());
+        assertThat(boundary.getGeometry()).isSameAs(half);
+        expectDoubleEq(1, hit.getPoint().x());
+        expectDoubleEq(1, hit.getNormal().x());
         assertThat(leavingStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.boundaries).hasSize(1);
-        assertThat(solid.insideSegments).hasSize(2);
-        assertThat(solid.insideSegments.get(0)).isTrue();
-        assertThat(solid.insideSegments.get(1)).isFalse();
+        assertThat(solid.getBoundaries()).hasSize(1);
+        assertThat(solid.getInsideSegments()).hasSize(2);
+        assertThat(solid.getInsideSegments().get(0)).isTrue();
+        assertThat(solid.getInsideSegments().get(1)).isFalse();
         assertThat(enteringCrossingSupport).isEqualTo(RayCrossingSupport.Supported);
         assertThat(opposite.roots).hasSize(1);
         expectDoubleEq(1, opposite.roots.get(0));
@@ -181,9 +181,9 @@ class PlanarHalfSpaceTest
 
         // Assert
         assertThat(enteringStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.insideSegments).hasSize(2);
-        assertThat(solid.insideSegments.get(0)).isFalse();
-        assertThat(solid.insideSegments.get(1)).isTrue();
+        assertThat(solid.getInsideSegments()).hasSize(2);
+        assertThat(solid.getInsideSegments().get(0)).isFalse();
+        assertThat(solid.getInsideSegments().get(1)).isTrue();
     }
 
     @Test
@@ -199,8 +199,8 @@ class PlanarHalfSpaceTest
 
         // Assert
         assertThat(firstStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.insideSegments).hasSize(1);
-        assertThat(solid.insideSegments.get(0)).isTrue();
+        assertThat(solid.getInsideSegments()).hasSize(1);
+        assertThat(solid.getInsideSegments().get(0)).isTrue();
 
         // Action
         RaySolidQueryStatus secondStatus = half.classifyRay(
@@ -208,8 +208,8 @@ class PlanarHalfSpaceTest
 
         // Assert
         assertThat(secondStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.insideSegments).hasSize(1);
-        assertThat(solid.insideSegments.get(0)).isFalse();
+        assertThat(solid.getInsideSegments()).hasSize(1);
+        assertThat(solid.getInsideSegments().get(0)).isFalse();
 
         // Action
         RaySolidQueryStatus thirdStatus = half.classifyRay(
@@ -217,7 +217,7 @@ class PlanarHalfSpaceTest
 
         // Assert
         assertThat(thirdStatus).isEqualTo(RaySolidQueryStatus.Indeterminate);
-        assertThat(solid.insideSegments).isEmpty();
+        assertThat(solid.getInsideSegments()).isEmpty();
 
         // Action
         RaySolidQueryStatus fourthStatus = half.classifyRay(
@@ -225,8 +225,8 @@ class PlanarHalfSpaceTest
 
         // Assert
         assertThat(fourthStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.insideSegments).hasSize(1);
-        assertThat(solid.insideSegments.get(0)).isTrue();
-        assertThat(solid.boundaries).isEmpty();
+        assertThat(solid.getInsideSegments()).hasSize(1);
+        assertThat(solid.getInsideSegments().get(0)).isTrue();
+        assertThat(solid.getBoundaries()).isEmpty();
     }
 }

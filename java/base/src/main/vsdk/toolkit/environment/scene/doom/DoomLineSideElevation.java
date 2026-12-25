@@ -85,9 +85,9 @@ public class DoomLineSideElevation
             return;
         }
         // The row goes down one texel for each map unit
-        final double rowAtTheFloorOfTheMap = quad.getTexels().get(0).y + low.z();
+        final double rowAtTheFloorOfTheMap = quad.getTexels().get(0).y() + low.z();
         parts.add(new DoomLineSideElevationPart(quad.getImage(), distance(start, low.x(), low.y()),
-            distance(start, high.x(), high.y()), bottom, top, quad.getTexels().get(0).x, quad.getTexels().get(2).x,
+            distance(start, high.x(), high.y()), bottom, top, quad.getTexels().get(0).x(), quad.getTexels().get(2).x(),
             rowAtTheFloorOfTheMap - bottom, rowAtTheFloorOfTheMap - top, quad.isScrolling(),
             quad.getSidePart()));
     }

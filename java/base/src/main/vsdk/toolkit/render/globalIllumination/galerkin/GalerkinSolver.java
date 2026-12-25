@@ -78,7 +78,7 @@ public final class GalerkinSolver {
     Releases the solve: the counterpart of the C++ destructor
     */
     public void destroy() {
-        if ( state.clusteringStrategy == GalerkinClusteringStrategy.Z_VISIBILITY ) {
+        if ( state.getClusteringStrategy() == GalerkinClusteringStrategy.Z_VISIBILITY ) {
             ScratchVisibilityStrategy.scratchTerminate(state);
         }
         destroyClusters();
@@ -211,10 +211,10 @@ public final class GalerkinSolver {
     */
     private void initializeFace(int faceIndex) {
         GalerkinElement element = state.topLevelElement(faceIndex);
-        final boolean shooting = state.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL;
-        if ( state.useConstantRadiance != 0 ) {
+        final boolean shooting = state.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL;
+        if ( state.getUseConstantRadiance() != 0 ) {
             if ( shooting ) {
-                element.getUnShotRadiance()[0].set(element.getRadiance()[0].subtract(state.constantRadiance));
+                element.getUnShotRadiance()[0].set(element.getRadiance()[0].subtract(state.getConstantRadiance()));
             }
         }
         else {
@@ -224,9 +224,9 @@ public final class GalerkinSolver {
             }
         }
 
-        if ( state.importanceDriven != 0 ) {
+        if ( state.getImportanceDriven() != 0 ) {
             final double potential = state.getDirectPotentials().get(faceIndex);
-            switch ( state.galerkinIterationMethod ) {
+            switch ( state.getGalerkinIterationMethod() ) {
                 case GAUSS_SEIDEL:
                 case JACOBI:
                 case PARALLEL_JACOBI:
@@ -264,10 +264,10 @@ public final class GalerkinSolver {
     }
 
     private void destroyClusters() {
-        if ( state.topCluster != null ) {
+        if ( state.getTopCluster() != null ) {
             // The whole cluster hierarchy, the top cluster included (not its surface elements)
-            ClusterCreationStrategy.destroyClusterHierarchy(state.topCluster);
-            state.topCluster = null;
+            ClusterCreationStrategy.destroyClusterHierarchy(state.getTopCluster());
+            state.setTopCluster(null);
         }
         state.clearClusterElements();
     }
@@ -290,27 +290,27 @@ public final class GalerkinSolver {
         }
 
         deleteGatheringStrategy();
-        if ( state.clustered != 0 ) {
+        if ( state.getClustered() != 0 ) {
             gatheringStrategy = new GatheringClusteredStrategy();
         }
         else {
             gatheringStrategy = new GatheringSimpleStrategy();
         }
 
-        state.iterationNumber = 0;
-        state.cpuSeconds = 0.0;
+        state.setIterationNumber(0);
+        state.setCpuSeconds(0.0);
 
         GalerkinElement.initializeBasis();
         state.prepareLinks();
 
         // Copies by value, as C++ (Java ColorRgb is immutable)
         final ColorRgb averageRadiance = state.getRadiometry().getEstimatedAverageRadiance();
-        state.constantRadiance = new ColorRgb(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB());
-        if ( state.useConstantRadiance != 0 ) {
-            state.ambientRadiance = new ColorRgb(0.0, 0.0, 0.0);
+        state.setConstantRadiance(new ColorRgb(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB()));
+        if ( state.getUseConstantRadiance() != 0 ) {
+            state.setAmbientRadiance(new ColorRgb(0.0, 0.0, 0.0));
         }
         else {
-            state.ambientRadiance = new ColorRgb(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB());
+            state.setAmbientRadiance(new ColorRgb(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB()));
         }
 
         for ( int k = 0; k < faces.getNumberOfOrderedFaces(); k++ ) {
@@ -324,19 +324,19 @@ public final class GalerkinSolver {
         destroyClusters();
         buildWorlds();
         final GalerkinGeometryTable geometries = state.getGeometries();
-        state.topCluster = ClusterCreationStrategy.createClusterHierarchy(
-            geometries != null ? geometries.getClusterRoot() : -1, state);
+        state.setTopCluster(ClusterCreationStrategy.createClusterHierarchy(
+            geometries != null ? geometries.getClusterRoot() : -1, state));
 
         // A scratch software renderer for the operations on clusters
-        if ( state.clusteringStrategy == GalerkinClusteringStrategy.Z_VISIBILITY ) {
+        if ( state.getClusteringStrategy() == GalerkinClusteringStrategy.Z_VISIBILITY ) {
             ScratchVisibilityStrategy.scratchInit(state);
         }
     }
 
     private void updateCpuSeconds() {
         final long t = System.nanoTime();
-        state.cpuSeconds += (double)(t - state.lastClock) / 1000000000.0;
-        state.lastClock = t;
+        state.setCpuSeconds(state.getCpuSeconds() + ((double)(t - state.getLastClock()) / 1000000000.0));
+        state.setLastClock(t);
     }
 
     /**
@@ -346,16 +346,16 @@ public final class GalerkinSolver {
     converged, or was not initialized
     */
     public boolean doStep(boolean directPotentialsUpdated, double epsilon) {
-        if ( state.iterationNumber < 0 || gatheringStrategy == null ) {
+        if ( state.getIterationNumber() < 0 || gatheringStrategy == null ) {
             Logger.reportMessage(this, Logger.ERROR, "doStep", "solver not initialized");
             return true; // Done, don't continue!
         }
 
-        state.iterationNumber++;
-        state.lastClock = System.nanoTime();
+        state.setIterationNumber(state.getIterationNumber() + 1);
+        state.setLastClock(System.nanoTime());
 
         boolean done = true;
-        switch ( state.galerkinIterationMethod ) {
+        switch ( state.getGalerkinIterationMethod() ) {
             case JACOBI:
             case PARALLEL_JACOBI:
             case GAUSS_SEIDEL:
@@ -378,7 +378,7 @@ public final class GalerkinSolver {
     is destroyed or destroyTopLevelElement
     */
     public void terminate() {
-        if ( state.clusteringStrategy == GalerkinClusteringStrategy.Z_VISIBILITY ) {
+        if ( state.getClusteringStrategy() == GalerkinClusteringStrategy.Z_VISIBILITY ) {
             ScratchVisibilityStrategy.scratchTerminate(state);
         }
         destroyClusters();
@@ -390,11 +390,11 @@ public final class GalerkinSolver {
     }
 
     public int getIterationNumber() {
-        return state.iterationNumber;
+        return state.getIterationNumber();
     }
 
     public double getCpuSeconds() {
-        return state.cpuSeconds;
+        return state.getCpuSeconds();
     }
 
     /** True when the radiance of the faces changed since acknowledgeRadianceChange */
@@ -416,7 +416,7 @@ public final class GalerkinSolver {
 
     /** The top cluster of the solve, or null without clusters */
     public GalerkinElement getTopCluster() {
-        return state.topCluster;
+        return state.getTopCluster();
     }
 
     /** Average radiance of a face (its top-level element) */
@@ -430,8 +430,8 @@ public final class GalerkinSolver {
     */
     public ColorRgb getDisplayRadiance(int faceIndex) {
         final GalerkinElement element = state.topLevelElement(faceIndex);
-        if ( state.useAmbientRadiance != 0 ) {
-            return element.getRd().multiply(state.ambientRadiance).add(element.getRadiance()[0].toColorRgb());
+        if ( state.getUseAmbientRadiance() != 0 ) {
+            return element.getRd().multiply(state.getAmbientRadiance()).add(element.getRadiance()[0].toColorRgb());
         }
         return element.getRadiance()[0].toColorRgb();
     }
@@ -457,9 +457,9 @@ public final class GalerkinSolver {
         final GalerkinElement leaf = topLevelElement.regularLeafAtPoint(uu, vv);
         final ColorRgb radiance = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0], vv[0]);
 
-        if ( state.useAmbientRadiance != 0 ) {
+        if ( state.getUseAmbientRadiance() != 0 ) {
             final ColorRgbCell reflectivity = topLevelElement.getRd();
-            final ColorRgb ambient = state.ambientRadiance;
+            final ColorRgb ambient = state.getAmbientRadiance();
             return new ColorRgb(radiance.getR() + reflectivity.getR() * ambient.getR(),
                                 radiance.getG() + reflectivity.getG() * ambient.getG(),
                                 radiance.getB() + reflectivity.getB() * ambient.getB());

@@ -16,11 +16,11 @@ abstract class _ReaderPlyRecords
 {
     static _ReaderPlyRecords of(_ReaderPlyHeader header, InputStream in)
     {
-        if ( header.format == _ReaderPlyHeader.ASCII ) {
+        if ( header.getFormat() == _ReaderPlyHeader.ASCII ) {
             return new Ascii(in);
         }
         return new Binary(in,
-            header.format == _ReaderPlyHeader.BINARY_BIG_ENDIAN);
+            header.getFormat() == _ReaderPlyHeader.BINARY_BIG_ENDIAN);
     }
 
     /**
@@ -45,9 +45,9 @@ abstract class _ReaderPlyRecords
     /** Skips a list property, with as many values as the record has. */
     final void skipList(_ReaderPlyHeader.Property property) throws IOException
     {
-        int count = readInt(property.countType);
+        int count = readInt(property.getCountType());
         for ( int i = 0; i < count && hasMore(); i++ ) {
-            skip(property.type);
+            skip(property.getType());
         }
     }
 
@@ -194,12 +194,12 @@ abstract class _ReaderPlyRecords
         @Override
         void skipRest(_ReaderPlyHeader.Element element) throws IOException
         {
-            for ( _ReaderPlyHeader.Property property : element.properties ) {
-                if ( property.list ) {
+            for ( _ReaderPlyHeader.Property property : element.getProperties() ) {
+                if ( property.isList() ) {
                     skipList(property);
                 }
                 else {
-                    skip(property.type);
+                    skip(property.getType());
                 }
             }
         }

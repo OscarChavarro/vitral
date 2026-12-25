@@ -69,31 +69,31 @@ final class _PolyhedralBoundedSolidSetFinisher
                 i++;
                 continue;
             }
-            loopSize = face.boundariesList.get(0).halfEdgesList.size();
-            if ( face.boundariesList.size() == 1 && loopSize <= 3 ) {
+            loopSize = face.getBoundariesList().get(0).getHalfEdgesList().size();
+            if ( face.getBoundariesList().size() == 1 && loopSize <= 3 ) {
                 // Degenerate or collinear small face.
                 _PolyhedralBoundedSolidLoop loop0 =
-                    face.boundariesList.get(0);
+                    face.getBoundariesList().get(0);
                 // §9.5-degenerate: size-1 self-referential face with orphaned
                 // mirror cannot be killed via lkef. Prune it directly — the
                 // edge is dangling (mirror has no parentLoop) so removing the
                 // face and edge is safe and leaves the solid consistent.
                 if ( loopSize == 1 &&
-                     loop0.halfEdgesList.get(0) != null &&
-                     loop0.halfEdgesList.get(0).next() ==
-                         loop0.halfEdgesList.get(0) ) {
+                     loop0.getHalfEdgesList().get(0) != null &&
+                     loop0.getHalfEdgesList().get(0).next() ==
+                         loop0.getHalfEdgesList().get(0) ) {
                     _PolyhedralBoundedSolidHalfEdge h0 =
-                        loop0.halfEdgesList.get(0);
+                        loop0.getHalfEdgesList().get(0);
                     if ( h0.mirrorHalfEdge() == null ||
-                         h0.mirrorHalfEdge().parentLoop == null ) {
+                         h0.mirrorHalfEdge().getParentLoop() == null ) {
                         solid.getPolygonsList().remove(i);
-                        if ( h0.parentEdge != null ) {
+                        if ( h0.getParentEdge() != null ) {
                             int edgeIdx;
                             for ( edgeIdx = 0;
                                   edgeIdx < solid.getEdgesList().size();
                                   edgeIdx++ ) {
                                 if ( solid.getEdgesList().get(edgeIdx) ==
-                                     h0.parentEdge ) {
+                                     h0.getParentEdge() ) {
                                     solid.getEdgesList().remove(edgeIdx);
                                     break;
                                 }
@@ -107,13 +107,13 @@ final class _PolyhedralBoundedSolidSetFinisher
                 // non-planar; restart the scan from index 0 so it is re-checked.
                 boolean killed = false;
                 int k;
-                for ( k = 0; k < loop0.halfEdgesList.size(); k++ ) {
+                for ( k = 0; k < loop0.getHalfEdgesList().size(); k++ ) {
                     _PolyhedralBoundedSolidHalfEdge h =
-                        loop0.halfEdgesList.get(k);
+                        loop0.getHalfEdgesList().get(k);
                     if ( h != null &&
                          h.mirrorHalfEdge() != null &&
-                         h.mirrorHalfEdge().parentLoop != null &&
-                         h.mirrorHalfEdge().parentLoop.parentFace != face ) {
+                         h.mirrorHalfEdge().getParentLoop() != null &&
+                         h.mirrorHalfEdge().getParentLoop().getParentFace() != face ) {
                         PolyhedralBoundedSolidEulerOperators.lkef(
                             solid, h.mirrorHalfEdge(), h);
                         killed = true;
@@ -155,23 +155,23 @@ final class _PolyhedralBoundedSolidSetFinisher
             if ( component != null ) {
                 component.add(face);
             }
-            for ( i = 0; i < face.boundariesList.size(); i++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+            for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
                 _PolyhedralBoundedSolidHalfEdge start =
-                    loop.boundaryStartHalfEdge;
+                    loop.getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge he = start;
-                int guard = loop.halfEdgesList.size();
+                int guard = loop.getHalfEdgesList().size();
                 if ( start == null ) {
                     continue;
                 }
                 do {
                     _PolyhedralBoundedSolidHalfEdge mate =
                         he.mirrorHalfEdge();
-                    if ( mate != null && mate.parentLoop != null &&
-                         mate.parentLoop.parentFace != null &&
-                         !reached.containsKey(mate.parentLoop.parentFace) ) {
-                        reached.put(mate.parentLoop.parentFace, Boolean.TRUE);
-                        pending.add(mate.parentLoop.parentFace);
+                    if ( mate != null && mate.getParentLoop() != null &&
+                         mate.getParentLoop().getParentFace() != null &&
+                         !reached.containsKey(mate.getParentLoop().getParentFace()) ) {
+                        reached.put(mate.getParentLoop().getParentFace(), Boolean.TRUE);
+                        pending.add(mate.getParentLoop().getParentFace());
                     }
                     he = he.next();
                     guard--;
@@ -332,15 +332,15 @@ final class _PolyhedralBoundedSolidSetFinisher
             new ArrayList<_PolyhedralBoundedSolidFace>();
         ArrayList<_PolyhedralBoundedSolidFace> cutB =
             new ArrayList<_PolyhedralBoundedSolidFace>();
-        int curves = ctx.sonfa == null ? 0 : ctx.sonfa.size();
+        int curves = ctx.getSonfa() == null ? 0 : ctx.getSonfa().size();
         int i;
 
         tracePipelineSummary("finish start op=" + op + " curves=" + curves);
         for ( i = 0; i < curves; i++ ) {
             keptA.add(openNullFace(_SetOperationCurveRay.A, inSolidA,
-                ctx.sonfa.get(i), ctx, op, cutA));
+                ctx.getSonfa().get(i), ctx, op, cutA));
             keptB.add(openNullFace(_SetOperationCurveRay.B, inSolidB,
-                ctx.sonfb.get(i), ctx, op, cutB));
+                ctx.getSonfb().get(i), ctx, op, cutB));
         }
 
         // Shells that the curve does not reach are not connected to any
@@ -387,16 +387,16 @@ final class _PolyhedralBoundedSolidSetFinisher
         _SetOperationContext ctx, int op,
         ArrayList<_PolyhedralBoundedSolidFace> cutFaces)
     {
-        if ( nullFace.boundariesList.size() != 2 ) {
+        if ( nullFace.getBoundariesList().size() != 2 ) {
             throw new SolidOperationFailedException(
                 "Boolean operation: a null face has " +
-                nullFace.boundariesList.size() + " loops instead of 2");
+                nullFace.getBoundariesList().size() + " loops instead of 2");
         }
         _PolyhedralBoundedSolidFace other =
             PolyhedralBoundedSolidEulerOperators.lmfkrh(solid,
-                nullFace.boundariesList.get(1), solid.getMaxFaceId() + 1);
-        boolean inside = ctx.insideByVertex.get(nullFace.boundariesList.get(0)
-            .boundaryStartHalfEdge.startingVertex).booleanValue();
+                nullFace.getBoundariesList().get(1), solid.getMaxFaceId() + 1);
+        boolean inside = ctx.getInsideByVertex().get(nullFace.getBoundariesList().get(0)
+            .getBoundaryStartHalfEdge().getStartingVertex()).booleanValue();
 
         cutFaces.add(nullFace);
         cutFaces.add(other);
@@ -413,9 +413,9 @@ final class _PolyhedralBoundedSolidSetFinisher
         _PolyhedralBoundedSolidFace faceA, _PolyhedralBoundedSolidFace faceB)
     {
         _PolyhedralBoundedSolidHalfEdge h1 =
-            faceA.boundariesList.get(0).boundaryStartHalfEdge;
+            faceA.getBoundariesList().get(0).getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge start =
-            faceB.boundariesList.get(0).boundaryStartHalfEdge;
+            faceB.getBoundariesList().get(0).getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge h2 = start;
         _PolyhedralBoundedSolidHalfEdge h1next;
 
@@ -427,8 +427,8 @@ final class _PolyhedralBoundedSolidSetFinisher
                     "curve do not match");
             }
         }
-        if ( faceA.boundariesList.get(0).halfEdgesList.size() !=
-             faceB.boundariesList.get(0).halfEdgesList.size() ) {
+        if ( faceA.getBoundariesList().get(0).getHalfEdgesList().size() !=
+             faceB.getBoundariesList().get(0).getHalfEdgesList().size() ) {
             throw new SolidOperationFailedException(
                 "Boolean operation: the two copies of the intersection " +
                 "curve have different lengths");

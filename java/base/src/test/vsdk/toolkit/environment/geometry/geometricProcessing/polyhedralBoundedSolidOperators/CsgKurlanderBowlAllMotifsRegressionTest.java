@@ -196,7 +196,7 @@ class CsgKurlanderBowlAllMotifsRegressionTest
             _PolyhedralBoundedSolidFace face =
                 referenceBowl.getPolygonsList().get(i);
 
-            if ( isTopFace(face, topZ) && face.boundariesList.size() > 1 ) {
+            if ( isTopFace(face, topZ) && face.getBoundariesList().size() > 1 ) {
                 innerRadius = Math.min(innerRadius,
                     findMinimumRadius(face));
             }
@@ -214,7 +214,7 @@ class CsgKurlanderBowlAllMotifsRegressionTest
         double innerMouthRadius)
     {
         return isTopFace(face, topZ) &&
-               face.boundariesList.size() == 1 &&
+               face.getBoundariesList().size() == 1 &&
                countHalfEdges(face) >= 3 &&
                findMaximumRadius(face) <= innerMouthRadius +
                    TOP_MOUTH_TOLERANCE;
@@ -225,14 +225,14 @@ class CsgKurlanderBowlAllMotifsRegressionTest
     {
         int i;
 
-        if ( face == null || face.boundariesList.size() < 1 ) {
+        if ( face == null || face.getBoundariesList().size() < 1 ) {
             return false;
         }
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
 
             if ( loop == null ||
-                 loop.boundaryStartHalfEdge == null ||
+                 loop.getBoundaryStartHalfEdge() == null ||
                  !loopStaysOnZ(loop, topZ) ) {
                 return false;
             }
@@ -245,11 +245,11 @@ class CsgKurlanderBowlAllMotifsRegressionTest
         double z)
     {
         _PolyhedralBoundedSolidHalfEdge halfEdge =
-            loop.boundaryStartHalfEdge;
+            loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge start = halfEdge;
 
         do {
-            if ( Math.abs(halfEdge.startingVertex.position.z() - z) >
+            if ( Math.abs(halfEdge.getStartingVertex().getPosition().z() - z) >
                  TOP_MOUTH_TOLERANCE ) {
                 return false;
             }
@@ -276,16 +276,16 @@ class CsgKurlanderBowlAllMotifsRegressionTest
             Double.POSITIVE_INFINITY : Double.NEGATIVE_INFINITY;
         int i;
 
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
             _PolyhedralBoundedSolidHalfEdge halfEdge =
-                loop.boundaryStartHalfEdge;
+                loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge start = halfEdge;
 
             do {
                 double currentRadius = Math.hypot(
-                    halfEdge.startingVertex.position.x(),
-                    halfEdge.startingVertex.position.y());
+                    halfEdge.getStartingVertex().getPosition().x(),
+                    halfEdge.getStartingVertex().getPosition().y());
 
                 radius = minimum ?
                     Math.min(radius, currentRadius) :
@@ -301,11 +301,11 @@ class CsgKurlanderBowlAllMotifsRegressionTest
         int count = 0;
         int i;
 
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
 
             if ( loop != null ) {
-                count += loop.halfEdgesList.size();
+                count += loop.getHalfEdgesList().size();
             }
         }
         return count;

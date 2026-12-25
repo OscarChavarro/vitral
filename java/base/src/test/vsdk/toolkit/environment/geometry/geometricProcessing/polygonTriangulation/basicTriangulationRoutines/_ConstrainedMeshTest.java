@@ -56,8 +56,8 @@ class _ConstrainedMeshTest
     {
         _DelaunayMeshVertexBase2 from = start;
         while ( from != to ) {
-            double dx = to.point().x - from.point().x;
-            double dy = to.point().y - from.point().y;
+            double dx = to.point().x() - from.point().x();
+            double dy = to.point().y() - from.point().y();
             double length = Math.hypot(dx, dy);
             double advance = length + 1e-12;
             _DelaunayMeshVertexBase2 next = null;
@@ -68,8 +68,8 @@ class _ConstrainedMeshTest
                     if ( !face.isConstrained(i) || !face.hasVertex(from) || face.vertex(i) == from ) {
                         continue;
                     }
-                    double x = v.point().x - from.point().x;
-                    double y = v.point().y - from.point().y;
+                    double x = v.point().x() - from.point().x();
+                    double y = v.point().y() - from.point().y();
                     double t = (x * dx + y * dy) / length;
                     if ( Math.abs(x * dy - y * dx) / length < 1e-12 && t > 0 && t <= advance ) {
                         next = v;
@@ -296,8 +296,8 @@ class _ConstrainedMeshTest
             // Assert
             assertThat(nearest).isEqualTo(k);
             assertThat(found).isTrue();
-            assertThat(point.x).isEqualTo(5);
-            assertThat(point.y).isZero();
+            assertThat(point.x()).isEqualTo(5);
+            assertThat(point.y()).isZero();
             assertThat(_ConstrainedTriangulation2.intersection(
                 a, b, new Vector2Dd(20, 0), new Vector2Dd(21, 0), point)).isFalse();
         }

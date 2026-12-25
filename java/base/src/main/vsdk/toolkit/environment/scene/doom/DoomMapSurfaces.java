@@ -138,8 +138,8 @@ public class DoomMapSurfaces
             start = inStart;
             end = inEnd;
             firstColumn = inFirstColumn;
-            length = Math.sqrt((inEnd.x - inStart.x) * (inEnd.x - inStart.x) +
-                (inEnd.y - inStart.y) * (inEnd.y - inStart.y));
+            length = Math.sqrt((inEnd.x() - inStart.x()) * (inEnd.x() - inStart.x()) +
+                (inEnd.y() - inStart.y()) * (inEnd.y() - inStart.y()));
             lightLevel = inLightLevel;
             scrolling = inScrolling;
         }
@@ -168,13 +168,13 @@ public class DoomMapSurfaces
         {
             final double a = length > 0.0 ? (from - firstColumn) / length : 0.0;
             final double b = length > 0.0 ? (to - firstColumn) / length : 0.0;
-            final Vector2Dd p = new Vector2Dd(start.x + a * (end.x - start.x), start.y + a * (end.y - start.y));
-            final Vector2Dd q = new Vector2Dd(start.x + b * (end.x - start.x), start.y + b * (end.y - start.y));
+            final Vector2Dd p = new Vector2Dd(start.x() + a * (end.x() - start.x()), start.y() + a * (end.y() - start.y()));
+            final Vector2Dd q = new Vector2Dd(start.x() + b * (end.x() - start.x()), start.y() + b * (end.y() - start.y()));
             ArrayList<Vector3Dd> vertices = new ArrayList<Vector3Dd>();
-            vertices.add(new Vector3Dd(p.x, p.y, bottom));
-            vertices.add(new Vector3Dd(q.x, q.y, bottom));
-            vertices.add(new Vector3Dd(q.x, q.y, top));
-            vertices.add(new Vector3Dd(p.x, p.y, top));
+            vertices.add(new Vector3Dd(p.x(), p.y(), bottom));
+            vertices.add(new Vector3Dd(q.x(), q.y(), bottom));
+            vertices.add(new Vector3Dd(q.x(), q.y(), top));
+            vertices.add(new Vector3Dd(p.x(), p.y(), top));
             ArrayList<Vector2Dd> texels = new ArrayList<Vector2Dd>();
             texels.add(new Vector2Dd(from, middle - bottom));
             texels.add(new Vector2Dd(to, middle - bottom));
@@ -444,12 +444,12 @@ public class DoomMapSurfaces
         ArrayList<Vector2Dd> ceilingTexels = new ArrayList<Vector2Dd>();
         for ( int j = 0; j < polygon.size(); j++ ) {
             final Vector2Dd point = polygon.get(j);
-            floor.add(new Vector3Dd(point.x, point.y, floorHeight));
-            floorTexels.add(new Vector2Dd(point.x, -point.y));
+            floor.add(new Vector3Dd(point.x(), point.y(), floorHeight));
+            floorTexels.add(new Vector2Dd(point.x(), -point.y()));
             // Clockwise seen from above, so that it faces down
             final Vector2Dd reversed = polygon.get(polygon.size() - 1 - j);
-            ceiling.add(new Vector3Dd(reversed.x, reversed.y, ceilingHeight));
-            ceilingTexels.add(new Vector2Dd(reversed.x, -reversed.y));
+            ceiling.add(new Vector3Dd(reversed.x(), reversed.y(), ceilingHeight));
+            ceilingTexels.add(new Vector2Dd(reversed.x(), -reversed.y()));
         }
         if ( !isSky(map, floorFlat) ) {
             surfaces.add(new DoomSurface(DoomSurface.FLOOR, floorFlat, light, floor, floorTexels));

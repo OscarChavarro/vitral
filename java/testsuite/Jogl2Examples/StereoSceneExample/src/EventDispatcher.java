@@ -28,7 +28,7 @@ public class EventDispatcher implements
         this.drawingArea = null;
         this.canvas = null;
         this.parent = parent;
-        cameraController = new CameraControllerAquynza(parent.scene.camera);
+        cameraController = new CameraControllerAquynza(parent.getScene().getCamera());
     }
 
     public void setDrawingArea(JoglDrawingArea drawingArea)
@@ -46,24 +46,24 @@ public class EventDispatcher implements
         KeyEvent vsdke;
         vsdke = AwtSystem.awt2vsdkEvent(e);
 
-        switch ( vsdke.keycode ) {
+        switch ( vsdke.getKeycode() ) {
           case KeyEvent.KEY_0:
-            if ( parent.animator == null ) {
-                parent.animator = new Animator(parent.canvas);
-                parent.animator.start();
-                parent.isRotating = true;
+            if ( parent.getAnimator() == null ) {
+                parent.setAnimator(new Animator(parent.getCanvas()));
+                parent.getAnimator().start();
+                parent.setRotating(true);
             }
-            else if ( !parent.animator.isStarted() ) {
-                parent.animator.start();
-                parent.isRotating = true;
+            else if ( !parent.getAnimator().isStarted() ) {
+                parent.getAnimator().start();
+                parent.setRotating(true);
             }
-            else if ( parent.animator.isAnimating() ) {
-                parent.animator.pause();
-                parent.isRotating = false;
+            else if ( parent.getAnimator().isAnimating() ) {
+                parent.getAnimator().pause();
+                parent.setRotating(false);
             }
             else {
-                parent.animator.resume();
-                parent.isRotating = true;
+                parent.getAnimator().resume();
+                parent.setRotating(true);
             }
             break;
           case KeyEvent.KEY_ESC:
@@ -120,36 +120,36 @@ public class EventDispatcher implements
             parent.createGUI();
             break;
           case KeyEvent.KEY_d:
-            parent.scene.eyeDistance -= 0.01;
-            if ( parent.scene.eyeDistance < 0.0 ) {
-                parent.scene.eyeDistance = 0.0;
+            parent.getScene().setEyeDistance(parent.getScene().getEyeDistance() - 0.01);
+            if ( parent.getScene().getEyeDistance() < 0.0 ) {
+                parent.getScene().setEyeDistance(0.0);
             }
-            System.out.printf("Eye distance: %.3f\n", parent.scene.eyeDistance);
+            System.out.printf("Eye distance: %.3f\n", parent.getScene().getEyeDistance());
             break;
           case KeyEvent.KEY_D:
-            parent.scene.eyeDistance += 0.01;
-            System.out.printf("Eye distance: %.3f\n", parent.scene.eyeDistance);
+            parent.getScene().setEyeDistance(parent.getScene().getEyeDistance() + 0.01);
+            System.out.printf("Eye distance: %.3f\n", parent.getScene().getEyeDistance());
             break;
 
           case KeyEvent.KEY_t:
-            parent.scene.eyeTorsionAngle -= 0.1;
-            if ( parent.scene.eyeTorsionAngle < 0.0 ) {
-                parent.scene.eyeTorsionAngle = 0.0;
+            parent.getScene().setEyeTorsionAngle(parent.getScene().getEyeTorsionAngle() - 0.1);
+            if ( parent.getScene().getEyeTorsionAngle() < 0.0 ) {
+                parent.getScene().setEyeTorsionAngle(0.0);
             }
-            System.out.printf("Eye angle: %.2f\n", parent.scene.eyeTorsionAngle);
+            System.out.printf("Eye angle: %.2f\n", parent.getScene().getEyeTorsionAngle());
             break;
           case KeyEvent.KEY_T:
-            parent.scene.eyeTorsionAngle += 0.1;
-            System.out.printf("Eye angle: %.2f\n", parent.scene.eyeTorsionAngle);
+            parent.getScene().setEyeTorsionAngle(parent.getScene().getEyeTorsionAngle() + 0.1);
+            System.out.printf("Eye angle: %.2f\n", parent.getScene().getEyeTorsionAngle());
             break;
 
           case KeyEvent.KEY_c:
-            if ( parent.stereoStrategy != null ) {
-                if ( parent.stereoStrategy.getSwapChannels() ) {
-                    parent.stereoStrategy.setSwapChannels(false);
+            if ( parent.getStereoStrategy() != null ) {
+                if ( parent.getStereoStrategy().getSwapChannels() ) {
+                    parent.getStereoStrategy().setSwapChannels(false);
                 }
                 else {
-                    parent.stereoStrategy.setSwapChannels(true);
+                    parent.getStereoStrategy().setSwapChannels(true);
                 }
             }
             break;

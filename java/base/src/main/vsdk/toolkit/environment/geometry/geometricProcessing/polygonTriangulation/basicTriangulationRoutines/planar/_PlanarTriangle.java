@@ -4,7 +4,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 
 /** Triangle of the plane, with its three corners in order. */
 public class _PlanarTriangle {
-    public final Vector2Dd[] corners;
+    private final Vector2Dd[] corners;
 
     public _PlanarTriangle(Vector2Dd p, Vector2Dd q, Vector2Dd r) {
         corners = new Vector2Dd[] {p, q, r};
@@ -19,5 +19,9 @@ public class _PlanarTriangle {
             }
         }
         return false;
+    }
+
+    public Vector2Dd[] getCorners() {
+        return corners;
     }
 }

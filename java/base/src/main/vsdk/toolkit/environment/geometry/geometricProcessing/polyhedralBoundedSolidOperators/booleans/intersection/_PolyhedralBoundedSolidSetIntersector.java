@@ -143,14 +143,14 @@ final class _PolyhedralBoundedSolidSetIntersector
             for ( i = 0; i < solids[k].getVerticesList().size(); i++ ) {
                 _PolyhedralBoundedSolidVertex v =
                     solids[k].getVerticesList().get(i);
-                if ( boxesTouch(v.position, v.position, box[0], box[1]) ) {
+                if ( boxesTouch(v.getPosition(), v.getPosition(), box[0], box[1]) ) {
                     nearVertices.add(v);
                 }
             }
             for ( i = 0; i < solids[k].getEdgesList().size(); i++ ) {
                 _PolyhedralBoundedSolidEdge e =
                     solids[k].getEdgesList().get(i);
-                if ( boxesTouch(start(e).position, end(e).position, box[0],
+                if ( boxesTouch(start(e).getPosition(), end(e).getPosition(), box[0],
                          box[1]) ) {
                     nearEdges.add(e);
                 }
@@ -173,13 +173,13 @@ final class _PolyhedralBoundedSolidSetIntersector
     private static _PolyhedralBoundedSolidVertex start(
         _PolyhedralBoundedSolidEdge e)
     {
-        return e.rightHalf.startingVertex;
+        return e.getRightHalf().getStartingVertex();
     }
 
     private static _PolyhedralBoundedSolidVertex end(
         _PolyhedralBoundedSolidEdge e)
     {
-        return e.leftHalf.startingVertex;
+        return e.getLeftHalf().getStartingVertex();
     }
 
     /** Each box is given by two opposite corners, in any order. */
@@ -216,13 +216,13 @@ final class _PolyhedralBoundedSolidSetIntersector
         if ( other == null ) {
             return faceContacts.get(v) == face;
         }
-        _PolyhedralBoundedSolidHalfEdge he = other.emanatingHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge he = other.getEmanatingHalfEdge();
         do {
-            if ( he.parentLoop.parentFace == face ) {
+            if ( he.getParentLoop().getParentFace() == face ) {
                 return true;
             }
             he = he.mirrorHalfEdge().next();
-        } while ( he != other.emanatingHalfEdge );
+        } while ( he != other.getEmanatingHalfEdge() );
         return false;
     }
 
@@ -233,9 +233,9 @@ final class _PolyhedralBoundedSolidSetIntersector
         _PolyhedralBoundedSolidSetOperatorVertexVertex contact =
             new _PolyhedralBoundedSolidSetOperatorVertexVertex();
 
-        contact.va = solid == A ? v : other;
-        contact.vb = solid == A ? other : v;
-        v.position = other.position;
+        contact.setVa(solid == A ? v : other);
+        contact.setVb(solid == A ? other : v);
+        v.setPosition(other.getPosition());
         vertexContacts.put(v, other);
         vertexContacts.put(other, v);
         result.sonvv.add(contact);
@@ -247,8 +247,8 @@ final class _PolyhedralBoundedSolidSetIntersector
         _PolyhedralBoundedSolidSetOperatorVertexFace contact =
             new _PolyhedralBoundedSolidSetOperatorVertexFace();
 
-        contact.v = v;
-        contact.f = face;
+        contact.setV(v);
+        contact.setF(face);
         faceContacts.put(v, face);
         (solid == A ? result.sonva : result.sonvb).add(contact);
     }
@@ -262,10 +262,10 @@ final class _PolyhedralBoundedSolidSetIntersector
             Math.max(solids[A].getMaxVertexId(), solids[B].getMaxVertexId()) +
                 1;
 
-        PolyhedralBoundedSolidEulerOperators.lmev(solids[solid], e.rightHalf,
-            e.leftHalf.next(), id, position);
-        edges.get(solid).add(e.rightHalf.previous().parentEdge);
-        return e.rightHalf.startingVertex;
+        PolyhedralBoundedSolidEulerOperators.lmev(solids[solid], e.getRightHalf(),
+            e.getLeftHalf().next(), id, position);
+        edges.get(solid).add(e.getRightHalf().previous().getParentEdge());
+        return e.getRightHalf().getStartingVertex();
     }
 
     //= Vertices ============================================================
@@ -281,11 +281,11 @@ final class _PolyhedralBoundedSolidSetIntersector
             double best = reach;
             for ( j = 0; j < vertices.get(A).size(); j++ ) {
                 _PolyhedralBoundedSolidVertex other = vertices.get(A).get(j);
-                if ( !boxesTouch(v.position, v.position, other.position,
-                         other.position) || !isFree(other) ) {
+                if ( !boxesTouch(v.getPosition(), v.getPosition(), other.getPosition(),
+                         other.getPosition()) || !isFree(other) ) {
                     continue;
                 }
-                double distance = v.position.subtract(other.position)
+                double distance = v.getPosition().subtract(other.getPosition())
                     .length();
                 if ( distance <= best ) {
                     best = distance;
@@ -313,26 +313,26 @@ final class _PolyhedralBoundedSolidSetIntersector
             }
             for ( j = 0; j < others.size(); j++ ) {
                 _PolyhedralBoundedSolidEdge e = others.get(j);
-                Vector3Dd p = start(e).position;
-                Vector3Dd q = end(e).position;
-                if ( !boxesTouch(v.position, v.position, p, q) ) {
+                Vector3Dd p = start(e).getPosition();
+                Vector3Dd q = end(e).getPosition();
+                if ( !boxesTouch(v.getPosition(), v.getPosition(), p, q) ) {
                     continue;
                 }
                 Vector3Dd along = q.subtract(p);
-                double t = v.position.subtract(p).dotProduct(along) /
+                double t = v.getPosition().subtract(p).dotProduct(along) /
                     along.dotProduct(along);
                 if ( !(t > 0.0 && t < 1.0) ) {
                     continue;
                 }
                 double distance = p.add(along.multiply(t)).subtract(
-                    v.position).length();
+                    v.getPosition()).length();
                 if ( distance <= best ) {
                     best = distance;
                     nearest = e;
                 }
             }
             if ( nearest != null ) {
-                join(solid, v, divide(1 - solid, nearest, v.position));
+                join(solid, v, divide(1 - solid, nearest, v.getPosition()));
             }
         }
     }
@@ -355,17 +355,17 @@ final class _PolyhedralBoundedSolidSetIntersector
             for ( j = 0; j < faces.length; j++ ) {
                 InfinitePlane plane = faces[j].getPlane();
                 if ( plane == null ||
-                     Math.abs(plane.pointDistance(v.position)) > best ||
+                     Math.abs(plane.pointDistance(v.getPosition())) > best ||
                      !isInside(other.getPolygonsList().get(j), faces[j],
-                         plane.projectPoint(v.position)) ) {
+                         plane.projectPoint(v.getPosition())) ) {
                     continue;
                 }
-                best = Math.abs(plane.pointDistance(v.position));
+                best = Math.abs(plane.pointDistance(v.getPosition()));
                 nearest = j;
             }
             if ( nearest >= 0 ) {
-                v.position = faces[nearest].getPlane().projectPoint(
-                    v.position);
+                v.setPosition(faces[nearest].getPlane().projectPoint(
+                    v.getPosition()));
                 join(solid, v, other.getPolygonsList().get(nearest));
             }
         }
@@ -391,8 +391,8 @@ final class _PolyhedralBoundedSolidSetIntersector
             for ( j = 0; j < edges.get(B).size(); j++ ) {
                 _PolyhedralBoundedSolidEdge a = edges.get(A).get(i);
                 _PolyhedralBoundedSolidEdge b = edges.get(B).get(j);
-                if ( boxesTouch(start(a).position, end(a).position,
-                         start(b).position, end(b).position) ) {
+                if ( boxesTouch(start(a).getPosition(), end(a).getPosition(),
+                         start(b).getPosition(), end(b).getPosition()) ) {
                     joinEdges(a, b);
                 }
             }
@@ -405,10 +405,10 @@ final class _PolyhedralBoundedSolidSetIntersector
         if ( shareContact(a, b) ) {
             return;
         }
-        Vector3Dd p = start(a).position;
-        Vector3Dd q = start(b).position;
-        Vector3Dd alongA = end(a).position.subtract(p);
-        Vector3Dd alongB = end(b).position.subtract(q);
+        Vector3Dd p = start(a).getPosition();
+        Vector3Dd q = start(b).getPosition();
+        Vector3Dd alongA = end(a).getPosition().subtract(p);
+        Vector3Dd alongB = end(b).getPosition().subtract(q);
         Vector3Dd normal = alongA.crossProduct(alongB);
         double area = normal.dotProduct(normal);
 
@@ -450,8 +450,8 @@ final class _PolyhedralBoundedSolidSetIntersector
             _PolyhedralBoundedSolidEdge e = edges.get(solid).get(i);
             for ( j = 0; j < faces.length; j++ ) {
                 if ( faces[j].getPlane() != null &&
-                     !faces[j].segmentSeparatedFrom(start(e).position,
-                         end(e).position, reach) ) {
+                     !faces[j].segmentSeparatedFrom(start(e).getPosition(),
+                         end(e).getPosition(), reach) ) {
                     joinEdgeWithFace(solid, e,
                         other.getPolygonsList().get(j), faces[j]);
                 }
@@ -463,8 +463,8 @@ final class _PolyhedralBoundedSolidSetIntersector
         _PolyhedralBoundedSolidFace face,
         PolyhedralBoundedSolidFaceGeometry geometry)
     {
-        Vector3Dd p = start(e).position;
-        Vector3Dd q = end(e).position;
+        Vector3Dd p = start(e).getPosition();
+        Vector3Dd q = end(e).getPosition();
         double before = geometry.getPlane().pointDistance(p);
         double after = geometry.getPlane().pointDistance(q);
 

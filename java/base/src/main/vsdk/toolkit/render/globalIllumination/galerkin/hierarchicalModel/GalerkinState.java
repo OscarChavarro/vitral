@@ -23,53 +23,53 @@ import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.GalerkinVisi
 import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.ShaftCullStrategy;
 
 public class GalerkinState {
-    public int iterationNumber;
-    public boolean hierarchical; // Set true for hierarchical refinement
-    public int importanceDriven; // Set true for potential-driven comp
-    public int clustered; // Set true for clustering
-    public GalerkinIterationMethod galerkinIterationMethod; // How to solve the resulting linear set
-    public int numberOfThreads; // Threads of PARALLEL_JACOBI; 0 for one per online processor
-    public int lazyLinking; // Set true for lazy linking
-    public int exactVisibility; // For more exact treatment of visibility
-    public int multiResolutionVisibility; // For multi-resolution visibility determination
-    public int useConstantRadiance; // Set true for constant radiance initialization
-    public int useAmbientRadiance; // Ambient radiance (for visualisation only)
-    public ColorRgb constantRadiance;
-    public ColorRgb ambientRadiance;
-    public GalerkinShaftCullMode shaftCullMode; // When to do shaft culling
+    private int iterationNumber;
+    private boolean hierarchical; // Set true for hierarchical refinement
+    private int importanceDriven; // Set true for potential-driven comp
+    private int clustered; // Set true for clustering
+    private GalerkinIterationMethod galerkinIterationMethod; // How to solve the resulting linear set
+    private int numberOfThreads; // Threads of PARALLEL_JACOBI; 0 for one per online processor
+    private int lazyLinking; // Set true for lazy linking
+    private int exactVisibility; // For more exact treatment of visibility
+    private int multiResolutionVisibility; // For multi-resolution visibility determination
+    private int useConstantRadiance; // Set true for constant radiance initialization
+    private int useAmbientRadiance; // Ambient radiance (for visualisation only)
+    private ColorRgb constantRadiance;
+    private ColorRgb ambientRadiance;
+    private GalerkinShaftCullMode shaftCullMode; // When to do shaft culling
 
     // Global variables concerning clustering
-    public GalerkinElement topCluster; // Top level cluster containing the whole scene
+    private GalerkinElement topCluster; // Top level cluster containing the whole scene
 
     // Parameters that control accuracy
-    public GalerkinErrorNorm errorNorm; // Control radiance or power error?
-    public double relMinElemArea; // Subdivision of elements that are smaller than the total
+    private GalerkinErrorNorm errorNorm; // Control radiance or power error?
+    private double relMinElemArea; // Subdivision of elements that are smaller than the total
                                  // surface area of the scene times this number, will not be allowed
-    public double relLinkErrorThreshold;  // Relative to maximum self-emitted radiance
+    private double relLinkErrorThreshold;  // Relative to maximum self-emitted radiance
                                          // when controlling the radiance error and to the maximum
                                          // self-emitted power when controlling the power error
 
     // Cached once per refineInteractions() call so hierarchic refinement does not
     // repeat the same Statistics lookups and error-threshold arithmetic for every interaction
-    public double refinementMinimumArea;
-    public double refinementRadianceErrorThreshold;
-    public double refinementPowerErrorThresholdNumerator;
-    public double refinementMaxDirectPotential;
+    private double refinementMinimumArea;
+    private double refinementRadianceErrorThreshold;
+    private double refinementPowerErrorThresholdNumerator;
+    private double refinementMaxDirectPotential;
 
-    public GalerkinBasisType basisType; // Determines max. approximation order
+    private GalerkinBasisType basisType; // Determines max. approximation order
 
     // Clustering strategy
-    public GalerkinClusteringStrategy clusteringStrategy;
+    private GalerkinClusteringStrategy clusteringStrategy;
 
     // Scratch offscreen renderer of the serial solver for the Z-visibility
     // clustering strategy (parallel Jacobi workers have their own)
-    public ScratchVisibilityWorkspace scratchVisibilityWorkspace;
-    public int scratchFrameBufferSize;
+    private ScratchVisibilityWorkspace scratchVisibilityWorkspace;
+    private int scratchFrameBufferSize;
 
-    public long lastClock; // For CPU timing (nanoseconds)
-    public double cpuSeconds;
+    private long lastClock; // For CPU timing (nanoseconds)
+    private double cpuSeconds;
 
-    public ShaftCullStrategy shaftCullStrategy;
+    private ShaftCullStrategy shaftCullStrategy;
 
     // The faces of the scene, the input of the solve (not owned)
     private GalerkinFaceTable faces = null;
@@ -104,7 +104,7 @@ public class GalerkinState {
     private boolean radianceChanged = false;
 
     // Form factor scratch owned by the solver
-    public final FormFactorWorkspace formFactorWorkspace = new FormFactorWorkspace(shadowStatistics);
+    private final FormFactorWorkspace formFactorWorkspace = new FormFactorWorkspace(shadowStatistics);
 
     private static final int MINIMUM_TOP_LEVEL_CAPACITY = 64;
     private static final boolean DEFAULT_GAL_HIERARCHICAL = true;
@@ -442,4 +442,240 @@ public class GalerkinState {
 
     private GalerkinLinkTable links = null;
     private GalerkinLinkListTable linkLists = null;
+
+    public int getIterationNumber() {
+        return iterationNumber;
+    }
+
+    public void setIterationNumber(int value) {
+        iterationNumber = value;
+    }
+
+    public boolean isHierarchical() {
+        return hierarchical;
+    }
+
+    public void setHierarchical(boolean value) {
+        hierarchical = value;
+    }
+
+    public int getImportanceDriven() {
+        return importanceDriven;
+    }
+
+    public void setImportanceDriven(int value) {
+        importanceDriven = value;
+    }
+
+    public int getClustered() {
+        return clustered;
+    }
+
+    public void setClustered(int value) {
+        clustered = value;
+    }
+
+    public GalerkinIterationMethod getGalerkinIterationMethod() {
+        return galerkinIterationMethod;
+    }
+
+    public void setGalerkinIterationMethod(GalerkinIterationMethod value) {
+        galerkinIterationMethod = value;
+    }
+
+    public int getNumberOfThreads() {
+        return numberOfThreads;
+    }
+
+    public void setNumberOfThreads(int value) {
+        numberOfThreads = value;
+    }
+
+    public int getLazyLinking() {
+        return lazyLinking;
+    }
+
+    public void setLazyLinking(int value) {
+        lazyLinking = value;
+    }
+
+    public int getExactVisibility() {
+        return exactVisibility;
+    }
+
+    public void setExactVisibility(int value) {
+        exactVisibility = value;
+    }
+
+    public int getMultiResolutionVisibility() {
+        return multiResolutionVisibility;
+    }
+
+    public void setMultiResolutionVisibility(int value) {
+        multiResolutionVisibility = value;
+    }
+
+    public int getUseConstantRadiance() {
+        return useConstantRadiance;
+    }
+
+    public void setUseConstantRadiance(int value) {
+        useConstantRadiance = value;
+    }
+
+    public int getUseAmbientRadiance() {
+        return useAmbientRadiance;
+    }
+
+    public void setUseAmbientRadiance(int value) {
+        useAmbientRadiance = value;
+    }
+
+    public ColorRgb getConstantRadiance() {
+        return constantRadiance;
+    }
+
+    public void setConstantRadiance(ColorRgb value) {
+        constantRadiance = value;
+    }
+
+    public ColorRgb getAmbientRadiance() {
+        return ambientRadiance;
+    }
+
+    public void setAmbientRadiance(ColorRgb value) {
+        ambientRadiance = value;
+    }
+
+    public GalerkinShaftCullMode getShaftCullMode() {
+        return shaftCullMode;
+    }
+
+    public void setShaftCullMode(GalerkinShaftCullMode value) {
+        shaftCullMode = value;
+    }
+
+    public GalerkinElement getTopCluster() {
+        return topCluster;
+    }
+
+    public void setTopCluster(GalerkinElement value) {
+        topCluster = value;
+    }
+
+    public GalerkinErrorNorm getErrorNorm() {
+        return errorNorm;
+    }
+
+    public void setErrorNorm(GalerkinErrorNorm value) {
+        errorNorm = value;
+    }
+
+    public double getRelMinElemArea() {
+        return relMinElemArea;
+    }
+
+    public void setRelMinElemArea(double value) {
+        relMinElemArea = value;
+    }
+
+    public double getRelLinkErrorThreshold() {
+        return relLinkErrorThreshold;
+    }
+
+    public void setRelLinkErrorThreshold(double value) {
+        relLinkErrorThreshold = value;
+    }
+
+    public double getRefinementMinimumArea() {
+        return refinementMinimumArea;
+    }
+
+    public void setRefinementMinimumArea(double value) {
+        refinementMinimumArea = value;
+    }
+
+    public double getRefinementRadianceErrorThreshold() {
+        return refinementRadianceErrorThreshold;
+    }
+
+    public void setRefinementRadianceErrorThreshold(double value) {
+        refinementRadianceErrorThreshold = value;
+    }
+
+    public double getRefinementPowerErrorThresholdNumerator() {
+        return refinementPowerErrorThresholdNumerator;
+    }
+
+    public void setRefinementPowerErrorThresholdNumerator(double value) {
+        refinementPowerErrorThresholdNumerator = value;
+    }
+
+    public double getRefinementMaxDirectPotential() {
+        return refinementMaxDirectPotential;
+    }
+
+    public void setRefinementMaxDirectPotential(double value) {
+        refinementMaxDirectPotential = value;
+    }
+
+    public GalerkinBasisType getBasisType() {
+        return basisType;
+    }
+
+    public void setBasisType(GalerkinBasisType value) {
+        basisType = value;
+    }
+
+    public GalerkinClusteringStrategy getClusteringStrategy() {
+        return clusteringStrategy;
+    }
+
+    public void setClusteringStrategy(GalerkinClusteringStrategy value) {
+        clusteringStrategy = value;
+    }
+
+    public ScratchVisibilityWorkspace getScratchVisibilityWorkspace() {
+        return scratchVisibilityWorkspace;
+    }
+
+    public void setScratchVisibilityWorkspace(ScratchVisibilityWorkspace value) {
+        scratchVisibilityWorkspace = value;
+    }
+
+    public int getScratchFrameBufferSize() {
+        return scratchFrameBufferSize;
+    }
+
+    public void setScratchFrameBufferSize(int value) {
+        scratchFrameBufferSize = value;
+    }
+
+    public long getLastClock() {
+        return lastClock;
+    }
+
+    public void setLastClock(long value) {
+        lastClock = value;
+    }
+
+    public double getCpuSeconds() {
+        return cpuSeconds;
+    }
+
+    public void setCpuSeconds(double value) {
+        cpuSeconds = value;
+    }
+
+    public ShaftCullStrategy getShaftCullStrategy() {
+        return shaftCullStrategy;
+    }
+
+    public void setShaftCullStrategy(ShaftCullStrategy value) {
+        shaftCullStrategy = value;
+    }
+
+    public FormFactorWorkspace getFormFactorWorkspace() {
+        return formFactorWorkspace;
+    }
 }

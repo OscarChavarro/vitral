@@ -78,7 +78,7 @@ public abstract class LightingShader extends Shader {
         TraceWorkspace workspace)
     {
         SimpleMaterial material = surface.getMaterial();
-        Vector3Dd surfaceNormal = info.normal;
+        Vector3Dd surfaceNormal = info.getNormal();
 
         if ( bumpMapEnabled ) {
             surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
@@ -102,7 +102,7 @@ public abstract class LightingShader extends Shader {
             }
             ColorRgb lightEmission = light.getEmission();
 
-            LightDirection lightDirection = light.getDirectionAndDistance(info.point);
+            LightDirection lightDirection = light.getDirectionAndDistance(info.getPoint());
             double maxShadowDistance = lightDirection.maxShadowDistance();
             if ( maxShadowDistance <= VSDK.EPSILON ) {
                 continue;
@@ -112,7 +112,7 @@ public abstract class LightingShader extends Shader {
             double lz = lightDirection.direction().z();
 
             Vector3Dd shadowDirection = new Vector3Dd(lx, ly, lz);
-            Ray lightSourceRay = new Ray(info.point, shadowDirection);
+            Ray lightSourceRay = new Ray(info.getPoint(), shadowDirection);
             double attenuation = light.evaluateLightResponseFactor(lightSourceRay);
             if ( attenuation <= 0.0 ) {
                 continue;
@@ -144,7 +144,7 @@ public abstract class LightingShader extends Shader {
 
                 if ( textureEnabled && surface.getTexture() != null ) {
                     ColorRgb textureColor =
-                        CpuTextureSamplingConfig.sample(surface.getTexture(), info.u, 1-info.v);
+                        CpuTextureSamplingConfig.sample(surface.getTexture(), info.getU(), 1-info.getV());
                     diffuseR *= textureColor.r();
                     diffuseG *= textureColor.g();
                     diffuseB *= textureColor.b();
@@ -195,9 +195,9 @@ public abstract class LightingShader extends Shader {
         TraceWorkspace workspace)
     {
         Vector3Dd shadowOrigin = new Vector3Dd(
-            info.point.x() + VSDK.EPSILON * lightDirX,
-            info.point.y() + VSDK.EPSILON * lightDirY,
-            info.point.z() + VSDK.EPSILON * lightDirZ);
+            info.getPoint().x() + VSDK.EPSILON * lightDirX,
+            info.getPoint().y() + VSDK.EPSILON * lightDirY,
+            info.getPoint().z() + VSDK.EPSILON * lightDirZ);
         Vector3Dd shadowDirection = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         Ray shadowRay = new Ray(shadowOrigin, shadowDirection);
         return ShadowTransmittance.evaluate(
@@ -213,14 +213,14 @@ public abstract class LightingShader extends Shader {
             return surfaceNormal;
         }
         Vector3Dd normalVariation =
-            CpuTextureSamplingConfig.sampleNormal(normalMap, info.u, 1-info.v);
+            CpuTextureSamplingConfig.sampleNormal(normalMap, info.getU(), 1-info.getV());
         if ( normalVariation == null ) {
             return surfaceNormal;
         }
 
         Vector3Dd baseNormal = surfaceNormal.normalized();
-        Vector3Dd surfaceTangentU = info.tangent.subtract(
-            baseNormal.multiply(baseNormal.dotProduct(info.tangent))).normalized();
+        Vector3Dd surfaceTangentU = info.getTangent().subtract(
+            baseNormal.multiply(baseNormal.dotProduct(info.getTangent()))).normalized();
         Vector3Dd surfaceTangentV = baseNormal.crossProduct(surfaceTangentU).normalized();
         Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
         Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);

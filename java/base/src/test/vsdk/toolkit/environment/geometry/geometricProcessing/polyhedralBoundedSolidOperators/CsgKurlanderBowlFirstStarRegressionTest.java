@@ -200,8 +200,8 @@ class CsgKurlanderBowlFirstStarRegressionTest
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
                 if ( isZeroAreaClosedStarDoubleWalkLoop(loop, numericContext) ) {
                     count++;
                 }
@@ -215,8 +215,8 @@ class CsgKurlanderBowlFirstStarRegressionTest
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext)
     {
         if ( loop == null ||
-             loop.boundaryStartHalfEdge == null ||
-             loop.halfEdgesList.size() < (STAR_VERTEX_COUNT - 1) * 2 ) {
+             loop.getBoundaryStartHalfEdge() == null ||
+             loop.getHalfEdgesList().size() < (STAR_VERTEX_COUNT - 1) * 2 ) {
             return false;
         }
         if ( loopAreaMagnitude(loop) > numericContext.bigEpsilon() ) {
@@ -235,8 +235,8 @@ class CsgKurlanderBowlFirstStarRegressionTest
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
                 if ( isClosedDoubleBoundaryContour(solid, loop,
                      numericContext) ) {
                     count++;
@@ -254,17 +254,17 @@ class CsgKurlanderBowlFirstStarRegressionTest
         int i;
 
         if ( loop == null ||
-             loop.boundaryStartHalfEdge == null ||
-             loop.halfEdgesList.size() < STAR_VERTEX_COUNT ) {
+             loop.getBoundaryStartHalfEdge() == null ||
+             loop.getHalfEdgesList().size() < STAR_VERTEX_COUNT ) {
             return false;
         }
 
-        for ( i = 0; i < loop.halfEdgesList.size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge halfEdge = loop.halfEdgesList.get(i);
+        for ( i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
+            _PolyhedralBoundedSolidHalfEdge halfEdge = loop.getHalfEdgesList().get(i);
             if ( halfEdge == null ||
                  halfEdge.next() == null ||
-                 halfEdge.parentEdge == null ||
-                 !hasCoincidentPartnerVertex(solid, halfEdge.startingVertex,
+                 halfEdge.getParentEdge() == null ||
+                 !hasCoincidentPartnerVertex(solid, halfEdge.getStartingVertex(),
                      numericContext) ) {
                 return false;
             }
@@ -276,16 +276,16 @@ class CsgKurlanderBowlFirstStarRegressionTest
         _PolyhedralBoundedSolidLoop loop)
     {
         _PolyhedralBoundedSolidHalfEdge halfEdge =
-            loop.boundaryStartHalfEdge;
+            loop.getBoundaryStartHalfEdge();
         int i;
 
-        for ( i = 0; i < loop.halfEdgesList.size(); i++ ) {
+        for ( i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
             if ( halfEdge == null ) {
                 return false;
             }
             halfEdge = halfEdge.next();
         }
-        return halfEdge == loop.boundaryStartHalfEdge;
+        return halfEdge == loop.getBoundaryStartHalfEdge();
     }
 
     private static boolean hasCoincidentPartnerVertex(
@@ -300,8 +300,8 @@ class CsgKurlanderBowlFirstStarRegressionTest
                 solid.getVerticesList().get(i);
             if ( candidate != vertex &&
                  PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                     candidate.position,
-                     vertex.position,
+                     candidate.getPosition(),
+                     vertex.getPosition(),
                      numericContext) ) {
                 return true;
             }
@@ -311,13 +311,13 @@ class CsgKurlanderBowlFirstStarRegressionTest
 
     private static double loopAreaMagnitude(_PolyhedralBoundedSolidLoop loop)
     {
-        _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge start = he;
         Vector3Dd normalAccumulator = new Vector3Dd();
 
         do {
-            Vector3Dd p = he.startingVertex.position;
-            Vector3Dd q = he.next().startingVertex.position;
+            Vector3Dd p = he.getStartingVertex().getPosition();
+            Vector3Dd q = he.next().getStartingVertex().getPosition();
 
             normalAccumulator = normalAccumulator.add(new Vector3Dd(
                 (p.y() - q.y()) * (p.z() + q.z()),
@@ -335,8 +335,8 @@ class CsgKurlanderBowlFirstStarRegressionTest
         int uniqueCount = 0;
         int i;
 
-        for ( i = 0; i < loop.halfEdgesList.size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge he = loop.halfEdgesList.get(i);
+        for ( i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
+            _PolyhedralBoundedSolidHalfEdge he = loop.getHalfEdgesList().get(i);
             if ( !hasPreviousMatchingPosition(loop, i, he, numericContext) ) {
                 uniqueCount++;
             }
@@ -353,10 +353,10 @@ class CsgKurlanderBowlFirstStarRegressionTest
         int i;
 
         for ( i = 0; i < currentIndex; i++ ) {
-            _PolyhedralBoundedSolidHalfEdge previous = loop.halfEdgesList.get(i);
+            _PolyhedralBoundedSolidHalfEdge previous = loop.getHalfEdgesList().get(i);
             if ( PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                     previous.startingVertex.position,
-                     current.startingVertex.position,
+                     previous.getStartingVertex().getPosition(),
+                     current.getStartingVertex().getPosition(),
                      numericContext) ) {
                 return true;
             }

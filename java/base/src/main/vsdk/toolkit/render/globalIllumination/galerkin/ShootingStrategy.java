@@ -47,7 +47,7 @@ public class ShootingStrategy {
                 maximumPower = power;
             }
 
-            if ( galerkinState.importanceDriven != 0 ) {
+            if ( galerkinState.getImportanceDriven() != 0 ) {
                 // For importance-driven progressive refinement radiosity, choose the patch
                 // with highest indirectly received potential times power.
                 double powerImportance = (galerkinGetPotential(galerkinState, patch) - directPotentials.get(patch)) * power;
@@ -58,7 +58,7 @@ public class ShootingStrategy {
             }
         }
 
-        if ( galerkinState.importanceDriven != 0 && potentialShootingPatch >= 0 ) {
+        if ( galerkinState.getImportanceDriven() != 0 && potentialShootingPatch >= 0 ) {
             return potentialShootingPatch;
         }
         return shootingPatch;
@@ -87,7 +87,7 @@ public class ShootingStrategy {
         GalerkinElement topLevelElement = galerkinState.topLevelElement(patch);
 
         if ( (topLevelElement.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) == 0 ) {
-            if ( galerkinState.clustered != 0 ) {
+            if ( galerkinState.getClustered() != 0 ) {
                 LinkingClusteredStrategy.createInitialLinks(topLevelElement, GalerkinRole.SOURCE, galerkinState);
             }
             else {
@@ -134,12 +134,12 @@ public class ShootingStrategy {
     private static void patchUpdateRadianceAndPotential(int patch, GalerkinState galerkinState, double epsilon) {
         GalerkinElement topLevelElement = galerkinState.topLevelElement(patch);
 
-        if ( galerkinState.importanceDriven != 0 ) {
+        if ( galerkinState.getImportanceDriven() != 0 ) {
             shootingPushPullPotential(topLevelElement, 0.0);
         }
         GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState, epsilon);
 
-        galerkinState.ambientRadiance = galerkinState.ambientRadiance.addScaled(galerkinState.getFaces().getFace(patch).getArea(), galerkinState.topLevelElement(patch).getUnShotRadiance()[0].toColorRgb());
+        galerkinState.setAmbientRadiance(galerkinState.getAmbientRadiance().addScaled(galerkinState.getFaces().getFace(patch).getArea(), galerkinState.topLevelElement(patch).getUnShotRadiance()[0].toColorRgb()));
     }
 
     private static void doPropagate(int shootingPatch, GalerkinState galerkinState, double epsilon) {
@@ -150,19 +150,19 @@ public class ShootingStrategy {
 
         // Recompute the colors of all patches, not only the patches that received
         // radiance from the shooting patch, since the ambient term has also changed.
-        if ( galerkinState.clustered != 0 ) {
-            if ( galerkinState.importanceDriven != 0 ) {
-                shootingPushPullPotential(galerkinState.topCluster, 0.0);
+        if ( galerkinState.getClustered() != 0 ) {
+            if ( galerkinState.getImportanceDriven() != 0 ) {
+                shootingPushPullPotential(galerkinState.getTopCluster(), 0.0);
             }
-            GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState, epsilon);
-            galerkinState.ambientRadiance = galerkinState.topCluster.getUnShotRadiance()[0].toColorRgb();
+            GalerkinBasis.pushPullRadiance(galerkinState.getTopCluster(), galerkinState, epsilon);
+            galerkinState.setAmbientRadiance(galerkinState.getTopCluster().getUnShotRadiance()[0].toColorRgb());
         }
         else {
-            galerkinState.ambientRadiance = new ColorRgb(0.0, 0.0, 0.0);
+            galerkinState.setAmbientRadiance(new ColorRgb(0.0, 0.0, 0.0));
             for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
                 patchUpdateRadianceAndPotential(faces.getFaceInOrder(i), galerkinState, epsilon);
             }
-            galerkinState.ambientRadiance = galerkinState.ambientRadiance.multiply(1.0 / galerkinState.getRadiometry().getTotalArea());
+            galerkinState.setAmbientRadiance(galerkinState.getAmbientRadiance().multiply(1.0 / galerkinState.getRadiometry().getTotalArea()));
         }
 
         galerkinState.setRadianceChanged(true);
@@ -242,7 +242,7 @@ public class ShootingStrategy {
     Returns true when converged
     */
     public static boolean doShootingStep(GalerkinState galerkinState, boolean directPotentialsUpdated, double epsilon) {
-        if ( galerkinState.importanceDriven != 0 ) {
+        if ( galerkinState.getImportanceDriven() != 0 ) {
             if ( directPotentialsUpdated ) {
                 final GalerkinFaceTable faces = galerkinState.getFaces();
                 for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
@@ -251,8 +251,8 @@ public class ShootingStrategy {
                     double potentialIncrement = galerkinState.getDirectPotentials().get(patch) - topLevelElement.getDirectPotential();
                     shootingUpdateDirectPotential(topLevelElement, potentialIncrement);
                 }
-                if ( galerkinState.clustered != 0 ) {
-                    clusterUpdatePotential(galerkinState.topCluster);
+                if ( galerkinState.getClustered() != 0 ) {
+                    clusterUpdatePotential(galerkinState.getTopCluster());
                 }
             }
             propagatePotential(galerkinState, epsilon);

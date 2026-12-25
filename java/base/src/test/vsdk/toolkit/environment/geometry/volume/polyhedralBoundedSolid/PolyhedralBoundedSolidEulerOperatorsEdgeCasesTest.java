@@ -39,7 +39,7 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
         // 1. Arrange
         PolyhedralBoundedSolid solid = createSkeletalSolid();
         _PolyhedralBoundedSolidLoop loop =
-            solid.findFace(1).boundariesList.get(0);
+            solid.findFace(1).getBoundariesList().get(0);
         PolyhedralBoundedSolidEulerOperators.smev(solid, 1, 1, 2,
             new Vector3Dd(1.0, 0.0, 0.0));
         _PolyhedralBoundedSolidHalfEdge back = loop.halfEdgeVertices(2, 1);
@@ -51,10 +51,10 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
             new Vector3Dd(0.0, 1.0, 0.0));
 
         // Assert
-        _PolyhedralBoundedSolidHalfEdge first = loop.halfEdgesList.get(0);
-        _PolyhedralBoundedSolidHalfEdge second = loop.halfEdgesList.get(1);
+        _PolyhedralBoundedSolidHalfEdge first = loop.getHalfEdgesList().get(0);
+        _PolyhedralBoundedSolidHalfEdge second = loop.getHalfEdgesList().get(1);
 
-        assertThat(loop.halfEdgesList.size()).isEqualTo(2);
+        assertThat(loop.getHalfEdgesList().size()).isEqualTo(2);
         assertThat(first.next()).isSameAs(second);
         assertThat(second.next()).isSameAs(first);
         assertThat(first.previous()).isSameAs(second);
@@ -83,7 +83,7 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
 
         // Assert
         assertThat(solid.getEdgesList().size()).isEqualTo(edgeCount - 1);
-        assertThat(face.boundariesList.size()).isEqualTo(2);
+        assertThat(face.getBoundariesList().size()).isEqualTo(2);
         assertThat(loopSizes(face)).containsExactlyInAnyOrder(1, 4);
     }
 
@@ -104,14 +104,14 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
             face.findHalfEdge(1, 5), face.findHalfEdge(5, 1));
 
         PolyhedralBoundedSolidEulerOperators.lmekr(solid,
-            face.boundariesList.get(0).halfEdgeVertices(1, 2),
-            face.boundariesList.get(1).boundaryStartHalfEdge);
+            face.getBoundariesList().get(0).halfEdgeVertices(1, 2),
+            face.getBoundariesList().get(1).getBoundaryStartHalfEdge());
 
         // Action
         String brokenReferences = describeBrokenEmanatingReferences(solid);
 
         // Assert
-        assertThat(face.boundariesList.size()).isEqualTo(1);
+        assertThat(face.getBoundariesList().size()).isEqualTo(1);
         assertThat(brokenReferences).isEmpty();
     }
 
@@ -128,20 +128,20 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
         PolyhedralBoundedSolid solid = createSquareLaminaWithStrut();
         _PolyhedralBoundedSolidFace face = solid.findFace(1);
         _PolyhedralBoundedSolidHalfEdge he = face.findHalfEdge(2);
-        int oldLoopSize = face.boundariesList.get(0).halfEdgesList.size();
+        int oldLoopSize = face.getBoundariesList().get(0).getHalfEdgesList().size();
 
         // Action
         _PolyhedralBoundedSolidFace newFace =
             PolyhedralBoundedSolidEulerOperators.lmef(solid, he, he, 9);
 
         // Assert
-        _PolyhedralBoundedSolidLoop newLoop = newFace.boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop newLoop = newFace.getBoundariesList().get(0);
 
         assertThat(newFace).isNotNull();
-        assertThat(newLoop.halfEdgesList.size()).isEqualTo(1);
-        assertThat(newLoop.boundaryStartHalfEdge.parentLoop)
+        assertThat(newLoop.getHalfEdgesList().size()).isEqualTo(1);
+        assertThat(newLoop.getBoundaryStartHalfEdge().getParentLoop())
             .isSameAs(newLoop);
-        assertThat(face.boundariesList.get(0).halfEdgesList.size())
+        assertThat(face.getBoundariesList().get(0).getHalfEdgesList().size())
             .isEqualTo(oldLoopSize + 1);
     }
 
@@ -160,8 +160,8 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
         _PolyhedralBoundedSolidHalfEdge he =
-            face.boundariesList.get(0).boundaryStartHalfEdge;
-        int baseVertexId = he.startingVertex.id;
+            face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
+        int baseVertexId = he.getStartingVertex().getId();
         PolyhedralBoundedSolidEulerOperators.lmev(solid, he, he, 99,
             new Vector3Dd(0.0, 0.0, -0.5));
 
@@ -200,9 +200,9 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidHalfEdge he1 = solid.getPolygonsList().get(0)
-            .boundariesList.get(0).boundaryStartHalfEdge;
+            .getBoundariesList().get(0).getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge he2 = solid.getPolygonsList().get(1)
-            .boundariesList.get(0).boundaryStartHalfEdge;
+            .getBoundariesList().get(0).getBoundaryStartHalfEdge();
 
         // Action
         _PolyhedralBoundedSolidFace newFace =
@@ -232,12 +232,12 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
             face.findHalfEdge(1, 5), face.findHalfEdge(5, 1));
 
         // Assert
-        _PolyhedralBoundedSolidLoop ring = face.boundariesList.get(1);
+        _PolyhedralBoundedSolidLoop ring = face.getBoundariesList().get(1);
 
-        assertThat(face.boundariesList.size()).isEqualTo(2);
-        assertThat(ring.halfEdgesList.size()).isEqualTo(1);
-        assertThat(ring.boundaryStartHalfEdge.parentEdge).isNull();
-        assertThat(ring.boundaryStartHalfEdge.startingVertex.id).isEqualTo(5);
+        assertThat(face.getBoundariesList().size()).isEqualTo(2);
+        assertThat(ring.getHalfEdgesList().size()).isEqualTo(1);
+        assertThat(ring.getBoundaryStartHalfEdge().getParentEdge()).isNull();
+        assertThat(ring.getBoundaryStartHalfEdge().getStartingVertex().getId()).isEqualTo(5);
     }
 
     private static PolyhedralBoundedSolid createSkeletalSolid()
@@ -277,8 +277,8 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
         java.util.ArrayList<Integer> sizes = new java.util.ArrayList<>();
         int i;
 
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            sizes.add(face.boundariesList.get(i).halfEdgesList.size());
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            sizes.add(face.getBoundariesList().get(i).getHalfEdgesList().size());
         }
         return sizes;
     }
@@ -296,18 +296,18 @@ class PolyhedralBoundedSolidEulerOperatorsEdgeCasesTest
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex vertex =
                 solid.getVerticesList().get(i);
-            _PolyhedralBoundedSolidHalfEdge he = vertex.emanatingHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = vertex.getEmanatingHalfEdge();
 
             if ( he == null ) {
-                report.append(" v").append(vertex.id).append(":null");
+                report.append(" v").append(vertex.getId()).append(":null");
                 continue;
             }
-            if ( he.startingVertex != vertex ) {
-                report.append(" v").append(vertex.id).append(":wrongStart");
+            if ( he.getStartingVertex() != vertex ) {
+                report.append(" v").append(vertex.getId()).append(":wrongStart");
             }
-            if ( he.parentLoop == null ||
-                 !he.parentLoop.halfEdgesList.locateWindowAtElem(he) ) {
-                report.append(" v").append(vertex.id).append(":notInLoop");
+            if ( he.getParentLoop() == null ||
+                 !he.getParentLoop().getHalfEdgesList().locateWindowAtElem(he) ) {
+                report.append(" v").append(vertex.getId()).append(":notInLoop");
             }
         }
         return report.toString();

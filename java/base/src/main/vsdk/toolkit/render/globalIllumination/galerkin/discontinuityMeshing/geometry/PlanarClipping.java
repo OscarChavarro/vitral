@@ -23,7 +23,7 @@ public final class PlanarClipping {
     }
 
     private static double cross(Vector2Dd a, Vector2Dd b) {
-        return a.x * b.y - a.y * b.x;
+        return a.x() * b.y() - a.y() * b.x();
     }
 
     private static double distanceToSegment(Vector2Dd p, Vector2Dd a, Vector2Dd b) {
@@ -32,7 +32,7 @@ public final class PlanarClipping {
         double t = 0.0;
         if ( lengthSquared > 0.0 ) {
             final Vector2Dd ap = p.subtract(a);
-            t = (ap.x * ab.x + ap.y * ab.y) / lengthSquared;
+            t = (ap.x() * ab.x() + ap.y() * ab.y()) / lengthSquared;
             t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
         }
         return p.subtract(a.add(ab.multiply(t))).length();
@@ -165,21 +165,21 @@ public final class PlanarClipping {
     /** 1 inside, 0 on the boundary (within tolerance), -1 outside; even-odd over all loops */
     public static int classifyPoint(Polygon2D polygon, Vector2Dd point, double tolerance) {
         boolean inside = false;
-        for ( int l = 0; l < polygon.loops.size(); l++ ) {
-            final List<Vertex2D> loop = polygon.loops.get(l).vertices;
+        for ( int l = 0; l < polygon.getLoops().size(); l++ ) {
+            final List<Vertex2D> loop = polygon.getLoops().get(l).getVertices();
             final int n = loop.size();
             if ( n < 3 ) {
                 continue;
             }
             for ( int i = 0, j = n - 1; i < n; j = i++ ) {
-                final Vector2Dd vi = new Vector2Dd(loop.get(i).x, loop.get(i).y);
-                final Vector2Dd vj = new Vector2Dd(loop.get(j).x, loop.get(j).y);
+                final Vector2Dd vi = new Vector2Dd(loop.get(i).getX(), loop.get(i).getY());
+                final Vector2Dd vj = new Vector2Dd(loop.get(j).getX(), loop.get(j).getY());
                 if ( distanceToSegment(point, vj, vi) <= tolerance ) {
                     return 0;
                 }
-                if ( (vi.y > point.y) != (vj.y > point.y) ) {
-                    final double x = vj.x + (point.y - vj.y) * (vi.x - vj.x) / (vi.y - vj.y);
-                    if ( point.x < x ) {
+                if ( (vi.y() > point.y()) != (vj.y() > point.y()) ) {
+                    final double x = vj.x() + (point.y() - vj.y()) * (vi.x() - vj.x()) / (vi.y() - vj.y());
+                    if ( point.x() < x ) {
                         inside = !inside;
                     }
                 }
@@ -190,8 +190,8 @@ public final class PlanarClipping {
 
     /** Whether the polygon has a loop with 3 vertices or more */
     public static boolean hasArea(Polygon2D polygon) {
-        for ( int l = 0; l < polygon.loops.size(); l++ ) {
-            if ( polygon.loops.get(l).vertices.size() >= 3 ) {
+        for ( int l = 0; l < polygon.getLoops().size(); l++ ) {
+            if ( polygon.getLoops().get(l).getVertices().size() >= 3 ) {
                 return true;
             }
         }
@@ -217,15 +217,15 @@ public final class PlanarClipping {
         final double[] cuts = new double[MAXIMUM_CUTS + 2];
         int numberOfCuts = 0;
         cuts[numberOfCuts++] = 0.0;
-        for ( int l = 0; l < polygon.loops.size(); l++ ) {
-            final List<Vertex2D> loop = polygon.loops.get(l).vertices;
+        for ( int l = 0; l < polygon.getLoops().size(); l++ ) {
+            final List<Vertex2D> loop = polygon.getLoops().get(l).getVertices();
             final int n = loop.size();
             if ( n < 3 ) {
                 continue;
             }
             for ( int i = 0; i < n && numberOfCuts < MAXIMUM_CUTS; i++ ) {
-                final Vector2Dd p = new Vector2Dd(loop.get(i).x, loop.get(i).y);
-                final Vector2Dd q = new Vector2Dd(loop.get((i + 1) % n).x, loop.get((i + 1) % n).y);
+                final Vector2Dd p = new Vector2Dd(loop.get(i).getX(), loop.get(i).getY());
+                final Vector2Dd q = new Vector2Dd(loop.get((i + 1) % n).getX(), loop.get((i + 1) % n).getY());
                 final Vector2Dd e = q.subtract(p);
                 final double denominator = cross(d, e);
                 if ( Math.abs(denominator) <= 1.0e-12 * length * e.length() ) {
@@ -281,15 +281,15 @@ public final class PlanarClipping {
     /** Fills a new polygon (one empty loop, as constructed) with one loop of the points */
     public static void setPolygon(List<Vector2Dd> points, Polygon2D target) {
         for ( int i = 0; i < points.size(); i++ ) {
-            target.addVertex(points.get(i).x, points.get(i).y);
+            target.addVertex(points.get(i).x(), points.get(i).y());
         }
     }
 
     /** Fills a new polygon (one empty loop, as constructed) with the loops of source with 3 vertices or more */
     public static void copyPolygon(Polygon2D source, Polygon2D target) {
         boolean first = true;
-        for ( int l = 0; l < source.loops.size(); l++ ) {
-            final List<Vertex2D> loop = source.loops.get(l).vertices;
+        for ( int l = 0; l < source.getLoops().size(); l++ ) {
+            final List<Vertex2D> loop = source.getLoops().get(l).getVertices();
             if ( loop.size() < 3 ) {
                 continue;
             }
@@ -298,7 +298,7 @@ public final class PlanarClipping {
             }
             first = false;
             for ( int i = 0; i < loop.size(); i++ ) {
-                target.addVertex(loop.get(i).x, loop.get(i).y);
+                target.addVertex(loop.get(i).getX(), loop.get(i).getY());
             }
         }
     }
@@ -313,11 +313,11 @@ public final class PlanarClipping {
     public static void sanitizePolygon(Polygon2D source, double mergeDistance, double minimumWidth, Polygon2D target) {
         boolean first = true;
         final ArrayList<Vector2Dd> loop = new ArrayList<>();
-        for ( int l = 0; l < source.loops.size(); l++ ) {
-            final List<Vertex2D> vertices = source.loops.get(l).vertices;
+        for ( int l = 0; l < source.getLoops().size(); l++ ) {
+            final List<Vertex2D> vertices = source.getLoops().get(l).getVertices();
             loop.clear();
             for ( int i = 0; i < vertices.size(); i++ ) {
-                final Vector2Dd p = new Vector2Dd(vertices.get(i).x, vertices.get(i).y);
+                final Vector2Dd p = new Vector2Dd(vertices.get(i).getX(), vertices.get(i).getY());
                 if ( loop.size() == 0 || p.subtract(loop.get(loop.size() - 1)).length() > mergeDistance ) {
                     loop.add(p);
                 }
@@ -361,13 +361,13 @@ public final class PlanarClipping {
             }
             first = false;
             for ( int i = 0; i < n; i++ ) {
-                target.addVertex(loop.get(i).x, loop.get(i).y);
+                target.addVertex(loop.get(i).x(), loop.get(i).y());
             }
         }
     }
 
     private static boolean lexicographicallyBefore(Vector2Dd a, Vector2Dd b) {
-        return a.x < b.x || (a.x == b.x && a.y < b.y);
+        return a.x() < b.x() || (a.x() == b.x() && a.y() < b.y());
     }
 
     /**

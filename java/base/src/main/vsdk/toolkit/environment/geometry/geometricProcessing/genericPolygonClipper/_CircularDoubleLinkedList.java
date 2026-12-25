@@ -38,19 +38,19 @@ public class _CircularDoubleLinkedList<E> { //Circular.
     public void add(E data) {
         _DoubleLinkedListNode<E> newNode = new _DoubleLinkedListNode<E>();
 
-        newNode.data = data;
+        newNode.setData(data);
         if ( head == null ) {
-            newNode.previous = newNode;
-            newNode.next = newNode;
-            newNode.isHead = true;
+            newNode.setPrevious(newNode);
+            newNode.setNext(newNode);
+            newNode.setHead(true);
             head = newNode;
             currentSize = 1;
         } else {
-            newNode.previous = head.previous;
-            newNode.next = head;
-            newNode.isHead = false;
-            head.previous.next = newNode;
-            head.previous = newNode;
+            newNode.setPrevious(head.getPrevious());
+            newNode.setNext(head);
+            newNode.setHead(false);
+            head.getPrevious().setNext(newNode);
+            head.setPrevious(newNode);
             ++currentSize;
         }
     }
@@ -72,27 +72,27 @@ public class _CircularDoubleLinkedList<E> { //Circular.
             return;
         }
         newNode = new _DoubleLinkedListNode<E>();
-        newNode.data = data;
+        newNode.setData(data);
         if ( ind == 0 ) {
-            head.previous.next = newNode;
-            newNode.previous = head.previous;
-            newNode.next = head;
-            newNode.isHead = true;
-            head.previous = newNode;
-            head.isHead = false;
+            head.getPrevious().setNext(newNode);
+            newNode.setPrevious(head.getPrevious());
+            newNode.setNext(head);
+            newNode.setHead(true);
+            head.setPrevious(newNode);
+            head.setHead(false);
             head = newNode;
             ++currentSize;
             return;
         }
         iterator = head;
         for ( i = 0; i < ind; ++i ) {
-            iterator = iterator.next;
+            iterator = iterator.getNext();
         }
-        iterator.previous.next = newNode;
-        newNode.previous = iterator.previous;
-        newNode.next = iterator;
-        newNode.isHead = false;
-        iterator.previous = newNode;
+        iterator.getPrevious().setNext(newNode);
+        newNode.setPrevious(iterator.getPrevious());
+        newNode.setNext(iterator);
+        newNode.setHead(false);
+        iterator.setPrevious(newNode);
         ++currentSize;
     }
 
@@ -117,17 +117,17 @@ public class _CircularDoubleLinkedList<E> { //Circular.
             return;
         }
         if ( ind == 0 ) {
-            head.previous.next = head.next;
-            head.next.previous = head.previous;
-            head = head.next;
-            head.isHead = true;
+            head.getPrevious().setNext(head.getNext());
+            head.getNext().setPrevious(head.getPrevious());
+            head = head.getNext();
+            head.setHead(true);
         } else {
             iterator = head;
             for ( i = 0; i < ind; ++i ) {
-                iterator = iterator.next;
+                iterator = iterator.getNext();
             }
-            iterator.previous.next = iterator.next;
-            iterator.next.previous = iterator.previous;
+            iterator.getPrevious().setNext(iterator.getNext());
+            iterator.getNext().setPrevious(iterator.getPrevious());
         }
         --currentSize;
     }
@@ -142,7 +142,7 @@ public class _CircularDoubleLinkedList<E> { //Circular.
     public _DoubleLinkedListNode<E> insertBefore(E data, _DoubleLinkedListNode<E> node) {
         _DoubleLinkedListNode<E> newNode;
 
-        if ( (node.isHead && node != head) || head == null ) {
+        if ( (node.isHead() && node != head) || head == null ) {
             String msg;
             msg = "Circ double linked list error: the node not belongs to this"
                 + "linked list, insert before this node will corrupt both linked lists.";
@@ -150,20 +150,20 @@ public class _CircularDoubleLinkedList<E> { //Circular.
             return null;
         }
         newNode = new _DoubleLinkedListNode<E>();
-        newNode.data = data;
+        newNode.setData(data);
         if ( node == head ) {
-            head.previous.next = newNode;
-            newNode.isHead = true;
-            newNode.previous = head.previous;
-            newNode.next = head;
-            head.isHead = false;
-            head.previous = newNode;
+            head.getPrevious().setNext(newNode);
+            newNode.setHead(true);
+            newNode.setPrevious(head.getPrevious());
+            newNode.setNext(head);
+            head.setHead(false);
+            head.setPrevious(newNode);
             head = newNode;
         } else {
-            node.previous.next = newNode;
-            newNode.previous = node.previous;
-            newNode.next = node;
-            node.previous = newNode;
+            node.getPrevious().setNext(newNode);
+            newNode.setPrevious(node.getPrevious());
+            newNode.setNext(node);
+            node.setPrevious(newNode);
         }
         ++currentSize;
         return newNode;

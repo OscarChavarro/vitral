@@ -62,8 +62,8 @@ class DiscontinuityTableTest {
         final DiscontinuitySegment moved = segment.withEnds(new Vector2Dd(3, 4), new Vector2Dd(5, 6));
 
         // Assert
-        expectDoubleEq(3.0, moved.getStart().x);
-        expectDoubleEq(6.0, moved.getEnd().y);
+        expectDoubleEq(3.0, moved.getStart().x());
+        expectDoubleEq(6.0, moved.getEnd().y());
         expectTrue(moved.getType() == DiscontinuitySegment.Type.EV);
         expectEq(2, moved.getLevel());
         expectEq(5, moved.getSource());

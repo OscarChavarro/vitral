@@ -38,9 +38,9 @@ public class _PolyhedralBoundedSolidFaceValidator
     public static double faceArea(_PolyhedralBoundedSolidFace face)
     {
         double area = 0.0;
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             if ( he == null ) {
                 continue;
             }
@@ -52,8 +52,8 @@ public class _PolyhedralBoundedSolidFaceValidator
                     break;
                 }
                 vectorArea = vectorArea.add(
-                    he.startingVertex.position.crossProduct(
-                        next.startingVertex.position));
+                    he.getStartingVertex().getPosition().crossProduct(
+                        next.getStartingVertex().getPosition()));
                 he = next;
             } while ( he != start );
             area += 0.5 * vectorArea.length();
@@ -88,9 +88,9 @@ public class _PolyhedralBoundedSolidFaceValidator
         _PolyhedralBoundedSolidFace face)
     {
         ArrayList<FaceSegment> segments = new ArrayList<FaceSegment>();
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             if ( he == null ) {
                 continue;
             }
@@ -100,8 +100,8 @@ public class _PolyhedralBoundedSolidFaceValidator
                 if ( next == null ) {
                     break;
                 }
-                segments.add(new FaceSegment(he.startingVertex.position,
-                    next.startingVertex.position));
+                segments.add(new FaceSegment(he.getStartingVertex().getPosition(),
+                    next.getStartingVertex().getPosition()));
                 he = next;
             } while ( he != start );
         }

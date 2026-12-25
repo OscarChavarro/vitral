@@ -239,18 +239,18 @@ class PrismTest
             // Assert
             assertThat(fromPrismStatus).isEqualTo(RaySolidQueryStatus.Supported);
             assertThat(fromBoxStatus).isEqualTo(RaySolidQueryStatus.Supported);
-            assertThat(fromPrism.boundaries.size()).isEqualTo(fromBox.boundaries.size());
-            assertThat(fromPrism.insideSegments.size()).isEqualTo(fromBox.insideSegments.size());
-            for ( int j = 0; j < fromBox.boundaries.size(); j++ ) {
-                expectNear(fromPrism.boundaries.get(j).t, fromBox.boundaries.get(j).t, 1e-9);
+            assertThat(fromPrism.getBoundaries().size()).isEqualTo(fromBox.getBoundaries().size());
+            assertThat(fromPrism.getInsideSegments().size()).isEqualTo(fromBox.getInsideSegments().size());
+            for ( int j = 0; j < fromBox.getBoundaries().size(); j++ ) {
+                expectNear(fromPrism.getBoundaries().get(j).getT(), fromBox.getBoundaries().get(j).getT(), 1e-9);
             }
-            for ( int j = 0; j < fromBox.insideSegments.size(); j++ ) {
-                expectEq(fromPrism.insideSegments.get(j), fromBox.insideSegments.get(j));
+            for ( int j = 0; j < fromBox.getInsideSegments().size(); j++ ) {
+                expectEq(fromPrism.getInsideSegments().get(j), fromBox.getInsideSegments().get(j));
             }
             assertThat(prismStatus).isEqualTo(boxStatus);
             if ( prismStatus == RayFirstHitStatus.Hit ) {
                 expectNear(prismHit.getHitDistance(), boxHit.getHitDistance(), 1e-9);
-                expectNear(prismHit.normal.dotProduct(boxHit.normal), 1.0, 1e-9);
+                expectNear(prismHit.getNormal().dotProduct(boxHit.getNormal()), 1.0, 1e-9);
                 compared++;
             }
         }
@@ -278,19 +278,19 @@ class PrismTest
 
         // Assert
         assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries.size()).isEqualTo(4);
-        expectNear(result.boundaries.get(0).t, 1.0, EPS);
-        expectNear(result.boundaries.get(1).t, 2.0, EPS);
-        expectNear(result.boundaries.get(2).t, 3.0, EPS);
-        expectNear(result.boundaries.get(3).t, 4.0, EPS);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
-        expectTrue(result.insideSegments.get(3));
-        expectFalse(result.insideSegments.get(4));
+        assertThat(result.getBoundaries().size()).isEqualTo(4);
+        expectNear(result.getBoundaries().get(0).getT(), 1.0, EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 2.0, EPS);
+        expectNear(result.getBoundaries().get(2).getT(), 3.0, EPS);
+        expectNear(result.getBoundaries().get(3).getT(), 4.0, EPS);
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
+        expectTrue(result.getInsideSegments().get(3));
+        expectFalse(result.getInsideSegments().get(4));
         assertThat(hitStatus).isEqualTo(RayFirstHitStatus.Hit);
         expectNear(hit.getHitDistance(), 0.5, EPS);
-        expectNear(hit.normal.x(), -1.0, EPS);
+        expectNear(hit.getNormal().x(), -1.0, EPS);
     }
 
     @Test
@@ -308,10 +308,10 @@ class PrismTest
         // Line x + y = 2: enters at the convex corner (0,2), goes through the
         // reflex corner (1,1) without leaving the base, and leaves at (2,0)
         assertThat(firstStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries.size()).isEqualTo(2);
+        assertThat(result.getBoundaries().size()).isEqualTo(2);
         // (Ray normalizes its direction: t is a distance)
-        expectNear(result.boundaries.get(0).t, 1.0 * Math.sqrt(2.0), EPS);
-        expectNear(result.boundaries.get(1).t, 3.0 * Math.sqrt(2.0), EPS);
+        expectNear(result.getBoundaries().get(0).getT(), 1.0 * Math.sqrt(2.0), EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 3.0 * Math.sqrt(2.0), EPS);
 
         // Action
         RaySolidQueryStatus secondStatus = prism.classifyRay(ray(-1, -1, 0.5, 1, 1, 0),
@@ -321,9 +321,9 @@ class PrismTest
         // Line y = x: inside from the corner (0,0) to the reflex corner (1,1),
         // where it enters the notch; it touches the corner (2,2) of the right arm
         assertThat(secondStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries.size()).isEqualTo(2);
-        expectNear(result.boundaries.get(0).t, 1.0 * Math.sqrt(2.0), EPS);
-        expectNear(result.boundaries.get(1).t, 2.0 * Math.sqrt(2.0), EPS);
+        assertThat(result.getBoundaries().size()).isEqualTo(2);
+        expectNear(result.getBoundaries().get(0).getT(), 1.0 * Math.sqrt(2.0), EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 2.0 * Math.sqrt(2.0), EPS);
 
         // Action
         RaySolidQueryStatus thirdStatus = prism.classifyRay(ray(2, -1, 0.5, 1, 1, 0),
@@ -332,9 +332,9 @@ class PrismTest
         // Assert
         // Line touching the convex corner (3,0) only: no interior
         assertThat(thirdStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        expectEq(result.boundaries.size(), 0);
-        assertThat(result.insideSegments.size()).isEqualTo(1);
-        expectFalse(result.insideSegments.get(0));
+        expectEq(result.getBoundaries().size(), 0);
+        assertThat(result.getInsideSegments().size()).isEqualTo(1);
+        expectFalse(result.getInsideSegments().get(0));
     }
 
     @Test
@@ -359,7 +359,7 @@ class PrismTest
         expectEq(secondStatus, RaySolidQueryStatus.Indeterminate);
         // On the plane of the top cap, but away from the base: a miss
         expectEq(thirdStatus, RaySolidQueryStatus.Supported);
-        expectEq(result.boundaries.size(), 0);
+        expectEq(result.getBoundaries().size(), 0);
     }
 
     @Test
@@ -376,7 +376,7 @@ class PrismTest
         // Assert
         assertThat(firstHitStatus).isEqualTo(RayFirstHitStatus.Hit);
         expectNear(hit.getHitDistance(), 4.0, EPS);
-        expectNear(hit.normal.z(), 1.0, EPS);
+        expectNear(hit.getNormal().z(), 1.0, EPS);
 
         // Action
         RayFirstHitStatus secondHitStatus = prism.queryFirstHit(ray(1.5, 1.5, 5, 0, 0, -1),
@@ -390,7 +390,7 @@ class PrismTest
         // From below, the bottom cap
         assertThat(thirdHitStatus).isEqualTo(RayFirstHitStatus.Hit);
         expectNear(hit.getHitDistance(), 1.0, EPS);
-        expectNear(hit.normal.z(), -1.0, EPS);
+        expectNear(hit.getNormal().z(), -1.0, EPS);
     }
 
     @Test
@@ -413,7 +413,7 @@ class PrismTest
         assertThat(prism.hasValidParameters()).isTrue();
         assertThat(hitFound).isTrue();
         expectNear(hit.getHitDistance(), 4.0, EPS);
-        expectNear(hit.normal.x(), 1.0, EPS);
+        expectNear(hit.getNormal().x(), 1.0, EPS);
     }
 
     @Test
@@ -507,14 +507,14 @@ class PrismTest
         assertThat(outerLeafAdded).isTrue();
         assertThat(innerLeafAdded).isTrue();
         assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries.size()).isEqualTo(4);
-        expectNear(result.boundaries.get(0).t, 3.0, EPS);
-        expectNear(result.boundaries.get(1).t, 4.0, EPS);
-        expectNear(result.boundaries.get(2).t, 6.0, EPS);
-        expectNear(result.boundaries.get(3).t, 7.0, EPS);
+        assertThat(result.getBoundaries().size()).isEqualTo(4);
+        expectNear(result.getBoundaries().get(0).getT(), 3.0, EPS);
+        expectNear(result.getBoundaries().get(1).getT(), 4.0, EPS);
+        expectNear(result.getBoundaries().get(2).getT(), 6.0, EPS);
+        expectNear(result.getBoundaries().get(3).getT(), 7.0, EPS);
         assertThat(hitFound).isTrue();
         expectNear(hit.getHitDistance(), 1.0, EPS);
-        expectLt(hit.normal.x(), 0.0);
+        expectLt(hit.getNormal().x(), 0.0);
     }
 
     @Test
@@ -558,7 +558,7 @@ class PrismTest
         for ( int i = 0; i < base.size(); i++ ) {
             Vector2Dd a = base.get(i);
             Vector2Dd b = base.get((i + 1) % base.size());
-            polygonArea += 0.5 * (a.x * b.y - b.x * a.y);
+            polygonArea += 0.5 * (a.x() * b.y() - b.x() * a.y());
         }
         assertThat(triangleCount).isEqualTo(10);
         assertThat(triangles.size()).isEqualTo(30);
@@ -566,7 +566,7 @@ class PrismTest
             Vector2Dd a = base.get(triangles.get(i));
             Vector2Dd b = base.get(triangles.get(i + 1));
             Vector2Dd c = base.get(triangles.get(i + 2));
-            double area = 0.5 * ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y));
+            double area = 0.5 * ((b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y()));
             expectGt(area, 0.0);
             trianglesArea += area;
         }

@@ -317,7 +317,7 @@ public class InstrumentViewController extends Controller
     */
     public boolean processKeyPressedEvent(KeyEvent e)
     {
-        switch ( e.keycode ) {
+        switch ( e.getKeycode() ) {
           case KeyEvent.KEY_LEFT:
             view.moveTypingOctave(-1);
             return true;

@@ -43,10 +43,10 @@ class VoxelVolumeTest
         // Assert
         assertThat(intersects).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(5.0, offset(EPS));
-        assertThat(hit.normal.x()).isCloseTo(0.0, offset(EPS));
-        assertThat(hit.normal.y()).isCloseTo(0.0, offset(EPS));
-        assertThat(hit.normal.z()).isCloseTo(1.0, offset(EPS));
-        assertThat(hit.point.z()).isCloseTo(0.0, offset(EPS));
+        assertThat(hit.getNormal().x()).isCloseTo(0.0, offset(EPS));
+        assertThat(hit.getNormal().y()).isCloseTo(0.0, offset(EPS));
+        assertThat(hit.getNormal().z()).isCloseTo(1.0, offset(EPS));
+        assertThat(hit.getPoint().z()).isCloseTo(0.0, offset(EPS));
     }
 
     @Test
@@ -79,7 +79,7 @@ class VoxelVolumeTest
         // Assert
         assertThat(intersects).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(4.0, offset(EPS));
-        assertThat(hit.normal.x()).isCloseTo(-1.0, offset(EPS));
+        assertThat(hit.getNormal().x()).isCloseTo(-1.0, offset(EPS));
     }
 
     @Test
@@ -100,7 +100,7 @@ class VoxelVolumeTest
         // Assert
         assertThat(intersects).isTrue();
         assertThat(hit.getRay().getT()).isCloseTo(1.25, offset(EPS));
-        assertThat(hit.normal.x()).isCloseTo(-1.0, offset(EPS));
+        assertThat(hit.getNormal().x()).isCloseTo(-1.0, offset(EPS));
     }
 
     @Test

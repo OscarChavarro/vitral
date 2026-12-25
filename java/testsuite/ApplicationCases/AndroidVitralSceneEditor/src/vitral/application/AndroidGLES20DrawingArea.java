@@ -117,7 +117,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
 
     public Camera getCamera()
     {
-        return getScene().camera;
+        return getScene().getCamera();
     } 
 
     public void toggleObjectRotation()
@@ -153,7 +153,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
         b.setGeometry(g);
         b.setTexture(texture);
         
-        scene.scene.getSimpleBodies().add(0, b);
+        scene.getScene().getSimpleBodies().add(0, b);
     }
     
     public void selectObject(int o)
@@ -164,9 +164,9 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
 
         for ( i = 0; 
               i < numberOfAffectedObjectsOnScene &&
-              scene.scene.getSimpleBodies().size() > 0;
+              scene.getScene().getSimpleBodies().size() > 0;
               i++ ) {
-            scene.scene.getSimpleBodies().remove(0);
+            scene.getScene().getSimpleBodies().remove(0);
         }
        
         Box box;
@@ -225,7 +225,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
             //Matrix4x4d orig = b.getRotation();
             //Matrix4x4d modified = orig.multiply(R);
             b.setRotation(R);
-            scene.scene.getSimpleBodies().add(b);
+            scene.getScene().getSimpleBodies().add(b);
         }
         numberOfAffectedObjectsOnScene =
                 source.getSimpleBodies().size();
@@ -257,7 +257,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
             1, -1, 1, 0, 1, 0,
             -0.6, -2, 2, 0, 0, 1};
 
-        ArrayList<Light> list = getScene().scene.getLights();
+        ArrayList<Light> list = getScene().getScene().getLights();
         while ( !list.isEmpty() ) {
             list.remove(0);
         }
@@ -547,7 +547,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
         glLoadIdentity();
 
         // Move light around center...
-        ArrayList<Light> l = getScene().scene.getLights();
+        ArrayList<Light> l = getScene().getScene().getLights();
         if ( withLightRotation && l.size() > 0 ) {
             l.get(0).setPosition(new Vector3Dd(firstLightRadius, 0, 0));
             Matrix4x4d RL = new Matrix4x4d();
@@ -569,9 +569,9 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
         if ( withObjectRotation ) {
             int i;
             
-            for ( i = 0; scene.scene.getSimpleBodies().size() >= 1 &&
+            for ( i = 0; scene.getScene().getSimpleBodies().size() >= 1 &&
                     i < numberOfAffectedObjectsOnScene; i++ ) {
-                SimpleBody b = scene.scene.getSimpleBodies().get(i);
+                SimpleBody b = scene.getScene().getSimpleBodies().get(i);
                 Matrix4x4d original = b.getRotation();
                 Matrix4x4d delta = new Matrix4x4d();
                 delta = delta.axisRotation(Math.toRadians(1.0), new Vector3Dd(0, 0, 1));
@@ -729,7 +729,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
             return;
         }
 
-        getScene().camera.updateViewportResize(width, height);
+        getScene().getCamera().updateViewportResize(width, height);
     }
 
     public void onSurfaceCreated(GL10 glUnused, EGLConfig configUnused) {
@@ -814,7 +814,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
     
     public void clearSceneFromObjects()
     {
-        scene.scene.getSimpleBodies().clear();
+        scene.getScene().getSimpleBodies().clear();
     }
 
     @Override
@@ -949,7 +949,7 @@ implements GLSurfaceView.Renderer, View.OnTouchListener {
             toggleLightRotation();
             break;
           case 20:
-            prepareLights(scene.scene.getLights().size()+1);
+            prepareLights(scene.getScene().getLights().size()+1);
             break;
           case 21:
             getScene().addRandomSphere();

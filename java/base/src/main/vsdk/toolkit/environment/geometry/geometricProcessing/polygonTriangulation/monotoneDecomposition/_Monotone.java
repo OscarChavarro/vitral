@@ -74,10 +74,10 @@ public final class _Monotone {
     */
     private static int findSlot(_VertexChain vertex, Vector2Dd other) {
         int slot = 0;
-        for (int i = 1; i < vertex.adjacencySlotCount; i++) {
-            if (isCloserEdge(vertex.point,
-                    vertexChains[vertex.adjacentVertexIndices[i]].point,
-                    vertexChains[vertex.adjacentVertexIndices[slot]].point, other)) {
+        for (int i = 1; i < vertex.getAdjacencySlotCount(); i++) {
+            if (isCloserEdge(vertex.getPoint(),
+                    vertexChains[vertex.getAdjacentVertexIndices()[i]].getPoint(),
+                    vertexChains[vertex.getAdjacentVertexIndices()[slot]].getPoint(), other)) {
                 slot = i;
             }
         }
@@ -94,8 +94,8 @@ public final class _Monotone {
         _VertexChain vp0 = vertexChains[v0];
         _VertexChain vp1 = vertexChains[v1];
 
-        if (vp0.adjacencySlotCount >= vp0.adjacentVertexIndices.length ||
-            vp1.adjacencySlotCount >= vp1.adjacentVertexIndices.length ||
+        if (vp0.getAdjacencySlotCount() >= vp0.getAdjacentVertexIndices().length ||
+            vp1.getAdjacencySlotCount() >= vp1.getAdjacentVertexIndices().length ||
             nextMonotonePolygonIndex + 1 >= monotonePolygonEntryNode.length ||
             nextChainNodeIndex + 2 >= monotoneChainNodes.length) {
             throw new VSDKFatalException(_Construct.INVALID_CONTOURS);
@@ -103,40 +103,40 @@ public final class _Monotone {
 
         mnew = newMonotone();
 
-        int ip = findSlot(vp0, vp1.point);
-        int iq = findSlot(vp1, vp0.point);
+        int ip = findSlot(vp0, vp1.getPoint());
+        int iq = findSlot(vp1, vp0.getPoint());
 
-        int p = vp0.chainNodeIndicesByAdjacency[ip];
-        int q = vp1.chainNodeIndicesByAdjacency[iq];
+        int p = vp0.getChainNodeIndicesByAdjacency()[ip];
+        int q = vp1.getChainNodeIndicesByAdjacency()[iq];
 
         int i = newChainElement();
         int j = newChainElement();
 
-        monotoneChainNodes[i].vertexIndex = v0;
-        monotoneChainNodes[j].vertexIndex = v1;
+        monotoneChainNodes[i].setVertexIndex(v0);
+        monotoneChainNodes[j].setVertexIndex(v1);
 
-        monotoneChainNodes[i].nextNodeIndex = monotoneChainNodes[p].nextNodeIndex;
-        monotoneChainNodes[monotoneChainNodes[p].nextNodeIndex].previousNodeIndex = i;
-        monotoneChainNodes[i].previousNodeIndex = j;
-        monotoneChainNodes[j].nextNodeIndex = i;
-        monotoneChainNodes[j].previousNodeIndex = monotoneChainNodes[q].previousNodeIndex;
-        monotoneChainNodes[monotoneChainNodes[q].previousNodeIndex].nextNodeIndex = j;
+        monotoneChainNodes[i].setNextNodeIndex(monotoneChainNodes[p].getNextNodeIndex());
+        monotoneChainNodes[monotoneChainNodes[p].getNextNodeIndex()].setPreviousNodeIndex(i);
+        monotoneChainNodes[i].setPreviousNodeIndex(j);
+        monotoneChainNodes[j].setNextNodeIndex(i);
+        monotoneChainNodes[j].setPreviousNodeIndex(monotoneChainNodes[q].getPreviousNodeIndex());
+        monotoneChainNodes[monotoneChainNodes[q].getPreviousNodeIndex()].setNextNodeIndex(j);
 
-        monotoneChainNodes[p].nextNodeIndex = q;
-        monotoneChainNodes[q].previousNodeIndex = p;
+        monotoneChainNodes[p].setNextNodeIndex(q);
+        monotoneChainNodes[q].setPreviousNodeIndex(p);
 
-        int nf0 = vp0.adjacencySlotCount;
-        int nf1 = vp1.adjacencySlotCount;
+        int nf0 = vp0.getAdjacencySlotCount();
+        int nf1 = vp1.getAdjacencySlotCount();
 
-        vp0.adjacentVertexIndices[ip] = v1;
+        vp0.getAdjacentVertexIndices()[ip] = v1;
 
-        vp0.chainNodeIndicesByAdjacency[nf0] = i;
-        vp0.adjacentVertexIndices[nf0] = monotoneChainNodes[monotoneChainNodes[i].nextNodeIndex].vertexIndex;
-        vp1.chainNodeIndicesByAdjacency[nf1] = j;
-        vp1.adjacentVertexIndices[nf1] = v0;
+        vp0.getChainNodeIndicesByAdjacency()[nf0] = i;
+        vp0.getAdjacentVertexIndices()[nf0] = monotoneChainNodes[monotoneChainNodes[i].getNextNodeIndex()].getVertexIndex();
+        vp1.getChainNodeIndicesByAdjacency()[nf1] = j;
+        vp1.getAdjacentVertexIndices()[nf1] = v0;
 
-        vp0.adjacencySlotCount++;
-        vp1.adjacencySlotCount++;
+        vp0.setAdjacencySlotCount(vp0.getAdjacencySlotCount() + 1);
+        vp1.setAdjacencySlotCount(vp1.getAdjacencySlotCount() + 1);
 
         monotonePolygonEntryNode[mcur] = p;
         monotonePolygonEntryNode[mnew] = i;
@@ -157,13 +157,13 @@ public final class _Monotone {
         if (trapezoidStart < 0) return 0;
 
         for (int i = 1; i <= n; i++) {
-            monotoneChainNodes[i].previousNodeIndex = _Construct.segmentAt(i).previousSegmentIndex;
-            monotoneChainNodes[i].nextNodeIndex = _Construct.segmentAt(i).nextSegmentIndex;
-            monotoneChainNodes[i].vertexIndex = i;
-            vertexChains[i].point.set(_Construct.segmentAt(i).startPoint);
-            vertexChains[i].adjacentVertexIndices[0] = _Construct.segmentAt(i).nextSegmentIndex;
-            vertexChains[i].chainNodeIndicesByAdjacency[0] = i;
-            vertexChains[i].adjacencySlotCount = 1;
+            monotoneChainNodes[i].setPreviousNodeIndex(_Construct.segmentAt(i).getPreviousSegmentIndex());
+            monotoneChainNodes[i].setNextNodeIndex(_Construct.segmentAt(i).getNextSegmentIndex());
+            monotoneChainNodes[i].setVertexIndex(i);
+            vertexChains[i].getPoint().set(_Construct.segmentAt(i).getStartPoint());
+            vertexChains[i].getAdjacentVertexIndices()[0] = _Construct.segmentAt(i).getNextSegmentIndex();
+            vertexChains[i].getChainNodeIndicesByAdjacency()[0] = i;
+            vertexChains[i].setAdjacencySlotCount(1);
         }
 
         nextChainNodeIndex = n;
@@ -171,11 +171,11 @@ public final class _Monotone {
         monotonePolygonEntryNode[0] = 1;
 
         _TriangulationTrapezoid start = _Construct.trapezoidAt(trapezoidStart);
-        if (start.upperLeftTrapezoidIndex > 0) {
-            traversePolygon(trapezoidStart, start.upperLeftTrapezoidIndex, TR_FROM_UP);
+        if (start.getUpperLeftTrapezoidIndex() > 0) {
+            traversePolygon(trapezoidStart, start.getUpperLeftTrapezoidIndex(), TR_FROM_UP);
         }
-        else if (start.lowerLeftTrapezoidIndex > 0) {
-            traversePolygon(trapezoidStart, start.lowerLeftTrapezoidIndex, TR_FROM_DN);
+        else if (start.getLowerLeftTrapezoidIndex() > 0) {
+            traversePolygon(trapezoidStart, start.getLowerLeftTrapezoidIndex(), TR_FROM_DN);
         }
 
         return newMonotone();
@@ -213,199 +213,199 @@ public final class _Monotone {
         trapezoid = _Construct.trapezoidAt(trnum);
         visitedTrapezoids[trnum] = 1;
 
-        if ((trapezoid.upperLeftTrapezoidIndex <= 0) && (trapezoid.upperRightTrapezoidIndex <= 0)) {
-            if ((trapezoid.lowerLeftTrapezoidIndex > 0) && (trapezoid.lowerRightTrapezoidIndex > 0)) {
-                v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex).leftSegmentIndex;
-                v1 = trapezoid.leftSegmentIndex;
-                if (from == trapezoid.lowerRightTrapezoidIndex) {
+        if ((trapezoid.getUpperLeftTrapezoidIndex() <= 0) && (trapezoid.getUpperRightTrapezoidIndex() <= 0)) {
+            if ((trapezoid.getLowerLeftTrapezoidIndex() > 0) && (trapezoid.getLowerRightTrapezoidIndex() > 0)) {
+                v0 = _Construct.trapezoidAt(trapezoid.getLowerRightTrapezoidIndex()).getLeftSegmentIndex();
+                v1 = trapezoid.getLeftSegmentIndex();
+                if (from == trapezoid.getLowerRightTrapezoidIndex()) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                 }
                 else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                 }
             }
             else {
-                visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
             }
         }
-        else if ((trapezoid.lowerLeftTrapezoidIndex <= 0) && (trapezoid.lowerRightTrapezoidIndex <= 0)) {
-            if ((trapezoid.upperLeftTrapezoidIndex > 0) && (trapezoid.upperRightTrapezoidIndex > 0)) {
-                v0 = trapezoid.rightSegmentIndex;
-                v1 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex;
-                if (from == trapezoid.upperRightTrapezoidIndex) {
+        else if ((trapezoid.getLowerLeftTrapezoidIndex() <= 0) && (trapezoid.getLowerRightTrapezoidIndex() <= 0)) {
+            if ((trapezoid.getUpperLeftTrapezoidIndex() > 0) && (trapezoid.getUpperRightTrapezoidIndex() > 0)) {
+                v0 = trapezoid.getRightSegmentIndex();
+                v1 = _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
+                if (from == trapezoid.getUpperRightTrapezoidIndex()) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
                 }
                 else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
                 }
             }
             else {
-                visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
             }
         }
-        else if ((trapezoid.upperLeftTrapezoidIndex > 0) && (trapezoid.upperRightTrapezoidIndex > 0)) {
-            if ((trapezoid.lowerLeftTrapezoidIndex > 0) && (trapezoid.lowerRightTrapezoidIndex > 0)) {
-                v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex).leftSegmentIndex;
-                v1 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex;
-                if (((dir == TR_FROM_DN) && (trapezoid.lowerRightTrapezoidIndex == from)) ||
-                    ((dir == TR_FROM_UP) && (trapezoid.upperRightTrapezoidIndex == from))) {
+        else if ((trapezoid.getUpperLeftTrapezoidIndex() > 0) && (trapezoid.getUpperRightTrapezoidIndex() > 0)) {
+            if ((trapezoid.getLowerLeftTrapezoidIndex() > 0) && (trapezoid.getLowerRightTrapezoidIndex() > 0)) {
+                v0 = _Construct.trapezoidAt(trapezoid.getLowerRightTrapezoidIndex()).getLeftSegmentIndex();
+                v1 = _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
+                if (((dir == TR_FROM_DN) && (trapezoid.getLowerRightTrapezoidIndex() == from)) ||
+                    ((dir == TR_FROM_UP) && (trapezoid.getUpperRightTrapezoidIndex() == from))) {
                     mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                    visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                 }
                 else {
                     mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                    visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                    visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                 }
             }
             else {
-                if (_Construct.equalTo(trapezoid.lowerPoint, _Construct.segmentAt(trapezoid.leftSegmentIndex).endPoint)) {
-                    v0 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex;
-                    v1 = _Construct.segmentAt(trapezoid.leftSegmentIndex).nextSegmentIndex;
-                    if ((dir == TR_FROM_UP) && (trapezoid.upperLeftTrapezoidIndex == from)) {
+                if (_Construct.equalTo(trapezoid.getLowerPoint(), _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getEndPoint())) {
+                    v0 = _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
+                    v1 = _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getNextSegmentIndex();
+                    if ((dir == TR_FROM_UP) && (trapezoid.getUpperLeftTrapezoidIndex() == from)) {
                         mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                        visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                     }
                     else {
                         mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                        visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
                     }
                 }
                 else {
-                    v0 = trapezoid.rightSegmentIndex;
-                    v1 = _Construct.trapezoidAt(trapezoid.upperLeftTrapezoidIndex).rightSegmentIndex;
-                    if ((dir == TR_FROM_UP) && (trapezoid.upperRightTrapezoidIndex == from)) {
+                    v0 = trapezoid.getRightSegmentIndex();
+                    v1 = _Construct.trapezoidAt(trapezoid.getUpperLeftTrapezoidIndex()).getRightSegmentIndex();
+                    if ((dir == TR_FROM_UP) && (trapezoid.getUpperRightTrapezoidIndex() == from)) {
                         mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                        visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
                     }
                     else {
                         mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                        visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
                     }
                 }
             }
         }
-        else if ((trapezoid.upperLeftTrapezoidIndex > 0) || (trapezoid.upperRightTrapezoidIndex > 0)) {
-            if ((trapezoid.lowerLeftTrapezoidIndex > 0) && (trapezoid.lowerRightTrapezoidIndex > 0)) {
-                if (_Construct.equalTo(trapezoid.upperPoint, _Construct.segmentAt(trapezoid.leftSegmentIndex).startPoint)) {
-                    v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex).leftSegmentIndex;
-                    v1 = trapezoid.leftSegmentIndex;
-                    if (!((dir == TR_FROM_DN) && (trapezoid.lowerLeftTrapezoidIndex == from))) {
+        else if ((trapezoid.getUpperLeftTrapezoidIndex() > 0) || (trapezoid.getUpperRightTrapezoidIndex() > 0)) {
+            if ((trapezoid.getLowerLeftTrapezoidIndex() > 0) && (trapezoid.getLowerRightTrapezoidIndex() > 0)) {
+                if (_Construct.equalTo(trapezoid.getUpperPoint(), _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getStartPoint())) {
+                    v0 = _Construct.trapezoidAt(trapezoid.getLowerRightTrapezoidIndex()).getLeftSegmentIndex();
+                    v1 = trapezoid.getLeftSegmentIndex();
+                    if (!((dir == TR_FROM_DN) && (trapezoid.getLowerLeftTrapezoidIndex() == from))) {
                         mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                        visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                     }
                     else {
                         mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                        visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                     }
                 }
                 else {
-                    v0 = _Construct.trapezoidAt(trapezoid.lowerRightTrapezoidIndex).leftSegmentIndex;
-                    v1 = _Construct.segmentAt(trapezoid.rightSegmentIndex).nextSegmentIndex;
-                    if ((dir == TR_FROM_DN) && (trapezoid.lowerRightTrapezoidIndex == from)) {
+                    v0 = _Construct.trapezoidAt(trapezoid.getLowerRightTrapezoidIndex()).getLeftSegmentIndex();
+                    v1 = _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getNextSegmentIndex();
+                    if ((dir == TR_FROM_DN) && (trapezoid.getLowerRightTrapezoidIndex() == from)) {
                         mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                        visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                     }
                     else {
                         mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                        visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                     }
                 }
             }
             else {
-                if (trapezoid.leftSegmentIndex <= 0 || trapezoid.rightSegmentIndex <= 0) {
-                    visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                if (trapezoid.getLeftSegmentIndex() <= 0 || trapezoid.getRightSegmentIndex() <= 0) {
+                    visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                     return;
                 }
-                if (_Construct.equalTo(trapezoid.upperPoint, _Construct.segmentAt(trapezoid.leftSegmentIndex).startPoint) &&
-                    _Construct.equalTo(trapezoid.lowerPoint, _Construct.segmentAt(trapezoid.rightSegmentIndex).startPoint)) {
-                    v0 = trapezoid.rightSegmentIndex;
-                    v1 = trapezoid.leftSegmentIndex;
+                if (_Construct.equalTo(trapezoid.getUpperPoint(), _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getStartPoint()) &&
+                    _Construct.equalTo(trapezoid.getLowerPoint(), _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getStartPoint())) {
+                    v0 = trapezoid.getRightSegmentIndex();
+                    v1 = trapezoid.getLeftSegmentIndex();
                     if (dir == TR_FROM_UP) {
                         mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                        visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                     }
                     else {
                         mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                        visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
                     }
                 }
-                else if (_Construct.equalTo(trapezoid.upperPoint, _Construct.segmentAt(trapezoid.rightSegmentIndex).endPoint) &&
-                         _Construct.equalTo(trapezoid.lowerPoint, _Construct.segmentAt(trapezoid.leftSegmentIndex).endPoint)) {
-                    v0 = _Construct.segmentAt(trapezoid.rightSegmentIndex).nextSegmentIndex;
-                    v1 = _Construct.segmentAt(trapezoid.leftSegmentIndex).nextSegmentIndex;
+                else if (_Construct.equalTo(trapezoid.getUpperPoint(), _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getEndPoint()) &&
+                         _Construct.equalTo(trapezoid.getLowerPoint(), _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getEndPoint())) {
+                    v0 = _Construct.segmentAt(trapezoid.getRightSegmentIndex()).getNextSegmentIndex();
+                    v1 = _Construct.segmentAt(trapezoid.getLeftSegmentIndex()).getNextSegmentIndex();
                     if (dir == TR_FROM_UP) {
                         mnew = makeNewMonotonePolygon(mcur, v1, v0);
-                        visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
                     }
                     else {
                         mnew = makeNewMonotonePolygon(mcur, v0, v1);
-                        visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                        visitLater(mnew, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                        visitLater(mnew, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
+                        visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                        visitLater(mnew, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                        visitLater(mnew, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
                     }
                 }
                 else {
-                    visitLater(mcur, trapezoid.upperLeftTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid.lowerLeftTrapezoidIndex, trnum, TR_FROM_UP);
-                    visitLater(mcur, trapezoid.upperRightTrapezoidIndex, trnum, TR_FROM_DN);
-                    visitLater(mcur, trapezoid.lowerRightTrapezoidIndex, trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoid.getUpperLeftTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getLowerLeftTrapezoidIndex(), trnum, TR_FROM_UP);
+                    visitLater(mcur, trapezoid.getUpperRightTrapezoidIndex(), trnum, TR_FROM_DN);
+                    visitLater(mcur, trapezoid.getLowerRightTrapezoidIndex(), trnum, TR_FROM_UP);
                 }
             }
         }
@@ -425,42 +425,42 @@ public final class _Monotone {
         for (i = 0; i < numberOfMonotonePolygons; i++) {
             vcount = 1;
             processed = false;
-            vfirst = monotoneChainNodes[monotonePolygonEntryNode[i]].vertexIndex;
-            yMaxPoint = new Vector2Dd(vertexChains[vfirst].point);
-            yMinPoint = new Vector2Dd(vertexChains[vfirst].point);
+            vfirst = monotoneChainNodes[monotonePolygonEntryNode[i]].getVertexIndex();
+            yMaxPoint = new Vector2Dd(vertexChains[vfirst].getPoint());
+            yMinPoint = new Vector2Dd(vertexChains[vfirst].getPoint());
             posmax = monotonePolygonEntryNode[i];
-            monotoneChainNodes[monotonePolygonEntryNode[i]].isMarked = true;
-            p = monotoneChainNodes[monotonePolygonEntryNode[i]].nextNodeIndex;
-            while ((v = monotoneChainNodes[p].vertexIndex) != vfirst) {
-                if (monotoneChainNodes[p].isMarked) {
+            monotoneChainNodes[monotonePolygonEntryNode[i]].setMarked(true);
+            p = monotoneChainNodes[monotonePolygonEntryNode[i]].getNextNodeIndex();
+            while ((v = monotoneChainNodes[p].getVertexIndex()) != vfirst) {
+                if (monotoneChainNodes[p].isMarked()) {
                     processed = true;
                     break;
                 }
                 else {
-                    monotoneChainNodes[p].isMarked = true;
+                    monotoneChainNodes[p].setMarked(true);
                 }
 
-                if (_Construct.greaterThan(vertexChains[v].point, yMaxPoint)) {
-                    yMaxPoint = new Vector2Dd(vertexChains[v].point);
+                if (_Construct.greaterThan(vertexChains[v].getPoint(), yMaxPoint)) {
+                    yMaxPoint = new Vector2Dd(vertexChains[v].getPoint());
                     posmax = p;
                 }
-                if (_Construct.lessThan(vertexChains[v].point, yMinPoint)) {
-                    yMinPoint = new Vector2Dd(vertexChains[v].point);
+                if (_Construct.lessThan(vertexChains[v].getPoint(), yMinPoint)) {
+                    yMinPoint = new Vector2Dd(vertexChains[v].getPoint());
                 }
-                p = monotoneChainNodes[p].nextNodeIndex;
+                p = monotoneChainNodes[p].getNextNodeIndex();
                 vcount++;
             }
 
             if (processed) continue;
 
             if (vcount == 3) {
-                addTriangle(numberOfVertices, monotoneChainNodes[p].vertexIndex,
-                    monotoneChainNodes[monotoneChainNodes[p].nextNodeIndex].vertexIndex,
-                    monotoneChainNodes[monotoneChainNodes[p].previousNodeIndex].vertexIndex, op);
+                addTriangle(numberOfVertices, monotoneChainNodes[p].getVertexIndex(),
+                    monotoneChainNodes[monotoneChainNodes[p].getNextNodeIndex()].getVertexIndex(),
+                    monotoneChainNodes[monotoneChainNodes[p].getPreviousNodeIndex()].getVertexIndex(), op);
             }
             else {
-                v = monotoneChainNodes[monotoneChainNodes[posmax].nextNodeIndex].vertexIndex;
-                if (_Construct.equalTo(vertexChains[v].point, yMinPoint)) {
+                v = monotoneChainNodes[monotoneChainNodes[posmax].getNextNodeIndex()].getVertexIndex();
+                if (_Construct.equalTo(vertexChains[v].getPoint(), yMinPoint)) {
                     triangulateSinglePolygon(numberOfVertices, posmax, TRI_LHS, op);
                 }
                 else {
@@ -492,28 +492,28 @@ public final class _Monotone {
         int chainNodeIndicesByAdjacency;
 
         if (side == TRI_RHS) {
-            rc[0] = monotoneChainNodes[posmax].vertexIndex;
-            tmp = monotoneChainNodes[posmax].nextNodeIndex;
-            rc[1] = monotoneChainNodes[tmp].vertexIndex;
+            rc[0] = monotoneChainNodes[posmax].getVertexIndex();
+            tmp = monotoneChainNodes[posmax].getNextNodeIndex();
+            rc[1] = monotoneChainNodes[tmp].getVertexIndex();
             ri = 1;
 
-            chainNodeIndicesByAdjacency = monotoneChainNodes[tmp].nextNodeIndex;
-            v = monotoneChainNodes[chainNodeIndicesByAdjacency].vertexIndex;
+            chainNodeIndicesByAdjacency = monotoneChainNodes[tmp].getNextNodeIndex();
+            v = monotoneChainNodes[chainNodeIndicesByAdjacency].getVertexIndex();
 
-            endv = monotoneChainNodes[monotoneChainNodes[posmax].previousNodeIndex].vertexIndex;
+            endv = monotoneChainNodes[monotoneChainNodes[posmax].getPreviousNodeIndex()].getVertexIndex();
             if (endv == 0) endv = nvert;
         }
         else {
-            tmp = monotoneChainNodes[posmax].nextNodeIndex;
-            rc[0] = monotoneChainNodes[tmp].vertexIndex;
-            tmp = monotoneChainNodes[tmp].nextNodeIndex;
-            rc[1] = monotoneChainNodes[tmp].vertexIndex;
+            tmp = monotoneChainNodes[posmax].getNextNodeIndex();
+            rc[0] = monotoneChainNodes[tmp].getVertexIndex();
+            tmp = monotoneChainNodes[tmp].getNextNodeIndex();
+            rc[1] = monotoneChainNodes[tmp].getVertexIndex();
             ri = 1;
 
-            chainNodeIndicesByAdjacency = monotoneChainNodes[tmp].nextNodeIndex;
-            v = monotoneChainNodes[chainNodeIndicesByAdjacency].vertexIndex;
+            chainNodeIndicesByAdjacency = monotoneChainNodes[tmp].getNextNodeIndex();
+            v = monotoneChainNodes[chainNodeIndicesByAdjacency].getVertexIndex();
 
-            endv = monotoneChainNodes[posmax].vertexIndex;
+            endv = monotoneChainNodes[posmax].getVertexIndex();
         }
 
         while ((v != endv) || (ri > 1)) {
@@ -522,21 +522,21 @@ public final class _Monotone {
             }
             if (ri > 0) {
                 if (_PlanarPredicates.orientation(
-                    vertexChains[v].point, vertexChains[rc[ri - 1]].point, vertexChains[rc[ri]].point) > 0) {
+                    vertexChains[v].getPoint(), vertexChains[rc[ri - 1]].getPoint(), vertexChains[rc[ri]].getPoint()) > 0) {
                     addTriangle(nvert, rc[ri - 1], rc[ri], v, op);
                     ri--;
                 }
                 else {
                     ri++;
                     rc[ri] = v;
-                    chainNodeIndicesByAdjacency = monotoneChainNodes[chainNodeIndicesByAdjacency].nextNodeIndex;
-                    v = monotoneChainNodes[chainNodeIndicesByAdjacency].vertexIndex;
+                    chainNodeIndicesByAdjacency = monotoneChainNodes[chainNodeIndicesByAdjacency].getNextNodeIndex();
+                    v = monotoneChainNodes[chainNodeIndicesByAdjacency].getVertexIndex();
                 }
             }
             else {
                 rc[++ri] = v;
-                chainNodeIndicesByAdjacency = monotoneChainNodes[chainNodeIndicesByAdjacency].nextNodeIndex;
-                v = monotoneChainNodes[chainNodeIndicesByAdjacency].vertexIndex;
+                chainNodeIndicesByAdjacency = monotoneChainNodes[chainNodeIndicesByAdjacency].getNextNodeIndex();
+                v = monotoneChainNodes[chainNodeIndicesByAdjacency].getVertexIndex();
             }
         }
 

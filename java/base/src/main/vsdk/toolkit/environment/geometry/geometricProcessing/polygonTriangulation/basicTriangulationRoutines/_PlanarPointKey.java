@@ -2,8 +2,8 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 
 /** Orders points by x, and then by y. Positive and negative zeros are equal. */
 public class _PlanarPointKey implements Comparable<_PlanarPointKey> {
-    public final double x;
-    public final double y;
+    private final double x;
+    private final double y;
 
     public _PlanarPointKey(double x, double y) {
         this.x = x;
@@ -19,5 +19,13 @@ public class _PlanarPointKey implements Comparable<_PlanarPointKey> {
             return y < other.y ? -1 : 1;
         }
         return 0;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
     }
 }

@@ -48,8 +48,8 @@ class LightingShaderIndirectIlluminationTest
             material = new SimpleMaterial();
             lights.add(ambient);
             lights.add(point);
-            hit.point = new Vector3Dd(0, 0, 0);
-            hit.normal = new Vector3Dd(0, 0, 1);
+            hit.setPoint(new Vector3Dd(0, 0, 0));
+            hit.setNormal(new Vector3Dd(0, 0, 1));
             material = material.withAmbient(new ColorRgb(0.2, 0.4, 0.6)).withDiffuse(new ColorRgb(0.5, 0.5, 0.5));
         }
 

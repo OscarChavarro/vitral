@@ -97,7 +97,7 @@ public class QuadBenchmark extends Applet implements
 
         scene = new SimpleScene();
         try {
-            ViewpointBinaryPersistence.importViewpointPolygonBinary(options.fisGeometry, options.fisColors, scene);
+            ViewpointBinaryPersistence.importViewpointPolygonBinary(options.getFisGeometry(), options.getFisColors(), scene);
         }
         catch ( Exception e ) {
             System.out.println("Error loading file.");
@@ -137,17 +137,17 @@ public class QuadBenchmark extends Applet implements
         frame = new JFrame("VITRAL concept test - Camera control example");
         frame.add(instance.canvas, BorderLayout.CENTER);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        size = new Dimension(instance.options.windowXSize, instance.options.windowYSize);
+        size = new Dimension(instance.options.getWindowXSize(), instance.options.getWindowYSize());
         frame.setMinimumSize(size);
         frame.setSize(size);
         frame.setVisible(true);
         instance.canvas.requestFocusInWindow();
 
-        if ( instance.options.numberOfFrames >= 0 ) {
+        if ( instance.options.getNumberOfFrames() >= 0 ) {
             Animator animator = new Animator(instance.canvas);
             instance.withAutomaticAnimation = true;
             animator.start();
-            instance.framesToGo = instance.options.numberOfFrames;
+            instance.framesToGo = instance.options.getNumberOfFrames();
         }
     }
 
@@ -185,7 +185,7 @@ public class QuadBenchmark extends Applet implements
                 int qi[];
 
                 t = clock.getElapsedRealTime();
-                n = (double)options.numberOfFrames;
+                n = (double)options.getNumberOfFrames();
                 int i;
                 for ( i = 0; i < scene.getSimpleBodies().size(); i++ ) {
                     g = scene.getSimpleBodies().get(i).getGeometry();
@@ -197,7 +197,7 @@ public class QuadBenchmark extends Applet implements
                 }
 
 
-                System.out.println(options.numberOfFrames + " frames rendered on " + VSDK.formatDouble(t) + " seconds.");
+                System.out.println(options.getNumberOfFrames() + " frames rendered on " + VSDK.formatDouble(t) + " seconds.");
                 System.out.println("  - Frames per second: " + VSDK.formatDouble(n/t));
                 System.out.println("  - Quads per second: " + VSDK.formatDouble((((double)quads)*n)/t));
                 System.exit(1);
@@ -221,13 +221,13 @@ public class QuadBenchmark extends Applet implements
 
         int i;
         for ( i = 0;
-              options.withVertexArrays && i < scene.getSimpleBodies().size();
+              options.isWithVertexArrays() && i < scene.getSimpleBodies().size();
               i++ ) {
             Jogl2SimpleBodyRenderer.drawWithVertexArrays(gl,
                 scene.getSimpleBodies().get(i), camera, qualitySelection);
         }
         for ( i = 0;
-              !options.withVertexArrays && i < scene.getSimpleBodies().size();
+              !options.isWithVertexArrays() && i < scene.getSimpleBodies().size();
               i++ ) {
             Jogl2SimpleBodyRenderer.draw(gl, scene.getSimpleBodies().get(i),
                                         camera, qualitySelection);
@@ -253,7 +253,7 @@ public class QuadBenchmark extends Applet implements
         Jogl2CameraRenderer.activate(gl, camera);        
 
         //-----------------------------------------------------------------
-        if ( options.withDisplayList ) {
+        if ( options.isWithDisplayList() ) {
             Jogl2SimpleBodyRenderer.setAutomaticDisplayListManagement(true);
         }
         else {

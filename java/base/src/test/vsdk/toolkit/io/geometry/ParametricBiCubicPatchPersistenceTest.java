@@ -68,7 +68,7 @@ class ParametricBiCubicPatchPersistenceTest
         // Assert
         assertThat(read.getType()).isEqualTo(ParametricBiCubicPatch.FERGUSON);
         assertThat(read.getApproximationSteps()).isEqualTo(20);
-        assertThat(read.contourCurve.getPointSize()).isEqualTo(4);
+        assertThat(read.getContourCurve().getPointSize()).isEqualTo(4);
         for ( int i = 0; i <= 4; i++ ) {
             for ( int j = 0; j <= 4; j++ ) {
                 assertThat(read.evaluate(i / 4.0, j / 4.0))
@@ -118,7 +118,7 @@ class ParametricBiCubicPatchPersistenceTest
         assertThat(read.getType()).isEqualTo(ParametricCurve.HERMITE);
         assertThat(read.getApproximationSteps())
             .isEqualTo(new ParametricBiCubicPatch().getApproximationSteps());
-        assertThat(read.contourCurve.getPoint(0))
+        assertThat(read.getContourCurve().getPoint(0))
             .containsExactly(new Vector3Dd(1, 2, 3));
     }
 

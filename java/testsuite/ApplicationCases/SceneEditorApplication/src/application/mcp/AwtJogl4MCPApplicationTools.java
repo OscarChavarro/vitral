@@ -90,7 +90,7 @@ class AwtJogl4MCPApplicationTools
         if (selector == null || !selector.isVisible()) throw new IllegalStateException("Selector is not open");
         selector.selectBody((int)MCPJson.numberProperty(request, "index", -1));
         return "{\"ok\":true,\"selectedBody\":" +
-            parent.getApplicationModel().getScene().selectedThings.firstSelected() + "}";
+            parent.getApplicationModel().getScene().getSelectedThings().firstSelected() + "}";
     }
 
     String selectorAction(String request) {
@@ -212,13 +212,13 @@ class AwtJogl4MCPApplicationTools
         Scene scene = parent.getApplicationModel().getScene();
         ViewportSet set = parent.getApplicationModel().getActiveViewportSet();
         int viewportIndex = (int)MCPJson.numberProperty(request, "viewport", 0);
-        int selected = scene.selectedThings.firstSelected();
+        int selected = scene.getSelectedThings().firstSelected();
 
         if ( selected < 0 ) {
             throw new IllegalStateException("No body is selected");
         }
         Viewport viewport = set.getViewport(viewportIndex);
-        Vector3Dd p = scene.scene.getSimpleBodies().get(selected).getPosition();
+        Vector3Dd p = scene.getScene().getSimpleBodies().get(selected).getPosition();
         String[] names = {"origin", "x", "y", "z"};
         Vector3Dd[] points = {
             p,

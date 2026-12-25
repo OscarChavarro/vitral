@@ -31,20 +31,20 @@ spokes.</p>
 */
 final class _SetOperationNeighborhood
 {
-    final Vector3Dd position;
+    private final Vector3Dd position;
 
     /** The face, for a point inside it; null for a vertex. */
-    final _PolyhedralBoundedSolidFace face;
+    private final _PolyhedralBoundedSolidFace face;
 
     /** Half-edges that start at the vertex, in walking order. */
-    final ArrayList<_PolyhedralBoundedSolidHalfEdge> spokes =
+    private final ArrayList<_PolyhedralBoundedSolidHalfEdge> spokes =
         new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
 
     /** From the vertex to the other end of each spoke (not normalized). */
-    final ArrayList<Vector3Dd> spokeVectors = new ArrayList<Vector3Dd>();
+    private final ArrayList<Vector3Dd> spokeVectors = new ArrayList<Vector3Dd>();
 
     /** Unit outward normal of each sector. */
-    final ArrayList<Vector3Dd> normals = new ArrayList<Vector3Dd>();
+    private final ArrayList<Vector3Dd> normals = new ArrayList<Vector3Dd>();
 
     /** Unit direction from which each sector is measured, and its angle. */
     private final ArrayList<Vector3Dd> references =
@@ -55,17 +55,17 @@ final class _SetOperationNeighborhood
     _SetOperationNeighborhood(_PolyhedralBoundedSolidVertex vertex,
         IdentityHashMap<_PolyhedralBoundedSolidFace, Vector3Dd> faceNormals)
     {
-        _PolyhedralBoundedSolidHalfEdge he = vertex.emanatingHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge he = vertex.getEmanatingHalfEdge();
         int i;
 
-        position = vertex.position;
+        position = vertex.getPosition();
         face = null;
         do {
             spokes.add(he);
             spokeVectors.add(vectorOf(he));
-            normals.add(unitNormal(he.parentLoop.parentFace, faceNormals));
+            normals.add(unitNormal(he.getParentLoop().getParentFace(), faceNormals));
             he = he.mirrorHalfEdge().next();
-        } while ( he != vertex.emanatingHalfEdge );
+        } while ( he != vertex.getEmanatingHalfEdge() );
 
         for ( i = 0; i < spokes.size(); i++ ) {
             Vector3Dd own = onPlane(spokeVectors.get(i), normals.get(i));
@@ -95,8 +95,8 @@ final class _SetOperationNeighborhood
     /** From the start of the half-edge to its end. */
     static Vector3Dd vectorOf(_PolyhedralBoundedSolidHalfEdge he)
     {
-        return he.next().startingVertex.position.subtract(
-            he.startingVertex.position);
+        return he.next().getStartingVertex().getPosition().subtract(
+            he.getStartingVertex().getPosition());
     }
 
     private static Vector3Dd unitNormal(_PolyhedralBoundedSolidFace face,
@@ -108,7 +108,7 @@ final class _SetOperationNeighborhood
             InfinitePlane plane = face.getContainingPlane();
             if ( plane == null ) {
                 throw new SolidOperationFailedException(
-                    "Boolean operation found face " + face.id +
+                    "Boolean operation found face " + face.getId() +
                     " without a plane at a contact point");
             }
             normal = new Vector3Dd(plane.getNormal()).normalized();
@@ -150,12 +150,12 @@ final class _SetOperationNeighborhood
 
     _PolyhedralBoundedSolidFace faceOfSector(int i)
     {
-        return face != null ? face : spokes.get(i).parentLoop.parentFace;
+        return face != null ? face : spokes.get(i).getParentLoop().getParentFace();
     }
 
     _PolyhedralBoundedSolidVertex spokeEnd(int i)
     {
-        return spokes.get(i).next().startingVertex;
+        return spokes.get(i).next().getStartingVertex();
     }
 
     double angleOfSector(int sector)
@@ -256,5 +256,30 @@ final class _SetOperationNeighborhood
                 new Vector3Dd(spokeVectors.get(i)).normalized()));
         }
         return best;
+    }
+
+    public Vector3Dd getPosition()
+    {
+        return position;
+    }
+
+    public _PolyhedralBoundedSolidFace getFace()
+    {
+        return face;
+    }
+
+    public ArrayList<_PolyhedralBoundedSolidHalfEdge> getSpokes()
+    {
+        return spokes;
+    }
+
+    public ArrayList<Vector3Dd> getSpokeVectors()
+    {
+        return spokeVectors;
+    }
+
+    public ArrayList<Vector3Dd> getNormals()
+    {
+        return normals;
     }
 }

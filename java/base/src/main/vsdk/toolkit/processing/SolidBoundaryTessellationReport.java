@@ -3,34 +3,34 @@ package vsdk.toolkit.processing;
 /** Resolution and accuracy of a SolidBoundaryTessellator mesh. */
 public class SolidBoundaryTessellationReport {
     /** Side of the cubic cells of the sampling grid, in world units. */
-    public double cellSize;
+    private double cellSize;
     /** Grid nodes along x, y and z. */
-    public final long[] nodeCounts = new long[3];
+    private final long[] nodeCounts = new long[3];
     /**
     Grid lines whose ray classification failed; their nodes were
     classified one by one.
     */
-    public long pointClassifiedLines;
+    private long pointClassifiedLines;
     /** Nodes whose containment stayed unknown; they count as outside. */
-    public long unknownNodes;
+    private long unknownNodes;
     /**
     Edge crossings found by a ray hit on the body; the others are the edge
     midpoints.
     */
-    public long exactCrossings;
-    public long midpointCrossings;
+    private long exactCrossings;
+    private long midpointCrossings;
     /**
     Mesh vertices moved onto the body's boundary by a ray hit; the others
     stay at the mean of their cell's crossings.
     */
-    public long boundaryVertices;
-    public long cellVertices;
+    private long boundaryVertices;
+    private long cellVertices;
     /**
     Crossings on the region's sides, where the mesh closes a solid that
     continues beyond the region.
     */
-    public long regionCrossings;
-    public long triangles;
+    private long regionCrossings;
+    private long triangles;
 
     public SolidBoundaryTessellationReport()
     {
@@ -49,5 +49,100 @@ public class SolidBoundaryTessellationReport {
         cellVertices = 0;
         regionCrossings = 0;
         triangles = 0;
+    }
+
+    public double getCellSize()
+    {
+        return cellSize;
+    }
+
+    public void setCellSize(double value)
+    {
+        cellSize = value;
+    }
+
+    public long[] getNodeCounts()
+    {
+        return nodeCounts;
+    }
+
+    public long getPointClassifiedLines()
+    {
+        return pointClassifiedLines;
+    }
+
+    public void setPointClassifiedLines(long value)
+    {
+        pointClassifiedLines = value;
+    }
+
+    public long getUnknownNodes()
+    {
+        return unknownNodes;
+    }
+
+    public void setUnknownNodes(long value)
+    {
+        unknownNodes = value;
+    }
+
+    public long getExactCrossings()
+    {
+        return exactCrossings;
+    }
+
+    public void setExactCrossings(long value)
+    {
+        exactCrossings = value;
+    }
+
+    public long getMidpointCrossings()
+    {
+        return midpointCrossings;
+    }
+
+    public void setMidpointCrossings(long value)
+    {
+        midpointCrossings = value;
+    }
+
+    public long getBoundaryVertices()
+    {
+        return boundaryVertices;
+    }
+
+    public void setBoundaryVertices(long value)
+    {
+        boundaryVertices = value;
+    }
+
+    public long getCellVertices()
+    {
+        return cellVertices;
+    }
+
+    public void setCellVertices(long value)
+    {
+        cellVertices = value;
+    }
+
+    public long getRegionCrossings()
+    {
+        return regionCrossings;
+    }
+
+    public void setRegionCrossings(long value)
+    {
+        regionCrossings = value;
+    }
+
+    public long getTriangles()
+    {
+        return triangles;
+    }
+
+    public void setTriangles(long value)
+    {
+        triangles = value;
     }
 }

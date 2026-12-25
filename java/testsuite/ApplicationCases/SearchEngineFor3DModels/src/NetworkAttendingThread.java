@@ -41,7 +41,7 @@ public class NetworkAttendingThread implements Runnable
                 }
                 else if ( inputLine.equals("quit") ) {
                     outputLine = "disconnect";
-                    parent.terminate = true;
+                    parent.setTerminate(true);
                     terminate = true;
                 }
                 else if ( inputLine.startsWith("add") ||
@@ -56,7 +56,7 @@ public class NetworkAttendingThread implements Runnable
                     for ( i = 0; i < n; i++ ) {
                         args[i] = new String(auxStringTokenizer.nextToken());
                     }
-                    parent.command = args;
+                    parent.setCommand(args);
                 }
                 else {
                     outputLine = "Unknown command " + inputLine + ", ignoring it.";

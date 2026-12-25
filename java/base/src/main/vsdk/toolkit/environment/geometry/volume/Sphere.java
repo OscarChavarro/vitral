@@ -37,21 +37,21 @@ public class Sphere extends Solid {
         double radius, RayCrossingQuery query, double[] nearT, double[] farT)
     {
         final double lengthSquared = d.dotProduct(d);
-        if (!(lengthSquared > 0.0) || query.minT > query.maxT) return 0;
+        if (!(lengthSquared > 0.0) || query.getMinT() > query.getMaxT()) return 0;
         final double directionLength = Math.sqrt(lengthSquared);
         final Vector3Dd unitDirection = d.multiply(1.0 / directionLength);
         final double radiusSquared = radius * radius;
         final double ocSquared = p.dotProduct(p);
         final boolean inside = ocSquared < radiusSquared;
         final double closest = -p.dotProduct(unitDirection);
-        if (!inside && closest < query.minimumExteriorApproach) return 0;
+        if (!inside && closest < query.getMinimumExteriorApproach()) return 0;
         final double chordSquared = radiusSquared - ocSquared + closest * closest;
-        if (chordSquared < query.minimumChordSquared) return 0;
+        if (chordSquared < query.getMinimumChordSquared()) return 0;
         final double halfChord = Math.sqrt(chordSquared);
         farT[0] = (closest + halfChord) / directionLength;
         nearT[0] = (closest - halfChord) / directionLength;
-        final boolean nearValid = nearT[0] >= query.minT && nearT[0] <= query.maxT;
-        final boolean farValid = farT[0] >= query.minT && farT[0] <= query.maxT;
+        final boolean nearValid = nearT[0] >= query.getMinT() && nearT[0] <= query.getMaxT();
+        final boolean farValid = farT[0] >= query.getMinT() && farT[0] <= query.getMaxT();
         if (!nearValid && !farValid) return 0;
         if (!nearValid) nearT[0] = farT[0];
         if (!farValid) farT[0] = nearT[0];
@@ -182,7 +182,7 @@ public class Sphere extends Solid {
             inRay.getOrigin().y() + inT*inRay.getDirection().y(),
             inRay.getOrigin().z() + inT*inRay.getDirection().z());
         if ( outData.needsPoint() ) {
-            outData.point = point;
+            outData.setPoint(point);
             if (Double.isFinite(point.x()) && Double.isFinite(point.y()) && Double.isFinite(point.z()))
                 outData.markDetailAvailable(RayHit.DETAIL_POINT);
         }
@@ -197,7 +197,7 @@ public class Sphere extends Solid {
             else
                 normal = point.normalized();
             if ( outData.needsNormal() ) {
-                outData.normal = normal;
+                outData.setNormal(normal);
                 final double normalSquared = normal.dotProduct(normal);
                 if (Double.isFinite(normalSquared) && normalSquared > 0 &&
                     Double.isFinite(normal.x()) && Double.isFinite(normal.y()) && Double.isFinite(normal.z()))
@@ -235,17 +235,17 @@ public class Sphere extends Solid {
         }
 
         if ( outData.needsTextureCoordinates() ) {
-            outData.u = ((theta+Math.PI/2)/(2*Math.PI));
-            outData.v = 1 - (phi / Math.PI);
-            if (Double.isFinite(outData.u) && Double.isFinite(outData.v))
+            outData.setU(((theta+Math.PI/2)/(2*Math.PI)));
+            outData.setV(1 - (phi / Math.PI));
+            if (Double.isFinite(outData.getU()) && Double.isFinite(outData.getV()))
                 outData.markDetailAvailable(RayHit.DETAIL_UV);
         }
         if ( outData.needsTangent() ) {
-            outData.tangent = new Vector3Dd(
+            outData.setTangent(new Vector3Dd(
                 Math.sin(theta-Math.PI/2),
                 -Math.cos(theta-Math.PI/2),
-                0);
-            if (Double.isFinite(outData.tangent.x()) && Double.isFinite(outData.tangent.y()))
+                0));
+            if (Double.isFinite(outData.getTangent().x()) && Double.isFinite(outData.getTangent().y()))
                 outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
     }
@@ -339,8 +339,8 @@ public class Sphere extends Solid {
         final double infinity = Double.POSITIVE_INFINITY;
         // Surface compatibility cutoffs may discard genuine boundaries and cannot
         // define a solid classification. Applications apply those to surface queries.
-        if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT >= query.maxT ||
-            query.minimumChordSquared != 0.0 || query.minimumExteriorApproach != -infinity ||
+        if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT() ||
+            query.getMinimumChordSquared() != 0.0 || query.getMinimumExteriorApproach() != -infinity ||
             !Double.isFinite(radius) || radius <= 0.0 ||
             !Double.isFinite(origin.x()) || !Double.isFinite(origin.y()) || !Double.isFinite(origin.z()) ||
             !Double.isFinite(direction.x()) || !Double.isFinite(direction.y()) || !Double.isFinite(direction.z()) ||
@@ -363,21 +363,21 @@ public class Sphere extends Solid {
             return RaySolidQueryStatus.Indeterminate;
         }
         if (count < 2) {
-            if (!result.insideSegments.add(false)) {
+            if (!result.getInsideSegments().add(false)) {
                 result.clear(); return RaySolidQueryStatus.Indeterminate;
             }
             return RaySolidQueryStatus.Supported; // Miss or point tangency (IN/OUT).
         }
-        if (!result.insideSegments.add(query.minT > nearT && query.minT <= farT)) {
+        if (!result.getInsideSegments().add(query.getMinT() > nearT && query.getMinT() <= farT)) {
             result.clear(); return RaySolidQueryStatus.Indeterminate;
         }
-        if (nearT >= query.minT && nearT <= query.maxT) {
-            if (!result.boundaries.add(new RaySolidBoundary(nearT, this)) || !result.insideSegments.add(true)) {
+        if (nearT >= query.getMinT() && nearT <= query.getMaxT()) {
+            if (!result.getBoundaries().add(new RaySolidBoundary(nearT, this)) || !result.getInsideSegments().add(true)) {
                 result.clear(); return RaySolidQueryStatus.Indeterminate;
             }
         }
-        if (farT >= query.minT && farT <= query.maxT) {
-            if (!result.boundaries.add(new RaySolidBoundary(farT, this)) || !result.insideSegments.add(false)) {
+        if (farT >= query.getMinT() && farT <= query.getMaxT()) {
+            if (!result.getBoundaries().add(new RaySolidBoundary(farT, this)) || !result.getInsideSegments().add(false)) {
                 result.clear(); return RaySolidQueryStatus.Indeterminate;
             }
         }
@@ -400,9 +400,9 @@ public class Sphere extends Solid {
     {
         final Vector3Dd p = ray.getOrigin();
         final Vector3Dd d = ray.getDirection();
-        if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) ||
-            query.minT > query.maxT || !Double.isFinite(query.minimumChordSquared) ||
-            query.minimumChordSquared < 0 || Double.isNaN(query.minimumExteriorApproach) ||
+        if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) ||
+            query.getMinT() > query.getMaxT() || !Double.isFinite(query.getMinimumChordSquared()) ||
+            query.getMinimumChordSquared() < 0 || Double.isNaN(query.getMinimumExteriorApproach()) ||
             !Double.isFinite(radius) || radius <= 0 ||
             !Double.isFinite(p.x()) || !Double.isFinite(p.y()) || !Double.isFinite(p.z()) ||
             !Double.isFinite(d.x()) || !Double.isFinite(d.y()) || !Double.isFinite(d.z()) ||

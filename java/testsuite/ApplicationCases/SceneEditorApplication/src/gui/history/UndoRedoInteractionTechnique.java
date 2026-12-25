@@ -64,17 +64,17 @@ public class UndoRedoInteractionTechnique
         boolean y;
 
         if ( event == null ||
-             (event.modifierMask & KeyEvent.MASK_CTRL) == 0 ||
-             (event.modifierMask & KeyEvent.MASK_ALT) != 0 ) {
+             (event.getModifierMask() & KeyEvent.MASK_CTRL) == 0 ||
+             (event.getModifierMask() & KeyEvent.MASK_ALT) != 0 ) {
             return null;
         }
-        shift = (event.modifierMask & KeyEvent.MASK_SHIFT) != 0;
-        z = event.keycode == KeyEvent.KEY_z || event.keycode == KeyEvent.KEY_Z;
-        y = event.keycode == KeyEvent.KEY_y || event.keycode == KeyEvent.KEY_Y;
-        if ( event.keycode == KeyEvent.KEY_NONE ) {
+        shift = (event.getModifierMask() & KeyEvent.MASK_SHIFT) != 0;
+        z = event.getKeycode() == KeyEvent.KEY_z || event.getKeycode() == KeyEvent.KEY_Z;
+        y = event.getKeycode() == KeyEvent.KEY_y || event.getKeycode() == KeyEvent.KEY_Y;
+        if ( event.getKeycode() == KeyEvent.KEY_NONE ) {
             // Technologies that do not give the key of Ctrl chords
-            z = event.unicodeId == CONTROL_Z;
-            y = event.unicodeId == CONTROL_Y;
+            z = event.getUnicodeId() == CONTROL_Z;
+            y = event.getUnicodeId() == CONTROL_Y;
         }
         if ( z ) {
             return shift ? UndoRedoCommand.UNDO_VIEWPORT : UndoRedoCommand.UNDO_SCENE;

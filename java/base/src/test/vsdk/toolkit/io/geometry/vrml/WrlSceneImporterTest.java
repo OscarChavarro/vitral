@@ -241,11 +241,11 @@ class WrlSceneImporterTest
             Vector3Dd direction = zUp(samples[i][0], samples[i][1], samples[i][2]);
             RayHit hit = new RayHit(RayHit.DETAIL_UV, false);
             assertThat(body.doIntersectionFirstHit(Ray.fromAffine(direction.multiply(20.0), direction.multiply(-1.0)), hit)).isTrue();
-            double u = hit.u - Math.floor(hit.u);
+            double u = hit.getU() - Math.floor(hit.getU());
             assertThat(u).as(String.valueOf("sample " + i)).isCloseTo(samples[i][3], within(1e-6));
-            assertThat(hit.v).isCloseTo(0.5, within(1e-6));
+            assertThat(hit.getV()).isCloseTo(0.5, within(1e-6));
             // The row the shaders sample: row 0 at v = 1
-            RGBPixel pixel = texture.getPixelRgb((int)(u * 8.0), (int)((1.0 - hit.v) * 4.0));
+            RGBPixel pixel = texture.getPixelRgb((int)(u * 8.0), (int)((1.0 - hit.getV()) * 4.0));
             assertThat((double)(pixel.r & 0xFF)).as(String.valueOf("sample " + i)).isEqualTo(samples[i][4]);
             assertThat((double)(pixel.g & 0xFF)).as(String.valueOf("sample " + i)).isEqualTo(samples[i][5]);
         }
@@ -253,8 +253,8 @@ class WrlSceneImporterTest
         Vector3Dd up = zUp(0.1, 1, 0).normalized();
         RayHit hit = new RayHit(RayHit.DETAIL_UV, false);
         assertThat(body.doIntersectionFirstHit(Ray.fromAffine(up.multiply(20.0), up.multiply(-1.0)), hit)).isTrue();
-        assertThat(hit.v).isGreaterThan(0.75);
-        RGBPixel pixel = texture.getPixelRgb(0, (int)((1.0 - hit.v) * 4.0));
+        assertThat(hit.getV()).isGreaterThan(0.75);
+        RGBPixel pixel = texture.getPixelRgb(0, (int)((1.0 - hit.getV()) * 4.0));
         assertThat(pixel.r & 0xFF).isEqualTo(0xFF);
     }
 

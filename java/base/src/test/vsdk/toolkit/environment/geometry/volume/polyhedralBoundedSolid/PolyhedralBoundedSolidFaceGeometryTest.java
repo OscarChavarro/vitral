@@ -60,7 +60,7 @@ class PolyhedralBoundedSolidFaceGeometryTest
                         if ( geometry.projectionExcludes(p, TOLERANCE) ) {
                             rejected++;
                             assertThat(status).as("%s face %d point %s",
-                                sample, face.id, p)
+                                sample, face.getId(), p)
                                 .isEqualTo(Geometry.OUTSIDE);
                         }
 
@@ -89,7 +89,7 @@ class PolyhedralBoundedSolidFaceGeometryTest
             Math.max(box[4] - box[1], box[5] - box[2]));
         if ( k % 3 == 0 ) {
             Vector3Dd v = solid.getVerticesList().get(
-                random.nextInt(solid.getVerticesList().size())).position;
+                random.nextInt(solid.getVerticesList().size())).getPosition();
             double r = (random.nextInt(4) + 1) * TOLERANCE;
             return v.add(new Vector3Dd(random.nextGaussian(),
                 random.nextGaussian(), random.nextGaussian()).multiply(r));

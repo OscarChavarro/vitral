@@ -908,8 +908,8 @@ public class ScaleGizmo extends Gizmo {
             return false;
         }
 
-        char unicodeId = keyEvent.unicodeId;
-        int keycode = keyEvent.keycode;
+        char unicodeId = keyEvent.getUnicodeId();
+        int keycode = keyEvent.getKeycode();
         double deltaMov = 1.1;
         boolean updateNeeded = false;
         Vector3Dd s = scale;

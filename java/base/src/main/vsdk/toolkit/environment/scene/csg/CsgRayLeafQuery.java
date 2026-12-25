@@ -52,13 +52,13 @@ public class CsgRayLeafQuery {
             else status=operand.classifyRay(ray,query,leaf.getClassification());
             if (status==RaySolidQueryStatus.Supported) {
                 final RaySolidClassification classification =leaf.getClassification();
-                if (classification.insideSegments.size()!=classification.boundaries.size()+1)
+                if (classification.getInsideSegments().size()!=classification.getBoundaries().size()+1)
                     status=RaySolidQueryStatus.Indeterminate;
-                for (long k=0;status==RaySolidQueryStatus.Supported && k<classification.boundaries.size();++k) {
-                    final double t=classification.boundaries.get((int)(k)).t;
-                    if (classification.boundaries.get((int)(k)).geometry == null || !Double.isFinite(t) ||
-                        t<query.minT || t>query.maxT || (k>0 && t<classification.boundaries.get((int)(k-1)).t) ||
-                        classification.insideSegments.get((int)(k)).booleanValue()==classification.insideSegments.get((int)(k+1)).booleanValue())
+                for (long k=0;status==RaySolidQueryStatus.Supported && k<classification.getBoundaries().size();++k) {
+                    final double t=classification.getBoundaries().get((int)(k)).getT();
+                    if (classification.getBoundaries().get((int)(k)).getGeometry() == null || !Double.isFinite(t) ||
+                        t<query.getMinT() || t>query.getMaxT() || (k>0 && t<classification.getBoundaries().get((int)(k-1)).getT()) ||
+                        classification.getInsideSegments().get((int)(k)).booleanValue()==classification.getInsideSegments().get((int)(k+1)).booleanValue())
                         status=RaySolidQueryStatus.Indeterminate;
                 }
             }
@@ -90,11 +90,11 @@ public class CsgRayLeafQuery {
         !Double.isFinite(origin.z()) || !Double.isFinite(direction.x()) ||
         !Double.isFinite(direction.y()) || !Double.isFinite(direction.z()) ||
         (direction.x()==0 && direction.y()==0 && direction.z()==0) ||
-        Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT>=query.maxT ||
-        query.minimumChordSquared!=0 || query.minimumExteriorApproach!=Double.NEGATIVE_INFINITY)
+        Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT()>=query.getMaxT() ||
+        query.getMinimumChordSquared()!=0 || query.getMinimumExteriorApproach()!=Double.NEGATIVE_INFINITY)
         return RaySolidQueryStatus.InvalidInput;
-    workspace.path.clear();
-    final RaySolidQueryStatus status=collect(expression,ray,query,workspace.path,result);
+    workspace.getPath().clear();
+    final RaySolidQueryStatus status=collect(expression,ray,query,workspace.getPath(),result);
     if (status!=RaySolidQueryStatus.Supported) result.clear();
     return status;
 }

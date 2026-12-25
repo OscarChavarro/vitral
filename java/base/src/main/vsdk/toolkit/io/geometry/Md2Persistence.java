@@ -90,8 +90,8 @@ public class Md2Persistence
         readTriangles(source, outMd2Mesh);
         readFrames(source, outMd2Mesh);
         readGlCommands(source, outMd2Mesh);
-        outMd2Mesh.skins = new Image[Math.max(outMd2Mesh.numSkins, 1)];
-        outMd2Mesh.skins[0] = skin;
+        outMd2Mesh.setSkins(new Image[Math.max(outMd2Mesh.getNumSkins(), 1)]);
+        outMd2Mesh.getSkins()[0] = skin;
         return true;
     }
 
@@ -105,9 +105,9 @@ public class Md2Persistence
         if ( !read(inFileName, inTexture, outMd2Mesh) ) {
             return false;
         }
-        if ( outMd2Mesh.skins[0] instanceof RGBImageUncompressed ) {
+        if ( outMd2Mesh.getSkins()[0] instanceof RGBImageUncompressed ) {
             ImageProcessing.gammaCorrection(
-                (RGBImageUncompressed)outMd2Mesh.skins[0], gammaCorrection);
+                (RGBImageUncompressed)outMd2Mesh.getSkins()[0], gammaCorrection);
         }
         return true;
     }
@@ -125,26 +125,26 @@ public class Md2Persistence
     private static boolean readHeaderFields(PersistenceElement data,
         Md2Mesh mesh) throws IOException
     {
-        mesh.ident = data.readInt32LE();
-        mesh.version = data.readInt32LE();
-        if ( mesh.ident != MD2_IDENT || mesh.version != MD2_VERSION ) {
+        mesh.setIdent(data.readInt32LE());
+        mesh.setVersion(data.readInt32LE());
+        if ( mesh.getIdent() != MD2_IDENT || mesh.getVersion() != MD2_VERSION ) {
             return false;
         }
-        mesh.skinWidth = data.readInt32LE();
-        mesh.skinHeight = data.readInt32LE();
-        mesh.frameSize = data.readInt32LE();
-        mesh.numSkins = data.readInt32LE();
-        mesh.numVertices = data.readInt32LE();
-        mesh.numTexCoords = data.readInt32LE();
-        mesh.numTriangles = data.readInt32LE();
-        mesh.numGlCommands = data.readInt32LE();
-        mesh.numFrames = data.readInt32LE();
-        mesh.offsetSkins = data.readInt32LE();
-        mesh.offsetTexCoords = data.readInt32LE();
-        mesh.offsetTriangles = data.readInt32LE();
-        mesh.offsetFrames = data.readInt32LE();
-        mesh.offsetGlCommands = data.readInt32LE();
-        mesh.offsetEnd = data.readInt32LE();
+        mesh.setSkinWidth(data.readInt32LE());
+        mesh.setSkinHeight(data.readInt32LE());
+        mesh.setFrameSize(data.readInt32LE());
+        mesh.setNumSkins(data.readInt32LE());
+        mesh.setNumVertices(data.readInt32LE());
+        mesh.setNumTexCoords(data.readInt32LE());
+        mesh.setNumTriangles(data.readInt32LE());
+        mesh.setNumGlCommands(data.readInt32LE());
+        mesh.setNumFrames(data.readInt32LE());
+        mesh.setOffsetSkins(data.readInt32LE());
+        mesh.setOffsetTexCoords(data.readInt32LE());
+        mesh.setOffsetTriangles(data.readInt32LE());
+        mesh.setOffsetFrames(data.readInt32LE());
+        mesh.setOffsetGlCommands(data.readInt32LE());
+        mesh.setOffsetEnd(data.readInt32LE());
         return true;
     }
 
@@ -160,11 +160,11 @@ public class Md2Persistence
     private static void readSkinNames(PersistenceElement data, Md2Mesh mesh)
         throws IOException
     {
-        data.seek(mesh.offsetSkins);
+        data.seek(mesh.getOffsetSkins());
         try ( PersistenceLabel label = data.startLabel(String[].class,
             "skinNames") ) {
-            for ( int i = 0; i < mesh.numSkins; i++ ) {
-                mesh.skinNames.add(readName(data, SKIN_NAME_SIZE,
+            for ( int i = 0; i < mesh.getNumSkins(); i++ ) {
+                mesh.getSkinNames().add(readName(data, SKIN_NAME_SIZE,
                     "skinName"));
             }
         }
@@ -174,17 +174,17 @@ public class Md2Persistence
     private static void readTexCoords(PersistenceElement data, Md2Mesh mesh)
         throws IOException
     {
-        mesh.texCoords = new float[2 * mesh.numTexCoords];
-        data.seek(mesh.offsetTexCoords);
+        mesh.setTexCoords(new float[2 * mesh.getNumTexCoords()]);
+        data.seek(mesh.getOffsetTexCoords());
         try ( PersistenceLabel label = data.startLabel(Vector2Dd[].class,
             "texCoords") ) {
-            for ( int i = 0; i < mesh.numTexCoords; i++ ) {
+            for ( int i = 0; i < mesh.getNumTexCoords(); i++ ) {
                 try ( PersistenceLabel l = data.startLabel(Vector2Dd.class,
                     "texCoord") ) {
-                    mesh.texCoords[2 * i] =
-                        data.readInt16LE() / (float)mesh.skinWidth;
-                    mesh.texCoords[2 * i + 1] =
-                        data.readInt16LE() / (float)mesh.skinHeight;
+                    mesh.getTexCoords()[2 * i] =
+                        data.readInt16LE() / (float)mesh.getSkinWidth();
+                    mesh.getTexCoords()[2 * i + 1] =
+                        data.readInt16LE() / (float)mesh.getSkinHeight();
                 }
             }
         }
@@ -197,16 +197,16 @@ public class Md2Persistence
     private static void readTriangles(PersistenceElement data, Md2Mesh mesh)
         throws IOException
     {
-        mesh.triangles = new int[2 * mesh.numTriangles][3];
-        data.seek(mesh.offsetTriangles);
+        mesh.setTriangles(new int[2 * mesh.getNumTriangles()][3]);
+        data.seek(mesh.getOffsetTriangles());
         try ( PersistenceLabel label = data.startLabel(int[][].class,
             "triangles") ) {
-            for ( int i = 0; i < mesh.numTriangles; i++ ) {
+            for ( int i = 0; i < mesh.getNumTriangles(); i++ ) {
                 try ( PersistenceLabel l = data.startLabel(int[][].class,
                     "triangle") ) {
-                    readIndices(data, mesh.triangles[2 * i],
+                    readIndices(data, mesh.getTriangles()[2 * i],
                         "vertexIndices");
-                    readIndices(data, mesh.triangles[2 * i + 1],
+                    readIndices(data, mesh.getTriangles()[2 * i + 1],
                         "texCoordIndices");
                 }
             }
@@ -229,10 +229,10 @@ public class Md2Persistence
         float[] scale = new float[3];
         float[] translate = new float[3];
 
-        data.seek(mesh.offsetFrames);
+        data.seek(mesh.getOffsetFrames());
         try ( PersistenceLabel label = data.startLabel(FRAME_TYPE + "[]",
             "frames") ) {
-            for ( int i = 0; i < mesh.numFrames; i++ ) {
+            for ( int i = 0; i < mesh.getNumFrames(); i++ ) {
                 try ( PersistenceLabel l = data.startLabel(FRAME_TYPE,
                     "frame") ) {
                     readFrame(data, mesh, scale, translate);
@@ -254,15 +254,15 @@ public class Md2Persistence
     private static void readFrame(PersistenceElement data, Md2Mesh mesh,
         float[] scale, float[] translate) throws IOException
     {
-        float[] vertices = new float[3 * mesh.numVertices];
-        short[] normalIndices = new short[mesh.numVertices];
+        float[] vertices = new float[3 * mesh.getNumVertices()];
+        short[] normalIndices = new short[mesh.getNumVertices()];
 
         readVector(data, scale, "scale");
         readVector(data, translate, "translate");
-        mesh.frameNames.add(readName(data, FRAME_NAME_SIZE, "name"));
+        mesh.getFrameNames().add(readName(data, FRAME_NAME_SIZE, "name"));
         try ( PersistenceLabel label = data.startLabel(Vector3Dd[].class,
             "vertices") ) {
-            for ( int j = 0; j < mesh.numVertices; j++ ) {
+            for ( int j = 0; j < mesh.getNumVertices(); j++ ) {
                 try ( PersistenceLabel l = data.startLabel(Vector3Dd.class,
                     "vertex") ) {
                     for ( int k = 0; k < 3; k++ ) {
@@ -273,8 +273,8 @@ public class Md2Persistence
                 }
             }
         }
-        mesh.frameVertices.add(vertices);
-        mesh.frameNormalIndices.add(normalIndices);
+        mesh.getFrameVertices().add(vertices);
+        mesh.getFrameNormalIndices().add(normalIndices);
     }
 
     /**
@@ -285,7 +285,7 @@ public class Md2Persistence
     private static void readGlCommands(PersistenceElement data, Md2Mesh mesh)
         throws IOException
     {
-        data.seek(mesh.offsetGlCommands);
+        data.seek(mesh.getOffsetGlCommands());
         try ( PersistenceLabel label = data.startLabel(GL_COMMAND_TYPE + "[]",
             "glCommands") ) {
             while ( readGlCommand(data, mesh) ) {
@@ -318,11 +318,11 @@ public class Md2Persistence
                 texCoords[2 * i + 1] = data.readFloat32LE();
                 vertIndices[i] = data.readInt32LE();
             }
-            (strip ? mesh.glCmdTexCoordsStrip : mesh.glCmdTexCoordsFan)
+            (strip ? mesh.getGlCmdTexCoordsStrip() : mesh.getGlCmdTexCoordsFan())
                 .add(texCoords);
-            (strip ? mesh.glCmdVertIndexStrip : mesh.glCmdVertIndexFan)
+            (strip ? mesh.getGlCmdVertIndexStrip() : mesh.getGlCmdVertIndexFan())
                 .add(vertIndices);
-            mesh.glCmdIsStrip.add(strip);
+            mesh.getGlCmdIsStrip().add(strip);
             return true;
         }
     }

@@ -131,7 +131,7 @@ public class _BoundedVoronoiDiagram {
     triangles do not start a traversal.
     */
     private void tagNeighborsBlind(_HandlePair<_DelaunayMeshFaceBase2, Integer> constraint) {
-        _DelaunayMeshFaceBase2 seed = constraint.first;
+        _DelaunayMeshFaceBase2 seed = constraint.getFirst();
 
         if (!cdt.isInfinite(seed) && !seed.isBlind() &&
             cdt.orientation(seed.vertex(0).point(), seed.vertex(1).point(), seed.vertex(2).point()) !=
@@ -227,7 +227,7 @@ public class _BoundedVoronoiDiagram {
     private Vector2Dd intersect(_PlanarLine line, _HandlePair<_DelaunayMeshFaceBase2, Integer> constraint) {
         _PlanarSegment segment = cdt.segment(constraint);
         Vector2Dd point = new Vector2Dd();
-        _PlanarConstructions.intersect(line, new _PlanarLine(segment.source, segment.target), point);
+        _PlanarConstructions.intersect(line, new _PlanarLine(segment.getSource(), segment.getTarget()), point);
         return point;
     }
 

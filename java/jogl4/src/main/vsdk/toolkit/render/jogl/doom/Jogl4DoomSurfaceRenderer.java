@@ -107,9 +107,9 @@ public abstract class Jogl4DoomSurfaceRenderer extends Jogl4ChainedRenderer
                 positions.add(polygon.get(i).x());
                 positions.add(polygon.get(i).y());
                 positions.add(polygon.get(i).z());
-                uvs.add(width > 0 ? texels.get(i).x / width : 0.0);
+                uvs.add(width > 0 ? texels.get(i).x() / width : 0.0);
                 // The rows of the images of VITRAL go up from t = 0
-                uvs.add(height > 0 ? 1.0 - texels.get(i).y / height : 0.0);
+                uvs.add(height > 0 ? 1.0 - texels.get(i).y() / height : 0.0);
             }
             for ( int i = 1; i + 1 < polygon.size(); i++ ) {
                 triangles.add(first);

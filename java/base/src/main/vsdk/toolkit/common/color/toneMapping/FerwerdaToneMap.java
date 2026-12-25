@@ -53,8 +53,8 @@ public final class FerwerdaToneMap extends ToneMap
     @Override
     protected void initParameters(ToneMappingContext toneMapOptions)
     {
-        final double realWorldAdaptionLuminance = toneMapOptions.realWorldAdaptionLuminance;
-        final double maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
+        final double realWorldAdaptionLuminance = toneMapOptions.getRealWorldAdaptionLuminance();
+        final double maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
         final double logLwa = Math.log10(realWorldAdaptionLuminance);
 
         // [FERW1996] section 4.4: the display observer adapts to half the

@@ -59,8 +59,8 @@ class PolyhedralBoundedSolidValidationEngineTest
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
-        _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(0);
-        loop.boundaryStartHalfEdge = null;
+        _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
+        loop.setBoundaryStartHalfEdge(null);
 
         // Action
         boolean result = PolyhedralBoundedSolidValidationEngine
@@ -87,9 +87,9 @@ class PolyhedralBoundedSolidValidationEngineTest
         _PolyhedralBoundedSolidHalfEdge second =
             new _PolyhedralBoundedSolidHalfEdge(
                 solid.getVerticesList().get(1), malformed, solid);
-        malformed.halfEdgesList.add(first);
-        malformed.halfEdgesList.add(second);
-        malformed.boundaryStartHalfEdge = first;
+        malformed.getHalfEdgesList().add(first);
+        malformed.getHalfEdgesList().add(second);
+        malformed.setBoundaryStartHalfEdge(first);
         StringBuilder message = new StringBuilder();
 
         // Action

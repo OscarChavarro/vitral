@@ -15,7 +15,7 @@ class Md2MeshTest
         // The names are stored in 16 bytes, filled with zeros and garbage
         for ( String name : new String[] {
                 "stand1\0\0ab", "stand2", "stand10", "run1", "run2\0", "death\0" } ) {
-            mesh.frameNames.add(name);
+            mesh.getFrameNames().add(name);
         }
         return mesh;
     }
@@ -84,14 +84,14 @@ class Md2MeshTest
     {
         // 1. Arrange
         Md2Mesh mesh = new Md2Mesh();
-        mesh.frameVertices.add(new float[9]);
-        mesh.frameVertices.add(new float[] {0, 0, 1, 2, 0, 1, 0, 3, 1});
-        mesh.numTriangles = 1;
+        mesh.getFrameVertices().add(new float[9]);
+        mesh.getFrameVertices().add(new float[] {0, 0, 1, 2, 0, 1, 0, 3, 1});
+        mesh.setNumTriangles(1);
 
         // Action
         TriangleMesh withoutTriangles = mesh.exportToTriangleMesh(1);
         // Vertex indexes and texture coordinate indexes of each triangle
-        mesh.triangles = new int[][] { {0, 1, 2}, {7, 8, 9} };
+        mesh.setTriangles(new int[][] { {0, 1, 2}, {7, 8, 9} });
         TriangleMesh exported = mesh.exportToTriangleMesh(1);
         TriangleMesh before = mesh.exportToTriangleMesh(-1);
         TriangleMesh after = mesh.exportToTriangleMesh(2);

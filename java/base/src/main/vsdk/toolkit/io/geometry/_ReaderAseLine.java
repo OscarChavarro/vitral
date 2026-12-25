@@ -11,9 +11,9 @@ Values in double quotes keep their spaces and lose the quotes.
 final class _ReaderAseLine
 {
     final int number;
-    final String key;
+    private final String key;
     final ArrayList<String> values;
-    final boolean opensBlock;
+    private final boolean opensBlock;
 
     private _ReaderAseLine(int number, String key, ArrayList<String> values,
         boolean opensBlock)
@@ -120,5 +120,15 @@ final class _ReaderAseLine
     {
         return new IOException("ASE line " + number + " (" + key + ") " +
             problem);
+    }
+
+    public String getKey()
+    {
+        return key;
+    }
+
+    public boolean isOpensBlock()
+    {
+        return opensBlock;
     }
 }

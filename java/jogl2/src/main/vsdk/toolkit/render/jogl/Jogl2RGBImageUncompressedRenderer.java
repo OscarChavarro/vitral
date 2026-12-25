@@ -53,7 +53,7 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
         int i;
         for ( i = 0; i < compiledImages.size(); i++ ) {
             item = compiledImages.get(i);
-            if ( item.image == img ) {
+            if ( item.getImage() == img ) {
                 glListIsCompiled = true;
                 break;
             }
@@ -63,14 +63,14 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
         if ( glListIsCompiled == false ) {
             //----
             item = new _JoglRGBImageUncompressedRendererAssociation();
-            item.image = img;
-            item.glList = 1;
+            item.setImage(img);
+            item.setGlList(1);
             compiledImages.add(item);
 
             //----
             gl.glGenTextures(1, lists, 0);
-            item.glList = lists[0];
-            gl.glBindTexture(GL.GL_TEXTURE_2D, item.glList);
+            item.setGlList(lists[0]);
+            gl.glBindTexture(GL.GL_TEXTURE_2D, item.getGlList());
 
             //glu.gluBuild2DMipmaps(GL.GL_TEXTURE_2D, 3, x_tam, y_tam, GL.GL_RGB,
             //                  GL.GL_UNSIGNED_BYTE, img.getRawImageDirectBuffer());
@@ -84,22 +84,22 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
                 Logger.reportMessage(null, VSDK.WARNING, "Jogl2RGBImageUncompressedRenderer.activate", "null item");
                 return -1;
             }
-            if ( item.renderer == null ) {
+            if ( item.getRenderer() == null ) {
                 Logger.reportMessage(null, VSDK.WARNING, "Jogl2RGBImageUncompressedRenderer.activate", "null item renderer");
                 return -1;
             }
-            item.renderer.bind(gl);
-            item.renderer.enable(gl);
+            item.getRenderer().bind(gl);
+            item.getRenderer().enable(gl);
           }
           else {
-            gl.glCallList(item.glList);
+            gl.glCallList(item.getGlList());
         }
 
         if ( item != null ) {
-            gl.glBindTexture(GL.GL_TEXTURE_2D, item.glList);
+            gl.glBindTexture(GL.GL_TEXTURE_2D, item.getGlList());
         }
 
-        return item.glList;
+        return item.getGlList();
     }
 
     /**
@@ -129,7 +129,7 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
         int i;
         for ( i = 0; i < compiledImages.size(); i++ ) {
             item = compiledImages.get(i);
-            if ( item != null && item.image == img ) {
+            if ( item != null && item.getImage() == img ) {
                 glListIsCompiled = true;
                 break;
             }
@@ -139,8 +139,8 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
         if ( glListIsCompiled == false ) {
             //----
             item = new _JoglRGBImageUncompressedRendererAssociation();
-            item.image = img;
-            item.glList = 1;
+            item.setImage(img);
+            item.setGlList(1);
             compiledImages.add(item);
 
             //----
@@ -163,8 +163,8 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
                    img.getRawImageDirectBuffer(), // Buffer buffer
                    null // TextureData.Flusher flusher
                 );
-                item.renderer = TextureIO.newTexture(textureData);
-                item.glList = item.renderer.getTextureObject(gl);
+                item.setRenderer(TextureIO.newTexture(textureData));
+                item.setGlList(item.getRenderer().getTextureObject(gl));
             }
             catch ( Exception e ) {
                 Logger.reportMessage(null, VSDK.FATAL_ERROR, "activateBase", "" + e);
@@ -177,16 +177,16 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
                 "Jogl2RGBImageUncompressedRenderer.activate", "null item");
             return -1;
         }
-        if ( item.renderer == null ) {
+        if ( item.getRenderer() == null ) {
             Logger.reportMessage(null, VSDK.WARNING,
                 "Jogl2RGBImageUncompressedRenderer.activate", "null item renderer");
             return -1;
         }
         //gl.glBindTexture(GL.GL_TEXTURE_2D, item.glList);
-        item.renderer.bind(gl);
+        item.getRenderer().bind(gl);
         //item.renderer.enable(gl);
 
-        return item.glList;
+        return item.getGlList();
     }
 
     public static int activate(GL2 gl, RGBImageUncompressed img)
@@ -211,8 +211,8 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
             int i;
             for ( i = 0; i < compiledImages.size(); i++ ) {
                 item = compiledImages.get(i);
-                if ( item.image == img ) {
-                    item.renderer.disable(gl);
+                if ( item.getImage() == img ) {
+                    item.getRenderer().disable(gl);
                     return;
                 }
             }
@@ -231,10 +231,10 @@ public class Jogl2RGBImageUncompressedRenderer extends Jogl2Renderer
             int i;
             for ( i = 0; i < compiledImages.size(); i++ ) {
                 item = compiledImages.get(i);
-                if ( item.image == img ) {
-                    item.renderer.disable(gl);
+                if ( item.getImage() == img ) {
+                    item.getRenderer().disable(gl);
                     //item.renderer.dispose();
-                    item.renderer = null;
+                    item.setRenderer(null);
                     compiledImages.remove(i);
                     return;
                 }

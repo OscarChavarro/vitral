@@ -44,23 +44,23 @@ import javax.swing.SwingUtilities;
 public class SciVisApplication
 {
     // Application MODEL
-    public Study study;
+    private Study study;
 
     // Application MODEL state (GUI interaction model)
-    public int currentTimeTake;
-    public int currentSlice;
+    private int currentTimeTake;
+    private int currentSlice;
 
     // Application GUI
-    public GuiCache gui;
+    private GuiCache gui;
     private String lookAndFeel;
-    public String languageGuiFile;
-    public JFrame mainWindowWidget;
-    public ButtonsPanel executorPanel;
-    public JLabel statusMessage;
+    private String languageGuiFile;
+    private JFrame mainWindowWidget;
+    private ButtonsPanel executorPanel;
+    private JLabel statusMessage;
     private JPanel spaceControlSubDialog;
     private JPanel iconsAndWorkAreasPanel;
-    public JSpinner slicesSelectSpinner;
-    public PanelManagerSciVisApplication panelManager;
+    private JSpinner slicesSelectSpinner;
+    private PanelManagerSciVisApplication panelManager;
 
     public SciVisApplication()
     {
@@ -318,6 +318,66 @@ public class SciVisApplication
             }
         });
     }
+
+    public Study getStudy()
+    {
+        return study;
+    }
+
+    public int getCurrentTimeTake()
+    {
+        return currentTimeTake;
+    }
+
+    public void setCurrentTimeTake(int value)
+    {
+        currentTimeTake = value;
+    }
+
+    public int getCurrentSlice()
+    {
+        return currentSlice;
+    }
+
+    public void setCurrentSlice(int value)
+    {
+        currentSlice = value;
+    }
+
+    public GuiCache getGui()
+    {
+        return gui;
+    }
+
+    public String getLanguageGuiFile()
+    {
+        return languageGuiFile;
+    }
+
+    public JFrame getMainWindowWidget()
+    {
+        return mainWindowWidget;
+    }
+
+    public ButtonsPanel getExecutorPanel()
+    {
+        return executorPanel;
+    }
+
+    public JLabel getStatusMessage()
+    {
+        return statusMessage;
+    }
+
+    public JSpinner getSlicesSelectSpinner()
+    {
+        return slicesSelectSpinner;
+    }
+
+    public PanelManagerSciVisApplication getPanelManager()
+    {
+        return panelManager;
+    }
 }
 
 class ButtonsPanel extends JPanel implements ActionListener, ChangeListener
@@ -348,7 +408,7 @@ class ButtonsPanel extends JPanel implements ActionListener, ChangeListener
         switch ( group ) {
           case 101:
             internal = 
-            SwingGuiCacheRenderer.buildButtonGroup(parent.gui, "GLOBAL", this);
+            SwingGuiCacheRenderer.buildButtonGroup(parent.getGui(), "GLOBAL", this);
             break;
         }
 
@@ -404,24 +464,24 @@ class ButtonsPanel extends JPanel implements ActionListener, ChangeListener
 
         if ( label.equals("TIME_SPINNER") ) {
             ival = ((Integer)(spinner.getValue())).intValue();
-            parent.currentTimeTake = ival;
-            TimeTake timeTake = parent.study.getTimeTake(0);
+            parent.setCurrentTimeTake(ival);
+            TimeTake timeTake = parent.getStudy().getTimeTake(0);
             nm = new SpinnerNumberModel(
                 1, /* Initial value */
                 0, /* Minimal value */
                 timeTake.getNumSlices()-1, /* Maximum value */
                 1  /* Step */
             );
-            parent.slicesSelectSpinner.setModel(nm);
-            parent.slicesSelectSpinner.setValue(new Integer(0));
+            parent.getSlicesSelectSpinner().setModel(nm);
+            parent.getSlicesSelectSpinner().setValue(new Integer(0));
         }
         if ( label.equals("SLICE_SPINNER") ) {
             ival = ((Integer)(spinner.getValue())).intValue();
-            parent.currentSlice = ival;
+            parent.setCurrentSlice(ival);
         }
 
         //-----------------------------------------------------------------
-        parent.panelManager.propagateImage(parent.currentTimeTake, parent.currentSlice);
+        parent.getPanelManager().propagateImage(parent.getCurrentTimeTake(), parent.getCurrentSlice());
 
         //parent.drawingArea.setImage(img);
         //parent.drawingArea.repaint();

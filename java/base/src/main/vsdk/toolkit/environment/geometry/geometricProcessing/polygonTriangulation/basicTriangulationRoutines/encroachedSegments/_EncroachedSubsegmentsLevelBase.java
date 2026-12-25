@@ -60,23 +60,55 @@ public class _EncroachedSubsegmentsLevelBase
     `_EncroachedSubsegmentsLevelVisitor` stores it here, because the visitors are copied.
     */
     public static class SplitSubsegment {
-        public _DelaunayMeshVertexBase2 startVertex;
-        public _DelaunayMeshVertexBase2 endVertex;
-        public boolean isLeftInDomain;
-        public boolean isRightInDomain;
+        private _DelaunayMeshVertexBase2 startVertex;
+        private _DelaunayMeshVertexBase2 endVertex;
+        private boolean leftInDomain;
+        private boolean rightInDomain;
 
         public SplitSubsegment() {
             startVertex = null;
             endVertex = null;
-            isLeftInDomain = false;
-            isRightInDomain = false;
+            leftInDomain = false;
+            rightInDomain = false;
         }
 
         public SplitSubsegment(SplitSubsegment other) {
             startVertex = other.startVertex;
             endVertex = other.endVertex;
-            isLeftInDomain = other.isLeftInDomain;
-            isRightInDomain = other.isRightInDomain;
+            leftInDomain = other.leftInDomain;
+            rightInDomain = other.rightInDomain;
+        }
+
+        public _DelaunayMeshVertexBase2 getStartVertex() {
+            return startVertex;
+        }
+
+        public void setStartVertex(_DelaunayMeshVertexBase2 value) {
+            startVertex = value;
+        }
+
+        public _DelaunayMeshVertexBase2 getEndVertex() {
+            return endVertex;
+        }
+
+        public void setEndVertex(_DelaunayMeshVertexBase2 value) {
+            endVertex = value;
+        }
+
+        public boolean isLeftInDomain() {
+            return leftInDomain;
+        }
+
+        public void setLeftInDomain(boolean value) {
+            leftInDomain = value;
+        }
+
+        public boolean isRightInDomain() {
+            return rightInDomain;
+        }
+
+        public void setRightInDomain(boolean value) {
+            rightInDomain = value;
         }
     }
 
@@ -128,8 +160,8 @@ public class _EncroachedSubsegmentsLevelBase
                  constrainedTriangulation.finiteEdgesBegin();
              !ei.equals(end); ei.increment()) {
             _HandlePair<_DelaunayMeshFaceBase2, Integer> edge = ei.get();
-            if (edge.first.isConstrained(edge.second) &&
-                encroachmentCriterion.isEncroached(constrainedTriangulation, edge.first, edge.second)) {
+            if (edge.getFirst().isConstrained(edge.getSecond()) &&
+                encroachmentCriterion.isEncroached(constrainedTriangulation, edge.getFirst(), edge.getSecond())) {
                 addEncroachedSubsegment(edge);
             }
         }
@@ -168,27 +200,27 @@ public class _EncroachedSubsegmentsLevelBase
     public Zone conflictsZoneImpl(Vector2Dd p, _HandlePair<_DelaunayMeshFaceBase2, Integer> edge) {
         Zone zone = new Zone();
 
-        _DelaunayMeshFaceBase2 f = edge.first;
-        int i = edge.second;
+        _DelaunayMeshFaceBase2 f = edge.getFirst();
+        int i = edge.getSecond();
         _DelaunayMeshVertexBase2 va = f.vertex(_TriangulationCwCcw2.ccw(i));
         _DelaunayMeshVertexBase2 vb = f.vertex(_TriangulationCwCcw2.cw(i));
 
         _Triangulation2.LocateType[] locateType = new _Triangulation2.LocateType[1];
         int[] locatedIndex = new int[1];
-        zone.locatedFace = triangulationRefImpl().locate(p, locateType, locatedIndex, edge.first);
-        zone.locateType = locateType[0];
-        zone.locatedIndex = locatedIndex[0];
+        zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, edge.getFirst()));
+        zone.setLocateType(locateType[0]);
+        zone.setLocatedIndex(locatedIndex[0]);
 
         _DelaunayMeshFaceBase2 n = f.neighbor(i);
 
         boolean fDoesConflict =
-            (zone.locateType == _Triangulation2.LocateType.EDGE) || triangulationRefImpl().testConflict(p, f);
+            (zone.getLocateType() == _Triangulation2.LocateType.EDGE) || triangulationRefImpl().testConflict(p, f);
 
         boolean nDoesConflict =
-            (zone.locateType == _Triangulation2.LocateType.EDGE) || triangulationRefImpl().testConflict(p, n);
+            (zone.getLocateType() == _Triangulation2.LocateType.EDGE) || triangulationRefImpl().testConflict(p, n);
 
-        if (zone.locateType == _Triangulation2.LocateType.VERTEX) {
-            _DelaunayMeshVertexBase2 v = zone.locatedFace.vertex(zone.locatedIndex);
+        if (zone.getLocateType() == _Triangulation2.LocateType.VERTEX) {
+            _DelaunayMeshVertexBase2 v = zone.getLocatedFace().vertex(zone.getLocatedIndex());
             // restore the constrained Delaunay property by edge flips around v
             { // first: flip edges incident to v
                 _DelaunayMeshFaceBase2 fh = v.face();
@@ -202,7 +234,7 @@ public class _EncroachedSubsegmentsLevelBase
                     }
                     if (isFlippable(fh, edgeIndex)) {
                         triangulationRefImpl().flip(fh, edgeIndex);
-                        zone.edgesToFlip.add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(fh, edgeIndex));
+                        zone.getEdgesToFlip().add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(fh, edgeIndex));
                         fh = fh.neighbor(edgeIndex);
                         edgeIndex = _TriangulationCwCcw2.cw(fh.index(v));
                     }
@@ -214,13 +246,13 @@ public class _EncroachedSubsegmentsLevelBase
             _TriangulationDsFaceCirculator2 circ = triangulationRefImpl().incidentFaces(v);
             _TriangulationDsFaceCirculator2 done = new _TriangulationDsFaceCirculator2(circ);
             do {
-                zone.faces.add(circ.handle());
+                zone.getFaces().add(circ.handle());
                 int edgeIndex = circ.handle().index(v);
                 if (isFlippable(circ.handle(), edgeIndex)) {
                     edgesToFlip.push(
                         new _HandlePair<_DelaunayMeshFaceBase2, Integer>(circ.handle(), edgeIndex));
                 } else {
-                    zone.boundaryEdges.add(
+                    zone.getBoundaryEdges().add(
                         new _HandlePair<_DelaunayMeshFaceBase2, Integer>(circ.handle(), edgeIndex));
                 }
                 circ.increment();
@@ -228,17 +260,17 @@ public class _EncroachedSubsegmentsLevelBase
 
             while (!edgesToFlip.isEmpty()) {
                 _HandlePair<_DelaunayMeshFaceBase2, Integer> edgeToFlip = edgesToFlip.peekFirst();
-                _DelaunayMeshFaceBase2 face = edgeToFlip.first;
-                int edgeIndex = edgeToFlip.second;
+                _DelaunayMeshFaceBase2 face = edgeToFlip.getFirst();
+                int edgeIndex = edgeToFlip.getSecond();
 
                 _DelaunayMeshFaceBase2 neighbor = face.neighbor(edgeIndex);
-                zone.faces.add(neighbor);
+                zone.getFaces().add(neighbor);
                 triangulationRefImpl().flip(face, edgeIndex);
-                zone.edgesToFlip.add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(face, edgeIndex));
+                zone.getEdgesToFlip().add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(face, edgeIndex));
                 if (!isFlippable(face, edgeIndex)) {
                     edgesToFlip.pop();
                 } else {
-                    zone.boundaryEdges.add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(face, edgeIndex));
+                    zone.getBoundaryEdges().add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(face, edgeIndex));
                 }
 
                 int neighborIndex = neighbor.index(face.vertex(edgeIndex));
@@ -246,13 +278,13 @@ public class _EncroachedSubsegmentsLevelBase
                     edgesToFlip.push(
                         new _HandlePair<_DelaunayMeshFaceBase2, Integer>(neighbor, neighborIndex));
                 } else {
-                    zone.boundaryEdges.add(
+                    zone.getBoundaryEdges().add(
                         new _HandlePair<_DelaunayMeshFaceBase2, Integer>(neighbor, neighborIndex));
                 }
             }
-            for (int k = zone.edgesToFlip.size() - 1; k >= 0; --k) {
-                _DelaunayMeshFaceBase2 face = zone.edgesToFlip.get(k).first;
-                int edgeIndex = zone.edgesToFlip.get(k).second;
+            for (int k = zone.getEdgesToFlip().size() - 1; k >= 0; --k) {
+                _DelaunayMeshFaceBase2 face = zone.getEdgesToFlip().get(k).getFirst();
+                int edgeIndex = zone.getEdgesToFlip().get(k).getSecond();
                 int newI = edgeIndex;
                 for (int turn = 0; turn < 3 + 8; ++turn) {
                     newI = _TriangulationCwCcw2.ccw(newI);
@@ -267,46 +299,46 @@ public class _EncroachedSubsegmentsLevelBase
         }
 
         if (fDoesConflict) {
-            zone.faces.add(f);
+            zone.getFaces().add(f);
         }
 
         int ni = triangulationRefImpl().tds().mirrorIndex(f, i);
 
         if (nDoesConflict) {
-            zone.faces.add(n);
+            zone.getFaces().add(n);
             if (!fDoesConflict) {
-                zone.boundaryEdges.add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(f, i));
+                zone.getBoundaryEdges().add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(f, i));
             }
         } else {
-            zone.boundaryEdges.add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(n, ni));
+            zone.getBoundaryEdges().add(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(n, ni));
         }
 
         if (fDoesConflict) {
             triangulationRefImpl().propagateConflicts(
-                p, f, _TriangulationCwCcw2.ccw(i), zone.faces, zone.boundaryEdges);
+                p, f, _TriangulationCwCcw2.ccw(i), zone.getFaces(), zone.getBoundaryEdges());
             triangulationRefImpl().propagateConflicts(
-                p, f, _TriangulationCwCcw2.cw(i), zone.faces, zone.boundaryEdges);
+                p, f, _TriangulationCwCcw2.cw(i), zone.getFaces(), zone.getBoundaryEdges());
         }
 
         if (nDoesConflict) {
             triangulationRefImpl().propagateConflicts(
-                p, n, _TriangulationCwCcw2.ccw(ni), zone.faces, zone.boundaryEdges);
+                p, n, _TriangulationCwCcw2.ccw(ni), zone.getFaces(), zone.getBoundaryEdges());
             triangulationRefImpl().propagateConflicts(
-                p, n, _TriangulationCwCcw2.cw(ni), zone.faces, zone.boundaryEdges);
+                p, n, _TriangulationCwCcw2.cw(ni), zone.getFaces(), zone.getBoundaryEdges());
         }
         return zone;
     }
 
     /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
     public _DelaunayMeshVertexBase2 insertImpl(Vector2Dd p, Zone zone) {
-        if (zone.locateType == _Triangulation2.LocateType.VERTEX) {
-            for (int k = 0; k < zone.edgesToFlip.size(); ++k) {
-                _HandlePair<_DelaunayMeshFaceBase2, Integer> edgeToFlip = zone.edgesToFlip.get(k);
-                triangulationRefImpl().flip(edgeToFlip.first, edgeToFlip.second);
+        if (zone.getLocateType() == _Triangulation2.LocateType.VERTEX) {
+            for (int k = 0; k < zone.getEdgesToFlip().size(); ++k) {
+                _HandlePair<_DelaunayMeshFaceBase2, Integer> edgeToFlip = zone.getEdgesToFlip().get(k);
+                triangulationRefImpl().flip(edgeToFlip.getFirst(), edgeToFlip.getSecond());
             }
-            return zone.locatedFace.vertex(zone.locatedIndex);
+            return zone.getLocatedFace().vertex(zone.getLocatedIndex());
         }
-        _DelaunayMeshVertexBase2 v = triangulationRefImpl().starHole(p, zone.boundaryEdges, zone.faces);
+        _DelaunayMeshVertexBase2 v = triangulationRefImpl().starHole(p, zone.getBoundaryEdges(), zone.getFaces());
         return v;
     }
 
@@ -337,8 +369,8 @@ public class _EncroachedSubsegmentsLevelBase
           This function is overridden in `_EncroachedSubsegmentsLevelBaseWithClusters`.
     */
     public Vector2Dd refinementPointImpl(_HandlePair<_DelaunayMeshFaceBase2, Integer> edge) {
-        startVertex = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second));
-        endVertex = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
+        startVertex = edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond()));
+        endVertex = edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond()));
 
         Vector2Dd p = _PlanarConstructions.midpoint(startVertex.point(), endVertex.point());
 
@@ -347,12 +379,20 @@ public class _EncroachedSubsegmentsLevelBase
 
     /** Vertex that encroaches an edge and its squared distance to it. */
     public static class EncroachingVertex {
-        public final _DelaunayMeshVertexBase2 vertex;
-        public final double squaredDistance;
+        private final _DelaunayMeshVertexBase2 vertex;
+        private final double squaredDistance;
 
         public EncroachingVertex(_DelaunayMeshVertexBase2 vertex, double squaredDistance) {
             this.vertex = vertex;
             this.squaredDistance = squaredDistance;
+        }
+
+        public _DelaunayMeshVertexBase2 getVertex() {
+            return vertex;
+        }
+
+        public double getSquaredDistance() {
+            return squaredDistance;
         }
     }
 
@@ -364,19 +404,19 @@ public class _EncroachedSubsegmentsLevelBase
         _DiametralCircleCriterion diametralCircleCriterion = new _DiametralCircleCriterion();
 
         for (int i = 0; i < 2; ++i, e = constrainedTriangulation.mirrorEdge(e)) {
-            _DelaunayMeshFaceBase2 c = e.first;
-            int index = e.second;
+            _DelaunayMeshFaceBase2 c = e.getFirst();
+            int index = e.getSecond();
             if (constrainedTriangulation.isInfinite(c))
                 continue;
             _DelaunayMeshVertexBase2 v = c.vertex(index);
             Vector2Dd p = v.point();
             if (!diametralCircleCriterion.isEncroached(constrainedTriangulation, c, index, p))
                 continue;
-            _DelaunayMeshVertexBase2 va = e.first.vertex(_TriangulationCwCcw2.cw(e.second));
-            _DelaunayMeshVertexBase2 vb = e.first.vertex(_TriangulationCwCcw2.ccw(e.second));
+            _DelaunayMeshVertexBase2 va = e.getFirst().vertex(_TriangulationCwCcw2.cw(e.getSecond()));
+            _DelaunayMeshVertexBase2 vb = e.getFirst().vertex(_TriangulationCwCcw2.ccw(e.getSecond()));
             _PlanarSegment ab = new _PlanarSegment(va.point(), vb.point());
             double heightSquared = _PlanarConstructions.squaredDistance(p, ab);
-            if (result.vertex == null || heightSquared < result.squaredDistance) {
+            if (result.getVertex() == null || heightSquared < result.getSquaredDistance()) {
                 result = new EncroachingVertex(c.vertex(index), heightSquared);
             }
         }
@@ -391,25 +431,25 @@ public class _EncroachedSubsegmentsLevelBase
     public Vector2Dd maybeSnapToExistingVertex(
         _HandlePair<_DelaunayMeshFaceBase2, Integer> edge, Vector2Dd p) {
         {
-            _DelaunayMeshVertexBase2 va = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second));
-            _DelaunayMeshVertexBase2 vb = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
+            _DelaunayMeshVertexBase2 va = edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond()));
+            _DelaunayMeshVertexBase2 vb = edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond()));
 
             EncroachingVertex closestEncroachingVertex = getClosestEncroachingVertex(edge);
-            if (closestEncroachingVertex.vertex == null) {
+            if (closestEncroachingVertex.getVertex() == null) {
                 return p;
             }
             double edgeLengthSquared = _PlanarConstructions.squaredDistance(va.point(), vb.point());
-            if (closestEncroachingVertex.squaredDistance * 10000 > edgeLengthSquared) {
+            if (closestEncroachingVertex.getSquaredDistance() * 10000 > edgeLengthSquared) {
                 return p;
             }
 
             // here, the angle is smaller than approx 0.5 degree, and the distance is very small
             // so we consider that the point is aligned with ab
 
-            _PlanarBox box = new _PlanarBox(closestEncroachingVertex.vertex.point());
+            _PlanarBox box = new _PlanarBox(closestEncroachingVertex.getVertex().point());
             box.dilate(4);
             if (_PlanarPredicates.intersects(box, new _PlanarSegment(va.point(), vb.point()))) {
-                return new Vector2Dd(closestEncroachingVertex.vertex.point());
+                return new Vector2Dd(closestEncroachingVertex.getVertex().point());
             }
         }
         return p;
@@ -494,14 +534,14 @@ public class _EncroachedSubsegmentsLevelBase
     protected void setConstraintAtBothSides(
         _HandlePair<_DelaunayMeshFaceBase2, Integer> e, boolean isConstrained) {
         _HandlePair<_DelaunayMeshFaceBase2, Integer> mirror = triangulationRefImpl().mirrorEdge(e);
-        e.first.setConstraint(e.second, isConstrained);
-        mirror.first.setConstraint(mirror.second, isConstrained);
+        e.getFirst().setConstraint(e.getSecond(), isConstrained);
+        mirror.getFirst().setConstraint(mirror.getSecond(), isConstrained);
     }
 
     /** Add an edge `e` in the queue. */
     protected void addEncroachedSubsegment(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
-        _DelaunayMeshVertexBase2 va = e.first.vertex(_TriangulationCwCcw2.cw(e.second));
-        _DelaunayMeshVertexBase2 vb = e.first.vertex(_TriangulationCwCcw2.ccw(e.second));
+        _DelaunayMeshVertexBase2 va = e.getFirst().vertex(_TriangulationCwCcw2.cw(e.getSecond()));
+        _DelaunayMeshVertexBase2 vb = e.getFirst().vertex(_TriangulationCwCcw2.ccw(e.getSecond()));
         addBadElement(new _HandlePair<>(va, vb)); // see the container
     }
 

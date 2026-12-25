@@ -195,43 +195,43 @@ class CsgMoonCylinderDifferenceDegeneracyTest
                     i);
                 continue;
             }
-            if ( !vertexIds.add(Integer.valueOf(vertex.id)) ) {
-                failures.add("vertex id " + vertex.id + " is repeated");
+            if ( !vertexIds.add(Integer.valueOf(vertex.getId())) ) {
+                failures.add("vertex id " + vertex.getId() + " is repeated");
             }
-            if ( vertex.position == null ) {
-                failures.add("vertex " + vertex.id + " has null position");
+            if ( vertex.getPosition() == null ) {
+                failures.add("vertex " + vertex.getId() + " has null position");
             }
-            if ( vertex.emanatingHalfEdge == null ) {
-                failures.add("vertex " + vertex.id +
+            if ( vertex.getEmanatingHalfEdge() == null ) {
+                failures.add("vertex " + vertex.getId() +
                     " has no emanating half-edge");
             }
-            else if ( vertex.emanatingHalfEdge.startingVertex == null ) {
-                failures.add("vertex " + vertex.id +
+            else if ( vertex.getEmanatingHalfEdge().getStartingVertex() == null ) {
+                failures.add("vertex " + vertex.getId() +
                     " points to an emanating half-edge with no start vertex");
             }
-            else if ( vertex.emanatingHalfEdge.startingVertex != vertex ) {
-                failures.add("vertex " + vertex.id +
+            else if ( vertex.getEmanatingHalfEdge().getStartingVertex() != vertex ) {
+                failures.add("vertex " + vertex.getId() +
                     " points to an emanating half-edge that starts at vertex " +
-                    vertex.emanatingHalfEdge.startingVertex.id);
+                    vertex.getEmanatingHalfEdge().getStartingVertex().getId());
             }
         }
 
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex first =
                 solid.getVerticesList().get(i);
-            if ( first == null || first.position == null ) {
+            if ( first == null || first.getPosition() == null ) {
                 continue;
             }
             for ( j = i + 1; j < solid.getVerticesList().size(); j++ ) {
                 _PolyhedralBoundedSolidVertex second =
                     solid.getVerticesList().get(j);
-                if ( second == null || second.position == null ) {
+                if ( second == null || second.getPosition() == null ) {
                     continue;
                 }
-                if ( samePosition(first.position, second.position) ) {
-                    failures.add("vertices " + first.id + " and " +
-                        second.id + " share the same position " +
-                        first.position);
+                if ( samePosition(first.getPosition(), second.getPosition()) ) {
+                    failures.add("vertices " + first.getId() + " and " +
+                        second.getId() + " share the same position " +
+                        first.getPosition());
                 }
             }
         }
@@ -250,38 +250,38 @@ class CsgMoonCylinderDifferenceDegeneracyTest
                 failures.add("edge list contains a null edge at index " + i);
                 continue;
             }
-            if ( !edgeIds.add(Integer.valueOf(edge.id)) ) {
-                failures.add("edge id " + edge.id + " is repeated");
+            if ( !edgeIds.add(Integer.valueOf(edge.getId())) ) {
+                failures.add("edge id " + edge.getId() + " is repeated");
             }
-            if ( edge.rightHalf == null ) {
-                failures.add("edge " + edge.id + " has null right half");
+            if ( edge.getRightHalf() == null ) {
+                failures.add("edge " + edge.getId() + " has null right half");
             }
-            if ( edge.leftHalf == null ) {
-                failures.add("edge " + edge.id + " has null left half");
+            if ( edge.getLeftHalf() == null ) {
+                failures.add("edge " + edge.getId() + " has null left half");
             }
-            if ( edge.rightHalf == null || edge.leftHalf == null ) {
+            if ( edge.getRightHalf() == null || edge.getLeftHalf() == null ) {
                 continue;
             }
-            if ( edge.rightHalf.parentEdge != edge ) {
-                failures.add("edge " + edge.id +
+            if ( edge.getRightHalf().getParentEdge() != edge ) {
+                failures.add("edge " + edge.getId() +
                     " right half does not point back to the edge");
             }
-            if ( edge.leftHalf.parentEdge != edge ) {
-                failures.add("edge " + edge.id +
+            if ( edge.getLeftHalf().getParentEdge() != edge ) {
+                failures.add("edge " + edge.getId() +
                     " left half does not point back to the edge");
             }
-            if ( edge.rightHalf.startingVertex == null ||
-                 edge.leftHalf.startingVertex == null ) {
-                failures.add("edge " + edge.id +
+            if ( edge.getRightHalf().getStartingVertex() == null ||
+                 edge.getLeftHalf().getStartingVertex() == null ) {
+                failures.add("edge " + edge.getId() +
                     " has a half-edge without starting vertex");
                 continue;
             }
-            if ( samePosition(edge.rightHalf.startingVertex.position,
-                    edge.leftHalf.startingVertex.position) ) {
-                failures.add("edge " + edge.id +
+            if ( samePosition(edge.getRightHalf().getStartingVertex().getPosition(),
+                    edge.getLeftHalf().getStartingVertex().getPosition()) ) {
+                failures.add("edge " + edge.getId() +
                     " is geometrically zero-length between vertex " +
-                    edge.rightHalf.startingVertex.id + " and vertex " +
-                    edge.leftHalf.startingVertex.id);
+                    edge.getRightHalf().getStartingVertex().getId() + " and vertex " +
+                    edge.getLeftHalf().getStartingVertex().getId());
             }
         }
     }
@@ -310,18 +310,18 @@ class CsgMoonCylinderDifferenceDegeneracyTest
             if ( edge == null ) {
                 continue;
             }
-            countEdgeEndpoint(edgeValence, edge.rightHalf);
-            countEdgeEndpoint(edgeValence, edge.leftHalf);
+            countEdgeEndpoint(edgeValence, edge.getRightHalf());
+            countEdgeEndpoint(edgeValence, edge.getLeftHalf());
         }
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            if ( face == null || face.boundariesList == null ) {
+            if ( face == null || face.getBoundariesList() == null ) {
                 continue;
             }
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
                 countLoopOutgoingHalfEdges(outgoingHalfEdges,
-                    face.boundariesList.get(j));
+                    face.getBoundariesList().get(j));
             }
         }
 
@@ -332,16 +332,16 @@ class CsgMoonCylinderDifferenceDegeneracyTest
                 continue;
             }
             if ( edgeValence.get(vertex).intValue() < 3 ) {
-                failures.add("vertex " + vertex.id +
+                failures.add("vertex " + vertex.getId() +
                     " has edge valence " + edgeValence.get(vertex));
             }
             if ( outgoingHalfEdges.get(vertex).intValue() < 3 ) {
-                failures.add("vertex " + vertex.id +
+                failures.add("vertex " + vertex.getId() +
                     " has only " + outgoingHalfEdges.get(vertex) +
                     " outgoing half-edges");
             }
             if ( !edgeValence.get(vertex).equals(outgoingHalfEdges.get(vertex)) ) {
-                failures.add("vertex " + vertex.id +
+                failures.add("vertex " + vertex.getId() +
                     " has edge valence " + edgeValence.get(vertex) +
                     " but " + outgoingHalfEdges.get(vertex) +
                     " outgoing half-edges");
@@ -353,12 +353,12 @@ class CsgMoonCylinderDifferenceDegeneracyTest
         Map<_PolyhedralBoundedSolidVertex, Integer> edgeValence,
         _PolyhedralBoundedSolidHalfEdge halfEdge)
     {
-        if ( halfEdge == null || halfEdge.startingVertex == null ||
-             !edgeValence.containsKey(halfEdge.startingVertex) ) {
+        if ( halfEdge == null || halfEdge.getStartingVertex() == null ||
+             !edgeValence.containsKey(halfEdge.getStartingVertex()) ) {
             return;
         }
-        edgeValence.put(halfEdge.startingVertex,
-            Integer.valueOf(edgeValence.get(halfEdge.startingVertex)
+        edgeValence.put(halfEdge.getStartingVertex(),
+            Integer.valueOf(edgeValence.get(halfEdge.getStartingVertex())
                 .intValue() + 1));
     }
 
@@ -368,18 +368,18 @@ class CsgMoonCylinderDifferenceDegeneracyTest
     {
         int i;
 
-        if ( loop == null || loop.halfEdgesList == null ) {
+        if ( loop == null || loop.getHalfEdgesList() == null ) {
             return;
         }
-        for ( i = 0; i < loop.halfEdgesList.size(); i++ ) {
+        for ( i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidHalfEdge halfEdge =
-                loop.halfEdgesList.get(i);
-            if ( halfEdge == null || halfEdge.startingVertex == null ||
-                 !outgoingHalfEdges.containsKey(halfEdge.startingVertex) ) {
+                loop.getHalfEdgesList().get(i);
+            if ( halfEdge == null || halfEdge.getStartingVertex() == null ||
+                 !outgoingHalfEdges.containsKey(halfEdge.getStartingVertex()) ) {
                 continue;
             }
-            outgoingHalfEdges.put(halfEdge.startingVertex,
-                Integer.valueOf(outgoingHalfEdges.get(halfEdge.startingVertex)
+            outgoingHalfEdges.put(halfEdge.getStartingVertex(),
+                Integer.valueOf(outgoingHalfEdges.get(halfEdge.getStartingVertex())
                     .intValue() + 1));
         }
     }
@@ -398,17 +398,17 @@ class CsgMoonCylinderDifferenceDegeneracyTest
                 failures.add("face list contains a null face at index " + i);
                 continue;
             }
-            if ( !faceIds.add(Integer.valueOf(face.id)) ) {
-                failures.add("face id " + face.id + " is repeated");
+            if ( !faceIds.add(Integer.valueOf(face.getId())) ) {
+                failures.add("face id " + face.getId() + " is repeated");
             }
-            if ( face.boundariesList == null ||
-                 face.boundariesList.size() <= 0 ) {
-                failures.add("face " + face.id + " has no boundary loops");
+            if ( face.getBoundariesList() == null ||
+                 face.getBoundariesList().size() <= 0 ) {
+                failures.add("face " + face.getId() + " has no boundary loops");
                 continue;
             }
 
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
-                auditLoop(face, face.boundariesList.get(j), j, failures);
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
+                auditLoop(face, face.getBoundariesList().get(j), j, failures);
             }
             auditRepeatedVerticesAcrossFace(face, failures);
         }
@@ -426,68 +426,68 @@ class CsgMoonCylinderDifferenceDegeneracyTest
         int j;
 
         if ( loop == null ) {
-            failures.add("face " + face.id + " has null loop " + loopIndex);
+            failures.add("face " + face.getId() + " has null loop " + loopIndex);
             return;
         }
-        if ( loop.parentFace != face ) {
-            failures.add("face " + face.id + " loop " + loopIndex +
+        if ( loop.getParentFace() != face ) {
+            failures.add("face " + face.getId() + " loop " + loopIndex +
                 " does not point back to the face");
         }
-        if ( loop.boundaryStartHalfEdge == null ) {
-            failures.add("face " + face.id + " loop " + loopIndex +
+        if ( loop.getBoundaryStartHalfEdge() == null ) {
+            failures.add("face " + face.getId() + " loop " + loopIndex +
                 " has null boundary start");
             return;
         }
-        if ( loop.halfEdgesList == null ) {
-            failures.add("face " + face.id + " loop " + loopIndex +
+        if ( loop.getHalfEdgesList() == null ) {
+            failures.add("face " + face.getId() + " loop " + loopIndex +
                 " has null half-edge list");
             return;
         }
-        if ( loop.halfEdgesList.size() < 3 ) {
-            failures.add("face " + face.id + " loop " + loopIndex +
+        if ( loop.getHalfEdgesList().size() < 3 ) {
+            failures.add("face " + face.getId() + " loop " + loopIndex +
                 " has fewer than three half-edges");
         }
 
-        for ( i = 0; i < loop.halfEdgesList.size(); i++ ) {
+        for ( i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidHalfEdge halfEdge =
-                loop.halfEdgesList.get(i);
+                loop.getHalfEdgesList().get(i);
             halfEdges.add(halfEdge);
             auditHalfEdge(face, loopIndex, i, loop, halfEdge, failures);
-            if ( halfEdge == null || halfEdge.startingVertex == null ) {
+            if ( halfEdge == null || halfEdge.getStartingVertex() == null ) {
                 continue;
             }
             if ( !vertexIds.add(
-                    Integer.valueOf(halfEdge.startingVertex.id)) ) {
-                failures.add("face " + face.id + " loop " + loopIndex +
-                    " repeats vertex " + halfEdge.startingVertex.id);
+                    Integer.valueOf(halfEdge.getStartingVertex().getId())) ) {
+                failures.add("face " + face.getId() + " loop " + loopIndex +
+                    " repeats vertex " + halfEdge.getStartingVertex().getId());
             }
         }
 
         for ( i = 0; i < halfEdges.size(); i++ ) {
             _PolyhedralBoundedSolidHalfEdge first = halfEdges.get(i);
-            if ( first == null || first.startingVertex == null ||
-                 first.startingVertex.position == null ) {
+            if ( first == null || first.getStartingVertex() == null ||
+                 first.getStartingVertex().getPosition() == null ) {
                 continue;
             }
             for ( j = i + 1; j < halfEdges.size(); j++ ) {
                 _PolyhedralBoundedSolidHalfEdge second = halfEdges.get(j);
-                if ( second == null || second.startingVertex == null ||
-                     second.startingVertex.position == null ) {
+                if ( second == null || second.getStartingVertex() == null ||
+                     second.getStartingVertex().getPosition() == null ) {
                     continue;
                 }
-                if ( samePosition(first.startingVertex.position,
-                        second.startingVertex.position) ) {
-                    failures.add("face " + face.id + " loop " + loopIndex +
+                if ( samePosition(first.getStartingVertex().getPosition(),
+                        second.getStartingVertex().getPosition()) ) {
+                    failures.add("face " + face.getId() + " loop " + loopIndex +
                         " repeats position " +
-                        first.startingVertex.position +
-                        " at vertices " + first.startingVertex.id +
-                        " and " + second.startingVertex.id);
+                        first.getStartingVertex().getPosition() +
+                        " at vertices " + first.getStartingVertex().getId() +
+                        " and " + second.getStartingVertex().getId());
                 }
             }
         }
 
         if ( loopAreaMagnitude(loop) <= TOLERANCE ) {
-            failures.add("face " + face.id + " loop " + loopIndex +
+            failures.add("face " + face.getId() + " loop " + loopIndex +
                 " has zero area");
         }
     }
@@ -505,21 +505,21 @@ class CsgMoonCylinderDifferenceDegeneracyTest
         _PolyhedralBoundedSolidHalfEdge mirror;
 
         if ( halfEdge == null ) {
-            failures.add("face " + face.id + " loop " + loopIndex +
+            failures.add("face " + face.getId() + " loop " + loopIndex +
                 " has null half-edge at index " + halfEdgeIndex);
             return;
         }
-        if ( halfEdge.parentLoop != loop ) {
-            failures.add("half-edge " + halfEdge.id +
-                " does not point back to face " + face.id + " loop " +
+        if ( halfEdge.getParentLoop() != loop ) {
+            failures.add("half-edge " + halfEdge.getId() +
+                " does not point back to face " + face.getId() + " loop " +
                 loopIndex);
         }
-        if ( halfEdge.parentEdge == null ) {
-            failures.add("half-edge " + halfEdge.id +
+        if ( halfEdge.getParentEdge() == null ) {
+            failures.add("half-edge " + halfEdge.getId() +
                 " has null parent edge");
         }
-        if ( halfEdge.startingVertex == null ) {
-            failures.add("half-edge " + halfEdge.id +
+        if ( halfEdge.getStartingVertex() == null ) {
+            failures.add("half-edge " + halfEdge.getId() +
                 " has null starting vertex");
         }
 
@@ -528,27 +528,27 @@ class CsgMoonCylinderDifferenceDegeneracyTest
         mirror = safeMirror(halfEdge);
 
         if ( next == null ) {
-            failures.add("half-edge " + halfEdge.id + " has null next");
+            failures.add("half-edge " + halfEdge.getId() + " has null next");
         }
         if ( previous == null ) {
-            failures.add("half-edge " + halfEdge.id + " has null previous");
+            failures.add("half-edge " + halfEdge.getId() + " has null previous");
         }
         if ( mirror == null ) {
-            failures.add("half-edge " + halfEdge.id + " has null mirror");
+            failures.add("half-edge " + halfEdge.getId() + " has null mirror");
         }
         else if ( safeMirror(mirror) != halfEdge ) {
-            failures.add("half-edge " + halfEdge.id +
+            failures.add("half-edge " + halfEdge.getId() +
                 " mirror does not mirror back");
         }
 
-        if ( next != null && next.startingVertex != null &&
-             halfEdge.startingVertex != null &&
-             samePosition(halfEdge.startingVertex.position,
-                 next.startingVertex.position) ) {
-            failures.add("half-edge " + halfEdge.id +
+        if ( next != null && next.getStartingVertex() != null &&
+             halfEdge.getStartingVertex() != null &&
+             samePosition(halfEdge.getStartingVertex().getPosition(),
+                 next.getStartingVertex().getPosition()) ) {
+            failures.add("half-edge " + halfEdge.getId() +
                 " is geometrically zero-length from vertex " +
-                halfEdge.startingVertex.id + " to vertex " +
-                next.startingVertex.id);
+                halfEdge.getStartingVertex().getId() + " to vertex " +
+                next.getStartingVertex().getId());
         }
     }
 
@@ -561,39 +561,39 @@ class CsgMoonCylinderDifferenceDegeneracyTest
         int i;
         int j;
 
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.halfEdgesList == null ) {
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getHalfEdgesList() == null ) {
                 continue;
             }
-            for ( j = 0; j < loop.halfEdgesList.size(); j++ ) {
+            for ( j = 0; j < loop.getHalfEdgesList().size(); j++ ) {
                 _PolyhedralBoundedSolidHalfEdge halfEdge =
-                    loop.halfEdgesList.get(j);
+                    loop.getHalfEdgesList().get(j);
                 if ( halfEdge != null ) {
-                    vertices.add(halfEdge.startingVertex);
+                    vertices.add(halfEdge.getStartingVertex());
                 }
             }
         }
 
         for ( i = 0; i < vertices.size(); i++ ) {
             _PolyhedralBoundedSolidVertex first = vertices.get(i);
-            if ( first == null || first.position == null ) {
+            if ( first == null || first.getPosition() == null ) {
                 continue;
             }
             for ( j = i + 1; j < vertices.size(); j++ ) {
                 _PolyhedralBoundedSolidVertex second = vertices.get(j);
-                if ( second == null || second.position == null ) {
+                if ( second == null || second.getPosition() == null ) {
                     continue;
                 }
                 if ( first == second ) {
-                    failures.add("face " + face.id +
-                        " references vertex " + first.id +
+                    failures.add("face " + face.getId() +
+                        " references vertex " + first.getId() +
                         " more than once");
                 }
-                else if ( samePosition(first.position, second.position) ) {
-                    failures.add("face " + face.id +
-                        " references coincident vertices " + first.id +
-                        " and " + second.id);
+                else if ( samePosition(first.getPosition(), second.getPosition()) ) {
+                    failures.add("face " + face.getId() +
+                        " references coincident vertices " + first.getId() +
+                        " and " + second.getId());
                 }
             }
         }
@@ -637,25 +637,25 @@ class CsgMoonCylinderDifferenceDegeneracyTest
         Vector3Dd normalAccumulator = new Vector3Dd();
         int i;
 
-        if ( loop == null || loop.halfEdgesList == null ||
-             loop.halfEdgesList.size() < 3 ) {
+        if ( loop == null || loop.getHalfEdgesList() == null ||
+             loop.getHalfEdgesList().size() < 3 ) {
             return 0.0;
         }
 
-        for ( i = 0; i < loop.halfEdgesList.size(); i++ ) {
+        for ( i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidHalfEdge halfEdge =
-                loop.halfEdgesList.get(i);
+                loop.getHalfEdgesList().get(i);
             _PolyhedralBoundedSolidHalfEdge next = safeNext(halfEdge);
             if ( halfEdge == null || next == null ||
-                 halfEdge.startingVertex == null ||
-                 next.startingVertex == null ||
-                 halfEdge.startingVertex.position == null ||
-                 next.startingVertex.position == null ) {
+                 halfEdge.getStartingVertex() == null ||
+                 next.getStartingVertex() == null ||
+                 halfEdge.getStartingVertex().getPosition() == null ||
+                 next.getStartingVertex().getPosition() == null ) {
                 return 0.0;
             }
 
-            Vector3Dd p = halfEdge.startingVertex.position;
-            Vector3Dd q = next.startingVertex.position;
+            Vector3Dd p = halfEdge.getStartingVertex().getPosition();
+            Vector3Dd q = next.getStartingVertex().getPosition();
 
             normalAccumulator = normalAccumulator.add(new Vector3Dd(
                 (p.y() - q.y()) * (p.z() + q.z()),

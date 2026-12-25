@@ -144,9 +144,9 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
     public Md2AssetViewer()
     {
         model = new DebuggerModel();
-        orbiter = new CameraControllerOrbiter(model.camera);
+        orbiter = new CameraControllerOrbiter(model.getCamera());
         orbiter.setDeltaMovement(10);
-        qualityController = new RendererConfigurationController(model.qualitySelection);
+        qualityController = new RendererConfigurationController(model.getQualitySelection());
         keyboardInteractionTechniques = new KeyboardInteractionTechniques(model);
         mouseInteractionTechniques = new MouseInteractionTechniques(model);
         renderer = new Jogl4DebuggerRenderer(model);
@@ -202,7 +202,7 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
         animationController.stop();
         loaded = false;
         request = null;
-        model.selection = null;
+        model.setSelection(null);
         Md2Mesh mesh = new Md2Mesh();
         boolean read;
         try {
@@ -211,19 +211,19 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
         catch ( java.io.EOFException e ) {
             throw new IOException("MD2 file \"" + primaryName + "\" ends before its data", e);
         }
-        if ( !read || mesh.numFrames == 0 ) {
+        if ( !read || mesh.getNumFrames() == 0 ) {
             throw new IOException("\"" + primaryName + "\" is not a Quake II MD2 model of version 8");
         }
-        Image skin = loadSkin(folder, primaryName, mesh.skinNames);
+        Image skin = loadSkin(folder, primaryName, mesh.getSkinNames());
         if ( skin instanceof RGBImageUncompressed ) {
             ImageProcessing.gammaCorrection((RGBImageUncompressed)skin,
                 TEXTURE_GAMMA_CORRECTION);
         }
         if ( skin != null ) {
-            mesh.skins = new Image[] {skin};
+            mesh.setSkins(new Image[] {skin});
         }
         mesh.setCurrentAnimationInd((short)0);
-        model.md2Mesh = mesh;
+        model.setMd2Mesh(mesh);
         rendererReset = glInitialized;
         loaded = true;
         applyRequest();
@@ -325,8 +325,8 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
         glInitialized = true;
         rendererReset = false;
         if ( loaded && glComponent != null &&
-             animationController.getAnimatedMesh() != model.md2Mesh ) {
-            animationController.start(model.md2Mesh, glComponent);
+             animationController.getAnimatedMesh() != model.getMd2Mesh() ) {
+            animationController.start(model.getMd2Mesh(), glComponent);
         }
     }
 
@@ -372,15 +372,15 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
         }
         Request current = request;
         if ( current == null || Md2ViewerElementPath.isRoot(current.elementName) ) {
-            model.selection = null;
+            model.setSelection(null);
             moveCameraTo(new Vector3Dd(), null);
             repaint();
             return;
         }
-        Md2Mesh mesh = model.md2Mesh;
+        Md2Mesh mesh = model.getMd2Mesh();
         Md2ViewerSelection selection = Md2ViewerElementPath.parse(current.elementName,
             current.type, mesh);
-        model.selection = selection;
+        model.setSelection(selection);
         Md2ViewerSelectionGeometry geometry = selection == null ? null :
             Md2ViewerSelectionGeometry.build(mesh, selection);
         if ( geometry != null ) {
@@ -400,7 +400,7 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
     private void moveCameraTo(Vector3Dd target, Vector3Dd facing)
     {
         cameraMove = null;
-        Camera camera = model.camera;
+        Camera camera = model.getCamera();
         Vector3Dd fromFocus = orbiter.getPointOfInterest();
         Vector3Dd fromPosition = new Vector3Dd(camera.getPosition());
         double distance = fromPosition.distance(fromFocus);
@@ -429,7 +429,7 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
         double elapsed = (System.nanoTime() - move.startNanoseconds) / 1.0e6;
         double s = Math.min(1, elapsed / CAMERA_MOVE_MILLISECONDS);
         double eased = s * (2 - s);
-        Camera camera = model.camera;
+        Camera camera = model.getCamera();
         Vector3Dd focus = move.fromFocus.add(move.shift.multiply(eased));
         Vector3Dd direction = move.fromDirection
             .multiply(Math.cos(eased * move.angle))
@@ -553,7 +553,7 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
     @Override
     public void keyPressed(KeyEvent e) {
         vsdk.toolkit.gui.KeyEvent keyEvent = AwtSystem.awt2vsdkEvent(e);
-        if ( keyEvent.keycode == vsdk.toolkit.gui.KeyEvent.KEY_ESC ) {
+        if ( keyEvent.getKeycode() == vsdk.toolkit.gui.KeyEvent.KEY_ESC ) {
             return;
         }
 
@@ -561,7 +561,7 @@ public class Md2AssetViewer implements GuiViewerController, GLEventListener,
             repaint();
         }
         boolean redirectToCamera = !(KeyboardInteractionTechniques.isMovementKey(keyEvent) &&
-            model.selectedObject >= 0);
+            model.getSelectedObject() >= 0);
         if ( redirectToCamera && orbiter.processKeyPressedEvent(keyEvent) ) {
             repaint();
         }

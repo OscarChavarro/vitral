@@ -1,9 +1,12 @@
-package viewer;
+package vsdk.toolkit.render.jogl;
 
+// Java classes
 import java.util.ArrayList;
 
+// JOGL classes
 import com.jogamp.opengl.GL4;
 
+// VSDK classes
 import vsdk.toolkit.common.linealAlgebra.Vector2Di;
 import vsdk.toolkit.environment.camera.Camera;
 import vsdk.toolkit.environment.geometry.doom.DoomMap;
@@ -13,10 +16,12 @@ import vsdk.toolkit.numericalAnalysis.fixedPointArithmetic.FixedPointDefs;
 import vsdk.toolkit.physics.doom.DoomBody;
 import vsdk.toolkit.physics.doom.DoomPlayerMotion;
 import vsdk.toolkit.render.doom.DoomMapThingPainter;
-import vsdk.toolkit.render.jogl.Jogl4DoomMapThingRenderer;
 
 /**
-The things of a map of the Doom engine in the scene of the map that `DoomMapViewer` shows: the blocks of
+The JOGL 4 member of the family of the `DoomMapThingViewerRenderer`s (`Jogl4DoomMapThingViewerRenderer`,
+`WebGLDoomMapThingViewerRenderer`, `OpenGL4DoomMapThingViewerRenderer`, `OpenGL1DoomMapThingViewerRenderer`).
+
+The things of a map of the Doom engine in the scene of the map that a `DoomMapViewer` shows: the blocks of
 `DoomMapThingPainter`, drawn with `Jogl4DoomMapThingRenderer`, standing on the floor of the sector of each thing and
 facing its angle. It draws the things that are selected (all of them, one of them or none) and, when it is given one,
 the player that walks on the map: a yellow arrow three times as long as the arrow of a start of a player, where the
@@ -24,7 +29,7 @@ player is and facing where it looks. A host that shows the scene from above (the
 clearing the depth buffer first so that the walls and the ceilings do not hide them; at the eyes of the player they
 are in the scene, behind the walls that are in front of them.
 */
-public class DoomMapThingViewer
+public class Jogl4DoomMapThingViewerRenderer
 {
     /// The length of the arrow of the player, in map units
     public static final double PLAYER_SIZE = 192.0;
@@ -39,7 +44,7 @@ public class DoomMapThingViewer
     /// The indexes of the selected things, in the order of the map
     private ArrayList<Integer> selected;
 
-    public DoomMapThingViewer()
+    public Jogl4DoomMapThingViewerRenderer()
     {
         playerPainter = new DoomMapThingPainter(PLAYER_SIZE);
         thingPainter = new DoomMapThingPainter(THING_SIZE);

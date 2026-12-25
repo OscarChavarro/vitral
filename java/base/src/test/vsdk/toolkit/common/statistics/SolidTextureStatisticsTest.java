@@ -11,8 +11,8 @@ class SolidTextureStatisticsTest
     private static SolidTextureStatistics part(long callsToNoise, long callsToDNoise)
     {
         final SolidTextureStatistics part = new SolidTextureStatistics();
-        part.callsToNoise = callsToNoise;
-        part.callsToDNoise = callsToDNoise;
+        part.setCallsToNoise(callsToNoise);
+        part.setCallsToDNoise(callsToDNoise);
         return part;
     }
 
@@ -24,8 +24,8 @@ class SolidTextureStatisticsTest
             new SolidTextureStatistics(Arrays.asList(part(1, 10), null, part(4, 20)));
 
         // Assert
-        assertThat(total.callsToNoise).isEqualTo(5L);
-        assertThat(total.callsToDNoise).isEqualTo(30L);
+        assertThat(total.getCallsToNoise()).isEqualTo(5L);
+        assertThat(total.getCallsToDNoise()).isEqualTo(30L);
     }
 
     @Test
@@ -39,7 +39,7 @@ class SolidTextureStatisticsTest
         used.reset();
 
         // Assert
-        assertThat(total.callsToNoise + total.callsToDNoise).isZero();
-        assertThat(used.callsToNoise + used.callsToDNoise).isZero();
+        assertThat(total.getCallsToNoise() + total.getCallsToDNoise()).isZero();
+        assertThat(used.getCallsToNoise() + used.getCallsToDNoise()).isZero();
     }
 }

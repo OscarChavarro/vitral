@@ -56,19 +56,19 @@ public class _StepSolidValidator {
         int i;
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            if ( face.boundariesList.size() < 1 ) {
+            if ( face.getBoundariesList().size() < 1 ) {
                 continue;
             }
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(0);
-            if ( loop.boundaryStartHalfEdge == null ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
+            if ( loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
-            Vector3Dd anchor = start.startingVertex.position;
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
+            Vector3Dd anchor = start.getStartingVertex().getPosition();
             _PolyhedralBoundedSolidHalfEdge he = start.next();
             while ( he.next() != start ) {
-                Vector3Dd b = he.startingVertex.position;
-                Vector3Dd c = he.next().startingVertex.position;
+                Vector3Dd b = he.getStartingVertex().getPosition();
+                Vector3Dd c = he.next().getStartingVertex().getPosition();
                 volume += anchor.dotProduct(b.crossProduct(c)) / 6.0;
                 he = he.next();
             }

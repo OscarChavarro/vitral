@@ -155,18 +155,18 @@ final class _ReaderObjMeshBuilder
         List<Vector3Dd> positions, List<Vector3Dd> normals,
         List<Vector3Dd> textureCoordinates)
     {
-        int position = _ReaderObjVertex.resolve(corner.position,
+        int position = _ReaderObjVertex.resolve(corner.getPosition(),
             positions.size());
         Vertex vertex = new Vertex(Y_UP_TO_Z_UP.multiply(
             positions.get(Math.max(position, 0))));
-        int normal = _ReaderObjVertex.resolve(corner.normal, normals.size());
+        int normal = _ReaderObjVertex.resolve(corner.getNormal(), normals.size());
         vertex.setNormal(normal < 0 ? new Vector3Dd(0, 0, 0) :
             Y_UP_TO_Z_UP.multiply(normals.get(normal)));
-        int uv = _ReaderObjVertex.resolve(corner.textureCoordinate,
+        int uv = _ReaderObjVertex.resolve(corner.getTextureCoordinate(),
             textureCoordinates.size());
         if ( uv >= 0 ) {
-            vertex.u = textureCoordinates.get(uv).x();
-            vertex.v = textureCoordinates.get(uv).y();
+            vertex.setU(textureCoordinates.get(uv).x());
+            vertex.setV(textureCoordinates.get(uv).y());
         }
         return vertex;
     }

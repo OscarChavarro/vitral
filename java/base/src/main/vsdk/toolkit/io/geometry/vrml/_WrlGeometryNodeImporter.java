@@ -242,8 +242,8 @@ public class _WrlGeometryNodeImporter {
             if ( hasUvs ) {
                 mesh.initVertexUvsArray();
                 for ( int v = 0; v < vertexCount; v++ ) {
-                    mesh.getVertexUvs()[2 * v] = uvs.get(v).x;
-                    mesh.getVertexUvs()[2 * v + 1] = uvs.get(v).y;
+                    mesh.getVertexUvs()[2 * v] = uvs.get(v).x();
+                    mesh.getVertexUvs()[2 * v + 1] = uvs.get(v).y();
                 }
             }
             return mesh;
@@ -281,8 +281,8 @@ public class _WrlGeometryNodeImporter {
             if ( hasUvs ) {
                 mesh.initVertexUvsArray();
                 for ( int v = 0; v < vertexCount; v++ ) {
-                    mesh.getVertexUvs()[2 * v] = uvs.get(v).x;
-                    mesh.getVertexUvs()[2 * v + 1] = uvs.get(v).y;
+                    mesh.getVertexUvs()[2 * v] = uvs.get(v).x();
+                    mesh.getVertexUvs()[2 * v + 1] = uvs.get(v).y();
                 }
             }
             return mesh;

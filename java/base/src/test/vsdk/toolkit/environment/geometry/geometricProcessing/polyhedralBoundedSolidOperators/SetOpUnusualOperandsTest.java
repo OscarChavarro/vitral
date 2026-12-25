@@ -34,9 +34,9 @@ class SetOpUnusualOperandsTest
         PolyhedralBoundedSolid a = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.0, 0.0, 0.0);
         PolyhedralBoundedSolid b = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0, 0.5, 0.25, 0.125);
         _PolyhedralBoundedSolidHalfEdge he =
-            a.getPolygonsList().get(2).boundariesList.get(0).boundaryStartHalfEdge;
+            a.getPolygonsList().get(2).getBoundariesList().get(0).getBoundaryStartHalfEdge();
         PolyhedralBoundedSolidEulerOperators.lmev(
-            a, he, he, a.getMaxVertexId() + 1, he.startingVertex.position);
+            a, he, he, a.getMaxVertexId() + 1, he.getStartingVertex().getPosition());
         double common = 0.5 * 0.75 * 0.875;
 
         // Action / Assert

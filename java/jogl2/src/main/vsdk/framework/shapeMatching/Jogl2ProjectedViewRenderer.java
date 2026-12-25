@@ -25,7 +25,7 @@ import vsdk.toolkit.render.jogl.Jogl2CameraRenderer;
 import vsdk.framework.Component;
 
 public class Jogl2ProjectedViewRenderer extends Component {
-    public Image image;
+    private Image image;
     private SimpleBodyGroup bodies;
     private RendererConfiguration quality;
     private Camera camera;
@@ -238,5 +238,9 @@ public class Jogl2ProjectedViewRenderer extends Component {
         //- Debug code (disabled) -----------------------------------------
         //image=Jogl2RGBImageUncompressedRenderer.getImageJOGL(gl);
         //vsdk.toolkit.io.image.ImagePersistence.exportJPG(new java.io.File("./output" + side + ".jpg"), image);
+    }
+
+    public Image getImage() {
+        return image;
     }
 }

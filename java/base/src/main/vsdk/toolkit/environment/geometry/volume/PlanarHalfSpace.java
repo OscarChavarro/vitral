@@ -178,10 +178,10 @@ public class PlanarHalfSpace extends Solid {
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
     if (hit != null) hit.clear();
-    if (hit == null || boundary.geometry != this || !Double.isFinite(boundary.t))
+    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-    return plane.querySurfaceDetail(ray, new RayBoundary(boundary.t, plane, boundary.normalReversed), hit);
+    return plane.querySurfaceDetail(ray, new RayBoundary(boundary.getT(), plane, boundary.isNormalReversed()), hit);
 }
 
     @Override
@@ -190,17 +190,17 @@ public class PlanarHalfSpace extends Solid {
     RayBoundary planeBoundary = new RayBoundary();
     final RayFirstHitStatus status = plane.queryFirstHit(ray, query, hit,
         boundary != null ? planeBoundary : null);
-    if (status == RayFirstHitStatus.Hit && boundary != null) boundary.assign(new RayBoundary(planeBoundary.t, this));
+    if (status == RayFirstHitStatus.Hit && boundary != null) boundary.assign(new RayBoundary(planeBoundary.getT(), this));
     return status;
 }
 
     @Override
     public RaySolidQueryStatus classifyRay(Ray ray, RayCrossingQuery query, RaySolidClassification result) {
     result.clear();
-    if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) || query.minT >= query.maxT)
+    if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT())
         return RaySolidQueryStatus.InvalidInput;
     final RayCrossingQuery full = new RayCrossingQuery(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY,
-        query.minimumChordSquared, query.minimumExteriorApproach);
+        query.getMinimumChordSquared(), query.getMinimumExteriorApproach());
     RayHit hit = new RayHit(RayHit.DETAIL_NONE, false);
     final RayFirstHitStatus status = plane.queryFirstHit(ray, full, hit);
     if (status == RayFirstHitStatus.Unsupported) return RaySolidQueryStatus.Unsupported;
@@ -209,7 +209,7 @@ public class PlanarHalfSpace extends Solid {
     if (status == RayFirstHitStatus.Miss) {
         final double value = plane.pointDistance(ray.getOrigin());
         if (!Double.isFinite(value) || value == 0) return RaySolidQueryStatus.Indeterminate;
-        return result.insideSegments.add(value < 0) ? RaySolidQueryStatus.Supported :
+        return result.getInsideSegments().add(value < 0) ? RaySolidQueryStatus.Supported :
             RaySolidQueryStatus.Indeterminate;
     }
     final Vector3Dd normal = new Vector3Dd(plane.getA(), plane.getB(), plane.getC());
@@ -218,10 +218,10 @@ public class PlanarHalfSpace extends Solid {
     if (!Double.isFinite(slope) || slope == 0 || !Double.isFinite(t))
         return RaySolidQueryStatus.Indeterminate;
     final boolean before = slope > 0;
-    final boolean initial = query.minT <= t ? before : !before;
-    if (!result.insideSegments.add(initial)) return RaySolidQueryStatus.Indeterminate;
-    if (t >= query.minT && t <= query.maxT) {
-        if (!result.boundaries.add(new RaySolidBoundary(t, this)) || !result.insideSegments.add(!before)) {
+    final boolean initial = query.getMinT() <= t ? before : !before;
+    if (!result.getInsideSegments().add(initial)) return RaySolidQueryStatus.Indeterminate;
+    if (t >= query.getMinT() && t <= query.getMaxT()) {
+        if (!result.getBoundaries().add(new RaySolidBoundary(t, this)) || !result.getInsideSegments().add(!before)) {
             result.clear(); return RaySolidQueryStatus.Indeterminate;
         }
     }
@@ -298,8 +298,8 @@ public class PlanarHalfSpace extends Solid {
             new Vector3Dd(halfSize, halfSize, 0)).exportToPolyhedralBoundedSolid();
         int i;
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
-            solid.getVerticesList().get(i).position =
-                frame.multiply(solid.getVerticesList().get(i).position);
+            solid.getVerticesList().get(i).setPosition(
+                frame.multiply(solid.getVerticesList().get(i).getPosition()));
         }
         return solid;
     }

@@ -29,15 +29,15 @@ class RaySolidClassificationTest
 
         // Assert
         assertThat(firstStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries).hasSize(2);
-        expectDoubleEq(1, result.boundaries.get(0).t);
-        expectDoubleEq(2, result.boundaries.get(1).t);
-        assertThat(result.boundaries.get(0).geometry).isSameAs(sphere);
-        assertThat(result.boundaries.get(0).normalReversed).isFalse();
-        assertThat(result.insideSegments).hasSize(3);
-        assertThat(result.insideSegments.get(0)).isEqualTo(false);
-        assertThat(result.insideSegments.get(1)).isEqualTo(true);
-        assertThat(result.insideSegments.get(2)).isEqualTo(false);
+        assertThat(result.getBoundaries()).hasSize(2);
+        expectDoubleEq(1, result.getBoundaries().get(0).getT());
+        expectDoubleEq(2, result.getBoundaries().get(1).getT());
+        assertThat(result.getBoundaries().get(0).getGeometry()).isSameAs(sphere);
+        assertThat(result.getBoundaries().get(0).isNormalReversed()).isFalse();
+        assertThat(result.getInsideSegments()).hasSize(3);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(false);
+        assertThat(result.getInsideSegments().get(1)).isEqualTo(true);
+        assertThat(result.getInsideSegments().get(2)).isEqualTo(false);
 
         // Action
         RaySolidQueryStatus secondStatus =
@@ -45,9 +45,9 @@ class RaySolidClassificationTest
 
         // Assert
         assertThat(secondStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries).isEmpty();
-        assertThat(result.insideSegments).hasSize(1);
-        assertThat(result.insideSegments.get(0)).isEqualTo(true);
+        assertThat(result.getBoundaries()).isEmpty();
+        assertThat(result.getInsideSegments()).hasSize(1);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(true);
     }
 
     @Test
@@ -62,32 +62,32 @@ class RaySolidClassificationTest
         sphere.classifyRay(ray, new RayCrossingQuery(0,2), result);
 
         // Assert
-        assertThat(result.boundaries).hasSize(1);
-        expectDoubleEq(0.5, result.boundaries.get(0).t);
-        assertThat(result.insideSegments).hasSize(2);
-        assertThat(result.insideSegments.get(0)).isEqualTo(true);
-        assertThat(result.insideSegments.get(1)).isEqualTo(false);
+        assertThat(result.getBoundaries()).hasSize(1);
+        expectDoubleEq(0.5, result.getBoundaries().get(0).getT());
+        assertThat(result.getInsideSegments()).hasSize(2);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(true);
+        assertThat(result.getInsideSegments().get(1)).isEqualTo(false);
 
         // Action
         ray = ray.withOrigin(new Vector3Dd(-3,0,0));
         sphere.classifyRay(ray, new RayCrossingQuery(1,2), result);
 
         // Assert
-        assertThat(result.boundaries).hasSize(2);
-        assertThat(result.insideSegments).hasSize(3);
-        assertThat(result.insideSegments.get(0)).isEqualTo(false);
-        assertThat(result.insideSegments.get(1)).isEqualTo(true);
-        assertThat(result.insideSegments.get(2)).isEqualTo(false);
+        assertThat(result.getBoundaries()).hasSize(2);
+        assertThat(result.getInsideSegments()).hasSize(3);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(false);
+        assertThat(result.getInsideSegments().get(1)).isEqualTo(true);
+        assertThat(result.getInsideSegments().get(2)).isEqualTo(false);
 
         // Action
         sphere.classifyRay(ray, new RayCrossingQuery(2,3), result);
 
         // Assert
-        assertThat(result.boundaries).hasSize(1);
-        expectDoubleEq(2, result.boundaries.get(0).t);
-        assertThat(result.insideSegments).hasSize(2);
-        assertThat(result.insideSegments.get(0)).isEqualTo(true);
-        assertThat(result.insideSegments.get(1)).isEqualTo(false);
+        assertThat(result.getBoundaries()).hasSize(1);
+        expectDoubleEq(2, result.getBoundaries().get(0).getT());
+        assertThat(result.getInsideSegments()).hasSize(2);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(true);
+        assertThat(result.getInsideSegments().get(1)).isEqualTo(false);
     }
 
     @Test
@@ -107,9 +107,9 @@ class RaySolidClassificationTest
         assertThat(crossings.roots).hasSize(1);
         assertThat(crossings.kinds.get(0)).isEqualTo(RayCrossingKind.Tangent);
         assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(result.boundaries).isEmpty();
-        assertThat(result.insideSegments).hasSize(1);
-        assertThat(result.insideSegments.get(0)).isEqualTo(false);
+        assertThat(result.getBoundaries()).isEmpty();
+        assertThat(result.getInsideSegments()).hasSize(1);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(false);
     }
 
     @Test
@@ -125,22 +125,22 @@ class RaySolidClassificationTest
         sphere.classifyRay(ray, new RayCrossingQuery(0,4), result);
 
         // Assert
-        assertThat(result.boundaries).isEmpty();
-        assertThat(result.insideSegments).hasSize(1);
-        assertThat(result.insideSegments.get(0)).isEqualTo(false);
+        assertThat(result.getBoundaries()).isEmpty();
+        assertThat(result.getInsideSegments()).hasSize(1);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(false);
 
         // Action
         ray = ray.withOrigin(new Vector3Dd(-3,0,0));
         sphere.classifyRay(ray, new RayCrossingQuery(-inf,inf), result);
 
         // Assert
-        assertThat(result.boundaries).hasSize(2);
-        expectDoubleEq(2, result.boundaries.get(0).t);
-        expectDoubleEq(4, result.boundaries.get(1).t);
-        assertThat(result.insideSegments).hasSize(3);
-        assertThat(result.insideSegments.get(0)).isEqualTo(false);
-        assertThat(result.insideSegments.get(1)).isEqualTo(true);
-        assertThat(result.insideSegments.get(2)).isEqualTo(false);
+        assertThat(result.getBoundaries()).hasSize(2);
+        expectDoubleEq(2, result.getBoundaries().get(0).getT());
+        expectDoubleEq(4, result.getBoundaries().get(1).getT());
+        assertThat(result.getInsideSegments()).hasSize(3);
+        assertThat(result.getInsideSegments().get(0)).isEqualTo(false);
+        assertThat(result.getInsideSegments().get(1)).isEqualTo(true);
+        assertThat(result.getInsideSegments().get(2)).isEqualTo(false);
     }
 
     @Test
@@ -162,8 +162,8 @@ class RaySolidClassificationTest
 
         // Assert
         assertThat(firstStatus).isEqualTo(RaySolidQueryStatus.Unsupported);
-        assertThat(result.boundaries).isEmpty();
-        assertThat(result.insideSegments).isEmpty();
+        assertThat(result.getBoundaries()).isEmpty();
+        assertThat(result.getInsideSegments()).isEmpty();
 
         for ( final RayCrossingQuery query : invalidQueries ) {
             // 1. Arrange
@@ -174,8 +174,8 @@ class RaySolidClassificationTest
 
             // Assert
             assertThat(secondStatus).isEqualTo(RaySolidQueryStatus.InvalidInput);
-            assertThat(result.boundaries).isEmpty();
-            assertThat(result.insideSegments).isEmpty();
+            assertThat(result.getBoundaries()).isEmpty();
+            assertThat(result.getInsideSegments()).isEmpty();
         }
 
         // Action
@@ -189,7 +189,7 @@ class RaySolidClassificationTest
         // Assert
         assertThat(thirdStatus).isEqualTo(RaySolidQueryStatus.InvalidInput);
         assertThat(fourthStatus).isEqualTo(RaySolidQueryStatus.Indeterminate);
-        assertThat(result.insideSegments).isEmpty();
+        assertThat(result.getInsideSegments()).isEmpty();
     }
 
     @Test
@@ -206,8 +206,8 @@ class RaySolidClassificationTest
 
         // Assert
         assertThat(status).isEqualTo(RaySolidQueryStatus.Indeterminate);
-        assertThat(result.boundaries).isEmpty();
-        assertThat(result.insideSegments).isEmpty();
+        assertThat(result.getBoundaries()).isEmpty();
+        assertThat(result.getInsideSegments()).isEmpty();
     }
 
     /**
@@ -227,7 +227,7 @@ class RaySolidClassificationTest
         sphere.classifyRay(ray, new RayCrossingQuery(0,5), result);
 
         // Assert
-        assertThat(result.boundaries).hasSize(2);
+        assertThat(result.getBoundaries()).hasSize(2);
 
         // Action
         RaySolidClassification copied = new RaySolidClassification(result);
@@ -236,18 +236,18 @@ class RaySolidClassificationTest
         sphere.classifyRay(ray, new RayCrossingQuery(2.5,3.5), result);
 
         // Assert
-        assertThat(result.boundaries).isEmpty();
-        assertThat(copied.boundaries).hasSize(2);
-        assertThat(assigned.boundaries).hasSize(2);
+        assertThat(result.getBoundaries()).isEmpty();
+        assertThat(copied.getBoundaries()).hasSize(2);
+        assertThat(assigned.getBoundaries()).hasSize(2);
 
         // Action
-        copied.boundaries.get(0).t = 99;
+        copied.getBoundaries().get(0).setT(99);
 
         // Assert
-        expectDoubleEq(2, assigned.boundaries.get(0).t);
-        assertThat(copied.insideSegments).hasSize(3);
-        assertThat(result.insideSegments).hasSize(1);
-        assertThat(result.insideSegments.get(0)).isTrue();
+        expectDoubleEq(2, assigned.getBoundaries().get(0).getT());
+        assertThat(copied.getInsideSegments()).hasSize(3);
+        assertThat(result.getInsideSegments()).hasSize(1);
+        assertThat(result.getInsideSegments().get(0)).isTrue();
     }
 
     @Test

@@ -38,7 +38,7 @@ public class ScenePicker
     */
     public Ray selectObjectWithMouse(int x, int y, boolean composite)
     {
-        Camera camera = scene.activeCamera;
+        Camera camera = scene.getActiveCamera();
         Ray r;
         SimpleBody gi;
 
@@ -53,12 +53,12 @@ public class ScenePicker
 
         int i;
 
-        SelectionSet selectedThings = scene.selectedThings;
-        SelectionSet selectedLights = scene.selectedLights;
+        SelectionSet selectedThings = scene.getSelectedThings();
+        SelectionSet selectedLights = scene.getSelectedLights();
         selectedThings.sync();
         selectedLights.sync();
 
-        List<SimpleBody> things = scene.scene.getSimpleBodies();
+        List<SimpleBody> things = scene.getScene().getSimpleBodies();
         for ( i = 0; i < things.size(); i++ ) {
             gi = things.get(i);
             if ( scene.isHidden(gi) ) continue;
@@ -69,7 +69,7 @@ public class ScenePicker
             }
         }
 
-        List<Light> lights = scene.scene.getLights();
+        List<Light> lights = scene.getScene().getLights();
         for ( i = 0; i < lights.size(); i++ ) {
             double t = LightPicker.pick(r, camera, lights.get(i),
                 scene.getLightGizmoScale());

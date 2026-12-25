@@ -57,15 +57,15 @@ public final class PolyhedralBoundedSolidFaceGeometry
         int i;
 
         plane = face.getContainingPlane();
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            start = loop.boundaryStartHalfEdge;
+            start = loop.getBoundaryStartHalfEdge();
             he = start;
             do {
-                Vector3Dd p = he.startingVertex.position;
+                Vector3Dd p = he.getStartingVertex().getPosition();
                 lowX = Math.min(lowX, p.x());
                 lowY = Math.min(lowY, p.y());
                 lowZ = Math.min(lowZ, p.z());
@@ -80,7 +80,7 @@ public final class PolyhedralBoundedSolidFaceGeometry
                     break;
                 }
                 longest = Math.max(longest, Vector3Dd.distance(p,
-                    he.next().startingVertex.position));
+                    he.next().getStartingVertex().getPosition()));
                 he = he.next();
             } while ( he != start );
         }

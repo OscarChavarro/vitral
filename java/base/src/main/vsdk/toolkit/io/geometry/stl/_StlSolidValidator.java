@@ -64,19 +64,19 @@ final class _StlSolidValidator
         int i;
         for ( i = 0; i < solid.getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            if ( edge == null || edge.rightHalf == null || edge.leftHalf == null ) {
+            if ( edge == null || edge.getRightHalf() == null || edge.getLeftHalf() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge rightHe = edge.rightHalf;
-            _PolyhedralBoundedSolidHalfEdge leftHe = edge.leftHalf;
+            _PolyhedralBoundedSolidHalfEdge rightHe = edge.getRightHalf();
+            _PolyhedralBoundedSolidHalfEdge leftHe = edge.getLeftHalf();
             double length = Vector3Dd.distance(
-                rightHe.startingVertex.position, leftHe.startingVertex.position);
+                rightHe.getStartingVertex().getPosition(), leftHe.getStartingVertex().getPosition());
             if ( length <= numericContext.bigEpsilon() ) {
                 throw new IllegalStateException(
-                    "STL export rejected: edge " + edge.id
+                    "STL export rejected: edge " + edge.getId()
                     + " is degenerate between vertices "
-                    + rightHe.startingVertex.id + " and "
-                    + leftHe.startingVertex.id + " (length " + length + ")");
+                    + rightHe.getStartingVertex().getId() + " and "
+                    + leftHe.getStartingVertex().getId() + " (length " + length + ")");
             }
         }
     }
@@ -98,20 +98,20 @@ final class _StlSolidValidator
     {
         if ( face.getContainingPlane() == null ) {
             throw new IllegalStateException(
-                "STL export rejected: face " + face.id + " has no containing plane");
+                "STL export rejected: face " + face.getId() + " has no containing plane");
         }
         int i;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i
+                    "STL export rejected: face " + face.getId() + " loop " + i
                     + " has no traversable boundary");
             }
             ArrayList<Vector3Dd> points = collectLoopPoints(face, loop, i);
             if ( points.size() < 3 ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i
+                    "STL export rejected: face " + face.getId() + " loop " + i
                     + " has fewer than 3 vertices");
             }
             double areaTolerance = PolyhedralBoundedSolidNumericPolicy
@@ -119,7 +119,7 @@ final class _StlSolidValidator
             double projectedArea = projectedLoopAreaMagnitude(points, face);
             if ( projectedArea <= areaTolerance ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + i
+                    "STL export rejected: face " + face.getId() + " loop " + i
                     + " has near-zero area"
                     + buildLoopDiagnostics(face, loop, i, projectedArea,
                         areaTolerance));
@@ -133,20 +133,20 @@ final class _StlSolidValidator
         int loopIndex)
     {
         ArrayList<Vector3Dd> points = new ArrayList<>();
-        _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge current = start;
         do {
-            if ( current == null || current.startingVertex == null ||
-                 current.startingVertex.position == null ) {
+            if ( current == null || current.getStartingVertex() == null ||
+                 current.getStartingVertex().getPosition() == null ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + loopIndex
+                    "STL export rejected: face " + face.getId() + " loop " + loopIndex
                     + " is not traversable");
             }
-            points.add(current.startingVertex.position);
+            points.add(current.getStartingVertex().getPosition());
             current = current.next();
             if ( current == null ) {
                 throw new IllegalStateException(
-                    "STL export rejected: face " + face.id + " loop " + loopIndex
+                    "STL export rejected: face " + face.getId() + " loop " + loopIndex
                     + " is not closed");
             }
         } while ( current != start );
@@ -203,7 +203,7 @@ final class _StlSolidValidator
         msg.append(" faceScale=")
             .append(PolyhedralBoundedSolidNumericPolicy.forFace(face).modelScale());
         msg.append(" solidScale=")
-            .append(PolyhedralBoundedSolidNumericPolicy.forSolid(face.parentSolid)
+            .append(PolyhedralBoundedSolidNumericPolicy.forSolid(face.getParentSolid())
                 .modelScale());
         if ( face.getContainingPlane() != null ) {
             Vector3Dd normal = face.getContainingPlane().getNormal();
@@ -214,13 +214,13 @@ final class _StlSolidValidator
         }
         msg.append("\n  loop ").append(loopIndex).append(" vertices:");
 
-        _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge current = start;
         do {
-            msg.append("\n    v").append(current.startingVertex.id).append("=(")
-                .append(current.startingVertex.position.x()).append(", ")
-                .append(current.startingVertex.position.y()).append(", ")
-                .append(current.startingVertex.position.z()).append(")");
+            msg.append("\n    v").append(current.getStartingVertex().getId()).append("=(")
+                .append(current.getStartingVertex().getPosition().x()).append(", ")
+                .append(current.getStartingVertex().getPosition().y()).append(", ")
+                .append(current.getStartingVertex().getPosition().z()).append(")");
             current = current.next();
         } while ( current != null && current != start );
         return msg.toString();

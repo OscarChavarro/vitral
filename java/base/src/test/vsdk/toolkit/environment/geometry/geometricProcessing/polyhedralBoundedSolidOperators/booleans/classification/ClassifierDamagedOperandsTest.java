@@ -44,15 +44,15 @@ class ClassifierDamagedOperandsTest
         // 1. Arrange
         PolyhedralBoundedSolid box = createBox(0);
         _PolyhedralBoundedSolidFace face = box.getPolygonsList().get(0);
-        _PolyhedralBoundedSolidHalfEdge start = face.boundariesList.get(0).boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
 
         // Action
         final Vector3Dd inTheFace =
             _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(face);
-        face.boundariesList.get(0).boundaryStartHalfEdge = null;
+        face.getBoundariesList().get(0).setBoundaryStartHalfEdge(null);
         final Vector3Dd withoutBoundary =
             _PolyhedralBoundedSolidSetNonIntersectingClassifier.faceInteriorWitness(face);
-        face.boundariesList.get(0).boundaryStartHalfEdge = start;
+        face.getBoundariesList().get(0).setBoundaryStartHalfEdge(start);
 
         // Assert
         assertThat(inTheFace).isNotNull();
@@ -68,17 +68,17 @@ class ClassifierDamagedOperandsTest
         PolyhedralBoundedSolid b = createBox(1);
         _PolyhedralBoundedSolidSetOperatorVertexVertex vertices = new _PolyhedralBoundedSolidSetOperatorVertexVertex();
         _PolyhedralBoundedSolidSetOperatorVertexFace vertexAndFace = new _PolyhedralBoundedSolidSetOperatorVertexFace();
-        vertices.va = a.getVerticesList().get(0);
-        vertices.vb = b.getVerticesList().get(1);
-        vertexAndFace.v = a.getVerticesList().get(0);
-        vertexAndFace.f = b.getPolygonsList().get(0);
+        vertices.setVa(a.getVerticesList().get(0));
+        vertices.setVb(b.getVerticesList().get(1));
+        vertexAndFace.setV(a.getVerticesList().get(0));
+        vertexAndFace.setF(b.getPolygonsList().get(0));
 
         // Action
         final String first = vertices.toString();
         final String second = vertexAndFace.toString();
 
         // Assert
-        assertThat(first).contains(vertices.va.toString(), vertices.vb.toString());
-        assertThat(second).contains(vertexAndFace.v.toString(), vertexAndFace.f.toString());
+        assertThat(first).contains(vertices.getVa().toString(), vertices.getVb().toString());
+        assertThat(second).contains(vertexAndFace.getV().toString(), vertexAndFace.getF().toString());
     }
 }

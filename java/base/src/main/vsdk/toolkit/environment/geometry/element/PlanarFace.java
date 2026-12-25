@@ -53,13 +53,13 @@ public class PlanarFace extends FundamentalEntity {
     plane hit, the hit point and its (u, v) parameters
     */
     public static final class RayHit {
-        public Side side;
-        public double distance;
-        public double pointX;
-        public double pointY;
-        public double pointZ;
-        public double u;
-        public double v;
+        private Side side;
+        private double distance;
+        private double pointX;
+        private double pointY;
+        private double pointZ;
+        private double u;
+        private double v;
 
         public RayHit() {
         }
@@ -73,6 +73,62 @@ public class PlanarFace extends FundamentalEntity {
             pointZ = other.pointZ;
             u = other.u;
             v = other.v;
+        }
+
+        public Side getSide() {
+            return side;
+        }
+
+        public void setSide(Side value) {
+            side = value;
+        }
+
+        public double getDistance() {
+            return distance;
+        }
+
+        public void setDistance(double value) {
+            distance = value;
+        }
+
+        public double getPointX() {
+            return pointX;
+        }
+
+        public void setPointX(double value) {
+            pointX = value;
+        }
+
+        public double getPointY() {
+            return pointY;
+        }
+
+        public void setPointY(double value) {
+            pointY = value;
+        }
+
+        public double getPointZ() {
+            return pointZ;
+        }
+
+        public void setPointZ(double value) {
+            pointZ = value;
+        }
+
+        public double getU() {
+            return u;
+        }
+
+        public void setU(double value) {
+            u = value;
+        }
+
+        public double getV() {
+            return v;
+        }
+
+        public void setV(double value) {
+            v = value;
         }
     }
 
@@ -544,8 +600,8 @@ public class PlanarFace extends FundamentalEntity {
     public boolean parameters(Vector3Dd point, Vector2Dd uv) {
         final Vector2Dd localUv = new Vector2Dd();
         final boolean inside = numberOfVertices == 3 ? triangleParameters(point, localUv) : quadrilateralParameters(point, localUv);
-        uv.x = localUv.x;
-        uv.y = localUv.y;
+        uv.setX(localUv.x());
+        uv.setY(localUv.y());
         return inside;
     }
 
@@ -574,8 +630,8 @@ public class PlanarFace extends FundamentalEntity {
         final double a = jacobianA;
         final double b = jacobianB;
         final double c = jacobianC;
-        uv.x = ((a + 0.5 * c) + 0.5 * b * (uv.x)) * (uv.x) / area;
-        uv.y = ((a + 0.5 * b) + 0.5 * c * (uv.y)) * (uv.y) / area;
+        uv.setX(((a + 0.5 * c) + 0.5 * b * (uv.x())) * (uv.x()) / area);
+        uv.setY(((a + 0.5 * b) + 0.5 * c * (uv.y())) * (uv.y()) / area);
     }
 
     /**
@@ -588,17 +644,17 @@ public class PlanarFace extends FundamentalEntity {
         final double[] x = new double[1];
         double A = 0.5 * b / area;
         double B = (a + 0.5 * c) / area;
-        double C = -(uv.x);
-        x[0] = uv.x;
+        double C = -(uv.x());
+        x[0] = uv.x();
         solveQuadraticUnitInterval(A, B, C, x);
-        uv.x = x[0];
+        uv.setX(x[0]);
 
         A = 0.5 * c / area;
         B = (a + 0.5 * b) / area;
-        C = -(uv.y);
-        x[0] = uv.y;
+        C = -(uv.y());
+        x[0] = uv.y();
         solveQuadraticUnitInterval(A, B, C, x);
-        uv.y = x[0];
+        uv.setY(x[0]);
     }
 
     /**
@@ -609,7 +665,7 @@ public class PlanarFace extends FundamentalEntity {
         if ( jacobianPresent ) {
             uniformToBiLinear(uv);
         }
-        return pointAt(uv.x, uv.y);
+        return pointAt(uv.x(), uv.y());
     }
 
     /**
@@ -711,15 +767,15 @@ public class PlanarFace extends FundamentalEntity {
         if ( distance > maximumDistance || distance < minimumDistance ) {
             return false;
         }
-        hit.side = side;
-        hit.distance = distance;
-        hit.pointX = origin.x() + distance * direction.x();
-        hit.pointY = origin.y() + distance * direction.y();
-        hit.pointZ = origin.z() + distance * direction.z();
+        hit.setSide(side);
+        hit.setDistance(distance);
+        hit.setPointX(origin.x() + distance * direction.x());
+        hit.setPointY(origin.y() + distance * direction.y());
+        hit.setPointZ(origin.z() + distance * direction.z());
         final Vector2Dd uv = new Vector2Dd();
-        final boolean inside = parameters(new Vector3Dd(hit.pointX, hit.pointY, hit.pointZ), uv);
-        hit.u = uv.x;
-        hit.v = uv.y;
+        final boolean inside = parameters(new Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()), uv);
+        hit.setU(uv.x());
+        hit.setV(uv.y());
         return inside;
     }
 }

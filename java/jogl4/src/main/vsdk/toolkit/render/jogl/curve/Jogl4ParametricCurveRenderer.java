@@ -72,7 +72,7 @@ public class Jogl4ParametricCurveRenderer extends Jogl4Renderer {
         ColorRgb color)
     {
         if ( gl == null || curve == null || camera == null || quality == null ||
-             curve.types == null || curve.types.size() < 2 ) {
+             curve.getTypes() == null || curve.getTypes().size() < 2 ) {
             return;
         }
         Matrix4x4d local = localTransform != null ? localTransform : Matrix4x4d.identityMatrix();

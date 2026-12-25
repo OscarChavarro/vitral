@@ -106,12 +106,12 @@ public class CsgCrossingMembershipFilter {
         result.clear();
         workspace.clear();
         if (!Double.isFinite(tolerance) || tolerance<0) return RaySolidQueryStatus.InvalidInput;
-        RaySolidQueryStatus status=CsgRayLeafQuery.query(expression,ray,query,workspace.ray,result.getLeaves());
+        RaySolidQueryStatus status=CsgRayLeafQuery.query(expression,ray,query,workspace.getRay(),result.getLeaves());
         long[] leafIndex={0};
         if (status==RaySolidQueryStatus.Supported)
             status=select(expression,ray,tolerance,result.getLeaves(),leafIndex,workspace);
-        for (int i=0;status==RaySolidQueryStatus.Supported && i<workspace.events.size();++i)
-            if (!result.add(workspace.events.get(i))) status=RaySolidQueryStatus.Indeterminate;
+        for (int i=0;status==RaySolidQueryStatus.Supported && i<workspace.getEvents().size();++i)
+            if (!result.add(workspace.getEvents().get(i))) status=RaySolidQueryStatus.Indeterminate;
         if (status==RaySolidQueryStatus.Supported && !result.getVersions().capture(expression))
             status=RaySolidQueryStatus.Indeterminate;
         if (status!=RaySolidQueryStatus.Supported) result.clear();
@@ -151,7 +151,7 @@ public class CsgCrossingMembershipFilter {
         double tolerance, CsgRayLeafBatch leaves, long[] leafIndex,
         CsgPointWorkspace workspace) {
         final CsgOperation operation=expression.getOperation();
-        ArrayList<CsgRayEventReference> events=workspace.events;
+        ArrayList<CsgRayEventReference> events=workspace.getEvents();
         for (long i=0;i<expression.getOperandCount();++i) {
             final CsgOperandView operand=expression.getOperand(i);
             final CsgExpression child=operand.getChildExpression();
@@ -170,7 +170,7 @@ public class CsgCrossingMembershipFilter {
             else {
                 final CsgRayLeaf leaf=leaves.get(leafIndex[0]);
                 if (leaf == null) return RaySolidQueryStatus.Indeterminate;
-                for (long k=0;k<leaf.getClassification().boundaries.size();++k)
+                for (long k=0;k<leaf.getClassification().getBoundaries().size();++k)
                     if (!events.add(new CsgRayEventReference(leafIndex[0],k))) return RaySolidQueryStatus.Indeterminate;
                 ++leafIndex[0];
             }
@@ -181,7 +181,7 @@ public class CsgCrossingMembershipFilter {
             for (int k=first;k<last;++k) {
                 boolean[] keep={true};
                 final CsgRayEventReference event=events.get(k);
-                final double t=leaves.get(event.leafIndex).getClassification().boundaries.get((int)event.boundaryIndex).t;
+                final double t=leaves.get(event.getLeafIndex()).getClassification().getBoundaries().get((int)event.getBoundaryIndex()).getT();
                 final Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
                 final RaySolidQueryStatus status=decide(expression,i,point,tolerance,workspace,keep);
                 if (status!=RaySolidQueryStatus.Supported) return status;

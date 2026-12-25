@@ -29,18 +29,18 @@ public class _PlanarConstructions {
     p0p1 and q0q1 go from left to right, and p0 is not to the right of q0.
     */
     private static Vector2Dd crossingPoint(Vector2Dd p0, Vector2Dd p1, Vector2Dd q0, Vector2Dd q1) {
-        if (p0.x == p1.x && q0.y == q1.y) {
-            return new Vector2Dd(p0.x, q0.y);
+        if (p0.x() == p1.x() && q0.y() == q1.y()) {
+            return new Vector2Dd(p0.x(), q0.y());
         }
-        if (p0.y == p1.y && q0.x == q1.x) {
-            return new Vector2Dd(q0.x, p0.y);
+        if (p0.y() == p1.y() && q0.x() == q1.x()) {
+            return new Vector2Dd(q0.x(), p0.y());
         }
-        double px = p0.x - p1.x;
-        double py = p0.y - p1.y;
-        double qx = q1.x - q0.x;
-        double qy = q1.y - q0.y;
-        double lx = q1.x - p1.x;
-        double ly = q1.y - p1.y;
+        double px = p0.x() - p1.x();
+        double py = p0.y() - p1.y();
+        double qx = q1.x() - q0.x();
+        double qy = q1.y() - q0.y();
+        double lx = q1.x() - p1.x();
+        double ly = q1.y() - p1.y();
         double weight = Math.fma(lx, qy, -ly * qx) / Math.fma(px, qy, -py * qx);
         if (Double.isNaN(weight)) {
             weight = 0.5;
@@ -50,7 +50,7 @@ public class _PlanarConstructions {
             weight = 1.0;
         }
         double otherWeight = 1.0 - weight;
-        return new Vector2Dd(weight * p0.x + otherWeight * p1.x, weight * p0.y + otherWeight * p1.y);
+        return new Vector2Dd(weight * p0.x() + otherWeight * p1.x(), weight * p0.y() + otherWeight * p1.y());
     }
 
     /** Both segments go from left to right and p0 < q0 <= p1 in lexicographic order. */
@@ -119,8 +119,8 @@ public class _PlanarConstructions {
         Vector2Dd a, Vector2Dd b, Vector2Dd c, Vector2Dd d, CsgDyadic result) {
         CsgDyadic first = new CsgDyadic();
         CsgDyadic second = new CsgDyadic();
-        multiplyDifferences(b.x, a.x, d.y, c.y, first);
-        multiplyDifferences(b.y, a.y, d.x, c.x, second);
+        multiplyDifferences(b.x(), a.x(), d.y(), c.y(), first);
+        multiplyDifferences(b.y(), a.y(), d.x(), c.x(), second);
         check(CsgDyadic.subtract(first, second, result));
     }
 
@@ -177,12 +177,12 @@ public class _PlanarConstructions {
     }
 
     public static double dotProduct(Vector2Dd u, Vector2Dd v) {
-        return u.x * v.x + u.y * v.y;
+        return u.x() * v.x() + u.y() * v.y();
     }
 
     /** Positive for counterclockwise triangles. */
     public static double signedArea(Vector2Dd p, Vector2Dd q, Vector2Dd r) {
-        return determinant(q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y) / 2.0;
+        return determinant(q.x() - p.x(), q.y() - p.y(), r.x() - p.x(), r.y() - p.y()) / 2.0;
     }
 
     public static double squaredDistance(Vector2Dd p, Vector2Dd q) {
@@ -190,30 +190,30 @@ public class _PlanarConstructions {
     }
 
     public static double squaredDistance(Vector2Dd point, _PlanarLine line) {
-        double value = line.xCoefficient * point.x + line.yCoefficient * point.y + line.constantCoefficient;
+        double value = line.getXCoefficient() * point.x() + line.getYCoefficient() * point.y() + line.getConstantCoefficient();
         return value * value /
-            (line.xCoefficient * line.xCoefficient + line.yCoefficient * line.yCoefficient);
+            (line.getXCoefficient() * line.getXCoefficient() + line.getYCoefficient() * line.getYCoefficient());
     }
 
     public static double squaredDistance(Vector2Dd point, _PlanarSegment segment) {
-        Vector2Dd toPoint = point.subtract(segment.source);
-        Vector2Dd toTarget = segment.target.subtract(segment.source);
+        Vector2Dd toPoint = point.subtract(segment.getSource());
+        Vector2Dd toTarget = segment.getTarget().subtract(segment.getSource());
         double projection = dotProduct(toPoint, toTarget);
         if (projection <= 0.0) {
             return toPoint.lengthSquared();
         }
         if (projection > toTarget.lengthSquared()) {
-            return squaredDistance(point, segment.target);
+            return squaredDistance(point, segment.getTarget());
         }
-        return squaredDistance(point, new _PlanarLine(segment.source, segment.target));
+        return squaredDistance(point, new _PlanarLine(segment.getSource(), segment.getTarget()));
     }
 
     public static Vector2Dd midpoint(Vector2Dd p, Vector2Dd q) {
-        return new Vector2Dd((p.x + q.x) / 2.0, (p.y + q.y) / 2.0);
+        return new Vector2Dd((p.x() + q.x()) / 2.0, (p.y() + q.y()) / 2.0);
     }
 
     public static Vector2Dd centroid(Vector2Dd p, Vector2Dd q, Vector2Dd r) {
-        return new Vector2Dd((p.x + q.x + r.x) / 3.0, (p.y + q.y + r.y) / 3.0);
+        return new Vector2Dd((p.x() + q.x() + r.x()) / 3.0, (p.y() + q.y() + r.y()) / 3.0);
     }
 
     public static Vector2Dd circumcenter(Vector2Dd p, Vector2Dd q, Vector2Dd r) {
@@ -222,10 +222,10 @@ public class _PlanarConstructions {
         Vector2Dd pr = r.subtract(p);
         double q2 = pq.lengthSquared();
         double r2 = pr.lengthSquared();
-        double denominator = 2.0 * determinant(pq.x, pq.y, pr.x, pr.y);
-        double x = determinant(pr.y, pq.y, r2, q2) / denominator;
-        double y = -determinant(pr.x, pq.x, r2, q2) / denominator;
-        return new Vector2Dd(x + p.x, y + p.y);
+        double denominator = 2.0 * determinant(pq.x(), pq.y(), pr.x(), pr.y());
+        double x = determinant(pr.y(), pq.y(), r2, q2) / denominator;
+        double y = -determinant(pr.x(), pq.x(), r2, q2) / denominator;
+        return new Vector2Dd(x + p.x(), y + p.y());
     }
 
     /**
@@ -233,15 +233,15 @@ public class _PlanarConstructions {
     point in common or it is too far to be represented.
     */
     public static boolean intersect(_PlanarLine line, _PlanarLine other, Vector2Dd point) {
-        double denominator = line.xCoefficient * other.yCoefficient - other.xCoefficient * line.yCoefficient;
+        double denominator = line.getXCoefficient() * other.getYCoefficient() - other.getXCoefficient() * line.getYCoefficient();
         if (denominator == 0.0) {
             return false;
         }
         double x =
-            (line.yCoefficient * other.constantCoefficient - other.yCoefficient * line.constantCoefficient) /
+            (line.getYCoefficient() * other.getConstantCoefficient() - other.getYCoefficient() * line.getConstantCoefficient()) /
             denominator;
         double y =
-            (other.xCoefficient * line.constantCoefficient - line.xCoefficient * other.constantCoefficient) /
+            (other.getXCoefficient() * line.getConstantCoefficient() - line.getXCoefficient() * other.getConstantCoefficient()) /
             denominator;
         if (!Double.isFinite(x) || !Double.isFinite(y)) {
             return false;
@@ -255,12 +255,12 @@ public class _PlanarConstructions {
     point in common. The answer is exact; the point is rounded.
     */
     public static boolean intersect(_PlanarSegment segment, _PlanarSegment other, Vector2Dd point) {
-        boolean isForward = _PlanarPredicates.compareXY(segment.source, segment.target) < 0;
-        Vector2Dd p0 = isForward ? segment.source : segment.target;
-        Vector2Dd p1 = isForward ? segment.target : segment.source;
-        boolean isOtherForward = _PlanarPredicates.compareXY(other.source, other.target) < 0;
-        Vector2Dd q0 = isOtherForward ? other.source : other.target;
-        Vector2Dd q1 = isOtherForward ? other.target : other.source;
+        boolean isForward = _PlanarPredicates.compareXY(segment.getSource(), segment.getTarget()) < 0;
+        Vector2Dd p0 = isForward ? segment.getSource() : segment.getTarget();
+        Vector2Dd p1 = isForward ? segment.getTarget() : segment.getSource();
+        boolean isOtherForward = _PlanarPredicates.compareXY(other.getSource(), other.getTarget()) < 0;
+        Vector2Dd q0 = isOtherForward ? other.getSource() : other.getTarget();
+        Vector2Dd q1 = isOtherForward ? other.getTarget() : other.getSource();
 
         // In the lexicographic order, the segments have to overlap.
         if (_PlanarPredicates.compareXY(p1, q0) < 0 || _PlanarPredicates.compareXY(q1, p0) < 0) {
@@ -301,17 +301,17 @@ public class _PlanarConstructions {
     */
     public static Vector2Dd closestToCrossing(_PlanarSegment segment, _PlanarSegment other) {
         // Each end is weighted by its side to the other segment.
-        Vector2Dd p = segment.source;
-        Vector2Dd q = segment.target;
+        Vector2Dd p = segment.getSource();
+        Vector2Dd q = segment.getTarget();
         CsgDyadic sourceWeight = new CsgDyadic();
         CsgDyadic targetWeight = new CsgDyadic();
-        exactDeterminant(other.source, other.target, other.source, q, sourceWeight);
-        exactDeterminant(other.source, other.target, p, other.source, targetWeight);
+        exactDeterminant(other.getSource(), other.getTarget(), other.getSource(), q, sourceWeight);
+        exactDeterminant(other.getSource(), other.getTarget(), p, other.getSource(), targetWeight);
         if (sourceWeight.getSign() < 0 || targetWeight.getSign() < 0) {
             sourceWeight.negate();
             targetWeight.negate();
         }
-        return new Vector2Dd(closestToAverage(p.x, sourceWeight, q.x, targetWeight),
-            closestToAverage(p.y, sourceWeight, q.y, targetWeight));
+        return new Vector2Dd(closestToAverage(p.x(), sourceWeight, q.x(), targetWeight),
+            closestToAverage(p.y(), sourceWeight, q.y(), targetWeight));
     }
 }

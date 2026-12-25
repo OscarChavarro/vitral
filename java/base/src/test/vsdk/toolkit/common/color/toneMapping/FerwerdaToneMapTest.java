@@ -25,7 +25,7 @@ class FerwerdaToneMapTest
     {
         // 1. Arrange
         final ColorRgb color = new ColorRgb(0.1, 0.2, 0.3);
-        context.realWorldAdaptionLuminance = context.maximumDisplayLuminance / 2.0;
+        context.setRealWorldAdaptionLuminance(context.getMaximumDisplayLuminance() / 2.0);
         toneMap.init(context);
         final double efficacy = context.getColorSpace().getEfficacyInLumensPerWatt();
 
@@ -38,7 +38,7 @@ class FerwerdaToneMapTest
         assertThat(luminance.getG()).isCloseTo(0.2 * efficacy, RELATIVE);
         assertThat(luminance.getB()).isCloseTo(0.3 * efficacy, RELATIVE);
         assertThat(display.getG()).isCloseTo(
-            luminance.getG() / context.maximumDisplayLuminance, RELATIVE);
+            luminance.getG() / context.getMaximumDisplayLuminance(), RELATIVE);
     }
 
     /**
@@ -61,8 +61,8 @@ class FerwerdaToneMapTest
         double logAdaptation, double logRodThreshold, double mesopicFactor)
     {
         // 1. Arrange
-        context.maximumDisplayLuminance = 200.0;
-        context.realWorldAdaptionLuminance = Math.pow(10.0, logAdaptation);
+        context.setMaximumDisplayLuminance(200.0);
+        context.setRealWorldAdaptionLuminance(Math.pow(10.0, logAdaptation));
         toneMap.init(context);
         final double radiance = 0.01;
         final double scotopicLuminance =

@@ -93,7 +93,7 @@ class _ConstructTest
         // Assert
         long count = _Construct.trapezoids.stream()
             .filter(Objects::nonNull)
-            .filter(t -> t.status == _Construct.ST_VALID)
+            .filter(t -> t.getStatus() == _Construct.ST_VALID)
             .count();
         assertThat(count).isEqualTo(2*n + 1);
     }

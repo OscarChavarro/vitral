@@ -15,8 +15,8 @@ of VitralSDK programs by incremental modification.
 @SuppressWarnings("removal")
 public class WireframeSwingExample extends Applet
 {
-    public boolean appletMode;
-    public SwingCanvas canvas;
+    private boolean appletMode;
+    private SwingCanvas canvas;
 
     /**
     When running this class inside a browser (in applet mode) there is no
@@ -62,4 +62,11 @@ public class WireframeSwingExample extends Applet
         add("Center", canvas);
     }
 
+    public boolean isAppletMode() {
+        return appletMode;
+    }
+
+    public SwingCanvas getCanvas() {
+        return canvas;
+    }
 }

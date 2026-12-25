@@ -37,9 +37,9 @@ public final class SceneSelectionOperation implements UndoableOperation
 
     private void apply(boolean[] bodies, boolean[] lights, boolean[] gizmos)
     {
-        apply(scene.selectedThings, bodies);
-        apply(scene.selectedLights, lights);
-        apply(scene.selectedDebugThingGroups, gizmos);
+        apply(scene.getSelectedThings(), bodies);
+        apply(scene.getSelectedLights(), lights);
+        apply(scene.getSelectedDebugThingGroups(), gizmos);
     }
 
     private static void apply(SelectionSet selection, boolean[] state)

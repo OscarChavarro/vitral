@@ -46,7 +46,7 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
         int positionVboId,
         int colorVboId)
     {
-        if ( polygon == null || polygon.loops == null || polygon.loops.isEmpty()
+        if ( polygon == null || polygon.getLoops() == null || polygon.getLoops().isEmpty()
              || quality == null ) {
             return;
         }
@@ -172,7 +172,7 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
     private static List<Float> tessellatePolygonToTriangles(Polygon2D polygon)
     {
         List<Float> out = new ArrayList<>();
-        if ( polygon == null || polygon.loops == null || polygon.loops.isEmpty() ) {
+        if ( polygon == null || polygon.getLoops() == null || polygon.getLoops().isEmpty() ) {
             return out;
         }
 
@@ -186,15 +186,15 @@ public class Jogl4Polygon2DRenderer extends Jogl4Renderer
         GLU.gluTessCallback(tess, GLU.GLU_TESS_ERROR, collector);
 
         GLU.gluTessBeginPolygon(tess, null);
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
-            if ( contour.vertices == null || contour.vertices.size() < 3 ) {
+        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContour contour = polygon.getLoops().get(i);
+            if ( contour.getVertices() == null || contour.getVertices().size() < 3 ) {
                 continue;
             }
             GLU.gluTessBeginContour(tess);
-            for ( int j = 0; j < contour.vertices.size(); j++ ) {
+            for ( int j = 0; j < contour.getVertices().size(); j++ ) {
                 Vector3Dd p = Polygon2DPainter.toSpace(
-                    contour.vertices.get(j).x, contour.vertices.get(j).y);
+                    contour.getVertices().get(j).getX(), contour.getVertices().get(j).getY());
                 double[] vertex = new double[] { p.x(), p.y(), p.z() };
                 collector.keepReference(vertex);
                 GLU.gluTessVertex(tess, vertex, 0, vertex);

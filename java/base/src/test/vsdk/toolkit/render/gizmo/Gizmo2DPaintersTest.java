@@ -222,9 +222,9 @@ class Gizmo2DPaintersTest
         // 1. Arrange
         InputGizmo gizmo = new InputGizmo(1);
         KeyEvent digit = new KeyEvent();
-        digit.unicodeId = '7';
+        digit.setUnicodeId('7');
         KeyEvent backspace = new KeyEvent();
-        backspace.keycode = KeyEvent.KEY_BACKSPACE;
+        backspace.setKeycode(KeyEvent.KEY_BACKSPACE);
         gizmo.processKeyPressedEvent(digit);
         gizmo.processKeyPressedEvent(backspace);
         ViewportElementScaler scaler = GizmoPainterFixtures.createScaler();

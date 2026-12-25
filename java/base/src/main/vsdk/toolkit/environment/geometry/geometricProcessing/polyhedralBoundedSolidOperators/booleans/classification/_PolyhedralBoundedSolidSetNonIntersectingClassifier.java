@@ -91,18 +91,18 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
     /** True for a face with one loop that turns only to the left. */
     private static boolean isConvex(_PolyhedralBoundedSolidFace face)
     {
-        _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
         Vector3Dd normal = face.getContainingPlane().getNormal();
         int i;
 
-        if ( face.boundariesList.size() != 1 ) {
+        if ( face.getBoundariesList().size() != 1 ) {
             return false;
         }
-        for ( i = 0; i < loop.halfEdgesList.size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge he = loop.halfEdgesList.get(i);
-            Vector3Dd p = he.startingVertex.position;
-            Vector3Dd previous = he.previous().startingVertex.position;
-            Vector3Dd next = he.next().startingVertex.position;
+        for ( i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
+            _PolyhedralBoundedSolidHalfEdge he = loop.getHalfEdgesList().get(i);
+            Vector3Dd p = he.getStartingVertex().getPosition();
+            Vector3Dd previous = he.previous().getStartingVertex().getPosition();
+            Vector3Dd next = he.next().getStartingVertex().getPosition();
             Vector3Dd in = p.subtract(previous);
             if ( in.crossProduct(next.subtract(p)).dotProduct(normal) <
                  -numericContext.bigEpsilon() * in.length() ) {
@@ -278,7 +278,7 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         planesB = precomputeFacePlanes(solidB);
         for ( i = 0; i < solidA.getVerticesList().size(); i++ ) {
             if ( classifyPointAgainstSolid(solidB, planesB,
-                     solidA.getVerticesList().get(i).position) ==
+                     solidA.getVerticesList().get(i).getPosition()) ==
                  Geometry.OUTSIDE ) {
                 return true;
             }
@@ -331,30 +331,30 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         InfinitePlane plane;
         double eps = numericContext.bigEpsilon();
 
-        if ( face == null || face.boundariesList.size() < 1 ) {
+        if ( face == null || face.getBoundariesList().size() < 1 ) {
             return null;
         }
         plane = face.getContainingPlane();
-        loop = face.boundariesList.get(0);
+        loop = face.getBoundariesList().get(0);
         if ( plane == null || loop == null ||
-             loop.boundaryStartHalfEdge == null ) {
+             loop.getBoundaryStartHalfEdge() == null ) {
             return null;
         }
-        he = loop.boundaryStartHalfEdge;
+        he = loop.getBoundaryStartHalfEdge();
         do {
             _PolyhedralBoundedSolidHalfEdge n1 = he.next();
             if ( n1 == null || n1.next() == null ) {
                 return null;
             }
-            Vector3Dd c = he.startingVertex.position
-                .add(n1.startingVertex.position)
-                .add(n1.next().startingVertex.position)
+            Vector3Dd c = he.getStartingVertex().getPosition()
+                .add(n1.getStartingVertex().getPosition())
+                .add(n1.next().getStartingVertex().getPosition())
                 .multiply(1.0 / 3.0);
             if ( face.testPointInside(c, eps, plane) == Geometry.INSIDE ) {
                 return c;
             }
             he = n1;
-        } while ( he != loop.boundaryStartHalfEdge );
+        } while ( he != loop.getBoundaryStartHalfEdge() );
         return null;
     }
 
@@ -373,14 +373,14 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
                  planeA.getNormal(), planeB.getNormal(), numericContext) ) {
             return false;
         }
-        if ( faceB.boundariesList.size() < 1 ||
-             faceB.boundariesList.get(0).boundaryStartHalfEdge == null ) {
+        if ( faceB.getBoundariesList().size() < 1 ||
+             faceB.getBoundariesList().get(0).getBoundaryStartHalfEdge() == null ) {
             return false;
         }
 
         return Math.abs(planeA.pointDistance(
-            faceB.boundariesList.get(0).boundaryStartHalfEdge
-                .startingVertex.position)) <= numericContext.bigEpsilon();
+            faceB.getBoundariesList().get(0).getBoundaryStartHalfEdge()
+                .getStartingVertex().getPosition())) <= numericContext.bigEpsilon();
     }
 
     private static boolean partialCoplanarFaceAreaOverlap(
@@ -423,20 +423,20 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
     {
         int i;
 
-        for ( i = 0; i < source.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = source.boundariesList.get(i);
+        for ( i = 0; i < source.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = source.getBoundariesList().get(i);
             _PolyhedralBoundedSolidHalfEdge start;
             _PolyhedralBoundedSolidHalfEdge he;
 
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            start = loop.boundaryStartHalfEdge;
+            start = loop.getBoundaryStartHalfEdge();
             he = start;
             do {
-                if ( target.testPointInside(he.startingVertex.position,
+                if ( target.testPointInside(he.getStartingVertex().getPosition(),
                          numericContext.bigEpsilon()) != Geometry.OUTSIDE ) {
-                    appendUniquePoint(points, he.startingVertex.position);
+                    appendUniquePoint(points, he.getStartingVertex().getPosition());
                 }
                 he = he.next();
             } while ( he != null && he != start );
@@ -452,13 +452,13 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         int j;
         int dominantCoordinate = dominantCoordinateForFace(faceA);
 
-        for ( i = 0; i < faceA.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loopA = faceA.boundariesList.get(i);
+        for ( i = 0; i < faceA.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loopA = faceA.getBoundariesList().get(i);
             if ( loopA == null ) {
                 continue;
             }
-            for ( j = 0; j < faceB.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loopB = faceB.boundariesList.get(j);
+            for ( j = 0; j < faceB.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loopB = faceB.getBoundariesList().get(j);
                 if ( loopB != null ) {
                     appendLoopIntersections(points, loopA, loopB,
                         dominantCoordinate);
@@ -476,14 +476,14 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         int i;
         int j;
 
-        for ( i = 0; i < loopA.halfEdgesList.size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge heA = loopA.halfEdgesList.get(i);
+        for ( i = 0; i < loopA.getHalfEdgesList().size(); i++ ) {
+            _PolyhedralBoundedSolidHalfEdge heA = loopA.getHalfEdgesList().get(i);
             if ( heA == null || heA.next() == null ) {
                 continue;
             }
-            for ( j = 0; j < loopB.halfEdgesList.size(); j++ ) {
+            for ( j = 0; j < loopB.getHalfEdgesList().size(); j++ ) {
                 _PolyhedralBoundedSolidHalfEdge heB =
-                    loopB.halfEdgesList.get(j);
+                    loopB.getHalfEdgesList().get(j);
                 if ( heB == null || heB.next() == null ) {
                     continue;
                 }
@@ -499,13 +499,13 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         _PolyhedralBoundedSolidHalfEdge heB,
         int dominantCoordinate)
     {
-        Vector2Dd a1 = projectPointTo2D(heA.startingVertex.position,
+        Vector2Dd a1 = projectPointTo2D(heA.getStartingVertex().getPosition(),
             dominantCoordinate);
-        Vector2Dd a2 = projectPointTo2D(heA.next().startingVertex.position,
+        Vector2Dd a2 = projectPointTo2D(heA.next().getStartingVertex().getPosition(),
             dominantCoordinate);
-        Vector2Dd b1 = projectPointTo2D(heB.startingVertex.position,
+        Vector2Dd b1 = projectPointTo2D(heB.getStartingVertex().getPosition(),
             dominantCoordinate);
-        Vector2Dd b2 = projectPointTo2D(heB.next().startingVertex.position,
+        Vector2Dd b2 = projectPointTo2D(heB.next().getStartingVertex().getPosition(),
             dominantCoordinate);
         double den;
         double t;
@@ -526,9 +526,9 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         }
 
         t = cross2D(ba, db) / den;
-        appendUniquePoint(points, heA.startingVertex.position.add(
-            heA.next().startingVertex.position
-                .subtract(heA.startingVertex.position).multiply(t)));
+        appendUniquePoint(points, heA.getStartingVertex().getPosition().add(
+            heA.next().getStartingVertex().getPosition()
+                .subtract(heA.getStartingVertex().getPosition()).multiply(t)));
     }
 
     private static double cross2D(Vector2Dd a, Vector2Dd b)
@@ -654,25 +654,25 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
     {
         int i;
 
-        for ( i = 0; i < source.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = source.boundariesList.get(i);
+        for ( i = 0; i < source.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = source.getBoundariesList().get(i);
             _PolyhedralBoundedSolidHalfEdge start;
             _PolyhedralBoundedSolidHalfEdge he;
 
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            start = loop.boundaryStartHalfEdge;
+            start = loop.getBoundaryStartHalfEdge();
             he = start;
             do {
-                if ( target.testPointInside(he.startingVertex.position,
+                if ( target.testPointInside(he.getStartingVertex().getPosition(),
                          numericContext.bigEpsilon()) == Geometry.INSIDE ) {
                     return true;
                 }
                 if ( he.next() != null ) {
-                    Vector3Dd midpoint = he.startingVertex.position.add(
-                        he.next().startingVertex.position
-                            .subtract(he.startingVertex.position)
+                    Vector3Dd midpoint = he.getStartingVertex().getPosition().add(
+                        he.next().getStartingVertex().getPosition()
+                            .subtract(he.getStartingVertex().getPosition())
                             .multiply(0.5));
                     if ( target.testPointInside(midpoint,
                              numericContext.bigEpsilon()) ==
@@ -695,13 +695,13 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         int j;
         int dominantCoordinate = dominantCoordinateForFace(faceA);
 
-        for ( i = 0; i < faceA.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loopA = faceA.boundariesList.get(i);
+        for ( i = 0; i < faceA.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loopA = faceA.getBoundariesList().get(i);
             if ( loopA == null ) {
                 continue;
             }
-            for ( j = 0; j < faceB.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loopB = faceB.boundariesList.get(j);
+            for ( j = 0; j < faceB.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loopB = faceB.getBoundariesList().get(j);
                 if ( loopB != null &&
                      loopsCrossProperly(loopA, loopB, dominantCoordinate) ) {
                     return true;
@@ -719,26 +719,26 @@ final class _PolyhedralBoundedSolidSetNonIntersectingClassifier
         int i;
         int j;
 
-        for ( i = 0; i < loopA.halfEdgesList.size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge heA = loopA.halfEdgesList.get(i);
+        for ( i = 0; i < loopA.getHalfEdgesList().size(); i++ ) {
+            _PolyhedralBoundedSolidHalfEdge heA = loopA.getHalfEdgesList().get(i);
             if ( heA == null || heA.next() == null ) {
                 continue;
             }
-            Vector2Dd a1 = projectPointTo2D(heA.startingVertex.position,
+            Vector2Dd a1 = projectPointTo2D(heA.getStartingVertex().getPosition(),
                 dominantCoordinate);
-            Vector2Dd a2 = projectPointTo2D(heA.next().startingVertex.position,
+            Vector2Dd a2 = projectPointTo2D(heA.next().getStartingVertex().getPosition(),
                 dominantCoordinate);
 
-            for ( j = 0; j < loopB.halfEdgesList.size(); j++ ) {
+            for ( j = 0; j < loopB.getHalfEdgesList().size(); j++ ) {
                 _PolyhedralBoundedSolidHalfEdge heB =
-                    loopB.halfEdgesList.get(j);
+                    loopB.getHalfEdgesList().get(j);
                 if ( heB == null || heB.next() == null ) {
                     continue;
                 }
-                Vector2Dd b1 = projectPointTo2D(heB.startingVertex.position,
+                Vector2Dd b1 = projectPointTo2D(heB.getStartingVertex().getPosition(),
                     dominantCoordinate);
                 Vector2Dd b2 = projectPointTo2D(
-                    heB.next().startingVertex.position, dominantCoordinate);
+                    heB.next().getStartingVertex().getPosition(), dominantCoordinate);
                 if ( segmentsCrossProperly2D(a1, a2, b1, b2) ) {
                     return true;
                 }

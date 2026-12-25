@@ -106,7 +106,7 @@ public class PolyhedralBoundedSolid extends Solid {
 
         for ( i = 0; i < polygonsList.size(); i++ ) {
             face = polygonsList.get(i);
-            if ( face.id == id ) {
+            if ( face.getId() == id ) {
                 return face;
             }
         }
@@ -126,7 +126,7 @@ public class PolyhedralBoundedSolid extends Solid {
 
         for ( i = 0; i < verticesList.size(); i++ ) {
             v = verticesList.get(i);
-            if ( v.id == id ) {
+            if ( v.getId() == id ) {
                 return v;
             }
         }
@@ -335,9 +335,9 @@ public class PolyhedralBoundedSolid extends Solid {
         projectedPoint2D = new Vertex2D(projectedPoint.x(), projectedPoint.y());
         insideLoopCount = 0;
 
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge start;
             List<Vertex2D> projectedLoopVertices;
             byte loopStatus;
@@ -349,18 +349,18 @@ public class PolyhedralBoundedSolid extends Solid {
             projectedLoopVertices = new ArrayList<>();
 
             do {
-                if ( Vector3Dd.distance(point, he.startingVertex.position)
+                if ( Vector3Dd.distance(point, he.getStartingVertex().getPosition())
                      < 2 * tolerance ) {
                     return Geometry.LIMIT;
                 }
                 if ( ComputationalGeometry.lineSegmentContainmentTest(
-                         he.startingVertex.position,
-                         he.next().startingVertex.position,
+                         he.getStartingVertex().getPosition(),
+                         he.next().getStartingVertex().getPosition(),
                          point, tolerance) == Geometry.LIMIT ) {
                     return Geometry.LIMIT;
                 }
 
-                projectedPoint = dropCoordinate(he.startingVertex.position,
+                projectedPoint = dropCoordinate(he.getStartingVertex().getPosition(),
                     dominantCoordinate);
                 projectedLoopVertices.add(
                     new Vertex2D(projectedPoint.x(), projectedPoint.y()));
@@ -411,9 +411,9 @@ public class PolyhedralBoundedSolid extends Solid {
         for ( i = 0; i < verticesList.size(); i++ ) {
             _PolyhedralBoundedSolidVertex v;
             v = verticesList.get(i);
-            double x = v.position.x();
-            double y = v.position.y();
-            double z = v.position.z();
+            double x = v.getPosition().x();
+            double y = v.getPosition().y();
+            double z = v.getPosition().z();
 
             if ( x < minX ) minX = x;
             if ( y < minY ) minY = y;
@@ -475,11 +475,11 @@ public class PolyhedralBoundedSolid extends Solid {
         //-----------------------------------------------------------------
         while ( other.getPolygonsList().size() > 0 ) {
             f = other.getPolygonsList().get(0);
-            f.id += offsetFacesId;
+            f.setId(f.getId() + offsetFacesId);
             // The merged face now belongs to this solid: Euler operators
             // (i.e. `lkfmrh` when gluing) check `parentSolid`
-            f.parentSolid = this;
-            if ( f.id > maxFaceId ) maxFaceId = f.id;
+            f.setParentSolid(this);
+            if ( f.getId() > maxFaceId ) maxFaceId = f.getId();
             polygonsList.add(f);
             other.getPolygonsList().remove(0);
         }
@@ -489,8 +489,8 @@ public class PolyhedralBoundedSolid extends Solid {
         }
         while ( other.getVerticesList().size() > 0 ) {
             v = other.getVerticesList().get(0);
-            v.id += offsetVertexId;
-            if ( v.id > maxVertexId ) maxVertexId = v.id;
+            v.setId(v.getId() + offsetVertexId);
+            if ( v.getId() > maxVertexId ) maxVertexId = v.getId();
             verticesList.add(v);
             other.getVerticesList().remove(0);
         }
@@ -568,16 +568,16 @@ public class PolyhedralBoundedSolid extends Solid {
         double maxX = -Double.MAX_VALUE;
         double maxY = -Double.MAX_VALUE;
         double maxZ = -Double.MAX_VALUE;
-        for ( int b = 0; b < face.boundariesList.size(); b++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(b);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int b = 0; b < face.getBoundariesList().size(); b++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(b);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge start = he;
             do {
-                if ( he.startingVertex != null ) {
-                    Vector3Dd q = he.startingVertex.position;
+                if ( he.getStartingVertex() != null ) {
+                    Vector3Dd q = he.getStartingVertex().getPosition();
                     if ( q.x() < minX ) minX = q.x();
                     if ( q.y() < minY ) minY = q.y();
                     if ( q.z() < minZ ) minZ = q.z();
@@ -817,19 +817,19 @@ public class PolyhedralBoundedSolid extends Solid {
         for ( i = 0; i < polygonsList.size(); i++ ) {
             _PolyhedralBoundedSolidFace face = polygonsList.get(i);
             msg.append("  - ").append(face).append("\n");
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
                 _PolyhedralBoundedSolidLoop loop;
                 _PolyhedralBoundedSolidHalfEdge he;
                 _PolyhedralBoundedSolidHalfEdge heStart;
 
                 msg.append("    . Loop ").append(j).append(", with half-edges: \n");
-                loop = face.boundariesList.get(j);
+                loop = face.getBoundariesList().get(j);
 
 
                 msg.append("      | HeID  | StartVertex | End Vertex | nccw He | pccw He | parentEdge | mirror He | neighbor face\n");
                 msg.append("      +-------+-------------+------------+---------+---------+------------+-----------+-------------+\n");
 
-                he = loop.boundaryStartHalfEdge;
+                he = loop.getBoundaryStartHalfEdge();
                 if ( he == null ) {
                     msg.append("<Loop without starting half-edge!>\n");
                     continue;
@@ -844,24 +844,24 @@ public class PolyhedralBoundedSolid extends Solid {
                     }
 
                     msg.append("      | ")
-                        .append(intPreSpaces(he.id, 4))
-                        .append((he == loop.boundaryStartHalfEdge) ? "*" : " ")
+                        .append(intPreSpaces(he.getId(), 4))
+                        .append((he == loop.getBoundaryStartHalfEdge()) ? "*" : " ")
                         .append(" | ")
-                        .append(intPreSpaces(he.startingVertex.id, 11))
+                        .append(intPreSpaces(he.getStartingVertex().getId(), 11))
                         .append(" | ")
-                        .append(intPreSpaces(he.next().startingVertex.id, 10))
+                        .append(intPreSpaces(he.next().getStartingVertex().getId(), 10))
                         .append(" | ")
-                        .append(intPreSpaces(he.next().id, 7))
+                        .append(intPreSpaces(he.next().getId(), 7))
                         .append(" | ")
-                        .append(intPreSpaces(he.previous().id, 7))
+                        .append(intPreSpaces(he.previous().getId(), 7))
                         .append(" | ");
-                    msg.append((he.parentEdge!=null)?
-                        intPreSpaces(he.parentEdge.id, 10):"    <null>");
+                    msg.append((he.getParentEdge()!=null)?
+                        intPreSpaces(he.getParentEdge().getId(), 10):"    <null>");
                     msg.append(" | ");
                     if ( he.mirrorHalfEdge() != null ) {
-                        msg.append(intPreSpaces(he.mirrorHalfEdge().id, 9))
+                        msg.append(intPreSpaces(he.mirrorHalfEdge().getId(), 9))
                             .append(" | ")
-                            .append(intPreSpaces(he.mirrorHalfEdge().parentLoop.parentFace.id, 11))
+                            .append(intPreSpaces(he.mirrorHalfEdge().getParentLoop().getParentFace().getId(), 11))
                             .append(" | ");
                     }
                     else {

@@ -69,21 +69,21 @@ public final class Polygon2DPainter
     public static void paintContours(Gizmo3DDrawList out, Polygon2D polygon,
                                      ColorRgb color)
     {
-        if ( polygon.loops == null ) {
+        if ( polygon.getLoops() == null ) {
             return;
         }
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
-            if ( contour.vertices == null || contour.vertices.size() < 2 ) {
+        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContour contour = polygon.getLoops().get(i);
+            if ( contour.getVertices() == null || contour.getVertices().size() < 2 ) {
                 continue;
             }
-            int n = contour.vertices.size();
+            int n = contour.getVertices().size();
             for ( int j = 0; j < n; j++ ) {
                 int next = (j + 1) % n;
                 out.addSegment(
-                    toSpace(contour.vertices.get(j).x, contour.vertices.get(j).y),
-                    toSpace(contour.vertices.get(next).x,
-                        contour.vertices.get(next).y),
+                    toSpace(contour.getVertices().get(j).getX(), contour.getVertices().get(j).getY()),
+                    toSpace(contour.getVertices().get(next).getX(),
+                        contour.getVertices().get(next).getY()),
                     color, CONTOUR_LINE_WIDTH, 0.0);
             }
         }
@@ -95,17 +95,17 @@ public final class Polygon2DPainter
     public static void paintVertices(Gizmo3DDrawList out, Polygon2D polygon,
                                      ColorRgb color)
     {
-        if ( polygon.loops == null ) {
+        if ( polygon.getLoops() == null ) {
             return;
         }
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
-            if ( contour.vertices == null ) {
+        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContour contour = polygon.getLoops().get(i);
+            if ( contour.getVertices() == null ) {
                 continue;
             }
-            for ( int j = 0; j < contour.vertices.size(); j++ ) {
-                out.addPoint(toSpace(contour.vertices.get(j).x,
-                    contour.vertices.get(j).y), color, VERTEX_POINT_SIZE, 0.0);
+            for ( int j = 0; j < contour.getVertices().size(); j++ ) {
+                out.addPoint(toSpace(contour.getVertices().get(j).getX(),
+                    contour.getVertices().get(j).getY()), color, VERTEX_POINT_SIZE, 0.0);
             }
         }
     }

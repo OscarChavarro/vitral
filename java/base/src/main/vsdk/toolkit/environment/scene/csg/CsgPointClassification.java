@@ -170,7 +170,7 @@ public class CsgPointClassification {
             if (result!=GeometryContainment.Inside && result!=GeometryContainment.Outside &&
                 result!=GeometryContainment.Boundary) { candidate.clear(); candidateProof.clear(); candidateAttribution.clear(); }
             CsgPointCandidate stored = new CsgPointCandidate();
-            stored.result=result; stored.witness.assign(candidate); stored.proof.assign(candidateProof); stored.attribution.assign(candidateAttribution);
+            stored.setResult(result); stored.getWitness().assign(candidate); stored.getProof().assign(candidateProof); stored.getAttribution().assign(candidateAttribution);
             if (!candidates.add(stored)) { path.remove(path.size()-1); return GeometryContainment.Indeterminate; }
         }
         // A certified sibling can supply a classification for an equivalent view.
@@ -179,26 +179,26 @@ public class CsgPointClassification {
         for (long i=0;i<count;++i) {
             CsgPointCandidate target=candidates.get((int)i);
             final CsgOperandView destination=expression.getOperand(i);
-            if ((target.result!=GeometryContainment.Unsupported && target.result!=GeometryContainment.Indeterminate) || destination == null) continue;
+            if ((target.getResult()!=GeometryContainment.Unsupported && target.getResult()!=GeometryContainment.Indeterminate) || destination == null) continue;
             final CsgExpression destinationChild=destination.getChildExpression();
             if (destinationChild != null ? (!destination.isStructuralTraversalSafe() || !destinationChild.isStructuralTraversalSafe()) : destination.getGeometry() == null) continue;
             for (long j=0;j<count;++j) {
                 final CsgOperandView source=expression.getOperand(j);
                 final CsgPointCandidate known=candidates.get((int)j);
-                if (i==j || source == null || (known.result!=GeometryContainment.Inside && known.result!=GeometryContainment.Outside &&
-                     known.result!=GeometryContainment.Boundary) || !known.proof.isAvailable() ||
+                if (i==j || source == null || (known.getResult()!=GeometryContainment.Inside && known.getResult()!=GeometryContainment.Outside &&
+                     known.getResult()!=GeometryContainment.Boundary) || !known.getProof().isAvailable() ||
                     !destination.isSameSolid(source) || !source.isSameSolid(destination)) continue;
                 final CsgExpression sourceChild=source.getChildExpression();
                 if (sourceChild != null ? (!source.isStructuralTraversalSafe() || !sourceChild.isStructuralTraversalSafe()) : source.getGeometry() == null) continue;
                 CsgPointWitness sourceView = new CsgPointWitness(), recipient = new CsgPointWitness();
                 if (!sourceView.prepend(source) || !recipient.prepend(destination)) break;
-                target.proof.assign(known.proof);
-                if (!target.proof.add(new CsgPointEvidence(sourceView,recipient,point,tolerance))) { target.proof.clear(); break; }
-                target.result=known.result;
+                target.getProof().assign(known.getProof());
+                if (!target.getProof().add(new CsgPointEvidence(sourceView,recipient,point,tolerance))) { target.getProof().clear(); break; }
+                target.setResult(known.getResult());
                 if (destinationChild == null) {
-                    target.witness.assign(recipient);
-                    if (target.result==GeometryContainment.Boundary) {
-                        target.attribution.begin(); target.attribution.add(recipient);
+                    target.getWitness().assign(recipient);
+                    if (target.getResult()==GeometryContainment.Boundary) {
+                        target.getAttribution().begin(); target.getAttribution().add(recipient);
                     }
                 }
                 break;
@@ -206,10 +206,10 @@ public class CsgPointClassification {
         }
         for (long i=0;i<count;++i) {
             final CsgOperandView operand=expression.getOperand(i);
-            GeometryContainment result=candidates.get((int)i).result;
-            CsgPointWitness candidate=new CsgPointWitness(candidates.get((int)i).witness);
-            CsgPointProof candidateProof=new CsgPointProof(candidates.get((int)i).proof);
-            CsgPointAttribution candidateAttribution=new CsgPointAttribution(candidates.get((int)i).attribution);
+            GeometryContainment result=candidates.get((int)i).getResult();
+            CsgPointWitness candidate=new CsgPointWitness(candidates.get((int)i).getWitness());
+            CsgPointProof candidateProof=new CsgPointProof(candidates.get((int)i).getProof());
+            CsgPointAttribution candidateAttribution=new CsgPointAttribution(candidates.get((int)i).getAttribution());
             if (i == 0) { first = result; firstWitness.assign(candidate); firstProof.assign(candidateProof); firstAttribution.assign(candidateAttribution); }
             boolean samePriorBoundary=false, matchesFirst=false;
             for (long j=0;j<i;++j) {
@@ -308,8 +308,8 @@ public class CsgPointClassification {
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
             !Double.isFinite(point.z()) || !Double.isFinite(tolerance) || tolerance<0)
             return GeometryContainment.InvalidInput;
-        workspace.path.clear();
-        workspace.results.clear();
+        workspace.getPath().clear();
+        workspace.getResults().clear();
         return containmentOfExpression(expression,point,tolerance,workspace);
     }
 
@@ -320,14 +320,14 @@ public class CsgPointClassification {
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
             !Double.isFinite(point.z()) || !Double.isFinite(tolerance) || tolerance<0)
             return GeometryContainment.InvalidInput;
-        workspace.path.clear();
-        workspace.results.clear();
+        workspace.getPath().clear();
+        workspace.getResults().clear();
         return containmentOfOperand(operand,point,tolerance,workspace);
     }
 
     private static void truncate(CsgPointWorkspace workspace, long resultCount)
     {
-        while (workspace.results.size()>resultCount) workspace.results.remove(workspace.results.size()-1);
+        while (workspace.getResults().size()>resultCount) workspace.getResults().remove(workspace.getResults().size()-1);
     }
 
     // Mirrors the operand step of classifyExpression.
@@ -394,22 +394,22 @@ public class CsgPointClassification {
     private static GeometryContainment containmentOfExpression(CsgExpression expression, Vector3Dd point,
         double tolerance, CsgPointWorkspace workspace)
     {
-        if (workspace.path.contains(expression)) return GeometryContainment.InvalidInput;
+        if (workspace.getPath().contains(expression)) return GeometryContainment.InvalidInput;
         final long count=expression.getOperandCount();
         final CsgOperation operation=expression.getOperation();
         if (count<=0 || (operation!=CsgOperation.UNION && operation!=CsgOperation.INTERSECTION &&
             operation!=CsgOperation.DIFFERENCE)) return GeometryContainment.InvalidInput;
-        if (!workspace.path.add(expression)) return GeometryContainment.Indeterminate;
-        final int base=workspace.results.size();
+        if (!workspace.getPath().add(expression)) return GeometryContainment.Indeterminate;
+        final int base=workspace.getResults().size();
         for (long i=0;i<count;++i) {
             final GeometryContainment result=containmentOfOperand(expression.getOperand(i),point,tolerance,workspace);
-            if (!workspace.results.add(result)) {
+            if (!workspace.getResults().add(result)) {
                 truncate(workspace,base);
-                workspace.path.remove(workspace.path.size()-1);
+                workspace.getPath().remove(workspace.getPath().size()-1);
                 return GeometryContainment.Indeterminate;
             }
         }
-        ArrayList<GeometryContainment> results=workspace.results;
+        ArrayList<GeometryContainment> results=workspace.getResults();
         for (int i=0;i<count;++i) {
             final GeometryContainment target=results.get(base+i);
             final CsgOperandView destination=expression.getOperand(i);
@@ -459,7 +459,7 @@ public class CsgPointClassification {
             hasInvalid |= result==GeometryContainment.InvalidInput;
         }
         truncate(workspace,base);
-        workspace.path.remove(workspace.path.size()-1);
+        workspace.getPath().remove(workspace.getPath().size()-1);
         if (hasInvalid) return GeometryContainment.InvalidInput;
         if (hasConflict) return GeometryContainment.Indeterminate;
         if (subtractsSelf) return GeometryContainment.Outside;

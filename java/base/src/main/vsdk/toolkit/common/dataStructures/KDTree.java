@@ -29,14 +29,14 @@ public final class KDTree<T> {
         while (current != null) {
             parent = current;
             int axis = current.discriminator();
-            current = point.component(axis) <= adapter.getKDPosition(current.data).component(axis)
-                ? current.loson : current.hison;
+            current = point.component(axis) <= adapter.getKDPosition(current.getData()).component(axis)
+                ? current.getLoson() : current.getHison();
         }
         if (parent == null) {
             root = node;
         } else {
-            Vector3Dd parentPoint = adapter.getKDPosition(parent.data);
-            if (parent.loson == null && parent.hison == null) {
+            Vector3Dd parentPoint = adapter.getKDPosition(parent.getData());
+            if (parent.getLoson() == null && parent.getHison() == null) {
                 double dx = Math.abs(point.x() - parentPoint.x());
                 double dy = Math.abs(point.y() - parentPoint.y());
                 double dz = Math.abs(point.z() - parentPoint.z());
@@ -44,9 +44,9 @@ public final class KDTree<T> {
                 parent.setDiscriminator(axis);
             }
             if (point.component(parent.discriminator()) <= parentPoint.component(parent.discriminator())) {
-                parent.loson = node;
+                parent.setLoson(node);
             } else {
-                parent.hison = node;
+                parent.setHison(node);
             }
         }
         ++numberOfNodes;
@@ -60,16 +60,16 @@ public final class KDTree<T> {
             return 0;
         }
         KDQuery<T> q = new KDQuery<>();
-        q.point = point;
-        q.wanted = count;
-        q.results = results;
-        q.distances = distances == null ? new double[1000] : distances;
-        q.maximumDistance = radius;
-        q.squaredRadius = radius;
-        q.excludeFlags = excluded;
+        q.setPoint(point);
+        q.setWanted(count);
+        q.setResults(results);
+        q.setDistances(distances == null ? new double[1000] : distances);
+        q.setMaximumDistance(radius);
+        q.setSquaredRadius(radius);
+        q.setExcludeFlags(excluded);
         if (balanced != null) balancedQueryRec(0, q);
         if (root != null) queryRec(root, q);
-        return q.found;
+        return q.getFound();
     }
 
     private double distance(T value, Vector3Dd point) {
@@ -84,66 +84,67 @@ public final class KDTree<T> {
     }
 
     private void consider(T data, int flags, KDQuery<T> q) {
-        double dist = distance(data, q.point);
-        if (dist >= q.maximumDistance || (flags & q.excludeFlags) != 0) return;
-        if (q.found < q.wanted) {
-            int child = q.found;
-            q.results[child] = data;
-            q.distances[child] = dist;
+        double dist = distance(data, q.getPoint());
+        if (dist >= q.getMaximumDistance() || (flags & q.getExcludeFlags()) != 0) return;
+        if (q.getFound() < q.getWanted()) {
+            int child = q.getFound();
+            q.getResults()[child] = data;
+            q.getDistances()[child] = dist;
             while (child > 0) {
                 int parent = (child - 1) >> 1;
-                if (q.distances[parent] >= q.distances[child]) break;
+                if (q.getDistances()[parent] >= q.getDistances()[child]) break;
                 swapResults(q, parent, child);
                 child = parent;
             }
-            if (++q.found == q.wanted) q.maximumDistance = q.distances[0];
+            q.setFound(q.getFound() + 1);
+            if (q.getFound() == q.getWanted()) q.setMaximumDistance(q.getDistances()[0]);
         } else {
-            q.results[0] = data;
-            q.distances[0] = dist;
+            q.getResults()[0] = data;
+            q.getDistances()[0] = dist;
             int parent = 0;
             int child = 1;
-            while (child < q.found) {
-                if (q.distances[child] <= q.distances[parent]) {
-                    if (++child >= q.found || q.distances[child] <= q.distances[parent]) break;
-                } else if (child + 1 < q.found && q.distances[child + 1] > q.distances[child]) {
+            while (child < q.getFound()) {
+                if (q.getDistances()[child] <= q.getDistances()[parent]) {
+                    if (++child >= q.getFound() || q.getDistances()[child] <= q.getDistances()[parent]) break;
+                } else if (child + 1 < q.getFound() && q.getDistances()[child + 1] > q.getDistances()[child]) {
                     ++child;
                 }
                 swapResults(q, parent, child);
                 parent = child;
                 child = (parent << 1) + 1;
             }
-            q.maximumDistance = q.distances[0];
+            q.setMaximumDistance(q.getDistances()[0]);
         }
     }
 
     private void swapResults(KDQuery<T> q, int a, int b) {
-        T value = q.results[a]; q.results[a] = q.results[b]; q.results[b] = value;
-        double dist = q.distances[a]; q.distances[a] = q.distances[b]; q.distances[b] = dist;
+        T value = q.getResults()[a]; q.getResults()[a] = q.getResults()[b]; q.getResults()[b] = value;
+        double dist = q.getDistances()[a]; q.getDistances()[a] = q.getDistances()[b]; q.getDistances()[b] = dist;
     }
 
     private void queryRec(KDTreeNode<T> node, KDQuery<T> q) {
-        consider(node.data, node.flags, q);
-        double d = adapter.getKDPosition(node.data).component(node.discriminator()) - q.point.component(node.discriminator());
-        KDTreeNode<T> near = d >= 0 ? node.loson : node.hison;
-        KDTreeNode<T> far = d >= 0 ? node.hison : node.loson;
+        consider(node.getData(), node.getRawFlags(), q);
+        double d = adapter.getKDPosition(node.getData()).component(node.discriminator()) - q.getPoint().component(node.discriminator());
+        KDTreeNode<T> near = d >= 0 ? node.getLoson() : node.getHison();
+        KDTreeNode<T> far = d >= 0 ? node.getHison() : node.getLoson();
         if (near != null) queryRec(near, q);
         d *= d;
-        if (far != null && ((q.found < q.wanted && d < q.squaredRadius) || d < q.maximumDistance)) queryRec(far, q);
+        if (far != null && ((q.getFound() < q.getWanted() && d < q.getSquaredRadius()) || d < q.getMaximumDistance())) queryRec(far, q);
     }
 
     private void balancedQueryRec(int index, KDQuery<T> q) {
         BalancedKDTreeNode<T> node = balanced[index];
         if (index < firstLeaf) {
             int axis = node.discriminator();
-            double d = adapter.getKDPosition(node.data).component(axis) - q.point.component(axis);
+            double d = adapter.getKDPosition(node.getData()).component(axis) - q.getPoint().component(axis);
             int near = (index << 1) + 1;
             int far = near + 1;
             if (d < 0) { int temp = near; near = far; far = temp; }
             if (near < balancedCount) balancedQueryRec(near, q);
             d *= d;
-            if (far < balancedCount && ((q.found < q.wanted && d < q.squaredRadius) || d < q.maximumDistance)) balancedQueryRec(far, q);
+            if (far < balancedCount && ((q.getFound() < q.getWanted() && d < q.getSquaredRadius()) || d < q.getMaximumDistance())) balancedQueryRec(far, q);
         }
-        consider(node.data, node.flags(), q);
+        consider(node.getData(), node.flags(), q);
     }
 
     @SuppressWarnings("unchecked")
@@ -165,9 +166,9 @@ public final class KDTree<T> {
 
     private void copyNodes(KDTreeNode<T> node, BalancedKDTreeNode<T>[] dest, int[] index) {
         if (node == null) return;
-        dest[index[0]++] = new BalancedKDTreeNode<>(node.data, node.flags & 0xfff0);
-        copyNodes(node.loson, dest, index);
-        copyNodes(node.hison, dest, index);
+        dest[index[0]++] = new BalancedKDTreeNode<>(node.getData(), node.getFlags());
+        copyNodes(node.getLoson(), dest, index);
+        copyNodes(node.getHison(), dest, index);
     }
 
     private void balanceRec(BalancedKDTreeNode<T>[] source, BalancedKDTreeNode<T>[] dest, int index, int low, int high) {
@@ -184,7 +185,7 @@ public final class KDTree<T> {
         double[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
         double[] max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
         for (int i = low; i <= high; ++i) {
-            Vector3Dd p = adapter.getKDPosition(nodes[i].data);
+            Vector3Dd p = adapter.getKDPosition(nodes[i].getData());
             for (int axis = 0; axis < 3; ++axis) {
                 double v = p.component(axis);
                 if (v < min[axis]) min[axis] = v;
@@ -199,7 +200,7 @@ public final class KDTree<T> {
     }
 
     private double value(BalancedKDTreeNode<T>[] nodes, int index, int axis) {
-        return adapter.getKDPosition(nodes[index].data).component(axis);
+        return adapter.getKDPosition(nodes[index].getData()).component(axis);
     }
     private void swap(BalancedKDTreeNode<T>[] nodes, int a, int b) {
         BalancedKDTreeNode<T> temp = nodes[a]; nodes[a] = nodes[b]; nodes[b] = temp;
@@ -244,6 +245,6 @@ public final class KDTree<T> {
             Logger.reportMessage(this, Logger.ERROR, "KDTree::iterateNodes", "Cannot iterate unbalanced trees");
             return;
         }
-        for (int i = 0; i < balancedCount; ++i) visitor.visit(balanced[i].data);
+        for (int i = 0; i < balancedCount; ++i) visitor.visit(balanced[i].getData());
     }
 }

@@ -2,9 +2,9 @@ package vsdk.toolkit.gui;
 
 public class KeyEvent extends PresentationElement
 {
-    public int keycode;
-    public char unicodeId;
-    public int modifierMask;
+    private int keycode;
+    private char unicodeId;
+    private int modifierMask;
 
     public static final int MASK_CTRL = 0x0001;
     public static final int MASK_LCTRL = 0x0002;
@@ -244,5 +244,35 @@ public class KeyEvent extends PresentationElement
           case KEY_SLASH: return '/';
           default: return KEY_NONE;
         }
+    }
+
+    public int getKeycode()
+    {
+        return keycode;
+    }
+
+    public void setKeycode(int value)
+    {
+        keycode = value;
+    }
+
+    public char getUnicodeId()
+    {
+        return unicodeId;
+    }
+
+    public void setUnicodeId(char value)
+    {
+        unicodeId = value;
+    }
+
+    public int getModifierMask()
+    {
+        return modifierMask;
+    }
+
+    public void setModifierMask(int value)
+    {
+        modifierMask = value;
     }
 }

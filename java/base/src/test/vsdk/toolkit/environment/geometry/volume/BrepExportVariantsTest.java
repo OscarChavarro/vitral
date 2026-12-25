@@ -32,7 +32,7 @@ class BrepExportVariantsTest
 {
     private static int loopSize(_PolyhedralBoundedSolidLoop loop)
     {
-        _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge he = start;
         int count = 0;
         do {
@@ -45,12 +45,12 @@ class BrepExportVariantsTest
     private static Vector3Dd faceCentroid(_PolyhedralBoundedSolidFace face)
     {
         _PolyhedralBoundedSolidHalfEdge start =
-            face.boundariesList.get(0).boundaryStartHalfEdge;
+            face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge he = start;
         Vector3Dd sum = new Vector3Dd(0, 0, 0);
         int count = 0;
         do {
-            sum = sum.add(he.startingVertex.position);
+            sum = sum.add(he.getStartingVertex().getPosition());
             count++;
             he = he.next();
         } while ( he != start );
@@ -84,15 +84,15 @@ class BrepExportVariantsTest
     {
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            expectEq(face.boundariesList.size(), 1);
-            expectEq(loopSize(face.boundariesList.get(0)), verticesPerFace);
+            expectEq(face.getBoundariesList().size(), 1);
+            expectEq(loopSize(face.getBoundariesList().get(0)), verticesPerFace);
             expectTrue(PolyhedralBoundedSolidGeometricValidator
                 .validateFaceIsPlanar(face));
             Vector3Dd normal = containingPlaneNormal(face);
             Vector3Dd centroid = faceCentroid(face);
             double radial = normal.x() * centroid.x() + normal.y() * centroid.y();
-            boolean outer = face.id == 1 || (face.id >= 3 && face.id <= n + 1);
-            expectEq(radial > 0, outer, "face " + face.id);
+            boolean outer = face.getId() == 1 || (face.getId() >= 3 && face.getId() <= n + 1);
+            expectEq(radial > 0, outer, "face " + face.getId());
         }
     }
 
@@ -106,14 +106,14 @@ class BrepExportVariantsTest
     {
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            expectEq(face.boundariesList.size(), 1);
-            expectEq(loopSize(face.boundariesList.get(0)), verticesPerFace);
+            expectEq(face.getBoundariesList().size(), 1);
+            expectEq(loopSize(face.getBoundariesList().get(0)), verticesPerFace);
             expectTrue(PolyhedralBoundedSolidGeometricValidator
                 .validateFaceIsPlanar(face));
             expectNear(faceCentroid(face).z(), h, 1e-12);
-            boolean up = face.id == 1 || (face.id >= 3 && face.id <= n + 1);
+            boolean up = face.getId() == 1 || (face.getId() >= 3 && face.getId() <= n + 1);
             expectNear(containingPlaneNormal(face).z(), up ? 1.0 : -1.0,
-                1e-9, "face " + face.id);
+                1e-9, "face " + face.getId());
         }
     }
 
@@ -137,7 +137,7 @@ class BrepExportVariantsTest
             double topZ = Math.abs(faceCentroid(face).z());
 
             // Action
-            int loopSize = loopSize(face.boundariesList.get(0));
+            int loopSize = loopSize(face.getBoundariesList().get(0));
 
             // Assert
             // The centroids of the fans are the farthest from the equator
@@ -168,7 +168,7 @@ class BrepExportVariantsTest
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             // 1. Arrange
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            int size = loopSize(face.boundariesList.get(0));
+            int size = loopSize(face.getBoundariesList().get(0));
             if ( size == 3 ) {
                 triangles++;
             }
@@ -228,7 +228,7 @@ class BrepExportVariantsTest
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 4);
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            Vector3Dd p = solid.getVerticesList().get(i).position;
+            Vector3Dd p = solid.getVerticesList().get(i).getPosition();
             expectNear(Math.hypot(p.x(), p.y()), 1.5, 1e-9);
             expectTrue(p.z() == 0.0 || p.z() == 3.0);
         }
@@ -251,7 +251,7 @@ class BrepExportVariantsTest
         expectTopology(solid, 2 * n, 4 * n, 2 * n);
         expectOpenLaminaSides(solid, n, 4);
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            Vector3Dd p = solid.getVerticesList().get(i).position;
+            Vector3Dd p = solid.getVerticesList().get(i).getPosition();
             double expectedRadius = p.z() == 0.0 ? 2.0 : 0.5;
             expectNear(Math.hypot(p.x(), p.y()), expectedRadius, 1e-9);
         }
@@ -294,9 +294,9 @@ class BrepExportVariantsTest
 
         for ( int k = 0; k < n; k++ ) {
             // Action
-            Vector3Dd external = solid.findVertex(k + 1).position;
+            Vector3Dd external = solid.findVertex(k + 1).getPosition();
             Vector3Dd internal =
-                solid.findVertex(n + 1 + ((n - k) % n)).position;
+                solid.findVertex(n + 1 + ((n - k) % n)).getPosition();
 
             // Assert
             expectNear(internal.x(), external.x() * 0.25, 1e-12);
@@ -323,8 +323,8 @@ class BrepExportVariantsTest
         expectFlatLaminaSides(solid, n, 3, -1.0);
         _PolyhedralBoundedSolidVertex firstVertex = solid.findVertex(n + 1);
         _PolyhedralBoundedSolidVertex secondVertex = solid.findVertex(n + 2);
-        expectEq(firstVertex.position.x(), 0.0);
-        expectEq(secondVertex.position.z(), -1.0);
+        expectEq(firstVertex.getPosition().x(), 0.0);
+        expectEq(secondVertex.getPosition().z(), -1.0);
         expectTrue(PolyhedralBoundedSolidValidationEngine.validateIntermediate(
             solid, false));
     }
@@ -342,7 +342,7 @@ class BrepExportVariantsTest
 
         // Assert
         expectTopology(solid, 16, 16, 2);
-        expectEq(firstFace.boundariesList.size(), 2);
-        expectEq(secondFace.boundariesList.size(), 2);
+        expectEq(firstFace.getBoundariesList().size(), 2);
+        expectEq(secondFace.getBoundariesList().size(), 2);
     }
 }

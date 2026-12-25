@@ -26,7 +26,7 @@ import vsdk.toolkit.render.swing.SwingGuiRenderer;
 public class WidgetExample {
 
     // Application GUI
-    public Widget gui;
+    private Widget gui;
     private String languageGuiFile;
     private JFrame mainWindowWidget;
     private WidgetEventExecutor executor;
@@ -108,5 +108,9 @@ public class WidgetExample {
             }
         }
         return pan;
+    }
+
+    public Widget getGui() {
+        return gui;
     }
 }

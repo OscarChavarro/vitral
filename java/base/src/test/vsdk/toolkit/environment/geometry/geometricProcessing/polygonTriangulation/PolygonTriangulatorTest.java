@@ -183,7 +183,7 @@ class PolygonTriangulatorTest
             if ( edges.isBoundary(edge) ) {
                 Vector2Dd vector = triangulation.getVertex(edge.end).subtract(
                     triangulation.getVertex(edge.start));
-                double direction = Math.atan2(vector.y, vector.x);
+                double direction = Math.atan2(vector.y(), vector.x());
                 directions.get(edge.start).add(direction);
                 directions.get(edge.end).add(direction > 0.0 ? direction - pi : direction + pi);
             }
@@ -219,7 +219,7 @@ class PolygonTriangulatorTest
             areCounterclockwise = areCounterclockwise && area > 0.0;
             // The centroid of a sliver may be rounded to the other side of an edge.
             areInside = areInside && (area < tolerance ||
-                PolygonMeasurer.contains(polygon, (a.x + b.x + c.x) / 3.0, (a.y + b.y + c.y) / 3.0));
+                PolygonMeasurer.contains(polygon, (a.x() + b.x() + c.x()) / 3.0, (a.y() + b.y() + c.y()) / 3.0));
         }
         expectNear(expectedArea, totalArea, tolerance, name + ": the triangles do not cover the polygon area");
         expectTrue(areCounterclockwise, name + ": there is a degenerate or inverted triangle");
@@ -232,11 +232,11 @@ class PolygonTriangulatorTest
     private static boolean preservesInputVertices(Polygon2D polygon, PolygonTriangulation triangulation)
     {
         int index = 0;
-        for ( int i = 0; i < polygon.loops.size(); ++i ) {
-            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+        for ( int i = 0; i < polygon.getLoops().size(); ++i ) {
+            List<Vertex2D> loop = polygon.getLoops().get(i).getVertices();
             for ( int j = 0; j < loop.size(); ++j ) {
                 if ( index >= triangulation.getVertexCount() ||
-                     !triangulation.getVertex(index).equals(new Vector2Dd(loop.get(j).x, loop.get(j).y)) ) {
+                     !triangulation.getVertex(index).equals(new Vector2Dd(loop.get(j).getX(), loop.get(j).getY())) ) {
                     return false;
                 }
                 ++index;
@@ -259,7 +259,7 @@ class PolygonTriangulatorTest
     {
         Vector2Dd u = b.subtract(a);
         Vector2Dd v = c.subtract(a);
-        return Math.toDegrees(Math.atan2(Math.abs(u.x * v.y - u.y * v.x), u.x * v.x + u.y * v.y));
+        return Math.toDegrees(Math.atan2(Math.abs(u.x() * v.y() - u.y() * v.x()), u.x() * v.x() + u.y() * v.y()));
     }
 
     private static double smallestAngle(PolygonTriangulation triangulation)
@@ -288,7 +288,7 @@ class PolygonTriangulatorTest
             for ( int i = 0; i < 3; ++i ) {
                 Vector2Dd edge = triangulation.getTriangleVertex(triangle, (i + 1) % 3).subtract(
                     triangulation.getTriangleVertex(triangle, i));
-                sumOfSquaredEdges += edge.x * edge.x + edge.y * edge.y;
+                sumOfSquaredEdges += edge.x() * edge.x() + edge.y() * edge.y();
             }
             sum += 4.0 * Math.sqrt(3.0) * triangulation.computeSignedArea(triangle) / sumOfSquaredEdges;
         }
@@ -516,7 +516,7 @@ class PolygonTriangulatorTest
     */
     private static double cross(Vector2Dd a, Vector2Dd b, Vector2Dd c)
     {
-        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        return (b.x() - a.x()) * (c.y() - a.y()) - (b.y() - a.y()) * (c.x() - a.x());
     }
 
     private static boolean isOnSegment(Vector2Dd point, Vector2Dd start, Vector2Dd end, double tolerance)
@@ -527,19 +527,19 @@ class PolygonTriangulatorTest
             return point.subtract(start).length() <= tolerance;
         }
         Vector2Dd offset = point.subtract(start);
-        double along = (offset.x * direction.x + offset.y * direction.y) / length;
+        double along = (offset.x() * direction.x() + offset.y() * direction.y()) / length;
         return Math.abs(cross(start, end, point)) / length <= tolerance &&
             along >= -tolerance && along <= length + tolerance;
     }
 
     private static boolean isOnBoundary(Polygon2D polygon, Vector2Dd point, double tolerance)
     {
-        for ( int i = 0; i < polygon.loops.size(); ++i ) {
-            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+        for ( int i = 0; i < polygon.getLoops().size(); ++i ) {
+            List<Vertex2D> loop = polygon.getLoops().get(i).getVertices();
             for ( int j = 0; j < loop.size(); ++j ) {
                 Vertex2D a = loop.get(j);
                 Vertex2D b = loop.get((j + 1) % loop.size());
-                if ( isOnSegment(point, new Vector2Dd(a.x, a.y), new Vector2Dd(b.x, b.y), tolerance) ) {
+                if ( isOnSegment(point, new Vector2Dd(a.getX(), a.getY()), new Vector2Dd(b.getX(), b.getY()), tolerance) ) {
                     return true;
                 }
             }
@@ -549,7 +549,7 @@ class PolygonTriangulatorTest
 
     private static boolean isInClosedDomain(Polygon2D polygon, Vector2Dd point, double tolerance)
     {
-        return PolygonMeasurer.contains(polygon, point.x, point.y) || isOnBoundary(polygon, point, tolerance);
+        return PolygonMeasurer.contains(polygon, point.x(), point.y()) || isOnBoundary(polygon, point, tolerance);
     }
 
     /**
@@ -561,11 +561,11 @@ class PolygonTriangulatorTest
         ArrayList<Double> cuts = new ArrayList<>();
         cuts.add(0.0);
         cuts.add(1.0);
-        for ( int i = 0; i < polygon.loops.size(); ++i ) {
-            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+        for ( int i = 0; i < polygon.getLoops().size(); ++i ) {
+            List<Vertex2D> loop = polygon.getLoops().get(i).getVertices();
             for ( int j = 0; j < loop.size(); ++j ) {
-                Vector2Dd a = new Vector2Dd(loop.get(j).x, loop.get(j).y);
-                Vector2Dd b = new Vector2Dd(loop.get((j + 1) % loop.size()).x, loop.get((j + 1) % loop.size()).y);
+                Vector2Dd a = new Vector2Dd(loop.get(j).getX(), loop.get(j).getY());
+                Vector2Dd b = new Vector2Dd(loop.get((j + 1) % loop.size()).getX(), loop.get((j + 1) % loop.size()).getY());
                 double denominator = cross(new Vector2Dd(), end.subtract(start), b.subtract(a));
                 if ( denominator != 0.0 ) {
                     double t = cross(new Vector2Dd(), a.subtract(start), b.subtract(a)) / denominator;
@@ -580,7 +580,7 @@ class PolygonTriangulatorTest
         double inside = 0.0;
         for ( int i = 0; i + 1 < cuts.size(); ++i ) {
             double middle = (cuts.get(i) + cuts.get(i + 1)) / 2.0;
-            Vector2Dd point = new Vector2Dd(start.x + middle * (end.x - start.x), start.y + middle * (end.y - start.y));
+            Vector2Dd point = new Vector2Dd(start.x() + middle * (end.x() - start.x()), start.y() + middle * (end.y() - start.y()));
             if ( isInClosedDomain(polygon, point, tolerance) ) {
                 inside += (cuts.get(i + 1) - cuts.get(i)) * length;
             }
@@ -609,7 +609,7 @@ class PolygonTriangulatorTest
         if ( isInClosedDomain(polygon, position, tolerance) ) {
             expectGe(vertex, 0, name + ": a constraint vertex in the polygon has no index");
             Vector2Dd result = triangulation.getVertex(vertex);
-            expectTrue(result.x == position.x && result.y == position.y, name + ": a constraint vertex has moved");
+            expectTrue(result.x() == position.x() && result.y() == position.y(), name + ": a constraint vertex has moved");
             boolean isUsed = false;
             for ( int triangle = 0; triangle < triangulation.getTriangleCount() && !isUsed; ++triangle ) {
                 for ( int corner = 0; corner < 3; ++corner ) {
@@ -675,7 +675,7 @@ class PolygonTriangulatorTest
             expectNear(lengthInDomain(polygon, start, end, tolerance), covered, 1e3 * tolerance,
                 name + ": segment " + i + " is not covered by constrained edges");
 
-            if ( start.x == end.x && start.y == end.y ) {
+            if ( start.x() == end.x() && start.y() == end.y() ) {
                 continue;
             }
             for ( int triangle = 0; triangle < triangulation.getTriangleCount(); ++triangle ) {
@@ -716,12 +716,12 @@ class PolygonTriangulatorTest
                 Vector2Dd pc = triangulation.getVertex(triangulation.getTriangleVertexIndex(triangle, (corner + 2) % 3));
                 Vector2Dd pd = triangulation.getVertex(opposite.get(new TriangulationEdge(b, a)));
                 // In-circle determinant, relative to the size of the triangles
-                double adx = pa.x - pd.x;
-                double ady = pa.y - pd.y;
-                double bdx = pb.x - pd.x;
-                double bdy = pb.y - pd.y;
-                double cdx = pc.x - pd.x;
-                double cdy = pc.y - pd.y;
+                double adx = pa.x() - pd.x();
+                double ady = pa.y() - pd.y();
+                double bdx = pb.x() - pd.x();
+                double bdy = pb.y() - pd.y();
+                double cdx = pc.x() - pd.x();
+                double cdy = pc.y() - pd.y();
                 double determinant = (adx * adx + ady * ady) * (bdx * cdy - cdx * bdy) -
                     (bdx * bdx + bdy * bdy) * (adx * cdy - cdx * ady) +
                     (cdx * cdx + cdy * cdy) * (adx * bdy - bdx * ady);
@@ -752,7 +752,7 @@ class PolygonTriangulatorTest
                       triangulation.getTriangleEdgeSegment(triangle, corner) >= 0) &&
                      edges.add(new TriangulationEdge(Math.min(a, b), Math.max(a, b))) ) {
                     Vector2Dd vector = triangulation.getVertex(b).subtract(triangulation.getVertex(a));
-                    double direction = Math.atan2(vector.y, vector.x);
+                    double direction = Math.atan2(vector.y(), vector.x());
                     directions.get(a).add(direction);
                     directions.get(b).add(direction > 0.0 ? direction - pi : direction + pi);
                 }
@@ -843,7 +843,7 @@ class PolygonTriangulatorTest
             for ( int j = 0; j < expected.getVertexCount(); ++j ) {
                 Vector2Dd a = expected.getVertex(j);
                 Vector2Dd b = result.getVertex(j);
-                expectTrue(a.x == b.x && a.y == b.y, name);
+                expectTrue(a.x() == b.x() && a.y() == b.y(), name);
             }
             for ( int j = 0; j < expected.getTriangleCount(); ++j ) {
                 for ( int corner = 0; corner < 3; ++corner ) {

@@ -127,7 +127,7 @@ class SampledInstrumentViewTest
     private static KeyEvent keyOf(int keycode)
     {
         final KeyEvent e = new KeyEvent();
-        e.keycode = keycode;
+        e.setKeycode(keycode);
         return e;
     }
 

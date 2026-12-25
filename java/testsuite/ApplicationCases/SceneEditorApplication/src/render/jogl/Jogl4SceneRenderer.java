@@ -43,36 +43,36 @@ public class Jogl4SceneRenderer
     {
         //- Draw scene background -----------------------------------------
         Jogl4BackgroundRenderer.draw(gl,
-            s.scene.getBackgrounds().get(s.scene.getActiveBackgroundIndex()));
+            s.getScene().getBackgrounds().get(s.getScene().getActiveBackgroundIndex()));
 
         gl.glEnable(GL4.GL_DEPTH_TEST);
         gl.glDepthMask(true);
 
         //- Draw scene bodies ---------------------------------------------
-        List<Light> lights = s.scene.getLights();
+        List<Light> lights = s.getScene().getLights();
         SimpleBody gi;
         RendererConfiguration quality;
         int i;
 
-        for ( i = 0; i < s.scene.getSimpleBodies().size(); i++ ) {
+        for ( i = 0; i < s.getScene().getSimpleBodies().size(); i++ ) {
             try {
-                quality = s.qualityTemplate.clone();
+                quality = s.getQualityTemplate().clone();
             }
             catch ( CloneNotSupportedException e ) {
                 break;
             }
 
-            quality.setSelectionCorners(s.selectedThings.isSelected(i));
-            gi = s.scene.getSimpleBodies().get(i);
+            quality.setSelectionCorners(s.getSelectedThings().isSelected(i));
+            gi = s.getScene().getSimpleBodies().get(i);
 
             if ( s.isHidden(gi) ) {
                 continue;
             }
 
-            drawBody(gl, gi, s.activeCamera, lights, quality);
+            drawBody(gl, gi, s.getActiveCamera(), lights, quality);
             if ( editor != null && editor.getTarget() == gi ) {
                 Jogl4RenderPrimitiveRenderer.draw(gl, editor.buildEditFeedback(),
-                    s.activeCamera, lights, quality);
+                    s.getActiveCamera(), lights, quality);
             }
         }
     }
@@ -181,7 +181,7 @@ public class Jogl4SceneRenderer
     */
     public static void drawEditorOverlays(GL4 gl, Scene s, BodyEditFeedbackProvider editor)
     {
-        List<Light> lights = s.scene.getLights();
+        List<Light> lights = s.getScene().getLights();
         RendererConfiguration quality;
         SimpleBody gi;
         int i;
@@ -189,9 +189,9 @@ public class Jogl4SceneRenderer
         gl.glEnable(GL4.GL_DEPTH_TEST);
         gl.glDepthMask(true);
 
-        for ( i = 0; i < s.scene.getSimpleBodies().size(); i++ ) {
+        for ( i = 0; i < s.getScene().getSimpleBodies().size(); i++ ) {
             try {
-                quality = s.qualityTemplate.clone();
+                quality = s.getQualityTemplate().clone();
             }
             catch ( CloneNotSupportedException e ) {
                 break;
@@ -200,8 +200,8 @@ public class Jogl4SceneRenderer
             quality.setSurfaces(false);
             quality.setWires(false);
             quality.setPoints(false);
-            quality.setSelectionCorners(s.selectedThings.isSelected(i));
-            gi = s.scene.getSimpleBodies().get(i);
+            quality.setSelectionCorners(s.getSelectedThings().isSelected(i));
+            gi = s.getScene().getSimpleBodies().get(i);
 
             if ( s.isHidden(gi) ) {
                 continue;
@@ -209,11 +209,11 @@ public class Jogl4SceneRenderer
 
             if ( quality.isSelectionCornersSet() || quality.isBoundingVolumeSet() ||
                  quality.isNormalsSet() || quality.isTrianglesNormalsSet() ) {
-                drawBody(gl, gi, s.activeCamera, lights, quality);
+                drawBody(gl, gi, s.getActiveCamera(), lights, quality);
             }
             if ( editor != null && editor.getTarget() == gi ) {
                 Jogl4RenderPrimitiveRenderer.draw(gl, editor.buildEditFeedback(),
-                    s.activeCamera, lights, quality);
+                    s.getActiveCamera(), lights, quality);
             }
         }
 
@@ -230,32 +230,32 @@ public class Jogl4SceneRenderer
         int i;
 
         //- Draw 3D Gizmos ------------------------------------------------
-        s.selectedLights.sync();
+        s.getSelectedLights().sync();
         // The model owns the gizmo size, so picking matches what is drawn
         Jogl4LightRenderer.setScale(s.getLightGizmoScale());
-        for ( i = 0; i < s.scene.getLights().size(); i++ ) {
-            Jogl4LightRenderer.draw(gl, s.scene.getLights().get(i), s.activeCamera,
-                LightGizmoStyle.OMNI_BILLBOARD, s.selectedLights.isSelected(i));
+        for ( i = 0; i < s.getScene().getLights().size(); i++ ) {
+            Jogl4LightRenderer.draw(gl, s.getScene().getLights().get(i), s.getActiveCamera(),
+                LightGizmoStyle.OMNI_BILLBOARD, s.getSelectedLights().isSelected(i));
         }
 
         //- Draw visual debug entities (usually transparent) --------------
-        List<Light> lights = s.scene.getLights();
+        List<Light> lights = s.getScene().getLights();
 
-        for ( i = 0; i < s.debugThingGroups.size(); i++ ) {
+        for ( i = 0; i < s.getDebugThingGroups().size(); i++ ) {
             try {
-                quality = s.qualityTemplate.clone();
+                quality = s.getQualityTemplate().clone();
             }
             catch ( CloneNotSupportedException e ) {
                 break;
             }
 
             quality.setShadingType(RendererConfiguration.SHADING_TYPE_NOLIGHT);
-            quality.setSelectionCorners(s.selectedDebugThingGroups.isSelected(i));
-            ggi = s.debugThingGroups.get(i);
+            quality.setSelectionCorners(s.getSelectedDebugThingGroups().isSelected(i));
+            ggi = s.getDebugThingGroups().get(i);
             if ( ggi.getBodies().get(0).getGeometry() instanceof Sphere ) {
                 gl.glDisable(GL4.GL_DEPTH_TEST);
             }
-            drawBodyGroup(gl, ggi, s.activeCamera, lights, quality);
+            drawBodyGroup(gl, ggi, s.getActiveCamera(), lights, quality);
             gl.glEnable(GL4.GL_DEPTH_TEST);
         }
     }

@@ -52,7 +52,7 @@ public final class GalerkinTestScene {
                 if ( !exclusions.excludesFace(i)
                   && faces.getFace(i).rayHit(
                         ray.getOrigin(), ray.getDirection(), true, false, minimumDistance, maximumDistance[0], hit) ) {
-                    maximumDistance[0] = hit.distance;
+                    maximumDistance[0] = hit.getDistance();
                     return i;
                 }
             }

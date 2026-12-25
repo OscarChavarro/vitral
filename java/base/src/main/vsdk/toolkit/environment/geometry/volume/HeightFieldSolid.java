@@ -1024,12 +1024,12 @@ public class HeightFieldSolid extends Solid {
     final Vector3Dd d = ray.getDirection();
     if (!Double.isFinite(o.x()) || !Double.isFinite(o.y()) || !Double.isFinite(o.z()) ||
         !Double.isFinite(d.x()) || !Double.isFinite(d.y()) || !Double.isFinite(d.z()) ||
-        (d.x() == 0 && d.y() == 0 && d.z() == 0) || Double.isNaN(query.minT) ||
-        Double.isNaN(query.maxT) || query.minT >= query.maxT) return RaySolidQueryStatus.InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double.NEGATIVE_INFINITY)
+        (d.x() == 0 && d.y() == 0 && d.z() == 0) || Double.isNaN(query.getMinT()) ||
+        Double.isNaN(query.getMaxT()) || query.getMinT() >= query.getMaxT()) return RaySolidQueryStatus.InvalidInput;
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double.NEGATIVE_INFINITY)
         return RaySolidQueryStatus.Unsupported;
     if (!isValid()) return RaySolidQueryStatus.Indeterminate;
-    double[] entryH = {query.minT}, exitH = {query.maxT};
+    double[] entryH = {query.getMinT()}, exitH = {query.getMaxT()};
     boolean[] overlapH = {false};
     final RayFirstHitStatus clip = Box.intersectBounds(o, d, minimum, maximum, 0.0, true,
         entryH, exitH, overlapH);
@@ -1037,7 +1037,7 @@ public class HeightFieldSolid extends Solid {
     final boolean overlap = overlapH[0];
     if (clip == RayFirstHitStatus.InvalidInput) return RaySolidQueryStatus.InvalidInput;
     if (clip == RayFirstHitStatus.Miss || (clip == RayFirstHitStatus.Hit && !overlap && !(exit > entry))) {
-        result.insideSegments.add(false);
+        result.getInsideSegments().add(false);
         return RaySolidQueryStatus.Supported;
     }
     if (clip != RayFirstHitStatus.Hit || overlap || !Double.isFinite(entry) ||
@@ -1054,7 +1054,7 @@ public class HeightFieldSolid extends Solid {
 
     ArrayList<Double> starts = new ArrayList<Double>();
     ArrayList<Boolean> inside = new ArrayList<Boolean>();
-    if (entry > query.minT) { starts.add(query.minT); inside.add(false); }
+    if (entry > query.getMinT()) { starts.add(query.getMinT()); inside.add(false); }
     for (long i = 0; i + 1 < cuts.size(); i++) {
         final double ta = cuts.get((int)(i)), tb = cuts.get((int)(i + 1));
         if (!(tb > ta)) continue;
@@ -1084,18 +1084,18 @@ public class HeightFieldSolid extends Solid {
         }
         starts.add(ta); inside.add(gm < 0);
     }
-    if (exit < query.maxT) { starts.add(exit); inside.add(false); }
-    if (starts.isEmpty()) { result.insideSegments.add(false); return RaySolidQueryStatus.Supported; }
+    if (exit < query.getMaxT()) { starts.add(exit); inside.add(false); }
+    if (starts.isEmpty()) { result.getInsideSegments().add(false); return RaySolidQueryStatus.Supported; }
     boolean state = inside.get((int)(0));
-    result.insideSegments.add(state);
+    result.getInsideSegments().add(state);
     for (long i = 1; i < starts.size(); i++) {
         if (inside.get((int)(i)) == state) continue;
         state = inside.get((int)(i));
         final double t = starts.get((int)(i));
         long surface = 0;
         if (t == entry || t == exit) surface = nearestSurface(o.add(d.multiply(t)));
-        if (!result.boundaries.add(new RaySolidBoundary(t, this, false, surface)) ||
-            !result.insideSegments.add(state)) {
+        if (!result.getBoundaries().add(new RaySolidBoundary(t, this, false, surface)) ||
+            !result.getInsideSegments().add(state)) {
             result.clear(); return RaySolidQueryStatus.Indeterminate;
         }
     }
@@ -1109,9 +1109,9 @@ public class HeightFieldSolid extends Solid {
     if (status == RaySolidQueryStatus.InvalidInput) return RayCrossingSupport.InvalidInput;
     if (status == RaySolidQueryStatus.Unsupported) return RayCrossingSupport.Unsupported;
     if (status != RaySolidQueryStatus.Supported) return RayCrossingSupport.Indeterminate;
-    for (long i = 0; i < classification.boundaries.size(); i++) {
-        sink.crossing(new RayCrossing(classification.boundaries.get((int)(i)).t, this,
-            classification.insideSegments.get((int)(i + 1)) ? RayCrossingKind.Entering : RayCrossingKind.Leaving));
+    for (long i = 0; i < classification.getBoundaries().size(); i++) {
+        sink.crossing(new RayCrossing(classification.getBoundaries().get((int)(i)).getT(), this,
+            classification.getInsideSegments().get((int)(i + 1)) ? RayCrossingKind.Entering : RayCrossingKind.Leaving));
     }
     return RayCrossingSupport.Supported;
 }
@@ -1120,27 +1120,27 @@ public class HeightFieldSolid extends Solid {
     public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hit, RayBoundary boundary) {
     if (hit != null) hit.clear();
     if (boundary != null) boundary.assign(new RayBoundary());
-    if (!Double.isNaN(query.minT) && query.minT == query.maxT) return RayFirstHitStatus.Unsupported;
+    if (!Double.isNaN(query.getMinT()) && query.getMinT() == query.getMaxT()) return RayFirstHitStatus.Unsupported;
     RaySolidClassification classification = new RaySolidClassification();
     final RaySolidQueryStatus status = classifyRay(ray, query, classification);
     if (status == RaySolidQueryStatus.InvalidInput) return RayFirstHitStatus.InvalidInput;
     if (status == RaySolidQueryStatus.Unsupported) return RayFirstHitStatus.Unsupported;
     if (status != RaySolidQueryStatus.Supported) return RayFirstHitStatus.Indeterminate;
-    if (classification.boundaries.isEmpty()) return RayFirstHitStatus.Miss;
-    final RayBoundary first = classification.boundaries.get((int)(0));
+    if (classification.getBoundaries().isEmpty()) return RayFirstHitStatus.Miss;
+    final RayBoundary first = classification.getBoundaries().get((int)(0));
     if (boundary != null) boundary.assign(first);
     if (hit != null) {
-        hit.setHitDistance(first.t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(first.t));
+        hit.setHitDistance(first.getT());
+        if (hit.shouldStoreRay()) hit.setRay(ray.withT(first.getT()));
         if (hit.needsAnySurfaceData()) {
             hit.beginDetailEvaluation();
-            final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(first.t));
-            if (hit.needsPoint()) { hit.point = point; hit.markDetailAvailable(RayHit.DETAIL_POINT); }
+            final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(first.getT()));
+            if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
             if (hit.needsNormal()) {
-                final Vector3Dd normal = surfaceNormal(point, first.surfaceIndex);
+                final Vector3Dd normal = surfaceNormal(point, first.getSurfaceIndex());
                 final double length = normal.length();
                 if (Double.isFinite(length) && length > 0) {
-                    hit.normal = normal.multiply(1.0/length);
+                    hit.setNormal(normal.multiply(1.0/length));
                     hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
                 }
             }
@@ -1152,20 +1152,20 @@ public class HeightFieldSolid extends Solid {
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
     if (hit != null) hit.clear();
-    if (hit == null || boundary.geometry != this || !Double.isFinite(boundary.t) ||
-        boundary.surfaceIndex < 0 || boundary.surfaceIndex > 6)
+    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()) ||
+        boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() > 6)
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-    hit.setHitDistance(boundary.t);
-    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
+    hit.setHitDistance(boundary.getT());
+    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
     hit.beginDetailEvaluation();
-    final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(boundary.t));
-    if (hit.needsPoint()) { hit.point = point; hit.markDetailAvailable(RayHit.DETAIL_POINT); }
+    final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(boundary.getT()));
+    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
     if (hit.needsNormal()) {
-        final Vector3Dd normal = surfaceNormal(point, boundary.surfaceIndex);
+        final Vector3Dd normal = surfaceNormal(point, boundary.getSurfaceIndex());
         final double length = normal.length();
         if (Double.isFinite(length) && length > 0) {
-            hit.normal = normal.multiply((boundary.normalReversed ? -1.0 : 1.0)/length);
+            hit.setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0)/length));
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
@@ -1183,12 +1183,12 @@ public class HeightFieldSolid extends Solid {
     if (hit == null) return;
     hit.beginDetailEvaluation();
     final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit.needsPoint()) { hit.point = point; hit.markDetailAvailable(RayHit.DETAIL_POINT); }
+    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
     if (hit.needsNormal()) {
         final Vector3Dd normal = surfaceNormal(point, nearestSurface(point));
         final double length = normal.length();
         if (Double.isFinite(length) && length > 0) {
-            hit.normal = normal.multiply(1.0/length);
+            hit.setNormal(normal.multiply(1.0/length));
             hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }

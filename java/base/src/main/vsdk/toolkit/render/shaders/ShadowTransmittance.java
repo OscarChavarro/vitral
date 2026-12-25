@@ -22,8 +22,8 @@ public class ShadowTransmittance {
     public static double evaluate(Ray shadowRay, double maxShadowDistance, PreparedSimpleScene scene, TraceWorkspace workspace, boolean recordStatistics) {
     if ( workspace == null ) return 1.0;
 
-    workspace.rayStatistics.recordShadowRay();
+    workspace.getRayStatistics().recordShadowRay();
     return scene.transmittance(shadowRay, VSDK.EPSILON, maxShadowDistance,
-        workspace.shadowCandidateHit(), workspace.rayQuery, recordStatistics);
+        workspace.shadowCandidateHit(), workspace.getRayQuery(), recordStatistics);
 }
 }

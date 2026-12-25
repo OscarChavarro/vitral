@@ -54,7 +54,7 @@ public class Jogl2ShapeDescriptor3DGenerator extends ShapeDescriptor3DGenerator
         //-----------------------------------------------------------------
         distanceFieldIndexed = new IndexedColorImageUncompressed();
         distanceFieldIndexed.init(distanceFieldSide, distanceFieldSide);
-        ImageProcessing.processDistanceFieldWithArray(projectedViewRenderer.image, distanceFieldIndexed, 1);
+        ImageProcessing.processDistanceFieldWithArray(projectedViewRenderer.getImage(), distanceFieldIndexed, 1);
 
         //vsdk.toolkit.io.image.ImagePersistence.exportGIF(new java.io.File("outline"+(100+cam)+".gif"), projectedViewRenderer.image);
         //vsdk.toolkit.io.image.ImagePersistence.exportGIF(new java.io.File("distanceField"+(100+cam)+".gif"), distanceFieldIndexed);

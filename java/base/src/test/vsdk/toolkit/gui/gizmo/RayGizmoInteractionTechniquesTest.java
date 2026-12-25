@@ -21,7 +21,7 @@ class RayGizmoInteractionTechniquesTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.keycode = keycode;
+        event.setKeycode(keycode);
         return event;
     }
 
@@ -29,7 +29,7 @@ class RayGizmoInteractionTechniquesTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.unicodeId = character;
+        event.setUnicodeId(character);
         return event;
     }
 

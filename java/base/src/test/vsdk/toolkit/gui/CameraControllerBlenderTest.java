@@ -19,8 +19,8 @@ class CameraControllerBlenderTest
     private static KeyEvent key(int keycode, int modifierMask)
     {
         KeyEvent event = new KeyEvent();
-        event.keycode = keycode;
-        event.modifierMask = modifierMask;
+        event.setKeycode(keycode);
+        event.setModifierMask(modifierMask);
         return event;
     }
 

@@ -14,12 +14,32 @@ program [MANT1988].15.1.
 public class _PolyhedralBoundedSolidSetOperatorVertexFace
     extends _PolyhedralBoundedSolidOperator
 {
-    public _PolyhedralBoundedSolidVertex v;
-    public _PolyhedralBoundedSolidFace f;
+    private _PolyhedralBoundedSolidVertex v;
+    private _PolyhedralBoundedSolidFace f;
 
     public String toString()
     {
         String msg = "{" + v + " / " + f + "}";
         return msg;
+    }
+
+    public _PolyhedralBoundedSolidVertex getV()
+    {
+        return v;
+    }
+
+    public void setV(_PolyhedralBoundedSolidVertex value)
+    {
+        v = value;
+    }
+
+    public _PolyhedralBoundedSolidFace getF()
+    {
+        return f;
+    }
+
+    public void setF(_PolyhedralBoundedSolidFace value)
+    {
+        f = value;
     }
 }

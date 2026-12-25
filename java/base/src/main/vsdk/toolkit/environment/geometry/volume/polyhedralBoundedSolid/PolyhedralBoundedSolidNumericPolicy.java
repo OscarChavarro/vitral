@@ -159,7 +159,7 @@ public class PolyhedralBoundedSolidNumericPolicy
 
     private static double estimateFaceScale(_PolyhedralBoundedSolidFace face)
     {
-        if ( face == null || face.boundariesList == null ) {
+        if ( face == null || face.getBoundariesList() == null ) {
             return DEFAULT_SCALE;
         }
 
@@ -173,17 +173,17 @@ public class PolyhedralBoundedSolidNumericPolicy
 
         int i;
         int j;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
             if ( loop == null ) {
                 continue;
             }
-            for ( j = 0; j < loop.halfEdgesList.size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge he = loop.halfEdgesList.get(j);
-                if ( he == null || he.startingVertex == null ) {
+            for ( j = 0; j < loop.getHalfEdgesList().size(); j++ ) {
+                _PolyhedralBoundedSolidHalfEdge he = loop.getHalfEdgesList().get(j);
+                if ( he == null || he.getStartingVertex() == null ) {
                     continue;
                 }
-                Vector3Dd p = he.startingVertex.position;
+                Vector3Dd p = he.getStartingVertex().getPosition();
                 if ( p == null ) {
                     continue;
                 }

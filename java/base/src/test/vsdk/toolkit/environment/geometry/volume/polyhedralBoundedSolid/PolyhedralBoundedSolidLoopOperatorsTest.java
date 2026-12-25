@@ -26,7 +26,7 @@ class PolyhedralBoundedSolidLoopOperatorsTest
 
     private static _PolyhedralBoundedSolidLoop outerLoop(PolyhedralBoundedSolid solid, int face)
     {
-        return solid.getPolygonsList().get(face).boundariesList.get(0);
+        return solid.getPolygonsList().get(face).getBoundariesList().get(0);
     }
 
     private static void expectBox(PolyhedralBoundedSolid solid)
@@ -44,7 +44,7 @@ class PolyhedralBoundedSolidLoopOperatorsTest
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
             InfinitePlane plane = face.getContainingPlane();
             Vector3Dd normal = plane.getNormal();
-            Vector3Dd p = face.boundariesList.get(0).boundaryStartHalfEdge.startingVertex.position;
+            Vector3Dd p = face.getBoundariesList().get(0).getBoundaryStartHalfEdge().getStartingVertex().getPosition();
             if ( normal.z() * normalZ > 0.5 && Math.abs(p.z() - z) < 1.0e-9 ) {
                 if ( left == 0 ) {
                     return face;
@@ -59,9 +59,9 @@ class PolyhedralBoundedSolidLoopOperatorsTest
     private static void addVertexRing(PolyhedralBoundedSolid solid, _PolyhedralBoundedSolidFace face, int vertexId,
         Vector3Dd position)
     {
-        int start = outerLoop(solid, 0).boundaryStartHalfEdge.startingVertex.id;
-        PolyhedralBoundedSolidEulerOperators.smev(solid, face.id, start, vertexId, position);
-        PolyhedralBoundedSolidEulerOperators.kemr(solid, face.id, face.id, start, vertexId, vertexId, start);
+        int start = outerLoop(solid, 0).getBoundaryStartHalfEdge().getStartingVertex().getId();
+        PolyhedralBoundedSolidEulerOperators.smev(solid, face.getId(), start, vertexId, position);
+        PolyhedralBoundedSolidEulerOperators.kemr(solid, face.getId(), face.getId(), start, vertexId, vertexId, start);
     }
 
     @Test
@@ -90,19 +90,19 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
-        _PolyhedralBoundedSolidHalfEdge start = outerLoop(solid, 0).boundaryStartHalfEdge;
-        Vector3Dd center = start.startingVertex.position.add(
-            start.next().next().startingVertex.position).multiply(0.5);
+        _PolyhedralBoundedSolidHalfEdge start = outerLoop(solid, 0).getBoundaryStartHalfEdge();
+        Vector3Dd center = start.getStartingVertex().getPosition().add(
+            start.next().next().getStartingVertex().getPosition()).multiply(0.5);
         addVertexRing(solid, face, 100, center);
-        _PolyhedralBoundedSolidLoop outer = face.boundariesList.get(0);
-        _PolyhedralBoundedSolidLoop ring = face.boundariesList.get(1);
+        _PolyhedralBoundedSolidLoop outer = face.getBoundariesList().get(0);
+        _PolyhedralBoundedSolidLoop ring = face.getBoundariesList().get(1);
 
         // Action / Assert
         assertThat(PolyhedralBoundedSolidEulerOperators.lringmv(solid, ring, face, false)).isTrue();
-        assertThat(face.boundariesList.get(0)).isEqualTo(outer);
+        assertThat(face.getBoundariesList().get(0)).isEqualTo(outer);
         assertThat(PolyhedralBoundedSolidEulerOperators.lringmv(solid, ring, face, true)).isTrue();
-        assertThat(face.boundariesList.get(0)).isEqualTo(ring);
-        assertThat(face.boundariesList.size()).isEqualTo(2);
+        assertThat(face.getBoundariesList().get(0)).isEqualTo(ring);
+        assertThat(face.getBoundariesList().size()).isEqualTo(2);
     }
 
     @Test
@@ -126,8 +126,8 @@ class PolyhedralBoundedSolidLoopOperatorsTest
     {
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
-        _PolyhedralBoundedSolidHalfEdge first = outerLoop(solid, 0).boundaryStartHalfEdge;
-        _PolyhedralBoundedSolidHalfEdge other = outerLoop(solid, 1).boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge first = outerLoop(solid, 0).getBoundaryStartHalfEdge();
+        _PolyhedralBoundedSolidHalfEdge other = outerLoop(solid, 1).getBoundaryStartHalfEdge();
 
         // Action / Assert
         assertThatThrownBy(() -> PolyhedralBoundedSolidEulerOperators.lmev(
@@ -143,17 +143,17 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
         _PolyhedralBoundedSolidLoop loop = outerLoop(solid, 0);
-        _PolyhedralBoundedSolidHalfEdge first = loop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge first = loop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge opposite = first.next().next();
-        _PolyhedralBoundedSolidVertex vertex = first.startingVertex;
+        _PolyhedralBoundedSolidVertex vertex = first.getStartingVertex();
 
         // Action / Assert
-        first.startingVertex = null;
+        first.setStartingVertex(null);
         assertThat(PolyhedralBoundedSolidEulerOperators.lmef(solid, first, opposite, 100)).isNull();
-        first.startingVertex = vertex;
-        first.parentLoop = null;
+        first.setStartingVertex(vertex);
+        first.setParentLoop(null);
         assertThat(PolyhedralBoundedSolidEulerOperators.lmef(solid, first, opposite, 100)).isNull();
-        first.parentLoop = loop;
+        first.setParentLoop(loop);
         expectBox(solid);
     }
 
@@ -163,9 +163,9 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         // 1. Arrange
         PolyhedralBoundedSolid solid = createBox();
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
-        _PolyhedralBoundedSolidHalfEdge start = outerLoop(solid, 0).boundaryStartHalfEdge;
-        addVertexRing(solid, face, 100, start.startingVertex.position.add(
-            start.next().next().startingVertex.position).multiply(0.5));
+        _PolyhedralBoundedSolidHalfEdge start = outerLoop(solid, 0).getBoundaryStartHalfEdge();
+        addVertexRing(solid, face, 100, start.getStartingVertex().getPosition().add(
+            start.next().next().getStartingVertex().getPosition()).multiply(0.5));
 
         // Action
         boolean joined = PolyhedralBoundedSolidEulerOperators.lkfmrh(
@@ -174,17 +174,17 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         // Assert
         assertThat(joined).isFalse();
         assertThat(solid.getPolygonsList().size()).isEqualTo(6);
-        assertThat(face.boundariesList.size()).isEqualTo(2);
+        assertThat(face.getBoundariesList().size()).isEqualTo(2);
 
         // Action: the ring becomes the outer loop of a new face
-        _PolyhedralBoundedSolidLoop ring = face.boundariesList.get(1);
+        _PolyhedralBoundedSolidLoop ring = face.getBoundariesList().get(1);
         _PolyhedralBoundedSolidFace created =
             PolyhedralBoundedSolidEulerOperators.lmikrh(solid, ring, 50);
 
         // Assert
-        assertThat(created.id).isEqualTo(50);
-        assertThat(created.boundariesList.get(0)).isEqualTo(ring);
-        assertThat(face.boundariesList.size()).isEqualTo(1);
+        assertThat(created.getId()).isEqualTo(50);
+        assertThat(created.getBoundariesList().get(0)).isEqualTo(ring);
+        assertThat(face.getBoundariesList().size()).isEqualTo(1);
         assertThat(solid.getPolygonsList().size()).isEqualTo(7);
     }
 
@@ -195,20 +195,20 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         PolyhedralBoundedSolid solid = createBox();
         PolyhedralBoundedSolid withRing = createBox();
         _PolyhedralBoundedSolidFace face = withRing.getPolygonsList().get(0);
-        _PolyhedralBoundedSolidHalfEdge start = outerLoop(withRing, 0).boundaryStartHalfEdge;
-        addVertexRing(withRing, face, 100, start.startingVertex.position.add(
-            start.next().next().startingVertex.position).multiply(0.5));
+        _PolyhedralBoundedSolidHalfEdge start = outerLoop(withRing, 0).getBoundaryStartHalfEdge();
+        addVertexRing(withRing, face, 100, start.getStartingVertex().getPosition().add(
+            start.next().next().getStartingVertex().getPosition()).multiply(0.5));
         _PolyhedralBoundedSolidFace none = null;
 
         // Action
         PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, 999);
         PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, none);
-        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, solid.getPolygonsList().get(0).id);
+        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, solid.getPolygonsList().get(0).getId());
         PolyhedralBoundedSolidTopologyEditing.loopGlue(withRing, face);
 
         // Assert
         expectBox(solid);
-        assertThat(face.boundariesList.size()).isEqualTo(2);
+        assertThat(face.getBoundariesList().size()).isEqualTo(2);
         assertThat(withRing.getVerticesList().size()).isEqualTo(9);
     }
 
@@ -219,19 +219,19 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         // Two rings on the same place, a ring on a corner, and the same one as the first loop
         PolyhedralBoundedSolid twoRings = createBox();
         _PolyhedralBoundedSolidFace face1 = twoRings.getPolygonsList().get(0);
-        _PolyhedralBoundedSolidHalfEdge start = outerLoop(twoRings, 0).boundaryStartHalfEdge;
-        Vector3Dd center = start.startingVertex.position.add(
-            start.next().next().startingVertex.position).multiply(0.5);
+        _PolyhedralBoundedSolidHalfEdge start = outerLoop(twoRings, 0).getBoundaryStartHalfEdge();
+        Vector3Dd center = start.getStartingVertex().getPosition().add(
+            start.next().next().getStartingVertex().getPosition()).multiply(0.5);
         addVertexRing(twoRings, face1, 100, center);
         addVertexRing(twoRings, face1, 101, center);
         PolyhedralBoundedSolid corner = createBox();
         _PolyhedralBoundedSolidFace face2 = corner.getPolygonsList().get(0);
-        addVertexRing(corner, face2, 100, start.startingVertex.position);
+        addVertexRing(corner, face2, 100, start.getStartingVertex().getPosition());
         PolyhedralBoundedSolid cornerFirst = createBox();
         _PolyhedralBoundedSolidFace face3 = cornerFirst.getPolygonsList().get(0);
-        addVertexRing(cornerFirst, face3, 100, start.startingVertex.position);
+        addVertexRing(cornerFirst, face3, 100, start.getStartingVertex().getPosition());
         PolyhedralBoundedSolidEulerOperators.lringmv(
-            cornerFirst, face3.boundariesList.get(1), face3, true);
+            cornerFirst, face3.getBoundariesList().get(1), face3, true);
 
         // Action
         PolyhedralBoundedSolidTopologyEditing.loopGlue(twoRings, face1);
@@ -239,12 +239,12 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         PolyhedralBoundedSolidTopologyEditing.loopGlue(cornerFirst, face3);
 
         // Assert
-        assertThat(face1.boundariesList.size()).isEqualTo(1);
-        assertThat(face1.boundariesList.get(0).halfEdgesList.size()).isEqualTo(4);
-        assertThat(face2.boundariesList.size()).isEqualTo(1);
-        assertThat(face2.boundariesList.get(0).halfEdgesList.size()).isEqualTo(4);
-        assertThat(face3.boundariesList.size()).isEqualTo(1);
-        assertThat(face3.boundariesList.get(0).halfEdgesList.size()).isEqualTo(4);
+        assertThat(face1.getBoundariesList().size()).isEqualTo(1);
+        assertThat(face1.getBoundariesList().get(0).getHalfEdgesList().size()).isEqualTo(4);
+        assertThat(face2.getBoundariesList().size()).isEqualTo(1);
+        assertThat(face2.getBoundariesList().get(0).getHalfEdgesList().size()).isEqualTo(4);
+        assertThat(face3.getBoundariesList().size()).isEqualTo(1);
+        assertThat(face3.getBoundariesList().get(0).getHalfEdgesList().size()).isEqualTo(4);
     }
 
     @Test
@@ -263,7 +263,7 @@ class PolyhedralBoundedSolidLoopOperatorsTest
         _PolyhedralBoundedSolidFace top = faceWithPlane(solid, 0.5, 1.0, 0);
         PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, top, faceWithPlane(solid, 0.5, 1.0, 1));
         PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, top, faceWithPlane(solid, 0.5, -1.0, 0));
-        assertThat(top.boundariesList.size()).isEqualTo(3);
+        assertThat(top.getBoundariesList().size()).isEqualTo(3);
 
         // Action
         PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid);

@@ -11,19 +11,19 @@ public class JoglSceneRenderer
         gl.glEnable(gl.GL_DEPTH_TEST);
         gl.glDisable(gl.GL_LIGHTING);
 
-        Jogl2CameraRenderer.activate(gl, s.activeCamera);
+        Jogl2CameraRenderer.activate(gl, s.getActiveCamera());
 
         //-----------------------------------------------------------------
         int i;
 
-        for ( i = 0; i < s.lights.size(); i++ ) {
-            Jogl2LightRenderer.activate(gl, s.lights.get(i));
+        for ( i = 0; i < s.getLights().size(); i++ ) {
+            Jogl2LightRenderer.activate(gl, s.getLights().get(i));
                                       
         }
 
-        for ( i = 0; i < s.bodies.size(); i++ ) {
-            Jogl2SimpleBodyRenderer.draw(gl, s.bodies.get(i),
-                                        s.camera, s.qualitySelection);
+        for ( i = 0; i < s.getBodies().size(); i++ ) {
+            Jogl2SimpleBodyRenderer.draw(gl, s.getBodies().get(i),
+                                        s.getCamera(), s.getQualitySelection());
         }
 
         //-----------------------------------------------------------------

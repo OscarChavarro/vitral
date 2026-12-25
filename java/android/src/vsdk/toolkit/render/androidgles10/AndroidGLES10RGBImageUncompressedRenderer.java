@@ -48,7 +48,7 @@ public class AndroidGLES10RGBImageUncompressedRenderer extends AndroidGLES10Rend
         int i;
         for ( i = 0; i < compiledImages.size(); i++ ) {
             item = compiledImages.get(i);
-            if ( item.image == img ) {
+            if ( item.getImage() == img ) {
                 glListIsCompiled = true;
                 break;
             }
@@ -61,25 +61,25 @@ public class AndroidGLES10RGBImageUncompressedRenderer extends AndroidGLES10Rend
             //----
             GLES10.glGenTextures(1, lists, 0);
             item = new _AndroidGLES10RGBImageUncompressedRendererAssociation();
-            item.image = img;
-            item.glList = lists[0];
+            item.setImage(img);
+            item.setGlList(lists[0]);
             compiledImages.add(item);
 
             //----
-            GLES10.glBindTexture(GLES10.GL_TEXTURE_2D, item.glList);
+            GLES10.glBindTexture(GLES10.GL_TEXTURE_2D, item.getGlList());
 
             GLES10.glTexImage2D(
                 GLES10.GL_TEXTURE_2D, 0, GLES10.GL_RGB, x_tam, y_tam, 0, 
                 GLES10.GL_RGB, GLES10.GL_UNSIGNED_BYTE, 
-                item.image.getRawImageDirectBuffer());
+                item.getImage().getRawImageDirectBuffer());
 
             checkGlError("glTexImage2D");
         }
 
         //- 4. Use the image's glList -------------------------------------
-        GLES10.glBindTexture(GLES10.GL_TEXTURE_2D, item.glList);
+        GLES10.glBindTexture(GLES10.GL_TEXTURE_2D, item.getGlList());
 
-        return item.glList;
+        return item.getGlList();
     }
     
     public static void disable(RGBImageUncompressed img)
@@ -91,7 +91,7 @@ public class AndroidGLES10RGBImageUncompressedRenderer extends AndroidGLES10Rend
         int i;
         for ( i = 0; i < compiledImages.size(); i++ ) {
             item = compiledImages.get(i);
-            if ( item.image == img ) {
+            if ( item.getImage() == img ) {
                 glListIsCompiled = true;
                 break;
             }
@@ -99,7 +99,7 @@ public class AndroidGLES10RGBImageUncompressedRenderer extends AndroidGLES10Rend
 
         //- 2. If there is a glList, delete it ----------------------------
         if ( glListIsCompiled != false && item != null ) {
-            int arr[] = {item.glList};
+            int arr[] = {item.getGlList()};
             GLES10.glDeleteTextures(1, arr, 0);
         }
     }

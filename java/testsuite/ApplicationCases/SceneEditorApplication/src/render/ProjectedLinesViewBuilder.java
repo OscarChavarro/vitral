@@ -199,7 +199,7 @@ public class ProjectedLinesViewBuilder
                            ClipSpaceLineProjector projector, Scene scene,
                            Camera camera, RendererConfiguration quality)
     {
-        List<SimpleBody> bodies = scene.scene.getSimpleBodies();
+        List<SimpleBody> bodies = scene.getScene().getSimpleBodies();
         List<SimpleBody> solids = new ArrayList<SimpleBody>();
         int firstBodyLayer = layers.size();
         ProjectedLineLayer points = new ProjectedLineLayer(POINT_COLOR, 3.0,
@@ -471,11 +471,11 @@ public class ProjectedLinesViewBuilder
             for ( i = 0; i < brep.getEdgesList().size(); i++ ) {
                 _PolyhedralBoundedSolidEdge edge = brep.getEdgesList().get(i);
                 if ( edge.getStartingVertexId() < 0 || edge.getEndingVertexId() < 0 ||
-                     edge.rightHalf == null || edge.leftHalf == null ) {
+                     edge.getRightHalf() == null || edge.getLeftHalf() == null ) {
                     continue;
                 }
-                Vector3Dd p0 = edge.rightHalf.startingVertex.position;
-                Vector3Dd p1 = edge.leftHalf.startingVertex.position;
+                Vector3Dd p0 = edge.getRightHalf().getStartingVertex().getPosition();
+                Vector3Dd p1 = edge.getLeftHalf().getStartingVertex().getPosition();
                 if ( p0 != null && p1 != null ) {
                     projector.addSegment(layer.getLines(), transform, p0, p1);
                 }
@@ -505,8 +505,8 @@ public class ProjectedLinesViewBuilder
             int i;
             for ( i = 0; i < brep.getVerticesList().size(); i++ ) {
                 _PolyhedralBoundedSolidVertex vertex = brep.getVerticesList().get(i);
-                if ( vertex.position != null ) {
-                    projector.addPoint(layer.getLines(), transform.multiply(vertex.position));
+                if ( vertex.getPosition() != null ) {
+                    projector.addPoint(layer.getLines(), transform.multiply(vertex.getPosition()));
                 }
             }
             return;
@@ -542,14 +542,14 @@ public class ProjectedLinesViewBuilder
                                 RendererConfiguration quality,
                                 BodyEditFeedbackProvider editor)
     {
-        List<SimpleBody> bodies = scene.scene.getSimpleBodies();
+        List<SimpleBody> bodies = scene.getScene().getSimpleBodies();
         ProjectedLineLayer boxes = new ProjectedLineLayer(BOUNDING_VOLUME_COLOR,
             1.0, ProjectedLineLayer.Style.SOLID);
         ProjectedLineLayer corners = new ProjectedLineLayer(
             SelectionCorners.getDefaultColor(), 1.0, ProjectedLineLayer.Style.SOLID);
         int i;
 
-        scene.selectedThings.sync();
+        scene.getSelectedThings().sync();
         for ( i = 0; i < bodies.size(); i++ ) {
             SimpleBody body = bodies.get(i);
             if ( scene.isHidden(body) ) {
@@ -563,7 +563,7 @@ public class ProjectedLinesViewBuilder
                 addBox(boxes, projector, geometry.getMinMax(),
                     body.getTransformationMatrix());
             }
-            if ( scene.selectedThings.isSelected(i) ) {
+            if ( scene.getSelectedThings().isSelected(i) ) {
                 addSelectionCorners(corners, projector, geometry.getMinMax(),
                     body.getTransformationMatrix());
             }
@@ -642,7 +642,7 @@ public class ProjectedLinesViewBuilder
         ProjectedLineLayer debug = new ProjectedLineLayer(DEBUG_COLOR, 1.0,
             ProjectedLineLayer.Style.SOLID);
 
-        for ( SimpleBodyGroup group : scene.debugThingGroups ) {
+        for ( SimpleBodyGroup group : scene.getDebugThingGroups() ) {
             Matrix4x4d groupTransform = group.getTransformationMatrix();
             for ( SimpleBody body : group.getBodies() ) {
                 Geometry geometry = body.getGeometry();
@@ -662,7 +662,7 @@ public class ProjectedLinesViewBuilder
     private void addLights(List<ProjectedLineLayer> layers,
                            ClipSpaceLineProjector projector, Scene scene)
     {
-        List<Light> lights = scene.scene.getLights();
+        List<Light> lights = scene.getScene().getLights();
         ProjectedLineLayer normal = new ProjectedLineLayer(LIGHT_COLOR, 1.0,
             ProjectedLineLayer.Style.SOLID);
         ProjectedLineLayer selected = new ProjectedLineLayer(SELECTED_LIGHT_COLOR,
@@ -676,10 +676,10 @@ public class ProjectedLinesViewBuilder
         };
         int i;
 
-        scene.selectedLights.sync();
+        scene.getSelectedLights().sync();
         for ( i = 0; i < lights.size(); i++ ) {
             Vector3Dd center = lights.get(i).getPosition();
-            ProjectedLineLayer target = scene.selectedLights.isSelected(i) ? selected : normal;
+            ProjectedLineLayer target = scene.getSelectedLights().isSelected(i) ? selected : normal;
             if ( center == null ) {
                 continue;
             }

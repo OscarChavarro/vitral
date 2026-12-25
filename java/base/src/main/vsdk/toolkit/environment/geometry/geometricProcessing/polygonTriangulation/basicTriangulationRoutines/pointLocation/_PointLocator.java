@@ -205,7 +205,7 @@ public class _PointLocator {
     one is `orientation`, that also bounds the error, and repeats the computation when it has to.
     */
     private boolean hasInexactNegativeOrientation(Vector2Dd p, Vector2Dd q, Vector2Dd r) {
-        return _PlanarConstructions.determinant(q.x - p.x, q.y - p.y, r.x - p.x, r.y - p.y) < 0;
+        return _PlanarConstructions.determinant(q.x() - p.x(), q.y() - p.y(), r.x() - p.x(), r.y() - p.y()) < 0;
     }
 
     /** Point location among collinear points: the edges are visited one by one. */
@@ -251,17 +251,17 @@ public class _PointLocator {
         _FilterIterator<_HandlePair<_DelaunayMeshFaceBase2, Integer>> eit = triangulation.finiteEdgesBegin();
         _DelaunayMeshVertexBase2 u = null, v = null;
         for (; !eit.equals(triangulation.finiteEdgesEnd()); eit.increment()) {
-            u = eit.get().first.vertex(0);
-            v = eit.get().first.vertex(1);
+            u = eit.get().getFirst().vertex(0);
+            v = eit.get().getFirst().vertex(1);
             if (triangulation.xyEqual(t, v.point())) {
                 lt[0] = _Triangulation2.LocateType.VERTEX;
                 li[0] = 1;
-                return eit.get().first;
+                return eit.get().getFirst();
             }
             if (triangulation.collinearBetween(u.point(), t, v.point())) {
                 lt[0] = _Triangulation2.LocateType.EDGE;
                 li[0] = 2;
-                return eit.get().first;
+                return eit.get().getFirst();
             }
         }
         return null;

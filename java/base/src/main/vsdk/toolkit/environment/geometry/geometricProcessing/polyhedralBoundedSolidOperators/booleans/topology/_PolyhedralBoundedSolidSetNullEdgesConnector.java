@@ -54,15 +54,15 @@ final class _PolyhedralBoundedSolidSetNullEdgesConnector
     */
     static void connect(_SetOperationContext ctx)
     {
-        ArrayList<_SetOperationCurveRay> rays = sortedBySegment(ctx.rays);
+        ArrayList<_SetOperationCurveRay> rays = sortedBySegment(ctx.getRays());
         ArrayList<_SetOperationCurveRay> loose =
             new ArrayList<_SetOperationCurveRay>();
         ArrayList<_SetOperationCurveRay> joined =
             new ArrayList<_SetOperationCurveRay>();
         int i;
 
-        ctx.sonfa = new ArrayList<_PolyhedralBoundedSolidFace>();
-        ctx.sonfb = new ArrayList<_PolyhedralBoundedSolidFace>();
+        ctx.setSonfa(new ArrayList<_PolyhedralBoundedSolidFace>());
+        ctx.setSonfb(new ArrayList<_PolyhedralBoundedSolidFace>());
 
         i = 0;
         while ( i < rays.size() ) {
@@ -85,19 +85,19 @@ final class _PolyhedralBoundedSolidSetNullEdgesConnector
             throw new SolidOperationFailedException(
                 "Boolean operation could not close the intersection curve: " +
                 loose.size() + " of " + rays.size() + " ends are loose, the " +
-                "first one at " + loose.get(0).position);
+                "first one at " + loose.get(0).getPosition());
         }
         for ( i = 0; i < joined.size(); i += 2 ) {
             joinOn(A, joined.get(i), joined.get(i + 1));
             joinOn(B, joined.get(i), joined.get(i + 1));
         }
-        for ( i = 0; i < ctx.sonea.size(); i++ ) {
-            cut(ctx.sonea.get(i), ctx.sonfa);
-            cut(ctx.soneb.get(i), ctx.sonfb);
-            if ( ctx.sonfa.size() != ctx.sonfb.size() ) {
+        for ( i = 0; i < ctx.getSonea().size(); i++ ) {
+            cut(ctx.getSonea().get(i), ctx.getSonfa());
+            cut(ctx.getSoneb().get(i), ctx.getSonfb());
+            if ( ctx.getSonfa().size() != ctx.getSonfb().size() ) {
                 throw new SolidOperationFailedException(
                     "Boolean operation: the intersection curve closes on " +
-                    "one solid only, at " + ctx.rays.get(2 * i).position);
+                    "one solid only, at " + ctx.getRays().get(2 * i).getPosition());
             }
         }
     }
@@ -122,23 +122,23 @@ final class _PolyhedralBoundedSolidSetNullEdgesConnector
     private static int compareSegments(_SetOperationCurveRay r,
         _SetOperationCurveRay s)
     {
-        if ( r.segmentKind != s.segmentKind ) {
-            return r.segmentKind < s.segmentKind ? -1 : 1;
+        if ( r.getSegmentKind() != s.getSegmentKind() ) {
+            return r.getSegmentKind() < s.getSegmentKind() ? -1 : 1;
         }
-        if ( r.segmentId1 != s.segmentId1 ) {
-            return r.segmentId1 < s.segmentId1 ? -1 : 1;
+        if ( r.getSegmentId1() != s.getSegmentId1() ) {
+            return r.getSegmentId1() < s.getSegmentId1() ? -1 : 1;
         }
-        if ( r.segmentId2 != s.segmentId2 ) {
-            return r.segmentId2 < s.segmentId2 ? -1 : 1;
+        if ( r.getSegmentId2() != s.getSegmentId2() ) {
+            return r.getSegmentId2() < s.getSegmentId2() ? -1 : 1;
         }
         // Same line: along the greater component of its direction
-        int axis = greatestComponent(r.direction);
-        double order = component(r.position, axis) -
-            component(s.position, axis);
-        if ( r.position == s.position ) {
+        int axis = greatestComponent(r.getDirection());
+        double order = component(r.getPosition(), axis) -
+            component(s.getPosition(), axis);
+        if ( r.getPosition() == s.getPosition() ) {
             // Two rays of one point: first the one that comes from behind
-            order = component(r.direction, axis) -
-                component(s.direction, axis);
+            order = component(r.getDirection(), axis) -
+                component(s.getDirection(), axis);
         }
         return order < 0.0 ? -1 : (order > 0.0 ? 1 : 0);
     }
@@ -163,10 +163,10 @@ final class _PolyhedralBoundedSolidSetNullEdgesConnector
     private static boolean areEndsOfASegment(_SetOperationCurveRay r,
         _SetOperationCurveRay s)
     {
-        return r.segmentKind == s.segmentKind &&
-            r.segmentId1 == s.segmentId1 && r.segmentId2 == s.segmentId2 &&
-            r.direction.dotProduct(s.direction) < 0.0 &&
-            s.position.subtract(r.position).dotProduct(r.direction) > 0.0;
+        return r.getSegmentKind() == s.getSegmentKind() &&
+            r.getSegmentId1() == s.getSegmentId1() && r.getSegmentId2() == s.getSegmentId2() &&
+            r.getDirection().dotProduct(s.getDirection()) < 0.0 &&
+            s.getPosition().subtract(r.getPosition()).dotProduct(r.getDirection()) > 0.0;
     }
 
     //= Null edges =========================================================
@@ -174,13 +174,13 @@ final class _PolyhedralBoundedSolidSetNullEdgesConnector
     private static void joinOn(int solid, _SetOperationCurveRay r,
         _SetOperationCurveRay s)
     {
-        _PolyhedralBoundedSolidHalfEdge first = r.end[solid];
-        _PolyhedralBoundedSolidHalfEdge second = s.end[solid];
+        _PolyhedralBoundedSolidHalfEdge first = r.getEnd()[solid];
+        _PolyhedralBoundedSolidHalfEdge second = s.getEnd()[solid];
 
-        if ( first.parentLoop.parentFace != second.parentLoop.parentFace ) {
+        if ( first.getParentLoop().getParentFace() != second.getParentLoop().getParentFace() ) {
             throw new SolidOperationFailedException(
-                "Boolean operation: the ends " + r.position + " and " +
-                s.position + " of a segment of the intersection curve are " +
+                "Boolean operation: the ends " + r.getPosition() + " and " +
+                s.getPosition() + " of a segment of the intersection curve are " +
                 "in different faces of solid " + (solid == A ? "A" : "B"));
         }
         join(first, second, false);
@@ -193,17 +193,17 @@ final class _PolyhedralBoundedSolidSetNullEdgesConnector
     private static void cut(_PolyhedralBoundedSolidEdge e,
         ArrayList<_PolyhedralBoundedSolidFace> nullFaces)
     {
-        _PolyhedralBoundedSolidFace face = e.rightHalf.parentLoop.parentFace;
-        PolyhedralBoundedSolid solid = face.parentSolid;
+        _PolyhedralBoundedSolidFace face = e.getRightHalf().getParentLoop().getParentFace();
+        PolyhedralBoundedSolid solid = face.getParentSolid();
 
-        if ( e.rightHalf.parentLoop == e.leftHalf.parentLoop ) {
+        if ( e.getRightHalf().getParentLoop() == e.getLeftHalf().getParentLoop() ) {
             nullFaces.add(face);
-            PolyhedralBoundedSolidEulerOperators.lkemr(solid, e.rightHalf,
-                e.leftHalf);
+            PolyhedralBoundedSolidEulerOperators.lkemr(solid, e.getRightHalf(),
+                e.getLeftHalf());
         }
         else {
-            PolyhedralBoundedSolidEulerOperators.lkef(solid, e.rightHalf,
-                e.leftHalf);
+            PolyhedralBoundedSolidEulerOperators.lkef(solid, e.getRightHalf(),
+                e.getLeftHalf());
         }
     }
 }

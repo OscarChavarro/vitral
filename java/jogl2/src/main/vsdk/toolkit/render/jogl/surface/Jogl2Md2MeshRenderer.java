@@ -40,15 +40,15 @@ public class Jogl2Md2MeshRenderer extends Jogl2Renderer {
             return;
         }
         gl.glEnable(GL2.GL_NORMALIZE);
-        boolean withTexture = md2Mesh.skins != null &&
-            md2Mesh.skins.length > 0 &&
-            md2Mesh.skins[0] != null;
+        boolean withTexture = md2Mesh.getSkins() != null &&
+            md2Mesh.getSkins().length > 0 &&
+            md2Mesh.getSkins()[0] != null;
 
         if ( quality.isSurfacesSet() ) {
             Jogl2GeometryRenderer.prepareSurfaceQuality(gl, quality);
             gl.glPolygonMode(GL.GL_FRONT_AND_BACK, GL2GL3.GL_FILL);
             if ( quality.isTextureSet() && withTexture ) {
-                Jogl2ImageRenderer.activate(gl, md2Mesh.skins[0]);
+                Jogl2ImageRenderer.activate(gl, md2Mesh.getSkins()[0]);
                 gl.glEnable(GL2.GL_TEXTURE_2D);
             }
             else {

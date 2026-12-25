@@ -8,12 +8,27 @@ null when the attribute has none.
 */
 public class XmlNodeParam extends FilePersistenceElement
 {
-    public String param;
-    public String value;
+    private String param;
+    private String value;
 
     public XmlNodeParam(String param)
     {
         this.param = param;
         value = null;
+    }
+
+    public String getParam()
+    {
+        return param;
+    }
+
+    public String getValue()
+    {
+        return value;
+    }
+
+    public void setValue(String value)
+    {
+        this.value = value;
     }
 }

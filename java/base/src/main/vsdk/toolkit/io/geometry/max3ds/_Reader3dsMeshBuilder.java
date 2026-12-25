@@ -31,7 +31,7 @@ final class _Reader3dsMeshBuilder
         _Reader3dsMaterialLibrary materials) throws IOException
     {
         _Reader3dsMeshBuilder builder = new _Reader3dsMeshBuilder();
-        PersistenceElement data = meshChunk.data;
+        PersistenceElement data = meshChunk.getData();
 
         try ( PersistenceLabel label = data.startLabel(TriangleMesh.class,
             "triangleMesh") ) {
@@ -39,7 +39,7 @@ final class _Reader3dsMeshBuilder
                 try ( PersistenceLabel l = data.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = meshChunk.nextSubChunk();
-                    switch ( chunk.id ) {
+                    switch ( chunk.getId() ) {
                       case _Reader3dsChunk.ID_VERTEX_LIST:
                         builder.positions = readVertices(chunk);
                         break;
@@ -66,7 +66,7 @@ final class _Reader3dsMeshBuilder
     private static double[] readVertices(_Reader3dsChunk chunk)
         throws IOException
     {
-        PersistenceElement data = chunk.data;
+        PersistenceElement data = chunk.getData();
         try ( PersistenceLabel label = data.startLabel(Vector3Dd[].class,
             "vertices") ) {
             int count = data.readUInt16LE();
@@ -88,7 +88,7 @@ final class _Reader3dsMeshBuilder
     private static double[] readTexCoords(_Reader3dsChunk chunk)
         throws IOException
     {
-        PersistenceElement data = chunk.data;
+        PersistenceElement data = chunk.getData();
         try ( PersistenceLabel label = data.startLabel(Vector2Dd[].class,
             "texCoords") ) {
             int count = data.readUInt16LE();
@@ -111,7 +111,7 @@ final class _Reader3dsMeshBuilder
     */
     private void readTriangleList(_Reader3dsChunk chunk) throws IOException
     {
-        PersistenceElement data = chunk.data;
+        PersistenceElement data = chunk.getData();
         try ( PersistenceLabel label = data.startLabel(int[][].class,
             "faces") ) {
             int count = data.readUInt16LE();
@@ -130,7 +130,7 @@ final class _Reader3dsMeshBuilder
                 try ( PersistenceLabel l = data.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk subChunk = chunk.nextSubChunk();
-                    if ( subChunk.id ==
+                    if ( subChunk.getId() ==
                          _Reader3dsChunk.ID_MATERIAL_MAPPING_TABLE ) {
                         mappings.add(_Reader3dsMaterialMapping.read(subChunk));
                     }
@@ -170,7 +170,7 @@ final class _Reader3dsMeshBuilder
     {
         int count = 0;
         for ( _Reader3dsMaterialMapping mapping : mappings ) {
-            count += mapping.triangles.length;
+            count += mapping.getTriangles().length;
         }
         return count;
     }
@@ -202,12 +202,12 @@ final class _Reader3dsMeshBuilder
 
         for ( i = 0; i < numMappings; i++ ) {
             _Reader3dsMaterialMapping mapping = mappings.get(i);
-            meshMaterials[i] = materials.material(mapping.materialName);
-            textures[i] = materials.texture(mapping.materialName);
-            for ( int triangle : mapping.triangles ) {
+            meshMaterials[i] = materials.material(mapping.getMaterialName());
+            textures[i] = materials.texture(mapping.getMaterialName());
+            for ( int triangle : mapping.getTriangles() ) {
                 if ( triangle >= numTriangles ) {
                     throw new IOException("3DS material \"" +
-                        mapping.materialName + "\" uses triangle " +
+                        mapping.getMaterialName() + "\" uses triangle " +
                         triangle + " of a mesh with " + numTriangles);
                 }
                 System.arraycopy(triangles, 3 * triangle, ordered, 3 * end, 3);

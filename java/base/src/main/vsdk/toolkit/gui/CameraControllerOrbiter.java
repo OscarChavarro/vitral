@@ -118,7 +118,7 @@ public class CameraControllerOrbiter extends CameraController {
     {
         double angleStep = angleStepForFov(camera.getFov());
 
-        switch ( keyEvent.keycode ) {
+        switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_UP:
             return orbitAroundPointOfInterest(0, -angleStep);
           case KeyEvent.KEY_DOWN:
@@ -160,7 +160,7 @@ public class CameraControllerOrbiter extends CameraController {
             return false;
 
           default:
-            return changeViewVolumeWithKey(camera, keyEvent.keycode);
+            return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
         }
     }
 

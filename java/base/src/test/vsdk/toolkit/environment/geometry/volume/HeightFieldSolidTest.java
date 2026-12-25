@@ -44,19 +44,19 @@ class HeightFieldSolidTest
         // Assert
         assertThat(solid.isValid()).isTrue();
         assertThat(rayStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries).hasSize(2);
-        expectNear(classification.boundaries.get(0).t, 10 - 2.3, 1e-12);
-        assertThat(classification.boundaries.get(0).surfaceIndex).isEqualTo(0);
-        expectNear(classification.boundaries.get(1).t, 10, 1e-12);
-        assertThat(classification.boundaries.get(1).surfaceIndex).isEqualTo(3);
-        assertThat(classification.insideSegments).hasSize(3);
-        assertThat(classification.insideSegments.get(0)).isFalse();
-        assertThat(classification.insideSegments.get(1)).isTrue();
-        assertThat(classification.insideSegments.get(2)).isFalse();
+        assertThat(classification.getBoundaries()).hasSize(2);
+        expectNear(classification.getBoundaries().get(0).getT(), 10 - 2.3, 1e-12);
+        assertThat(classification.getBoundaries().get(0).getSurfaceIndex()).isEqualTo(0);
+        expectNear(classification.getBoundaries().get(1).getT(), 10, 1e-12);
+        assertThat(classification.getBoundaries().get(1).getSurfaceIndex()).isEqualTo(3);
+        assertThat(classification.getInsideSegments()).hasSize(3);
+        assertThat(classification.getInsideSegments().get(0)).isFalse();
+        assertThat(classification.getInsideSegments().get(1)).isTrue();
+        assertThat(classification.getInsideSegments().get(2)).isFalse();
         assertThat(hitStatus).isEqualTo(RayFirstHitStatus.Hit);
-        expectNear(hit.normal.x(), -0.5/length, 1e-12);
-        expectNear(hit.normal.y(), 1/length, 1e-12);
-        expectNear(hit.normal.z(), -0.25/length, 1e-12);
+        expectNear(hit.getNormal().x(), -0.5/length, 1e-12);
+        expectNear(hit.getNormal().y(), 1/length, 1e-12);
+        expectNear(hit.getNormal().z(), -0.25/length, 1e-12);
 
         // Action
         // The PovRay traversal agrees on a slanted ray.
@@ -69,9 +69,9 @@ class HeightFieldSolidTest
 
         // Assert
         assertThat(slantedStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries).isNotEmpty();
+        assertThat(classification.getBoundaries()).isNotEmpty();
         assertThat(firstTrace).isEqualTo(HeightFieldTraceResult.Hit);
-        expectNear(depth[0], classification.boundaries.get(0).t, 1e-9);
+        expectNear(depth[0], classification.getBoundaries().get(0).getT(), 1e-9);
 
         // Action
         final HeightFieldTraceResult secondTrace =
@@ -118,21 +118,21 @@ class HeightFieldSolidTest
             assertThat(solid.classifyRay(ray, new RayCrossingQuery(0, Double.POSITIVE_INFINITY), classification))
                 .as("" + i).isEqualTo(RaySolidQueryStatus.Supported);
             // Membership between boundaries matches point containment.
-            for ( int k = 0; k + 1 < classification.boundaries.size(); ++k ) {
-                final double t = 0.5*(classification.boundaries.get(k).t + classification.boundaries.get(k + 1).t);
+            for ( int k = 0; k + 1 < classification.getBoundaries().size(); ++k ) {
+                final double t = 0.5*(classification.getBoundaries().get(k).getT() + classification.getBoundaries().get(k + 1).getT());
                 final GeometryContainment c = solid.classifyPoint(origin.add(direction.multiply(t)), 0);
                 assertThat(c == GeometryContainment.Inside).as("" + i)
-                    .isEqualTo(classification.insideSegments.get(k + 1));
+                    .isEqualTo(classification.getInsideSegments().get(k + 1));
             }
             double[] depth = {0};
             if ( solid.traceFirstHit(origin, direction, depth) != HeightFieldTraceResult.Hit ) continue;
             // The PovRay traversal may report hits on cells just outside the box.
             final Vector3Dd p = origin.add(direction.multiply(depth[0]));
             if ( p.x() < 1 || p.x() > 15 || p.z() < 1 || p.z() > 15 ) continue;
-            assertThat(classification.boundaries).as("" + i).isNotEmpty();
-            final RayBoundary first = classification.boundaries.get(0);
-            if ( first.surfaceIndex != 0 ) continue;
-            expectNear(depth[0], first.t, 1e-6*(1 + first.t), "" + i);
+            assertThat(classification.getBoundaries()).as("" + i).isNotEmpty();
+            final RayBoundary first = classification.getBoundaries().get(0);
+            if ( first.getSurfaceIndex() != 0 ) continue;
+            expectNear(depth[0], first.getT(), 1e-6*(1 + first.getT()), "" + i);
             ++compared;
         }
 

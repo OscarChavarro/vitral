@@ -74,7 +74,7 @@ public final class ProceduralNoise
     {
         ensureInitialized();
         if ( solidTextureStatistics != null ) {
-            solidTextureStatistics.callsToNoise++;
+            solidTextureStatistics.setCallsToNoise(solidTextureStatistics.getCallsToNoise() + 1);
         }
 
         Lattice l = setupLattice(x, y, z);
@@ -108,7 +108,7 @@ public final class ProceduralNoise
     {
         ensureInitialized();
         if ( solidTextureStatistics != null ) {
-            solidTextureStatistics.callsToDNoise++;
+            solidTextureStatistics.setCallsToDNoise(solidTextureStatistics.getCallsToDNoise() + 1);
         }
 
         Lattice l = setupLattice(x, y, z);

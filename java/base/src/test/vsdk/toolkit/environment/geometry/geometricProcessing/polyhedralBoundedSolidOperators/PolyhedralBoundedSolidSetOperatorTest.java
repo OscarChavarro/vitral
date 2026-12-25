@@ -280,7 +280,7 @@ class PolyhedralBoundedSolidSetOperatorTest
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateStrict(result)).isTrue();
         assertThat(result.findFace(1)).isNotNull();
-        assertThat(result.findFace(1).boundariesList.size()).isEqualTo(2);
+        assertThat(result.findFace(1).getBoundariesList().size()).isEqualTo(2);
         assertThat(result.getMinMax()).containsExactly(
             0.0, 0.0, 0.0, 0.775, 1.0, 0.6);
     }

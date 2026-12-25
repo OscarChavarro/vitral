@@ -52,7 +52,7 @@ public class ViewerPanel extends JPanel implements MouseListener
         addMouseListener(this);
 
         //-----------------------------------------------------------------
-        JMenu menu = SwingGuiCacheRenderer.buildPopupMenu(parent.gui, "POPUP_PANEL_MANAGER_VIEW", container);
+        JMenu menu = SwingGuiCacheRenderer.buildPopupMenu(parent.getGui(), "POPUP_PANEL_MANAGER_VIEW", container);
         JPopupMenu popup = menu.getPopupMenu();
         setComponentPopupMenu(popup);
     }

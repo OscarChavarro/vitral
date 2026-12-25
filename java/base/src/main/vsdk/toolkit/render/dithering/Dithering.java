@@ -9,18 +9,30 @@ public final class Dithering {
     public static final int MAX_COLORS = 256;
     public enum Method { Nearest, Ordered, FloydSteinberg }
     public static final class Palette {
-        public int count;
-        public final int[] rgb = new int[MAX_COLORS * 3];
+        private int count;
+        private final int[] rgb = new int[MAX_COLORS * 3];
+
+        public int getCount() {
+            return count;
+        }
+
+        public void setCount(int value) {
+            count = value;
+        }
+
+        public int[] getRgb() {
+            return rgb;
+        }
     }
     private static final class Finder {
         final int count;
         final int[] pal;
         final int[] cache = new int[32768];
         Finder(Palette palette) {
-            count = palette.count;
+            count = palette.getCount();
             pal = new int[count * 3];
             for (int i = 0; i < pal.length; i++) {
-                int v = palette.rgb[i] & 63;
+                int v = palette.getRgb()[i] & 63;
                 pal[i] = (v << 2) | (v >> 4);
             }
             Arrays.fill(cache, -1);
@@ -67,10 +79,10 @@ public final class Dithering {
     }
     public static boolean convert(Method method, byte[] rgb, int width, int height, Palette palette, byte[] indices) {
         if (!valid(rgb, width, height) || indices == null || (long)width * height > indices.length ||
-            palette == null || palette.count <= 0 || palette.count > MAX_COLORS || method == null) return false;
+            palette == null || palette.getCount() <= 0 || palette.getCount() > MAX_COLORS || method == null) return false;
         Finder finder = new Finder(palette);
         int levels = 2;
-        while (levels * levels * levels < palette.count) levels++;
+        while (levels * levels * levels < palette.getCount()) levels++;
         int spread = 255 / (levels - 1);
         if (method != Method.FloydSteinberg) {
             for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
@@ -139,7 +151,7 @@ public final class Dithering {
             Box upper = new Box(); upper.first = i; upper.end = box.end; box.end = i;
             measure(entries, box); measure(entries, upper); boxes[boxCount++] = upper;
         }
-        out.count = colors;
+        out.setCount(colors);
         for (int b = 0; b < colors; b++) {
             long[] sum = new long[3];
             if (b < boxCount) {
@@ -147,8 +159,8 @@ public final class Dithering {
                 for (int i = box.first; i < box.end; i++) for (int c = 0; c < 3; c++) {
                     int v = channel(entries[i], c); sum[c] += (long)((v << 3) | (v >> 2)) * entries[i].count;
                 }
-                for (int c = 0; c < 3; c++) out.rgb[b * 3 + c] = (int)((sum[c] / box.pixels) >> 2);
-            } else for (int c = 0; c < 3; c++) out.rgb[b * 3 + c] = boxCount > 0 ? out.rgb[c] : 0;
+                for (int c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = (int)((sum[c] / box.pixels) >> 2);
+            } else for (int c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = boxCount > 0 ? out.getRgb()[c] : 0;
         }
         return true;
     }

@@ -66,7 +66,7 @@ public class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
             patch.buildFergusonPatch(contour);
         }
         else {
-            patch.contourCurve = contour;
+            patch.setContourCurve(contour);
             patch.setType(type);
         }
         patch.setApproximationSteps(approximationSteps);
@@ -102,7 +102,7 @@ public class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     */
     public static Element toElement(ParametricBiCubicPatch patch,
                                     Document document) throws XmlException {
-        if ( patch.contourCurve == null ) {
+        if ( patch.getContourCurve() == null ) {
             throw new XmlException("The patch has no contour curve");
         }
         Element patchElement = document.createElement(rootName);
@@ -110,7 +110,7 @@ public class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
                                   "" + patch.getApproximationSteps());
         patchElement.setAttribute(TYPE, "" + patch.getType());
         patchElement.appendChild(ParametricCurvePersistence.toElement(
-            patch.contourCurve, document));
+            patch.getContourCurve(), document));
         return patchElement;
     }
 }

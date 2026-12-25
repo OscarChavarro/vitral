@@ -94,13 +94,13 @@ class TriangleMeshSurfaceDataTest
         assertThat(hitFromFront).isTrue();
         assertThat(hitFromBack).isTrue();
         for ( RayHit hit : new RayHit[] { frontHit, backHit, extra } ) {
-            assertThat(hit.u).isCloseTo(15, within(EPSILON));
-            assertThat(hit.v).isCloseTo(120, within(EPSILON));
-            assertThat(hit.point.subtract(target).length()).isLessThan(EPSILON);
+            assertThat(hit.getU()).isCloseTo(15, within(EPSILON));
+            assertThat(hit.getV()).isCloseTo(120, within(EPSILON));
+            assertThat(hit.getPoint().subtract(target).length()).isLessThan(EPSILON);
         }
-        assertThat(frontHit.normal.subtract(expectedNormal).length()).isLessThan(EPSILON);
-        assertThat(extra.normal.subtract(expectedNormal).length()).isLessThan(EPSILON);
-        assertThat(backHit.normal.add(expectedNormal).length()).isLessThan(EPSILON);
+        assertThat(frontHit.getNormal().subtract(expectedNormal).length()).isLessThan(EPSILON);
+        assertThat(extra.getNormal().subtract(expectedNormal).length()).isLessThan(EPSILON);
+        assertThat(backHit.getNormal().add(expectedNormal).length()).isLessThan(EPSILON);
     }
 
     @Test

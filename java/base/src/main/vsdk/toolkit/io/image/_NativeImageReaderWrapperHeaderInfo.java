@@ -10,14 +10,30 @@ it must not depend on the rest of the toolkit.
 */
 public class _NativeImageReaderWrapperHeaderInfo
 {
-    public long xSize;
-    public long ySize;
-    public long channels;
+    private long xSize;
+    private long ySize;
+    private long channels;
 
     /**
     Address of the native `_NativeImageReaderHeaderInfo` structure of the
     reading operation in progress, or 0 if no reading is pending. Only
     manipulated by the native library.
     */
-    public long nativePointer;
+    private long nativePointer;
+
+    public long getXSize() {
+        return xSize;
+    }
+
+    public long getYSize() {
+        return ySize;
+    }
+
+    public long getChannels() {
+        return channels;
+    }
+
+    public long getNativePointer() {
+        return nativePointer;
+    }
 }

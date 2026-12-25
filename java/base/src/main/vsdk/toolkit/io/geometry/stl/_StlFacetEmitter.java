@@ -10,10 +10,10 @@ import vsdk.toolkit.io.FilePersistenceElement;
 final class _StlFacetEmitter
 {
     static final class Facet {
-        final Vector3Dd normal;
-        final Vector3Dd vertex0;
-        final Vector3Dd vertex1;
-        final Vector3Dd vertex2;
+        private final Vector3Dd normal;
+        private final Vector3Dd vertex0;
+        private final Vector3Dd vertex1;
+        private final Vector3Dd vertex2;
 
         Facet(Vector3Dd normal, Vector3Dd a, Vector3Dd b, Vector3Dd c)
         {
@@ -21,6 +21,26 @@ final class _StlFacetEmitter
             this.vertex0 = a;
             this.vertex1 = b;
             this.vertex2 = c;
+        }
+
+        public Vector3Dd getNormal()
+        {
+            return normal;
+        }
+
+        public Vector3Dd getVertex0()
+        {
+            return vertex0;
+        }
+
+        public Vector3Dd getVertex1()
+        {
+            return vertex1;
+        }
+
+        public Vector3Dd getVertex2()
+        {
+            return vertex2;
         }
     }
 
@@ -44,10 +64,10 @@ final class _StlFacetEmitter
         int i;
         for ( i = 0; i < facets.size(); i++ ) {
             Facet facet = facets.get(i);
-            writeVector(outputStream, facet.normal, 1.0, "normal", i);
-            writeVector(outputStream, facet.vertex0, scaleFactor, "vertex a", i);
-            writeVector(outputStream, facet.vertex1, scaleFactor, "vertex b", i);
-            writeVector(outputStream, facet.vertex2, scaleFactor, "vertex c", i);
+            writeVector(outputStream, facet.getNormal(), 1.0, "normal", i);
+            writeVector(outputStream, facet.getVertex0(), scaleFactor, "vertex a", i);
+            writeVector(outputStream, facet.getVertex1(), scaleFactor, "vertex b", i);
+            writeVector(outputStream, facet.getVertex2(), scaleFactor, "vertex c", i);
             FilePersistenceElement.writeSignedShortLE(outputStream, 0);
         }
     }

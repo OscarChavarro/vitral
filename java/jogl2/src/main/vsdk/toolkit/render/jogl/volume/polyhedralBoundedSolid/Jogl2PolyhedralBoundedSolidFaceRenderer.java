@@ -80,12 +80,12 @@ public class Jogl2PolyhedralBoundedSolidFaceRenderer extends Jogl2Renderer
             // Count used vertex for current face
             int totalNumberOfPoints = 0;
 
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
                 _PolyhedralBoundedSolidLoop loop;
                 _PolyhedralBoundedSolidHalfEdge he;
                 _PolyhedralBoundedSolidHalfEdge heStart;
-                loop = face.boundariesList.get(j);
-                he = loop.boundaryStartHalfEdge;
+                loop = face.getBoundariesList().get(j);
+                he = loop.getBoundaryStartHalfEdge();
                 if ( he == null ) {
                     continue;
                 }
@@ -129,15 +129,15 @@ public class Jogl2PolyhedralBoundedSolidFaceRenderer extends Jogl2Renderer
         GLU.gluTessBeginPolygon(tesselator, null);
 
         // Face polygon generation via JOGL GLU tesselator
-        for ( j = 0; j < face.boundariesList.size(); j++ ) {
+        for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
             _PolyhedralBoundedSolidLoop loop;
             _PolyhedralBoundedSolidHalfEdge he;
             _PolyhedralBoundedSolidHalfEdge heStart;
 
             GLU.gluTessBeginContour(tesselator);
 
-            loop = face.boundariesList.get(j);
-            he = loop.boundaryStartHalfEdge;
+            loop = face.getBoundariesList().get(j);
+            he = loop.getBoundaryStartHalfEdge();
             if ( he == null ) {
                 continue;
             }
@@ -152,7 +152,7 @@ public class Jogl2PolyhedralBoundedSolidFaceRenderer extends Jogl2Renderer
                 }
 
                 // Draw polygon parts
-                p0 = he.startingVertex.position;
+                p0 = he.getStartingVertex().getPosition();
                 list[count][0] = p0.x();
                 list[count][1] = p0.y();
                 list[count][2] = p0.z();
@@ -220,12 +220,12 @@ public class Jogl2PolyhedralBoundedSolidFaceRenderer extends Jogl2Renderer
             // Count used vertex for current face
             int totalNumberOfPoints = 0;
 
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
                 _PolyhedralBoundedSolidLoop loop;
                 _PolyhedralBoundedSolidHalfEdge he;
                 _PolyhedralBoundedSolidHalfEdge heStart;
-                loop = face.boundariesList.get(j);
-                he = loop.boundaryStartHalfEdge;
+                loop = face.getBoundariesList().get(j);
+                he = loop.getBoundaryStartHalfEdge();
                 if ( he == null ) {
                     continue;
                 }

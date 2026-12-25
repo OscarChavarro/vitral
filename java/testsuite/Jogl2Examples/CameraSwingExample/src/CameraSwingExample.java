@@ -48,7 +48,7 @@ public class CameraSwingExample extends JFrame implements
 
 //= PROGRAM PART 1/5: ATTRIBUTES ============================================
 
-    public boolean appletMode;
+    private boolean appletMode;
     private Camera camera;
     private CameraController cameraController;
     private GLCanvas canvas;
@@ -296,6 +296,9 @@ public class CameraSwingExample extends JFrame implements
         return menubar;
     }
 
+    public boolean isAppletMode() {
+        return appletMode;
+    }
 }
 
 class ButtonsPanel extends JPanel implements ActionListener
@@ -317,7 +320,7 @@ class ButtonsPanel extends JPanel implements ActionListener
         String label = ev.getActionCommand();
 
         if ( label == "Exit" ) {
-            if ( !parent.appletMode ) {
+            if ( !parent.isAppletMode() ) {
                 System.exit(1);
             }
         }

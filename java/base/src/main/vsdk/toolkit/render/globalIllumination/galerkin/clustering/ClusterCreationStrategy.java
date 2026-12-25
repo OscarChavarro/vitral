@@ -79,7 +79,7 @@ lowest level clusters and so up
         galerkinElement.setEd(new ColorRgb(emittance[0] * emittanceScale, emittance[1] * emittanceScale, emittance[2] * emittanceScale));
 
         // Also pull un-shot radiance for the "shooting" methods
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
+        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
             ColorRgbMath.arrayClear(galerkinElement.getUnShotRadiance(), galerkinElement.getBasisSize());
             for ( int i = 0;
                   galerkinElement.getIrregularSubElements() != null && i < galerkinElement.getIrregularSubElements().size();

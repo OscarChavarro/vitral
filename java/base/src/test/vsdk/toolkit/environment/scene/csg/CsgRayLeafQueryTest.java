@@ -73,27 +73,27 @@ class CsgRayLeafQueryTest
         expectEq(b, second.getPath().getOperand(1));
         expectFalse(first.getPath().isReversed());
         expectTrue(second.getPath().isReversed());
-        expectEq(2, out.boundaries.size());
-        expectEq(2, in.boundaries.size());
-        expectEq(3, out.insideSegments.size());
-        expectEq(3, in.insideSegments.size());
-        expectDoubleEq(4, out.boundaries.get(0).t);
-        expectDoubleEq(12, out.boundaries.get(1).t);
-        expectDoubleEq(6, in.boundaries.get(0).t);
-        expectDoubleEq(10, in.boundaries.get(1).t);
-        expectFalse(out.insideSegments.get(0));
-        expectTrue(out.insideSegments.get(1));
-        expectFalse(out.insideSegments.get(2));
-        expectFalse(in.insideSegments.get(0));
-        expectTrue(in.insideSegments.get(1));
-        expectFalse(in.insideSegments.get(2));
-        expectFalse(out.boundaries.get(0).normalReversed);
-        expectTrue(in.boundaries.get(0).normalReversed);
-        expectEq(1, out.boundaries.get(0).getInstanceCount());
+        expectEq(2, out.getBoundaries().size());
+        expectEq(2, in.getBoundaries().size());
+        expectEq(3, out.getInsideSegments().size());
+        expectEq(3, in.getInsideSegments().size());
+        expectDoubleEq(4, out.getBoundaries().get(0).getT());
+        expectDoubleEq(12, out.getBoundaries().get(1).getT());
+        expectDoubleEq(6, in.getBoundaries().get(0).getT());
+        expectDoubleEq(10, in.getBoundaries().get(1).getT());
+        expectFalse(out.getInsideSegments().get(0));
+        expectTrue(out.getInsideSegments().get(1));
+        expectFalse(out.getInsideSegments().get(2));
+        expectFalse(in.getInsideSegments().get(0));
+        expectTrue(in.getInsideSegments().get(1));
+        expectFalse(in.getInsideSegments().get(2));
+        expectFalse(out.getBoundaries().get(0).isNormalReversed());
+        expectTrue(in.getBoundaries().get(0).isNormalReversed());
+        expectEq(1, out.getBoundaries().get(0).getInstanceCount());
         expectEq(1, first.getPlacementCount());
         expectNe(null, parent);
-        expectEq(placed, parent.operand);
-        expectDoubleEq(3, parent.childToParent.multiply(new Vector3Dd()).x());
+        expectEq(placed, parent.getOperand());
+        expectDoubleEq(3, parent.getChildToParent().multiply(new Vector3Dd()).x());
     }
 
     @Test
@@ -123,7 +123,7 @@ class CsgRayLeafQueryTest
         expectTrue(aliasAdded);
         expectEq(RaySolidQueryStatus.Supported, firstStatus);
         expectEq(2, batch.size());
-        expectDoubleEq(batch.get(0).getClassification().boundaries.get(0).t, batch.get(1).getClassification().boundaries.get(0).t);
+        expectDoubleEq(batch.get(0).getClassification().getBoundaries().get(0).getT(), batch.get(1).getClassification().getBoundaries().get(0).getT());
         expectFalse(batch.get(0).getPath().isReversed());
         expectTrue(batch.get(1).getPath().isReversed());
         expectTrue(partialAAdded);
@@ -190,11 +190,11 @@ class CsgRayLeafQueryTest
         expectFalse(batch.get(0).getPath().isReversed());
         expectTrue(batch.get(1).getPath().isReversed());
         expectFalse(batch.get(2).getPath().isReversed());
-        expectTrue(batch.get(1).getClassification().boundaries.get(0).normalReversed);
-        expectFalse(batch.get(2).getClassification().boundaries.get(0).normalReversed);
-        expectDoubleEq(1, batch.get(0).getClassification().boundaries.get(0).t);
-        expectDoubleEq(1.5, batch.get(1).getClassification().boundaries.get(0).t);
-        expectDoubleEq(2, batch.get(2).getClassification().boundaries.get(0).t);
+        expectTrue(batch.get(1).getClassification().getBoundaries().get(0).isNormalReversed());
+        expectFalse(batch.get(2).getClassification().getBoundaries().get(0).isNormalReversed());
+        expectDoubleEq(1, batch.get(0).getClassification().getBoundaries().get(0).getT());
+        expectDoubleEq(1.5, batch.get(1).getClassification().getBoundaries().get(0).getT());
+        expectDoubleEq(2, batch.get(2).getClassification().getBoundaries().get(0).getT());
     }
 
     @Test
@@ -226,13 +226,13 @@ class CsgRayLeafQueryTest
         expectTrue(cAdded);
         expectEq(RaySolidQueryStatus.Supported, status);
         expectEq(3, batch.size());
-        expectEq(2, batch.get(0).getClassification().boundaries.size());
-        expectEq(1, batch.get(1).getClassification().boundaries.size());
-        expectEq(2, batch.get(2).getClassification().boundaries.size());
-        expectDoubleEq(2, batch.get(0).getClassification().boundaries.get(0).t);
-        expectDoubleEq(4, batch.get(0).getClassification().boundaries.get(1).t);
-        expectDoubleEq(3, batch.get(1).getClassification().boundaries.get(0).t);
-        expectDoubleEq(2, batch.get(2).getClassification().boundaries.get(0).t);
-        expectDoubleEq(4, batch.get(2).getClassification().boundaries.get(1).t);
+        expectEq(2, batch.get(0).getClassification().getBoundaries().size());
+        expectEq(1, batch.get(1).getClassification().getBoundaries().size());
+        expectEq(2, batch.get(2).getClassification().getBoundaries().size());
+        expectDoubleEq(2, batch.get(0).getClassification().getBoundaries().get(0).getT());
+        expectDoubleEq(4, batch.get(0).getClassification().getBoundaries().get(1).getT());
+        expectDoubleEq(3, batch.get(1).getClassification().getBoundaries().get(0).getT());
+        expectDoubleEq(2, batch.get(2).getClassification().getBoundaries().get(0).getT());
+        expectDoubleEq(4, batch.get(2).getClassification().getBoundaries().get(1).getT());
     }
 }

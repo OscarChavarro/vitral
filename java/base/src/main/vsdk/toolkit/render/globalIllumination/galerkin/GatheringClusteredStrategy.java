@@ -48,38 +48,38 @@ public final class GatheringClusteredStrategy extends GatheringStrategy {
                 double potentialIncrement = galerkinState.getDirectPotentials().get(patch) - top.getDirectPotential();
                 GatheringClusteredStrategy.updateClusterDirectPotential(top, potentialIncrement);
             }
-            GatheringClusteredStrategy.updatePotential(galerkinState.topCluster);
+            GatheringClusteredStrategy.updatePotential(galerkinState.getTopCluster());
         }
 
-        System.out.printf("Galerkin (clustered) iteration %d\n", galerkinState.iterationNumber);
+        System.out.printf("Galerkin (clustered) iteration %d\n", galerkinState.getIterationNumber());
 
         // Initial linking stage is replaced by the creation of a self-link between
         // the whole scene and itself
-        if ( galerkinState.iterationNumber <= 1 ) {
-            LinkingClusteredStrategy.createInitialLinks(galerkinState.topCluster, GalerkinRole.RECEIVER, galerkinState);
+        if ( galerkinState.getIterationNumber() <= 1 ) {
+            LinkingClusteredStrategy.createInitialLinks(galerkinState.getTopCluster(), GalerkinRole.RECEIVER, galerkinState);
         }
 
-        double userErrorThreshold = galerkinState.relLinkErrorThreshold;
+        double userErrorThreshold = galerkinState.getRelLinkErrorThreshold();
 
         // Refines and computes light transport over the refined links
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.PARALLEL_JACOBI ) {
-            HierarchicalRefinementStrategy.refineInteractionsInParallel(galerkinState.topCluster, galerkinState, epsilon);
+        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.PARALLEL_JACOBI ) {
+            HierarchicalRefinementStrategy.refineInteractionsInParallel(galerkinState.getTopCluster(), galerkinState, epsilon);
         }
         else {
-            HierarchicalRefinementStrategy.refineInteractions(galerkinState.topCluster, galerkinState, epsilon);
+            HierarchicalRefinementStrategy.refineInteractions(galerkinState.getTopCluster(), galerkinState, epsilon);
         }
 
-        galerkinState.relLinkErrorThreshold = userErrorThreshold;
+        galerkinState.setRelLinkErrorThreshold(userErrorThreshold);
 
         // Push received radiance down and pull up
-        GalerkinBasis.pushPullRadiance(galerkinState.topCluster, galerkinState, epsilon);
+        GalerkinBasis.pushPullRadiance(galerkinState.getTopCluster(), galerkinState, epsilon);
 
-        if ( galerkinState.importanceDriven != 0 ) {
-            GatheringStrategy.pushPullPotential(galerkinState.topCluster, 0.0, galerkinState.getDirectPotentials());
+        if ( galerkinState.getImportanceDriven() != 0 ) {
+            GatheringStrategy.pushPullPotential(galerkinState.getTopCluster(), 0.0, galerkinState.getDirectPotentials());
         }
 
         // No visualisation with ambient term for gathering radiosity algorithms
-        galerkinState.ambientRadiance = new ColorRgb(0.0, 0.0, 0.0);
+        galerkinState.setAmbientRadiance(new ColorRgb(0.0, 0.0, 0.0));
 
         // The radiance of every face may have changed
         galerkinState.setRadianceChanged(true);

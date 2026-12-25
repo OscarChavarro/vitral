@@ -30,14 +30,58 @@ public class _TriangulationMesherLevelTraits2 extends _TriangulationRefImpl {
     algorithm, and the boundary of the hole that they leave (section [SHEW2002].3.1).
     */
     public static class Zone {
-        public _Triangulation2.LocateType locateType;
-        public _DelaunayMeshFaceBase2 locatedFace;
-        public int locatedIndex;
+        private _Triangulation2.LocateType locateType;
+        private _DelaunayMeshFaceBase2 locatedFace;
+        private int locatedIndex;
         /** When the refinement point is the circumcenter of a face, that member stores the face. */
-        public _DelaunayMeshFaceBase2 parentFace;
-        public final ArrayList<_DelaunayMeshFaceBase2> faces = new ArrayList<>();
-        public final ArrayList<_HandlePair<_DelaunayMeshFaceBase2, Integer>> boundaryEdges =
+        private _DelaunayMeshFaceBase2 parentFace;
+        private final ArrayList<_DelaunayMeshFaceBase2> faces = new ArrayList<>();
+        private final ArrayList<_HandlePair<_DelaunayMeshFaceBase2, Integer>> boundaryEdges =
             new ArrayList<>();
-        public final ArrayList<_HandlePair<_DelaunayMeshFaceBase2, Integer>> edgesToFlip = new ArrayList<>();
+        private final ArrayList<_HandlePair<_DelaunayMeshFaceBase2, Integer>> edgesToFlip = new ArrayList<>();
+
+        public _Triangulation2.LocateType getLocateType() {
+            return locateType;
+        }
+
+        public void setLocateType(_Triangulation2.LocateType value) {
+            locateType = value;
+        }
+
+        public _DelaunayMeshFaceBase2 getLocatedFace() {
+            return locatedFace;
+        }
+
+        public void setLocatedFace(_DelaunayMeshFaceBase2 value) {
+            locatedFace = value;
+        }
+
+        public int getLocatedIndex() {
+            return locatedIndex;
+        }
+
+        public void setLocatedIndex(int value) {
+            locatedIndex = value;
+        }
+
+        public _DelaunayMeshFaceBase2 getParentFace() {
+            return parentFace;
+        }
+
+        public void setParentFace(_DelaunayMeshFaceBase2 value) {
+            parentFace = value;
+        }
+
+        public ArrayList<_DelaunayMeshFaceBase2> getFaces() {
+            return faces;
+        }
+
+        public ArrayList<_HandlePair<_DelaunayMeshFaceBase2, Integer>> getBoundaryEdges() {
+            return boundaryEdges;
+        }
+
+        public ArrayList<_HandlePair<_DelaunayMeshFaceBase2, Integer>> getEdgesToFlip() {
+            return edgesToFlip;
+        }
     }
 }

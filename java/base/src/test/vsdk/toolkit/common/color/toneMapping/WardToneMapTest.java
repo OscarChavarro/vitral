@@ -23,7 +23,7 @@ class WardToneMapTest
     {
         // 1. Arrange
         final ColorRgb color = new ColorRgb(0.1, 0.2, 0.3);
-        context.realWorldAdaptionLuminance = context.maximumDisplayLuminance / 2.0;
+        context.setRealWorldAdaptionLuminance(context.getMaximumDisplayLuminance() / 2.0);
         toneMap.init(context);
 
         // Action
@@ -38,7 +38,7 @@ class WardToneMapTest
     {
         // 1. Arrange
         final ColorRgb color = new ColorRgb(0.1, 0.2, 0.3);
-        context.realWorldAdaptionLuminance = 2000.0;
+        context.setRealWorldAdaptionLuminance(2000.0);
         toneMap.init(context);
 
         // Action
@@ -47,7 +47,7 @@ class WardToneMapTest
 
         // Assert
         final double toDisplay = context.getColorSpace().getEfficacyInLumensPerWatt() /
-            context.maximumDisplayLuminance;
+            context.getMaximumDisplayLuminance();
         assertThat(displayed.distance(computed.multiply(toDisplay))).isCloseTo(0.0, EPS);
         // A brighter world has to be dimmed
         assertThat(computed.getG()).isPositive().isLessThan(color.getG());

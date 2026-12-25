@@ -170,7 +170,7 @@ class PolyhedralBoundedSolidSplitterDegeneratePlaneTest
             .as("strict validation: %s", strictReport).isTrue();
         for ( i = 0; i < piece.getVerticesList().size(); i++ ) {
             assertThat(side * plane.pointDistance(
-                piece.getVerticesList().get(i).position))
+                piece.getVerticesList().get(i).getPosition()))
                 .as("vertex side").isGreaterThanOrEqualTo(-TOLERANCE);
         }
         return PolyhedralBoundedSolidVolumeOracle.solidVolume(piece);

@@ -116,7 +116,7 @@ class PlanarGeometryTest
         expectTrue(_PlanarPredicates.areEqual(_PlanarConstructions.closestToCrossing(segment, other), expected), message);
         expectTrue(_PlanarPredicates.areEqual(_PlanarConstructions.closestToCrossing(other, segment), expected), message);
         expectTrue(_PlanarPredicates.areEqual(_PlanarConstructions.closestToCrossing(
-            new _PlanarSegment(segment.target, segment.source), other), expected), message);
+            new _PlanarSegment(segment.getTarget(), segment.getSource()), other), expected), message);
     }
 
     @Test
@@ -172,8 +172,8 @@ class PlanarGeometryTest
 
                 // Assert
                 expectEq(k < 11, found, k + " " + order);
-                expectNear(k < 11 ? v[8] : -7, point.x, 1e-15, k + " " + order);
-                expectNear(k < 11 ? v[9] : -8, point.y, 1e-15, k + " " + order);
+                expectNear(k < 11 ? v[8] : -7, point.x(), 1e-15, k + " " + order);
+                expectNear(k < 11 ? v[9] : -8, point.y(), 1e-15, k + " " + order);
             }
         }
     }
@@ -197,8 +197,8 @@ class PlanarGeometryTest
 
         // Assert
         expectTrue(isFound, "crossing");
-        expectNear(2, point.x, 1e-15, "x");
-        expectNear(0, point.y, 1e-15, "y");
+        expectNear(2, point.x(), 1e-15, "x");
+        expectNear(0, point.y(), 1e-15, "y");
         expectTrue(!isParallelFound, "parallel");
         expectTrue(!isFarFound, "far");
         expectTrue(_PlanarPredicates.areEqual(unchanged, new Vector2Dd(-7, -8)), "unchanged");

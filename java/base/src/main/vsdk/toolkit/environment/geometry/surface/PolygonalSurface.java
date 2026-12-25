@@ -74,7 +74,7 @@ public class PolygonalSurface extends Surface {
         // Passes the crossings of the mesh on as crossings of the surface
         RayCrossingSink owned = event -> {
             RayCrossing relabeled = new RayCrossing(event);
-            relabeled.geometry = this;
+            relabeled.setGeometry(this);
             sink.crossing(relabeled);
         };
         return mesh.emitRayCrossings(ray, query, owned);
@@ -92,10 +92,10 @@ public class PolygonalSurface extends Surface {
             return status;
         }
         if ( boundary != null ) {
-            boundary.assign(new RayBoundary(inner.t, this, false, inner.surfaceIndex));
+            boundary.assign(new RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex()));
         }
         if ( result != null && result.needsAnySurfaceData() ) {
-            refineDetail((int)inner.surfaceIndex, false, result);
+            refineDetail((int)inner.getSurfaceIndex(), false, result);
         }
         return status;
     }
@@ -103,17 +103,17 @@ public class PolygonalSurface extends Surface {
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit)
     {
-        if ( boundary.geometry != this ) {
+        if ( boundary.getGeometry() != this ) {
             if ( hit != null ) {
                 hit.clear();
             }
             return RayFirstHitStatus.InvalidInput;
         }
         RayBoundary inner = new RayBoundary(boundary);
-        inner.geometry = mesh;
+        inner.setGeometry(mesh);
         RayFirstHitStatus status = mesh.querySurfaceDetail(ray, inner, hit);
         if ( status == RayFirstHitStatus.Hit ) {
-            refineDetail((int)boundary.surfaceIndex, boundary.normalReversed, hit);
+            refineDetail((int)boundary.getSurfaceIndex(), boundary.isNormalReversed(), hit);
         }
         return status;
     }

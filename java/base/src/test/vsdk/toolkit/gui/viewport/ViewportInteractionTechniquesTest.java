@@ -38,8 +38,8 @@ class ViewportInteractionTechniquesTest
     {
         KeyEvent event = new KeyEvent();
 
-        event.keycode = keycode;
-        event.unicodeId = character;
+        event.setKeycode(keycode);
+        event.setUnicodeId(character);
         return event;
     }
 

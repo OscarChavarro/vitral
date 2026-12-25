@@ -4,8 +4,8 @@ import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 
 /** Segment of the plane, oriented from its source to its target. */
 public class _PlanarSegment {
-    public final Vector2Dd source;
-    public final Vector2Dd target;
+    private final Vector2Dd source;
+    private final Vector2Dd target;
 
     public _PlanarSegment(Vector2Dd sourcePoint, Vector2Dd targetPoint) {
         source = sourcePoint;
@@ -16,5 +16,13 @@ public class _PlanarSegment {
     public boolean equals(_PlanarSegment other) {
         return _PlanarPredicates.areEqual(source, other.source) &&
             _PlanarPredicates.areEqual(target, other.target);
+    }
+
+    public Vector2Dd getSource() {
+        return source;
+    }
+
+    public Vector2Dd getTarget() {
+        return target;
     }
 }

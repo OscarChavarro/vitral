@@ -23,6 +23,6 @@ public final class ConstantShader extends Shader {
         TraceWorkspace workspace)
     {
         ColorRgb diffuse = surface.getMaterial().getDiffuseReference();
-        return new LocalShadingResult(info.normal, new ColorRgb(diffuse));
+        return new LocalShadingResult(info.getNormal(), new ColorRgb(diffuse));
     }
 }

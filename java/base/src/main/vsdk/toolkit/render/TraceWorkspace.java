@@ -9,19 +9,19 @@ import vsdk.toolkit.environment.geometry.element.RayHit;
 public final class TraceWorkspace {
     public static final int DEFAULT_MAX_RECURSION_LEVEL = 8;
 
-    public final RayHit traversalCandidateHit;
-    public final RayHit nearestHit;
-    public final RayHit shadowCandidateHit;
-    public final RayHit[] reflectionHits;
-    public final RayHit[] shadingHits;
-    public final ColorRgb[] reflectionColors;
+    private final RayHit traversalCandidateHit;
+    private final RayHit nearestHit;
+    private final RayHit shadowCandidateHit;
+    private final RayHit[] reflectionHits;
+    private final RayHit[] shadingHits;
+    private final ColorRgb[] reflectionColors;
     /** Indices of refraction of the transmissive solids that contain the
     current ray, innermost last; empty means the ray travels in vacuum. */
-    public final ArrayList<Double> mediumIndices;
+    private final ArrayList<Double> mediumIndices;
     /** Scratch of the ray queries (traversal stacks and visitors) */
-    public final RayQueryWorkspace rayQuery;
+    private final RayQueryWorkspace rayQuery;
     /** Rays traced with this workspace, by purpose (always counted) */
-    public final RenderRayStatistics rayStatistics;
+    private final RenderRayStatistics rayStatistics;
 
     public TraceWorkspace()
     {
@@ -51,5 +51,45 @@ public final class TraceWorkspace {
     public RayHit shadowCandidateHit()
     {
         return shadowCandidateHit;
+    }
+
+    public RayHit getTraversalCandidateHit()
+    {
+        return traversalCandidateHit;
+    }
+
+    public RayHit getNearestHit()
+    {
+        return nearestHit;
+    }
+
+    public RayHit[] getReflectionHits()
+    {
+        return reflectionHits;
+    }
+
+    public RayHit[] getShadingHits()
+    {
+        return shadingHits;
+    }
+
+    public ColorRgb[] getReflectionColors()
+    {
+        return reflectionColors;
+    }
+
+    public ArrayList<Double> getMediumIndices()
+    {
+        return mediumIndices;
+    }
+
+    public RayQueryWorkspace getRayQuery()
+    {
+        return rayQuery;
+    }
+
+    public RenderRayStatistics getRayStatistics()
+    {
+        return rayStatistics;
     }
 }

@@ -57,9 +57,9 @@ public abstract class ToneMap
     public static ColorRgb toneMappingGammaCorrection(ColorRgb rgb, ToneMappingContext toneMapOptions)
     {
         return new ColorRgb(
-            toneMapOptions.gammaTab[0][gammaTableEntry(rgb.getR())],
-            toneMapOptions.gammaTab[1][gammaTableEntry(rgb.getG())],
-            toneMapOptions.gammaTab[2][gammaTableEntry(rgb.getB())]);
+            toneMapOptions.getGammaTab(0, gammaTableEntry(rgb.getR())),
+            toneMapOptions.getGammaTab(1, gammaTableEntry(rgb.getG())),
+            toneMapOptions.getGammaTab(2, gammaTableEntry(rgb.getB())));
     }
 
     private static ColorRgb toneMapScaleForDisplay(ColorRgb radiance)
@@ -97,9 +97,9 @@ public abstract class ToneMap
             gamma = 1.0;
         }
         for ( int i = 0; i <= (1 << ToneMappingContext.GAMMA_TABLE_BITS); i++ ) {
-            toneMapOptions.gammaTab[index][i] =
+            toneMapOptions.setGammaTab(index, i,
                 Math.pow((double)i / (double)(1 << ToneMappingContext.GAMMA_TABLE_BITS),
-                1.0 / gamma);
+                1.0 / gamma));
         }
     }
 
@@ -120,7 +120,7 @@ public abstract class ToneMap
 
     public static ColorRgb radianceToRgb(ColorRgb color, ToneMappingContext toneMapOptions)
     {
-        final ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.powBrightnessAdjust));
+        final ColorRgb scaled = toneMapScaleForDisplay(color.multiply(toneMapOptions.getPowBrightnessAdjust()));
         final double r = scaled.getR();
         final double g = scaled.getG();
         final double b = scaled.getB();

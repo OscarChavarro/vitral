@@ -126,17 +126,17 @@ public final class _MgfBoundaryFaceEmitter {
     public static int faceVertices(PolyhedralBoundedSolid solid, int faceIndex, Vector3Dd[] localPoints, int maximumVertices)
     {
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(faceIndex);
-        if ( face.boundariesList.size() != 1 ) {
+        if ( face.getBoundariesList().size() != 1 ) {
             return -1;
         }
-        _PolyhedralBoundedSolidHalfEdge start = face.boundariesList.get(0).boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge he = start;
         int count = 0;
         do {
             if ( count >= maximumVertices ) {
                 return -1;
             }
-            localPoints[count++] = he.startingVertex.position;
+            localPoints[count++] = he.getStartingVertex().getPosition();
             he = he.next();
         } while ( he != start );
         return count;

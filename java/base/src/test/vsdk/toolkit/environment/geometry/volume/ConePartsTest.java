@@ -48,13 +48,13 @@ class ConePartsTest
         double sum = 0;
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge first = face.boundariesList.get(j).boundaryStartHalfEdge;
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidHalfEdge first = face.getBoundariesList().get(j).getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge he = first;
                 do {
-                    Vector3Dd a = he.startingVertex.position;
-                    Vector3Dd b = he.next().startingVertex.position;
-                    sum += first.startingVertex.position.dotProduct(a.crossProduct(b)) / 6.0;
+                    Vector3Dd a = he.getStartingVertex().getPosition();
+                    Vector3Dd b = he.next().getStartingVertex().getPosition();
+                    sum += first.getStartingVertex().getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                     he = he.next();
                 } while ( he != first );
             }
@@ -120,10 +120,10 @@ class ConePartsTest
             assertThat(acrossExpected).as(String.valueOf("parts " + parts)).isCloseTo(acrossT, within(TOLERANCE));
             if ( (parts & SIDE) != 0 ) {
                 assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-                assertThat(boundary.t).isCloseTo(3.5, within(TOLERANCE));
-                assertThat(detail.point.subtract(new Vector3Dd(1.5, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
+                assertThat(boundary.getT()).isCloseTo(3.5, within(TOLERANCE));
+                assertThat(detail.getPoint().subtract(new Vector3Dd(1.5, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
                 // The side leans in by 1/2 per unit of height
-                assertThat(detail.normal.subtract(new Vector3Dd(2, 0, 1).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
+                assertThat(detail.getNormal().subtract(new Vector3Dd(2, 0, 1).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
                 assertThat(secondStatus).isEqualTo(RayFirstHitStatus.Hit);
                 assertThat(second.getHitDistance()).isCloseTo(6.5, within(TOLERANCE));
             }
@@ -185,19 +185,19 @@ class ConePartsTest
             // Assert
             if ( parts == (SIDE | BOTTOM | TOP) ) {
                 assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-                assertThat(result.boundaries.size()).isEqualTo(2);
-                assertThat(result.insideSegments.size()).isEqualTo(3);
-                assertThat(result.boundaries.get(0).t).isCloseTo(3.5, within(TOLERANCE));
-                assertThat(result.boundaries.get(1).t).isCloseTo(6.5, within(TOLERANCE));
-                assertThat(result.insideSegments.get(0)).isFalse();
-                assertThat(result.insideSegments.get(1)).isTrue();
-                assertThat(result.insideSegments.get(2)).isFalse();
+                assertThat(result.getBoundaries().size()).isEqualTo(2);
+                assertThat(result.getInsideSegments().size()).isEqualTo(3);
+                assertThat(result.getBoundaries().get(0).getT()).isCloseTo(3.5, within(TOLERANCE));
+                assertThat(result.getBoundaries().get(1).getT()).isCloseTo(6.5, within(TOLERANCE));
+                assertThat(result.getInsideSegments().get(0)).isFalse();
+                assertThat(result.getInsideSegments().get(1)).isTrue();
+                assertThat(result.getInsideSegments().get(2)).isFalse();
                 assertThat(center).isEqualTo(GeometryContainment.Inside);
                 assertThat(legacyCenter).isEqualTo(Geometry.INSIDE);
             }
             else {
                 assertThat(status).as(String.valueOf("parts " + parts)).isEqualTo(RaySolidQueryStatus.Unsupported);
-                assertThat(result.boundaries.size()).isEqualTo(0);
+                assertThat(result.getBoundaries().size()).isEqualTo(0);
                 assertThat(center).isEqualTo(GeometryContainment.Unsupported);
                 // An open cone has no interior, only its surface
                 assertThat(legacyCenter).isEqualTo(Geometry.OUTSIDE);
@@ -230,19 +230,19 @@ class ConePartsTest
 
         // Assert
         assertThat(s1).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(a.boundaries.size()).isEqualTo(2);
-        assertThat(a.boundaries.get(0).t).isCloseTo(1.0, within(TOLERANCE));
-        assertThat(a.boundaries.get(1).t).isCloseTo(3.0, within(TOLERANCE));
+        assertThat(a.getBoundaries().size()).isEqualTo(2);
+        assertThat(a.getBoundaries().get(0).getT()).isCloseTo(1.0, within(TOLERANCE));
+        assertThat(a.getBoundaries().get(1).getT()).isCloseTo(3.0, within(TOLERANCE));
         // A line touching the rim encloses no interior
         assertThat(s2).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(g.boundaries.size()).isEqualTo(0);
-        assertThat(g.insideSegments.get(0)).isFalse();
+        assertThat(g.getBoundaries().size()).isEqualTo(0);
+        assertThat(g.getInsideSegments().get(0)).isFalse();
         assertThat(s3).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(m.boundaries.size()).isEqualTo(0);
+        assertThat(m.getBoundaries().size()).isEqualTo(0);
         assertThat(s4).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(inside.insideSegments.get(0)).isTrue();
-        assertThat(inside.boundaries.size()).isEqualTo(1);
-        assertThat(inside.boundaries.get(0).t).isCloseTo(3.0, within(TOLERANCE));
+        assertThat(inside.getInsideSegments().get(0)).isTrue();
+        assertThat(inside.getBoundaries().size()).isEqualTo(1);
+        assertThat(inside.getBoundaries().get(0).getT()).isCloseTo(3.0, within(TOLERANCE));
     }
 
     @Test
@@ -270,13 +270,13 @@ class ConePartsTest
 
         // Assert
         assertThat(s1).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(u.getSolid().boundaries.size()).isEqualTo(2);
-        assertThat(u.getSolid().boundaries.get(0).t).isCloseTo(2.0, within(TOLERANCE));
-        assertThat(u.getSolid().boundaries.get(1).t).isCloseTo(5.0, within(TOLERANCE));
+        assertThat(u.getSolid().getBoundaries().size()).isEqualTo(2);
+        assertThat(u.getSolid().getBoundaries().get(0).getT()).isCloseTo(2.0, within(TOLERANCE));
+        assertThat(u.getSolid().getBoundaries().get(1).getT()).isCloseTo(5.0, within(TOLERANCE));
         assertThat(s2).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(d.getSolid().boundaries.size()).isEqualTo(2);
-        assertThat(d.getSolid().boundaries.get(0).t).isCloseTo(2.0, within(TOLERANCE));
-        assertThat(d.getSolid().boundaries.get(1).t).isCloseTo(3.0, within(TOLERANCE));
+        assertThat(d.getSolid().getBoundaries().size()).isEqualTo(2);
+        assertThat(d.getSolid().getBoundaries().get(0).getT()).isCloseTo(2.0, within(TOLERANCE));
+        assertThat(d.getSolid().getBoundaries().get(1).getT()).isCloseTo(3.0, within(TOLERANCE));
 
         // An open cylinder cannot take part
         SimpleBody open = new SimpleBody();

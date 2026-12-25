@@ -40,9 +40,9 @@ public final class TumblinRushmeierToneMap extends ToneMap
     @Override
     protected void initParameters(ToneMappingContext toneMapOptions)
     {
-        final double lwa = toneMapOptions.realWorldAdaptionLuminance;
-        final double maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
-        final double maximumDisplayContrast = toneMapOptions.maximumDisplayContrast;
+        final double lwa = toneMapOptions.getRealWorldAdaptionLuminance();
+        final double maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
+        final double maximumDisplayContrast = toneMapOptions.getMaximumDisplayContrast();
         // Equation [TUMB1993](14): display adaptation L_w(d) = L_dmax / sqrt(C_max),
         // the midpoint of the display range on a logarithmic scale
         lda = maximumDisplayLuminance / Math.sqrt(maximumDisplayContrast);

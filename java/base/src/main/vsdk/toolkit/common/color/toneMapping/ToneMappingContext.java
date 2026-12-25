@@ -10,19 +10,19 @@ public class ToneMappingContext
     public static final int GAMMA_TABLE_SIZE = (1 << GAMMA_TABLE_BITS) + 1;
 
     // Fixed radiance rescaling before tone mapping
-    public double brightnessAdjust; // Brightness adjustment factor
-    public double powBrightnessAdjust; // pow(2, brightnessAdjust)
+    private double brightnessAdjust; // Brightness adjustment factor
+    private double powBrightnessAdjust; // pow(2, brightnessAdjust)
 
     // Variable / non-linear radiance rescaling parameters
-    public ToneMapAdaptationMethod staticAdaptationMethod;
-    public double realWorldAdaptionLuminance;
-    public double referenceLuminance; // Of the lightness operator (cd/m^2), estimated when the scene is built
-    public double maximumDisplayLuminance;
-    public double maximumDisplayContrast;
+    private ToneMapAdaptationMethod staticAdaptationMethod;
+    private double realWorldAdaptionLuminance;
+    private double referenceLuminance; // Of the lightness operator (cd/m^2), estimated when the scene is built
+    private double maximumDisplayLuminance;
+    private double maximumDisplayContrast;
 
     // Display RGB mapping (corrects display non-linear response)
-    public ColorRgb gamma; // Gamma factors for red, green, blue
-    public double[][] gammaTab; // Gamma correction tables for red, green and blue
+    private ColorRgb gamma; // Gamma factors for red, green, blue
+    private double[][] gammaTab; // Gamma correction tables for red, green and blue
 
     private Cie colorSpace;
 
@@ -65,4 +65,23 @@ public class ToneMappingContext
     // colors and white point
     public Cie getColorSpace() { return colorSpace; }
     public void setColorSpace(Cie inColorSpace) { colorSpace = inColorSpace; }
+
+    public double getBrightnessAdjust() { return brightnessAdjust; }
+    public void setBrightnessAdjust(double value) { brightnessAdjust = value; }
+    public double getPowBrightnessAdjust() { return powBrightnessAdjust; }
+    public void setPowBrightnessAdjust(double value) { powBrightnessAdjust = value; }
+    public ToneMapAdaptationMethod getStaticAdaptationMethod() { return staticAdaptationMethod; }
+    public void setStaticAdaptationMethod(ToneMapAdaptationMethod value) { staticAdaptationMethod = value; }
+    public double getRealWorldAdaptionLuminance() { return realWorldAdaptionLuminance; }
+    public void setRealWorldAdaptionLuminance(double value) { realWorldAdaptionLuminance = value; }
+    public double getReferenceLuminance() { return referenceLuminance; }
+    public void setReferenceLuminance(double value) { referenceLuminance = value; }
+    public double getMaximumDisplayLuminance() { return maximumDisplayLuminance; }
+    public void setMaximumDisplayLuminance(double value) { maximumDisplayLuminance = value; }
+    public double getMaximumDisplayContrast() { return maximumDisplayContrast; }
+    public void setMaximumDisplayContrast(double value) { maximumDisplayContrast = value; }
+    public ColorRgb getGamma() { return gamma; }
+    public void setGamma(ColorRgb value) { gamma = value; }
+    public double getGammaTab(int channel, int index) { return gammaTab[channel][index]; }
+    public void setGammaTab(int channel, int index, double value) { gammaTab[channel][index] = value; }
 }

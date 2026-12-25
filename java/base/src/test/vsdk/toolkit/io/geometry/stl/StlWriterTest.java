@@ -119,7 +119,7 @@ class StlWriterTest
         ArrayList<String> expectedVertices = new ArrayList<>();
         int i;
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
-            expectedVertices.add(asFloatKey(solid.getVerticesList().get(i).position));
+            expectedVertices.add(asFloatKey(solid.getVerticesList().get(i).getPosition()));
         }
 
         for ( i = 0; i < stl.facets.size(); i++ ) {
@@ -225,9 +225,9 @@ class StlWriterTest
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(0);
-        _PolyhedralBoundedSolidVertex start = edge.rightHalf.startingVertex;
-        _PolyhedralBoundedSolidVertex end = edge.leftHalf.startingVertex;
-        end.position = start.position;
+        _PolyhedralBoundedSolidVertex start = edge.getRightHalf().getStartingVertex();
+        _PolyhedralBoundedSolidVertex end = edge.getLeftHalf().getStartingVertex();
+        end.setPosition(start.getPosition());
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         // Action / Assert
@@ -246,9 +246,9 @@ class StlWriterTest
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
         _PolyhedralBoundedSolidHalfEdge halfEdge =
-            face.boundariesList.get(0).boundaryStartHalfEdge;
-        _PolyhedralBoundedSolidVertex vertex = halfEdge.startingVertex;
-        vertex.position = vertex.position.withZ(vertex.position.z() + 0.25);
+            face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
+        _PolyhedralBoundedSolidVertex vertex = halfEdge.getStartingVertex();
+        vertex.setPosition(vertex.getPosition().withZ(vertex.getPosition().z() + 0.25));
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         // Action / Assert
@@ -266,7 +266,7 @@ class StlWriterTest
                 0.0, 0.0, 0.0);
         _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(0);
         _PolyhedralBoundedSolidLoop copy = new _PolyhedralBoundedSolidLoop(face);
-        copy.boundaryStartHalfEdge = face.boundariesList.get(0).boundaryStartHalfEdge;
+        copy.setBoundaryStartHalfEdge(face.getBoundariesList().get(0).getBoundaryStartHalfEdge());
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         // Action / Assert
@@ -288,7 +288,7 @@ class StlWriterTest
         PolyhedralBoundedSolid withoutHalfEdge =
             PolyhedralBoundedSolidTestFixtures.createBoxSolid(1.0, 1.0, 1.0,
                 0.0, 0.0, 0.0);
-        withoutHalfEdge.getEdgesList().get(0).leftHalf = null;
+        withoutHalfEdge.getEdgesList().get(0).setLeftHalf(null);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
         // Action / Assert

@@ -62,12 +62,12 @@ class SubdividedBezierPatchTest
 
                 // Assert
                 assertThat(hitStatus).as(k + " " + s).isEqualTo(RayFirstHitStatus.Hit);
-                expectNear(hit.point.z(), exact, 0.02, k + " " + s);
+                expectNear(hit.getPoint().z(), exact, 0.02, k + " " + s);
                 // Normals face the u x v side, here +z; the PovRay smooth
                 // interpolation can tilt them far from the surface normal.
-                assertThat(hit.normal.z()).as(k + " " + s)
+                assertThat(hit.getNormal().z()).as(k + " " + s)
                     .isGreaterThan(kinds[k] == BezierPatchSubdivision.SmoothGrid ? 0.0 : 0.5);
-                expectNear(hit.normal.length(), 1, 1e-9);
+                expectNear(hit.getNormal().length(), 1, 1e-9);
             }
         }
     }
@@ -195,12 +195,12 @@ class SubdividedBezierPatchTest
                     // Assert
                     assertThat(status).as(k + " " + s).isEqualTo(RayFirstHitStatus.Hit);
                     assertThat(turnedStatus).as(k + " " + turns + " " + s).isEqualTo(status);
-                    expectNear(0, turned(hit.point, turns).subtract(turnedHit.point).length(), 1e-9);
+                    expectNear(0, turned(hit.getPoint(), turns).subtract(turnedHit.getPoint()).length(), 1e-9);
                     // The interpolated normal of the smooth grid is not the same one in each axis
                     if ( ALL_SUBDIVISIONS[k] != BezierPatchSubdivision.SmoothGrid ) {
-                        expectNear(0, turned(hit.normal, turns).subtract(turnedHit.normal).length(), 1e-6);
+                        expectNear(0, turned(hit.getNormal(), turns).subtract(turnedHit.getNormal()).length(), 1e-6);
                     }
-                    expectNear(1, turnedHit.normal.length(), 1e-6);
+                    expectNear(1, turnedHit.getNormal().length(), 1e-6);
                 }
             }
         }
@@ -238,8 +238,8 @@ class SubdividedBezierPatchTest
 
                     // Assert
                     assertThat(status).as(side + " " + k + " " + s).isEqualTo(RayFirstHitStatus.Hit);
-                    expectNear(exact.z(), hit.point.z(), 0.02, side + " " + k + " " + s);
-                    expectNear(1, hit.normal.length(), 1e-9);
+                    expectNear(exact.z(), hit.getPoint().z(), 0.02, side + " " + k + " " + s);
+                    expectNear(1, hit.getNormal().length(), 1e-9);
                 }
             }
         }
@@ -289,8 +289,8 @@ class SubdividedBezierPatchTest
             assertThat(patch.queryFirstHit(ray, query, first, boundary)).isEqualTo(RayFirstHitStatus.Hit);
             patch.queryFirstHit(ray, query, null, reversed);
             patch.queryFirstHit(ray, query, null, displaced);
-            reversed.normalReversed = !boundary.normalReversed;
-            displaced.t += 0.5;
+            reversed.setNormalReversed(!boundary.isNormalReversed());
+            displaced.setT(displaced.getT() + 0.5);
 
             // Action
             final RayFirstHitStatus status = patch.querySurfaceDetail(ray, boundary, hit);
@@ -299,11 +299,11 @@ class SubdividedBezierPatchTest
             // Assert
             assertThat(status).as("" + k).isEqualTo(RayFirstHitStatus.Hit);
             assertThat(hit.getHitDistance()).isEqualTo(first.getHitDistance());
-            expectNear(0, hit.point.subtract(first.point).length(), 0);
-            expectNear(0, hit.normal.subtract(first.normal).length(), 0);
+            expectNear(0, hit.getPoint().subtract(first.getPoint()).length(), 0);
+            expectNear(0, hit.getNormal().subtract(first.getNormal()).length(), 0);
             assertThat(hit.getRay().getT()).isEqualTo(first.getHitDistance());
             assertThat(reversedStatus).isEqualTo(RayFirstHitStatus.Hit);
-            expectNear(0, reversedHit.normal.add(hit.normal).length(), 1e-12);
+            expectNear(0, reversedHit.getNormal().add(hit.getNormal()).length(), 1e-12);
             assertThat(patch.querySurfaceDetail(ray, displaced, hit)).isEqualTo(RayFirstHitStatus.Indeterminate);
             assertThat(other.querySurfaceDetail(ray, boundary, hit)).isEqualTo(RayFirstHitStatus.InvalidInput);
             assertThat(patch.querySurfaceDetail(ray, boundary, null)).isEqualTo(RayFirstHitStatus.InvalidInput);

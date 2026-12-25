@@ -75,7 +75,7 @@ class MCPSceneSerializer
     */
     String toJson(int index)
     {
-        ArrayList<SimpleBody> bodies = scene.scene.getSimpleBodies();
+        ArrayList<SimpleBody> bodies = scene.getScene().getSimpleBodies();
         StringBuilder sb = new StringBuilder();
 
         if ( index >= bodies.size() ) {
@@ -96,7 +96,7 @@ class MCPSceneSerializer
         sb.append(']');
         if ( index < 0 ) {
             sb.append(",\"lights\":[");
-            ArrayList<Light> lights = scene.scene.getLights();
+            ArrayList<Light> lights = scene.getScene().getLights();
             for ( int i = 0; i < lights.size(); i++ ) {
                 if ( i > 0 ) {
                     sb.append(',');
@@ -230,7 +230,7 @@ class MCPSceneSerializer
                 if ( i > 0 ) {
                     sb.append(',');
                 }
-                sb.append('[').append(base.get(i).x).append(',').append(base.get(i).y)
+                sb.append('[').append(base.get(i).x()).append(',').append(base.get(i).y())
                     .append(']');
             }
             sb.append("]}");
@@ -384,7 +384,7 @@ class MCPSceneSerializer
                 if ( i > 0 ) {
                     sb.append(',');
                 }
-                sb.append("{\"type\":\"").append(curveTypeName(curve.types.get(i)))
+                sb.append("{\"type\":\"").append(curveTypeName(curve.getTypes().get(i)))
                     .append("\",\"vectors\":[");
                 Vector3Dd[] point = curve.getPoint(i);
                 for ( int j = 0; j < point.length; j++ ) {
@@ -423,10 +423,10 @@ class MCPSceneSerializer
             .append(ferguson ? "FERGUSON" : "BEZIER").append('"')
             .append(",\"approximationSteps\":").append(patch.getApproximationSteps());
         if ( full ) {
-            if ( ferguson && patch.contourCurve != null ) {
+            if ( ferguson && patch.getContourCurve() != null ) {
                 // ParametricBiCubicPatch.buildFergusonPatch(contourCurve)
                 sb.append(",\"contourCurve\":");
-                appendCurve(sb, patch.contourCurve);
+                appendCurve(sb, patch.getContourCurve());
             }
             else {
                 // ParametricBiCubicPatch.buildBezierPatch(controlMeshPoints)
@@ -468,8 +468,8 @@ class MCPSceneSerializer
                 if ( i > 0 ) {
                     sb.append(',');
                 }
-                sb.append("{\"id\":").append(vertex.id)
-                    .append(",\"position\":").append(MCPJson.vector(vertex.position))
+                sb.append("{\"id\":").append(vertex.getId())
+                    .append(",\"position\":").append(MCPJson.vector(vertex.getPosition()))
                     .append('}');
             }
             sb.append("],\"faces\":[");
@@ -478,14 +478,14 @@ class MCPSceneSerializer
                 if ( i > 0 ) {
                     sb.append(',');
                 }
-                sb.append("{\"id\":").append(face.id).append(",\"loops\":[");
-                for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                    _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
+                sb.append("{\"id\":").append(face.getId()).append(",\"loops\":[");
+                for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                    _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
                     if ( j > 0 ) {
                         sb.append(',');
                     }
                     sb.append('[');
-                    _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+                    _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
                     _PolyhedralBoundedSolidHalfEdge he = start;
                     boolean firstVertex = true;
                     while ( he != null ) {
@@ -493,7 +493,7 @@ class MCPSceneSerializer
                             sb.append(',');
                         }
                         firstVertex = false;
-                        sb.append(he.startingVertex.id);
+                        sb.append(he.getStartingVertex().getId());
                         he = he.next();
                         if ( he == start ) {
                             break;

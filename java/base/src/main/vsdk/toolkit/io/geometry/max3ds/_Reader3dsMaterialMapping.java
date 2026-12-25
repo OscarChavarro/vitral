@@ -18,8 +18,8 @@ final class _Reader3dsMaterialMapping
     private static final String MAPPING_TYPE =
         "vsdk.toolkit.io.geometry._Reader3dsMaterialMapping";
 
-    final String materialName;
-    final int[] triangles;
+    private final String materialName;
+    private final int[] triangles;
 
     private _Reader3dsMaterialMapping(String materialName, int[] triangles)
     {
@@ -30,7 +30,7 @@ final class _Reader3dsMaterialMapping
     static _Reader3dsMaterialMapping read(_Reader3dsChunk chunk)
         throws IOException
     {
-        PersistenceElement data = chunk.data;
+        PersistenceElement data = chunk.getData();
         try ( PersistenceLabel label = data.startLabel(
             MAPPING_TYPE, "materialMapping") ) {
             String materialName = data.readAsciiString();
@@ -42,5 +42,15 @@ final class _Reader3dsMaterialMapping
             }
             return new _Reader3dsMaterialMapping(materialName, triangles);
         }
+    }
+
+    public String getMaterialName()
+    {
+        return materialName;
+    }
+
+    public int[] getTriangles()
+    {
+        return triangles;
     }
 }

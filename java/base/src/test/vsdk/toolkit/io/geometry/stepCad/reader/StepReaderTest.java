@@ -121,11 +121,11 @@ class StepReaderTest
         // Assert
         for ( int i = 0; i < back.getVerticesList().size(); i++ ) {
             var vertex = back.getVerticesList().get(i);
-            assertThat(vertex.id).isEqualTo(i + 1);
-            assertThat(vertex.emanatingHalfEdge.startingVertex)
+            assertThat(vertex.getId()).isEqualTo(i + 1);
+            assertThat(vertex.getEmanatingHalfEdge().getStartingVertex())
                 .isSameAs(vertex);
         }
-        assertThat(back.getEdgesList().get(0).rightHalf.startingVertex.id)
+        assertThat(back.getEdgesList().get(0).getRightHalf().getStartingVertex().getId())
             .isEqualTo(1);
     }
 
@@ -144,12 +144,12 @@ class StepReaderTest
         assertThat(reversed).isNotEqualTo(text).contains(",.F.);");
         PolyhedralBoundedSolid same = read(text);
         assertThat(positions(back)).isEqualTo(positions(same));
-        var loop = back.getPolygonsList().get(0).boundariesList.get(0);
-        var sameLoop = same.getPolygonsList().get(0).boundariesList.get(0);
-        for ( int i = 0; i < loop.halfEdgesList.size(); i++ ) {
-            assertThat(loop.halfEdgesList.get(i).startingVertex.position)
-                .isEqualTo(sameLoop.halfEdgesList.get(i).startingVertex
-                    .position);
+        var loop = back.getPolygonsList().get(0).getBoundariesList().get(0);
+        var sameLoop = same.getPolygonsList().get(0).getBoundariesList().get(0);
+        for ( int i = 0; i < loop.getHalfEdgesList().size(); i++ ) {
+            assertThat(loop.getHalfEdgesList().get(i).getStartingVertex().getPosition())
+                .isEqualTo(sameLoop.getHalfEdgesList().get(i).getStartingVertex()
+                    .getPosition());
         }
         assertThat(PolyhedralBoundedSolidValidationEngine
             .validateIntermediate(back, false)).isTrue();
@@ -175,7 +175,7 @@ class StepReaderTest
             double top = 0;
             for ( int v = 0; v < back.getVerticesList().size(); v++ ) {
                 top = Math.max(top,
-                    back.getVerticesList().get(v).position.z());
+                    back.getVerticesList().get(v).getPosition().z());
             }
             assertThat(top).as(prefixes[i]).isEqualTo(3.0 * scales[i]);
         }

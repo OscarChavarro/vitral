@@ -27,7 +27,7 @@ import vsdk.transition.render.swing.SwingGuiCacheRenderer;
 
 public abstract class PanelManager extends JPanel implements ActionListener
 {
-    protected GuiCache parentGui;
+    private GuiCache parentGui;
     protected ArrayList<ViewerPanel> panels;
 
     protected int selectedViewerPanel;
@@ -248,5 +248,10 @@ public abstract class PanelManager extends JPanel implements ActionListener
             System.out.println("---------------------------------------------------------------------------");
         }
 
+    }
+
+    public GuiCache getParentGui()
+    {
+        return parentGui;
     }
 }

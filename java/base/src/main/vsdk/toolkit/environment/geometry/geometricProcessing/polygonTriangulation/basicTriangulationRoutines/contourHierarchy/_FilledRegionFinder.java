@@ -28,14 +28,14 @@ public final class _FilledRegionFinder {
 
         ArrayList<_FilledRegion> regions = new ArrayList<>();
         for (_ContourData contour : contours) {
-            if ((contour.depth % 2) == 0) {
+            if ((contour.getDepth() % 2) == 0) {
                 continue;
             }
             _FilledRegion region = new _FilledRegion(prepareContour(contour, true));
             if (region.getOuter().size() < 3) {
                 continue;
             }
-            for (int childIndex : contour.childContours) {
+            for (int childIndex : contour.getChildContours()) {
                 List<_IndexedVertex> hole = prepareContour(contours.get(childIndex), false);
                 if (hole.size() >= 3) {
                     region.getHoles().add(hole);
@@ -49,7 +49,7 @@ public final class _FilledRegionFinder {
     private static List<_IndexedVertex> prepareContour(
         _ContourData contour, boolean isCounterClockwise)
     {
-        List<_IndexedVertex> vertices = new ArrayList<>(contour.vertices);
+        List<_IndexedVertex> vertices = new ArrayList<>(contour.getVertices());
         normalizeOrientation(vertices, isCounterClockwise);
         return removeConsecutiveDuplicates(vertices);
     }
@@ -64,12 +64,12 @@ public final class _FilledRegionFinder {
         double maximumX = -Double.MAX_VALUE;
         double minimumY = Double.MAX_VALUE;
         double maximumY = -Double.MAX_VALUE;
-        for (_Polygon2DContour contour : input.loops) {
-            for (Vertex2D vertex : contour.vertices) {
-                minimumX = Math.min(minimumX, vertex.x);
-                maximumX = Math.max(maximumX, vertex.x);
-                minimumY = Math.min(minimumY, vertex.y);
-                maximumY = Math.max(maximumY, vertex.y);
+        for (_Polygon2DContour contour : input.getLoops()) {
+            for (Vertex2D vertex : contour.getVertices()) {
+                minimumX = Math.min(minimumX, vertex.getX());
+                maximumX = Math.max(maximumX, vertex.getX());
+                minimumY = Math.min(minimumY, vertex.getY());
+                maximumY = Math.max(maximumY, vertex.getY());
             }
         }
         double size = Math.max(maximumX - minimumX, maximumY - minimumY);
@@ -95,18 +95,18 @@ public final class _FilledRegionFinder {
         ArrayList<_ContourData> contours = new ArrayList<>();
         int flattenedIndex = 0;
 
-        for (_Polygon2DContour loop : input.loops) {
-            if (loop.vertices.isEmpty()) {
+        for (_Polygon2DContour loop : input.getLoops()) {
+            if (loop.getVertices().isEmpty()) {
                 continue;
             }
 
             _ContourData contour = new _ContourData();
-            for (Vertex2D vertex : loop.vertices) {
-                contour.vertices.add(new _IndexedVertex(
-                    scale * vertex.x, scale * vertex.y, flattenedIndex++));
+            for (Vertex2D vertex : loop.getVertices()) {
+                contour.getVertices().add(new _IndexedVertex(
+                    scale * vertex.getX(), scale * vertex.getY(), flattenedIndex++));
             }
-            contour.signedArea = signedArea(contour.vertices);
-            if (Math.abs(contour.signedArea) > EPSILON) {
+            contour.setSignedArea(signedArea(contour.getVertices()));
+            if (Math.abs(contour.getSignedArea()) > EPSILON) {
                 contours.add(contour);
             }
         }
@@ -117,7 +117,7 @@ public final class _FilledRegionFinder {
     private static void classifyContourHierarchy(ArrayList<_ContourData> contours) {
         for (int i = 0; i < contours.size(); i++) {
             _ContourData contour = contours.get(i);
-            _IndexedVertex probe = contour.vertices.get(0);
+            _IndexedVertex probe = contour.getVertices().get(0);
             double bestContainerArea = Double.POSITIVE_INFINITY;
 
             for (int j = 0; j < contours.size(); j++) {
@@ -126,15 +126,15 @@ public final class _FilledRegionFinder {
                 }
 
                 _ContourData candidate = contours.get(j);
-                double candidateAbsArea = Math.abs(candidate.signedArea);
-                if (candidateAbsArea <= Math.abs(contour.signedArea) + EPSILON) {
+                double candidateAbsArea = Math.abs(candidate.getSignedArea());
+                if (candidateAbsArea <= Math.abs(contour.getSignedArea()) + EPSILON) {
                     continue;
                 }
 
-                if (containsPoint(candidate.vertices, probe.x, probe.y)) {
+                if (containsPoint(candidate.getVertices(), probe.getX(), probe.getY())) {
                     if (candidateAbsArea < bestContainerArea) {
                         bestContainerArea = candidateAbsArea;
-                        contour.parentContour = j;
+                        contour.setParentContour(j);
                     }
                 }
             }
@@ -145,25 +145,25 @@ public final class _FilledRegionFinder {
         }
 
         for (int i = 0; i < contours.size(); i++) {
-            int parentIndex = contours.get(i).parentContour;
+            int parentIndex = contours.get(i).getParentContour();
             if (parentIndex >= 0) {
-                contours.get(parentIndex).childContours.add(i);
+                contours.get(parentIndex).getChildContours().add(i);
             }
         }
     }
 
     private static int computeDepth(ArrayList<_ContourData> contours, int contourIndex) {
         _ContourData contour = contours.get(contourIndex);
-        if (contour.depth >= 0) {
-            return contour.depth;
+        if (contour.getDepth() >= 0) {
+            return contour.getDepth();
         }
-        if (contour.parentContour < 0) {
-            contour.depth = 1;
+        if (contour.getParentContour() < 0) {
+            contour.setDepth(1);
         }
         else {
-            contour.depth = computeDepth(contours, contour.parentContour) + 1;
+            contour.setDepth(computeDepth(contours, contour.getParentContour()) + 1);
         }
-        return contour.depth;
+        return contour.getDepth();
     }
 
     private static void normalizeOrientation(List<_IndexedVertex> vertices, boolean wantCounterClockwise) {
@@ -183,8 +183,8 @@ public final class _FilledRegionFinder {
                 return true;
             }
 
-            boolean intersects = ((a.y > y) != (b.y > y)) &&
-                (x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x);
+            boolean intersects = ((a.getY() > y) != (b.getY() > y)) &&
+                (x < (b.getX() - a.getX()) * (y - a.getY()) / (b.getY() - a.getY()) + a.getX());
             if (intersects) {
                 inside = !inside;
             }
@@ -193,19 +193,19 @@ public final class _FilledRegionFinder {
     }
 
     public static boolean pointOnSegment(double x, double y, _IndexedVertex a, _IndexedVertex b) {
-        double areaTwice = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+        double areaTwice = (b.getX() - a.getX()) * (y - a.getY()) - (b.getY() - a.getY()) * (x - a.getX());
         if (Math.abs(areaTwice) > EPSILON) {
             return false;
         }
 
-        return x >= Math.min(a.x, b.x) - EPSILON &&
-            x <= Math.max(a.x, b.x) + EPSILON &&
-            y >= Math.min(a.y, b.y) - EPSILON &&
-            y <= Math.max(a.y, b.y) + EPSILON;
+        return x >= Math.min(a.getX(), b.getX()) - EPSILON &&
+            x <= Math.max(a.getX(), b.getX()) + EPSILON &&
+            y >= Math.min(a.getY(), b.getY()) - EPSILON &&
+            y <= Math.max(a.getY(), b.getY()) + EPSILON;
     }
 
     public static boolean samePoint(_IndexedVertex a, _IndexedVertex b) {
-        return Math.abs(a.x - b.x) <= EPSILON && Math.abs(a.y - b.y) <= EPSILON;
+        return Math.abs(a.getX() - b.getX()) <= EPSILON && Math.abs(a.getY() - b.getY()) <= EPSILON;
     }
 
     public static double signedArea(List<_IndexedVertex> vertices) {
@@ -213,7 +213,7 @@ public final class _FilledRegionFinder {
         for (int i = 0; i < vertices.size(); i++) {
             _IndexedVertex current = vertices.get(i);
             _IndexedVertex next = vertices.get((i + 1) % vertices.size());
-            area += current.x * next.y - next.x * current.y;
+            area += current.getX() * next.getY() - next.getX() * current.getY();
         }
         return area * 0.5;
     }

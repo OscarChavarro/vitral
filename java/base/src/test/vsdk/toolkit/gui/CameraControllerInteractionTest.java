@@ -119,7 +119,7 @@ class CameraControllerInteractionTest
     private static KeyEvent keyEvent(int keyCode)
     {
         KeyEvent event = new KeyEvent();
-        event.keycode = keyCode;
+        event.setKeycode(keyCode);
         return event;
     }
 

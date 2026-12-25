@@ -35,10 +35,10 @@ public class CsgRayEventQuery {
     cursors.clear();
     for (long i=0;i<leaves.size();++i) {
         final RaySolidClassification c =leaves.get(i).getClassification();
-        if (c.insideSegments.size()!=c.boundaries.size()+1) return RaySolidQueryStatus.Indeterminate;
-        for (long j=0;j<c.boundaries.size();++j) {
-            if (c.boundaries.get((int)(j)).geometry == null || !Double.isFinite(c.boundaries.get((int)(j)).t) ||
-                (j>0 && c.boundaries.get((int)(j)).t<c.boundaries.get((int)(j-1)).t) || c.insideSegments.get((int)(j)).booleanValue()==c.insideSegments.get((int)(j+1)).booleanValue())
+        if (c.getInsideSegments().size()!=c.getBoundaries().size()+1) return RaySolidQueryStatus.Indeterminate;
+        for (long j=0;j<c.getBoundaries().size();++j) {
+            if (c.getBoundaries().get((int)(j)).getGeometry() == null || !Double.isFinite(c.getBoundaries().get((int)(j)).getT()) ||
+                (j>0 && c.getBoundaries().get((int)(j)).getT()<c.getBoundaries().get((int)(j-1)).getT()) || c.getInsideSegments().get((int)(j)).booleanValue()==c.getInsideSegments().get((int)(j+1)).booleanValue())
                 return RaySolidQueryStatus.Indeterminate;
         }
         if (!cursors.add(new CsgRayEventCursor())) return RaySolidQueryStatus.Indeterminate;
@@ -51,16 +51,16 @@ public class CsgRayEventQuery {
     boolean found=false;
     for (long i=0;i<leaves.size() && i<cursors.size();++i) {
         final RaySolidClassification c =leaves.get(i).getClassification();
-        if (cursors.get((int)(i)).index<c.boundaries.size() && (!found || c.boundaries.get((int)(cursors.get((int)(i)).index)).t<t[0])) {
-            t[0]=c.boundaries.get((int)(cursors.get((int)(i)).index)).t; found=true;
+        if (cursors.get((int)(i)).getIndex()<c.getBoundaries().size() && (!found || c.getBoundaries().get((int)(cursors.get((int)(i)).getIndex())).getT()<t[0])) {
+            t[0]=c.getBoundaries().get((int)(cursors.get((int)(i)).getIndex())).getT(); found=true;
         }
     }
     if (!found) return false;
     for (long i=0;i<leaves.size() && i<cursors.size();++i) {
         final RaySolidClassification c =leaves.get(i).getClassification();
-        while (cursors.get((int)(i)).index<c.boundaries.size() && c.boundaries.get((int)(cursors.get((int)(i)).index)).t==t[0]) {
-            if (!group.add(new CsgRayEventReference(i,cursors.get((int)(i)).index))) { group.clear(); return false; }
-            ++cursors.get((int)(i)).index;
+        while (cursors.get((int)(i)).getIndex()<c.getBoundaries().size() && c.getBoundaries().get((int)(cursors.get((int)(i)).getIndex())).getT()==t[0]) {
+            if (!group.add(new CsgRayEventReference(i,cursors.get((int)(i)).getIndex()))) { group.clear(); return false; }
+            cursors.get((int)(i)).setIndex(cursors.get((int)(i)).getIndex() + 1);
         }
     }
     return true;

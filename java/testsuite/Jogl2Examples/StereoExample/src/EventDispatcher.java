@@ -40,7 +40,7 @@ public class EventDispatcher implements
         KeyEvent vsdke;
         vsdke = AwtSystem.awt2vsdkEvent(e);
 
-        switch ( vsdke.keycode ) {
+        switch ( vsdke.getKeycode() ) {
           case KeyEvent.KEY_ESC:
             System.exit(0);
             break;
@@ -95,12 +95,12 @@ public class EventDispatcher implements
             parent.createGUI();
             break;
           case KeyEvent.KEY_c:
-            if ( parent.stereoStrategy != null ) {
-                if ( parent.stereoStrategy.getSwapChannels() ) {
-                    parent.stereoStrategy.setSwapChannels(false);
+            if ( parent.getStereoStrategy() != null ) {
+                if ( parent.getStereoStrategy().getSwapChannels() ) {
+                    parent.getStereoStrategy().setSwapChannels(false);
                 }
                 else {
-                    parent.stereoStrategy.setSwapChannels(true);
+                    parent.getStereoStrategy().setSwapChannels(true);
                 }
             }
             break;

@@ -31,10 +31,10 @@ public class MeshKeyboardInteractionTechniques {
             return false;
         }
 
-        if ( event.keycode == KeyEvent.KEY_ESC ) {
+        if ( event.getKeycode() == KeyEvent.KEY_ESC ) {
             System.exit(0);
         }
-        if ( event.keycode == KeyEvent.KEY_I ) {
+        if ( event.getKeycode() == KeyEvent.KEY_I ) {
             System.out.println(model.getQualitySelection());
             return true;
         }

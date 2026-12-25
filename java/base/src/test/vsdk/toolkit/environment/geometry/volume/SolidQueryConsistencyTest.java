@@ -122,7 +122,7 @@ class SolidQueryConsistencyTest
             RayFirstHitStatus status =
                 solid.queryFirstHit(ray, everything, queryHit, boundary);
             RayCrossingSupport support = solid.emitRayCrossings(ray, everything,
-                crossing -> crossings.add(crossing.t));
+                crossing -> crossings.add(crossing.getT()));
 
             // Assert
             assertThat(hasDistance).as(description).isEqualTo(hasHit);
@@ -138,18 +138,18 @@ class SolidQueryConsistencyTest
             hits++;
             double t = hit.getRay().getT();
             assertThat(distanceHit.getHitDistance()).as(description).isCloseTo(t, within(EPSILON));
-            assertThat(boundary.t).as(description).isCloseTo(t, within(EPSILON));
+            assertThat(boundary.getT()).as(description).isCloseTo(t, within(EPSILON));
             assertThat(crossings.get(0)).as(description).isCloseTo(t, within(EPSILON));
-            assertThat(hit.normal.length()).as(description).isCloseTo(1, within(EPSILON));
-            assertThat(queryHit.normal.subtract(hit.normal).length())
+            assertThat(hit.getNormal().length()).as(description).isCloseTo(1, within(EPSILON));
+            assertThat(queryHit.getNormal().subtract(hit.getNormal()).length())
                 .as(description).isLessThan(EPSILON);
-            assertThat(hit.point.subtract(ray.getOrigin().add(
+            assertThat(hit.getPoint().subtract(ray.getOrigin().add(
                 ray.getDirection().multiply(t))).length()).as(description).isLessThan(EPSILON);
 
             // A hit goes in or out of the solid according to its origin
             GeometryContainment origin = solid.classifyPoint(ray.getOrigin(), TOLERANCE);
             if ( origin == GeometryContainment.Inside || origin == GeometryContainment.Outside ) {
-                double cosine = hit.normal.dotProduct(ray.getDirection());
+                double cosine = hit.getNormal().dotProduct(ray.getDirection());
                 assertThat(origin == GeometryContainment.Inside ? cosine : -cosine)
                     .as(description).isGreaterThan(-EPSILON);
             }
@@ -176,10 +176,10 @@ class SolidQueryConsistencyTest
 
             // Assert
             assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-            assertThat(result.insideSegments).hasSize(result.boundaries.size() + 1);
+            assertThat(result.getInsideSegments()).hasSize(result.getBoundaries().size() + 1);
             double start = 0;
-            for ( int i = 0; i < result.insideSegments.size(); i++ ) {
-                double next = i < result.boundaries.size() ? result.boundaries.get(i).t : end;
+            for ( int i = 0; i < result.getInsideSegments().size(); i++ ) {
+                double next = i < result.getBoundaries().size() ? result.getBoundaries().get(i).getT() : end;
                 assertThat(next).isGreaterThanOrEqualTo(start);
                 if ( next - start > 1e-3 ) {
                     Vector3Dd middle = ray.getOrigin().add(
@@ -187,12 +187,12 @@ class SolidQueryConsistencyTest
                     GeometryContainment containment = solid.classifyPoint(middle, TOLERANCE);
                     if ( containment == GeometryContainment.Inside ||
                          containment == GeometryContainment.Outside ) {
-                        assertThat(result.insideSegments.get(i))
+                        assertThat(result.getInsideSegments().get(i))
                             .as("%s at %s", ray.getOrigin(), middle)
                             .isEqualTo(containment == GeometryContainment.Inside);
                     }
                 }
-                if ( result.insideSegments.get(i) ) {
+                if ( result.getInsideSegments().get(i) ) {
                     insideSegments++;
                 }
                 start = next;
@@ -213,12 +213,12 @@ class SolidQueryConsistencyTest
         for ( Ray ray : createRays(solidCase) ) {
             RaySolidClassification result = new RaySolidClassification();
             solid.classifyRay(ray, new RayCrossingQuery(0, 40), result);
-            for ( int i = 0; i < result.boundaries.size(); i++ ) {
+            for ( int i = 0; i < result.getBoundaries().size(); i++ ) {
                 RayHit detail = new RayHit();
 
                 // Action
                 RayFirstHitStatus status =
-                    solid.querySurfaceDetail(ray, result.boundaries.get(i), detail);
+                    solid.querySurfaceDetail(ray, result.getBoundaries().get(i), detail);
 
                 // Assert
                 if ( status != RayFirstHitStatus.Hit ) {
@@ -226,8 +226,8 @@ class SolidQueryConsistencyTest
                     continue;
                 }
                 details++;
-                double cosine = detail.normal.dotProduct(ray.getDirection());
-                assertThat(result.insideSegments.get(i) ? cosine : -cosine)
+                double cosine = detail.getNormal().dotProduct(ray.getDirection());
+                assertThat(result.getInsideSegments().get(i) ? cosine : -cosine)
                     .as("%s %s", ray.getOrigin(), ray.getDirection()).isGreaterThan(-EPSILON);
             }
         }
@@ -245,7 +245,7 @@ class SolidQueryConsistencyTest
         for ( Ray candidate : createRays(solidCase) ) {
             all.clear();
             solid.emitRayCrossings(candidate,
-                new RayCrossingQuery(0, Double.POSITIVE_INFINITY), c -> all.add(c.t));
+                new RayCrossingQuery(0, Double.POSITIVE_INFINITY), c -> all.add(c.getT()));
             if ( !all.isEmpty() && all.get(0) > 1 ) {
                 ray = candidate;
                 break;
@@ -260,7 +260,7 @@ class SolidQueryConsistencyTest
             new RayCrossingQuery(first - 0.5, first + 1e-4), new RayHit(), new RayBoundary());
         List<Double> later = new ArrayList<>();
         solid.emitRayCrossings(ray, new RayCrossingQuery(first + 1e-6,
-            Double.POSITIVE_INFINITY), c -> later.add(c.t));
+            Double.POSITIVE_INFINITY), c -> later.add(c.getT()));
 
         // Assert
         assertThat(before).isEqualTo(RayFirstHitStatus.Miss);
@@ -293,7 +293,7 @@ class SolidQueryConsistencyTest
 
             // Action
             RayCrossingSupport support = solid.emitRayCrossings(rays[i], queries[i],
-                c -> crossings.add(c.t));
+                c -> crossings.add(c.getT()));
             RaySolidQueryStatus status = solid.classifyRay(rays[i], queries[i], classification);
             RayFirstHitStatus firstHit =
                 solid.queryFirstHit(rays[i], queries[i], new RayHit(), new RayBoundary());
@@ -303,7 +303,7 @@ class SolidQueryConsistencyTest
             assertThat(status).as("input %d", i).isEqualTo(RaySolidQueryStatus.InvalidInput);
             assertThat(firstHit).as("input %d", i).isEqualTo(RayFirstHitStatus.InvalidInput);
             assertThat(crossings).isEmpty();
-            assertThat(classification.insideSegments).isEmpty();
+            assertThat(classification.getInsideSegments()).isEmpty();
         }
     }
 

@@ -161,17 +161,17 @@ class _PolyhedralBoundedSolidIdNamespace
 
         for ( i = 0; i < solidToUpdate.getVerticesList().size(); i++ ) {
             v = solidToUpdate.getVerticesList().get(i);
-            v.id += referenceSolid.getMaxVertexId();
-            if ( v.id > solidToUpdate.getMaxVertexId() ) {
-                solidToUpdate.setMaxVertexId(v.id);
+            v.setId(v.getId() + referenceSolid.getMaxVertexId());
+            if ( v.getId() > solidToUpdate.getMaxVertexId() ) {
+                solidToUpdate.setMaxVertexId(v.getId());
             }
         }
 
         for ( i = 0; i < solidToUpdate.getPolygonsList().size(); i++ ) {
             f = solidToUpdate.getPolygonsList().get(i);
-            f.id += referenceSolid.getMaxFaceId();
-            if ( f.id > solidToUpdate.getMaxFaceId() ) {
-                solidToUpdate.setMaxFaceId(f.id);
+            f.setId(f.getId() + referenceSolid.getMaxFaceId());
+            if ( f.getId() > solidToUpdate.getMaxFaceId() ) {
+                solidToUpdate.setMaxFaceId(f.getId());
             }
         }
     }

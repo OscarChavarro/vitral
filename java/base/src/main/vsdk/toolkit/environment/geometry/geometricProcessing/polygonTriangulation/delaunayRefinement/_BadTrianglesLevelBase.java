@@ -105,13 +105,13 @@ public class _BadTrianglesLevelBase
 
         _Triangulation2.LocateType[] locateType = new _Triangulation2.LocateType[1];
         int[] locatedIndex = new int[1];
-        zone.locatedFace = triangulationRefImpl().locate(p, locateType, locatedIndex, fh);
-        zone.locateType = locateType[0];
-        zone.locatedIndex = locatedIndex[0];
+        zone.setLocatedFace(triangulationRefImpl().locate(p, locateType, locatedIndex, fh));
+        zone.setLocateType(locateType[0]);
+        zone.setLocatedIndex(locatedIndex[0]);
 
-        zone.parentFace = fh;
+        zone.setParentFace(fh);
 
-        triangulationRefImpl().getConflictsAndBoundary(p, zone.faces, zone.boundaryEdges, fh);
+        triangulationRefImpl().getConflictsAndBoundary(p, zone.getFaces(), zone.getBoundaryEdges(), fh);
         return zone;
     }
 
@@ -154,11 +154,11 @@ public class _BadTrianglesLevelBase
     /** Remove the conflicting faces from the bad faces map. */
     public void beforeInsertionImpl(_DelaunayMeshFaceBase2 f, Vector2Dd p, Zone zone) {
         // @todo Perhaps this function is useless.
-        for (int i = 0; i < zone.faces.size(); ++i) {
-            _DelaunayMeshFaceBase2 fh = zone.faces.get(i);
+        for (int i = 0; i < zone.getFaces().size(); ++i) {
+            _DelaunayMeshFaceBase2 fh = zone.getFaces().get(i);
             if (fh.isInDomain())
                 removeBadTriangle(fh);
-            if (zone.locateType != _Triangulation2.LocateType.VERTEX) {
+            if (zone.getLocateType() != _Triangulation2.LocateType.VERTEX) {
                 fh.setInDomain(false);
             }
         }
@@ -166,9 +166,9 @@ public class _BadTrianglesLevelBase
 
     /** Second part of the Bowyer-Watson insertion: joins the boundary of the hole with p. */
     public _DelaunayMeshVertexBase2 insertImpl(Vector2Dd p, Zone zone) {
-        if (zone.locateType == _Triangulation2.LocateType.VERTEX)
-            return zone.locatedFace.vertex(zone.locatedIndex);
-        _DelaunayMeshVertexBase2 v = triangulationRefImpl().starHole(p, zone.boundaryEdges, zone.faces);
+        if (zone.getLocateType() == _Triangulation2.LocateType.VERTEX)
+            return zone.getLocatedFace().vertex(zone.getLocatedIndex());
+        _DelaunayMeshVertexBase2 v = triangulationRefImpl().starHole(p, zone.getBoundaryEdges(), zone.getFaces());
         return v;
     }
 

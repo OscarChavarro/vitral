@@ -109,8 +109,8 @@ public class _MeshSizingField extends _SizingField2 {
             if (triangulation.isInfinite(e))
                 continue;
 
-            _DelaunayMeshFaceBase2 f1 = e.first;
-            _DelaunayMeshFaceBase2 f2 = e.first.neighbor(e.second);
+            _DelaunayMeshFaceBase2 f1 = e.getFirst();
+            _DelaunayMeshFaceBase2 f2 = e.getFirst().neighbor(e.getSecond());
             if (f1.isInDomain() || f2.isInDomain()) {
                 sumOfLengths += length(e);
                 ++nb;
@@ -125,8 +125,8 @@ public class _MeshSizingField extends _SizingField2 {
     }
 
     private double length(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
-        Vector2Dd p1 = e.first.vertex(_TriangulationCwCcw2.cw(e.second)).point();
-        Vector2Dd p2 = e.first.vertex(_TriangulationCwCcw2.ccw(e.second)).point();
+        Vector2Dd p1 = e.getFirst().vertex(_TriangulationCwCcw2.cw(e.getSecond())).point();
+        Vector2Dd p2 = e.getFirst().vertex(_TriangulationCwCcw2.ccw(e.getSecond())).point();
         return Math.sqrt(_PlanarConstructions.squaredDistance(p1, p2));
     }
 }

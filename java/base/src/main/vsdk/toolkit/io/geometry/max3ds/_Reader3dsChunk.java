@@ -60,10 +60,10 @@ final class _Reader3dsChunk
     static final int ID_COLOR_BYTES = 0x0011;
     static final int ID_PERCENTAGE = 0x0030;
 
-    final PersistenceElement data;
-    final int id;
+    private final PersistenceElement data;
+    private final int id;
     /** The position after the chunk, within the chunk that holds it. */
-    final long end;
+    private final long end;
 
     private _Reader3dsChunk(PersistenceElement data, int id, long end)
     {
@@ -118,5 +118,20 @@ final class _Reader3dsChunk
     long remaining() throws IOException
     {
         return end - data.position();
+    }
+
+    public PersistenceElement getData()
+    {
+        return data;
+    }
+
+    public int getId()
+    {
+        return id;
+    }
+
+    public long getEnd()
+    {
+        return end;
     }
 }

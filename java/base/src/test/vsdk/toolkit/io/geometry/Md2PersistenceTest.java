@@ -151,15 +151,15 @@ class Md2PersistenceTest
 
         // Assert
         assertThat(read).isTrue();
-        assertThat(mesh.numVertices).isEqualTo(365);
-        assertThat(mesh.texCoords).hasSize(2 * 307);
-        assertThat(mesh.triangles).hasNumberOfRows(2 * 634);
-        assertThat(mesh.frameVertices).hasSize(198);
-        assertThat(mesh.frameNames).hasSize(198);
-        assertThat(mesh.glCmdVertIndexStrip).hasSize(32);
-        assertThat(mesh.glCmdTexCoordsFan).hasSize(208);
-        assertThat(mesh.skins).hasSize(1);
-        assertThat(mesh.skins[0]).isNotNull();
+        assertThat(mesh.getNumVertices()).isEqualTo(365);
+        assertThat(mesh.getTexCoords()).hasSize(2 * 307);
+        assertThat(mesh.getTriangles()).hasNumberOfRows(2 * 634);
+        assertThat(mesh.getFrameVertices()).hasSize(198);
+        assertThat(mesh.getFrameNames()).hasSize(198);
+        assertThat(mesh.getGlCmdVertIndexStrip()).hasSize(32);
+        assertThat(mesh.getGlCmdTexCoordsFan()).hasSize(208);
+        assertThat(mesh.getSkins()).hasSize(1);
+        assertThat(mesh.getSkins()[0]).isNotNull();
     }
 
     private static int verticesOf(List<int[]> commands)
@@ -195,10 +195,10 @@ class Md2PersistenceTest
                 labels.merge(e.labelName(), 1, Integer::sum);
             }
         }
-        int commands = mesh.glCmdVertIndexStrip.size() +
-            mesh.glCmdVertIndexFan.size();
-        int commandVertices = verticesOf(mesh.glCmdVertIndexStrip) +
-            verticesOf(mesh.glCmdVertIndexFan);
+        int commands = mesh.getGlCmdVertIndexStrip().size() +
+            mesh.getGlCmdVertIndexFan().size();
+        int commandVertices = verticesOf(mesh.getGlCmdVertIndexStrip()) +
+            verticesOf(mesh.getGlCmdVertIndexFan());
         assertThat(commands + 3 * commandVertices + 1).isEqualTo(3583);
         assertThat(reads).containsExactlyInAnyOrderEntriesOf(Map.of(
             PersistenceDataType.INT32, 17 + commands + 1 + commandVertices,
@@ -285,21 +285,21 @@ class Md2PersistenceTest
         Md2Mesh mesh = read(model, "");
 
         // Assert
-        assertThat(mesh.skinNames).containsExactly("models/skin.pcx");
-        assertThat(mesh.texCoords).containsExactly(-0.25f, 0.5f, 1, 2);
-        assertThat(mesh.triangles).isDeepEqualTo(
+        assertThat(mesh.getSkinNames()).containsExactly("models/skin.pcx");
+        assertThat(mesh.getTexCoords()).containsExactly(-0.25f, 0.5f, 1, 2);
+        assertThat(mesh.getTriangles()).isDeepEqualTo(
             new int[][] {{0, 1, 65535}, {1, 0, 1}});
-        assertThat(mesh.frameNames).containsExactly("stand01");
-        assertThat(mesh.frameVertices.get(0)).containsExactly(
+        assertThat(mesh.getFrameNames()).containsExactly("stand01");
+        assertThat(mesh.getFrameVertices().get(0)).containsExactly(
             11, 4, 126.5f, 10, 0, -1);
-        assertThat(mesh.frameNormalIndices.get(0))
+        assertThat(mesh.getFrameNormalIndices().get(0))
             .containsExactly((short)7, (short)161);
-        assertThat(mesh.glCmdTexCoordsStrip.get(0))
+        assertThat(mesh.getGlCmdTexCoordsStrip().get(0))
             .containsExactly(0.25f, 0.5f, 0.75f, 1);
-        assertThat(mesh.glCmdVertIndexStrip.get(0)).containsExactly(0, 1);
-        assertThat(mesh.glCmdVertIndexFan.get(0)).containsExactly(1);
-        assertThat(mesh.skins).hasSize(1);
-        assertThat(mesh.skins[0]).isNull();
+        assertThat(mesh.getGlCmdVertIndexStrip().get(0)).containsExactly(0, 1);
+        assertThat(mesh.getGlCmdVertIndexFan().get(0)).containsExactly(1);
+        assertThat(mesh.getSkins()).hasSize(1);
+        assertThat(mesh.getSkins()[0]).isNull();
     }
 
     @Test
@@ -313,9 +313,9 @@ class Md2PersistenceTest
         Md2Mesh mesh = read(model, MD2_FOLDER + "missing.dds");
 
         // Assert
-        assertThat(mesh.skinNames).isEmpty();
-        assertThat(mesh.skins).hasSize(1);
-        assertThat(mesh.skins[0].getXSize()).isEqualTo(64);
+        assertThat(mesh.getSkinNames()).isEmpty();
+        assertThat(mesh.getSkins()).hasSize(1);
+        assertThat(mesh.getSkins()[0].getXSize()).isEqualTo(64);
     }
 
     @Test
@@ -378,9 +378,9 @@ class Md2PersistenceTest
 
         // Assert
         assertThat(read).isTrue();
-        assertThat(mesh.glCmdIsStrip).containsExactly(false, true);
-        assertThat(mesh.glCmdVertIndexFan).hasSize(1);
-        assertThat(mesh.glCmdVertIndexStrip).hasSize(1);
-        assertThat(mesh.glCmdVertIndexStrip.get(0)).containsExactly(0, 1, 2);
+        assertThat(mesh.getGlCmdIsStrip()).containsExactly(false, true);
+        assertThat(mesh.getGlCmdVertIndexFan()).hasSize(1);
+        assertThat(mesh.getGlCmdVertIndexStrip()).hasSize(1);
+        assertThat(mesh.getGlCmdVertIndexStrip().get(0)).containsExactly(0, 1, 2);
     }
 }

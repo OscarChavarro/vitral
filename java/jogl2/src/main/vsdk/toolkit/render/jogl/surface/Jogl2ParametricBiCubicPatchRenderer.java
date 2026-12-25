@@ -198,36 +198,36 @@ public class Jogl2ParametricBiCubicPatchRenderer extends Jogl2Renderer {
                                        Camera c, RendererConfiguration q,
                                        ColorRgb color) {
         // Now we draw the points
-        if ( patch.type == ParametricCurve.BEZIER ) {
+        if ( patch.getType() == ParametricCurve.BEZIER ) {
             gl.glDisable(GL2.GL_LIGHTING);
             gl.glColor3d(color.r(), color.g(), color.b());
             gl.glLineWidth(1);
             for (int i = 0; i < 4; i++) {
                 gl.glBegin(GL.GL_LINE_STRIP);
                 for (int j = 0; j < 4; j++) {
-                    gl.glVertex3d(patch.geometryMatrixX.get(i, j), patch.geometryMatrixY.get(i, j),
-                                  patch.geometryMatrixZ.get(i, j));
+                    gl.glVertex3d(patch.getGeometryMatrixX().get(i, j), patch.getGeometryMatrixY().get(i, j),
+                                  patch.getGeometryMatrixZ().get(i, j));
                 }
                 gl.glEnd();
             }
             for (int i = 0; i < 4; i++) {
                 gl.glBegin(GL.GL_LINE_STRIP);
                 for (int j = 0; j < 4; j++) {
-                    gl.glVertex3d(patch.geometryMatrixX.get(j, i), patch.geometryMatrixY.get(j, i),
-                                  patch.geometryMatrixZ.get(j, i));
+                    gl.glVertex3d(patch.getGeometryMatrixX().get(j, i), patch.getGeometryMatrixY().get(j, i),
+                                  patch.getGeometryMatrixZ().get(j, i));
                 }
                 gl.glEnd();
             }
 
-            Jogl2ParametricCurveRenderer.drawPoints(gl, patch.contourCurve.points);
+            Jogl2ParametricCurveRenderer.drawPoints(gl, patch.getContourCurve().getPoints());
 
         }
-        else if (patch.type == ParametricCurve.HERMITE) {
+        else if (patch.getType() == ParametricCurve.HERMITE) {
             // Now we draw the points
             ParametricCurve c1 = new ParametricCurve();
-            c1.addPoint(patch.contourCurve.getPoint(0), ParametricCurve.HERMITE);
-            c1.addPoint(patch.contourCurve.getPoint(1), ParametricCurve.HERMITE);
-            c1.addPoint(patch.contourCurve.getPoint(3), ParametricCurve.HERMITE);
+            c1.addPoint(patch.getContourCurve().getPoint(0), ParametricCurve.HERMITE);
+            c1.addPoint(patch.getContourCurve().getPoint(1), ParametricCurve.HERMITE);
+            c1.addPoint(patch.getContourCurve().getPoint(3), ParametricCurve.HERMITE);
 
             Jogl2ParametricCurveRenderer.draw(gl, c1, c, q,
                                                   new ColorRgb(1, 0.4, 0.5));
@@ -235,17 +235,17 @@ public class Jogl2ParametricBiCubicPatchRenderer extends Jogl2Renderer {
 
             c1 = new ParametricCurve();
             Vector3Dd[] v3 = new Vector3Dd[] {
-                patch.contourCurve.getPoint(4)[0], patch.contourCurve.getPoint(4)[2],
-                patch.contourCurve.getPoint(4)[1]};
+                patch.getContourCurve().getPoint(4)[0], patch.getContourCurve().getPoint(4)[2],
+                patch.getContourCurve().getPoint(4)[1]};
             c1.addPoint(v3, ParametricCurve.HERMITE);
 
             v3 = new Vector3Dd[] {
-                patch.contourCurve.getPoint(2)[0], patch.contourCurve.getPoint(2)[2],
-                patch.contourCurve.getPoint(2)[1]};
+                patch.getContourCurve().getPoint(2)[0], patch.getContourCurve().getPoint(2)[2],
+                patch.getContourCurve().getPoint(2)[1]};
             c1.addPoint(v3, ParametricCurve.HERMITE);
             v3 = new Vector3Dd[] {
-                patch.contourCurve.getPoint(3)[0], patch.contourCurve.getPoint(3)[2],
-                patch.contourCurve.getPoint(3)[1]};
+                patch.getContourCurve().getPoint(3)[0], patch.getContourCurve().getPoint(3)[2],
+                patch.getContourCurve().getPoint(3)[1]};
             c1.addPoint(v3, ParametricCurve.HERMITE);
             Jogl2ParametricCurveRenderer.draw(gl, c1, c, q,
                                                   new ColorRgb(0.5, 0.5, 0.8));
@@ -255,10 +255,10 @@ public class Jogl2ParametricBiCubicPatchRenderer extends Jogl2Renderer {
         else {
 
             // Now we draw the points
-            Jogl2ParametricCurveRenderer.draw(gl, patch.contourCurve, c, q,
+            Jogl2ParametricCurveRenderer.draw(gl, patch.getContourCurve(), c, q,
                                                   new ColorRgb(1, 1, 1));
             Jogl2ParametricCurveRenderer.drawControlPointsCurve(gl,
-                                                                    patch.contourCurve);
+                                                                    patch.getContourCurve());
         }
     }
 

@@ -151,7 +151,7 @@ public class RotateGizmoInteractionTechnique {
 
         Vector3Dd axis;
 
-        switch ( keyEvent.unicodeId ) {
+        switch ( keyEvent.getUnicodeId() ) {
           case 'x', 'X' -> axis = new Vector3Dd(1, 0, 0);
           case 'y', 'Y' -> axis = new Vector3Dd(0, 1, 0);
           case 'z', 'Z' -> axis = new Vector3Dd(0, 0, 1);
@@ -160,7 +160,7 @@ public class RotateGizmoInteractionTechnique {
           }
         }
 
-        double angle = Character.isUpperCase(keyEvent.unicodeId) ?
+        double angle = Character.isUpperCase(keyEvent.getUnicodeId()) ?
             KEY_ROTATION_STEP : -KEY_ROTATION_STEP;
         Matrix4x4d delta = new Matrix4x4d().axisRotation(angle, axis);
 

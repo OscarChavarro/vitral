@@ -53,15 +53,15 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered positively oriented.
-    public _PolyhedralBoundedSolidHalfEdge rightHalf;
+    private _PolyhedralBoundedSolidHalfEdge rightHalf;
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered negatively oriented.
-    public _PolyhedralBoundedSolidHalfEdge leftHalf;
+    private _PolyhedralBoundedSolidHalfEdge leftHalf;
 
     //
-    public int id;
-    public ColorRgb debugColor;
+    private int id;
+    private ColorRgb debugColor;
     private static int currentId = 1;
 
     //=================================================================
@@ -87,7 +87,7 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
         if ( leftHalf == null ) {
             return -1;
         }
-        return leftHalf.startingVertex.id;
+        return leftHalf.getStartingVertex().getId();
     }
 
     public int getStartingVertexId()
@@ -95,7 +95,7 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
         if ( rightHalf == null ) {
             return -1;
         }
-        return rightHalf.startingVertex.id;
+        return rightHalf.getStartingVertex().getId();
     }
 
     @Override
@@ -107,7 +107,7 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
             msg = msg + "null. ";
         }
         else {
-            msg = msg + "vertex " + leftHalf.startingVertex.id;
+            msg = msg + "vertex " + leftHalf.getStartingVertex().getId();
         }
 
         msg = msg + " / Half2: ";
@@ -116,9 +116,49 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
             msg = msg + "null. ";
         }
         else {
-            msg = msg + "vertex " + rightHalf.startingVertex.id;
+            msg = msg + "vertex " + rightHalf.getStartingVertex().getId();
         }
 
         return msg;
+    }
+
+    public _PolyhedralBoundedSolidHalfEdge getRightHalf()
+    {
+        return rightHalf;
+    }
+
+    public void setRightHalf(_PolyhedralBoundedSolidHalfEdge value)
+    {
+        rightHalf = value;
+    }
+
+    public _PolyhedralBoundedSolidHalfEdge getLeftHalf()
+    {
+        return leftHalf;
+    }
+
+    public void setLeftHalf(_PolyhedralBoundedSolidHalfEdge value)
+    {
+        leftHalf = value;
+    }
+
+    public int getId()
+    {
+        return id;
+    }
+
+    public void setId(int value)
+    {
+        id = value;
+    }
+
+    public ColorRgb getDebugColor()
+    {
+        return debugColor;
+    }
+
+    public void setDebugColor(ColorRgb value)
+    {
+        debugColor = value;
     }
 }

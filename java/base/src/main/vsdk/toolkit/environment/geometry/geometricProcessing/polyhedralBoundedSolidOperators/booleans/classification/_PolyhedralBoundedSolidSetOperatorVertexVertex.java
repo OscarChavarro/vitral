@@ -13,12 +13,32 @@ program [MANT1988].15.1.
 public class _PolyhedralBoundedSolidSetOperatorVertexVertex
     extends _PolyhedralBoundedSolidOperator
 {
-    public _PolyhedralBoundedSolidVertex va;
-    public _PolyhedralBoundedSolidVertex vb;
+    private _PolyhedralBoundedSolidVertex va;
+    private _PolyhedralBoundedSolidVertex vb;
 
     public String toString()
     {
         String msg = "(" + va + ") / (" + vb + "}";
         return msg;
+    }
+
+    public _PolyhedralBoundedSolidVertex getVa()
+    {
+        return va;
+    }
+
+    public void setVa(_PolyhedralBoundedSolidVertex value)
+    {
+        va = value;
+    }
+
+    public _PolyhedralBoundedSolidVertex getVb()
+    {
+        return vb;
+    }
+
+    public void setVb(_PolyhedralBoundedSolidVertex value)
+    {
+        vb = value;
     }
 }

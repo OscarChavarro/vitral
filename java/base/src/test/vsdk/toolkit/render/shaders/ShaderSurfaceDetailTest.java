@@ -43,11 +43,11 @@ class ShaderSurfaceDetailTest
         Fixture()
         {
             lights.add(new PointLight(new Vector3Dd(0, 0, 10), new ColorRgb(1, 0.5, 0.25)));
-            hit.point = new Vector3Dd(0, 0, 0);
-            hit.normal = new Vector3Dd(0, 0, 1);
-            hit.tangent = new Vector3Dd(1, 0, 0);
-            hit.u = 0.5;
-            hit.v = 0.5;
+            hit.setPoint(new Vector3Dd(0, 0, 0));
+            hit.setNormal(new Vector3Dd(0, 0, 1));
+            hit.setTangent(new Vector3Dd(1, 0, 0));
+            hit.setU(0.5);
+            hit.setV(0.5);
         }
 
         Shader.LocalShadingResult shade(Shader shader, SurfaceAppearance surface)
@@ -173,7 +173,7 @@ class ShaderSurfaceDetailTest
         Fixture fixture = new Fixture();
         RGBImageUncompressed image = redAndBlue();
         SimpleMaterial material = matte();
-        fixture.hit.u = 0.75;
+        fixture.hit.setU(0.75);
         ConstantTextureShader shader = new ConstantTextureShader();
         ConstantShader withoutTexture = new ConstantShader();
 
@@ -196,7 +196,7 @@ class ShaderSurfaceDetailTest
         Fixture fixture = new Fixture();
         RGBImageUncompressed image = redAndBlue();
         SimpleMaterial material = matte().withSpecular(new ColorRgb(0.3, 0.3, 0.3));
-        fixture.hit.u = 0.25;
+        fixture.hit.setU(0.25);
         PhongTextureShader phong = new PhongTextureShader();
         PhongShader withoutTexture = new PhongShader();
 
@@ -242,7 +242,7 @@ class ShaderSurfaceDetailTest
         // 1. Arrange: no map, a map without normals, and a tangent along the normal
         Fixture fixture = new Fixture();
         Fixture withoutTangent = new Fixture();
-        withoutTangent.hit.tangent = new Vector3Dd(0, 0, 1);
+        withoutTangent.hit.setTangent(new Vector3Dd(0, 0, 1));
         SimpleMaterial material = matte();
         NormalMap zeros = new NormalMap();
         zeros.init(2, 2);
@@ -268,7 +268,7 @@ class ShaderSurfaceDetailTest
         MicroFacetedMaterial metal = new MicroFacetedMaterial();
         SimpleMaterial plastic = matte().withSpecular(new ColorRgb(0.3, 0.2, 0.1));
         RGBImageUncompressed image = redAndBlue();
-        fixture.hit.u = 0.75;
+        fixture.hit.setU(0.75);
         CookTorranceShader shader = new CookTorranceShader(true, false);
 
         // Action

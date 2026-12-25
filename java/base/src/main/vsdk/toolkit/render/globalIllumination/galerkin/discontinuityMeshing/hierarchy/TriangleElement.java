@@ -68,7 +68,7 @@ public final class TriangleElement {
         }
         final Vector2Dd ab = b.subtract(a);
         final Vector2Dd ac = c.subtract(a);
-        area = 0.5 * Math.abs(ab.x * ac.y - ab.y * ac.x);
+        area = 0.5 * Math.abs(ab.x() * ac.y() - ab.y() * ac.x());
     }
 
     public int getId() {
@@ -130,7 +130,7 @@ public final class TriangleElement {
             final Vector2Dd q = planeVertex[(i + 1) % 3];
             final Vector2Dd edge = q.subtract(p);
             final Vector2Dd toPoint = point.subtract(p);
-            final double cross = edge.x * toPoint.y - edge.y * toPoint.x;
+            final double cross = edge.x() * toPoint.y() - edge.y() * toPoint.x();
             if ( cross < -tolerance * edge.length() ) {
                 return false;
             }

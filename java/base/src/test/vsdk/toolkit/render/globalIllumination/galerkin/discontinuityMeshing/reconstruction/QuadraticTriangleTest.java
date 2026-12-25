@@ -14,7 +14,7 @@ The quadratic interpolation of the local mesh reproduces quadratic functions.
 */
 class QuadraticTriangleTest {
     private static double quadratic(final Vector2Dd p) {
-        return 5.0 + 0.5 * p.x - 0.25 * p.y + 0.3 * p.x * p.x + 0.7 * p.x * p.y - 0.2 * p.y * p.y;
+        return 5.0 + 0.5 * p.x() - 0.25 * p.y() + 0.3 * p.x() * p.x() + 0.7 * p.x() * p.y() - 0.2 * p.y() * p.y();
     }
 
     @Test
@@ -51,7 +51,7 @@ class QuadraticTriangleTest {
         }
         double[] outside = new double[3];
         expectLt(triangle.barycentric(new Vector2Dd(9, 9), outside), 0.0);
-        expectDoubleEq(3.0, triangle.getVertex(1).x);
+        expectDoubleEq(3.0, triangle.getVertex(1).x());
     }
 
     @Test

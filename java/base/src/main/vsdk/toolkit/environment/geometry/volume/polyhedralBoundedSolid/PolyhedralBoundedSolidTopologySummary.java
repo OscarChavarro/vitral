@@ -117,8 +117,8 @@ public final class PolyhedralBoundedSolidTopologySummary
         int invalidAdjacencies = 0;
         for ( i = 0; i < edgeCount; i++ ) {
             _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            _PolyhedralBoundedSolidFace leftFace = faceOf(edge.leftHalf);
-            _PolyhedralBoundedSolidFace rightFace = faceOf(edge.rightHalf);
+            _PolyhedralBoundedSolidFace leftFace = faceOf(edge.getLeftHalf());
+            _PolyhedralBoundedSolidFace rightFace = faceOf(edge.getRightHalf());
             Integer leftIndex = faceIndexes.get(leftFace);
             Integer rightIndex = faceIndexes.get(rightFace);
             if ( leftIndex == null || rightIndex == null ) {
@@ -170,7 +170,7 @@ public final class PolyhedralBoundedSolidTopologySummary
             boolean closed = true;
 
             for ( _PolyhedralBoundedSolidFace face : faces ) {
-                adjustedFaceTerm += 2 - face.boundariesList.size();
+                adjustedFaceTerm += 2 - face.getBoundariesList().size();
                 collectFaceVertices(face, shellVertices);
             }
             totalAdjustedFaceTerm += adjustedFaceTerm;
@@ -179,9 +179,9 @@ public final class PolyhedralBoundedSolidTopologySummary
                 _PolyhedralBoundedSolidEdge edge =
                     solid.getEdgesList().get(i);
                 _PolyhedralBoundedSolidFace leftFace =
-                    faceOf(edge.leftHalf);
+                    faceOf(edge.getLeftHalf());
                 _PolyhedralBoundedSolidFace rightFace =
-                    faceOf(edge.rightHalf);
+                    faceOf(edge.getRightHalf());
                 boolean touchesShell = faceSet.contains(leftFace) ||
                     faceSet.contains(rightFace);
                 if ( !touchesShell ) {
@@ -193,8 +193,8 @@ public final class PolyhedralBoundedSolidTopologySummary
                      !faceSet.contains(rightFace) ) {
                     closed = false;
                 }
-                collectVertex(edge.leftHalf, shellVertices);
-                collectVertex(edge.rightHalf, shellVertices);
+                collectVertex(edge.getLeftHalf(), shellVertices);
+                collectVertex(edge.getRightHalf(), shellVertices);
             }
 
             int chi = shellVertices.size() - shellEdges.size() +
@@ -287,18 +287,18 @@ public final class PolyhedralBoundedSolidTopologySummary
     private static _PolyhedralBoundedSolidFace faceOf(
         _PolyhedralBoundedSolidHalfEdge halfEdge)
     {
-        if ( halfEdge == null || halfEdge.parentLoop == null ) {
+        if ( halfEdge == null || halfEdge.getParentLoop() == null ) {
             return null;
         }
-        return halfEdge.parentLoop.parentFace;
+        return halfEdge.getParentLoop().getParentFace();
     }
 
     private static void collectVertex(
         _PolyhedralBoundedSolidHalfEdge halfEdge,
         Set<_PolyhedralBoundedSolidVertex> vertices)
     {
-        if ( halfEdge != null && halfEdge.startingVertex != null ) {
-            vertices.add(halfEdge.startingVertex);
+        if ( halfEdge != null && halfEdge.getStartingVertex() != null ) {
+            vertices.add(halfEdge.getStartingVertex());
         }
     }
 
@@ -308,12 +308,12 @@ public final class PolyhedralBoundedSolidTopologySummary
     {
         int i;
         int j;
-        for ( i = 0; i < face.boundariesList.size(); i++ ) {
+        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
             for ( j = 0;
-                  j < face.boundariesList.get(i).halfEdgesList.size();
+                  j < face.getBoundariesList().get(i).getHalfEdgesList().size();
                   j++ ) {
                 collectVertex(
-                    face.boundariesList.get(i).halfEdgesList.get(j),
+                    face.getBoundariesList().get(i).getHalfEdgesList().get(j),
                     vertices);
             }
         }

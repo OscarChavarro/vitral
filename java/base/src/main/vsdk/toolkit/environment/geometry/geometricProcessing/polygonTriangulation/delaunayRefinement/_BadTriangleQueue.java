@@ -104,12 +104,12 @@ public class _BadTriangleQueue {
         Entry entry = new Entry(face, quality);
         entry.positionNode = byPosition.add(entry, new PositionLess());
         _Treap.Node<Entry> next = byPosition.next(entry.positionNode);
-        if (next == null || quality.isLessThan(next.value.quality))
+        if (next == null || quality.isLessThan(next.getValue().quality))
             entry.qualityNode = byQuality.add(entry, new IsWorse());
-        else if (next.value.quality.isLessThan(quality))
+        else if (next.getValue().quality.isLessThan(quality))
             entry.qualityNode = byQuality.add(entry, new IsNotBetter());
         else
-            entry.qualityNode = byQuality.addBefore(entry, next.value.qualityNode);
+            entry.qualityNode = byQuality.addBefore(entry, next.getValue().qualityNode);
         entries.set(face, entry);
     }
 
@@ -127,11 +127,11 @@ public class _BadTriangleQueue {
     }
 
     public _DelaunayMeshFaceBase2 front() {
-        return byQuality.first().value.face;
+        return byQuality.first().getValue().face;
     }
 
     public _DelaunayMeshSizeCriteria2.Quality frontQuality() {
-        return byQuality.first().value.quality;
+        return byQuality.first().getValue().quality;
     }
 
     public void popFront() {

@@ -99,9 +99,9 @@ class ReaderPlyTest
         ReaderPlyResult result = read(source);
 
         // Assert
-        assertThat(result.pointCloud).hasSize(4);
-        assertThat(result.pointCloud.get(2).z()).isEqualTo(1.0);
-        assertThat(result.triangleMesh.getTriangleIndexes())
+        assertThat(result.getPointCloud()).hasSize(4);
+        assertThat(result.getPointCloud().get(2).z()).isEqualTo(1.0);
+        assertThat(result.getTriangleMesh().getTriangleIndexes())
             .containsExactly(0, 1, 2, 0, 2, 3);
     }
 
@@ -126,10 +126,10 @@ class ReaderPlyTest
         ReaderPlyResult result = read(source);
 
         // Assert
-        assertThat(result.pointCloud).hasSize(4);
-        assertPoint(result.pointCloud.get(2), 1, 1, 0);
-        assertPoint(result.pointCloud.get(3), 0, 1, 0);
-        TriangleMesh mesh = result.triangleMesh;
+        assertThat(result.getPointCloud()).hasSize(4);
+        assertPoint(result.getPointCloud().get(2), 1, 1, 0);
+        assertPoint(result.getPointCloud().get(3), 0, 1, 0);
+        TriangleMesh mesh = result.getTriangleMesh();
         assertThat(mesh.getTriangleIndexes()).containsExactly(0, 1, 2, 0, 2, 3);
         assertThat(mesh.getName()).isEqualTo("PLY mesh");
         assertThat(mesh.getVertexNormals()).hasSize(12);
@@ -149,11 +149,11 @@ class ReaderPlyTest
             ReaderPlyResult result = read(source);
 
             // Assert
-            assertThat(result.pointCloud).as(order.toString()).hasSize(5);
+            assertThat(result.getPointCloud()).as(order.toString()).hasSize(5);
             for ( int i = 0; i < 5; i++ ) {
-                assertPoint(result.pointCloud.get(i), i, i * 0.5, -i * 0.25);
+                assertPoint(result.getPointCloud().get(i), i, i * 0.5, -i * 0.25);
             }
-            assertThat(result.triangleMesh.getTriangleIndexes())
+            assertThat(result.getTriangleMesh().getTriangleIndexes())
                 .containsExactly(0, 1, 2, 0, 2, 3, 0, 3, 4);
         }
     }
@@ -177,11 +177,11 @@ class ReaderPlyTest
         ReaderPlyResult outOfRangeResult = read(outOfRange);
 
         // Assert
-        assertThat(pointsResult.pointCloud).hasSize(2);
-        assertPoint(pointsResult.pointCloud.get(1), 4, 5, 6);
-        assertThat(pointsResult.triangleMesh).isNull();
-        assertThat(outOfRangeResult.pointCloud).hasSize(3);
-        assertThat(outOfRangeResult.triangleMesh).isNull();
+        assertThat(pointsResult.getPointCloud()).hasSize(2);
+        assertPoint(pointsResult.getPointCloud().get(1), 4, 5, 6);
+        assertThat(pointsResult.getTriangleMesh()).isNull();
+        assertThat(outOfRangeResult.getPointCloud()).hasSize(3);
+        assertThat(outOfRangeResult.getTriangleMesh()).isNull();
     }
 
     @Test

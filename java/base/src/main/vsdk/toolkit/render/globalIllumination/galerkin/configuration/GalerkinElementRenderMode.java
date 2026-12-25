@@ -7,9 +7,13 @@ public enum GalerkinElementRenderMode {
     GOURAUD(0x04),
     NOT_A_REGULAR_SUB_ELEMENT(0x08);
 
-    public final int value;
+    private final int value;
 
     GalerkinElementRenderMode(int value) {
         this.value = value;
+    }
+
+    public int getValue() {
+        return value;
     }
 }

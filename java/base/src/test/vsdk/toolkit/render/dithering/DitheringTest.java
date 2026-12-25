@@ -24,7 +24,7 @@ class DitheringTest {
             Dithering.Palette palette = new Dithering.Palette();
             assertTrue(Dithering.optimizePalette(rgb, width, height, counts[t], palette));
             int hash = 0x811c9dc5;
-            for (int i = 0; i < counts[t] * 3; i++) hash = (hash ^ palette.rgb[i]) * 0x01000193;
+            for (int i = 0; i < counts[t] * 3; i++) hash = (hash ^ palette.getRgb()[i]) * 0x01000193;
             assertEquals(expected[t][0], hash);
             for (Dithering.Method method : Dithering.Method.values()) {
                 assertTrue(Dithering.convert(method, rgb, width, height, palette, indices));
@@ -55,10 +55,10 @@ class DitheringTest {
     /** A palette of the two extremes: black and white, with 6 bits by channel. */
     private static Dithering.Palette blackAndWhite() {
         Dithering.Palette palette = new Dithering.Palette();
-        palette.count = 2;
+        palette.setCount(2);
         for (int c = 0; c < 3; c++) {
-            palette.rgb[c] = 0;
-            palette.rgb[3 + c] = 63;
+            palette.getRgb()[c] = 0;
+            palette.getRgb()[3 + c] = 63;
         }
         return palette;
     }
@@ -80,13 +80,13 @@ class DitheringTest {
         assertTrue(Dithering.optimizePalette(rgb, 8, 8, 8, palette));
 
         // Assert
-        assertEquals(8, palette.count);
+        assertEquals(8, palette.getCount());
         Dithering.Method[] exact = {Dithering.Method.Nearest, Dithering.Method.FloydSteinberg};
         for (Dithering.Method method : exact) {
             assertTrue(Dithering.convert(method, rgb, 8, 8, palette, indices));
             for (int i = 0; i < 64; i++) {
                 for (int c = 0; c < 3; c++) {
-                    assertEquals((rgb[3 * i + c] & 255) == 255 ? 63 : 0, palette.rgb[3 * (indices[i] & 255) + c]);
+                    assertEquals((rgb[3 * i + c] & 255) == 255 ? 63 : 0, palette.getRgb()[3 * (indices[i] & 255) + c]);
                 }
             }
         }

@@ -86,7 +86,7 @@ public class Jogl4PolyhedralBoundedSolidDebugRenderer
 
         Jogl4PolyhedralBoundedSolidRenderer.MeshData mesh =
             Jogl4PolyhedralBoundedSolidRenderer.buildFaceMesh(solid, faceIndex);
-        if ( mesh.vertexCount == 0 ) {
+        if ( mesh.getVertexCount() == 0 ) {
             return;
         }
 

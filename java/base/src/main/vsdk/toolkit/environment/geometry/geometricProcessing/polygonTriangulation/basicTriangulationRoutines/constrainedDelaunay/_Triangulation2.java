@@ -127,7 +127,7 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
     }
 
     public boolean isInfinite(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
-        return isInfinite(e.first, e.second);
+        return isInfinite(e.getFirst(), e.getSecond());
     }
 
     public boolean isEdge(
@@ -153,21 +153,21 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
             do {
                 // find the index of the other vertex of ec.get()
                 _HandlePair<_DelaunayMeshFaceBase2, Integer> edge = ec.get();
-                indv = 3 - edge.first.index(va) - edge.second;
-                v = edge.first.vertex(indv);
+                indv = 3 - edge.getFirst().index(va) - edge.getSecond();
+                v = edge.getFirst().vertex(indv);
                 if (!isInfinite(v)) {
                     if (v == vb) {
                         vbb[0] = vb;
-                        fr[0] = edge.first;
-                        i[0] = edge.second;
+                        fr[0] = edge.getFirst();
+                        i[0] = edge.getSecond();
                         return true;
                     } else {
                         orient = orientation(va.point(), vb.point(), v.point());
                         if ((orient == _Sign.COLLINEAR) &&
                             (collinearBetween(va.point(), v.point(), vb.point()))) {
                             vbb[0] = v;
-                            fr[0] = edge.first;
-                            i[0] = edge.second;
+                            fr[0] = edge.getFirst();
+                            i[0] = edge.getSecond();
                             return true;
                         }
                     }
@@ -182,7 +182,7 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
 
     public _PlanarSegment segment(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
         return new _PlanarSegment(
-            e.first.vertex(ccw(e.second)).point(), e.first.vertex(cw(e.second)).point());
+            e.getFirst().vertex(ccw(e.getSecond())).point(), e.getFirst().vertex(cw(e.getSecond())).point());
     }
 
     public _PlanarTriangle triangle(_DelaunayMeshFaceBase2 f) {
@@ -320,7 +320,7 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
     public _DelaunayMeshVertexBase2 insertOutsideAffineHull(Vector2Dd p) {
         boolean conform = false;
         if (dimension() == 1) {
-            _DelaunayMeshFaceBase2 f = finiteEdgesBegin().get().first;
+            _DelaunayMeshFaceBase2 f = finiteEdgesBegin().get().getFirst();
             int orient = orientation(f.vertex(0).point(), f.vertex(1).point(), p);
             conform = (orient == _Sign.COUNTERCLOCKWISE);
         }

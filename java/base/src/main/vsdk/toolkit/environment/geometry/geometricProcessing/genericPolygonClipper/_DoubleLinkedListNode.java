@@ -9,8 +9,40 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper;
  */
 public class _DoubleLinkedListNode<E> {
 
-    public E data;
-    public _DoubleLinkedListNode<E> next;
-    public _DoubleLinkedListNode<E> previous;
-    public boolean isHead; //To help to avoid corrupted linked lists. See insertBefore in DoubleLinkedList class.
+    private E data;
+    private _DoubleLinkedListNode<E> next;
+    private _DoubleLinkedListNode<E> previous;
+    private boolean head; //To help to avoid corrupted linked lists. See insertBefore in DoubleLinkedList class.
+
+    public E getData() {
+        return data;
+    }
+
+    public void setData(E value) {
+        data = value;
+    }
+
+    public _DoubleLinkedListNode<E> getNext() {
+        return next;
+    }
+
+    public void setNext(_DoubleLinkedListNode<E> value) {
+        next = value;
+    }
+
+    public _DoubleLinkedListNode<E> getPrevious() {
+        return previous;
+    }
+
+    public void setPrevious(_DoubleLinkedListNode<E> value) {
+        previous = value;
+    }
+
+    public boolean isHead() {
+        return head;
+    }
+
+    public void setHead(boolean value) {
+        head = value;
+    }
 }

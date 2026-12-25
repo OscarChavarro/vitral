@@ -156,11 +156,11 @@ class ParametricBiCubicPatchTest
         // Assert
         assertThat(intersects).isTrue();
         assertThat(hit.getHitDistance()).isCloseTo(5.0, offset(EPS));
-        assertThat(hit.point.subtract(new Vector3Dd(0.3, 0.6, 0)).length()).isLessThan(EPS);
-        assertThat(hit.normal.z()).isCloseTo(1.0, offset(EPS));
-        assertThat(hit.u).isCloseTo(0.3, offset(EPS));
-        assertThat(hit.v).isCloseTo(0.6, offset(EPS));
-        assertThat(hit.tangent.x()).isCloseTo(1.0, offset(EPS));
+        assertThat(hit.getPoint().subtract(new Vector3Dd(0.3, 0.6, 0)).length()).isLessThan(EPS);
+        assertThat(hit.getNormal().z()).isCloseTo(1.0, offset(EPS));
+        assertThat(hit.getU()).isCloseTo(0.3, offset(EPS));
+        assertThat(hit.getV()).isCloseTo(0.6, offset(EPS));
+        assertThat(hit.getTangent().x()).isCloseTo(1.0, offset(EPS));
     }
 
     @Test
@@ -237,10 +237,10 @@ class ParametricBiCubicPatchTest
                         assertThat(intersects).isTrue();
                         assertThat(hit.getHitDistance())
                             .isLessThanOrEqualTo(targetDistance + 1.0e-6);
-                        Vector3Dd onSurface = patch.evaluate(hit.u, hit.v);
-                        assertThat(onSurface.subtract(hit.point).length())
+                        Vector3Dd onSurface = patch.evaluate(hit.getU(), hit.getV());
+                        assertThat(onSurface.subtract(hit.getPoint()).length())
                             .isLessThan(1.0e-6);
-                        assertThat(hit.normal.dotProduct(direction))
+                        assertThat(hit.getNormal().dotProduct(direction))
                             .isLessThanOrEqualTo(0.0);
                     }
                 }
@@ -368,10 +368,10 @@ class ParametricBiCubicPatchTest
         Ray noHit = patch.doIntersectionFirstHit(missing);
 
         // Assert
-        assertThat(detail.point.subtract(new Vector3Dd(0.3, 0.6, 0)).length()).isLessThan(1e-6);
-        assertThat(Math.abs(detail.normal.z())).isCloseTo(1, org.assertj.core.api.Assertions.within(1e-6));
+        assertThat(detail.getPoint().subtract(new Vector3Dd(0.3, 0.6, 0)).length()).isLessThan(1e-6);
+        assertThat(Math.abs(detail.getNormal().z())).isCloseTo(1, org.assertj.core.api.Assertions.within(1e-6));
         // Without a hit, the point of the ray
-        assertThat(missingDetail.point.subtract(new Vector3Dd(3, 0.6, 0)).length()).isLessThan(EPS);
+        assertThat(missingDetail.getPoint().subtract(new Vector3Dd(3, 0.6, 0)).length()).isLessThan(EPS);
         assertThat(isHit).isTrue();
         assertThat(distance.getHitDistance()).isCloseTo(2, org.assertj.core.api.Assertions.within(1e-6));
         assertThat(hit.getT()).isCloseTo(2, org.assertj.core.api.Assertions.within(1e-6));

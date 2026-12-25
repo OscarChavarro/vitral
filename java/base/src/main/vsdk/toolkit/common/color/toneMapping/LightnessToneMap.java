@@ -77,13 +77,13 @@ public final class LightnessToneMap extends ToneMap
 
     private double lightness(double luminance)
     {
-        if ( context == null || context.referenceLuminance == 0.0 ) {
+        if ( context == null || context.getReferenceLuminance() == 0.0 ) {
             return 0.0;
         }
 
         // [CIE1976] L* / 100 of Y / Y_n. The exponent is 0.33 instead of 1/3, as
         // in the original RenderPark code
-        final double relativeLuminance = luminance / context.referenceLuminance;
+        final double relativeLuminance = luminance / context.getReferenceLuminance();
         if ( relativeLuminance > 0.008856 ) {
             return 1.16 * Math.pow(relativeLuminance, 0.33) - 0.16;
         }

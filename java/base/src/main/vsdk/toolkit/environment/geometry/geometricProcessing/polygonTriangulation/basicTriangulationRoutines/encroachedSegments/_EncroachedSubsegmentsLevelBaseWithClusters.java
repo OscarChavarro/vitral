@@ -71,8 +71,8 @@ public class _EncroachedSubsegmentsLevelBaseWithClusters extends _EncroachedSubs
     */
     @Override
     public Vector2Dd refinementPointImpl(_HandlePair<_DelaunayMeshFaceBase2, Integer> edge) {
-        startVertex = edge.first.vertex(_TriangulationCwCcw2.cw(edge.second));
-        endVertex = edge.first.vertex(_TriangulationCwCcw2.ccw(edge.second));
+        startVertex = edge.getFirst().vertex(_TriangulationCwCcw2.cw(edge.getSecond()));
+        endVertex = edge.getFirst().vertex(_TriangulationCwCcw2.ccw(edge.getSecond()));
 
         startVertexHasACluster = false;
         endVertexHasACluster = false;
@@ -146,11 +146,11 @@ public class _EncroachedSubsegmentsLevelBaseWithClusters extends _EncroachedSubs
         _RefinementPointStatus status = _RefinementPointStatus.PERMITTED;
 
         // r_g^2. p is the circumcenter of zone.parentFace.
-        double squaredRg = shortestEdgeSquaredLength(z.parentFace);
+        double squaredRg = shortestEdgeSquaredLength(z.getParentFace());
 
-        for (int k = 0; k < z.boundaryEdges.size(); ++k) {
-            _DelaunayMeshFaceBase2 fh = z.boundaryEdges.get(k).first;
-            int i = z.boundaryEdges.get(k).second;
+        for (int k = 0; k < z.getBoundaryEdges().size(); ++k) {
+            _DelaunayMeshFaceBase2 fh = z.getBoundaryEdges().get(k).getFirst();
+            int i = z.getBoundaryEdges().get(k).getSecond();
 
             if (fh.isConstrained(i) &&
                 encroachmentCriterion.isEncroached(constrainedTriangulation, fh, i, p)) {
@@ -201,7 +201,7 @@ public class _EncroachedSubsegmentsLevelBaseWithClusters extends _EncroachedSubs
         if (conditionB || conditionsCOrE)
             return true;
 
-        boolean conditionA = cluster.squaredRmin >= squaredRg;
+        boolean conditionA = cluster.getSquaredRmin() >= squaredRg;
         return conditionA;
     }
 
@@ -245,7 +245,7 @@ public class _EncroachedSubsegmentsLevelBaseWithClusters extends _EncroachedSubs
             Vector2Dd midpoint = _PlanarConstructions.midpoint(a, b);
 
             Vector2Dd shellRadiusVector = midpoint.subtract(a).multiply(
-                Math.sqrt(c.minimumSquaredLength / _PlanarConstructions.squaredDistance(a, b)));
+                Math.sqrt(c.getMinimumSquaredLength() / _PlanarConstructions.squaredDistance(a, b)));
 
             Vector2Dd innerShellPoint = a.add(shellRadiusVector);
             Vector2Dd outerShellPoint = new Vector2Dd(innerShellPoint);

@@ -31,9 +31,9 @@ class PolyhedralBoundedSolidTopologyEditingTest
     {
         solid = new Box(1, 2, 3).exportToPolyhedralBoundedSolid();
         face = solid.getPolygonsList().get(0);
-        start = face.boundariesList.get(0).boundaryStartHalfEdge;
-        corner = start.startingVertex.position;
-        diagonal = start.next().next().startingVertex.position.subtract(corner);
+        start = face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
+        corner = start.getStartingVertex().getPosition();
+        diagonal = start.next().next().getStartingVertex().getPosition().subtract(corner);
     }
 
     private void assertIsTheBox()
@@ -52,10 +52,10 @@ class PolyhedralBoundedSolidTopologyEditingTest
         PolyhedralBoundedSolidEulerOperators.lmef(
             solid, start, start.next().next(), solid.getMaxFaceId() + 1);
         _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(0);
-        Vector3Dd middle = edge.rightHalf.startingVertex.position.add(
-            edge.leftHalf.startingVertex.position).multiply(0.5);
-        PolyhedralBoundedSolidEulerOperators.lmev(solid, edge.rightHalf,
-            edge.leftHalf.next(), solid.getMaxVertexId() + 1, middle);
+        Vector3Dd middle = edge.getRightHalf().getStartingVertex().getPosition().add(
+            edge.getLeftHalf().getStartingVertex().getPosition()).multiply(0.5);
+        PolyhedralBoundedSolidEulerOperators.lmev(solid, edge.getRightHalf(),
+            edge.getLeftHalf().next(), solid.getMaxVertexId() + 1, middle);
         assertThat(solid.getEdgesList().size()).isEqualTo(14);
 
         // Action
@@ -73,20 +73,20 @@ class PolyhedralBoundedSolidTopologyEditingTest
     {
         // 1. Arrange
         // Three isolated vertices inside the same face
-        int v = start.startingVertex.id;
+        int v = start.getStartingVertex().getId();
         for ( int i = 1; i <= 3; i++ ) {
-            PolyhedralBoundedSolidEulerOperators.smev(solid, face.id, v, 100 + i,
+            PolyhedralBoundedSolidEulerOperators.smev(solid, face.getId(), v, 100 + i,
                 corner.add(diagonal.multiply(0.25*i)));
-            PolyhedralBoundedSolidEulerOperators.kemr(solid, face.id, face.id,
+            PolyhedralBoundedSolidEulerOperators.kemr(solid, face.getId(), face.getId(),
                 v, 100 + i, 100 + i, v);
         }
-        assertThat(face.boundariesList.size()).isEqualTo(4);
+        assertThat(face.getBoundariesList().size()).isEqualTo(4);
 
         // Action
         PolyhedralBoundedSolidTopologyEditing.maximizeFaces(solid);
 
         // Assert
-        assertThat(face.boundariesList.size()).isEqualTo(1);
+        assertThat(face.getBoundariesList().size()).isEqualTo(1);
         assertIsTheBox();
     }
 
@@ -94,7 +94,7 @@ class PolyhedralBoundedSolidTopologyEditingTest
     void given_aStrutInsideAFace_when_maximizeFaces_then_isRemoved()
     {
         // 1. Arrange
-        PolyhedralBoundedSolidEulerOperators.smev(solid, face.id, start.startingVertex.id,
+        PolyhedralBoundedSolidEulerOperators.smev(solid, face.getId(), start.getStartingVertex().getId(),
             100, corner.add(diagonal.multiply(0.5)));
 
         // Action
@@ -163,14 +163,14 @@ class PolyhedralBoundedSolidTopologyEditingTest
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace candidate = solid.getPolygonsList().get(i);
             _PolyhedralBoundedSolidHalfEdge he =
-                candidate.boundariesList.get(0).boundaryStartHalfEdge;
+                candidate.getBoundariesList().get(0).getBoundaryStartHalfEdge();
             boolean flat = true;
             for ( int j = 0; j < 4; j++ ) {
-                flat = flat && Math.abs(he.startingVertex.position.z() - z) < 1e-12;
+                flat = flat && Math.abs(he.getStartingVertex().getPosition().z() - z) < 1e-12;
                 he = he.next();
             }
             if ( flat ) {
-                return candidate.id;
+                return candidate.getId();
             }
         }
         throw new IllegalStateException("There is no face at z = " + z);

@@ -10,8 +10,8 @@ On failure both arrays are empty. Clear retains storage for query/worker reuse.
 Elements of `boundaries` are values: add copies (`new RayBoundary(b)`).
 */
 public class RaySolidClassification {
-    public final ArrayList<RayBoundary> boundaries;
-    public final ArrayList<Boolean> insideSegments;
+    private final ArrayList<RayBoundary> boundaries;
+    private final ArrayList<Boolean> insideSegments;
 
     public RaySolidClassification() { boundaries = new ArrayList<>(); insideSegments = new ArrayList<>(); }
 
@@ -38,5 +38,15 @@ public class RaySolidClassification {
             for (int i = 0; i < other.insideSegments.size(); i++) insideSegments.add(other.insideSegments.get(i));
         }
         return this;
+    }
+
+    public ArrayList<RayBoundary> getBoundaries()
+    {
+        return boundaries;
+    }
+
+    public ArrayList<Boolean> getInsideSegments()
+    {
+        return insideSegments;
     }
 }

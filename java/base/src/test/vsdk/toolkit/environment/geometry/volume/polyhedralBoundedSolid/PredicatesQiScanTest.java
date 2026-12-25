@@ -48,7 +48,7 @@ class PredicatesQiScanTest {
             Matrix4x4d Rinv=R.inverse(); Vector3Dd oe=Rinv.multiply(eye);
             for(int ei=0; ei<solid.getEdgesList().size(); ei++){
                 var e=solid.getEdgesList().get(ei);
-                Vector3Dd a=e.leftHalf.startingVertex.position, b=e.rightHalf.startingVertex.position;
+                Vector3Dd a=e.getLeftHalf().getStartingVertex().getPosition(), b=e.getRightHalf().getStartingVertex().getPosition();
                 for(int k=1;k<=8;k++){ double t=k/9.0;
                     Vector3Dd lp=a.multiply(1-t).add(b.multiply(t));
                     int qi=PolyhedralBoundedSolidPredicates.quantitativeInvisibility(solid,oe,lp);

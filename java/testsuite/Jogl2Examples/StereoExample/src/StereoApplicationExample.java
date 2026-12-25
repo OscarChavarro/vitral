@@ -41,7 +41,7 @@ import vsdk.toolkit.render.jogl.Jogl2StereoStrategyWiggleRenderer;
 
 public class StereoApplicationExample {
 
-    public Jogl2StereoStrategyRenderer stereoStrategy;
+    private Jogl2StereoStrategyRenderer stereoStrategy;
     private JFrame mainWindowWidget;
     private GLJPanel canvas;
     private JoglDrawingArea drawingArea;
@@ -263,4 +263,8 @@ public class StereoApplicationExample {
         instance.createGUI();
     }
 
+    public Jogl2StereoStrategyRenderer getStereoStrategy()
+    {
+        return stereoStrategy;
+    }
 }

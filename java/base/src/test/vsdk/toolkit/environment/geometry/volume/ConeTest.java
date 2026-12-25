@@ -52,8 +52,8 @@ class ConeTest
         // Assert
         assertThat(hit).isNotNull();
         assertThat(hit.getRay().getT()).isCloseTo(5 - radius, within(EPSILON));
-        assertNear(hit.point, new Vector3Dd(radius, 0, 1));
-        assertNear(hit.normal, normal);
+        assertNear(hit.getPoint(), new Vector3Dd(radius, 0, 1));
+        assertNear(hit.getNormal(), normal);
     }
 
     @ParameterizedTest
@@ -70,9 +70,9 @@ class ConeTest
 
         // Assert
         assertThat(fromBelow.getRay().getT()).isCloseTo(3, within(EPSILON));
-        assertNear(fromBelow.normal, new Vector3Dd(0, 0, -1));
+        assertNear(fromBelow.getNormal(), new Vector3Dd(0, 0, -1));
         assertThat(fromAbove.getRay().getT()).isCloseTo(4, within(EPSILON));
-        assertNear(fromAbove.normal, new Vector3Dd(0, 0, 1));
+        assertNear(fromAbove.getNormal(), new Vector3Dd(0, 0, 1));
     }
 
     @ParameterizedTest
@@ -89,8 +89,8 @@ class ConeTest
 
         // Assert
         assertThat(hit).isNotNull();
-        assertNear(hit.point, new Vector3Dd(0, radius, 1));
-        assertThat(hit.normal.y()).isPositive();
+        assertNear(hit.getPoint(), new Vector3Dd(0, radius, 1));
+        assertThat(hit.getNormal().y()).isPositive();
     }
 
     @Test
@@ -106,7 +106,7 @@ class ConeTest
 
         // Assert
         assertThat(hit).isNotNull();
-        assertNear(hit.point, new Vector3Dd(-0.25, 0, 0.75));
+        assertNear(hit.getPoint(), new Vector3Dd(-0.25, 0, 0.75));
     }
 
     @Test
@@ -174,9 +174,9 @@ class ConeTest
             hits++;
             double t = hit.getRay().getT();
             assertThat(distanceHit.getHitDistance()).isEqualTo(t);
-            assertThat(cone.doContainmentTest(hit.point, 1e-6)).isEqualTo(Geometry.LIMIT);
-            assertThat(hit.normal.length()).isCloseTo(1, within(EPSILON));
-            assertThat(hit.normal.dotProduct(ray.getDirection()) > 0).isEqualTo(inside);
+            assertThat(cone.doContainmentTest(hit.getPoint(), 1e-6)).isEqualTo(Geometry.LIMIT);
+            assertThat(hit.getNormal().length()).isCloseTo(1, within(EPSILON));
+            assertThat(hit.getNormal().dotProduct(ray.getDirection()) > 0).isEqualTo(inside);
             assertThat(cone.doContainmentTest(
                 origin.add(ray.getDirection().multiply(t/2)), EPSILON) == Geometry.INSIDE)
                 .isEqualTo(inside);
@@ -242,6 +242,6 @@ class ConeTest
         assertThat(cone.getTopRadius()).isEqualTo(1);
         assertThat(cone.getHeight()).isEqualTo(2);
         assertThat(hitRay.getT()).isCloseTo(3.5, within(EPSILON));
-        assertNear(detail.point, new Vector3Dd(1.5, 0, 1));
+        assertNear(detail.getPoint(), new Vector3Dd(1.5, 0, 1));
     }
 }

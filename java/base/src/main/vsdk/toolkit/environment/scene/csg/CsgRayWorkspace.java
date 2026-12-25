@@ -8,21 +8,49 @@ queries by one worker and must not be shared between concurrent queries.
 Its contents are meaningful only during a query.
 */
 public class CsgRayWorkspace {
-    public final ArrayList<CsgExpression> path = new ArrayList<CsgExpression>();
+    private final ArrayList<CsgExpression> path = new ArrayList<CsgExpression>();
 
-    public final ArrayList<CsgRayEventCursor> cursors = new ArrayList<CsgRayEventCursor>();
+    private final ArrayList<CsgRayEventCursor> cursors = new ArrayList<CsgRayEventCursor>();
 
-    public final ArrayList<CsgRayEventReference> group = new ArrayList<CsgRayEventReference>();
+    private final ArrayList<CsgRayEventReference> group = new ArrayList<CsgRayEventReference>();
 
-    public final ArrayList<Boolean> states = new ArrayList<Boolean>();
+    private final ArrayList<Boolean> states = new ArrayList<Boolean>();
 
-    public final ArrayList<Boolean> previous = new ArrayList<Boolean>();
+    private final ArrayList<Boolean> previous = new ArrayList<Boolean>();
 
-    public final ArrayList<Boolean> trial = new ArrayList<Boolean>();
+    private final ArrayList<Boolean> trial = new ArrayList<Boolean>();
 
-    public final CsgMembershipCode membership = new CsgMembershipCode();
+    private final CsgMembershipCode membership = new CsgMembershipCode();
 
     public CsgRayWorkspace() {
         }
+
+    public ArrayList<CsgExpression> getPath() {
+        return path;
+    }
+
+    public ArrayList<CsgRayEventCursor> getCursors() {
+        return cursors;
+    }
+
+    public ArrayList<CsgRayEventReference> getGroup() {
+        return group;
+    }
+
+    public ArrayList<Boolean> getStates() {
+        return states;
+    }
+
+    public ArrayList<Boolean> getPrevious() {
+        return previous;
+    }
+
+    public ArrayList<Boolean> getTrial() {
+        return trial;
+    }
+
+    public CsgMembershipCode getMembership() {
+        return membership;
+    }
 }
 

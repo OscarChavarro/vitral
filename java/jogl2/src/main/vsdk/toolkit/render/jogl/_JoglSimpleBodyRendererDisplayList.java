@@ -25,7 +25,7 @@ implements Comparable<_JoglSimpleBodyRendererDisplayList>
     private RendererConfiguration qualitySubset;
 
     // Value
-    public int displayListId;
+    private int displayListId;
 
     // Internal numbering of geometries used to make them "comparable"
     private static HashMap<Geometry, Integer> geometryIds = null;
@@ -70,5 +70,15 @@ implements Comparable<_JoglSimpleBodyRendererDisplayList>
         int result;
         result = this.qualitySubset.compareTo(other.qualitySubset);
         return result;
+    }
+
+    public int getDisplayListId()
+    {
+        return displayListId;
+    }
+
+    public void setDisplayListId(int value)
+    {
+        displayListId = value;
     }
 }

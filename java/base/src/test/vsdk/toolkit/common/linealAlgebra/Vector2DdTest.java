@@ -105,8 +105,8 @@ class Vector2DdTest
         final Vector2Dd d = new Vector2Dd(4.0, -1.0).subtract(new Vector2Dd(1.0, 3.0));
 
         // Assert
-        assertThat(d.x).isEqualTo(3.0);
-        assertThat(d.y).isEqualTo(-4.0);
+        assertThat(d.x()).isEqualTo(3.0);
+        assertThat(d.y()).isEqualTo(-4.0);
 
         // Action
         final double lengthSquared = d.lengthSquared();

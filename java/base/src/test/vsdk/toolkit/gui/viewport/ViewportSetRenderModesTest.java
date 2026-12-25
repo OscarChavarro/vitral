@@ -73,7 +73,7 @@ class ViewportSetRenderModesTest
         set.setAvailableRenderModes(CPU_ONLY_MODES);
         ViewportSetInteractionTechniques techniques = new ViewportSetInteractionTechniques(set);
         KeyEvent dot = new KeyEvent();
-        dot.unicodeId = '.';
+        dot.setUnicodeId('.');
         Viewport selected = set.getSelectedViewport();
 
         // Action

@@ -18,7 +18,7 @@ public final class PlanarFaceParametrization {
     }
 
     private static double determinant(Vector2Dd a, Vector2Dd b) {
-        return a.x * b.y - a.y * b.x;
+        return a.x() * b.y() - a.y() * b.x();
     }
 
     private static double clipToUnitInterval(double x) {
@@ -47,23 +47,23 @@ public final class PlanarFaceParametrization {
 
         double alpha;
         double beta;
-        if ( p1.x < -EPSILON || p1.x > EPSILON ) {
-            beta = (p0.y * p1.x - p0.x * p1.y) / (p2.y * p1.x - p2.x * p1.y);
+        if ( p1.x() < -EPSILON || p1.x() > EPSILON ) {
+            beta = (p0.y() * p1.x() - p0.x() * p1.y()) / (p2.y() * p1.x() - p2.x() * p1.y());
             if ( beta >= 0.0 && beta <= 1.0 ) {
-                alpha = (p0.x - beta * p2.x) / p1.x;
+                alpha = (p0.x() - beta * p2.x()) / p1.x();
             } else {
                 return false;
             }
         } else {
-            beta = p0.x / p2.x;
+            beta = p0.x() / p2.x();
             if ( beta >= 0.0 && beta <= 1.0 ) {
-                alpha = (p0.y - beta * p2.y) / p1.y;
+                alpha = (p0.y() - beta * p2.y()) / p1.y();
             } else {
                 return false;
             }
         }
-        uv.x = alpha;
-        uv.y = beta;
+        uv.setX(alpha);
+        uv.setY(beta);
         return !(alpha < 0.0 || (alpha + beta) > 1.0);
     }
 
@@ -81,13 +81,13 @@ public final class PlanarFaceParametrization {
         final Vector2Dd D = new Vector2Dd(vertices[offset + 6], vertices[offset + 7]);
         final Vector2Dd M = new Vector2Dd(pointA, pointB);
 
-        final Vector2Dd AB = new Vector2Dd(B.x - A.x, B.y - A.y);
-        final Vector2Dd BC = new Vector2Dd(C.x - B.x, C.y - B.y);
-        final Vector2Dd CD = new Vector2Dd(D.x - C.x, D.y - C.y);
-        final Vector2Dd AD = new Vector2Dd(D.x - A.x, D.y - A.y);
-        Vector2Dd AE = new Vector2Dd(CD.x + AB.x, CD.y + AB.y);
-        AE = new Vector2Dd(-AE.x, -AE.y);
-        final Vector2Dd AM = new Vector2Dd(M.x - A.x, M.y - A.y);
+        final Vector2Dd AB = new Vector2Dd(B.x() - A.x(), B.y() - A.y());
+        final Vector2Dd BC = new Vector2Dd(C.x() - B.x(), C.y() - B.y());
+        final Vector2Dd CD = new Vector2Dd(D.x() - C.x(), D.y() - C.y());
+        final Vector2Dd AD = new Vector2Dd(D.x() - A.x(), D.y() - A.y());
+        Vector2Dd AE = new Vector2Dd(CD.x() + AB.x(), CD.y() + AB.y());
+        AE = new Vector2Dd(-AE.x(), -AE.y());
+        final Vector2Dd AM = new Vector2Dd(M.x() - A.x(), M.y() - A.y());
 
         double u = -1.0;
         double v = -1.0;
@@ -98,7 +98,7 @@ public final class PlanarFaceParametrization {
 
         if ( Math.abs(determinant(AB, CD)) < EPSILON ) {
             // AB parallel to CD
-            final Vector2Dd vector = new Vector2Dd(AB.x - CD.x, AB.y - CD.y);
+            final Vector2Dd vector = new Vector2Dd(AB.x() - CD.x(), AB.y() - CD.y());
             v = determinant(AM, vector) / determinant(AD, vector);
             if ( (v >= 0.0) && (v <= 1.0) ) {
                 b = determinant(AB, AD) - determinant(AM, AE);
@@ -108,7 +108,7 @@ public final class PlanarFaceParametrization {
             }
         } else if ( Math.abs(determinant(BC, AD)) < EPSILON ) {
             // AD parallel to BC
-            final Vector2Dd vector = new Vector2Dd(AD.x + BC.x, AD.y + BC.y);
+            final Vector2Dd vector = new Vector2Dd(AD.x() + BC.x(), AD.y() + BC.y());
             u = determinant(AM, vector) / determinant(AB, vector);
             if ( (u >= 0.0) && (u <= 1.0) ) {
                 b = determinant(AD, AB) - determinant(AM, AE);
@@ -133,11 +133,11 @@ public final class PlanarFaceParametrization {
                     u = b + sqrtDelta;
                 }
                 if ( (u >= 0.0) && (u <= 1.0) ) {
-                    v = AD.x + u * AE.x;
+                    v = AD.x() + u * AE.x();
                     if ( Math.abs(v) < EPSILON ) {
-                        v = (AM.y - u * AB.y) / (AD.y + u * AE.y);
+                        v = (AM.y() - u * AB.y()) / (AD.y() + u * AE.y());
                     } else {
-                        v = (AM.x - u * AB.x) / v;
+                        v = (AM.x() - u * AB.x()) / v;
                     }
                     isInside = ((v >= 0.0) && (v <= 1.0));
                 }
@@ -146,8 +146,8 @@ public final class PlanarFaceParametrization {
             }
         }
 
-        uv.x = clipToUnitInterval(u);
-        uv.y = clipToUnitInterval(v);
+        uv.setX(clipToUnitInterval(u));
+        uv.setY(clipToUnitInterval(v));
         return isInside;
     }
 }

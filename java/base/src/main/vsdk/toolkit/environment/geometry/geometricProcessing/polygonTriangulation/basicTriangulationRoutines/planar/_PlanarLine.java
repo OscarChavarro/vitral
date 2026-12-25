@@ -21,9 +21,9 @@ Line xCoefficient*x + yCoefficient*y + constantCoefficient = 0 through two point
 Its coefficients are rounded.
 */
 public class _PlanarLine {
-    public double xCoefficient;
-    public double yCoefficient;
-    public double constantCoefficient;
+    private double xCoefficient;
+    private double yCoefficient;
+    private double constantCoefficient;
 
     public _PlanarLine(Vector2Dd p, Vector2Dd q) {
         xCoefficient = 0.0;
@@ -32,26 +32,38 @@ public class _PlanarLine {
 
         // Horizontal and vertical lines have exact coefficients, so that the
         // intersections with them keep the coordinate they share.
-        if (p.y == q.y) {
-            if (q.x > p.x) {
+        if (p.y() == q.y()) {
+            if (q.x() > p.x()) {
                 yCoefficient = 1.0;
-                constantCoefficient = -p.y;
-            } else if (q.x < p.x) {
+                constantCoefficient = -p.y();
+            } else if (q.x() < p.x()) {
                 yCoefficient = -1.0;
-                constantCoefficient = p.y;
+                constantCoefficient = p.y();
             }
-        } else if (p.x == q.x) {
-            if (q.y > p.y) {
+        } else if (p.x() == q.x()) {
+            if (q.y() > p.y()) {
                 xCoefficient = -1.0;
-                constantCoefficient = p.x;
+                constantCoefficient = p.x();
             } else {
                 xCoefficient = 1.0;
-                constantCoefficient = -p.x;
+                constantCoefficient = -p.x();
             }
         } else {
-            xCoefficient = p.y - q.y;
-            yCoefficient = q.x - p.x;
-            constantCoefficient = -p.x * xCoefficient - p.y * yCoefficient;
+            xCoefficient = p.y() - q.y();
+            yCoefficient = q.x() - p.x();
+            constantCoefficient = -p.x() * xCoefficient - p.y() * yCoefficient;
         }
+    }
+
+    public double getXCoefficient() {
+        return xCoefficient;
+    }
+
+    public double getYCoefficient() {
+        return yCoefficient;
+    }
+
+    public double getConstantCoefficient() {
+        return constantCoefficient;
     }
 }

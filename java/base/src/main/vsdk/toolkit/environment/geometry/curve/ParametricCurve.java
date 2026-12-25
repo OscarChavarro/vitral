@@ -156,12 +156,12 @@ public class ParametricCurve extends Curve {
 
     // Curve model: a set of points, each having a type of data interpretation
     /// Controlling points array
-    public ArrayList<Vector3Dd[]> points;
+    private ArrayList<Vector3Dd[]> points;
     /// Controlling points types array. This array always has the same
     /// dimension of the `points` array. The values always correspond to one
     /// of the identification type values defined in this class (i.e.
     /// CORNER, HERMITE, BEZIER, etc.).
-    public ArrayList<Integer> types;
+    private ArrayList<Integer> types;
 
     // Number of steps for curve approximation
     private static final int INITIAL_APPROXIMATION_STEPS = 50;
@@ -698,5 +698,13 @@ public class ParametricCurve extends Curve {
             }
         }
         return lines;
+    }
+
+    public ArrayList<Vector3Dd[]> getPoints() {
+        return points;
+    }
+
+    public ArrayList<Integer> getTypes() {
+        return types;
     }
 }

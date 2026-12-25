@@ -62,21 +62,21 @@ class SolidBoundaryTessellatorTest
         expectEq(2, TessellationMeshCheck.eulerCharacteristic(mesh));
         expectNear(4.0*Math.PI/3.0, TessellationMeshCheck.enclosedVolume(mesh), 0.03*4.0*Math.PI/3.0);
         expectNear(4.0*Math.PI, TessellationMeshCheck.area(mesh), 0.05*4.0*Math.PI);
-        expectEq(0, report.midpointCrossings);
-        expectEq(0, report.regionCrossings);
-        expectEq(0, report.pointClassifiedLines);
-        expectEq(report.triangles, mesh.getNumTriangles());
-        expectEq(report.boundaryVertices + report.cellVertices, mesh.getNumVertices());
-        expectGt(report.boundaryVertices, 0.95*mesh.getNumVertices());
+        expectEq(0, report.getMidpointCrossings());
+        expectEq(0, report.getRegionCrossings());
+        expectEq(0, report.getPointClassifiedLines());
+        expectEq(report.getTriangles(), mesh.getNumTriangles());
+        expectEq(report.getBoundaryVertices() + report.getCellVertices(), mesh.getNumVertices());
+        expectGt(report.getBoundaryVertices(), 0.95*mesh.getNumVertices());
         for (int v = 0; v < mesh.getNumVertices(); v++) {
             final Vector3Dd p = TessellationMeshCheck.vertex(mesh, v).subtract(ball.getPosition());
-            expectNear(1.0, p.length(), report.cellSize);
+            expectNear(1.0, p.length(), report.getCellSize());
             if (Math.abs(p.length() - 1.0) < 1e-9) onSurface++;
             // Vertex normals are the sphere's outward normals.
             final Vector3Dd n = new Vector3Dd(normals[v*3], normals[v*3 + 1], normals[v*3 + 2]);
             expectGt(n.dotProduct(p.normalized()), 0.9);
         }
-        expectEq(report.boundaryVertices, onSurface);
+        expectEq(report.getBoundaryVertices(), onSurface);
     }
 
     // A CSG difference: the cavity is a second shell facing into it.
@@ -110,8 +110,8 @@ class SolidBoundaryTessellatorTest
             // Two spheres' worth of Euler characteristic: the box shell and the cavity.
             expectEq(4, TessellationMeshCheck.eulerCharacteristic(mesh), "" + e);
             expectNear(expected, TessellationMeshCheck.enclosedVolume(mesh), 0.04*expected, "" + e);
-            expectEq(0, report.regionCrossings, "" + e);
-            expectGt(report.exactCrossings, 0, "" + e);
+            expectEq(0, report.getRegionCrossings(), "" + e);
+            expectGt(report.getExactCrossings(), 0, "" + e);
         }
     }
 
@@ -142,7 +142,7 @@ class SolidBoundaryTessellatorTest
         expectTrue(TessellationMeshCheck.isClosedAndOriented(mesh));
         expectEq(2, TessellationMeshCheck.eulerCharacteristic(mesh));
         expectGt(TessellationMeshCheck.enclosedVolume(mesh), 0);
-        expectEq(0, report.regionCrossings);
+        expectEq(0, report.getRegionCrossings());
         for (int v = 0; v < mesh.getNumVertices(); v++) {
             final Vector3Dd p = TessellationMeshCheck.vertex(mesh, v);
             // Every vertex is within a cell of the threshold surface.
@@ -169,8 +169,8 @@ class SolidBoundaryTessellatorTest
         assertThat(mesh).isNotNull();
         expectTrue(TessellationMeshCheck.isClosedAndOriented(mesh));
         expectNear(8.0, TessellationMeshCheck.enclosedVolume(mesh), 1e-9);
-        expectGt(report.regionCrossings, 0);
-        expectEq(0, report.exactCrossings);
+        expectGt(report.getRegionCrossings(), 0);
+        expectEq(0, report.getExactCrossings());
     }
 
     @Test
@@ -262,9 +262,9 @@ class SolidBoundaryTessellatorTest
             new PointwiseBall(pointAnswer), ballRegion(), 16, report);
 
         // Assert
-        assertThat(report.pointClassifiedLines)
-            .isEqualTo((report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2));
-        assertThat(report.unknownNodes).isZero();
+        assertThat(report.getPointClassifiedLines())
+            .isEqualTo((report.getNodeCounts()[1] - 2)*(report.getNodeCounts()[2] - 2));
+        assertThat(report.getUnknownNodes()).isZero();
         assertThat(mesh.getVertexPositions()).isEqualTo(expected.getVertexPositions());
         assertThat(mesh.getTriangleIndexes()).isEqualTo(expected.getTriangleIndexes());
     }
@@ -280,8 +280,8 @@ class SolidBoundaryTessellatorTest
             new PointwiseBall(GeometryContainment.Indeterminate), ballRegion(), 8, report);
 
         // Assert
-        assertThat(report.unknownNodes).isEqualTo((report.nodeCounts[0] - 2)*
-            (report.nodeCounts[1] - 2)*(report.nodeCounts[2] - 2));
+        assertThat(report.getUnknownNodes()).isEqualTo((report.getNodeCounts()[0] - 2)*
+            (report.getNodeCounts()[1] - 2)*(report.getNodeCounts()[2] - 2));
         assertThat(mesh.getNumTriangles()).isZero();
     }
 }

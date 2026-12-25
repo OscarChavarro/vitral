@@ -169,7 +169,7 @@ public class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
     public _HandlePair<_DelaunayMeshFaceBase2, Integer> mirrorEdge(
         _HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
         return new _HandlePair<_DelaunayMeshFaceBase2, Integer>(
-            e.first.neighbor(e.second), mirrorIndex(e.first, e.second));
+            e.getFirst().neighbor(e.getSecond()), mirrorIndex(e.getFirst(), e.getSecond()));
     }
 
     // MODIFY
@@ -559,15 +559,15 @@ public class _TriangulationDataStructure2 extends _TriangulationCwCcw2 {
         _DelaunayMeshVertexBase2 newv = createVertex();
         int[] reused = {0};
 
-        _DelaunayMeshFaceBase2 fn = boundary.get(0).first;
-        int in = boundary.get(0).second;
+        _DelaunayMeshFaceBase2 fn = boundary.get(0).getFirst();
+        int in = boundary.get(0).getSecond();
         fn.vertex(cw(in)).setFace(fn);
         _DelaunayMeshFaceBase2 firstF = resetOrCreateFace(fn, in, newv, reusable, reused);
         _DelaunayMeshFaceBase2 previousF = firstF, nextF = null;
 
         for (int i = 1; i < boundary.size(); ++i) {
-            fn = boundary.get(i).first;
-            in = boundary.get(i).second;
+            fn = boundary.get(i).getFirst();
+            in = boundary.get(i).getSecond();
             fn.vertex(cw(in)).setFace(fn);
             nextF = resetOrCreateFace(fn, in, newv, reusable, reused);
             setAdjacency(nextF, 1, previousF, 0);

@@ -83,7 +83,7 @@ public final class _Construct {
     y. It is exact, so two different points never have the same height.
     */
     public static boolean greaterThan(Vector2Dd a, Vector2Dd b) {
-        return a.y > b.y || (a.y == b.y && a.x > b.x);
+        return a.y() > b.y() || (a.y() == b.y() && a.x() > b.x());
     }
 
     public static boolean lessThan(Vector2Dd a, Vector2Dd b) {
@@ -95,7 +95,7 @@ public final class _Construct {
     }
 
     public static boolean equalTo(Vector2Dd a, Vector2Dd b) {
-        return a.x == b.x && a.y == b.y;
+        return a.x() == b.x() && a.y() == b.y();
     }
 
     /**
@@ -103,7 +103,7 @@ public final class _Construct {
     */
     public static boolean isLeftOf(int segmentIndex, Vector2Dd point) {
         _TriangulationSegment s = segments.get(segmentIndex);
-        return isLeftOf(s.startPoint, s.endPoint, point);
+        return isLeftOf(s.getStartPoint(), s.getEndPoint(), point);
     }
 
     /**
@@ -117,7 +117,7 @@ public final class _Construct {
     }
 
     public static _TriangulationSegment segmentAt(int index) { return segments.get(index); }
-    public static void setSegmentInserted(int index, boolean value) { segments.get(index).hasBeenInserted = value; }
+    public static void setSegmentInserted(int index, boolean value) { segments.get(index).setInserted(value); }
 
     /**
     A trapezoid is only missing when the contours are not valid.
@@ -154,42 +154,42 @@ public final class _Construct {
         resetTrapezoidQueryNodes();
 
         _TriangulationTrapezoidQueryNode i1 = allocateQueryNode();
-        i1.queryNodeType = T_Y;
-        boolean isUpward = greaterThan(s.endPoint, s.startPoint);
-        i1.splitPoint.set(isUpward ? s.endPoint : s.startPoint);
+        i1.setQueryNodeType(T_Y);
+        boolean isUpward = greaterThan(s.getEndPoint(), s.getStartPoint());
+        i1.getSplitPoint().set(isUpward ? s.getEndPoint() : s.getStartPoint());
         _TriangulationTrapezoidQueryNode root = i1;
 
         _TriangulationTrapezoidQueryNode i2 = allocateQueryNode();
-        i1.rightChild = i2;
-        i2.queryNodeType = T_SINK;
-        i2.parent = i1;
+        i1.setRightChild(i2);
+        i2.setQueryNodeType(T_SINK);
+        i2.setParent(i1);
 
         _TriangulationTrapezoidQueryNode i3 = allocateQueryNode();
-        i1.leftChild = i3;
-        i3.queryNodeType = T_Y;
-        i3.splitPoint.set(isUpward ? s.startPoint : s.endPoint);
-        i3.parent = i1;
+        i1.setLeftChild(i3);
+        i3.setQueryNodeType(T_Y);
+        i3.getSplitPoint().set(isUpward ? s.getStartPoint() : s.getEndPoint());
+        i3.setParent(i1);
 
         _TriangulationTrapezoidQueryNode i4 = allocateQueryNode();
-        i3.leftChild = i4;
-        i4.queryNodeType = T_SINK;
-        i4.parent = i3;
+        i3.setLeftChild(i4);
+        i4.setQueryNodeType(T_SINK);
+        i4.setParent(i3);
 
         _TriangulationTrapezoidQueryNode i5 = allocateQueryNode();
-        i3.rightChild = i5;
-        i5.queryNodeType = T_X;
-        i5.segmentIndex = segmentIndex;
-        i5.parent = i3;
+        i3.setRightChild(i5);
+        i5.setQueryNodeType(T_X);
+        i5.setSegmentIndex(segmentIndex);
+        i5.setParent(i3);
 
         _TriangulationTrapezoidQueryNode i6 = allocateQueryNode();
-        i5.leftChild = i6;
-        i6.queryNodeType = T_SINK;
-        i6.parent = i5;
+        i5.setLeftChild(i6);
+        i6.setQueryNodeType(T_SINK);
+        i6.setParent(i5);
 
         _TriangulationTrapezoidQueryNode i7 = allocateQueryNode();
-        i5.rightChild = i7;
-        i7.queryNodeType = T_SINK;
-        i7.parent = i5;
+        i5.setRightChild(i7);
+        i7.setQueryNodeType(T_SINK);
+        i7.setParent(i5);
 
         int t1 = nextTrapezoidIndex++;
         int t2 = nextTrapezoidIndex++;
@@ -200,42 +200,42 @@ public final class _Construct {
         trapezoids.set(t3, new _TriangulationTrapezoid());
         trapezoids.set(t4, new _TriangulationTrapezoid());
 
-        trapezoids.get(t1).upperPoint.set(i1.splitPoint);
-        trapezoids.get(t2).upperPoint.set(i1.splitPoint);
-        trapezoids.get(t4).lowerPoint.set(i1.splitPoint);
-        trapezoids.get(t1).lowerPoint.set(i3.splitPoint);
-        trapezoids.get(t2).lowerPoint.set(i3.splitPoint);
-        trapezoids.get(t3).upperPoint.set(i3.splitPoint);
-        trapezoids.get(t4).upperPoint.set(TRIANGULATION_INFINITY, TRIANGULATION_INFINITY);
-        trapezoids.get(t3).lowerPoint.set(-TRIANGULATION_INFINITY, -TRIANGULATION_INFINITY);
+        trapezoids.get(t1).getUpperPoint().set(i1.getSplitPoint());
+        trapezoids.get(t2).getUpperPoint().set(i1.getSplitPoint());
+        trapezoids.get(t4).getLowerPoint().set(i1.getSplitPoint());
+        trapezoids.get(t1).getLowerPoint().set(i3.getSplitPoint());
+        trapezoids.get(t2).getLowerPoint().set(i3.getSplitPoint());
+        trapezoids.get(t3).getUpperPoint().set(i3.getSplitPoint());
+        trapezoids.get(t4).getUpperPoint().set(TRIANGULATION_INFINITY, TRIANGULATION_INFINITY);
+        trapezoids.get(t3).getLowerPoint().set(-TRIANGULATION_INFINITY, -TRIANGULATION_INFINITY);
 
-        trapezoids.get(t1).rightSegmentIndex = segmentIndex;
-        trapezoids.get(t2).leftSegmentIndex = segmentIndex;
-        trapezoids.get(t1).upperLeftTrapezoidIndex = t4;
-        trapezoids.get(t2).upperLeftTrapezoidIndex = t4;
-        trapezoids.get(t1).lowerLeftTrapezoidIndex = t3;
-        trapezoids.get(t2).lowerLeftTrapezoidIndex = t3;
-        trapezoids.get(t4).lowerLeftTrapezoidIndex = t1;
-        trapezoids.get(t3).upperLeftTrapezoidIndex = t1;
-        trapezoids.get(t4).lowerRightTrapezoidIndex = t2;
-        trapezoids.get(t3).upperRightTrapezoidIndex = t2;
+        trapezoids.get(t1).setRightSegmentIndex(segmentIndex);
+        trapezoids.get(t2).setLeftSegmentIndex(segmentIndex);
+        trapezoids.get(t1).setUpperLeftTrapezoidIndex(t4);
+        trapezoids.get(t2).setUpperLeftTrapezoidIndex(t4);
+        trapezoids.get(t1).setLowerLeftTrapezoidIndex(t3);
+        trapezoids.get(t2).setLowerLeftTrapezoidIndex(t3);
+        trapezoids.get(t4).setLowerLeftTrapezoidIndex(t1);
+        trapezoids.get(t3).setUpperLeftTrapezoidIndex(t1);
+        trapezoids.get(t4).setLowerRightTrapezoidIndex(t2);
+        trapezoids.get(t3).setUpperRightTrapezoidIndex(t2);
 
-        trapezoids.get(t1).sinkNode = i6;
-        trapezoids.get(t2).sinkNode = i7;
-        trapezoids.get(t3).sinkNode = i4;
-        trapezoids.get(t4).sinkNode = i2;
+        trapezoids.get(t1).setSinkNode(i6);
+        trapezoids.get(t2).setSinkNode(i7);
+        trapezoids.get(t3).setSinkNode(i4);
+        trapezoids.get(t4).setSinkNode(i2);
 
-        trapezoids.get(t1).status = ST_VALID;
-        trapezoids.get(t2).status = ST_VALID;
-        trapezoids.get(t3).status = ST_VALID;
-        trapezoids.get(t4).status = ST_VALID;
+        trapezoids.get(t1).setStatus(ST_VALID);
+        trapezoids.get(t2).setStatus(ST_VALID);
+        trapezoids.get(t3).setStatus(ST_VALID);
+        trapezoids.get(t4).setStatus(ST_VALID);
 
-        i2.trapezoidIndex = t4;
-        i4.trapezoidIndex = t3;
-        i6.trapezoidIndex = t1;
-        i7.trapezoidIndex = t2;
+        i2.setTrapezoidIndex(t4);
+        i4.setTrapezoidIndex(t3);
+        i6.setTrapezoidIndex(t1);
+        i7.setTrapezoidIndex(t2);
 
-        s.hasBeenInserted = true;
+        s.setInserted(true);
         return root;
     }
 
@@ -245,20 +245,20 @@ public final class _Construct {
     through its lower side, or through its upper one if the segment goes up.
     */
     private static int traceSegment(_TriangulationSegment s, int trapezoidIndex) {
-        boolean isUpward = greaterThan(s.endPoint, s.startPoint);
+        boolean isUpward = greaterThan(s.getEndPoint(), s.getStartPoint());
         int current = trapezoidIndex;
 
         for (int steps = 0; steps < trapezoids.size(); steps++) {
             _TriangulationTrapezoid t = trapezoidAt(current);
-            Vector2Dd side = isUpward ? t.upperPoint : t.lowerPoint;
-            if (!(isUpward ? greaterThan(s.endPoint, side) : greaterThan(side, s.endPoint))) {
+            Vector2Dd side = isUpward ? t.getUpperPoint() : t.getLowerPoint();
+            if (!(isUpward ? greaterThan(s.getEndPoint(), side) : greaterThan(side, s.getEndPoint()))) {
                 return current;
             }
-            int left = isUpward ? t.upperLeftTrapezoidIndex : t.lowerLeftTrapezoidIndex;
-            int right = isUpward ? t.upperRightTrapezoidIndex : t.lowerRightTrapezoidIndex;
+            int left = isUpward ? t.getUpperLeftTrapezoidIndex() : t.getLowerLeftTrapezoidIndex();
+            int right = isUpward ? t.getUpperRightTrapezoidIndex() : t.getLowerRightTrapezoidIndex();
             if (left > 0 && right > 0) {
                 // The two neighbours meet at the vertex of this side
-                current = isLeftOf(s.startPoint, s.endPoint, side) ? right : left;
+                current = isLeftOf(s.getStartPoint(), s.getEndPoint(), side) ? right : left;
             }
             else {
                 current = (left > 0) ? left : right;
@@ -277,20 +277,20 @@ public final class _Construct {
     private static void traceContours(int nseg) {
         int last;
         for (int first = 1; first <= nseg; first = last + 1) {
-            last = segments.get(first).previousSegmentIndex;
+            last = segments.get(first).getPreviousSegmentIndex();
             int current = 0;
             for (int i = first; i <= last; i++) {
                 _TriangulationSegment s = segments.get(i);
-                if (s.hasBeenInserted) {
+                if (s.isInserted()) {
                     current = 0;
                     continue;
                 }
                 if (current == 0) {
-                    current = s.startPointQueryNode.locateEndpoint(s.startPoint, s.endPoint);
+                    current = s.getStartPointQueryNode().locateEndpoint(s.getStartPoint(), s.getEndPoint());
                 }
-                s.startPointQueryNode = trapezoidAt(current).sinkNode;
+                s.setStartPointQueryNode(trapezoidAt(current).getSinkNode());
                 current = traceSegment(s, current);
-                s.endPointQueryNode = trapezoidAt(current).sinkNode;
+                s.setEndPointQueryNode(trapezoidAt(current).getSinkNode());
             }
         }
     }
@@ -304,8 +304,8 @@ public final class _Construct {
         _TriangulationTrapezoidQueryNode root = initQueryStructure(_RandomSegmentOrder.chooseSegment());
 
         for (int i = 1; i <= nseg; i++) {
-            segments.get(i).startPointQueryNode = root;
-            segments.get(i).endPointQueryNode = root;
+            segments.get(i).setStartPointQueryNode(root);
+            segments.get(i).setEndPointQueryNode(root);
         }
 
         // Step 3

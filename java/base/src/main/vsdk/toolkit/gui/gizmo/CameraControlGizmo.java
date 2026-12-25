@@ -297,8 +297,8 @@ public class CameraControlGizmo extends Gizmo
                 float[] positions = new float[6 * n];
                 for ( int e = 0; e < n; e++ ) {
                     _PolyhedralBoundedSolidEdge edge = brep.getEdgesList().get(e);
-                    Vector3Dd a = edge.rightHalf.startingVertex.position.add(offset);
-                    Vector3Dd b = edge.leftHalf.startingVertex.position.add(offset);
+                    Vector3Dd a = edge.getRightHalf().getStartingVertex().getPosition().add(offset);
+                    Vector3Dd b = edge.getLeftHalf().getStartingVertex().getPosition().add(offset);
                     positions[6 * e] = (float)a.x();
                     positions[6 * e + 1] = (float)a.y();
                     positions[6 * e + 2] = (float)a.z();

@@ -9,7 +9,7 @@ import javax.swing.event.ChangeListener;
 
 public class AwtModifyTabChangeListener implements ChangeListener
 {
-    public AwtApplicationHost parent;
+    private AwtApplicationHost parent;
     public AwtModifyTabChangeListener(AwtApplicationHost parent)
     {
         this.parent = parent;
@@ -26,5 +26,10 @@ public class AwtModifyTabChangeListener implements ChangeListener
         else {
             parent.getApplicationModel().getGuiState().setModifyPanelSelected(false);
         }
+    }
+
+    public AwtApplicationHost getParent()
+    {
+        return parent;
     }
 }

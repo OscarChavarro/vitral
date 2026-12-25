@@ -59,7 +59,7 @@ public class Jogl2SimpleBodyRenderer extends Jogl2Renderer {
         if ( prev < 0 ) {
             return -1;
         }
-        return displayLists.get(prev).displayListId;
+        return displayLists.get(prev).getDisplayListId();
     }
 
     private static int createDisplayListId(GL2 gl, Geometry thing, RendererConfiguration q)
@@ -78,11 +78,11 @@ public class Jogl2SimpleBodyRenderer extends Jogl2Renderer {
         prevIndex = Collections.binarySearch(displayLists, newElem);
 
         if ( prevIndex >= 0 ) {
-            return displayLists.get(prevIndex).displayListId;
+            return displayLists.get(prevIndex).getDisplayListId();
         }
 
         id = gl.glGenLists(1);
-        newElem.displayListId = id;
+        newElem.setDisplayListId(id);
         displayLists.add(-prevIndex - 1, newElem);
         return id;
     }

@@ -87,25 +87,25 @@ public final class Md2FrameBuilder
     */
     public static Frame buildFrame(Md2Mesh mesh)
     {
-        if ( mesh == null || mesh.frameVertices.isEmpty() ||
-             mesh.frameNormalIndices.isEmpty() ) {
+        if ( mesh == null || mesh.getFrameVertices().isEmpty() ||
+             mesh.getFrameNormalIndices().isEmpty() ) {
             return null;
         }
         float[] selection = selectFrames(mesh);
         int frame = (int)selection[0];
         int nextFrame = (int)selection[1];
         float t = selection[2];
-        Interpolation in = new Interpolation(mesh.frameVertices.get(frame),
-            mesh.frameVertices.get(nextFrame),
-            mesh.frameNormalIndices.get(frame),
-            mesh.frameNormalIndices.get(nextFrame), t,
+        Interpolation in = new Interpolation(mesh.getFrameVertices().get(frame),
+            mesh.getFrameVertices().get(nextFrame),
+            mesh.getFrameNormalIndices().get(frame),
+            mesh.getFrameNormalIndices().get(nextFrame), t,
             countVertices(mesh));
 
-        if ( !mesh.glCmdVertIndexStrip.isEmpty() ||
-             !mesh.glCmdVertIndexFan.isEmpty() ) {
-            for ( int i = 0; i < mesh.glCmdVertIndexStrip.size(); i++ ) {
-                int[] strip = mesh.glCmdVertIndexStrip.get(i);
-                float[] uv = mesh.glCmdTexCoordsStrip.get(i);
+        if ( !mesh.getGlCmdVertIndexStrip().isEmpty() ||
+             !mesh.getGlCmdVertIndexFan().isEmpty() ) {
+            for ( int i = 0; i < mesh.getGlCmdVertIndexStrip().size(); i++ ) {
+                int[] strip = mesh.getGlCmdVertIndexStrip().get(i);
+                float[] uv = mesh.getGlCmdTexCoordsStrip().get(i);
                 for ( int j = 2; j < strip.length; j++ ) {
                     // Every other triangle of a strip is turned around
                     int ia = ((j & 1) == 0) ? j - 2 : j - 1;
@@ -115,9 +115,9 @@ public final class Md2FrameBuilder
                     in.add(strip[j], uv[j * 2], uv[j * 2 + 1]);
                 }
             }
-            for ( int i = 0; i < mesh.glCmdVertIndexFan.size(); i++ ) {
-                int[] fan = mesh.glCmdVertIndexFan.get(i);
-                float[] uv = mesh.glCmdTexCoordsFan.get(i);
+            for ( int i = 0; i < mesh.getGlCmdVertIndexFan().size(); i++ ) {
+                int[] fan = mesh.getGlCmdVertIndexFan().get(i);
+                float[] uv = mesh.getGlCmdTexCoordsFan().get(i);
                 for ( int j = 2; j < fan.length; j++ ) {
                     in.add(fan[0], uv[0], uv[1]);
                     in.add(fan[j - 1], uv[(j - 1) * 2], uv[(j - 1) * 2 + 1]);
@@ -126,12 +126,12 @@ public final class Md2FrameBuilder
             }
         }
         else {
-            for ( int i = 0; i < mesh.numTriangles; i++ ) {
+            for ( int i = 0; i < mesh.getNumTriangles(); i++ ) {
                 for ( int j = 0; j < 3; j++ ) {
-                    int vIndex = mesh.triangles[i * 2][j];
-                    int tIndex = mesh.triangles[i * 2 + 1][j];
-                    in.add(vIndex, mesh.texCoords[tIndex * 2],
-                        mesh.texCoords[tIndex * 2 + 1]);
+                    int vIndex = mesh.getTriangles()[i * 2][j];
+                    int tIndex = mesh.getTriangles()[i * 2 + 1][j];
+                    in.add(vIndex, mesh.getTexCoords()[tIndex * 2],
+                        mesh.getTexCoords()[tIndex * 2 + 1]);
                 }
             }
         }
@@ -145,17 +145,17 @@ public final class Md2FrameBuilder
     {
         int count = 0;
 
-        if ( !mesh.glCmdVertIndexStrip.isEmpty() ||
-             !mesh.glCmdVertIndexFan.isEmpty() ) {
-            for ( int[] strip : mesh.glCmdVertIndexStrip ) {
+        if ( !mesh.getGlCmdVertIndexStrip().isEmpty() ||
+             !mesh.getGlCmdVertIndexFan().isEmpty() ) {
+            for ( int[] strip : mesh.getGlCmdVertIndexStrip() ) {
                 count += Math.max(0, strip.length - 2) * 3;
             }
-            for ( int[] fan : mesh.glCmdVertIndexFan ) {
+            for ( int[] fan : mesh.getGlCmdVertIndexFan() ) {
                 count += Math.max(0, fan.length - 2) * 3;
             }
             return count;
         }
-        return mesh.numTriangles * 3;
+        return mesh.getNumTriangles() * 3;
     }
 
     /**

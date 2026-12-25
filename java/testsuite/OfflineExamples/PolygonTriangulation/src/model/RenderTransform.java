@@ -41,14 +41,14 @@ public class RenderTransform
         double maxX = -Double.MAX_VALUE;
         double maxY = -Double.MAX_VALUE;
 
-        for ( int i = 0; i < polygon.loops.size(); ++i ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
-            for ( int j = 0; j < contour.vertices.size(); ++j ) {
-                Vertex2D vertex = contour.vertices.get(j);
-                minX = Math.min(minX, vertex.x);
-                minY = Math.min(minY, vertex.y);
-                maxX = Math.max(maxX, vertex.x);
-                maxY = Math.max(maxY, vertex.y);
+        for ( int i = 0; i < polygon.getLoops().size(); ++i ) {
+            _Polygon2DContour contour = polygon.getLoops().get(i);
+            for ( int j = 0; j < contour.getVertices().size(); ++j ) {
+                Vertex2D vertex = contour.getVertices().get(j);
+                minX = Math.min(minX, vertex.getX());
+                minY = Math.min(minY, vertex.getY());
+                maxX = Math.max(maxX, vertex.getX());
+                maxY = Math.max(maxY, vertex.getY());
             }
         }
         TriangulationConstraints constraints = model.getConstraints();
@@ -56,10 +56,10 @@ public class RenderTransform
             Vector2Dd point = i < 2 * constraints.getSegmentCount() ?
                 constraints.getSegmentVertex(i / 2, i % 2) :
                 constraints.getPoint(i - 2 * constraints.getSegmentCount());
-            minX = Math.min(minX, point.x);
-            minY = Math.min(minY, point.y);
-            maxX = Math.max(maxX, point.x);
-            maxY = Math.max(maxY, point.y);
+            minX = Math.min(minX, point.x());
+            minY = Math.min(minY, point.y());
+            maxX = Math.max(maxX, point.x());
+            maxY = Math.max(maxY, point.y());
         }
 
         double polygonWidth = maxX - minX;

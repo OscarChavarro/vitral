@@ -25,22 +25,22 @@ class Md2ViewerSelectionGeometryTest
     {
         Md2Mesh mesh = new Md2Mesh();
 
-        mesh.frameNames.add("run1");
-        mesh.frameNames.add("run2");
-        mesh.frameVertices.add(new float[] {
+        mesh.getFrameNames().add("run1");
+        mesh.getFrameNames().add("run2");
+        mesh.getFrameVertices().add(new float[] {
             0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 2, 0, 0});
-        mesh.frameVertices.add(new float[] {
+        mesh.getFrameVertices().add(new float[] {
             2, 0, 0, 3, 0, 0, 2, 1, 0, 3, 1, 0, 4, 0, 0});
-        mesh.frameNormalIndices.add(new short[] {0, 0, 0, 0, 0});
-        mesh.frameNormalIndices.add(new short[] {1, 1, 1, 1, 1});
-        mesh.numTriangles = 1;
-        mesh.triangles = new int[][] { {0, 1, 2}, {5, 6, 7} };
-        mesh.glCmdIsStrip.add(true);
-        mesh.glCmdVertIndexStrip.add(new int[] {0, 1, 2, 3});
-        mesh.glCmdTexCoordsStrip.add(new float[8]);
-        mesh.glCmdIsStrip.add(false);
-        mesh.glCmdVertIndexFan.add(new int[] {1, 3, 4});
-        mesh.glCmdTexCoordsFan.add(new float[6]);
+        mesh.getFrameNormalIndices().add(new short[] {0, 0, 0, 0, 0});
+        mesh.getFrameNormalIndices().add(new short[] {1, 1, 1, 1, 1});
+        mesh.setNumTriangles(1);
+        mesh.setTriangles(new int[][] { {0, 1, 2}, {5, 6, 7} });
+        mesh.getGlCmdIsStrip().add(true);
+        mesh.getGlCmdVertIndexStrip().add(new int[] {0, 1, 2, 3});
+        mesh.getGlCmdTexCoordsStrip().add(new float[8]);
+        mesh.getGlCmdIsStrip().add(false);
+        mesh.getGlCmdVertIndexFan().add(new int[] {1, 3, 4});
+        mesh.getGlCmdTexCoordsFan().add(new float[6]);
         mesh.setFrameTimeSeg(0.25f);
         mesh.setElapsedTimeSeg(0.125f);
         return mesh;
@@ -140,8 +140,8 @@ class Md2ViewerSelectionGeometryTest
     {
         // 1. Arrange
         Md2Mesh mesh = new Md2Mesh();
-        mesh.glCmdIsStrip.add(true);
-        mesh.glCmdVertIndexStrip.add(new int[] {0, 1, 2});
+        mesh.getGlCmdIsStrip().add(true);
+        mesh.getGlCmdVertIndexStrip().add(new int[] {0, 1, 2});
 
         // Action
         Md2ViewerSelectionGeometry geometry =

@@ -46,9 +46,9 @@ class FormFactorStrategyTest {
         }
         scene.groupFaces(1);
         scene.bind(solver);
-        solver.getState().basisType = basis;
-        solver.getState().clustered = 0;
-        solver.getState().exactVisibility = 0;
+        solver.getState().setBasisType(basis);
+        solver.getState().setClustered(0);
+        solver.getState().setExactVisibility(0);
         solver.initialize();
     }
 
@@ -63,7 +63,7 @@ class FormFactorStrategyTest {
         link.setNumberOfBasisFunctionsOnReceiver(receiverElement.getBasisSize());
         link.setNumberOfBasisFunctionsOnSource(sourceElement.getBasisSize());
         FormFactorStrategy.computeAreaToAreaFormFactorVisibility(
-            state.getVisibilityWorkspace(), state.formFactorWorkspace, state.getSceneWorld(), true, false,
+            state.getVisibilityWorkspace(), state.getFormFactorWorkspace(), state.getSceneWorld(), true, false,
             link, state, epsilon);
         return link;
     }
@@ -155,7 +155,7 @@ class FormFactorStrategyTest {
             GalerkinSolver solver = new GalerkinSolver();
             twoSquares(scene, solver, 1, GalerkinBasisType.GALERKIN_CONSTANT, Math.PI);
             if ( deferred == 1 ) {
-                solver.getState().formFactorWorkspace.setDeferredNodesTooClose(pairs);
+                solver.getState().getFormFactorWorkspace().setDeferredNodesTooClose(pairs);
             }
 
             // Act

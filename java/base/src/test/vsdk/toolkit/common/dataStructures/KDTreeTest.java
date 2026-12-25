@@ -212,13 +212,13 @@ class KDTreeTest {
         // Nodes from the first leaf on have no children
         assertThat(2 * tree.getFirstLeaf() + 1).isGreaterThanOrEqualTo(37);
         for ( int i = 1; i < tree.getBalancedCount(); i++ ) {
-            Vector3Dd position = tree.getBalancedNode(i).data.position;
+            Vector3Dd position = tree.getBalancedNode(i).getData().position;
             for ( int child = i, parent = (i - 1) / 2; child > 0;
                   child = parent, parent = (parent - 1) / 2 ) {
                 BalancedKDTreeNode<Point> split = tree.getBalancedNode(parent);
                 int axis = split.discriminator();
                 double difference =
-                    position.component(axis) - split.data.position.component(axis);
+                    position.component(axis) - split.getData().position.component(axis);
                 if ( child == 2 * parent + 1 ) {
                     assertThat(difference).isLessThanOrEqualTo(0.0);
                 }

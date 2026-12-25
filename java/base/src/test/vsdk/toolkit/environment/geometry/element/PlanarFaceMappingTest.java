@@ -61,11 +61,11 @@ class PlanarFaceMappingTest
             // Assert
             assertThat(face.getDominantAxis()).isEqualTo(axis);
             assertThat(inside).isTrue();
-            assertThat(biLinear.x).isCloseTo(u, within(1e-6));
-            assertThat(biLinear.y).isCloseTo(v, within(1e-6));
+            assertThat(biLinear.x()).isCloseTo(u, within(1e-6));
+            assertThat(biLinear.y()).isCloseTo(v, within(1e-6));
             assertThat(uniformInside).isTrue();
-            assertThat(uniform.x).isCloseTo(u, within(1e-5));
-            assertThat(uniform.y).isCloseTo(v, within(1e-5));
+            assertThat(uniform.x()).isCloseTo(u, within(1e-5));
+            assertThat(uniform.y()).isCloseTo(v, within(1e-5));
         }
     }
 
@@ -119,8 +119,8 @@ class PlanarFaceMappingTest
 
         // Assert
         assertThat(inside).isTrue();
-        assertThat(uv.x).isCloseTo(0.3, within(1e-9));
-        assertThat(uv.y).isCloseTo(0.6, within(1e-9));
+        assertThat(uv.x()).isCloseTo(0.3, within(1e-9));
+        assertThat(uv.y()).isCloseTo(0.6, within(1e-9));
         assertThat(outside).isFalse();
         assertThat(farAway).isFalse();
     }

@@ -25,19 +25,19 @@ public class RayHit extends FundamentalEntity {
 
     private static final Vector3Dd ZERO_VECTOR = new Vector3Dd();
 
-    public Vector3Dd point; // Intersection point coordinates
-    public Vector3Dd normal; // Surface normal at intersection point
-    public Vector3Dd tangent; // Surface tangent at intersection point
+    private Vector3Dd point; // Intersection point coordinates
+    private Vector3Dd normal; // Surface normal at intersection point
+    private Vector3Dd tangent; // Surface tangent at intersection point
     // Note that surface binormal at intersection point must be calculated
     // by the application as the cross product (n x t).
 
-    public double u; // Texture coordinate of intersection point
-    public double v;
+    private double u; // Texture coordinate of intersection point
+    private double v;
 
     // The intersection point in the coordinates of the geometry of the hit
     // body, before its placement, where solid textures are evaluated. Bodies
     // fill it together with `point`.
-    public Vector3Dd objectPoint;
+    private Vector3Dd objectPoint;
 
     // This can be null for miss results.
     private Ray ray; // Intersected ray with valid t at hit point
@@ -280,5 +280,65 @@ public class RayHit extends FundamentalEntity {
     public boolean isFrontFacing()
     {
         return ray != null && ray.getDirection().dotProduct(normal) < 0;
+    }
+
+    public Vector3Dd getPoint()
+    {
+        return point;
+    }
+
+    public void setPoint(Vector3Dd value)
+    {
+        point = value;
+    }
+
+    public Vector3Dd getNormal()
+    {
+        return normal;
+    }
+
+    public void setNormal(Vector3Dd value)
+    {
+        normal = value;
+    }
+
+    public Vector3Dd getTangent()
+    {
+        return tangent;
+    }
+
+    public void setTangent(Vector3Dd value)
+    {
+        tangent = value;
+    }
+
+    public double getU()
+    {
+        return u;
+    }
+
+    public void setU(double value)
+    {
+        u = value;
+    }
+
+    public double getV()
+    {
+        return v;
+    }
+
+    public void setV(double value)
+    {
+        v = value;
+    }
+
+    public Vector3Dd getObjectPoint()
+    {
+        return objectPoint;
+    }
+
+    public void setObjectPoint(Vector3Dd value)
+    {
+        objectPoint = value;
     }
 }

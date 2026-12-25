@@ -32,14 +32,26 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
     contours are traversed (all loops concatenated, first loop first).
     */
     public static final class Triangle {
-        public final int point0;
-        public final int point1;
-        public final int point2;
+        private final int point0;
+        private final int point1;
+        private final int point2;
 
         public Triangle(int point0, int point1, int point2) {
             this.point0 = point0;
             this.point1 = point1;
             this.point2 = point2;
+        }
+
+        public int getPoint0() {
+            return point0;
+        }
+
+        public int getPoint1() {
+            return point1;
+        }
+
+        public int getPoint2() {
+            return point2;
         }
     }
 
@@ -57,7 +69,7 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         for (int i = 0; i < contourSizes.length; i++) {
             contourSizes[i] = contours.get(i).size();
             for (_IndexedVertex vertex : contours.get(i)) {
-                originalIndices.add(vertex.originalIndex);
+                originalIndices.add(vertex.getOriginalIndex());
             }
         }
 
@@ -65,8 +77,8 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         int next = 0;
         for (List<_IndexedVertex> contour : contours) {
             for (_IndexedVertex vertex : contour) {
-                vertices[next++] = vertex.x;
-                vertices[next++] = vertex.y;
+                vertices[next++] = vertex.getX();
+                vertices[next++] = vertex.getY();
             }
         }
 
@@ -113,7 +125,7 @@ public class MonotoneDecompositionTriangulator implements PolygonTriangulator {
         PolygonTriangulation triangulation = new PolygonTriangulation(input);
         for (int i = 0; i < triangleCount; ++i) {
             Triangle triangle = triangles.get(i);
-            triangulation.addTriangle(triangle.point0, triangle.point1, triangle.point2);
+            triangulation.addTriangle(triangle.getPoint0(), triangle.getPoint1(), triangle.getPoint2());
         }
         _TriangulationBuilder.markEdges(triangulation, new ArrayList<>());
         return triangulation;

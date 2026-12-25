@@ -22,10 +22,10 @@ final class _ReaderPlyHeader
     */
     static final class Property
     {
-        final String name;
-        final boolean list;
-        final String countType;
-        final String type;
+        private final String name;
+        private final boolean list;
+        private final String countType;
+        private final String type;
 
         Property(String name, String countType, String type)
         {
@@ -41,23 +41,58 @@ final class _ReaderPlyHeader
             return list &&
                 (name.equals("vertex_indices") || name.equals("vertex_index"));
         }
+
+        public String getName()
+        {
+            return name;
+        }
+
+        public boolean isList()
+        {
+            return list;
+        }
+
+        public String getCountType()
+        {
+            return countType;
+        }
+
+        public String getType()
+        {
+            return type;
+        }
     }
 
     static final class Element
     {
-        final String name;
-        final int count;
-        final List<Property> properties = new ArrayList<Property>();
+        private final String name;
+        private final int count;
+        private final List<Property> properties = new ArrayList<Property>();
 
         Element(String name, int count)
         {
             this.name = name;
             this.count = count;
         }
+
+        public String getName()
+        {
+            return name;
+        }
+
+        public int getCount()
+        {
+            return count;
+        }
+
+        public List<Property> getProperties()
+        {
+            return properties;
+        }
     }
 
-    final int format;
-    final List<Element> elements;
+    private final int format;
+    private final List<Element> elements;
 
     private _ReaderPlyHeader(int format, List<Element> elements)
     {
@@ -99,7 +134,7 @@ final class _ReaderPlyHeader
                     Integer.parseInt(tokens.get(2))));
             }
             else if ( keyword.equals("property") && !elements.isEmpty() ) {
-                elements.get(elements.size() - 1).properties.add(
+                elements.get(elements.size() - 1).getProperties().add(
                     property(tokens, line));
             }
             // comment, obj_info and properties before any element are ignored
@@ -170,5 +205,15 @@ final class _ReaderPlyHeader
             tokens.add(tokenizer.nextToken());
         }
         return tokens;
+    }
+
+    public int getFormat()
+    {
+        return format;
+    }
+
+    public List<Element> getElements()
+    {
+        return elements;
     }
 }

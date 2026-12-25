@@ -81,7 +81,7 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
 
         Vector3Dd projectedMidpoint = averageProjectedPosition(projectedVertices);
         out.addOverlayLabel(Math.round(projectedMidpoint.x()),
-            Math.round(projectedMidpoint.y()), Integer.toString(face.id),
+            Math.round(projectedMidpoint.y()), Integer.toString(face.getId()),
             FACE_LABEL_COLOR, fontSize, Gizmo2DDrawList.Alignment.LOWER_LEFT);
     }
 
@@ -143,7 +143,7 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
 
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex vertex = solid.getVerticesList().get(i);
-            Vector3Dd projectedPosition = projectVertexToViewport(vertex.position,
+            Vector3Dd projectedPosition = projectVertexToViewport(vertex.getPosition(),
                 camera, viewportWidth, viewportHeight);
             VertexLabelGroup group;
 
@@ -187,21 +187,21 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
         ArrayList<Vector3Dd> projected = new ArrayList<Vector3Dd>();
         Set<Integer> visitedVertexIds = new LinkedHashSet<Integer>();
 
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
 
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             do {
-                _PolyhedralBoundedSolidVertex vertex = he.startingVertex;
+                _PolyhedralBoundedSolidVertex vertex = he.getStartingVertex();
                 if ( vertex != null &&
-                     visitedVertexIds.add(vertex.id) &&
-                     vertex.position != null ) {
+                     visitedVertexIds.add(vertex.getId()) &&
+                     vertex.getPosition() != null ) {
                     Vector3Dd projectedVertex = projectVertexToViewport(
-                        vertex.position, camera, viewportWidth, viewportHeight);
+                        vertex.getPosition(), camera, viewportWidth, viewportHeight);
                     if ( projectedVertex != null ) {
                         projected.add(projectedVertex);
                     }
@@ -268,13 +268,13 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
         PolyhedralBoundedSolid solid,
         Camera camera)
     {
-        if ( vertex == null || vertex.position == null || camera == null ) {
+        if ( vertex == null || vertex.getPosition() == null || camera == null ) {
             return true;
         }
 
         Ray visibilityRay = new Ray(camera.getPosition(),
-            vertex.position.subtract(camera.getPosition()));
-        double vertexRayT = vertex.position.subtract(visibilityRay.getOrigin())
+            vertex.getPosition().subtract(camera.getPosition()));
+        double vertexRayT = vertex.getPosition().subtract(visibilityRay.getOrigin())
             .dotProduct(visibilityRay.getDirection());
         if ( vertexRayT <= VSDK.EPSILON ) {
             return true;
@@ -284,7 +284,7 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
             PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
         Vector3Dd closestPointOnRay = visibilityRay.getOrigin().add(
             visibilityRay.getDirection().multiply(vertexRayT));
-        if ( closestPointOnRay.subtract(vertex.position).length() >=
+        if ( closestPointOnRay.subtract(vertex.getPosition()).length() >=
              numericContext.bigEpsilon() ) {
             return true;
         }
@@ -341,7 +341,7 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
             if ( i > 0 ) {
                 label.append(", ");
             }
-            label.append(vertices.get(i).id);
+            label.append(vertices.get(i).getId());
         }
         return label.toString();
     }
@@ -378,8 +378,8 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
                 VERTEX_LABEL_GROUPING_PIXELS;
 
             for ( int i = 0; i < vertices.size(); i++ ) {
-                if ( distanceSquared3D(vertices.get(i).position,
-                     vertex.position) <= spatialToleranceSquared ) {
+                if ( distanceSquared3D(vertices.get(i).getPosition(),
+                     vertex.getPosition()) <= spatialToleranceSquared ) {
                     return true;
                 }
                 if ( distanceSquared2D(projectedPositions.get(i),

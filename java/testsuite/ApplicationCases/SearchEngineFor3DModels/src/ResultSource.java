@@ -5,9 +5,9 @@ public class ResultSource
     public static final int SPHERICAL_HARMONIC = 0;
     public static final int CUBE13VIEW = 0;
 
-    public int source;
-    public int sketchId;
-    public double distance;
+    private int source;
+    private int sketchId;
+    private double distance;
 
     public ResultSource(int source, double distance, int sketchId)
     {

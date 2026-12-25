@@ -44,13 +44,13 @@ public final class BrepMeasures
     {
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             var face = solid.getPolygonsList().get(i);
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
                 _PolyhedralBoundedSolidHalfEdge first =
-                    face.boundariesList.get(j).boundaryStartHalfEdge;
+                    face.getBoundariesList().get(j).getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge he = first;
                 do {
-                    visitor.visit(first.startingVertex.position,
-                        he.startingVertex.position, he.next().startingVertex.position);
+                    visitor.visit(first.getStartingVertex().getPosition(),
+                        he.getStartingVertex().getPosition(), he.next().getStartingVertex().getPosition());
                     he = he.next();
                 } while ( he != first );
             }

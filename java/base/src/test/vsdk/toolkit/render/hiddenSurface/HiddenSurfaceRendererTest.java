@@ -228,7 +228,7 @@ class HiddenSurfaceRendererTest
                 }
                 List<VisiblePolygon> covering = new ArrayList<VisiblePolygon>();
                 for ( VisiblePolygon polygon : visible ) {
-                    if ( contains(polygon.area, ndc.x(), ndc.y()) ) {
+                    if ( contains(polygon.getArea(), ndc.x(), ndc.y()) ) {
                         covering.add(polygon);
                     }
                 }
@@ -236,7 +236,7 @@ class HiddenSurfaceRendererTest
                 if ( covering.size() > 1 ) {
                     overlaps++;
                 }
-                if ( covering.size() != 1 || covering.get(0).body != nearest ) {
+                if ( covering.size() != 1 || covering.get(0).getBody() != nearest ) {
                     mismatches++;
                 }
             }
@@ -277,7 +277,7 @@ class HiddenSurfaceRendererTest
                 }
                 VisiblePolygon covering = null;
                 for ( VisiblePolygon polygon : visible ) {
-                    if ( contains(polygon.area, ndc.x(), ndc.y()) ) {
+                    if ( contains(polygon.getArea(), ndc.x(), ndc.y()) ) {
                         covering = polygon;
                     }
                 }
@@ -291,7 +291,7 @@ class HiddenSurfaceRendererTest
                     else {
                         shadowed++;
                     }
-                    if ( covering.lights.contains(light) != expected ) {
+                    if ( covering.getLights().contains(light) != expected ) {
                         mismatches++;
                     }
                 }
@@ -380,13 +380,13 @@ class HiddenSurfaceRendererTest
     private static boolean contains(Polygon2D polygon, double x, double y)
     {
         boolean inside = false;
-        for ( _Polygon2DContour loop : polygon.loops ) {
-            int n = loop.vertices.size();
+        for ( _Polygon2DContour loop : polygon.getLoops() ) {
+            int n = loop.getVertices().size();
             for ( int i = 0, j = n - 1; i < n; j = i++ ) {
-                Vertex2D a = loop.vertices.get(i);
-                Vertex2D b = loop.vertices.get(j);
-                if ( (a.y > y) != (b.y > y) &&
-                     x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x ) {
+                Vertex2D a = loop.getVertices().get(i);
+                Vertex2D b = loop.getVertices().get(j);
+                if ( (a.getY() > y) != (b.getY() > y) &&
+                     x < (b.getX() - a.getX()) * (y - a.getY()) / (b.getY() - a.getY()) + a.getX() ) {
                     inside = !inside;
                 }
             }
@@ -398,11 +398,11 @@ class HiddenSurfaceRendererTest
                                         double x, double y)
     {
         for ( VisiblePolygon polygon : visible ) {
-            for ( _Polygon2DContour loop : polygon.area.loops ) {
-                int n = loop.vertices.size();
+            for ( _Polygon2DContour loop : polygon.getArea().getLoops() ) {
+                int n = loop.getVertices().size();
                 for ( int i = 0; i < n; i++ ) {
-                    Vertex2D a = loop.vertices.get(i);
-                    Vertex2D b = loop.vertices.get((i + 1) % n);
+                    Vertex2D a = loop.getVertices().get(i);
+                    Vertex2D b = loop.getVertices().get((i + 1) % n);
                     if ( distanceToSegment(x, y, a, b) < EDGE_TOLERANCE ) {
                         return true;
                     }
@@ -415,13 +415,13 @@ class HiddenSurfaceRendererTest
     private static double distanceToSegment(double x, double y, Vertex2D a,
                                             Vertex2D b)
     {
-        double dx = b.x - a.x;
-        double dy = b.y - a.y;
+        double dx = b.getX() - a.getX();
+        double dy = b.getY() - a.getY();
         double length2 = dx * dx + dy * dy;
         double t = length2 > 0.0 ?
-            Math.max(0.0, Math.min(1.0, ((x - a.x) * dx + (y - a.y) * dy) / length2)) : 0.0;
-        double px = a.x + t * dx - x;
-        double py = a.y + t * dy - y;
+            Math.max(0.0, Math.min(1.0, ((x - a.getX()) * dx + (y - a.getY()) * dy) / length2)) : 0.0;
+        double px = a.getX() + t * dx - x;
+        double py = a.getY() + t * dy - y;
         return Math.sqrt(px * px + py * py);
     }
 }

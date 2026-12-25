@@ -56,7 +56,7 @@ public class ReaderAse extends FilePersistenceElement
         while ( (text = reader.readLine()) != null ) {
             lineNumber++;
             _ReaderAseLine line = _ReaderAseLine.parse(text, lineNumber);
-            if ( !line.key.isEmpty() ) {
+            if ( !line.getKey().isEmpty() ) {
                 return line;
             }
         }
@@ -76,7 +76,7 @@ public class ReaderAse extends FilePersistenceElement
     {
         _ReaderAseLine inner;
 
-        if ( line.opensBlock ) {
+        if ( line.isOpensBlock() ) {
             while ( (inner = nextLineInBlock()) != null ) {
                 skipBlock(inner);
             }
@@ -89,10 +89,10 @@ public class ReaderAse extends FilePersistenceElement
         _ReaderAseLine line;
 
         while ( (line = nextLineInBlock()) != null ) {
-            if ( line.key.equals("*GEOMOBJECT") && line.opensBlock ) {
+            if ( line.getKey().equals("*GEOMOBJECT") && line.isOpensBlock() ) {
                 readGeometricObject();
             }
-            else if ( line.key.equals("*GROUP") && line.opensBlock ) {
+            else if ( line.getKey().equals("*GROUP") && line.isOpensBlock() ) {
                 readNodes();
             }
             else {
@@ -108,10 +108,10 @@ public class ReaderAse extends FilePersistenceElement
         TriangleMeshGroup geometry = null;
 
         while ( (line = nextLineInBlock()) != null ) {
-            if ( line.key.equals("*NODE_NAME") ) {
+            if ( line.getKey().equals("*NODE_NAME") ) {
                 name = line.value(0);
             }
-            else if ( line.key.equals("*MESH") && line.opensBlock ) {
+            else if ( line.getKey().equals("*MESH") && line.isOpensBlock() ) {
                 geometry = readMesh();
             }
             else {
@@ -134,10 +134,10 @@ public class ReaderAse extends FilePersistenceElement
         _ReaderAseLine line;
 
         while ( (line = nextLineInBlock()) != null ) {
-            if ( line.key.equals("*MESH_VERTEX_LIST") && line.opensBlock ) {
+            if ( line.getKey().equals("*MESH_VERTEX_LIST") && line.isOpensBlock() ) {
                 readVertexList(mesh);
             }
-            else if ( line.key.equals("*MESH_FACE_LIST") && line.opensBlock ) {
+            else if ( line.getKey().equals("*MESH_FACE_LIST") && line.isOpensBlock() ) {
                 readFaceList(mesh);
             }
             else {
@@ -153,7 +153,7 @@ public class ReaderAse extends FilePersistenceElement
         _ReaderAseLine line;
 
         while ( (line = nextLineInBlock()) != null ) {
-            if ( !line.key.equals("*MESH_VERTEX") ) {
+            if ( !line.getKey().equals("*MESH_VERTEX") ) {
                 skipBlock(line);
                 continue;
             }
@@ -176,7 +176,7 @@ public class ReaderAse extends FilePersistenceElement
         _ReaderAseLine line;
 
         while ( (line = nextLineInBlock()) != null ) {
-            if ( !line.key.equals("*MESH_FACE") ) {
+            if ( !line.getKey().equals("*MESH_FACE") ) {
                 skipBlock(line);
                 continue;
             }

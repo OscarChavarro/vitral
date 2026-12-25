@@ -44,7 +44,7 @@ class CsgRayEventQueryTest
         RaySolidQueryStatus firstStatus = CsgRayLeafQuery.query(root,
             Ray.fromAffine(new Vector3Dd(-3,0,0),new Vector3Dd(1,0,0)),new RayCrossingQuery(0,10),leaves);
         RaySolidQueryStatus secondStatus = CsgRayEventQuery.group(leaves,groups);
-        leaves.get(2).getClassification().insideSegments.clear();
+        leaves.get(2).getClassification().getInsideSegments().clear();
 
         // Assert
         expectTrue(aAdded);
@@ -57,11 +57,11 @@ class CsgRayEventQueryTest
         expectDoubleEq(4, groups.get(2).getT());
         expectEq(2, groups.get(0).size());
         expectEq(2, groups.get(2).size());
-        expectEq(0, groups.get(0).get(0).leafIndex);
-        expectEq(0, groups.get(0).get(0).boundaryIndex);
-        expectEq(1, groups.get(0).get(1).leafIndex);
-        expectEq(0, groups.get(0).get(1).boundaryIndex);
-        expectEq(2, groups.get(1).get(0).leafIndex);
+        expectEq(0, groups.get(0).get(0).getLeafIndex());
+        expectEq(0, groups.get(0).get(0).getBoundaryIndex());
+        expectEq(1, groups.get(0).get(1).getLeafIndex());
+        expectEq(0, groups.get(0).get(1).getBoundaryIndex());
+        expectEq(2, groups.get(1).get(0).getLeafIndex());
         expectGt(groups.get(1).getT(), groups.get(0).getT());
         expectGt(groups.get(3).getT(), groups.get(2).getT());
 
@@ -93,7 +93,7 @@ class CsgRayEventQueryTest
         expectTrue(operandAdded);
         expectEq(RaySolidQueryStatus.Supported, rootStatus);
         expectEq(1, leaves.size());
-        expectTrue(leaves.get(0).getClassification().insideSegments.get(0));
+        expectTrue(leaves.get(0).getClassification().getInsideSegments().get(0));
 
         // Action
         RaySolidQueryStatus leavesStatus = CsgRayEventQuery.group(leaves,groups);

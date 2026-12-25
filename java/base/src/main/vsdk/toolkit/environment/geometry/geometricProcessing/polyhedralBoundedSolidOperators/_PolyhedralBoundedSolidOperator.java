@@ -86,12 +86,12 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
     */
     protected static boolean neighbor(_PolyhedralBoundedSolidHalfEdge h1, _PolyhedralBoundedSolidHalfEdge h2)
     {
-        return (h1.parentLoop.parentFace == h2.parentLoop.parentFace) &&
+        return (h1.getParentLoop().getParentFace() == h2.getParentLoop().getParentFace()) &&
             ( (
-              h1 == h1.parentEdge.rightHalf && h2 == h2.parentEdge.leftHalf
+              h1 == h1.getParentEdge().getRightHalf() && h2 == h2.getParentEdge().getLeftHalf()
               ) || 
               (
-              h1 == h1.parentEdge.leftHalf && h2 == h2.parentEdge.rightHalf
+              h1 == h1.getParentEdge().getLeftHalf() && h2 == h2.getParentEdge().getRightHalf()
               ) );
     }
 
@@ -110,21 +110,21 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
 
         for ( i = 0; i < s.getPolygonsList().size(); i++ ) {
             f = s.getPolygonsList().get(i);
-            for ( j = 0; j < f.boundariesList.size(); j++ ) {
-                l = f.boundariesList.get(j);
-                he = l.boundaryStartHalfEdge;
+            for ( j = 0; j < f.getBoundariesList().size(); j++ ) {
+                l = f.getBoundariesList().get(j);
+                he = l.getBoundaryStartHalfEdge();
                 do {
                     //
-                    if ( !searchForEdge(s.getEdgesList(), he.parentEdge) ) {
-                        s.getEdgesList().add(he.parentEdge);
+                    if ( !searchForEdge(s.getEdgesList(), he.getParentEdge()) ) {
+                        s.getEdgesList().add(he.getParentEdge());
                     }
-                    if ( !searchForVertex(s.getVerticesList(), he.startingVertex) ) {
-                        s.getVerticesList().add(he.startingVertex);
-                        he.startingVertex.emanatingHalfEdge = he;
+                    if ( !searchForVertex(s.getVerticesList(), he.getStartingVertex()) ) {
+                        s.getVerticesList().add(he.getStartingVertex());
+                        he.getStartingVertex().setEmanatingHalfEdge(he);
                     }
                     //
                     he = he.next();
-                } while( he != l.boundaryStartHalfEdge );
+                } while( he != l.getBoundaryStartHalfEdge() );
             }
         }
     }
@@ -144,27 +144,27 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             return;
         }
 
-        f.parentSolid.getPolygonsList().locateWindowAtElem(f);
-        f.parentSolid.getPolygonsList().removeElemAtWindow();
+        f.getParentSolid().getPolygonsList().locateWindowAtElem(f);
+        f.getParentSolid().getPolygonsList().removeElemAtWindow();
         s.getPolygonsList().add(f);
-        f.parentSolid = s;
+        f.setParentSolid(s);
 
-        for ( i = 0; i < f.boundariesList.size(); i++ ) {
-            l = f.boundariesList.get(i);
-            he = l.boundaryStartHalfEdge;
+        for ( i = 0; i < f.getBoundariesList().size(); i++ ) {
+            l = f.getBoundariesList().get(i);
+            he = l.getBoundaryStartHalfEdge();
             do {
                 _PolyhedralBoundedSolidHalfEdge mirror = he.mirrorHalfEdge();
-                if ( mirror == null || mirror.parentLoop == null ||
-                     mirror.parentLoop.parentFace == null ) {
+                if ( mirror == null || mirror.getParentLoop() == null ||
+                     mirror.getParentLoop().getParentFace() == null ) {
                     he = he.next();
                     continue;
                 }
-                f2 = mirror.parentLoop.parentFace;
-                if ( f2.parentSolid != s && canMoveFace(f2) ) {
+                f2 = mirror.getParentLoop().getParentFace();
+                if ( f2.getParentSolid() != s && canMoveFace(f2) ) {
                     movefac(f2, s);
                 }
                 he = he.next();
-            } while( he != l.boundaryStartHalfEdge );
+            } while( he != l.getBoundaryStartHalfEdge() );
         }                
     }
 
@@ -172,34 +172,34 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
     {
         int i;
 
-        if ( f == null || f.boundariesList == null ) {
+        if ( f == null || f.getBoundariesList() == null ) {
             return false;
         }
-        for ( i = 0; i < f.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop l = f.boundariesList.get(i);
+        for ( i = 0; i < f.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop l = f.getBoundariesList().get(i);
             _PolyhedralBoundedSolidHalfEdge start;
             _PolyhedralBoundedSolidHalfEdge he;
             int guard;
 
-            if ( l == null || l.boundaryStartHalfEdge == null ||
-                 l.halfEdgesList == null ) {
+            if ( l == null || l.getBoundaryStartHalfEdge() == null ||
+                 l.getHalfEdgesList() == null ) {
                 return false;
             }
-            start = l.boundaryStartHalfEdge;
+            start = l.getBoundaryStartHalfEdge();
             he = start;
             guard = 0;
             do {
                 if ( he == null ||
-                     he.parentEdge == null ||
-                     he.parentLoop == null ||
-                     he.startingVertex == null ||
+                     he.getParentEdge() == null ||
+                     he.getParentLoop() == null ||
+                     he.getStartingVertex() == null ||
                      he.mirrorHalfEdge() == null ||
                      he.next() == null ) {
                     return false;
                 }
                 he = he.next();
                 guard++;
-            } while ( he != start && guard <= l.halfEdgesList.size() + 1 );
+            } while ( he != start && guard <= l.getHalfEdgesList().size() + 1 );
             if ( he != start ) {
                 return false;
             }
@@ -245,8 +245,8 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         // regions and pending strut rings usually sit on the dividing chord,
         // so only unambiguous geometry overrides the legacy rule.
         _RingSideTest sides = new _RingSideTest(f1, f2);
-        for ( i = 1; i < f1.boundariesList.size(); i++ ) {
-        l = f1.boundariesList.get(i);
+        for ( i = 1; i < f1.getBoundariesList().size(); i++ ) {
+        l = f1.getBoundariesList().get(i);
             if ( l == keep ) {
                 continue;
             }
@@ -258,7 +258,7 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             if ( sides.side(l) == 1 ) {
                 continue;
             }
-            if ( PolyhedralBoundedSolidEulerOperators.lringmv(f1.parentSolid, l, f2, false) ) {
+            if ( PolyhedralBoundedSolidEulerOperators.lringmv(f1.getParentSolid(), l, f2, false) ) {
                 i--;
             }
         }
@@ -294,11 +294,11 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         _PolyhedralBoundedSolidLoop l)
     {
         if ( f1 == null || f2 == null || l == null ||
-             l.boundaryStartHalfEdge == null ||
-             l.boundaryStartHalfEdge.startingVertex == null ) {
+             l.getBoundaryStartHalfEdge() == null ||
+             l.getBoundaryStartHalfEdge().getStartingVertex() == null ) {
             return true;
         }
-        Vector3Dd point = l.boundaryStartHalfEdge.startingVertex.position;
+        Vector3Dd point = l.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
         Boolean insideF1 = outerLoopParityContains(f1, point);
         Boolean insideF2 = outerLoopParityContains(f2, point);
         if ( insideF1 == null || insideF2 == null ) {
@@ -311,14 +311,14 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             // Nested halves: the ring belongs to the inner region. Decide
             // which outer loop is nested by testing a representative vertex
             // of f2's outer loop against f1's outer loop.
-            _PolyhedralBoundedSolidLoop f2Outer = f2.boundariesList.size() > 0
-                ? f2.boundariesList.get(0) : null;
-            if ( f2Outer == null || f2Outer.boundaryStartHalfEdge == null ||
-                 f2Outer.boundaryStartHalfEdge.startingVertex == null ) {
+            _PolyhedralBoundedSolidLoop f2Outer = f2.getBoundariesList().size() > 0
+                ? f2.getBoundariesList().get(0) : null;
+            if ( f2Outer == null || f2Outer.getBoundaryStartHalfEdge() == null ||
+                 f2Outer.getBoundaryStartHalfEdge().getStartingVertex() == null ) {
                 return true;
             }
             Boolean f2NestedInF1 = outerLoopParityContains(f1,
-                f2Outer.boundaryStartHalfEdge.startingVertex.position);
+                f2Outer.getBoundaryStartHalfEdge().getStartingVertex().getPosition());
             if ( f2NestedInF1 == null ) {
                 return true;
             }
@@ -350,19 +350,19 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         _OuterLoopShadow(_PolyhedralBoundedSolidFace f)
         {
             ArrayList<Vector3Dd> found = new ArrayList<Vector3Dd>();
-            _PolyhedralBoundedSolidLoop outer = f.boundariesList.get(0);
+            _PolyhedralBoundedSolidLoop outer = f.getBoundariesList().get(0);
             _PolyhedralBoundedSolidHalfEdge start =
-                outer == null ? null : outer.boundaryStartHalfEdge;
+                outer == null ? null : outer.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             boolean closed = start != null;
             int guard = 0;
 
             while ( closed ) {
-                if ( he.startingVertex == null ) {
+                if ( he.getStartingVertex() == null ) {
                     closed = false;
                     break;
                 }
-                found.add(he.startingVertex.position);
+                found.add(he.getStartingVertex().getPosition());
                 he = he.next();
                 guard++;
                 if ( he == null ) {
@@ -491,21 +491,21 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         */
         int side(_PolyhedralBoundedSolidLoop l)
         {
-            if ( l == null || l.boundaryStartHalfEdge == null ||
-                 l.boundaryStartHalfEdge.startingVertex == null ||
-                 firstFace.boundariesList.size() == 0 ||
-                 secondFace.boundariesList.size() == 0 ||
-                 firstFace.boundariesList.get(0) == l ||
-                 secondFace.boundariesList.get(0) == l ) {
+            if ( l == null || l.getBoundaryStartHalfEdge() == null ||
+                 l.getBoundaryStartHalfEdge().getStartingVertex() == null ||
+                 firstFace.getBoundariesList().size() == 0 ||
+                 secondFace.getBoundariesList().size() == 0 ||
+                 firstFace.getBoundariesList().get(0) == l ||
+                 secondFace.getBoundariesList().get(0) == l ) {
                 return 0;
             }
             if ( shadow1 == null ) {
                 shadow1 = new _OuterLoopShadow(firstFace);
                 shadow2 = new _OuterLoopShadow(secondFace);
                 tolerance = PolyhedralBoundedSolidNumericPolicy
-                    .forSolid(firstFace.parentSolid).bigEpsilon();
+                    .forSolid(firstFace.getParentSolid()).bigEpsilon();
             }
-            Vector3Dd point = l.boundaryStartHalfEdge.startingVertex.position;
+            Vector3Dd point = l.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
             if ( shadow1.clearance(point) <= tolerance ||
                  shadow2.clearance(point) <= tolerance ) {
                 return 0;
@@ -531,12 +531,12 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         _PolyhedralBoundedSolidFace f,
         Vector3Dd point)
     {
-        if ( f == null || point == null || f.boundariesList.size() == 0 ||
+        if ( f == null || point == null || f.getBoundariesList().size() == 0 ||
              f.getContainingPlane() == null ) {
             return null;
         }
-        _PolyhedralBoundedSolidLoop outerLoop = f.boundariesList.get(0);
-        if ( outerLoop == null || outerLoop.boundaryStartHalfEdge == null ) {
+        _PolyhedralBoundedSolidLoop outerLoop = f.getBoundariesList().get(0);
+        if ( outerLoop == null || outerLoop.getBoundaryStartHalfEdge() == null ) {
             return null;
         }
 
@@ -559,18 +559,18 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         double pv = shadowProjectedV(point, dropAxis);
         boolean inside = false;
         int guard = 0;
-        _PolyhedralBoundedSolidHalfEdge start = outerLoop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = outerLoop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge he = start;
         do {
             _PolyhedralBoundedSolidHalfEdge next = he.next();
-            if ( next == null || he.startingVertex == null ||
-                 next.startingVertex == null ) {
+            if ( next == null || he.getStartingVertex() == null ||
+                 next.getStartingVertex() == null ) {
                 return null;
             }
-            double au = shadowProjectedU(he.startingVertex.position, dropAxis);
-            double av = shadowProjectedV(he.startingVertex.position, dropAxis);
-            double bu = shadowProjectedU(next.startingVertex.position, dropAxis);
-            double bv = shadowProjectedV(next.startingVertex.position, dropAxis);
+            double au = shadowProjectedU(he.getStartingVertex().getPosition(), dropAxis);
+            double av = shadowProjectedV(he.getStartingVertex().getPosition(), dropAxis);
+            double bu = shadowProjectedU(next.getStartingVertex().getPosition(), dropAxis);
+            double bv = shadowProjectedV(next.getStartingVertex().getPosition(), dropAxis);
             if ( (av > pv) != (bv > pv) ) {
                 double crossingU = (bu - au) * (pv - av) / (bv - av) + au;
                 if ( pu < crossingU ) {
@@ -606,18 +606,18 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             return;
         }
         if ( f1 == null || f2 == null || l == null ||
-             f1.boundariesList.size() == 0 ||
-             l.boundaryStartHalfEdge == null ||
-             l.boundaryStartHalfEdge.startingVertex == null ||
+             f1.getBoundariesList().size() == 0 ||
+             l.getBoundaryStartHalfEdge() == null ||
+             l.getBoundaryStartHalfEdge().getStartingVertex() == null ||
              f1.getContainingPlane() == null ) {
-            System.out.println("[LARINGMV] f1=" + (f1 == null ? "?" : f1.id)
-                + " f2=" + (f2 == null ? "?" : f2.id)
+            System.out.println("[LARINGMV] f1=" + (f1 == null ? "?" : f1.getId())
+                + " f2=" + (f2 == null ? "?" : f2.getId())
                 + " ring=untestable site=" + site);
             return;
         }
-        _PolyhedralBoundedSolidLoop outerLoop = f1.boundariesList.get(0);
-        if ( outerLoop == l || outerLoop.boundaryStartHalfEdge == null ) {
-            System.out.println("[LARINGMV] f1=" + f1.id + " f2=" + f2.id
+        _PolyhedralBoundedSolidLoop outerLoop = f1.getBoundariesList().get(0);
+        if ( outerLoop == l || outerLoop.getBoundaryStartHalfEdge() == null ) {
+            System.out.println("[LARINGMV] f1=" + f1.getId() + " f2=" + f2.getId()
                 + " ring=outer? site=" + site);
             return;
         }
@@ -637,27 +637,27 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             dropAxis = 2;
         }
 
-        Vector3Dd point = l.boundaryStartHalfEdge.startingVertex.position;
+        Vector3Dd point = l.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
         double pu = shadowProjectedU(point, dropAxis);
         double pv = shadowProjectedV(point, dropAxis);
 
         boolean inside = false;
         double minClearance = Double.MAX_VALUE;
         int outerSize = 0;
-        _PolyhedralBoundedSolidHalfEdge start = outerLoop.boundaryStartHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge start = outerLoop.getBoundaryStartHalfEdge();
         _PolyhedralBoundedSolidHalfEdge he = start;
         boolean walkable = true;
         do {
             _PolyhedralBoundedSolidHalfEdge next = he.next();
-            if ( next == null || he.startingVertex == null ||
-                 next.startingVertex == null ) {
+            if ( next == null || he.getStartingVertex() == null ||
+                 next.getStartingVertex() == null ) {
                 walkable = false;
                 break;
             }
-            double au = shadowProjectedU(he.startingVertex.position, dropAxis);
-            double av = shadowProjectedV(he.startingVertex.position, dropAxis);
-            double bu = shadowProjectedU(next.startingVertex.position, dropAxis);
-            double bv = shadowProjectedV(next.startingVertex.position, dropAxis);
+            double au = shadowProjectedU(he.getStartingVertex().getPosition(), dropAxis);
+            double av = shadowProjectedV(he.getStartingVertex().getPosition(), dropAxis);
+            double bu = shadowProjectedU(next.getStartingVertex().getPosition(), dropAxis);
+            double bv = shadowProjectedV(next.getStartingVertex().getPosition(), dropAxis);
 
             double eu = bu - au;
             double ev = bv - av;
@@ -689,9 +689,9 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             he = next;
         } while ( he != start && outerSize < 100000 );
 
-        int ringSize = l.halfEdgesList == null ? -1 : l.halfEdgesList.size();
-        System.out.println("[LARINGMV] f1=" + f1.id + " f2=" + f2.id
-            + " ringV=" + (l.boundaryStartHalfEdge.startingVertex.id)
+        int ringSize = l.getHalfEdgesList() == null ? -1 : l.getHalfEdgesList().size();
+        System.out.println("[LARINGMV] f1=" + f1.getId() + " f2=" + f2.getId()
+            + " ringV=" + (l.getBoundaryStartHalfEdge().getStartingVertex().getId())
             + " ringSize=" + ringSize
             + " outerSize=" + outerSize
             + " walkable=" + walkable
@@ -733,18 +733,18 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         _PolyhedralBoundedSolidLoop dividedInnerRing)
     {
         if ( dividedInnerRing == null || newf == null ||
-             dividedInnerRing.parentFace != oldf ||
-             newf.boundariesList.size() < 1 ) {
+             dividedInnerRing.getParentFace() != oldf ||
+             newf.getBoundariesList().size() < 1 ) {
             return null;
         }
-        _PolyhedralBoundedSolidLoop newOuter = newf.boundariesList.get(0);
+        _PolyhedralBoundedSolidLoop newOuter = newf.getBoundariesList().get(0);
         if ( Boolean.getBoolean("vsdk.setop.tracePipelineSummary") ) {
-            System.out.println("[RINGDIV] oldf=" + oldf.id + " newf=" +
-                newf.id + " remainder=" +
-                dividedInnerRing.halfEdgesList.size() + " dot=" +
+            System.out.println("[RINGDIV] oldf=" + oldf.getId() + " newf=" +
+                newf.getId() + " remainder=" +
+                dividedInnerRing.getHalfEdgesList().size() + " dot=" +
                 windingDot(dividedInnerRing, oldf) + " newfLoops=" +
-                newf.boundariesList.size() + " newOuter=" +
-                newOuter.halfEdgesList.size() + " dotVsOldf=" +
+                newf.getBoundariesList().size() + " newOuter=" +
+                newOuter.getHalfEdgesList().size() + " dotVsOldf=" +
                 windingDot(newOuter, oldf));
         }
         if ( isWoundAsHole(dividedInnerRing, oldf) ) {
@@ -752,12 +752,12 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
         }
         // Both copies are measured against oldf's normal: newf's own plane
         // follows whatever winding its outer loop got, so it cannot tell.
-        if ( newf.boundariesList.size() != 1 ||
+        if ( newf.getBoundariesList().size() != 1 ||
              !isWoundAsHole(newOuter, oldf) ||
              !isWoundAsDisk(dividedInnerRing, oldf) ) {
             return null;
         }
-        PolyhedralBoundedSolid s = oldf.parentSolid;
+        PolyhedralBoundedSolid s = oldf.getParentSolid();
         // newf keeps one loop only while the exchange happens: first move the
         // disk in as outer loop, then send the hole piece to oldf.
         if ( !PolyhedralBoundedSolidEulerOperators.lringmv(s,
@@ -794,18 +794,18 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
     {
         if ( loop == null || face == null ||
              face.getContainingPlane() == null ||
-             loop.halfEdgesList.size() < 3 ) {
+             loop.getHalfEdgesList().size() < 3 ) {
             return 0.0;
         }
         double nx = 0.0;
         double ny = 0.0;
         double nz = 0.0;
         int i;
-        int n = loop.halfEdgesList.size();
+        int n = loop.getHalfEdgesList().size();
         for ( i = 0; i < n; i++ ) {
-            Vector3Dd a = loop.halfEdgesList.get(i).startingVertex.position;
-            Vector3Dd b = loop.halfEdgesList.get((i + 1) % n)
-                .startingVertex.position;
+            Vector3Dd a = loop.getHalfEdgesList().get(i).getStartingVertex().getPosition();
+            Vector3Dd b = loop.getHalfEdgesList().get((i + 1) % n)
+                .getStartingVertex().getPosition();
             nx += (a.y() - b.y()) * (a.z() + b.z());
             ny += (a.z() - b.z()) * (a.x() + b.x());
             nz += (a.x() - b.x()) * (a.y() + b.y());
@@ -832,14 +832,14 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             System.out.println("          . H2: " + h2);
         }
 
-        oldf = h1.parentLoop.parentFace;
+        oldf = h1.getParentLoop().getParentFace();
         newf = null;
-        s = oldf.parentSolid;
+        s = oldf.getParentSolid();
         _PolyhedralBoundedSolidLoop dividedInnerRing = null;
-        if ( h1.parentLoop == h2.parentLoop ) {
-            if ( oldf.boundariesList.size() > 1 &&
-                 oldf.boundariesList.get(0) != h1.parentLoop ) {
-                dividedInnerRing = h1.parentLoop;
+        if ( h1.getParentLoop() == h2.getParentLoop() ) {
+            if ( oldf.getBoundariesList().size() > 1 &&
+                 oldf.getBoundariesList().get(0) != h1.getParentLoop() ) {
+                dividedInnerRing = h1.getParentLoop();
             }
             if ( h1.previous().previous() != h2 ) {
                 int fid1 = (idNamespace != null)
@@ -870,7 +870,7 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             // (below) removed every rescue of the reference corpus and the
             // box fuzz.
             _PolyhedralBoundedSolidFace splitFace2 =
-                h2.parentLoop.parentFace;
+                h2.getParentLoop().getParentFace();
             _PolyhedralBoundedSolidFace newFace2 =
                 PolyhedralBoundedSolidEulerOperators.lmef(s, h2, h1.next(), fid2);
             if ( withDebug ) {
@@ -878,16 +878,16 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
             }
             if ( Boolean.getBoolean("vsdk.setop.tracePipelineSummary") &&
                  splitFace2 != null &&
-                 splitFace2.boundariesList.size() >= 2 ) {
+                 splitFace2.getBoundariesList().size() >= 2 ) {
                 int shadowI;
                 for ( shadowI = 1;
-                      shadowI < splitFace2.boundariesList.size();
+                      shadowI < splitFace2.getBoundariesList().size();
                       shadowI++ ) {
                     traceRingMoveShadowDecision(splitFace2, newFace2,
-                        splitFace2.boundariesList.get(shadowI),
+                        splitFace2.getBoundariesList().get(shadowI),
                         "lmef2 KEEP wouldMove=" + ringBelongsToOtherHalf(
                             splitFace2, newFace2,
-                            splitFace2.boundariesList.get(shadowI)));
+                            splitFace2.getBoundariesList().get(shadowI)));
                 }
             }
             // Rings of the face divided by the second lmef that clearly lie
@@ -896,9 +896,9 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
                 int k;
                 _RingSideTest sides =
                     new _RingSideTest(splitFace2, newFace2);
-                for ( k = 1; k < splitFace2.boundariesList.size(); k++ ) {
+                for ( k = 1; k < splitFace2.getBoundariesList().size(); k++ ) {
                     _PolyhedralBoundedSolidLoop ring =
-                        splitFace2.boundariesList.get(k);
+                        splitFace2.getBoundariesList().get(k);
                     if ( sides.side(ring) == 2 &&
                          PolyhedralBoundedSolidEulerOperators.lringmv(s,
                              ring, newFace2, false) ) {
@@ -906,7 +906,7 @@ public class _PolyhedralBoundedSolidOperator extends ProcessingElement
                     }
                 }
             }
-            if ( newf != null && oldf.boundariesList.size() >= 2 ) {
+            if ( newf != null && oldf.getBoundariesList().size() >= 2 ) {
                 // Rings are redistributed on both solids and for every
                 // operation. Connect used to skip this on solid A unless
                 // the operation was an intersection; the rings that then

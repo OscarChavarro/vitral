@@ -68,8 +68,8 @@ class CsgCrossingMembershipFilterTest
         expectEq(2, events.size());
         expectDoubleEq(3.5, events.getT(0));
         expectDoubleEq(4, events.getT(1));
-        expectEq(1, events.get(0).leafIndex);
-        expectEq(0, events.get(1).leafIndex);
+        expectEq(1, events.get(0).getLeafIndex());
+        expectEq(0, events.get(1).getLeafIndex());
 
         // Action
         final RaySolidQueryStatus differenceStatus = CsgCrossingMembershipFilter.select(
@@ -81,7 +81,7 @@ class CsgCrossingMembershipFilterTest
         expectEq(2, events.size());
         expectDoubleEq(2, events.getT(0));
         expectDoubleEq(3.5, events.getT(1));
-        expectTrue(events.getLeaves().get(hole.leafIndex).getClassification().boundaries.get((int)(hole.boundaryIndex)).normalReversed);
+        expectTrue(events.getLeaves().get(hole.getLeafIndex()).getClassification().getBoundaries().get((int)(hole.getBoundaryIndex())).isNormalReversed());
     }
 
     @Test
@@ -108,7 +108,7 @@ class CsgCrossingMembershipFilterTest
             identical,alongX,new RayCrossingQuery(0,20),1e-9,events));
         expectEq(4, events.size());
         expectDoubleEq(2, events.getT(0)); expectDoubleEq(2, events.getT(1));
-        expectEq(0, events.get(0).leafIndex); expectEq(1, events.get(1).leafIndex);
+        expectEq(0, events.get(0).getLeafIndex()); expectEq(1, events.get(1).getLeafIndex());
 
         UncertifiedTestBody opaque = new UncertifiedTestBody(); opaque.setGeometry(new Sphere(1));
         opaque.setPosition(new Vector3Dd(0.5,0,0));

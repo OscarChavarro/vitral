@@ -128,7 +128,7 @@ public final class GalerkinElement {
         setIrregularSubElements(null);
         setTransformToParent(null);
         setArea(0.0);
-        setChildNumber(GalerkinElementRenderMode.NOT_A_REGULAR_SUB_ELEMENT.value);
+        setChildNumber(GalerkinElementRenderMode.NOT_A_REGULAR_SUB_ELEMENT.getValue());
         setBasisSize((byte)0);
         setBasisUsed((byte)0);
         setNumberOfPatches(1); // Correct for surface elements, it will be computed later for clusters
@@ -289,7 +289,7 @@ public final class GalerkinElement {
             GalerkinBasis.push(this, getRadiance(), child, child.getRadiance(), epsilon);
             child.setPotential(getPotential());
             child.setDirectPotential(getDirectPotential());
-            if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
+            if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
                 GalerkinBasis.push(this, getUnShotRadiance(), child, child.getUnShotRadiance(), epsilon);
                 child.setUnShotPotential(getUnShotPotential());
             }
@@ -443,9 +443,9 @@ public final class GalerkinElement {
             radiances[3] = GalerkinBasis.radianceAtPoint(this, getRadiance(), 0.0, 1.0);
         }
 
-        if ( galerkinState.useAmbientRadiance != 0 ) {
+        if ( galerkinState.getUseAmbientRadiance() != 0 ) {
             final ColorRgb reflectivity = galerkinState.getFaces().getRd(faceIndex);
-            final ColorRgb ambientRadiance = galerkinState.ambientRadiance;
+            final ColorRgb ambientRadiance = galerkinState.getAmbientRadiance();
             final ColorRgb ambient = new ColorRgb(reflectivity.getR() * ambientRadiance.getR(),
                                                   reflectivity.getG() * ambientRadiance.getG(),
                                                   reflectivity.getB() * ambientRadiance.getB());
@@ -495,7 +495,7 @@ public final class GalerkinElement {
             localBasisSize = 1;
         }
         else {
-            switch ( galerkinState.basisType ) {
+            switch ( galerkinState.getBasisType() ) {
                 case GALERKIN_CONSTANT:
                     localBasisSize = 1;
                     break;
@@ -509,7 +509,7 @@ public final class GalerkinElement {
                     localBasisSize = 10;
                     break;
                 default:
-                    Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementReAllocCoefficients", String.format("Invalid basis type %s", galerkinState.basisType));
+                    Logger.reportMessage(null, Logger.FATAL_ERROR, "galerkinElementReAllocCoefficients", String.format("Invalid basis type %s", galerkinState.getBasisType()));
                     break;
             }
         }
@@ -525,7 +525,7 @@ public final class GalerkinElement {
         ColorRgbMath.arrayClear(getRadiance(), keptBasisSize, localBasisSize - keptBasisSize);
         ColorRgbMath.arrayClear(getReceivedRadiance(), keptBasisSize, localBasisSize - keptBasisSize);
 
-        if ( galerkinState.galerkinIterationMethod == GalerkinIterationMethod.SOUTH_WELL ) {
+        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
             if ( isCluster() ) {
                 // A new cleared array, as the previous one was replaced by a cleared one
                 table.setHasUnShotRadiance(number, false);

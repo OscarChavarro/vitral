@@ -46,22 +46,22 @@ class _PolyhedralBoundedSolidOperatorTest
         PolyhedralBoundedSolid source = PolyhedralBoundedSolidTestFixtures.createBoxSolid(1, 2, 3, 0, 0, 0);
         PolyhedralBoundedSolid target = new PolyhedralBoundedSolid();
         _PolyhedralBoundedSolidFace face = source.getPolygonsList().get(0);
-        _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(0);
-        _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
-        _PolyhedralBoundedSolidEdge edge = start.parentEdge;
+        _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
+        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
+        _PolyhedralBoundedSolidEdge edge = start.getParentEdge();
 
         // Action
         _PolyhedralBoundedSolidOperator.movefac(null, target);
-        loop.boundaryStartHalfEdge = null;
+        loop.setBoundaryStartHalfEdge(null);
         _PolyhedralBoundedSolidOperator.movefac(face, target);
-        loop.boundaryStartHalfEdge = start;
-        start.parentEdge = null;
+        loop.setBoundaryStartHalfEdge(start);
+        start.setParentEdge(null);
         _PolyhedralBoundedSolidOperator.movefac(face, target);
-        start.parentEdge = edge;
+        start.setParentEdge(edge);
 
         // Assert
         assertThat(target.getPolygonsList().size()).isEqualTo(0);
         assertThat(source.getPolygonsList().size()).isEqualTo(6);
-        assertThat(face.parentSolid).isSameAs(source);
+        assertThat(face.getParentSolid()).isSameAs(source);
     }
 }

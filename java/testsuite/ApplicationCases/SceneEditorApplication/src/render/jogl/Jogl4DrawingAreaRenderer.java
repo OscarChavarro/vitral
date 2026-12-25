@@ -103,8 +103,8 @@ public class Jogl4DrawingAreaRenderer implements GLEventListener
 
                 @Override
                 public void drawView(GL4 gl, Jogl4ViewportWindow view) {
-                    theScene.activeCamera = view.getCamera();
-                    theScene.qualityTemplate = view.getRendererConfiguration();
+                    theScene.setActiveCamera(view.getCamera());
+                    theScene.setQualityTemplate(view.getRendererConfiguration());
                     Jogl4DrawingAreaRenderer.this.drawView(gl, view);
                 }
             });
@@ -113,22 +113,22 @@ public class Jogl4DrawingAreaRenderer implements GLEventListener
     private void drawGizmos(GL4 gl)
     {
         // Pending: Turn off scene light and turn on gizmo specific lighting
-        gizmoDrawn = gizmoPresenter.prepareForView(theScene.activeCamera);
+        gizmoDrawn = gizmoPresenter.prepareForView(theScene.getActiveCamera());
 
         gl.glClear(GL.GL_DEPTH_BUFFER_BIT);
 
         switch ( gizmoDrawn ) {
           case TRANSLATE:
             Jogl4Gizmo3DDrawListRenderer.drawTranslateGizmo(gl,
-                gizmoPresenter.getTranslationGizmo(), theScene.activeCamera);
+                gizmoPresenter.getTranslationGizmo(), theScene.getActiveCamera());
             break;
           case ROTATE:
             Jogl4Gizmo3DDrawListRenderer.drawRotateGizmo(gl,
-                gizmoPresenter.getRotateGizmo(), theScene.activeCamera);
+                gizmoPresenter.getRotateGizmo(), theScene.getActiveCamera());
             break;
           case SCALE:
             Jogl4Gizmo3DDrawListRenderer.drawScaleGizmo(gl,
-                gizmoPresenter.getScaleGizmo(), theScene.activeCamera);
+                gizmoPresenter.getScaleGizmo(), theScene.getActiveCamera());
             break;
           default:
             break;
@@ -145,16 +145,16 @@ public class Jogl4DrawingAreaRenderer implements GLEventListener
         // OpenGL 4 offers only the GPU z-buffer (see `RenderTechnology`):
         // the algorithms computed by the processor are drawn over AWT
         Jogl4SceneRenderer.draw(gl, theScene, host.getBodyEditFeedbackProvider());
-        if ( theScene.showCorridor ) {
-            corridor.drawGL(gl, theScene.activeCamera.calculateProjectionMatrix());
+        if ( theScene.isShowCorridor() ) {
+            corridor.drawGL(gl, theScene.getActiveCamera().calculateProjectionMatrix());
             // The corridor turns on face culling, what follows expects it off
             gl.glDisable(GL.GL_CULL_FACE);
         }
 
         //-----------------------------------------------------------------
         model.getRayGizmo().acquireSnapshot();
-        Jogl4RayGizmoRenderer.draw(gl, model.getRayGizmo(), theScene.activeCamera,
-            theScene.scene.getLights());
+        Jogl4RayGizmoRenderer.draw(gl, model.getRayGizmo(), theScene.getActiveCamera(),
+            theScene.getScene().getLights());
 
         view.drawGrid(gl);
 

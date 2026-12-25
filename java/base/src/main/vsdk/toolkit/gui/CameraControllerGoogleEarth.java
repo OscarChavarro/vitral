@@ -198,7 +198,7 @@ public class CameraControllerGoogleEarth extends CameraController {
     {
         double angleStep = angleStepForFov(camera.getFov());
 
-        switch ( keyEvent.keycode ) {
+        switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_UP:
             turn(0, -angleStep, 0);
             return true;
@@ -253,7 +253,7 @@ public class CameraControllerGoogleEarth extends CameraController {
             return false;
 
           default:
-            return changeViewVolumeWithKey(camera, keyEvent.keycode);
+            return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
         }
     }
 

@@ -86,15 +86,15 @@ class SimpleBodyTest
             assertThat(found).as(name).isTrue();
             Vector3Dd onTheRay = DOWN.getOrigin().add(
                 DOWN.getDirection().multiply(hit.getRay().getT()));
-            assertVector(hit.point, onTheRay, name);
-            Vector3Dd local = body.getTransformationMatrix().inverse().multiply(hit.point);
+            assertVector(hit.getPoint(), onTheRay, name);
+            Vector3Dd local = body.getTransformationMatrix().inverse().multiply(hit.getPoint());
             assertThat(local.length()).as(name).isCloseTo(1, within(TOLERANCE));
             // The nearest of the two points, with the normal outwards
-            assertThat(hit.point.z()).as(name).isGreaterThan(body.getPosition().z());
-            assertVector(hit.normal, body.transformNormalToWorld(local), name);
-            assertThat(hit.normal.length()).as(name).isCloseTo(1, within(TOLERANCE));
-            assertThat(hit.normal.dotProduct(DOWN.getDirection())).as(name).isNegative();
-            assertVector(body.transformPointToWorld(local), hit.point, name);
+            assertThat(hit.getPoint().z()).as(name).isGreaterThan(body.getPosition().z());
+            assertVector(hit.getNormal(), body.transformNormalToWorld(local), name);
+            assertThat(hit.getNormal().length()).as(name).isCloseTo(1, within(TOLERANCE));
+            assertThat(hit.getNormal().dotProduct(DOWN.getDirection())).as(name).isNegative();
+            assertVector(body.transformPointToWorld(local), hit.getPoint(), name);
         }
     }
 

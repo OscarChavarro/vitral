@@ -166,8 +166,8 @@ public class WireframeRenderer extends RenderingElement
             start = e.getStartingVertexId();
             end = e.getEndingVertexId();
             if ( start >= 0 && end >= 0 ) {
-                mp0 = e.rightHalf.startingVertex.position;
-                mp1 = e.leftHalf.startingVertex.position;
+                mp0 = e.getRightHalf().getStartingVertex().getPosition();
+                mp1 = e.getLeftHalf().getStartingVertex().getPosition();
                 if ( mp0 != null && mp1 != null ) {
                     mp0 = M.multiply(mp0);
                     mp1 = M.multiply(mp1);

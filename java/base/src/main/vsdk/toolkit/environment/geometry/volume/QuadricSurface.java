@@ -51,9 +51,9 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     final Vector3Dd d = ray.getDirection();
     if (!Double.isFinite(o.x()) || !Double.isFinite(o.y()) || !Double.isFinite(o.z()) ||
         !Double.isFinite(d.x()) || !Double.isFinite(d.y()) || !Double.isFinite(d.z()) ||
-        (d.x()==0 && d.y()==0 && d.z()==0) || Double.isNaN(query.minT) ||
-        Double.isNaN(query.maxT) || query.minT > query.maxT) return RayFirstHitStatus.InvalidInput;
-    if (query.minimumChordSquared != 0 || query.minimumExteriorApproach != Double.NEGATIVE_INFINITY)
+        (d.x()==0 && d.y()==0 && d.z()==0) || Double.isNaN(query.getMinT()) ||
+        Double.isNaN(query.getMaxT()) || query.getMinT() > query.getMaxT()) return RayFirstHitStatus.InvalidInput;
+    if (query.getMinimumChordSquared() != 0 || query.getMinimumExteriorApproach() != Double.NEGATIVE_INFINITY)
         return RayFirstHitStatus.Unsupported;
     final double a = square.x()*d.x()*d.x() + square.y()*d.y()*d.y() + square.z()*d.z()*d.z() +
         mixed.x()*d.x()*d.y() + mixed.y()*d.x()*d.z() + mixed.z()*d.y()*d.z();
@@ -307,8 +307,8 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     double[] aH={0},bH={0}; final RayFirstHitStatus status=roots(ray,query,aH,bH);
     final double a=aH[0], b=bH[0];
     if (status != RayFirstHitStatus.Hit) return status;
-    final double t=a>=query.minT ? a : b;
-    if (t<query.minT || t>query.maxT) return RayFirstHitStatus.Miss;
+    final double t=a>=query.getMinT() ? a : b;
+    if (t<query.getMinT() || t>query.getMaxT()) return RayFirstHitStatus.Miss;
     if (boundary != null) boundary.assign(new RayBoundary(t,this));
     if (hit != null) { hit.setHitDistance(t); if (hit.shouldStoreRay()) hit.setRay(ray.withT(t));
         if (hit.needsAnySurfaceData()) this.doExtraInformation(ray,t,hit); }
@@ -318,18 +318,18 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
     if (hit != null) hit.clear();
-    if (hit == null || boundary.geometry != this || !Double.isFinite(boundary.t))
+    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
     final RayFirstHitStatus status = queryFirstHit(ray,
-        new RayCrossingQuery(boundary.t, boundary.t), null);
+        new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
     if (status != RayFirstHitStatus.Hit) return status;
-    hit.setHitDistance(boundary.t);
-    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.t));
-    this.doExtraInformation(ray, boundary.t, hit);
-    if (boundary.normalReversed && hit.needsNormal() &&
+    hit.setHitDistance(boundary.getT());
+    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
+    this.doExtraInformation(ray, boundary.getT(), hit);
+    if (boundary.isNormalReversed() && hit.needsNormal() &&
         (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
-        hit.normal = hit.normal.multiply(-1);
+        hit.setNormal(hit.getNormal().multiply(-1));
     return RayFirstHitStatus.Hit;
 }
 
@@ -342,8 +342,8 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     if (status == RayFirstHitStatus.Unsupported) return RayCrossingSupport.Unsupported;
     if (status != RayFirstHitStatus.Hit) return RayCrossingSupport.Indeterminate;
     final Vector3Dd direction=ray.getDirection();
-    final boolean emitFirst = a>=query.minT && a<=query.maxT;
-    final boolean emitSecond = a!=b && b>=query.minT && b<=query.maxT;
+    final boolean emitFirst = a>=query.getMinT() && a<=query.getMaxT();
+    final boolean emitSecond = a!=b && b>=query.getMinT() && b<=query.getMaxT();
     double slopeFirst = 0, slopeSecond = 0;
     if (emitFirst) {
         slopeFirst=gradient(ray.getOrigin().add(direction.multiply(a))).dotProduct(direction);
@@ -363,8 +363,8 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     @Override
     public RaySolidQueryStatus classifyRay(Ray ray, RayCrossingQuery query, RaySolidClassification result) {
     result.clear();
-    if (Double.isNaN(query.minT) || Double.isNaN(query.maxT) ||
-        query.minT >= query.maxT) return RaySolidQueryStatus.InvalidInput;
+    if (Double.isNaN(query.getMinT()) || Double.isNaN(query.getMaxT()) ||
+        query.getMinT() >= query.getMaxT()) return RaySolidQueryStatus.InvalidInput;
     double[] firstH = {0}, secondH = {0};
     final RayFirstHitStatus status = roots(ray, query, firstH, secondH);
     final double first = firstH[0], second = secondH[0];
@@ -374,7 +374,7 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     if (status == RayFirstHitStatus.Miss) {
         final double value = evaluate(ray.getOrigin());
         if (!Double.isFinite(value) || value == 0) return RaySolidQueryStatus.Indeterminate;
-        return result.insideSegments.add(value < 0) ? RaySolidQueryStatus.Supported :
+        return result.getInsideSegments().add(value < 0) ? RaySolidQueryStatus.Supported :
             RaySolidQueryStatus.Indeterminate;
     }
     final Vector3Dd direction = ray.getDirection();
@@ -388,7 +388,7 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
             mixed.x()*direction.x()*direction.y() + mixed.y()*direction.x()*direction.z() +
             mixed.z()*direction.y()*direction.z();
         if (!Double.isFinite(a) || a == 0) return RaySolidQueryStatus.Indeterminate;
-        return result.insideSegments.add(a < 0) ? RaySolidQueryStatus.Supported :
+        return result.getInsideSegments().add(a < 0) ? RaySolidQueryStatus.Supported :
             RaySolidQueryStatus.Indeterminate;
     }
     if (slopeFirst == 0) return RaySolidQueryStatus.Indeterminate;
@@ -399,18 +399,18 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
             (slopeFirst < 0) == (slopeSecond < 0)) return RaySolidQueryStatus.Indeterminate;
     }
     boolean inside = slopeFirst > 0;
-    if (query.minT > first) inside = slopeFirst < 0;
-    if (first != second && query.minT > second) inside = slopeSecond < 0;
-    if (!result.insideSegments.add(inside)) return RaySolidQueryStatus.Indeterminate;
-    if (first >= query.minT && first <= query.maxT) {
-        if (!result.boundaries.add(new RaySolidBoundary(first, this)) ||
-            !result.insideSegments.add(slopeFirst < 0)) {
+    if (query.getMinT() > first) inside = slopeFirst < 0;
+    if (first != second && query.getMinT() > second) inside = slopeSecond < 0;
+    if (!result.getInsideSegments().add(inside)) return RaySolidQueryStatus.Indeterminate;
+    if (first >= query.getMinT() && first <= query.getMaxT()) {
+        if (!result.getBoundaries().add(new RaySolidBoundary(first, this)) ||
+            !result.getInsideSegments().add(slopeFirst < 0)) {
             result.clear(); return RaySolidQueryStatus.Indeterminate;
         }
     }
-    if (first != second && second >= query.minT && second <= query.maxT) {
-        if (!result.boundaries.add(new RaySolidBoundary(second, this)) ||
-            !result.insideSegments.add(slopeSecond < 0)) {
+    if (first != second && second >= query.getMinT() && second <= query.getMaxT()) {
+        if (!result.getBoundaries().add(new RaySolidBoundary(second, this)) ||
+            !result.getInsideSegments().add(slopeSecond < 0)) {
             result.clear(); return RaySolidQueryStatus.Indeterminate;
         }
     }
@@ -427,11 +427,11 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     if (hit == null) return;
     hit.beginDetailEvaluation();
     final Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit.needsPoint()) { hit.point=point; hit.markDetailAvailable(RayHit.DETAIL_POINT); }
+    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
     if (hit.needsNormal()) {
         final Vector3Dd normal=gradient(point); final double length=normal.length();
         if (Double.isFinite(length) && length>0) {
-            hit.normal=normal.multiply(1.0/length); hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hit.setNormal(normal.multiply(1.0/length)); hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 }

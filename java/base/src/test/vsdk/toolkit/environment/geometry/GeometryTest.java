@@ -109,7 +109,7 @@ class GeometryTest
     {
         // 1. Arrange
         RayHit hit = new RayHit();
-        Vector3Dd pointBefore = hit.point;
+        Vector3Dd pointBefore = hit.getPoint();
 
         // Action
         geometry.doExtraInformation(ray, 1, hit);
@@ -118,7 +118,7 @@ class GeometryTest
         Geometry copy = geometry.copyGeometry();
 
         // Assert
-        assertThat(hit.point).isSameAs(pointBefore);
+        assertThat(hit.getPoint()).isSameAs(pointBefore);
         assertThat(hiddenBy).isZero();
         assertThat(copy).isNull();
     }

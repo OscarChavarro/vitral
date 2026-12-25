@@ -161,10 +161,10 @@ public class JoglPolygonClippingHudRenderer
 
     private static int countLoops(Polygon2D polygon)
     {
-        if ( polygon == null || polygon.loops == null ) {
+        if ( polygon == null || polygon.getLoops() == null ) {
             return 0;
         }
-        return polygon.loops.size();
+        return polygon.getLoops().size();
     }
 
     private static String onOff(boolean value)

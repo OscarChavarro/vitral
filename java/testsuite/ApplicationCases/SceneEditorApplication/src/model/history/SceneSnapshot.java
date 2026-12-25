@@ -62,13 +62,13 @@ public class SceneSnapshot
             snapshot.elements.put(kind, list);
             snapshot.selections.put(kind, selected);
         }
-        for ( SimpleBody body : scene.scene.getSimpleBodies() ) {
+        for ( SimpleBody body : scene.getScene().getSimpleBodies() ) {
             snapshot.transforms.put(body, BodyTransformState.capture(body));
         }
-        for ( Light light : scene.scene.getLights() ) {
+        for ( Light light : scene.getScene().getLights() ) {
             snapshot.transforms.put(light, LightTransformState.capture(light));
         }
-        for ( Camera camera : scene.scene.getCameras() ) {
+        for ( Camera camera : scene.getScene().getCameras() ) {
             snapshot.transforms.put(camera, CameraState.capture(camera));
         }
         return snapshot;

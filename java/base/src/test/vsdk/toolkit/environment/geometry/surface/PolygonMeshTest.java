@@ -67,13 +67,13 @@ class PolygonMeshTest
         double sum = 0;
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge first = face.boundariesList.get(j).boundaryStartHalfEdge;
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidHalfEdge first = face.getBoundariesList().get(j).getBoundaryStartHalfEdge();
                 _PolyhedralBoundedSolidHalfEdge he = first;
                 do {
-                    Vector3Dd a = he.startingVertex.position;
-                    Vector3Dd b = he.next().startingVertex.position;
-                    sum += first.startingVertex.position.dotProduct(a.crossProduct(b)) / 6.0;
+                    Vector3Dd a = he.getStartingVertex().getPosition();
+                    Vector3Dd b = he.next().getStartingVertex().getPosition();
+                    sum += first.getStartingVertex().getPosition().dotProduct(a.crossProduct(b)) / 6.0;
                     he = he.next();
                 } while ( he != first );
             }
@@ -135,10 +135,10 @@ class PolygonMeshTest
 
         // Assert
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.surfaceIndex).isEqualTo(0);
-        assertThat(hit.u).isCloseTo(0.15, within(TOLERANCE));
-        assertThat(hit.v).isCloseTo(0.8, within(TOLERANCE));
-        assertThat(hit.normal.subtract(new Vector3Dd(-0.7, 0, 1).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(0);
+        assertThat(hit.getU()).isCloseTo(0.15, within(TOLERANCE));
+        assertThat(hit.getV()).isCloseTo(0.8, within(TOLERANCE));
+        assertThat(hit.getNormal().subtract(new Vector3Dd(-0.7, 0, 1).normalized()).length()).isCloseTo(0.0, within(TOLERANCE));
         assertThat(mesh.isConvex()).isFalse();
         assertThat(mesh.isSolid()).isTrue();
         assertThat(mesh.getCreaseAngle()).isEqualTo(0.5);
@@ -149,7 +149,7 @@ class PolygonMeshTest
 
         // Assert
         assertThat(status2).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(detail.u).isCloseTo(0.15, within(TOLERANCE));
+        assertThat(detail.getU()).isCloseTo(0.15, within(TOLERANCE));
     }
 
     @Test
@@ -264,16 +264,16 @@ class PolygonMeshTest
 
         // Action
         RayFirstHitStatus status = cube.querySurfaceDetail(ray, boundary, detail);
-        cube.doExtraInformation(ray, boundary.t, extra);
+        cube.doExtraInformation(ray, boundary.getT(), extra);
 
         // Assert
         assertThat(status).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.surfaceIndex).isEqualTo(1);
-        assertThat(hit.point.subtract(new Vector3Dd(0.25, 0.5, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
-        assertThat(hit.normal.subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(1);
+        assertThat(hit.getPoint().subtract(new Vector3Dd(0.25, 0.5, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
+        assertThat(hit.getNormal().subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0.0, within(TOLERANCE));
         for ( RayHit other : new RayHit[] { detail, extra } ) {
-            assertThat(other.point.subtract(hit.point).length()).isCloseTo(0.0, within(TOLERANCE));
-            assertThat(other.normal.subtract(hit.normal).length()).isCloseTo(0.0, within(TOLERANCE));
+            assertThat(other.getPoint().subtract(hit.getPoint()).length()).isCloseTo(0.0, within(TOLERANCE));
+            assertThat(other.getNormal().subtract(hit.getNormal()).length()).isCloseTo(0.0, within(TOLERANCE));
         }
     }
 
@@ -291,10 +291,10 @@ class PolygonMeshTest
 
         // Action
         RayFirstHitStatus ofOtherMesh = other.querySurfaceDetail(ray, boundary, hit);
-        boundary.surfaceIndex = 6;
+        boundary.setSurfaceIndex(6);
         RayFirstHitStatus ofWrongFace = cube.querySurfaceDetail(ray, boundary, hit);
         // The ray does not cross the bottom at that distance
-        boundary.surfaceIndex = 0;
+        boundary.setSurfaceIndex(0);
         RayFirstHitStatus ofOtherFace = cube.querySurfaceDetail(ray, boundary, hit);
 
         // Assert
@@ -310,7 +310,7 @@ class PolygonMeshTest
         PolygonMesh cube = new PolygonMesh(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
         RayCrossingQuery query = new RayCrossingQuery(0, 100);
         RayCrossingTestCollector crossings = new RayCrossingTestCollector();
-        query.minimumChordSquared = 0.5;
+        query.setMinimumChordSquared(0.5);
 
         // Action
         RayFirstHitStatus first = cube.queryFirstHit(downAt(0.5, 0.5), query, null, null);

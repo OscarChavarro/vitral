@@ -27,7 +27,7 @@ class PolygonTopologicalMergerTest
     /** The new polygons have an empty contour, that the first one uses. */
     private static void startContour(Polygon2D polygon)
     {
-        if ( !polygon.loops.get(polygon.loops.size() - 1).vertices.isEmpty() ) {
+        if ( !polygon.getLoops().get(polygon.getLoops().size() - 1).getVertices().isEmpty() ) {
             polygon.nextLoop();
         }
     }
@@ -44,12 +44,12 @@ class PolygonTopologicalMergerTest
     private static double areaOf(Polygon2D polygon)
     {
         double area = 0;
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            List<Vertex2D> v = contour.vertices;
+        for ( _Polygon2DContour contour : polygon.getLoops() ) {
+            List<Vertex2D> v = contour.getVertices();
             for ( int j = 0; j < v.size(); j++ ) {
                 Vertex2D a = v.get(j);
                 Vertex2D b = v.get((j + 1) % v.size());
-                area += (a.x*b.y - b.x*a.y)/2;
+                area += (a.getX()*b.getY() - b.getX()*a.getY())/2;
             }
         }
         return area;
@@ -58,12 +58,12 @@ class PolygonTopologicalMergerTest
     private static double lengthOf(Polygon2D polygon)
     {
         double length = 0;
-        for ( _Polygon2DContour contour : polygon.loops ) {
-            List<Vertex2D> v = contour.vertices;
+        for ( _Polygon2DContour contour : polygon.getLoops() ) {
+            List<Vertex2D> v = contour.getVertices();
             for ( int j = 0; j < v.size(); j++ ) {
                 Vertex2D a = v.get(j);
                 Vertex2D b = v.get((j + 1) % v.size());
-                length += Math.hypot(a.x - b.x, a.y - b.y);
+                length += Math.hypot(a.getX() - b.getX(), a.getY() - b.getY());
             }
         }
         return length;
@@ -81,7 +81,7 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(polygon);
 
         // Assert
-        assertThat(polygon.loops).hasSize(1);
+        assertThat(polygon.getLoops()).hasSize(1);
         assertThat(areaOf(polygon)).isCloseTo(2, within(EPSILON));
         assertThat(lengthOf(polygon)).isCloseTo(6, within(EPSILON));
     }
@@ -100,14 +100,14 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(polygon);
 
         // Assert
-        assertThat(polygon.loops).hasSize(1);
+        assertThat(polygon.getLoops()).hasSize(1);
         assertThat(areaOf(polygon)).isCloseTo(4, within(EPSILON));
         assertThat(lengthOf(polygon)).isCloseTo(8, within(EPSILON));
     }
 
     private static double minimumX(Polygon2D polygon, int loop)
     {
-        return polygon.loops.get(loop).vertices.stream().mapToDouble(vertex -> vertex.x).min().orElseThrow();
+        return polygon.getLoops().get(loop).getVertices().stream().mapToDouble(vertex -> vertex.getX()).min().orElseThrow();
     }
 
     /** Near the origin the contours are found by an index, and far from it one by one. */
@@ -130,7 +130,7 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(polygon);
 
         // Assert
-        assertThat(polygon.loops).hasSize(2);
+        assertThat(polygon.getLoops()).hasSize(2);
         assertThat(lengthOf(polygon)).isCloseTo(8, within(1e-6));
         // The order of the contours is not given
         double first = minimumX(polygon, 0);
@@ -153,7 +153,7 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(polygon);
 
         // Assert
-        assertThat(polygon.loops).hasSize(3);
+        assertThat(polygon.getLoops()).hasSize(3);
         assertThat(lengthOf(polygon)).isCloseTo(12, within(1e-6));
     }
 
@@ -173,8 +173,8 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(polygon);
 
         // Assert
-        assertThat(polygon.loops).hasSize(1);
-        assertThat(polygon.loops.get(0).vertices).isEmpty();
+        assertThat(polygon.getLoops()).hasSize(1);
+        assertThat(polygon.getLoops().get(0).getVertices()).isEmpty();
     }
 
     @Test
@@ -202,11 +202,11 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(polygon);
 
         // Assert
-        assertThat(polygon.loops).hasSize(1);
-        assertThat(polygon.loops.get(0).vertices).hasSize(4).allSatisfy(v -> {
-            assertThat(v.color.r()).isEqualTo(0.25);
-            assertThat(v.color.g()).isEqualTo(0.5);
-            assertThat(v.color.b()).isEqualTo(0.75);
+        assertThat(polygon.getLoops()).hasSize(1);
+        assertThat(polygon.getLoops().get(0).getVertices()).hasSize(4).allSatisfy(v -> {
+            assertThat(v.getColor().r()).isEqualTo(0.25);
+            assertThat(v.getColor().g()).isEqualTo(0.5);
+            assertThat(v.getColor().b()).isEqualTo(0.75);
         });
         assertThat(areaOf(polygon)).isCloseTo(4, within(EPSILON));
     }
@@ -222,8 +222,8 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(null);
 
         // Assert
-        assertThat(polygon.loops).hasSize(1);
-        assertThat(polygon.loops.get(0).vertices).isEmpty();
+        assertThat(polygon.getLoops()).hasSize(1);
+        assertThat(polygon.getLoops().get(0).getVertices()).isEmpty();
     }
 
     @Test
@@ -242,9 +242,9 @@ class PolygonTopologicalMergerTest
         new PolygonTopologicalMerger().mergeInPlace(separated);
 
         // Assert
-        assertThat(polygon.loops).hasSize(1);
+        assertThat(polygon.getLoops()).hasSize(1);
         assertThat(areaOf(polygon)).isCloseTo(2, within(0.01));
-        assertThat(separated.loops).hasSize(2);
+        assertThat(separated.getLoops()).hasSize(2);
         assertThat(areaOf(separated)).isCloseTo(1.996, within(EPSILON));
     }
 

@@ -192,15 +192,15 @@ public class TranslateGizmoInteractionTechnique {
             return false;
         }
 
-        if ( keyEvent.unicodeId != KeyEvent.KEY_NONE ) {
+        if ( keyEvent.getUnicodeId() != KeyEvent.KEY_NONE ) {
             Vector3Dd p = gizmo.getPosition();
-            boolean isMovementKey = "xXyYzZ".indexOf(keyEvent.unicodeId) >= 0;
+            boolean isMovementKey = "xXyYzZ".indexOf(keyEvent.getUnicodeId()) >= 0;
 
             if ( isMovementKey ) {
                 gizmo.getInputGizmo().cancelEditing();
             }
 
-            switch ( keyEvent.unicodeId ) {
+            switch ( keyEvent.getUnicodeId() ) {
               case 'x':
                 gizmo.setPosition(new Vector3Dd(p.x() - KEY_MOVEMENT_STEP, p.y(), p.z()));
                 updateNeeded = true;

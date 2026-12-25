@@ -201,7 +201,7 @@ public class AwtFontReader extends FontReader
             }
         }
 
-        if ( curve.types.size() < 2 ) {
+        if ( curve.getTypes().size() < 2 ) {
             System.err.println("Glyph [" + characterAndItsContext + "] in font "
                 + fontFile + " produced too few curve segments");
             return null;
@@ -214,12 +214,12 @@ public class AwtFontReader extends FontReader
         ParametricCurve curve,
         Vector3Dd controlPoint)
     {
-        if ( curve.points.isEmpty() ) {
+        if ( curve.getPoints().isEmpty() ) {
             return;
         }
 
-        int lastIndex = curve.points.size() - 1;
-        Vector3Dd[] previous = curve.points.get(lastIndex);
+        int lastIndex = curve.getPoints().size() - 1;
+        Vector3Dd[] previous = curve.getPoints().get(lastIndex);
         if ( previous == null || previous.length == 0 || previous[0] == null ) {
             return;
         }

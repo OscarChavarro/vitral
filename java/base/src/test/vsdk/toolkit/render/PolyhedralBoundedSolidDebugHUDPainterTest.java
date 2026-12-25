@@ -51,12 +51,12 @@ class PolyhedralBoundedSolidDebugHUDPainterTest
         for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
             _PolyhedralBoundedSolidHalfEdge start =
-                face.boundariesList.get(0).boundaryStartHalfEdge;
+                face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             boolean front = true;
 
             do {
-                front &= he.startingVertex.position.x() > 0.25;
+                front &= he.getStartingVertex().getPosition().x() > 0.25;
                 he = he.next();
             } while ( he != start );
             if ( front ) {
@@ -77,8 +77,8 @@ class PolyhedralBoundedSolidDebugHUDPainterTest
 
         for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex v = solid.getVerticesList().get(i);
-            if ( v.position.x() > 0.25 ) {
-                frontIds.add(Integer.toString(v.id));
+            if ( v.getPosition().x() > 0.25 ) {
+                frontIds.add(Integer.toString(v.getId()));
             }
         }
 
@@ -120,7 +120,7 @@ class PolyhedralBoundedSolidDebugHUDPainterTest
         assertThat(list.getPrimitivesInDrawingOrder()).hasSize(1);
         Gizmo2DDrawList.Primitive label = list.getPrimitivesInDrawingOrder().get(0);
         assertThat(label.getText()).isEqualTo(
-            Integer.toString(solid.getPolygonsList().get(faceIndex).id));
+            Integer.toString(solid.getPolygonsList().get(faceIndex).getId()));
         assertThat(label.getColor())
             .isEqualTo(PolyhedralBoundedSolidDebugHUDPainter.FACE_LABEL_COLOR);
         assertThat(label.getX(0)).isEqualTo(SIZE / 2.0);

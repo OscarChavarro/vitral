@@ -223,7 +223,7 @@ relevant for surface elements
         if ( shadowGeometryList == null || shadowGeometryList.size() == 0 ) {
             visibilityFactor = 1.0;
         }
-        else if ( galerkinState.multiResolutionVisibility == 0 ) {
+        else if ( galerkinState.getMultiResolutionVisibility() == 0 ) {
             final int h = shadowTestDiscretization(
                 ray,
                 shadowGeometryList,
@@ -242,7 +242,7 @@ relevant for surface elements
         }
         else {
             double minimumFeatureSize = 2.0
-                * (double)Math.sqrt(galerkinState.getRadiometry().getTotalArea() * galerkinState.relMinElemArea / Math.PI);
+                * (double)Math.sqrt(galerkinState.getRadiometry().getTotalArea() * galerkinState.getRelMinElemArea() / Math.PI);
             visibilityFactor = FormFactorClusteredStrategy.geomListMultiResolutionVisibility(
                 shadowGeometryList,
                 shadowCache,
@@ -391,7 +391,7 @@ relevant for surface elements
 
         formFactorWorkspace.setLastPair(receiverElement, sourceElement);
 
-        if ( galerkinState.clusteringStrategy == GalerkinClusteringStrategy.ISOTROPIC
+        if ( galerkinState.getClusteringStrategy() == GalerkinClusteringStrategy.ISOTROPIC
             && (receiverElement.isCluster() || sourceElement.isCluster()) ) {
             link.setDeltaK((double)(maximumKernelValue * sourceElement.getArea()));
         }
@@ -401,7 +401,7 @@ relevant for surface elements
                 (double)(receiverCubatureRule.getNumberOfNodes() * sourceCubatureRule.getNumberOfNodes())));
         }
 
-        if ( galerkinState.exactVisibility != 0 && geometryShadowList != null && (link.getVisibility() & 0xFF) == 255 ) {
+        if ( galerkinState.getExactVisibility() != 0 && geometryShadowList != null && (link.getVisibility() & 0xFF) == 255 ) {
             link.setVisibility((byte)254);
         }
     }
@@ -476,7 +476,7 @@ relevant for surface elements
             ? null
             : GalerkinBasis.basisForVertexCount(sourceElement.getFace().getNumberOfVertices());
 
-        ColorRgbCell[] sourceRadiance = (galerkinState.galerkinIterationMethod == vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod.SOUTH_WELL)
+        ColorRgbCell[] sourceRadiance = (galerkinState.getGalerkinIterationMethod() == vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod.SOUTH_WELL)
             ? sourceElement.getUnShotRadiance()
             : sourceElement.getRadiance();
 
@@ -566,7 +566,7 @@ relevant for surface elements
             }
             else {
                 for ( int alpha = 0; alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver() && receiverBasis != null; alpha++ ) {
-                    receiverPhi[alpha][k] = receiverBasis.function[alpha].evaluate(receiverCubatureRule.getU(k), receiverCubatureRule.getV(k));
+                    receiverPhi[alpha][k] = receiverBasis.getFunction(alpha).evaluate(receiverCubatureRule.getU(k), receiverCubatureRule.getV(k));
                 }
             }
         }
@@ -587,7 +587,7 @@ relevant for surface elements
             }
             else {
                 for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes() && sourceBasis != null; l++ ) {
-                    sourcePhi[l] = sourceBasis.function[beta].evaluate(sourceCubatureRule.getU(l), sourceCubatureRule.getV(l));
+                    sourcePhi[l] = sourceBasis.getFunction(beta).evaluate(sourceCubatureRule.getU(l), sourceCubatureRule.getV(l));
                 }
             }
 

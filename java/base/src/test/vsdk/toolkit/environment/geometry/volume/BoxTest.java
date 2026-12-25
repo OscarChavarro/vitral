@@ -56,19 +56,19 @@ class BoxTest
         // Action
         RayInstanceStep step = new RayInstanceStep();
         final boolean instanceFound =
-            workspace.solidResult().boundaries.get(0).getInstance(0, step);
+            workspace.solidResult().getBoundaries().get(0).getInstance(0, step);
         final GeometryContainment firstContainment = body.classifyPoint(new Vector3Dd(10,0,0), 0.1);
         final GeometryContainment secondContainment = body.classifyPoint(new Vector3Dd(12.05,0,0), 0.1);
         final GeometryContainment thirdContainment = body.classifyPoint(new Vector3Dd(10,2.95,0), 0.1);
         final GeometryContainment fourthContainment = body.classifyPoint(new Vector3Dd(7.8,0,0), 0.1);
 
         // Assert
-        expectEq(2, workspace.solidResult().boundaries.size());
-        expectDoubleEq(2, workspace.solidResult().boundaries.get(0).t);
-        expectDoubleEq(4, workspace.solidResult().boundaries.get(1).t);
-        expectEq(box, workspace.solidResult().boundaries.get(0).geometry);
+        expectEq(2, workspace.solidResult().getBoundaries().size());
+        expectDoubleEq(2, workspace.solidResult().getBoundaries().get(0).getT());
+        expectDoubleEq(4, workspace.solidResult().getBoundaries().get(1).getT());
+        expectEq(box, workspace.solidResult().getBoundaries().get(0).getGeometry());
         expectTrue(instanceFound);
-        expectEq(body, step.instance);
+        expectEq(body, step.getInstance());
         // Certified under the reflected nonuniform placement: world x in [8,12],
         // y in [-3,3], z in [-1,1].
         expectEq(GeometryContainment.Inside, firstContainment);
@@ -92,19 +92,19 @@ class BoxTest
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, firstHitStatus);
-        expectDoubleEq(2, boundary.t);
-        expectEq(box, boundary.geometry);
-        expectDoubleEq(-2, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
+        expectDoubleEq(2, boundary.getT());
+        expectEq(box, boundary.getGeometry());
+        expectDoubleEq(-2, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
 
         // Action
-        boundary.normalReversed=true;
+        boundary.setNormalReversed(true);
         RayHit deferred = new RayHit(RayHit.DETAIL_NORMAL,false);
         final RayFirstHitStatus secondHitStatus = box.querySurfaceDetail(ray,boundary,deferred);
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, secondHitStatus);
-        expectDoubleEq(1, deferred.normal.x());
+        expectDoubleEq(1, deferred.getNormal().x());
 
         // Action
         RaySolidClassification result = new RaySolidClassification();
@@ -115,16 +115,16 @@ class BoxTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, status);
-        expectEq(2, result.boundaries.size());
-        expectEq(3, result.insideSegments.size());
-        expectDoubleEq(2, result.boundaries.get(0).t);
-        expectDoubleEq(8, result.boundaries.get(1).t);
-        expectFalse(result.insideSegments.get(0));
-        expectTrue(result.insideSegments.get(1));
-        expectFalse(result.insideSegments.get(2));
+        expectEq(2, result.getBoundaries().size());
+        expectEq(3, result.getInsideSegments().size());
+        expectDoubleEq(2, result.getBoundaries().get(0).getT());
+        expectDoubleEq(8, result.getBoundaries().get(1).getT());
+        expectFalse(result.getInsideSegments().get(0));
+        expectTrue(result.getInsideSegments().get(1));
+        expectFalse(result.getInsideSegments().get(2));
         expectEq(GeometryContainment.Inside, containment);
         expectTrue(hitFound);
-        expectDoubleEq(-2, hit.point.x());
+        expectDoubleEq(-2, hit.getPoint().x());
         expectNe(null, clone);
 
         // Action
@@ -143,7 +143,7 @@ class BoxTest
 
         // Assert
         expectEq(RayFirstHitStatus.Hit, thirdHitStatus);
-        expectDoubleEq(3, boundary.t);
+        expectDoubleEq(3, boundary.getT());
     }
 
     @Test
@@ -171,9 +171,9 @@ class BoxTest
         assertThat(hits.kinds.get(1)).isEqualTo(RayCrossingKind.Leaving);
         assertThat(firstHitStatus).isEqualTo(RayFirstHitStatus.Hit);
         expectDoubleEq(1, hit.getHitDistance());
-        expectDoubleEq(-1, hit.point.x());
-        expectDoubleEq(-1, hit.normal.x());
-        assertThat(boundary.geometry).isSameAs(box);
+        expectDoubleEq(-1, hit.getPoint().x());
+        expectDoubleEq(-1, hit.getNormal().x());
+        assertThat(boundary.getGeometry()).isSameAs(box);
         assertThat(hit.isDetailAvailabilityKnown()).isTrue();
         assertThat(hit.getAvailableDetailMask()).isEqualTo(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL);
 
@@ -187,20 +187,20 @@ class BoxTest
         // Assert
         assertThat(secondHitStatus).isEqualTo(RayFirstHitStatus.Miss);
         assertThat(firstStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.insideSegments).hasSize(1);
-        assertThat(solid.insideSegments.get(0)).isTrue();
-        assertThat(solid.boundaries).isEmpty();
+        assertThat(solid.getInsideSegments()).hasSize(1);
+        assertThat(solid.getInsideSegments().get(0)).isTrue();
+        assertThat(solid.getBoundaries()).isEmpty();
 
         // Action
         final RaySolidQueryStatus secondStatus = box.classifyRay(ray, new RayCrossingQuery(1,2), solid);
 
         // Assert
         assertThat(secondStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.boundaries).hasSize(2);
-        assertThat(solid.insideSegments).hasSize(3);
-        assertThat(solid.insideSegments.get(0)).isFalse();
-        assertThat(solid.insideSegments.get(1)).isTrue();
-        assertThat(solid.insideSegments.get(2)).isFalse();
+        assertThat(solid.getBoundaries()).hasSize(2);
+        assertThat(solid.getInsideSegments()).hasSize(3);
+        assertThat(solid.getInsideSegments().get(0)).isFalse();
+        assertThat(solid.getInsideSegments().get(1)).isTrue();
+        assertThat(solid.getInsideSegments().get(2)).isFalse();
     }
 
     @Test
@@ -228,8 +228,8 @@ class BoxTest
         expectDoubleEq(1, tangent.roots.get(0));
         assertThat(tangent.kinds.get(0)).isEqualTo(RayCrossingKind.Tangent);
         assertThat(cornerStatus).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(solid.insideSegments).hasSize(1);
-        assertThat(solid.insideSegments.get(0)).isFalse();
+        assertThat(solid.getInsideSegments()).hasSize(1);
+        assertThat(solid.getInsideSegments().get(0)).isFalse();
         assertThat(overlapCrossingSupport).isEqualTo(RayCrossingSupport.Indeterminate);
 
         // Action
@@ -245,7 +245,7 @@ class BoxTest
 
         // Assert
         assertThat(alongFaceStatus).isEqualTo(RaySolidQueryStatus.Indeterminate);
-        assertThat(solid.insideSegments).isEmpty();
+        assertThat(solid.getInsideSegments()).isEmpty();
         assertThat(firstHitStatus).isEqualTo(RayFirstHitStatus.InvalidInput);
         assertThat(secondHitStatus).isEqualTo(RayFirstHitStatus.Unsupported);
         assertThat(thirdHitStatus).isEqualTo(RayFirstHitStatus.Indeterminate);

@@ -70,7 +70,7 @@ class ValidationDoesNotModifyTest
         PolyhedralBoundedSolid solid = PrismFixtures.prism(
             PrismFixtures.regularPolygon(6, 1.0), 1.0);
         _PolyhedralBoundedSolidVertex vertex = solid.getVerticesList().get(3);
-        vertex.emanatingHalfEdge = null;
+        vertex.setEmanatingHalfEdge(null);
 
         // Assert
         String broken = snapshot(solid);
@@ -79,7 +79,7 @@ class ValidationDoesNotModifyTest
             .validateIntermediate(solid, false)).isFalse();
         assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(
             solid, new StringBuilder())).isFalse();
-        assertThat(vertex.emanatingHalfEdge).isNull();
+        assertThat(vertex.getEmanatingHalfEdge()).isNull();
         assertThat(snapshot(solid)).isEqualTo(broken);
 
         // Action
@@ -90,7 +90,7 @@ class ValidationDoesNotModifyTest
         // Assert
         assertThat(report.getRelinkedVertices()).isEqualTo(1);
         assertThat(report.getRemovedVertices()).isZero();
-        assertThat(vertex.emanatingHalfEdge).isNotNull();
+        assertThat(vertex.getEmanatingHalfEdge()).isNotNull();
         assertThat(PolyhedralBoundedSolidValidationEngine.validateStrict(
             solid, new StringBuilder())).isTrue();
 
@@ -116,11 +116,11 @@ class ValidationDoesNotModifyTest
         PolyhedralBoundedSolid other = PrismFixtures.prism(
             PrismFixtures.regularPolygon(4, 1.0), 1.0);
         _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(0);
-        _PolyhedralBoundedSolidHalfEdge he = edge.rightHalf;
+        _PolyhedralBoundedSolidHalfEdge he = edge.getRightHalf();
         vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid
             .PolyhedralBoundedSolidEulerOperators.lmev(solid, he,
                 he.mirrorHalfEdge().next(), solid.getMaxVertexId() + 1,
-                he.startingVertex.position);
+                he.getStartingVertex().getPosition());
         String before = snapshot(solid);
         StringBuilder message = new StringBuilder();
 
@@ -169,22 +169,22 @@ class ValidationDoesNotModifyTest
 
         for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
             _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            text.append("F").append(face.id)
-                .append(face.parentSolid == solid ? "" : " foreign");
-            for ( j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
+            text.append("F").append(face.getId())
+                .append(face.getParentSolid() == solid ? "" : " foreign");
+            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
                 text.append(" L[start=").append(halfEdge(
-                    loop.boundaryStartHalfEdge))
-                    .append(loop.parentFace == face ? "" : " foreign");
-                for ( k = 0; k < loop.halfEdgesList.size(); k++ ) {
+                    loop.getBoundaryStartHalfEdge()))
+                    .append(loop.getParentFace() == face ? "" : " foreign");
+                for ( k = 0; k < loop.getHalfEdgesList().size(); k++ ) {
                     _PolyhedralBoundedSolidHalfEdge he =
-                        loop.halfEdgesList.get(k);
+                        loop.getHalfEdgesList().get(k);
                     text.append(' ').append(halfEdge(he))
-                        .append(he.parentLoop == loop ? "" : "!")
-                        .append('v').append(he.startingVertex == null ?
-                            "null" : "" + he.startingVertex.id)
-                        .append('e').append(he.parentEdge == null ?
-                            "null" : "" + he.parentEdge.id);
+                        .append(he.getParentLoop() == loop ? "" : "!")
+                        .append('v').append(he.getStartingVertex() == null ?
+                            "null" : "" + he.getStartingVertex().getId())
+                        .append('e').append(he.getParentEdge() == null ?
+                            "null" : "" + he.getParentEdge().getId());
                 }
                 text.append(']');
             }
@@ -192,17 +192,17 @@ class ValidationDoesNotModifyTest
         }
         for ( i = 0; i < solid.getEdgesList().size(); i++ ) {
             _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            text.append("E").append(edge.id).append(' ')
-                .append(halfEdge(edge.rightHalf)).append(' ')
-                .append(halfEdge(edge.leftHalf)).append('\n');
+            text.append("E").append(edge.getId()).append(' ')
+                .append(halfEdge(edge.getRightHalf())).append(' ')
+                .append(halfEdge(edge.getLeftHalf())).append('\n');
         }
         for ( i = 0; i < solid.getVerticesList().size(); i++ ) {
             _PolyhedralBoundedSolidVertex v = solid.getVerticesList().get(i);
-            text.append("V").append(v.id).append(' ')
-                .append(halfEdge(v.emanatingHalfEdge)).append(' ')
-                .append(Double.doubleToLongBits(v.position.x())).append(' ')
-                .append(Double.doubleToLongBits(v.position.y())).append(' ')
-                .append(Double.doubleToLongBits(v.position.z()))
+            text.append("V").append(v.getId()).append(' ')
+                .append(halfEdge(v.getEmanatingHalfEdge())).append(' ')
+                .append(Double.doubleToLongBits(v.getPosition().x())).append(' ')
+                .append(Double.doubleToLongBits(v.getPosition().y())).append(' ')
+                .append(Double.doubleToLongBits(v.getPosition().z()))
                 .append('\n');
         }
         text.append("maxF=").append(solid.getMaxFaceId()).append(" maxV=")
@@ -212,6 +212,6 @@ class ValidationDoesNotModifyTest
 
     private static String halfEdge(_PolyhedralBoundedSolidHalfEdge he)
     {
-        return he == null ? "null" : "h" + he.id;
+        return he == null ? "null" : "h" + he.getId();
     }
 }

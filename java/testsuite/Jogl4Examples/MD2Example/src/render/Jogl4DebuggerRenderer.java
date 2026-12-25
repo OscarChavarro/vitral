@@ -29,7 +29,7 @@ public class Jogl4DebuggerRenderer {
 
     public void init(GLAutoDrawable drawable)
     {
-        Jogl4Md2MeshRenderer.initGL(drawable.getGL().getGL4(), model.md2Mesh);
+        Jogl4Md2MeshRenderer.initGL(drawable.getGL().getGL4(), model.getMd2Mesh());
         hudRenderer.init(drawable);
     }
 
@@ -41,32 +41,32 @@ public class Jogl4DebuggerRenderer {
         gl.glClearColor(0.5f, 0.5f, 0.9f, 1.0f);
         gl.glClear(GL4.GL_COLOR_BUFFER_BIT);
         gl.glClear(GL4.GL_DEPTH_BUFFER_BIT);
-        Md2ViewerSelection selection = model.selection;
+        Md2ViewerSelection selection = model.getSelection();
         Md2ViewerSelectionGeometry geometry = selection == null ? null :
-            Md2ViewerSelectionGeometry.build(model.md2Mesh, selection);
-        if ( model.lights != null && !model.lights.isEmpty() &&
-             model.md2Mesh.numFrames > 0 ) {
+            Md2ViewerSelectionGeometry.build(model.getMd2Mesh(), selection);
+        if ( model.getLights() != null && !model.getLights().isEmpty() &&
+             model.getMd2Mesh().getNumFrames() > 0 ) {
             if ( geometry != null ) {
                 Jogl4Md2ViewerSelectionRenderer.drawUnderlay(gl,
-                    model.camera, geometry);
+                    model.getCamera(), geometry);
                 Jogl4Md2ViewerSelectionRenderer.beginTranslucentSurface(gl);
             }
             Jogl4Md2MeshRenderer.draw(
                 gl,
-                model.md2Mesh,
-                model.camera,
-                model.lights.get(0),
-                model.qualitySelection,
-                model.x);
+                model.getMd2Mesh(),
+                model.getCamera(),
+                model.getLights().get(0),
+                model.getQualitySelection(),
+                model.getX());
             if ( geometry != null ) {
                 Jogl4Md2ViewerSelectionRenderer.endTranslucentSurface(gl);
-                Jogl4Md2ViewerSelectionRenderer.draw(gl, model.camera,
+                Jogl4Md2ViewerSelectionRenderer.draw(gl, model.getCamera(),
                     geometry);
             }
 
-            for ( Light light : model.lights ) {
+            for ( Light light : model.getLights() ) {
                 if ( light != null ) {
-                    Jogl4LightRenderer.draw(gl, light, model.camera, LightGizmoStyle.OMNI_BILLBOARD);
+                    Jogl4LightRenderer.draw(gl, light, model.getCamera(), LightGizmoStyle.OMNI_BILLBOARD);
                 }
             }
         }
@@ -77,7 +77,7 @@ public class Jogl4DebuggerRenderer {
     {
         GL4 gl = drawable.getGL().getGL4();
         gl.glViewport(0, 0, width, height);
-        model.camera.updateViewportResize(width, height);
+        model.getCamera().updateViewportResize(width, height);
         hudRenderer.updateViewportSize(width, height);
     }
 

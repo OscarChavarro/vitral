@@ -6,16 +6,16 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 
 public class _BoundaryRepresentationFromCurveBuildState
 {
-    final PolyhedralBoundedSolid solid;
-    boolean firstLoop;
-    boolean beginningOfLoop;
-    int nextVertexId;
-    int lastLoopStartVertexId;
-    int nextFaceId;
-    Vector3Dd firstPointInLoop;
-    Vector3Dd lastAcceptedPoint;
-    double weldEpsilon;
-    int verticesInCurrentLoop;
+    private final PolyhedralBoundedSolid solid;
+    private boolean firstLoop;
+    private boolean beginningOfLoop;
+    private int nextVertexId;
+    private int lastLoopStartVertexId;
+    private int nextFaceId;
+    private Vector3Dd firstPointInLoop;
+    private Vector3Dd lastAcceptedPoint;
+    private double weldEpsilon;
+    private int verticesInCurrentLoop;
 
     public _BoundaryRepresentationFromCurveBuildState()
     {
@@ -29,5 +29,100 @@ public class _BoundaryRepresentationFromCurveBuildState
         lastAcceptedPoint = null;
         weldEpsilon = PolyhedralBoundedSolidNumericPolicy.BREP_BIG_EPSILON;
         verticesInCurrentLoop = 0;
+    }
+
+    public PolyhedralBoundedSolid getSolid()
+    {
+        return solid;
+    }
+
+    public boolean isFirstLoop()
+    {
+        return firstLoop;
+    }
+
+    public void setFirstLoop(boolean value)
+    {
+        firstLoop = value;
+    }
+
+    public boolean isBeginningOfLoop()
+    {
+        return beginningOfLoop;
+    }
+
+    public void setBeginningOfLoop(boolean value)
+    {
+        beginningOfLoop = value;
+    }
+
+    public int getNextVertexId()
+    {
+        return nextVertexId;
+    }
+
+    public void setNextVertexId(int value)
+    {
+        nextVertexId = value;
+    }
+
+    public int getLastLoopStartVertexId()
+    {
+        return lastLoopStartVertexId;
+    }
+
+    public void setLastLoopStartVertexId(int value)
+    {
+        lastLoopStartVertexId = value;
+    }
+
+    public int getNextFaceId()
+    {
+        return nextFaceId;
+    }
+
+    public void setNextFaceId(int value)
+    {
+        nextFaceId = value;
+    }
+
+    public Vector3Dd getFirstPointInLoop()
+    {
+        return firstPointInLoop;
+    }
+
+    public void setFirstPointInLoop(Vector3Dd value)
+    {
+        firstPointInLoop = value;
+    }
+
+    public Vector3Dd getLastAcceptedPoint()
+    {
+        return lastAcceptedPoint;
+    }
+
+    public void setLastAcceptedPoint(Vector3Dd value)
+    {
+        lastAcceptedPoint = value;
+    }
+
+    public double getWeldEpsilon()
+    {
+        return weldEpsilon;
+    }
+
+    public void setWeldEpsilon(double value)
+    {
+        weldEpsilon = value;
+    }
+
+    public int getVerticesInCurrentLoop()
+    {
+        return verticesInCurrentLoop;
+    }
+
+    public void setVerticesInCurrentLoop(int value)
+    {
+        verticesInCurrentLoop = value;
     }
 }

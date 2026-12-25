@@ -195,8 +195,8 @@ public class Arrow extends Solid {
         else {
             outHit.clone(headHit);
             outHit.setRay(inRay.withT(headT));
-            if ( outHit.point != null ) {
-                outHit.point = new Vector3Dd(outHit.point.x(), outHit.point.y(), outHit.point.z() + baseLength);
+            if ( outHit.getPoint() != null ) {
+                outHit.setPoint(new Vector3Dd(outHit.getPoint().x(), outHit.getPoint().y(), outHit.getPoint().z() + baseLength));
             }
         }
         return true;

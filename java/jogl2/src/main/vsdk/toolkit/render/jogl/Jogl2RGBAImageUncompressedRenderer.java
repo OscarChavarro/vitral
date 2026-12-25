@@ -69,7 +69,7 @@ public class Jogl2RGBAImageUncompressedRenderer extends Jogl2Renderer
         int i;
         for ( i = 0; i < compiledImages.size(); i++ ) {
             item = compiledImages.get(i);
-            if ( item.image == img ) {
+            if ( item.getImage() == img ) {
                 glListIsCompiled = true;
                 break;
             }
@@ -81,13 +81,13 @@ public class Jogl2RGBAImageUncompressedRenderer extends Jogl2Renderer
         if ( glListIsCompiled == false ) {
             //----
             item = new _JoglRGBAImageUncompressedRendererAssociation();
-            item.image = img;
-            item.glList = 1;
+            item.setImage(img);
+            item.setGlList(1);
             compiledImages.add(item);
 
             //----
             gl.glGenTextures(1, lists, 0);
-            item.glList=lists[0];
+            item.setGlList(lists[0]);
             //gl.glBindTexture(GL.GL_TEXTURE_2D, item.glList);
 
             //----
@@ -111,7 +111,7 @@ public class Jogl2RGBAImageUncompressedRenderer extends Jogl2Renderer
                    null            // TextureData.Flusher flusher
                 );
 
-                item.renderer = TextureIO.newTexture(textureData);
+                item.setRenderer(TextureIO.newTexture(textureData));
             }
             catch ( Exception e ) {
                 Logger.reportMessage(null, VSDK.FATAL_ERROR, "activateBase", "" + e);
@@ -132,8 +132,8 @@ public class Jogl2RGBAImageUncompressedRenderer extends Jogl2Renderer
 
         //- 4. Use the image's glList -------------------------------------
 //        if ( glListIsCompiled == false ) {
-            item.renderer.bind(gl);
-            item.renderer.enable(gl);
+            item.getRenderer().bind(gl);
+            item.getRenderer().enable(gl);
 /*
           }
           else {
@@ -146,7 +146,7 @@ public class Jogl2RGBAImageUncompressedRenderer extends Jogl2Renderer
         }
         */
         //gl.glTexEnvf(GL2.GL_TEXTURE_ENV, GL2.GL_TEXTURE_ENV_MODE, GL.GL_MODULATE);
-        return item.glList;
+        return item.getGlList();
     }
 
     public static int activate(GL2 gl, RGBAImageUncompressed img)
@@ -171,10 +171,10 @@ public class Jogl2RGBAImageUncompressedRenderer extends Jogl2Renderer
             int i;
             for ( i = 0; i < compiledImages.size(); i++ ) {
                 item = compiledImages.get(i);
-                if ( item.image == img ) {
-                    item.renderer.disable(gl);
+                if ( item.getImage() == img ) {
+                    item.getRenderer().disable(gl);
                     //item.renderer.dispose();
-                    item.renderer = null;
+                    item.setRenderer(null);
                     compiledImages.remove(i);
                     return;
                 }

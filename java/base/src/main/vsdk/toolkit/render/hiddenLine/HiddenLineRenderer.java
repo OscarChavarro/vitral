@@ -61,29 +61,29 @@ class _AppelEdgeCache extends RenderingElement
     public static final int VISIBLE_LINE = 1;
     public static final int CONTOUR_LINE = 2;
 
-    public int edgeType;
+    private int edgeType;
     /// True if current line starts on the end of a previous one in the same
     /// solid and with the same quantitative invisibility. When this happens,
     /// quantitative invisibility can be acumulated in the edge sequence,
     /// otherwise must be calculated.
-    boolean onSequence;
-    public Vector3Dd start;
-    public Vector3Dd end;
+    private boolean onSequence;
+    private Vector3Dd start;
+    private Vector3Dd end;
     /// direction = end - start
-    public Vector3Dd direction;
-    public SimpleBody ownerBody;
+    private Vector3Dd direction;
+    private SimpleBody ownerBody;
     /// `visibleEdgeForContourLine` contains an explicit reference to the
     /// planar surface marked as "S" on figure [APPE1967].5.
-    public _PolyhedralBoundedSolidFace visibleEdgeForContourLine;
-    public SimpleBody visibleEdgeBody;
-    public _PolyhedralBoundedSolidFace leftFace;
-    public _PolyhedralBoundedSolidFace rightFace;
-    public int edgeIndex;
+    private _PolyhedralBoundedSolidFace visibleEdgeForContourLine;
+    private SimpleBody visibleEdgeBody;
+    private _PolyhedralBoundedSolidFace leftFace;
+    private _PolyhedralBoundedSolidFace rightFace;
+    private int edgeIndex;
     /// Position of the edge in the edge cache of its rendering: unlike
     /// `edgeIndex`, which counts the edges of one body, it is unique in the
     /// rendering, and the edge blocks of `ParallelHiddenLineRenderer` are
     /// ranges of it
-    public int ordinal;
+    private int ordinal;
 
     public void setStart(Vector3Dd s)
     {
@@ -93,6 +93,116 @@ class _AppelEdgeCache extends RenderingElement
     public void setEnd(Vector3Dd e)
     {
         end = new Vector3Dd(e);
+    }
+
+    public int getEdgeType()
+    {
+        return edgeType;
+    }
+
+    public void setEdgeType(int value)
+    {
+        edgeType = value;
+    }
+
+    public boolean isOnSequence()
+    {
+        return onSequence;
+    }
+
+    public void setOnSequence(boolean value)
+    {
+        onSequence = value;
+    }
+
+    public Vector3Dd getStart()
+    {
+        return start;
+    }
+
+    public Vector3Dd getEnd()
+    {
+        return end;
+    }
+
+    public Vector3Dd getDirection()
+    {
+        return direction;
+    }
+
+    public void setDirection(Vector3Dd value)
+    {
+        direction = value;
+    }
+
+    public SimpleBody getOwnerBody()
+    {
+        return ownerBody;
+    }
+
+    public void setOwnerBody(SimpleBody value)
+    {
+        ownerBody = value;
+    }
+
+    public _PolyhedralBoundedSolidFace getVisibleEdgeForContourLine()
+    {
+        return visibleEdgeForContourLine;
+    }
+
+    public void setVisibleEdgeForContourLine(_PolyhedralBoundedSolidFace value)
+    {
+        visibleEdgeForContourLine = value;
+    }
+
+    public SimpleBody getVisibleEdgeBody()
+    {
+        return visibleEdgeBody;
+    }
+
+    public void setVisibleEdgeBody(SimpleBody value)
+    {
+        visibleEdgeBody = value;
+    }
+
+    public _PolyhedralBoundedSolidFace getLeftFace()
+    {
+        return leftFace;
+    }
+
+    public void setLeftFace(_PolyhedralBoundedSolidFace value)
+    {
+        leftFace = value;
+    }
+
+    public _PolyhedralBoundedSolidFace getRightFace()
+    {
+        return rightFace;
+    }
+
+    public void setRightFace(_PolyhedralBoundedSolidFace value)
+    {
+        rightFace = value;
+    }
+
+    public int getEdgeIndex()
+    {
+        return edgeIndex;
+    }
+
+    public void setEdgeIndex(int value)
+    {
+        edgeIndex = value;
+    }
+
+    public int getOrdinal()
+    {
+        return ordinal;
+    }
+
+    public void setOrdinal(int value)
+    {
+        ordinal = value;
     }
 }
 
@@ -105,23 +215,93 @@ ranges of edges over one generation (see `ParallelHiddenLineRenderer`).
 */
 final class _AppelRenderGeneration extends RenderingElement
 {
-    final ArrayList<SimpleBody> solids = new ArrayList<SimpleBody>();
-    final ArrayList<PolyhedralBoundedSolid> breps =
+    private final ArrayList<SimpleBody> solids = new ArrayList<SimpleBody>();
+    private final ArrayList<PolyhedralBoundedSolid> breps =
         new ArrayList<PolyhedralBoundedSolid>();
     /// The edges, in the order of their `ordinal`
-    final ArrayList<_AppelEdgeCache> cache = new ArrayList<_AppelEdgeCache>();
-    final ArrayList<_AppelEdgeCache> contourCache =
+    private final ArrayList<_AppelEdgeCache> cache = new ArrayList<_AppelEdgeCache>();
+    private final ArrayList<_AppelEdgeCache> contourCache =
         new ArrayList<_AppelEdgeCache>();
-    Camera camera;
+    private Camera camera;
     /// Projection of `camera`, computed once for every segment
-    ClipSpaceLineProjector projector;
-    boolean collectDiagnostics;
+    private ClipSpaceLineProjector projector;
+    private boolean collectDiagnostics;
     /// `HiddenLineRenderer.debugEdgeIndex` when the generation was prepared
-    int debugEdgeIndex;
+    private int debugEdgeIndex;
     /// False when a body has a geometry other than a `PolyhedralBoundedSolid`
     /// (i.e. a `Box`, whose quantitative invisibility is not answered by its
     /// exported boundary representation)
-    boolean onlyPolyhedralBoundedSolids;
+    private boolean onlyPolyhedralBoundedSolids;
+
+    public ArrayList<SimpleBody> getSolids()
+    {
+        return solids;
+    }
+
+    public ArrayList<PolyhedralBoundedSolid> getBreps()
+    {
+        return breps;
+    }
+
+    public ArrayList<_AppelEdgeCache> getCache()
+    {
+        return cache;
+    }
+
+    public ArrayList<_AppelEdgeCache> getContourCache()
+    {
+        return contourCache;
+    }
+
+    public Camera getCamera()
+    {
+        return camera;
+    }
+
+    public void setCamera(Camera value)
+    {
+        camera = value;
+    }
+
+    public ClipSpaceLineProjector getProjector()
+    {
+        return projector;
+    }
+
+    public void setProjector(ClipSpaceLineProjector value)
+    {
+        projector = value;
+    }
+
+    public boolean isCollectDiagnostics()
+    {
+        return collectDiagnostics;
+    }
+
+    public void setCollectDiagnostics(boolean value)
+    {
+        collectDiagnostics = value;
+    }
+
+    public int getDebugEdgeIndex()
+    {
+        return debugEdgeIndex;
+    }
+
+    public void setDebugEdgeIndex(int value)
+    {
+        debugEdgeIndex = value;
+    }
+
+    public boolean isOnlyPolyhedralBoundedSolids()
+    {
+        return onlyPolyhedralBoundedSolids;
+    }
+
+    public void setOnlyPolyhedralBoundedSolids(boolean value)
+    {
+        onlyPolyhedralBoundedSolids = value;
+    }
 }
 
 /**
@@ -131,15 +311,15 @@ messages of `HiddenLineRenderer.debugEdgeIndex`.
 */
 final class _AppelEdgeOutput extends RenderingElement
 {
-    Calligraphic2DBuffer visibleContourLines;
-    Calligraphic2DBuffer visibleNonContourLines;
-    Calligraphic2DBuffer hiddenLines;
+    private Calligraphic2DBuffer visibleContourLines;
+    private Calligraphic2DBuffer visibleNonContourLines;
+    private Calligraphic2DBuffer hiddenLines;
     /// Diagnostics of each processed edge, in order, or null to not collect
     /// them
-    ArrayList<HiddenLineRenderer.AppelEdgeDump> edgeDumps;
+    private ArrayList<HiddenLineRenderer.AppelEdgeDump> edgeDumps;
     /// Messages of the edge `debugEdgeIndex`, in order, or null to print
     /// them right away
-    ArrayList<String> debugMessages;
+    private ArrayList<String> debugMessages;
 
     _AppelEdgeOutput(Calligraphic2DBuffer visibleContourLines,
                      Calligraphic2DBuffer visibleNonContourLines,
@@ -150,6 +330,41 @@ final class _AppelEdgeOutput extends RenderingElement
         this.hiddenLines = hiddenLines;
         this.edgeDumps = null;
         this.debugMessages = null;
+    }
+
+    public Calligraphic2DBuffer getVisibleContourLines()
+    {
+        return visibleContourLines;
+    }
+
+    public Calligraphic2DBuffer getVisibleNonContourLines()
+    {
+        return visibleNonContourLines;
+    }
+
+    public Calligraphic2DBuffer getHiddenLines()
+    {
+        return hiddenLines;
+    }
+
+    public ArrayList<HiddenLineRenderer.AppelEdgeDump> getEdgeDumps()
+    {
+        return edgeDumps;
+    }
+
+    public void setEdgeDumps(ArrayList<HiddenLineRenderer.AppelEdgeDump> value)
+    {
+        edgeDumps = value;
+    }
+
+    public ArrayList<String> getDebugMessages()
+    {
+        return debugMessages;
+    }
+
+    public void setDebugMessages(ArrayList<String> value)
+    {
+        debugMessages = value;
     }
 }
 
@@ -260,8 +475,8 @@ public class HiddenLineRenderer extends RenderingElement
     {
         if ( edgeIndex == debugEdge ) {
             String line = "[AppelSplit e" + edgeIndex + "] " + message;
-            if ( output != null && output.debugMessages != null ) {
-                output.debugMessages.add(line);
+            if ( output != null && output.getDebugMessages() != null ) {
+                output.getDebugMessages().add(line);
             }
             else {
                 System.out.println(line);
@@ -271,44 +486,229 @@ public class HiddenLineRenderer extends RenderingElement
 
     public static final class AppelAlgorithmDump extends RenderingElement
     {
-        public final ArrayList<AppelEdgeDump> edges = new ArrayList<AppelEdgeDump>();
+        private final ArrayList<AppelEdgeDump> edges = new ArrayList<AppelEdgeDump>();
+
+        public ArrayList<AppelEdgeDump> getEdges()
+        {
+            return edges;
+        }
     }
 
     public static final class AppelEdgeDump extends RenderingElement
     {
-        public int edgeIndex;
-        public int edgeType;
-        public String edgeTypeName;
-        public int face1Id;
-        public int face2Id;
-        public Vector3Dd start;
-        public Vector3Dd end;
-        public int initialQuantitativeInvisibility;
-        public final ArrayList<AppelSegmentDump> segments =
+        private int edgeIndex;
+        private int edgeType;
+        private String edgeTypeName;
+        private int face1Id;
+        private int face2Id;
+        private Vector3Dd start;
+        private Vector3Dd end;
+        private int initialQuantitativeInvisibility;
+        private final ArrayList<AppelSegmentDump> segments =
             new ArrayList<AppelSegmentDump>();
-        public final ArrayList<AppelEventDump> events =
+        private final ArrayList<AppelEventDump> events =
             new ArrayList<AppelEventDump>();
+
+        public int getEdgeIndex()
+        {
+            return edgeIndex;
+        }
+
+        public void setEdgeIndex(int value)
+        {
+            edgeIndex = value;
+        }
+
+        public int getEdgeType()
+        {
+            return edgeType;
+        }
+
+        public void setEdgeType(int value)
+        {
+            edgeType = value;
+        }
+
+        public String getEdgeTypeName()
+        {
+            return edgeTypeName;
+        }
+
+        public void setEdgeTypeName(String value)
+        {
+            edgeTypeName = value;
+        }
+
+        public int getFace1Id()
+        {
+            return face1Id;
+        }
+
+        public void setFace1Id(int value)
+        {
+            face1Id = value;
+        }
+
+        public int getFace2Id()
+        {
+            return face2Id;
+        }
+
+        public void setFace2Id(int value)
+        {
+            face2Id = value;
+        }
+
+        public Vector3Dd getStart()
+        {
+            return start;
+        }
+
+        public void setStart(Vector3Dd value)
+        {
+            start = value;
+        }
+
+        public Vector3Dd getEnd()
+        {
+            return end;
+        }
+
+        public void setEnd(Vector3Dd value)
+        {
+            end = value;
+        }
+
+        public int getInitialQuantitativeInvisibility()
+        {
+            return initialQuantitativeInvisibility;
+        }
+
+        public ArrayList<AppelSegmentDump> getSegments()
+        {
+            return segments;
+        }
+
+        public ArrayList<AppelEventDump> getEvents()
+        {
+            return events;
+        }
     }
 
     public static final class AppelSegmentDump extends RenderingElement
     {
-        public double tStart;
-        public double tEnd;
-        public Vector3Dd start;
-        public Vector3Dd end;
-        public Vector3Dd midpoint;
-        public int midpointQuantitativeInvisibility;
-        public final ArrayList<Integer> midpointContributorFaceIds =
+        private double tStart;
+        private double tEnd;
+        private Vector3Dd start;
+        private Vector3Dd end;
+        private Vector3Dd midpoint;
+        private int midpointQuantitativeInvisibility;
+        private final ArrayList<Integer> midpointContributorFaceIds =
             new ArrayList<Integer>();
-        public String classification;
+        private String classification;
+
+        public double getTStart()
+        {
+            return tStart;
+        }
+
+        public void setTStart(double value)
+        {
+            tStart = value;
+        }
+
+        public double getTEnd()
+        {
+            return tEnd;
+        }
+
+        public void setTEnd(double value)
+        {
+            tEnd = value;
+        }
+
+        public Vector3Dd getStart()
+        {
+            return start;
+        }
+
+        public void setStart(Vector3Dd value)
+        {
+            start = value;
+        }
+
+        public Vector3Dd getEnd()
+        {
+            return end;
+        }
+
+        public void setEnd(Vector3Dd value)
+        {
+            end = value;
+        }
+
+        public Vector3Dd getMidpoint()
+        {
+            return midpoint;
+        }
+
+        public void setMidpoint(Vector3Dd value)
+        {
+            midpoint = value;
+        }
+
+        public int getMidpointQuantitativeInvisibility()
+        {
+            return midpointQuantitativeInvisibility;
+        }
+
+        public void setMidpointQuantitativeInvisibility(int value)
+        {
+            midpointQuantitativeInvisibility = value;
+        }
+
+        public ArrayList<Integer> getMidpointContributorFaceIds()
+        {
+            return midpointContributorFaceIds;
+        }
+
+        public String getClassification()
+        {
+            return classification;
+        }
+
+        public void setClassification(String value)
+        {
+            classification = value;
+        }
     }
 
     public static final class AppelEventDump extends RenderingElement
     {
-        public double lineParameter;
-        public int deltaQI;
-        public int contourEdgeIndex;
-        public int visibleFaceId;
+        private double lineParameter;
+        private int deltaQI;
+        private int contourEdgeIndex;
+        private int visibleFaceId;
+
+        public double getLineParameter()
+        {
+            return lineParameter;
+        }
+
+        public int getDeltaQI()
+        {
+            return deltaQI;
+        }
+
+        public int getContourEdgeIndex()
+        {
+            return contourEdgeIndex;
+        }
+
+        public int getVisibleFaceId()
+        {
+            return visibleFaceId;
+        }
     }
 
     public static int isFaceVisibleFromCamera(
@@ -335,9 +735,9 @@ public class HiddenLineRenderer extends RenderingElement
         }
 
         Vector3Dd cameraPosition = camera.getPosition();
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge heStart = he;
 
             do {
@@ -346,7 +746,7 @@ public class HiddenLineRenderer extends RenderingElement
                     // Loop is not closed.
                     break;
                 }
-                Vector3Dd p = he.startingVertex.position;
+                Vector3Dd p = he.getStartingVertex().getPosition();
                 Vector3Dd t = p.subtract(cameraPosition).multiply(-1).normalized();
                 if ( t.dotProduct(n) > 0.0 ) {
                     return 1;
@@ -416,13 +816,13 @@ public class HiddenLineRenderer extends RenderingElement
         }
 
         Vector3Dd pointOnFace = null;
-        for ( int i = 0; i < face.boundariesList.size() && pointOnFace == null;
+        for ( int i = 0; i < face.getBoundariesList().size() && pointOnFace == null;
               i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
             _PolyhedralBoundedSolidHalfEdge he =
-                loop != null ? loop.boundaryStartHalfEdge : null;
-            if ( he != null && he.startingVertex != null ) {
-                pointOnFace = he.startingVertex.position;
+                loop != null ? loop.getBoundaryStartHalfEdge() : null;
+            if ( he != null && he.getStartingVertex() != null ) {
+                pointOnFace = he.getStartingVertex().getPosition();
             }
         }
         if ( pointOnFace == null ) {
@@ -469,19 +869,19 @@ public class HiddenLineRenderer extends RenderingElement
         }
 
         Vector3Dd cameraPosition = camera.getPosition();
-        for ( int i = 0; i < face.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge heStart = he;
             do {
                 he = he.next();
-                if ( he == null || he.startingVertex == null ) {
+                if ( he == null || he.getStartingVertex() == null ) {
                     break;
                 }
-                Vector3Dd p = transformToWorld(body, he.startingVertex.position);
+                Vector3Dd p = transformToWorld(body, he.getStartingVertex().getPosition());
                 Vector3Dd t = p.subtract(cameraPosition).multiply(-1).normalized();
                 if ( t.dotProduct(n) > 0.0 ) {
                     return 1;
@@ -553,12 +953,12 @@ public class HiddenLineRenderer extends RenderingElement
                 Vector3Dd startPosition;
                 Vector3Dd endPosition;
 
-                startPosition = e.leftHalf.startingVertex.position;
-                endPosition = e.rightHalf.startingVertex.position;
+                startPosition = e.getLeftHalf().getStartingVertex().getPosition();
+                endPosition = e.getRightHalf().getStartingVertex().getPosition();
                 if ( startPosition != null && endPosition != null ) {
                     //--------------------------------------------------------
-                    face1 = e.leftHalf.parentLoop.parentFace;
-                    face2 = e.rightHalf.parentLoop.parentFace;
+                    face1 = e.getLeftHalf().getParentLoop().getParentFace();
+                    face2 = e.getRightHalf().getParentLoop().getParentFace();
                     f1 = isFaceVisibleFromCameraTransformed(face1, body, camera) >= 0;
                     f2 = isFaceVisibleFromCameraTransformed(face2, body, camera) >= 0;
 
@@ -566,43 +966,43 @@ public class HiddenLineRenderer extends RenderingElement
                     materialLine = new _AppelEdgeCache();
                     materialLine.setStart(transformToWorld(body, startPosition));
                     materialLine.setEnd(transformToWorld(body, endPosition));
-                    materialLine.direction = materialLine.end.subtract(materialLine.start);
-                    materialLine.ownerBody = body;
-                    materialLine.leftFace = face1;
-                    materialLine.rightFace = face2;
-                    materialLine.edgeIndex = i;
-                    materialLine.ordinal = cache.size();
+                    materialLine.setDirection(materialLine.getEnd().subtract(materialLine.getStart()));
+                    materialLine.setOwnerBody(body);
+                    materialLine.setLeftFace(face1);
+                    materialLine.setRightFace(face2);
+                    materialLine.setEdgeIndex(i);
+                    materialLine.setOrdinal(cache.size());
                     if ( l > 0 &&
-                         Vector3Dd.distance(prevEnd, materialLine.start) <
+                         Vector3Dd.distance(prevEnd, materialLine.getStart()) <
                              VSDK.EPSILON ) {
-                        materialLine.onSequence = true;
+                        materialLine.setOnSequence(true);
                     }
                     else {
-                        materialLine.onSequence = false;
+                        materialLine.setOnSequence(false);
                     }
                     if ( !f1 && !f2 ) {
                         // Totally hidden lines
-                        materialLine.edgeType = _AppelEdgeCache.HIDDEN_LINE;
+                        materialLine.setEdgeType(_AppelEdgeCache.HIDDEN_LINE);
                     }
                     else if ( f1 && !f2 || !f1 && f2 ) {
                         // Contour lines
-                        materialLine.edgeType = _AppelEdgeCache.CONTOUR_LINE;
+                        materialLine.setEdgeType(_AppelEdgeCache.CONTOUR_LINE);
                         if ( f1 ) {
-                            materialLine.visibleEdgeForContourLine = face1;
+                            materialLine.setVisibleEdgeForContourLine(face1);
                         }
                         else {
-                            materialLine.visibleEdgeForContourLine = face2;
+                            materialLine.setVisibleEdgeForContourLine(face2);
                         }
-                        materialLine.visibleEdgeBody = body;
+                        materialLine.setVisibleEdgeBody(body);
                         contourCache.add(materialLine);
                     }
                     else {
                         // Visible non contour lines
-                        materialLine.edgeType = _AppelEdgeCache.VISIBLE_LINE;
+                        materialLine.setEdgeType(_AppelEdgeCache.VISIBLE_LINE);
                     }
                     cache.add(materialLine);
                     //--------------------------------------------------------
-                    prevEnd = Vector3Dd.copyOf(materialLine.end);
+                    prevEnd = Vector3Dd.copyOf(materialLine.getEnd());
                     l++;
                 }
             }
@@ -646,13 +1046,13 @@ public class HiddenLineRenderer extends RenderingElement
     private static AppelEdgeDump createEdgeDump(_AppelEdgeCache edge)
     {
         AppelEdgeDump dump = new AppelEdgeDump();
-        dump.edgeIndex = edge.edgeIndex;
-        dump.edgeType = edge.edgeType;
-        dump.edgeTypeName = edgeTypeName(edge.edgeType);
-        dump.face1Id = edge.leftFace != null ? edge.leftFace.id : -1;
-        dump.face2Id = edge.rightFace != null ? edge.rightFace.id : -1;
-        dump.start = new Vector3Dd(edge.start);
-        dump.end = new Vector3Dd(edge.end);
+        dump.setEdgeIndex(edge.getEdgeIndex());
+        dump.setEdgeType(edge.getEdgeType());
+        dump.setEdgeTypeName(edgeTypeName(edge.getEdgeType()));
+        dump.setFace1Id(edge.getLeftFace() != null ? edge.getLeftFace().getId() : -1);
+        dump.setFace2Id(edge.getRightFace() != null ? edge.getRightFace().getId() : -1);
+        dump.setStart(new Vector3Dd(edge.getStart()));
+        dump.setEnd(new Vector3Dd(edge.getEnd()));
         return dump;
     }
 
@@ -714,16 +1114,16 @@ public class HiddenLineRenderer extends RenderingElement
             // and neither of the two contours would if they were shortened.
             // A split at an end of the edge, as from a contour that shares a
             // vertex with it, is dropped by isUnitInterval.
-            ray = ray.withOrigin(cl.start.subtract(cl.direction.multiply(3*VSDK.EPSILON)));
-            ray = ray.withDirection(cl.direction);
+            ray = ray.withOrigin(cl.getStart().subtract(cl.getDirection().multiply(3*VSDK.EPSILON)));
+            ray = ray.withDirection(cl.getDirection());
             t0 = ray.getDirection().length() + 6*VSDK.EPSILON;
             ray = ray.withDirection(ray.getDirection().normalized());
             Intersection hit =
                 Triangle.doIntersectionWithTriangle(ray, sp1a, sp1b, sp1c);
-            if ( inEdge.edgeIndex == debugEdge && hit != null ) {
-                debugSplit(output, debugEdge, inEdge.edgeIndex,
+            if ( inEdge.getEdgeIndex() == debugEdge && hit != null ) {
+                debugSplit(output, debugEdge, inEdge.getEdgeIndex(),
                     "contour cl.edgeIndex=" +
-                    cl.edgeIndex + " sweepHit t=" +
+                    cl.getEdgeIndex() + " sweepHit t=" +
                     String.format("%.5f", hit.getT()) + " t0=" +
                     String.format("%.5f", t0) + " accepted=" + (hit.getT() < t0));
             }
@@ -734,15 +1134,15 @@ public class HiddenLineRenderer extends RenderingElement
                 // The breaking point in the current testing edge corresponding
                 // to the passing contour is the piercing point where the
                 // edge intersects with the contour's sweeping plane.
-                sp2a = cl.start;
-                sp2b = cl.end;
+                sp2a = cl.getStart();
+                sp2b = cl.getEnd();
                 plane = new InfinitePlane(sp2a, sp2b, sp2c);
-                ray = ray.withOrigin(inEdge.start);
-                ray = ray.withDirection(inEdge.direction.normalized());
+                ray = ray.withOrigin(inEdge.getStart());
+                ray = ray.withDirection(inEdge.getDirection().normalized());
                 Ray planeHit = plane.doIntersectionFirstHit(ray);
                 if ( planeHit == null ) {
-                    debugSplit(output, debugEdge, inEdge.edgeIndex,
-                        "  cl=" + cl.edgeIndex +
+                    debugSplit(output, debugEdge, inEdge.getEdgeIndex(),
+                        "  cl=" + cl.getEdgeIndex() +
                         " DISCARDED: edge/SP2 plane intersection null");
                     continue;
                 }
@@ -750,10 +1150,10 @@ public class HiddenLineRenderer extends RenderingElement
                 // Point PP2 lies on the current edge, so its parameter must
                 // come from the edge/plane intersection rather than from the
                 // contour line piercing the sweep triangle.
-                segment.lineParameter = planeHit.getT() / inEdge.direction.length();
+                segment.lineParameter = planeHit.getT() / inEdge.getDirection().length();
                 if ( !isUnitInterval(segment.lineParameter) ) {
-                    debugSplit(output, debugEdge, inEdge.edgeIndex,
-                        "  cl=" + cl.edgeIndex +
+                    debugSplit(output, debugEdge, inEdge.getEdgeIndex(),
+                        "  cl=" + cl.getEdgeIndex() +
                         " DISCARDED: split t=" + String.format("%.5f",
                         segment.lineParameter) + " outside unit interval");
                     continue;
@@ -764,8 +1164,8 @@ public class HiddenLineRenderer extends RenderingElement
                 // invisibility can only change where the edge crosses a contour.
                 // Each resulting sub-segment is classified independently in
                 // step 4 by its midpoint Q.I.
-                debugSplit(output, debugEdge, inEdge.edgeIndex,
-                    "  cl=" + cl.edgeIndex +
+                debugSplit(output, debugEdge, inEdge.getEdgeIndex(),
+                    "  cl=" + cl.getEdgeIndex() +
                     " ADDED split t=" + String.format("%.5f", segment.lineParameter));
                 segments.add(segment);
             }
@@ -819,8 +1219,8 @@ public class HiddenLineRenderer extends RenderingElement
         for ( i = 0; i < solids.size(); i++ ) {
             SimpleBody body = solids.get(i);
             PolyhedralBoundedSolid brep = breps.get(i);
-            Vector3Dd a = transformToLocal(body, inLine.start);
-            Vector3Dd b = transformToLocal(body, inLine.end);
+            Vector3Dd a = transformToLocal(body, inLine.getStart());
+            Vector3Dd b = transformToLocal(body, inLine.getEnd());
 
             if ( !segmentOverlapsMinMax(a, b, brep.getMinMax()) ) {
                 continue;
@@ -892,7 +1292,7 @@ public class HiddenLineRenderer extends RenderingElement
         _AppelEdgeSegment segment;
         int i;
 
-        if ( inLine.direction.length() < VSDK.EPSILON ) {
+        if ( inLine.getDirection().length() < VSDK.EPSILON ) {
             return;
         }
 
@@ -900,7 +1300,7 @@ public class HiddenLineRenderer extends RenderingElement
         segment = new _AppelEdgeSegment();
         segment.lineParameter = 0;
         segments.add(segment);
-        addContourCrossings(inLine, inLine.start, inLine.end,
+        addContourCrossings(inLine, inLine.getStart(), inLine.getEnd(),
             inCamera.getPosition(), inCamera, contourCache, segments,
             debugEdge, null);
         addSolidPiercings(solids, breps, inLine, segments);
@@ -912,9 +1312,9 @@ public class HiddenLineRenderer extends RenderingElement
         for ( i = 0; i < segments.size()-1; i++ ) {
             double val1 = segments.get(i).lineParameter;
             double val2 = segments.get(i+1).lineParameter;
-            Vector3Dd pos1 = inLine.start.add(inLine.direction.multiply(val1));
-            Vector3Dd pos2 = inLine.start.add(inLine.direction.multiply(val2));
-            Vector3Dd posx = inLine.start.add(inLine.direction.multiply((val1+val2)/2));
+            Vector3Dd pos1 = inLine.getStart().add(inLine.getDirection().multiply(val1));
+            Vector3Dd pos2 = inLine.getStart().add(inLine.getDirection().multiply(val2));
+            Vector3Dd posx = inLine.getStart().add(inLine.getDirection().multiply((val1+val2)/2));
 
             if ( computeMidpointQuantitativeInvisibility(solids, inCamera,
                      posx) == 0 ) {
@@ -955,8 +1355,8 @@ public class HiddenLineRenderer extends RenderingElement
         // Defines plane "SP1" on figure [APPE1967].5.
         Vector3Dd sp1a, sp1b, sp1c;
 
-        sp1a = inEdge.start;
-        sp1b = inEdge.end;
+        sp1a = inEdge.getStart();
+        sp1b = inEdge.getEnd();
         sp1c = inCamera.getPosition();
 
         //- 2. Break current edge into segments ---------------------------
@@ -994,15 +1394,15 @@ public class HiddenLineRenderer extends RenderingElement
         for ( i = 0; i < segments.size()-1; i++ ) {
             double val1 = segments.get(i).lineParameter;
             double val2 = segments.get(i+1).lineParameter;
-            pos1 = inEdge.start.add(inEdge.direction.multiply(val1));
-            pos2 = inEdge.start.add(inEdge.direction.multiply(val2));
-            Vector3Dd posx = inEdge.start.add(inEdge.direction.multiply((val1+val2)/2));
+            pos1 = inEdge.getStart().add(inEdge.getDirection().multiply(val1));
+            pos2 = inEdge.getStart().add(inEdge.getDirection().multiply(val2));
+            Vector3Dd posx = inEdge.getStart().add(inEdge.getDirection().multiply((val1+val2)/2));
 
             int midpointQi = computeMidpointQuantitativeInvisibility(
                 solids, inCamera, posx);
 
             if ( midpointQi == 0 ) {
-                if ( inEdge.edgeType == _AppelEdgeCache.CONTOUR_LINE ) {
+                if ( inEdge.getEdgeType() == _AppelEdgeCache.CONTOUR_LINE ) {
                     addProjectedLine(outVisibleContourLineSet, pos1, pos2,
                         projector);
                 }
@@ -1017,14 +1417,14 @@ public class HiddenLineRenderer extends RenderingElement
 
             if ( edgeDump != null ) {
                 AppelSegmentDump segmentDump = new AppelSegmentDump();
-                segmentDump.tStart = val1;
-                segmentDump.tEnd = val2;
-                segmentDump.start = new Vector3Dd(pos1);
-                segmentDump.end = new Vector3Dd(pos2);
-                segmentDump.midpoint = new Vector3Dd(posx);
-                segmentDump.midpointQuantitativeInvisibility = midpointQi;
-                segmentDump.classification = midpointQi == 0 ? "visible" : "hidden";
-                edgeDump.segments.add(segmentDump);
+                segmentDump.setTStart(val1);
+                segmentDump.setTEnd(val2);
+                segmentDump.setStart(new Vector3Dd(pos1));
+                segmentDump.setEnd(new Vector3Dd(pos2));
+                segmentDump.setMidpoint(new Vector3Dd(posx));
+                segmentDump.setMidpointQuantitativeInvisibility(midpointQi);
+                segmentDump.setClassification(midpointQi == 0 ? "visible" : "hidden");
+                edgeDump.getSegments().add(segmentDump);
             }
         }
 
@@ -1105,14 +1505,14 @@ public class HiddenLineRenderer extends RenderingElement
                 _AppelEdgeCache freeLine = new _AppelEdgeCache();
                 freeLine.setStart(ends[0]);
                 freeLine.setEnd(ends[1]);
-                freeLine.direction = freeLine.end.subtract(freeLine.start);
-                freeLine.edgeType = _AppelEdgeCache.VISIBLE_LINE;
+                freeLine.setDirection(freeLine.getEnd().subtract(freeLine.getStart()));
+                freeLine.setEdgeType(_AppelEdgeCache.VISIBLE_LINE);
                 // Not an edge of a solid (nor selectable by debugEdgeIndex)
-                freeLine.edgeIndex = FREE_LINE_EDGE_INDEX;
-                processFreeLineToBeDrawn(generation.solids, generation.breps,
-                    freeLine, generation.camera, generation.projector,
+                freeLine.setEdgeIndex(FREE_LINE_EDGE_INDEX);
+                processFreeLineToBeDrawn(generation.getSolids(), generation.getBreps(),
+                    freeLine, generation.getCamera(), generation.getProjector(),
                     outVisibleFreeLineSets.get(i), outHiddenFreeLineSets.get(i),
-                    generation.contourCache, generation.debugEdgeIndex);
+                    generation.getContourCache(), generation.getDebugEdgeIndex());
             }
         }
     }
@@ -1135,13 +1535,13 @@ public class HiddenLineRenderer extends RenderingElement
         _AppelEdgeOutput output = new _AppelEdgeOutput(
             outVisibleContourLineSet, outVisibleNonContourLineSet,
             outHiddenLineSet);
-        output.edgeDumps = collectDiagnostics ? dump.edges : null;
+        output.setEdgeDumps(collectDiagnostics ? dump.getEdges() : null);
 
         //-----------------------------------------------------------------
         List<PolyhedralBoundedSolid> querySolids =
             beginVisibilityQueries(generation, generation);
         try {
-            processEdgeRange(generation, 0, generation.cache.size(), output);
+            processEdgeRange(generation, 0, generation.getCache().size(), output);
             if ( inFreeLineSets != null ) {
                 processFreeLineSets(generation, inFreeLineSets,
                     outVisibleFreeLineSets, outHiddenFreeLineSets);
@@ -1173,22 +1573,22 @@ public class HiddenLineRenderer extends RenderingElement
         _AppelRenderGeneration generation = new _AppelRenderGeneration();
         int i;
 
-        generation.camera = inCamera;
-        generation.collectDiagnostics = collectDiagnostics;
-        generation.debugEdgeIndex = debugEdgeIndex;
-        generation.onlyPolyhedralBoundedSolids = true;
+        generation.setCamera(inCamera);
+        generation.setCollectDiagnostics(collectDiagnostics);
+        generation.setDebugEdgeIndex(debugEdgeIndex);
+        generation.setOnlyPolyhedralBoundedSolids(true);
         for ( i = 0; i < inSimpleBodyArray.size(); i++ ) {
-            buildCache(generation.solids, generation.breps,
-                inSimpleBodyArray.get(i), generation.cache,
-                generation.contourCache, inCamera);
+            buildCache(generation.getSolids(), generation.getBreps(),
+                inSimpleBodyArray.get(i), generation.getCache(),
+                generation.getContourCache(), inCamera);
         }
-        for ( i = 0; i < generation.solids.size(); i++ ) {
-            if ( !(generation.solids.get(i).getGeometry() instanceof
+        for ( i = 0; i < generation.getSolids().size(); i++ ) {
+            if ( !(generation.getSolids().get(i).getGeometry() instanceof
                    PolyhedralBoundedSolid) ) {
-                generation.onlyPolyhedralBoundedSolids = false;
+                generation.setOnlyPolyhedralBoundedSolids(false);
             }
         }
-        generation.projector = new ClipSpaceLineProjector(inCamera);
+        generation.setProjector(new ClipSpaceLineProjector(inCamera));
         return generation;
     }
 
@@ -1212,8 +1612,8 @@ public class HiddenLineRenderer extends RenderingElement
             new IdentityHashMap<PolyhedralBoundedSolid, Boolean>();
         int i;
 
-        for ( i = 0; i < generation.solids.size(); i++ ) {
-            Geometry geometry = generation.solids.get(i).getGeometry();
+        for ( i = 0; i < generation.getSolids().size(); i++ ) {
+            Geometry geometry = generation.getSolids().get(i).getGeometry();
             if ( geometry instanceof PolyhedralBoundedSolid solid &&
                  seen.put(solid, Boolean.TRUE) == null ) {
                 querySolids.add(solid);
@@ -1275,9 +1675,9 @@ public class HiddenLineRenderer extends RenderingElement
         int i;
 
         for ( i = firstEdge; i < endEdge; i++ ) {
-            edge = generation.cache.get(i);
+            edge = generation.getCache().get(i);
             AppelEdgeDump edgeDump =
-                generation.collectDiagnostics ? createEdgeDump(edge) : null;
+                generation.isCollectDiagnostics() ? createEdgeDump(edge) : null;
             // Every cached edge is resolved through the quantitative
             // invisibility test, including those whose two adjacent faces are
             // both back-facing (edgeType HIDDEN_LINE). Such an edge must NOT be
@@ -1287,22 +1687,22 @@ public class HiddenLineRenderer extends RenderingElement
             // visible, so its visibility is determined by QI like any other
             // line, consistent with [APPE1967] which makes no convexity
             // assumption.
-            switch ( edge.edgeType ) {
+            switch ( edge.getEdgeType() ) {
               case _AppelEdgeCache.HIDDEN_LINE:
               case _AppelEdgeCache.CONTOUR_LINE:
               case _AppelEdgeCache.VISIBLE_LINE:
                 processLineToBeDrawn(
-                    generation.solids,
-                    edge, generation.camera, generation.projector,
-                    output.visibleContourLines,
-                    output.visibleNonContourLines, output.hiddenLines,
-                    generation.contourCache, edgeDump,
-                    generation.debugEdgeIndex, output);
+                    generation.getSolids(),
+                    edge, generation.getCamera(), generation.getProjector(),
+                    output.getVisibleContourLines(),
+                    output.getVisibleNonContourLines(), output.getHiddenLines(),
+                    generation.getContourCache(), edgeDump,
+                    generation.getDebugEdgeIndex(), output);
                 break;
               default: break;
             }
-            if ( edgeDump != null && output.edgeDumps != null ) {
-                output.edgeDumps.add(edgeDump);
+            if ( edgeDump != null && output.getEdgeDumps() != null ) {
+                output.getEdgeDumps().add(edgeDump);
             }
         }
     }

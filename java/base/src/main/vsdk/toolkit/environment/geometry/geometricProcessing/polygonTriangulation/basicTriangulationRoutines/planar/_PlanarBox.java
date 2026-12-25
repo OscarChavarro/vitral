@@ -4,16 +4,16 @@ import vsdk.toolkit.common.linealAlgebra.Vector2Dd;
 
 /** Closed rectangle with its sides parallel to the axes. */
 public class _PlanarBox {
-    public double xMin;
-    public double yMin;
-    public double xMax;
-    public double yMax;
+    private double xMin;
+    private double yMin;
+    private double xMax;
+    private double yMax;
 
     public _PlanarBox(Vector2Dd point) {
-        xMin = point.x;
-        yMin = point.y;
-        xMax = point.x;
-        yMax = point.y;
+        xMin = point.x();
+        yMin = point.y();
+        xMax = point.x();
+        yMax = point.y();
     }
 
     private static double advance(double value, int steps) {
@@ -25,10 +25,10 @@ public class _PlanarBox {
     }
 
     public void include(Vector2Dd point) {
-        xMin = Math.min(xMin, point.x);
-        yMin = Math.min(yMin, point.y);
-        xMax = Math.max(xMax, point.x);
-        yMax = Math.max(yMax, point.y);
+        xMin = Math.min(xMin, point.x());
+        yMin = Math.min(yMin, point.y());
+        xMax = Math.max(xMax, point.x());
+        yMax = Math.max(yMax, point.y());
     }
 
     /** Moves each side outwards by the given number of representable numbers. */
@@ -40,7 +40,7 @@ public class _PlanarBox {
     }
 
     public boolean contains(Vector2Dd point) {
-        return xMin <= point.x && point.x <= xMax && yMin <= point.y && point.y <= yMax;
+        return xMin <= point.x() && point.x() <= xMax && yMin <= point.y() && point.y() <= yMax;
     }
 
     /**
@@ -49,5 +49,21 @@ public class _PlanarBox {
     */
     public boolean isWithin(int steps) {
         return xMax <= advance(xMin, steps) && yMax <= advance(yMin, steps);
+    }
+
+    public double getXMin() {
+        return xMin;
+    }
+
+    public double getYMin() {
+        return yMin;
+    }
+
+    public double getXMax() {
+        return xMax;
+    }
+
+    public double getYMax() {
+        return yMax;
     }
 }

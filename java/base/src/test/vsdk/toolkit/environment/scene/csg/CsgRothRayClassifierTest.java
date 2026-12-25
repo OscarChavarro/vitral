@@ -64,18 +64,18 @@ class CsgRothRayClassifierTest
         expectTrue(differenceAAdded);
         expectTrue(differenceBAdded);
         expectEq(RaySolidQueryStatus.Supported, unionTreeStatus);
-        expectEq(2, u.boundaries.size());
-        expectEq(3, u.insideSegments.size());
-        expectDoubleEq(2, u.boundaries.get(0).t);
-        expectDoubleEq(5.5, u.boundaries.get(1).t);
-        expectFalse(u.insideSegments.get(0));
-        expectTrue(u.insideSegments.get(1));
-        expectFalse(u.insideSegments.get(2));
+        expectEq(2, u.getBoundaries().size());
+        expectEq(3, u.getInsideSegments().size());
+        expectDoubleEq(2, u.getBoundaries().get(0).getT());
+        expectDoubleEq(5.5, u.getBoundaries().get(1).getT());
+        expectFalse(u.getInsideSegments().get(0));
+        expectTrue(u.getInsideSegments().get(1));
+        expectFalse(u.getInsideSegments().get(2));
         expectEq(2, result.getOwnerGroupCount());
         expectEq(1, result.getOwnerCount(0));
-        expectEq(0, result.getOwner(0,0).leafIndex);
+        expectEq(0, result.getOwner(0,0).getLeafIndex());
         expectEq(1, result.getOwnerCount(1));
-        expectEq(1, result.getOwner(1,0).leafIndex);
+        expectEq(1, result.getOwner(1,0).getLeafIndex());
         expectEq(a, result.getLeaves().get(0).getPath().getOperand(0));
 
         // Action
@@ -84,11 +84,11 @@ class CsgRothRayClassifierTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, intersectionStatus);
-        expectEq(2, result.getSolid().boundaries.size());
-        expectDoubleEq(3.5, result.getSolid().boundaries.get(0).t);
-        expectDoubleEq(4, result.getSolid().boundaries.get(1).t);
-        expectEq(1, result.getOwner(0,0).leafIndex);
-        expectEq(0, result.getOwner(1,0).leafIndex);
+        expectEq(2, result.getSolid().getBoundaries().size());
+        expectDoubleEq(3.5, result.getSolid().getBoundaries().get(0).getT());
+        expectDoubleEq(4, result.getSolid().getBoundaries().get(1).getT());
+        expectEq(1, result.getOwner(0,0).getLeafIndex());
+        expectEq(0, result.getOwner(1,0).getLeafIndex());
 
         // Action
         final RaySolidQueryStatus differenceStatus =
@@ -97,12 +97,12 @@ class CsgRothRayClassifierTest
         // Assert
         final RaySolidClassification d =result.getSolid();
         expectEq(RaySolidQueryStatus.Supported, differenceStatus);
-        expectEq(2, d.boundaries.size());
-        expectDoubleEq(2, d.boundaries.get(0).t);
-        expectDoubleEq(3.5, d.boundaries.get(1).t);
-        expectFalse(d.boundaries.get(0).normalReversed);
-        expectTrue(d.boundaries.get(1).normalReversed);
-        expectEq(1, result.getOwner(1,0).leafIndex);
+        expectEq(2, d.getBoundaries().size());
+        expectDoubleEq(2, d.getBoundaries().get(0).getT());
+        expectDoubleEq(3.5, d.getBoundaries().get(1).getT());
+        expectFalse(d.getBoundaries().get(0).isNormalReversed());
+        expectTrue(d.getBoundaries().get(1).isNormalReversed());
+        expectEq(1, result.getOwner(1,0).getLeafIndex());
         expectTrue(result.getLeaves().get(1).getPath().isReversed());
     }
 
@@ -138,11 +138,11 @@ class CsgRothRayClassifierTest
         expectTrue(touchingAAdded);
         expectTrue(touchingBAdded);
         expectEq(RaySolidQueryStatus.Supported, touchingStatus);
-        expectEq(4.0, result.getLeaves().get(0).getClassification().boundaries.get(1).t);
-        expectEq(4.0, result.getLeaves().get(1).getClassification().boundaries.get(0).t);
-        expectEq(2, result.getSolid().boundaries.size());
-        expectDoubleEq(2, result.getSolid().boundaries.get(0).t);
-        expectDoubleEq(6, result.getSolid().boundaries.get(1).t);
+        expectEq(4.0, result.getLeaves().get(0).getClassification().getBoundaries().get(1).getT());
+        expectEq(4.0, result.getLeaves().get(1).getClassification().getBoundaries().get(0).getT());
+        expectEq(2, result.getSolid().getBoundaries().size());
+        expectDoubleEq(2, result.getSolid().getBoundaries().get(0).getT());
+        expectDoubleEq(6, result.getSolid().getBoundaries().get(1).getT());
         expectTrue(faceContactAAdded);
         expectTrue(faceContactBAdded);
 
@@ -156,9 +156,9 @@ class CsgRothRayClassifierTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, faceContactStatus);
-        expectEq(0, result.getSolid().boundaries.size());
-        expectEq(1, result.getSolid().insideSegments.size());
-        expectFalse(result.getSolid().insideSegments.get(0));
+        expectEq(0, result.getSolid().getBoundaries().size());
+        expectEq(1, result.getSolid().getInsideSegments().size());
+        expectFalse(result.getSolid().getInsideSegments().get(0));
         expectTrue(identicalAAdded);
         expectTrue(identicalCAdded);
 
@@ -172,7 +172,7 @@ class CsgRothRayClassifierTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, identicalStatus);
-        expectEq(2, result.getSolid().boundaries.size());
+        expectEq(2, result.getSolid().getBoundaries().size());
         // No single face changes the intersection; both are joint owners.
         expectEq(2, result.getOwnerCount(0));
         expectEq(2, result.getOwnerCount(1));
@@ -185,8 +185,8 @@ class CsgRothRayClassifierTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, emptyDifferenceStatus);
-        expectEq(0, result.getSolid().boundaries.size());
-        expectFalse(result.getSolid().insideSegments.get(0));
+        expectEq(0, result.getSolid().getBoundaries().size());
+        expectFalse(result.getSolid().getInsideSegments().get(0));
     }
 
     @Test
@@ -214,16 +214,16 @@ class CsgRothRayClassifierTest
         // Assert
         expectTrue(insideAAdded);
         expectEq(RaySolidQueryStatus.Supported, firstStatus);
-        expectEq(1, result.getSolid().boundaries.size());
-        expectTrue(result.getSolid().insideSegments.get(0));
-        expectDoubleEq(1, result.getSolid().boundaries.get(0).t);
+        expectEq(1, result.getSolid().getBoundaries().size());
+        expectTrue(result.getSolid().getInsideSegments().get(0));
+        expectDoubleEq(1, result.getSolid().getBoundaries().get(0).getT());
         expectTrue(hAdded);
         expectTrue(cutAAdded);
 
         // Action
         final RaySolidQueryStatus secondStatus =
             CsgRothRayClassifier.classify(cut,alongX,new RayCrossingQuery(0,20),result);
-        final boolean halfStartsInside=result.getLeaves().get(0).getClassification().insideSegments.get(0);
+        final boolean halfStartsInside=result.getLeaves().get(0).getClassification().getInsideSegments().get(0);
 
         CsgTestOperand uncertain = new CsgTestOperand(GeometryContainment.Indeterminate);
         CsgTree partial = new CsgTree(CsgOperation.UNION);
@@ -232,9 +232,9 @@ class CsgRothRayClassifierTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Supported, secondStatus);
-        expectEq(halfStartsInside, result.getSolid().insideSegments.get(0));
-        for (long i=0;i+1<result.getSolid().insideSegments.size();++i)
-            expectNe(result.getSolid().insideSegments.get((int)(i)), result.getSolid().insideSegments.get((int)(i+1)));
+        expectEq(halfStartsInside, result.getSolid().getInsideSegments().get(0));
+        for (long i=0;i+1<result.getSolid().getInsideSegments().size();++i)
+            expectNe(result.getSolid().getInsideSegments().get((int)(i)), result.getSolid().getInsideSegments().get((int)(i+1)));
         expectTrue(partialAAdded);
         expectTrue(uncertainAdded);
 
@@ -244,7 +244,7 @@ class CsgRothRayClassifierTest
 
         // Assert
         expectEq(RaySolidQueryStatus.Unsupported, thirdStatus);
-        expectEq(0, result.getSolid().insideSegments.size());
+        expectEq(0, result.getSolid().getInsideSegments().size());
         expectEq(0, result.getLeaves().size());
 
         // Action
@@ -283,18 +283,18 @@ class CsgRothRayClassifierTest
 
         // Assert
         final RaySolidClassification s =result.getSolid();
-        final CsgRayLeaf holeLeaf=result.getLeaves().get(result.getOwner(1,0).leafIndex);
+        final CsgRayLeaf holeLeaf=result.getLeaves().get(result.getOwner(1,0).getLeafIndex());
         expectTrue(aAdded);
         expectTrue(bAdded);
         expectEq(AffinePlacementStatus.Valid, placementStatus);
         expectTrue(placedAdded);
         expectEq(RaySolidQueryStatus.Supported, status);
-        expectEq(4, s.boundaries.size());
-        for (int i=0;i<4;++i) expectDoubleEq(expected[i], s.boundaries.get((int)(i)).t);
-        expectFalse(s.boundaries.get(0).normalReversed);
-        expectTrue(s.boundaries.get(1).normalReversed);
-        expectTrue(s.boundaries.get(2).normalReversed);
-        expectFalse(s.boundaries.get(3).normalReversed);
+        expectEq(4, s.getBoundaries().size());
+        for (int i=0;i<4;++i) expectDoubleEq(expected[i], s.getBoundaries().get((int)(i)).getT());
+        expectFalse(s.getBoundaries().get(0).isNormalReversed());
+        expectTrue(s.getBoundaries().get(1).isNormalReversed());
+        expectTrue(s.getBoundaries().get(2).isNormalReversed());
+        expectFalse(s.getBoundaries().get(3).isNormalReversed());
         expectEq(2, holeLeaf.getPath().getLength());
         expectEq(placed, holeLeaf.getPath().getOperand(0));
         expectEq(b, holeLeaf.getPath().getOperand(1));
@@ -362,19 +362,19 @@ class CsgRothRayClassifierTest
             expectTrue(o4Added);
             expectTrue(o5Added);
             expectEq(RaySolidQueryStatus.Supported, status);
-            expectEq(s.boundaries.size()+1, s.insideSegments.size());
-            for (long i=0;i<s.insideSegments.size();++i) {
-                final double a=i==0 ? minT : s.boundaries.get((int)(i-1)).t;
-                final double b=i==s.boundaries.size() ? maxT : s.boundaries.get((int)(i)).t;
+            expectEq(s.getBoundaries().size()+1, s.getInsideSegments().size());
+            for (long i=0;i<s.getInsideSegments().size();++i) {
+                final double a=i==0 ? minT : s.getBoundaries().get((int)(i-1)).getT();
+                final double b=i==s.getBoundaries().size() ? maxT : s.getBoundaries().get((int)(i)).getT();
                 if (b-a<1e-6) continue;
                 final double t=0.5*(a+b);
                 final Vector3Dd p=ray.getOrigin().add(ray.getDirection().multiply(t));
                 final GeometryContainment c=CsgPointClassification.classify(root,p,0);
                 if (c!=GeometryContainment.Inside && c!=GeometryContainment.Outside) continue;
-                expectEq(c==GeometryContainment.Inside, s.insideSegments.get((int)(i)), "" + "trial " + trial + " segment " + i);
+                expectEq(c==GeometryContainment.Inside, s.getInsideSegments().get((int)(i)), "" + "trial " + trial + " segment " + i);
                 ++checked;
             }
-            for (long i=0;i<s.boundaries.size();++i) {
+            for (long i=0;i<s.getBoundaries().size();++i) {
                 expectGt(result.getOwnerCount(i), 0);
             }
         }

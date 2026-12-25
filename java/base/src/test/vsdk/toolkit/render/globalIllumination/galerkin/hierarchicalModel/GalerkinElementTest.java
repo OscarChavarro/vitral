@@ -43,8 +43,8 @@ class GalerkinElementTest {
         scene.addRectangle(new Vector3Dd(0, 0, 1), new Vector3Dd(2, 0, 0), new Vector3Dd(1, 2, 0), 0.5, Math.PI);
         scene.groupFaces(1);
         scene.bind(solver);
-        solver.getState().basisType = basis;
-        solver.getState().clustered = 1;
+        solver.getState().setBasisType(basis);
+        solver.getState().setClustered(1);
         solver.initialize();
     }
 
@@ -204,7 +204,7 @@ class GalerkinElementTest {
         GalerkinTestScene scene = new GalerkinTestScene();
         GalerkinSolver solver = new GalerkinSolver();
         twoFaces(scene, solver, GalerkinBasisType.GALERKIN_CONSTANT);
-        GalerkinElement cluster = solver.getState().topCluster;
+        GalerkinElement cluster = solver.getState().getTopCluster();
 
         // Act
         Vector3Dd[] corners = new Vector3Dd[8];
@@ -235,7 +235,7 @@ class GalerkinElementTest {
         GalerkinSolver solver = new GalerkinSolver();
         twoFaces(scene, solver, GalerkinBasisType.GALERKIN_CONSTANT);
         GalerkinState state = solver.getState();
-        GalerkinElement cluster = state.topCluster;
+        GalerkinElement cluster = state.getTopCluster();
         GalerkinElement surface = state.topLevelElement(0);
         final int all = Interaction.getNumberOfInteractions();
         final int clusterToCluster = Interaction.getNumberOfClusterToClusterInteractions();
@@ -272,7 +272,7 @@ class GalerkinElementTest {
         GalerkinTestScene scene = new GalerkinTestScene();
         GalerkinSolver solver = new GalerkinSolver();
         twoFaces(scene, solver, GalerkinBasisType.GALERKIN_CONSTANT);
-        solver.getState().basisType = GalerkinBasisType.GALERKIN_LINEAR;
+        solver.getState().setBasisType(GalerkinBasisType.GALERKIN_LINEAR);
 
         // Act / Assert
         expectAnyThrow(() -> solver.getState().prepareElements());

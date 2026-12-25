@@ -113,8 +113,8 @@ class PlanarFaceTest
 
             // Assert
             assertTrue(pointInside);
-            assertEquals(0.25, uv.x, 1e-5);
-            assertEquals(0.375, uv.y, 1e-5);
+            assertEquals(0.25, uv.x(), 1e-5);
+            assertEquals(0.375, uv.y(), 1e-5);
         }
     }
 
@@ -161,8 +161,8 @@ class PlanarFaceTest
         assertEquals(2.0, top.x(), 1e-5);
         assertEquals(h, middle.y(), 1e-5);
         assertTrue(uniformPointInside);
-        assertEquals(0.3, uv.x, 1e-5);
-        assertEquals(0.6, uv.y, 1e-5);
+        assertEquals(0.3, uv.x(), 1e-5);
+        assertEquals(0.6, uv.y(), 1e-5);
     }
 
     @Test
@@ -186,8 +186,8 @@ class PlanarFaceTest
         assertEquals(PlanarFace.Side.FRONT, firstSideFacing);
         expectFloatEq(2.0, t);
         assertTrue(pointInside);
-        assertEquals(0.5, uv.x, 1e-6);
-        assertEquals(0.25, uv.y, 1e-6);
+        assertEquals(0.5, uv.x(), 1e-6);
+        assertEquals(0.25, uv.y(), 1e-6);
 
         // Action
         final PlanarFace.Side secondSideFacing =
@@ -220,14 +220,14 @@ class PlanarFaceTest
 
         // Assert
         assertTrue(firstHitFound);
-        assertEquals(PlanarFace.Side.FRONT, hit.side);
-        expectFloatEq(2.0, hit.distance);
-        expectFloatEq(0.5, hit.pointX);
-        expectFloatEq(0.25, hit.pointY);
-        expectFloatEq(1.0, hit.pointZ);
-        assertEquals(0.5, hit.u, 1e-6);
-        assertEquals(0.25, hit.v, 1e-6);
-        assertEquals(planeHitParameter, hit.distance);
+        assertEquals(PlanarFace.Side.FRONT, hit.getSide());
+        expectFloatEq(2.0, hit.getDistance());
+        expectFloatEq(0.5, hit.getPointX());
+        expectFloatEq(0.25, hit.getPointY());
+        expectFloatEq(1.0, hit.getPointZ());
+        assertEquals(0.5, hit.getU(), 1e-6);
+        assertEquals(0.25, hit.getV(), 1e-6);
+        assertEquals(planeHitParameter, hit.getDistance());
 
         // Action
         final boolean secondHitFound = face.rayHit(origin, down, false, true, 0.0, 10.0, hit);
@@ -247,7 +247,7 @@ class PlanarFaceTest
         assertFalse(fifthHitFound);  // Parallel
         assertFalse(sixthHitFound);  // Outside
         assertTrue(seventhHitFound);
-        assertEquals(PlanarFace.Side.BACK, hit.side);
+        assertEquals(PlanarFace.Side.BACK, hit.getSide());
     }
 
     @Test

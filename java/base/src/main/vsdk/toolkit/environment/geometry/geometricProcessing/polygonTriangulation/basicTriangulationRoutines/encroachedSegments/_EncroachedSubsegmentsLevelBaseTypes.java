@@ -48,7 +48,7 @@ public class _EncroachedSubsegmentsLevelBaseTypes {
 
         @Override
         public boolean test(_HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> ce) {
-            return triangulation.isEdge(ce.first, ce.second, face, edgeIndex) &&
+            return triangulation.isEdge(ce.getFirst(), ce.getSecond(), face, edgeIndex) &&
                 face[0].isConstrained(edgeIndex[0]);
         }
 

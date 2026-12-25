@@ -76,7 +76,7 @@ public class Md2MeshExample extends JFrame {
         canvas.addKeyListener(new KeyAdapter() {
             @Override
             public void keyPressed(KeyEvent e) {
-                if ( AwtSystem.awt2vsdkEvent(e).keycode == vsdk.toolkit.gui.KeyEvent.KEY_ESC ) {
+                if ( AwtSystem.awt2vsdkEvent(e).getKeycode() == vsdk.toolkit.gui.KeyEvent.KEY_ESC ) {
                     System.exit(0);
                 }
             }

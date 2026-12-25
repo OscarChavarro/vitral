@@ -145,7 +145,7 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
                 _HandlePair<_DelaunayMeshFaceBase2, Integer> edge = it.get();
                 if (isConstrained(edge)) {
                     constrainedEdges.add(new _HandlePair<>(
-                        edge.first.vertex(cw(edge.second)), edge.first.vertex(ccw(edge.second))));
+                        edge.getFirst().vertex(cw(edge.getSecond())), edge.getFirst().vertex(ccw(edge.getSecond()))));
                 }
             }
         }
@@ -162,11 +162,11 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
                 _HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> vp = constrainedEdges.get(k);
                 _DelaunayMeshFaceBase2[] fh = new _DelaunayMeshFaceBase2[1];
                 int[] i = new int[1];
-                if (isEdge(vp.first, vp.second, fh, i)) {
+                if (isEdge(vp.getFirst(), vp.getSecond(), fh, i)) {
                     fh[0].setConstraint(i[0], true);
                     _HandlePair<_DelaunayMeshFaceBase2, Integer> mirrored =
                         mirrorEdge(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(fh[0], i[0]));
-                    mirrored.first.setConstraint(mirrored.second, true);
+                    mirrored.getFirst().setConstraint(mirrored.getSecond(), true);
                 }
             }
         }
@@ -208,8 +208,8 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
 
         while (!stack.isEmpty()) {
             _HandlePair<_DelaunayMeshVertexBase2, _DelaunayMeshVertexBase2> constraint = stack.pop();
-            vaa = constraint.first;
-            vbb = constraint.second;
+            vaa = constraint.getFirst();
+            vbb = constraint.getSecond();
             _DelaunayMeshVertexBase2[] vi = new _DelaunayMeshVertexBase2[1];
 
             _DelaunayMeshFaceBase2[] fr = new _DelaunayMeshFaceBase2[1];
@@ -268,7 +268,7 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
 
     // QUERY
     public boolean isConstrained(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
-        return e.first.isConstrained(e.second);
+        return e.getFirst().isConstrained(e.getSecond());
     }
 
     public boolean areThereIncidentConstraints(_DelaunayMeshVertexBase2 v) {
@@ -302,7 +302,7 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
             _TriangulationDsEdgeCirculator2 ec = incidentEdges(va),
                                             done = new _TriangulationDsEdgeCirculator2(ec);
             do {
-                ec.get().first.setConstraint(2, true);
+                ec.get().getFirst().setConstraint(2, true);
                 ec.increment();
             } while (!ec.equals(done));
         } else {
@@ -335,8 +335,8 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
         int indf;
         if (!ec.isEmpty()) {
             do {
-                f = ec.get().first;
-                indf = ec.get().second;
+                f = ec.get().getFirst();
+                indf = ec.get().getSecond();
                 f.setConstraint(indf, false);
                 if (dimension() == 2) {
                     f.neighbor(indf).setConstraint(mirrorIndex(f, indf), false);
@@ -365,8 +365,8 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
 
     protected void updateConstraints(ArrayList<_HandlePair<_DelaunayMeshFaceBase2, Integer>> hole) {
         for (int k = 0; k < hole.size(); ++k) {
-            _DelaunayMeshFaceBase2 f = hole.get(k).first;
-            int i = hole.get(k).second;
+            _DelaunayMeshFaceBase2 f = hole.get(k).getFirst();
+            int i = hole.get(k).getSecond();
             if (f.isConstrained(i))
                 (f.neighbor(i)).setConstraint(mirrorIndex(f, i), true);
             else
@@ -437,7 +437,7 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
                 _HandlePair<_DelaunayMeshFaceBase2, Integer> edge =
                     mirrorEdge(new _HandlePair<_DelaunayMeshFaceBase2, Integer>(f, i));
                 // check if `point` is in the triangle (pd, pc, p1)
-                Vector2Dd p1 = edge.first.vertex(edge.second).point();
+                Vector2Dd p1 = edge.getFirst().vertex(edge.getSecond()).point();
                 if (orientation(pc, p1, point) == _Sign.LEFT_TURN ||
                     orientation(p1, pd, point) == _Sign.LEFT_TURN) {
                     return true;
@@ -625,8 +625,8 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
             // the two faces that share edge ab are neighbors
             // their common edge ab is a constraint
             _DelaunayMeshFaceBase2 fr = null, fl = null;
-            fl = conflictBoundaryAb.get(0).first;
-            fr = conflictBoundaryBa.get(0).first;
+            fl = conflictBoundaryAb.get(0).getFirst();
+            fr = conflictBoundaryBa.get(0).getFirst();
             fl.setNeighbor(2, fr);
             fr.setNeighbor(2, fl);
             fl.setConstraint(2, true);
@@ -672,11 +672,11 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
         int current = 0;
         int next = 1;
 
-        va = (listEdges.get(0).first).vertex(ccw(listEdges.get(0).second));
+        va = (listEdges.get(0).getFirst()).vertex(ccw(listEdges.get(0).getSecond()));
 
         do {
-            n1 = listEdges.get(current).first;
-            ind1 = listEdges.get(current).second;
+            n1 = listEdges.get(current).getFirst();
+            ind1 = listEdges.get(current).getSecond();
             // in case n1 is no longer a triangle of the new triangulation
             if (n1.neighbor(ind1) != null) {
                 n = n1.neighbor(ind1);
@@ -686,8 +686,8 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
                 n1 = n.neighbor(ind);
                 ind1 = mirrorIndex(n, ind);
             }
-            n2 = listEdges.get(next).first;
-            ind2 = listEdges.get(next).second;
+            n2 = listEdges.get(next).getFirst();
+            ind2 = listEdges.get(next).getSecond();
             // in case n2 is no longer a triangle of the new triangulation
             if (n2.neighbor(ind2) != null) {
                 n = n2.neighbor(ind2);
@@ -746,7 +746,7 @@ public class _ConstrainedTriangulation2 extends _Triangulation2 {
     protected void remove1D(_DelaunayMeshVertexBase2 v) {
         _TriangulationDsEdgeCirculator2 ec = incidentEdges(v), done = new _TriangulationDsEdgeCirculator2(ec);
         do {
-            ec.get().first.setConstraint(2, false);
+            ec.get().getFirst().setConstraint(2, false);
             ec.increment();
         } while (!ec.equals(done));
         super.remove1D(v);

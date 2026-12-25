@@ -107,7 +107,7 @@ class SetOpDeterminismTest
         text.append(PolyhedralBoundedSolidTopologySummary.from(result));
         for ( int i = 0; i < result.getVerticesList().size(); i++ ) {
             vsdk.toolkit.common.linealAlgebra.Vector3Dd p =
-                result.getVerticesList().get(i).position;
+                result.getVerticesList().get(i).getPosition();
             text.append('\n')
                 .append(Double.doubleToLongBits(p.x())).append(' ')
                 .append(Double.doubleToLongBits(p.y())).append(' ')
@@ -115,7 +115,7 @@ class SetOpDeterminismTest
         }
         for ( int i = 0; i < result.getPolygonsList().size(); i++ ) {
             text.append('\n').append(
-                result.getPolygonsList().get(i).boundariesList.size());
+                result.getPolygonsList().get(i).getBoundariesList().size());
         }
         return text.toString();
     }

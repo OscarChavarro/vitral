@@ -81,8 +81,8 @@ class TriangleMeshTest
         assertThat(firstPreparedMinMaxAvailable).isTrue();
         for ( int i = 0; i < 6; i++ ) expectEq(walked[i], prepared[i], "" + i);
         assertThat(acceleratedHitHitFound).isTrue();
-        expectEq(bruteHit.point, acceleratedHit.point);
-        expectEq(bruteHit.normal, acceleratedHit.normal);
+        expectEq(bruteHit.getPoint(), acceleratedHit.getPoint());
+        expectEq(bruteHit.getNormal(), acceleratedHit.getNormal());
         assertThat(copy.getAccelerationStructure()).isNotNull();
         expectTrue(copy.getAccelerationStructure() != built);  // deep copy
 
@@ -142,41 +142,41 @@ class TriangleMeshTest
         assertThat(events.geometries.get(0)).isSameAs(mesh);
         assertThat(firstHitStatus).isEqualTo(RayFirstHitStatus.Hit);
         expectDoubleEq(2, hit.getHitDistance());
-        expectDoubleEq(2, hit.point.z());
-        expectDoubleEq(1, hit.normal.z());
-        expectDoubleEq(0.25, hit.u);
-        expectDoubleEq(0.25, hit.v);
-        assertThat(boundary.surfaceIndex).isEqualTo(1);
-        assertThat(boundary.geometry).isSameAs(mesh);
+        expectDoubleEq(2, hit.getPoint().z());
+        expectDoubleEq(1, hit.getNormal().z());
+        expectDoubleEq(0.25, hit.getU());
+        expectDoubleEq(0.25, hit.getV());
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(1);
+        assertThat(boundary.getGeometry()).isSameAs(mesh);
         assertThat(hit.getAvailableDetailMask())
             .isEqualTo(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL | RayHit.DETAIL_UV);
-        assertThat(copied.surfaceIndex).isEqualTo(1);
+        assertThat(copied.getSurfaceIndex()).isEqualTo(1);
 
         // Action
         RayBoundary assigned = new RayBoundary();
         assigned.assign(copied);
 
         // Assert
-        assertThat(assigned.surfaceIndex).isEqualTo(1);
+        assertThat(assigned.getSurfaceIndex()).isEqualTo(1);
 
         // Action
         RayHit deferred = new RayHit(RayHit.DETAIL_NORMAL | RayHit.DETAIL_UV, false);
         final RayFirstHitStatus secondHitStatus = mesh.querySurfaceDetail(ray, boundary, deferred);
-        boundary.normalReversed = true;
+        boundary.setNormalReversed(true);
 
         // Assert
         assertThat(secondHitStatus).isEqualTo(RayFirstHitStatus.Hit);
-        expectDoubleEq(1, deferred.normal.z());
-        expectDoubleEq(0.25, deferred.u);
-        expectDoubleEq(0.25, deferred.v);
+        expectDoubleEq(1, deferred.getNormal().z());
+        expectDoubleEq(0.25, deferred.getU());
+        expectDoubleEq(0.25, deferred.getV());
 
         // Action
         final RayFirstHitStatus thirdHitStatus = mesh.querySurfaceDetail(ray, boundary, deferred);
-        boundary.surfaceIndex = 99;
+        boundary.setSurfaceIndex(99);
 
         // Assert
         assertThat(thirdHitStatus).isEqualTo(RayFirstHitStatus.Hit);
-        expectDoubleEq(-1, deferred.normal.z());
+        expectDoubleEq(-1, deferred.getNormal().z());
 
         // Action
         final RayFirstHitStatus fourthHitStatus = mesh.querySurfaceDetail(ray, boundary, deferred);
@@ -188,7 +188,7 @@ class TriangleMeshTest
         assertThat(deferred.hasHitDistance()).isFalse();
         assertThat(fifthHitStatus).isEqualTo(RayFirstHitStatus.Miss);
         assertThat(hit.hasHitDistance()).isFalse();
-        assertThat(boundary.surfaceIndex).isEqualTo(-1);
+        assertThat(boundary.getSurfaceIndex()).isEqualTo(-1);
     }
 
     @Test
@@ -274,6 +274,6 @@ class TriangleMeshTest
 
         // Assert
         assertThat(hitStatus).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.geometry).isSameAs(copied);
+        assertThat(boundary.getGeometry()).isSameAs(copied);
     }
 }

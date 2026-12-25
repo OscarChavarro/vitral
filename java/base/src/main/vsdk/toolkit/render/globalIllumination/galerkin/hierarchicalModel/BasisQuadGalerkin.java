@@ -11,19 +11,21 @@ public final class BasisQuadGalerkin {
             return instance;
         }
 
-        GalerkinBasis quadBasis = new GalerkinBasis();
-        quadBasis.description = "orthonormal basis for the unit square";
-        quadBasis.size = GalerkinBasis.MAX_BASIS_SIZE;
-        quadBasis.function[0] = BasisQuadGalerkin::qg0;
-        quadBasis.function[1] = BasisQuadGalerkin::qg1;
-        quadBasis.function[2] = BasisQuadGalerkin::qg2;
-        quadBasis.function[3] = BasisQuadGalerkin::qg3;
-        quadBasis.function[4] = BasisQuadGalerkin::qg4;
-        quadBasis.function[5] = BasisQuadGalerkin::qg5;
-        quadBasis.function[6] = BasisQuadGalerkin::qg6;
-        quadBasis.function[7] = BasisQuadGalerkin::qg7;
-        quadBasis.function[8] = BasisQuadGalerkin::qg8;
-        quadBasis.function[9] = BasisQuadGalerkin::qg9;
+        GalerkinBasis quadBasis = new GalerkinBasis(
+            "orthonormal basis for the unit square",
+            GalerkinBasis.MAX_BASIS_SIZE,
+            new GalerkinBasis.BasisFunction[] {
+                BasisQuadGalerkin::qg0,
+                BasisQuadGalerkin::qg1,
+                BasisQuadGalerkin::qg2,
+                BasisQuadGalerkin::qg3,
+                BasisQuadGalerkin::qg4,
+                BasisQuadGalerkin::qg5,
+                BasisQuadGalerkin::qg6,
+                BasisQuadGalerkin::qg7,
+                BasisQuadGalerkin::qg8,
+                BasisQuadGalerkin::qg9
+            });
         instance = quadBasis;
         return instance;
     }

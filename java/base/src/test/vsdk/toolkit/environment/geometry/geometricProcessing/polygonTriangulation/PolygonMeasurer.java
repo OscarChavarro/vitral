@@ -25,22 +25,22 @@ class PolygonMeasurer
 
         double xAt(double y)
         {
-            return low.x + (high.x - low.x) * ((y - low.y) / (high.y - low.y));
+            return low.getX() + (high.getX() - low.getX()) * ((y - low.getY()) / (high.getY() - low.getY()));
         }
     }
 
     private static ArrayList<Segment> collectNonHorizontalSegments(Polygon2D polygon)
     {
         ArrayList<Segment> segments = new ArrayList<>();
-        for ( int i = 0; i < polygon.loops.size(); ++i ) {
-            List<Vertex2D> loop = polygon.loops.get(i).vertices;
+        for ( int i = 0; i < polygon.getLoops().size(); ++i ) {
+            List<Vertex2D> loop = polygon.getLoops().get(i).getVertices();
             for ( int j = 0; j < loop.size(); ++j ) {
                 Vertex2D a = loop.get(j);
                 Vertex2D b = loop.get((j + 1) % loop.size());
-                if ( a.y < b.y ) {
+                if ( a.getY() < b.getY() ) {
                     segments.add(new Segment(a, b));
                 }
-                else if ( b.y < a.y ) {
+                else if ( b.getY() < a.getY() ) {
                     segments.add(new Segment(b, a));
                 }
             }
@@ -50,8 +50,8 @@ class PolygonMeasurer
 
     private static void addCrossingHeight(Segment s, Segment t, ArrayList<Double> heights)
     {
-        double yMin = Math.max(s.low.y, t.low.y);
-        double yMax = Math.min(s.high.y, t.high.y);
+        double yMin = Math.max(s.low.getY(), t.low.getY());
+        double yMax = Math.min(s.high.getY(), t.high.getY());
         if ( yMin >= yMax ) {
             return;
         }
@@ -77,8 +77,8 @@ class PolygonMeasurer
         ArrayList<Segment> segments = collectNonHorizontalSegments(polygon);
         ArrayList<Double> heights = new ArrayList<>();
         for ( int i = 0; i < segments.size(); ++i ) {
-            heights.add(segments.get(i).low.y);
-            heights.add(segments.get(i).high.y);
+            heights.add(segments.get(i).low.getY());
+            heights.add(segments.get(i).high.getY());
             for ( int j = i + 1; j < segments.size(); ++j ) {
                 addCrossingHeight(segments.get(i), segments.get(j), heights);
             }
@@ -96,7 +96,7 @@ class PolygonMeasurer
             crossings.clear();
             for ( int j = 0; j < segments.size(); ++j ) {
                 Segment segment = segments.get(j);
-                if ( segment.low.y <= y && y < segment.high.y ) {
+                if ( segment.low.getY() <= y && y < segment.high.getY() ) {
                     crossings.add(segment.xAt(y));
                 }
             }
@@ -114,7 +114,7 @@ class PolygonMeasurer
         ArrayList<Segment> segments = collectNonHorizontalSegments(polygon);
         for ( int i = 0; i < segments.size(); ++i ) {
             Segment segment = segments.get(i);
-            if ( segment.low.y <= y && y < segment.high.y && x < segment.xAt(y) ) {
+            if ( segment.low.getY() <= y && y < segment.high.getY() && x < segment.xAt(y) ) {
                 inside = !inside;
             }
         }

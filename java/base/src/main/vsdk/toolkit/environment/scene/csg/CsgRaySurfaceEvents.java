@@ -38,25 +38,25 @@ public class CsgRaySurfaceEvents {
     {
         CsgRayEventReference reference=get(index);
         if (reference == null) return Double.NaN;
-        CsgRayLeaf leaf=leaves.get(reference.leafIndex);
-        if (leaf == null || reference.boundaryIndex<0 ||
-            reference.boundaryIndex>=leaf.getClassification().boundaries.size()) return Double.NaN;
-        return leaf.getClassification().boundaries.get((int)reference.boundaryIndex).t;
+        CsgRayLeaf leaf=leaves.get(reference.getLeafIndex());
+        if (leaf == null || reference.getBoundaryIndex()<0 ||
+            reference.getBoundaryIndex()>=leaf.getClassification().getBoundaries().size()) return Double.NaN;
+        return leaf.getClassification().getBoundaries().get((int)reference.getBoundaryIndex()).getT();
     }
 
     /** Inserts keeping the (t, leaf, boundary) order. */
     public boolean add(CsgRayEventReference reference)
     {
-        CsgRayLeaf leaf=leaves.get(reference.leafIndex);
-        if (leaf == null || reference.boundaryIndex<0 ||
-            reference.boundaryIndex>=leaf.getClassification().boundaries.size()) return false;
-        final double t=leaf.getClassification().boundaries.get((int)reference.boundaryIndex).t;
+        CsgRayLeaf leaf=leaves.get(reference.getLeafIndex());
+        if (leaf == null || reference.getBoundaryIndex()<0 ||
+            reference.getBoundaryIndex()>=leaf.getClassification().getBoundaries().size()) return false;
+        final double t=leaf.getClassification().getBoundaries().get((int)reference.getBoundaryIndex()).getT();
         int position=events.size();
         while (position>0) {
             final CsgRayEventReference before=events.get(position-1);
             final double beforeT=getT(position-1);
-            if (beforeT<t || (beforeT==t && (before.leafIndex<reference.leafIndex ||
-                (before.leafIndex==reference.leafIndex && before.boundaryIndex<reference.boundaryIndex)))) break;
+            if (beforeT<t || (beforeT==t && (before.getLeafIndex()<reference.getLeafIndex() ||
+                (before.getLeafIndex()==reference.getLeafIndex() && before.getBoundaryIndex()<reference.getBoundaryIndex())))) break;
             --position;
         }
         if (!events.add(reference)) return false;

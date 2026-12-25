@@ -7,14 +7,14 @@ import vsdk.toolkit.common.color.ColorRgb;
  */
 public class _VertexNode2D {
 
-    public double x;
-    public double y;
-    public ColorRgb color;
-    public byte flags; //The first three bits are used
+    private double x;
+    private double y;
+    private ColorRgb color;
+    private byte flags; //The first three bits are used
     /**
      * pairNode is the node in the other polygon(in the intersection)
      */
-    public _DoubleLinkedListNode<_VertexNode2D> pairNode;
+    private _DoubleLinkedListNode<_VertexNode2D> pairNode;
     //public boolean isCut; ///
     //ListIterator<VertexNode2D> lstitVertNodeOtherPoly;
 
@@ -50,5 +50,33 @@ public class _VertexNode2D {
         this.flags = other.flags;
         this.pairNode = other.pairNode;
 //        isCut = other.isCut;
+    }
+
+    public double getX() {
+        return x;
+    }
+
+    public double getY() {
+        return y;
+    }
+
+    public ColorRgb getColor() {
+        return color;
+    }
+
+    public byte getFlags() {
+        return flags;
+    }
+
+    public void setFlags(byte value) {
+        flags = value;
+    }
+
+    public _DoubleLinkedListNode<_VertexNode2D> getPairNode() {
+        return pairNode;
+    }
+
+    public void setPairNode(_DoubleLinkedListNode<_VertexNode2D> value) {
+        pairNode = value;
     }
 }

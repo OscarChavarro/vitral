@@ -17,11 +17,11 @@ class Md2ViewerElementPathTest
     {
         Md2Mesh mesh = new Md2Mesh();
 
-        mesh.numTriangles = 2;
-        mesh.triangles = new int[][] {
-            {0, 1, 2}, {0, 1, 2}, {2, 1, 3}, {2, 1, 3}};
-        mesh.glCmdIsStrip.add(true);
-        mesh.glCmdIsStrip.add(false);
+        mesh.setNumTriangles(2);
+        mesh.setTriangles(new int[][] {
+            {0, 1, 2}, {0, 1, 2}, {2, 1, 3}, {2, 1, 3}});
+        mesh.getGlCmdIsStrip().add(true);
+        mesh.getGlCmdIsStrip().add(false);
         return mesh;
     }
 
@@ -175,7 +175,7 @@ class Md2ViewerElementPathTest
     {
         // 1. Arrange
         Md2Mesh mesh = createMesh();
-        mesh.triangles = null;
+        mesh.setTriangles(null);
 
         // Action
         Md2ViewerSelection selection = Md2ViewerElementPath.parse(

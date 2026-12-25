@@ -16,7 +16,7 @@ public class Polygon2D extends Surface
     @Serial
     private static final long serialVersionUID = 20260419L;
 
-    public List<_Polygon2DContour> loops;
+    private List<_Polygon2DContour> loops;
     private _Polygon2DContour currentLoop;
     // headNode is the head node of the n-ary tree codified in a binary tree
     // in left child-right sibling way.
@@ -75,7 +75,7 @@ public class Polygon2D extends Surface
     public void invert()
     {
         for(_Polygon2DContour p2DContour : loops) {
-            Collections.reverse(p2DContour.vertices);
+            Collections.reverse(p2DContour.getVertices());
         }
     }
     
@@ -99,19 +99,19 @@ public class Polygon2D extends Surface
         double maxY = -Double.MAX_VALUE;
 
         for ( i = 0; i < loops.size(); i++ ) {
-            for ( j = 0; j < loops.get(i).vertices.size(); j++ ) {
-                v = loops.get(i).vertices.get(j);
-                if ( v.x > maxX ) {
-                    maxX = v.x;
+            for ( j = 0; j < loops.get(i).getVertices().size(); j++ ) {
+                v = loops.get(i).getVertices().get(j);
+                if ( v.getX() > maxX ) {
+                    maxX = v.getX();
                 }
-                if ( v.x < minX ) {
-                    minX = v.x;
+                if ( v.getX() < minX ) {
+                    minX = v.getX();
                 }
-                if ( v.y > maxY ) {
-                    maxY = v.y;
+                if ( v.getY() > maxY ) {
+                    maxY = v.getY();
                 }
-                if ( v.y < minY ) {
-                    minY = v.y;
+                if ( v.getY() < minY ) {
+                    minY = v.getY();
                 }
             }
         }
@@ -174,7 +174,7 @@ public class Polygon2D extends Surface
         for(i=0; i<polygon.loops.size(); ++i) {
             p2DContour = polygon.loops.get(i);
             // Indicates that the contour is in the binary tree.
-            p2DContour.fleetingFlag = false;
+            p2DContour.setFleetingFlag(false);
             // The contour could be a hole in a previous classification.
             p2DContour.setExteriorContour(null);
         }
@@ -184,7 +184,7 @@ public class Polygon2D extends Surface
         // Fill tempList and create the binary tree.
         for(i=0; i<polygon.loops.size(); ++i) {
             p2DContour = polygon.loops.get(i);
-            if ( p2DContour.fleetingFlag ) {
+            if ( p2DContour.isFleetingFlag() ) {
                 // Already in the tree, with one of the contours it contains.
                 continue;
             }
@@ -192,10 +192,10 @@ public class Polygon2D extends Surface
             tempList.add(p2DContour);
             for(j=i+1; j<polygon.loops.size(); ++j) {
                 p2DContourTest = polygon.loops.get(j);
-                if(!p2DContourTest.fleetingFlag) {
+                if(!p2DContourTest.isFleetingFlag()) {
                      // If p2DContourTest is not in the binary tree:
-                    if(isContourInsideContour(p2DContour.vertices
-                            ,p2DContourTest.vertices)) {
+                    if(isContourInsideContour(p2DContour.getVertices()
+                            ,p2DContourTest.getVertices())) {
                         tempList.add(p2DContourTest);
                     }
                 }
@@ -254,7 +254,7 @@ public class Polygon2D extends Surface
             lastChild = child;
         }
         // Indicates that the contour is in the binary tree.
-        list.get(0).fleetingFlag = true;
+        list.get(0).setFleetingFlag(true);
         // Fill the binary tree with the rest of elements of list.
         for(i=1; i<list.size(); ++i) {
             ++levelOfNode;
@@ -264,7 +264,7 @@ public class Polygon2D extends Surface
             }
             child = new BinaryTreeNode<_Polygon2DContour>(p2DContour);
             lastChild.setChild(child);
-            child.getData().fleetingFlag = true;
+            child.getData().setFleetingFlag(true);
             lastChild = child;
         }
     }
@@ -290,7 +290,7 @@ public class Polygon2D extends Surface
             child = headNode.getChild();
             isTheContainingContourNode = true;
             while(child != null) {
-                if(isContourInsideContour(p2DContour.vertices,child.getData().vertices)) {
+                if(isContourInsideContour(p2DContour.getVertices(),child.getData().getVertices())) {
                     isTheContainingContourNode = false;
                     //findContainingContourNode(p2DContour,child);
                     headNode = child;
@@ -412,21 +412,21 @@ public class Polygon2D extends Surface
                 polPointNext = polygon.get(0);
             else
                 polPointNext = polygon.get(i+1);
-            temp = polPoint.y - polPointNext.y;
+            temp = polPoint.getY() - polPointNext.getY();
             if ( Math.abs(temp) < EPSILON ) { //Horizontal line.
-                if ( Math.abs(point.y - (polPointNext.y + temp / 2)) < EPSILON ) {
-                    if ( (polPointNext.x - point.x) * (point.x - polPoint.x) >= 0 ) {
+                if ( Math.abs(point.getY() - (polPointNext.getY() + temp / 2)) < EPSILON ) {
+                    if ( (polPointNext.getX() - point.getX()) * (point.getX() - polPoint.getX()) >= 0 ) {
                         return 0;
                     }
                 }
             }
-            if ( point.y < polPoint.y != point.y < polPointNext.y ) {
-                temp = ((polPointNext.x - polPoint.x) * (point.y - polPoint.y)
-                        / (polPointNext.y - polPoint.y) + polPoint.x);
-                if ( Math.abs(point.x - temp) < EPSILON ) {
+            if ( point.getY() < polPoint.getY() != point.getY() < polPointNext.getY() ) {
+                temp = ((polPointNext.getX() - polPoint.getX()) * (point.getY() - polPoint.getY())
+                        / (polPointNext.getY() - polPoint.getY()) + polPoint.getX());
+                if ( Math.abs(point.getX() - temp) < EPSILON ) {
                     return 0;
                 }
-                if ( point.x < temp ) {
+                if ( point.getX() < temp ) {
                     isInside = !isInside;
                 }
             }
@@ -436,5 +436,15 @@ public class Polygon2D extends Surface
         } else {
             return -1;
         }
+    }
+
+    public List<_Polygon2DContour> getLoops()
+    {
+        return loops;
+    }
+
+    public void setLoops(List<_Polygon2DContour> value)
+    {
+        loops = value;
     }
 }

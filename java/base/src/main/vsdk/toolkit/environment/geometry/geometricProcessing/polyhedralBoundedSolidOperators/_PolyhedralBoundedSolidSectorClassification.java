@@ -26,12 +26,52 @@ public class _PolyhedralBoundedSolidSectorClassification
     public static final int CROSSING_EDGE = 30;
     public static final int UNDEFINED = 40;
 
-    public _PolyhedralBoundedSolidHalfEdge sector;
-    public int classification;
+    private _PolyhedralBoundedSolidHalfEdge sector;
+    private int classification;
 
     // Following attributes are not taken from [MANT1988], and all operations
     // on them are fine tunning options aditional to original algorithm.
-    public boolean isWide = false;
-    public Vector3Dd position;
-    public int situation = UNDEFINED;
+    private boolean wide = false;
+    private Vector3Dd position;
+    private int situation = UNDEFINED;
+
+    public _PolyhedralBoundedSolidHalfEdge getSector() {
+        return sector;
+    }
+
+    public void setSector(_PolyhedralBoundedSolidHalfEdge value) {
+        sector = value;
+    }
+
+    public int getClassification() {
+        return classification;
+    }
+
+    public void setClassification(int value) {
+        classification = value;
+    }
+
+    public boolean isWide() {
+        return wide;
+    }
+
+    public void setWide(boolean value) {
+        wide = value;
+    }
+
+    public Vector3Dd getPosition() {
+        return position;
+    }
+
+    public void setPosition(Vector3Dd value) {
+        position = value;
+    }
+
+    public int getSituation() {
+        return situation;
+    }
+
+    public void setSituation(int value) {
+        situation = value;
+    }
 }

@@ -94,7 +94,7 @@ public class Jogl4DebuggerHudRenderer {
         int stripHeight = Math.min(HUD_HEIGHT, height);
 
         if ( selection != null ) {
-            model.camera.updateVectors();
+            model.getCamera().updateVectors();
             for ( Md2ViewerCornerLabel corner : selection.getCorners() ) {
                 drawLabel(gl, x, y, width, height, corner.getPosition(),
                     corner.getText(), corner.isEmphasized());
@@ -128,10 +128,10 @@ public class Jogl4DebuggerHudRenderer {
 
     private String animationMessage()
     {
-        Md2Mesh md2Mesh = model.md2Mesh;
+        Md2Mesh md2Mesh = model.getMd2Mesh();
         int totalAnimations = Math.max(1, md2Mesh.getMaxAnimationInd() + 1);
         int selectedAnimation = Math.min(md2Mesh.getCurrentAnimationInd() + 1, totalAnimations);
-        String animationName = md2Mesh.numFrames > 0 ?
+        String animationName = md2Mesh.getNumFrames() > 0 ?
             md2Mesh.getAnimationName(md2Mesh.getCurrentAnimationInd()) : "";
         return "Selected animation [1, 2]: " + selectedAnimation + "/" + totalAnimations
             + " " + animationName.toUpperCase();
@@ -140,7 +140,7 @@ public class Jogl4DebuggerHudRenderer {
     private String selectedObjectMessage()
     {
         return "Selected object to move with XYZ [3, 4]: " +
-            (model.selectedObject < 0 ? "Camera" : "Light " + (model.selectedObject + 1));
+            (model.getSelectedObject() < 0 ? "Camera" : "Light " + (model.getSelectedObject() + 1));
     }
 
     /** A black strip with a text on the left and another on the right, painted again only when they change. */
@@ -171,7 +171,7 @@ public class Jogl4DebuggerHudRenderer {
     private void drawLabel(GL4 gl, int x, int y, int width, int height,
         Vector3Dd position, String text, boolean emphasized)
     {
-        Vector3Dd pixel = model.camera.projectPoint(position);
+        Vector3Dd pixel = model.getCamera().projectPoint(position);
         if ( pixel == null ) {
             return;
         }

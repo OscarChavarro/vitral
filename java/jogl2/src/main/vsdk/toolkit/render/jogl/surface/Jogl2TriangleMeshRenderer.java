@@ -544,8 +544,8 @@ public class Jogl2TriangleMeshRenderer extends Jogl2Renderer {
                 gl.glNormal3d(-v0.normal.x(), -v0.normal.y(), -v0.normal.z());
             }
 
-            gl.glTexCoord2d(v0.u, v0.v);
-            gl.glVertex3d(v0.position.x(), v0.position.y(), v0.position.z());
+            gl.glTexCoord2d(v0.getU(), v0.getV());
+            gl.glVertex3d(v0.getPosition().x(), v0.getPosition().y(), v0.getPosition().z());
             if ( !flipNormals ) {
                 gl.glNormal3d(v1.normal.x(), v1.normal.y(), v1.normal.z());
             }
@@ -553,17 +553,17 @@ public class Jogl2TriangleMeshRenderer extends Jogl2Renderer {
                 gl.glNormal3d(-v1.normal.x(), -v1.normal.y(), -v1.normal.z());
             }
 
-            gl.glTexCoord2d(v1.u, v1.v);
-            gl.glVertex3d(v1.position.x(), v1.position.y(), v1.position.z());
+            gl.glTexCoord2d(v1.getU(), v1.getV());
+            gl.glVertex3d(v1.getPosition().x(), v1.getPosition().y(), v1.getPosition().z());
             if ( !flipNormals ) {
                 gl.glNormal3d(v2.normal.x(), v2.normal.y(), v2.normal.z());
               }
               else {
                 gl.glNormal3d(-v2.normal.x(), -v2.normal.y(), -v2.normal.z());
             }
-            gl.glTexCoord2d(v2.u, v2.v);
+            gl.glTexCoord2d(v2.getU(), v2.getV());
 
-            gl.glVertex3d(v2.position.x(), v2.position.y(), v2.position.z());
+            gl.glVertex3d(v2.getPosition().x(), v2.getPosition().y(), v2.getPosition().z());
         }
         gl.glEnd();
     }
@@ -594,7 +594,7 @@ public class Jogl2TriangleMeshRenderer extends Jogl2Renderer {
               else {
                 gl.glNormal3d(-v0.normal.x(), -v0.normal.y(), -v0.normal.z());
             }
-            gl.glVertex3d(v0.position.x(), v0.position.y(), v0.position.z());
+            gl.glVertex3d(v0.getPosition().x(), v0.getPosition().y(), v0.getPosition().z());
 
             //-----------------------------------------------------------------
             if ( !flipNormals ) {
@@ -603,7 +603,7 @@ public class Jogl2TriangleMeshRenderer extends Jogl2Renderer {
             else {
                 gl.glNormal3d(-v1.normal.x(), -v1.normal.y(), -v1.normal.z());
             }
-            gl.glVertex3d(v1.position.x(), v1.position.y(), v1.position.z());
+            gl.glVertex3d(v1.getPosition().x(), v1.getPosition().y(), v1.getPosition().z());
 
             //-----------------------------------------------------------------
             if ( !flipNormals ) {
@@ -612,7 +612,7 @@ public class Jogl2TriangleMeshRenderer extends Jogl2Renderer {
               else {
                 gl.glNormal3d(-v2.normal.x(), -v2.normal.y(), -v2.normal.z());
             }
-            gl.glVertex3d(v2.position.x(), v2.position.y(), v2.position.z());
+            gl.glVertex3d(v2.getPosition().x(), v2.getPosition().y(), v2.getPosition().z());
         }
         gl.glEnd();
     }

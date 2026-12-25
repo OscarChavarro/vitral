@@ -50,14 +50,14 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
     }
 
     /// Defined as presented in [MANT1988].10.2.1
-    public _PolyhedralBoundedSolidFace parentFace;
+    private _PolyhedralBoundedSolidFace parentFace;
 
     /// As noted in [MANT1988].10.2.3, consider that there is a special
     /// case for empty loops. Note that this case doesn't affect this
     /// reference.
-    public _PolyhedralBoundedSolidHalfEdge boundaryStartHalfEdge;
+    private _PolyhedralBoundedSolidHalfEdge boundaryStartHalfEdge;
 
-    public CircularArrayList<_PolyhedralBoundedSolidHalfEdge> halfEdgesList;
+    private CircularArrayList<_PolyhedralBoundedSolidHalfEdge> halfEdgesList;
 
     //=================================================================
     public _PolyhedralBoundedSolidLoop(_PolyhedralBoundedSolidFace parent)
@@ -68,7 +68,7 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
     private void init(_PolyhedralBoundedSolidFace parent)
     {
         parentFace = parent;
-        parentFace.boundariesList.add(this);
+        parentFace.getBoundariesList().add(this);
         halfEdgesList =
             new CircularArrayList<_PolyhedralBoundedSolidHalfEdge>();
     }
@@ -106,7 +106,7 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
                 break;
             }
 
-            if ( oldhe.startingVertex.id == a && he.startingVertex.id == b) {
+            if ( oldhe.getStartingVertex().getId() == a && he.getStartingVertex().getId() == b) {
                 return oldhe;
             }
 
@@ -129,7 +129,7 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
                 break;
             }
 
-            if ( oldhe.startingVertex.id == a ) {
+            if ( oldhe.getStartingVertex().getId() == a ) {
                 return oldhe;
             }
 
@@ -158,31 +158,31 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
             he = halfEdgesList.get(i);
             // Degenerate loops can be left behind transiently after lkemr
             // during boolean finishing. They are not traversable via an edge.
-            if ( he.parentEdge == null ) {
+            if ( he.getParentEdge() == null ) {
                 return;
             }
-            edges[i] = he.parentEdge;
+            edges[i] = he.getParentEdge();
             sides[i] = false;
-            if ( he.parentEdge.rightHalf == he ) {
+            if ( he.getParentEdge().getRightHalf() == he ) {
                 sides[i] = true;
             }
         }
 
         for ( i = 1; i < halfEdgesList.size(); i++ ) {
-            halfEdgesList.get(i).parentEdge = edges[i-1];
+            halfEdgesList.get(i).setParentEdge(edges[i-1]);
             if ( sides[i-1] ) {
-                edges[i-1].rightHalf = halfEdgesList.get(i);
+                edges[i-1].setRightHalf(halfEdgesList.get(i));
             }
             else {
-                edges[i-1].leftHalf = halfEdgesList.get(i);
+                edges[i-1].setLeftHalf(halfEdgesList.get(i));
             }
         }
-        halfEdgesList.get(0).parentEdge = edges[i-1];
+        halfEdgesList.get(0).setParentEdge(edges[i-1]);
         if ( sides[i-1] ) {
-            edges[i-1].rightHalf = halfEdgesList.get(0);
+            edges[i-1].setRightHalf(halfEdgesList.get(0));
         }
         else {
-            edges[i-1].leftHalf = halfEdgesList.get(0);
+            edges[i-1].setLeftHalf(halfEdgesList.get(0));
         }
 
         //-----------------------------------------------------------------
@@ -194,8 +194,33 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
     {
         String msg;
 
-        msg = "Loop, parent face " + parentFace.id;
+        msg = "Loop, parent face " + parentFace.getId();
 
         return msg;
+    }
+
+    public _PolyhedralBoundedSolidFace getParentFace()
+    {
+        return parentFace;
+    }
+
+    public void setParentFace(_PolyhedralBoundedSolidFace value)
+    {
+        parentFace = value;
+    }
+
+    public _PolyhedralBoundedSolidHalfEdge getBoundaryStartHalfEdge()
+    {
+        return boundaryStartHalfEdge;
+    }
+
+    public void setBoundaryStartHalfEdge(_PolyhedralBoundedSolidHalfEdge value)
+    {
+        boundaryStartHalfEdge = value;
+    }
+
+    public CircularArrayList<_PolyhedralBoundedSolidHalfEdge> getHalfEdgesList()
+    {
+        return halfEdgesList;
     }
 }

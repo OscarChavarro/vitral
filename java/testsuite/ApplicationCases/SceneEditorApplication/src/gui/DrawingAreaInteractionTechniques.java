@@ -122,8 +122,8 @@ public class DrawingAreaInteractionTechniques
 
         selectionEditor = new SceneSelectionEditor(scene);
         scenePicker = new ScenePicker(scene);
-        qualitySelection = scene.qualityTemplate;
-        interactionTechniques = new ViewportInteractionTechniques(scene.camera, qualitySelection);
+        qualitySelection = scene.getQualityTemplate();
+        interactionTechniques = new ViewportInteractionTechniques(scene.getCamera(), qualitySelection);
         viewportSetTechniques = new ViewportSetInteractionTechniques(viewportSet);
         rayGizmoTechniques = new RayGizmoInteractionTechniques(model.getRayGizmo());
         mapToggles = new SelectedBodyMapToggles();
@@ -574,7 +574,7 @@ public class DrawingAreaInteractionTechniques
             boolean composite = (m & MouseEvent.CTRL_DOWN_MASK) != 0;
             MouseEvent viewportEvent = toViewportEvent(event, mouseView);
 
-            scene.activeCamera = mouseView.getActiveCamera();
+            scene.setActiveCamera(mouseView.getActiveCamera());
 
             // A press over a gizmo handle grabs the gizmo: the ray selection
             // is skipped, so the whole selected group is kept
@@ -1091,13 +1091,13 @@ public class DrawingAreaInteractionTechniques
 
         switch ( mode ) {
           case SELECT:
-            if ( event.unicodeId == KeyEvent.KEY_NONE ) {
-                if ( event.keycode == KeyEvent.KEY_LEFT ) {
+            if ( event.getUnicodeId() == KeyEvent.KEY_NONE ) {
+                if ( event.getKeycode() == KeyEvent.KEY_LEFT ) {
                     cancelInputGizmoEditing();
                     selectionEditor.selectPrevious();
                     reportObjectSelection();
                 }
-                else if ( event.keycode == KeyEvent.KEY_RIGHT ) {
+                else if ( event.getKeycode() == KeyEvent.KEY_RIGHT ) {
                     cancelInputGizmoEditing();
                     selectionEditor.selectNext();
                     reportObjectSelection();
@@ -1150,7 +1150,7 @@ public class DrawingAreaInteractionTechniques
     {
         int apparentSize;
 
-        switch ( event.keycode ) {
+        switch ( event.getKeycode() ) {
           case KeyEvent.KEY_ESC:
             listener.closeRequested();
             break;
@@ -1187,13 +1187,13 @@ public class DrawingAreaInteractionTechniques
     */
     private void processCharacterKeyPressedEvent(KeyEvent event)
     {
-        if ( event.unicodeId == KeyEvent.KEY_NONE ) {
+        if ( event.getUnicodeId() == KeyEvent.KEY_NONE ) {
             return;
         }
 
         SimpleBody body;
 
-        switch ( event.unicodeId ) {
+        switch ( event.getUnicodeId() ) {
           case 'T':
             body = selectionEditor.getFirstSelectedBody();
             if ( body != null ) {
@@ -1220,7 +1220,7 @@ public class DrawingAreaInteractionTechniques
             break;
           case 'w':
             // Alt+w (maximize viewport) is a viewport set command
-            if ( (event.modifierMask & KeyEvent.MASK_ALT) == 0 ) {
+            if ( (event.getModifierMask() & KeyEvent.MASK_ALT) == 0 ) {
                 switchMode(InteractionMode.TRANSLATE,
                     "Translation mode interaction - click mouse to select objects, X, Y, Z keys and gizmo to move it.");
             }
@@ -1247,7 +1247,7 @@ public class DrawingAreaInteractionTechniques
 
     private void printBodyNames()
     {
-        ArrayList<SimpleBody> bodies = scene.scene.getSimpleBodies();
+        ArrayList<SimpleBody> bodies = scene.getScene().getSimpleBodies();
         String name;
         int i;
 
@@ -1379,8 +1379,8 @@ public class DrawingAreaInteractionTechniques
     */
     private static boolean isControlLetterChord(KeyEvent event)
     {
-        return (event.modifierMask & KeyEvent.MASK_CTRL) != 0 &&
-            event.keycode >= KeyEvent.KEY_A && event.keycode <= KeyEvent.KEY_z;
+        return (event.getModifierMask() & KeyEvent.MASK_CTRL) != 0 &&
+            event.getKeycode() >= KeyEvent.KEY_A && event.getKeycode() <= KeyEvent.KEY_z;
     }
 
     /**
@@ -1405,7 +1405,7 @@ public class DrawingAreaInteractionTechniques
     */
     private static String keyOperationName(InteractionMode mode, KeyEvent event)
     {
-        if ( event.keycode == KeyEvent.KEY_DELETE ) {
+        if ( event.getKeycode() == KeyEvent.KEY_DELETE ) {
             return "Deletion";
         }
         return sceneOperationName(mode);

@@ -165,7 +165,7 @@ public final class PlanarFaceTable {
                      inOutBestDistance[0], candidate, scratch.candidateUv) && filter.accepts(i) ) {
                 found = i;
                 hit.assign(candidate);
-                inOutBestDistance[0] = candidate.distance;
+                inOutBestDistance[0] = candidate.getDistance();
                 if ( anyHit ) {
                     break;
                 }
@@ -206,13 +206,13 @@ public final class PlanarFaceTable {
                           : PlanarFaceParametrization.quadrilateral(a, b, table, value + PLANE_VALUES, uv)) ) {
             return false;
         }
-        hit.side = back ? PlanarFace.Side.BACK : PlanarFace.Side.FRONT;
-        hit.distance = distance;
-        hit.pointX = x;
-        hit.pointY = y;
-        hit.pointZ = z;
-        hit.u = uv.x;
-        hit.v = uv.y;
+        hit.setSide(back ? PlanarFace.Side.BACK : PlanarFace.Side.FRONT);
+        hit.setDistance(distance);
+        hit.setPointX(x);
+        hit.setPointY(y);
+        hit.setPointZ(z);
+        hit.setU(uv.x());
+        hit.setV(uv.y());
         return true;
     }
 }

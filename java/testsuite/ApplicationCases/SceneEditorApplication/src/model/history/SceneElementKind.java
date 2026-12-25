@@ -27,13 +27,13 @@ public enum SceneElementKind
     {
         switch ( this ) {
           case BODY:
-            return scene.scene.getSimpleBodies();
+            return scene.getScene().getSimpleBodies();
           case LIGHT:
-            return scene.scene.getLights();
+            return scene.getScene().getLights();
           case CAMERA:
-            return scene.scene.getCameras();
+            return scene.getScene().getCameras();
           default:
-            return scene.debugThingGroups;
+            return scene.getDebugThingGroups();
         }
     }
 
@@ -46,11 +46,11 @@ public enum SceneElementKind
     {
         switch ( this ) {
           case BODY:
-            return scene.selectedThings;
+            return scene.getSelectedThings();
           case LIGHT:
-            return scene.selectedLights;
+            return scene.getSelectedLights();
           case DEBUG_GROUP:
-            return scene.selectedDebugThingGroups;
+            return scene.getSelectedDebugThingGroups();
           default:
             return null;
         }

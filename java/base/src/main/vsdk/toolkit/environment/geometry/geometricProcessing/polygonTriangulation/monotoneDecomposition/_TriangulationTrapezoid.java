@@ -9,18 +9,18 @@ final class _TriangulationTrapezoid {
     // logic compares these fields with > 0 / <= 0, so 0 behaves as "absent"
     // while keeping segmentAt() in bounds for degenerate trapezoids (a negative
     // sentinel would index out of the segment table and crash).
-    int leftSegmentIndex = 0;
-    int rightSegmentIndex = 0;
-    Vector2Dd upperPoint = new Vector2Dd();
-    Vector2Dd lowerPoint = new Vector2Dd();
-    int upperLeftTrapezoidIndex;
-    int upperRightTrapezoidIndex;
-    int lowerLeftTrapezoidIndex;
-    int lowerRightTrapezoidIndex;
-    _TriangulationTrapezoidQueryNode sinkNode;
-    int savedUpperNeighborIndex;
-    int savedUpperNeighborSide;
-    int status = 1;
+    private int leftSegmentIndex = 0;
+    private int rightSegmentIndex = 0;
+    private Vector2Dd upperPoint = new Vector2Dd();
+    private Vector2Dd lowerPoint = new Vector2Dd();
+    private int upperLeftTrapezoidIndex;
+    private int upperRightTrapezoidIndex;
+    private int lowerLeftTrapezoidIndex;
+    private int lowerRightTrapezoidIndex;
+    private _TriangulationTrapezoidQueryNode sinkNode;
+    private int savedUpperNeighborIndex;
+    private int savedUpperNeighborSide;
+    private int status = 1;
 
     void copyFrom(_TriangulationTrapezoid other) {
         leftSegmentIndex = other.leftSegmentIndex;
@@ -45,9 +45,97 @@ final class _TriangulationTrapezoid {
         if (((upperLeftTrapezoidIndex <= 0) && (upperRightTrapezoidIndex <= 0)) ||
             ((lowerLeftTrapezoidIndex <= 0) && (lowerRightTrapezoidIndex <= 0))) {
             return _Construct.greaterThan(
-                _Construct.segmentAt(rightBoundarySegmentIndex).endPoint,
-                _Construct.segmentAt(rightBoundarySegmentIndex).startPoint) ? 1 : 0;
+                _Construct.segmentAt(rightBoundarySegmentIndex).getEndPoint(),
+                _Construct.segmentAt(rightBoundarySegmentIndex).getStartPoint()) ? 1 : 0;
         }
         return 0;
+    }
+
+    public int getLeftSegmentIndex() {
+        return leftSegmentIndex;
+    }
+
+    public void setLeftSegmentIndex(int value) {
+        leftSegmentIndex = value;
+    }
+
+    public int getRightSegmentIndex() {
+        return rightSegmentIndex;
+    }
+
+    public void setRightSegmentIndex(int value) {
+        rightSegmentIndex = value;
+    }
+
+    public Vector2Dd getUpperPoint() {
+        return upperPoint;
+    }
+
+    public Vector2Dd getLowerPoint() {
+        return lowerPoint;
+    }
+
+    public int getUpperLeftTrapezoidIndex() {
+        return upperLeftTrapezoidIndex;
+    }
+
+    public void setUpperLeftTrapezoidIndex(int value) {
+        upperLeftTrapezoidIndex = value;
+    }
+
+    public int getUpperRightTrapezoidIndex() {
+        return upperRightTrapezoidIndex;
+    }
+
+    public void setUpperRightTrapezoidIndex(int value) {
+        upperRightTrapezoidIndex = value;
+    }
+
+    public int getLowerLeftTrapezoidIndex() {
+        return lowerLeftTrapezoidIndex;
+    }
+
+    public void setLowerLeftTrapezoidIndex(int value) {
+        lowerLeftTrapezoidIndex = value;
+    }
+
+    public int getLowerRightTrapezoidIndex() {
+        return lowerRightTrapezoidIndex;
+    }
+
+    public void setLowerRightTrapezoidIndex(int value) {
+        lowerRightTrapezoidIndex = value;
+    }
+
+    public _TriangulationTrapezoidQueryNode getSinkNode() {
+        return sinkNode;
+    }
+
+    public void setSinkNode(_TriangulationTrapezoidQueryNode value) {
+        sinkNode = value;
+    }
+
+    public int getSavedUpperNeighborIndex() {
+        return savedUpperNeighborIndex;
+    }
+
+    public void setSavedUpperNeighborIndex(int value) {
+        savedUpperNeighborIndex = value;
+    }
+
+    public int getSavedUpperNeighborSide() {
+        return savedUpperNeighborSide;
+    }
+
+    public void setSavedUpperNeighborSide(int value) {
+        savedUpperNeighborSide = value;
+    }
+
+    public int getStatus() {
+        return status;
+    }
+
+    public void setStatus(int value) {
+        status = value;
     }
 }

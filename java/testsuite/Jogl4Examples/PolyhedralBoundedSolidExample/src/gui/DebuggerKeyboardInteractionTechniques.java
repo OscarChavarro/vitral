@@ -34,7 +34,7 @@ public class DebuggerKeyboardInteractionTechniques
         boolean repaint = false;
         boolean handled = false;
 
-        if ( event.keycode == KeyEvent.KEY_ESC ) {
+        if ( event.getKeycode() == KeyEvent.KEY_ESC ) {
             actions.requestExit();
             return false;
         }
@@ -47,7 +47,7 @@ public class DebuggerKeyboardInteractionTechniques
             repaint = true;
         }
 
-        switch (event.keycode) {
+        switch (event.getKeycode()) {
             // Show vertex numbers
             case KeyEvent.KEY_v -> {
                 model.setDebugVertices(model.notDebugVertices());
@@ -232,20 +232,20 @@ public class DebuggerKeyboardInteractionTechniques
             new LinkedHashSet<_PolyhedralBoundedSolidFace>();
         result.add(selectedFace);
 
-        for ( int i = 0; i < selectedFace.boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = selectedFace.boundariesList.get(i);
-            if ( loop == null || loop.boundaryStartHalfEdge == null ) {
+        for ( int i = 0; i < selectedFace.getBoundariesList().size(); i++ ) {
+            _PolyhedralBoundedSolidLoop loop = selectedFace.getBoundariesList().get(i);
+            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
 
-            _PolyhedralBoundedSolidHalfEdge start = loop.boundaryStartHalfEdge;
+            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
             _PolyhedralBoundedSolidHalfEdge he = start;
             do {
                 _PolyhedralBoundedSolidHalfEdge mirror = he.mirrorHalfEdge();
                 if ( mirror != null &&
-                     mirror.parentLoop != null &&
-                     mirror.parentLoop.parentFace != null ) {
-                    result.add(mirror.parentLoop.parentFace);
+                     mirror.getParentLoop() != null &&
+                     mirror.getParentLoop().getParentFace() != null ) {
+                    result.add(mirror.getParentLoop().getParentFace());
                 }
                 he = he.next();
             } while ( he != start );
@@ -261,7 +261,7 @@ public class DebuggerKeyboardInteractionTechniques
         StringBuilder msg = new StringBuilder();
 
         msg.append("= POLYHEDRAL BOUNDED SOLID STRUCTURE (FILTERED) ===============================\n");
-        msg.append("= showing face [").append(selectedFace.id)
+        msg.append("= showing face [").append(selectedFace.getId())
             .append("] and neighbors sharing an edge\n");
         msg.append("= total faces in solid: ").append(solid.getPolygonsList().size())
             .append(", printed: ").append(facesToPrint.size()).append("\n");
@@ -273,8 +273,8 @@ public class DebuggerKeyboardInteractionTechniques
                 continue;
             }
             msg.append("  - ").append(face).append("\n");
-            for ( int j = 0; j < face.boundariesList.size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.boundariesList.get(j);
+            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
+                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
                 _PolyhedralBoundedSolidHalfEdge he;
                 _PolyhedralBoundedSolidHalfEdge heStart;
 
@@ -282,7 +282,7 @@ public class DebuggerKeyboardInteractionTechniques
                 msg.append("      | HeID  | StartVertex | End Vertex | nccw He | pccw He | parentEdge | mirror He | neighbor face\n");
                 msg.append("      +-------+-------------+------------+---------+---------+------------+-----------+-------------+\n");
 
-                he = loop.boundaryStartHalfEdge;
+                he = loop.getBoundaryStartHalfEdge();
                 if ( he == null ) {
                     msg.append("<Loop without starting half-edge!>\n");
                     continue;
@@ -296,27 +296,27 @@ public class DebuggerKeyboardInteractionTechniques
                     }
 
                     msg.append("      | ")
-                        .append(intPreSpaces(he.id, 4))
-                        .append((he == loop.boundaryStartHalfEdge) ? "*" : " ")
+                        .append(intPreSpaces(he.getId(), 4))
+                        .append((he == loop.getBoundaryStartHalfEdge()) ? "*" : " ")
                         .append(" | ")
-                        .append(intPreSpaces(he.startingVertex.id, 11))
+                        .append(intPreSpaces(he.getStartingVertex().getId(), 11))
                         .append(" | ")
-                        .append(intPreSpaces(he.next().startingVertex.id, 10))
+                        .append(intPreSpaces(he.next().getStartingVertex().getId(), 10))
                         .append(" | ")
-                        .append(intPreSpaces(he.next().id, 7))
+                        .append(intPreSpaces(he.next().getId(), 7))
                         .append(" | ")
-                        .append(intPreSpaces(he.previous().id, 7))
+                        .append(intPreSpaces(he.previous().getId(), 7))
                         .append(" | ");
-                    msg.append((he.parentEdge != null) ?
-                        intPreSpaces(he.parentEdge.id, 10) : "    <null>");
+                    msg.append((he.getParentEdge() != null) ?
+                        intPreSpaces(he.getParentEdge().getId(), 10) : "    <null>");
                     msg.append(" | ");
                     if ( he.mirrorHalfEdge() != null &&
-                         he.mirrorHalfEdge().parentLoop != null &&
-                         he.mirrorHalfEdge().parentLoop.parentFace != null ) {
-                        msg.append(intPreSpaces(he.mirrorHalfEdge().id, 9))
+                         he.mirrorHalfEdge().getParentLoop() != null &&
+                         he.mirrorHalfEdge().getParentLoop().getParentFace() != null ) {
+                        msg.append(intPreSpaces(he.mirrorHalfEdge().getId(), 9))
                             .append(" | ")
                             .append(intPreSpaces(
-                                he.mirrorHalfEdge().parentLoop.parentFace.id, 11))
+                                he.mirrorHalfEdge().getParentLoop().getParentFace().getId(), 11))
                             .append(" | ");
                     }
                     else {

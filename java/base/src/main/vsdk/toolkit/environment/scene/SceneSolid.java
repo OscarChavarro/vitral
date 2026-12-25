@@ -515,8 +515,8 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     final RaySolidQueryStatus status = geometry.classifyRay(localRay, query, result);
     if (status != RaySolidQueryStatus.Supported) { result.clear(); return status; }
     final RayInstanceStep step = new RayInstanceStep(this, childToParent, parentToChild);
-    for (int i = 0; i < result.boundaries.size(); i++) {
-        if (!result.boundaries.get(i).appendInstance(step)) {
+    for (int i = 0; i < result.getBoundaries().size(); i++) {
+        if (!result.getBoundaries().get(i).appendInstance(step)) {
             result.clear();
             return RaySolidQueryStatus.Indeterminate;
         }

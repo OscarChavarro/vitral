@@ -67,7 +67,7 @@ class PolyhedralBoundedSolidDebugPainterTest
         PolyhedralBoundedSolid solid = createCube();
         Gizmo3DDrawList list = new Gizmo3DDrawList();
 
-        solid.getEdgesList().get(0).debugColor = new ColorRgb(0, 1, 0);
+        solid.getEdgesList().get(0).setDebugColor(new ColorRgb(0, 1, 0));
 
         // Action
         PolyhedralBoundedSolidDebugPainter.paintEdges(list, solid);

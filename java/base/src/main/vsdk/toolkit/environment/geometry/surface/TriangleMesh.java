@@ -326,15 +326,15 @@ public class TriangleMesh extends Surface implements Cloneable {
         if (hit == null || !hit.needsAnySurfaceData()) return;
         hit.beginDetailEvaluation();
         if (hit.needsPoint()) {
-            hit.point = ray.getOrigin().add(ray.getDirection().multiply(t));
+            hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
             hit.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         if (hit.needsNormal()) {
             final Vector3Dd normal = p1.subtract(p0).crossProduct(p2.subtract(p0));
             final double squared = normal.dotProduct(normal);
             if (Double.isFinite(squared) && squared > 0) {
-                hit.normal = squared < VSDK.EPSILON ? normal.multiply(1.0/Math.sqrt(squared)) : normal.normalized();
-                if (normalReversed) hit.normal = hit.normal.multiply(-1);
+                hit.setNormal(squared < VSDK.EPSILON ? normal.multiply(1.0/Math.sqrt(squared)) : normal.normalized());
+                if (normalReversed) hit.setNormal(hit.getNormal().multiply(-1));
                 hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
@@ -344,7 +344,7 @@ public class TriangleMesh extends Surface implements Cloneable {
             final double texU = w*vertexUvs[a*2] + u*vertexUvs[b*2] + v*vertexUvs[c*2];
             final double texV = w*vertexUvs[a*2+1] + u*vertexUvs[b*2+1] + v*vertexUvs[c*2+1];
             if (Double.isFinite(texU) && Double.isFinite(texV)) {
-                hit.u = texU; hit.v = texV; hit.markDetailAvailable(RayHit.DETAIL_UV);
+                hit.setU(texU); hit.setV(texV); hit.markDetailAvailable(RayHit.DETAIL_UV);
             }
         }
     }
@@ -392,23 +392,23 @@ public class TriangleMesh extends Surface implements Cloneable {
         RayHit hit)
     {
         if (hit != null) hit.clear();
-        if (hit == null || boundary.geometry != this || boundary.surfaceIndex < 0 ||
-            boundary.surfaceIndex >= getNumTriangles() || !Double.isFinite(boundary.t))
+        if (hit == null || boundary.getGeometry() != this || boundary.getSurfaceIndex() < 0 ||
+            boundary.getSurfaceIndex() >= getNumTriangles() || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-        final int face = (int)boundary.surfaceIndex;
+        final int face = (int)boundary.getSurfaceIndex();
         Vector3Dd[] p = new Vector3Dd[3];
         if (!getTrianglePoints(face, p)) return RayFirstHitStatus.Indeterminate;
         double[] t = {0}, u = {0}, v = {0};
         final RayFirstHitStatus status = Triangle.queryIntersection(ray, p[0], p[1], p[2],
-            new RayCrossingQuery(boundary.t, boundary.t), t, u, v);
+            new RayCrossingQuery(boundary.getT(), boundary.getT()), t, u, v);
         if (status != RayFirstHitStatus.Hit) return status;
         final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t[0]));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
             !Double.isFinite(point.z())) return RayFirstHitStatus.Indeterminate;
         hit.setHitDistance(t[0]);
         if (hit.shouldStoreRay()) hit.setRay(ray.withT(t[0]));
-        fillTypedDetail(ray, t[0], face, u[0], v[0], p[0], p[1], p[2], boundary.normalReversed, hit);
+        fillTypedDetail(ray, t[0], face, u[0], v[0], p[0], p[1], p[2], boundary.isNormalReversed(), hit);
         return RayFirstHitStatus.Hit;
     }
 
@@ -448,7 +448,7 @@ public class TriangleMesh extends Surface implements Cloneable {
         }
         for (int i = 0; i < depths.size(); ++i) {
             RayCrossing event = new RayCrossing(depths.get(i), this, RayCrossingKind.Unclassified);
-            event.surfaceIndex = faces.get(i);
+            event.setSurfaceIndex(faces.get(i));
             sink.crossing(event);
         }
         return RayCrossingSupport.Supported;
@@ -459,27 +459,27 @@ public class TriangleMesh extends Surface implements Cloneable {
     }
 
     public void getVertexAt(int i, Vertex vertex) {
-        vertex.position = vertex.position.withX(vertexPositions[3*i]);
-        vertex.position = vertex.position.withY(vertexPositions[3*i+1]);
-        vertex.position = vertex.position.withZ(vertexPositions[3*i+2]);
+        vertex.setPosition(vertex.getPosition().withX(vertexPositions[3*i]));
+        vertex.setPosition(vertex.getPosition().withY(vertexPositions[3*i+1]));
+        vertex.setPosition(vertex.getPosition().withZ(vertexPositions[3*i+2]));
         if ( vertexNormals != null ) {
             vertex.normal = vertex.normal.withX(vertexNormals[3*i]);
             vertex.normal = vertex.normal.withY(vertexNormals[3*i+1]);
             vertex.normal = vertex.normal.withZ(vertexNormals[3*i+2]);
         }
         if ( vertexBinormals != null ) {
-            vertex.binormal = vertex.binormal.withX(vertexBinormals[3*i]);
-            vertex.binormal = vertex.binormal.withY(vertexBinormals[3*i+1]);
-            vertex.binormal = vertex.binormal.withZ(vertexBinormals[3*i+2]);
+            vertex.setBinormal(vertex.getBinormal().withX(vertexBinormals[3*i]));
+            vertex.setBinormal(vertex.getBinormal().withY(vertexBinormals[3*i+1]));
+            vertex.setBinormal(vertex.getBinormal().withZ(vertexBinormals[3*i+2]));
         }
         if ( vertexTangents != null ) {
-            vertex.tangent = vertex.tangent.withX(vertexTangents[3*i]);
-            vertex.tangent = vertex.tangent.withY(vertexTangents[3*i+1]);
-            vertex.tangent = vertex.tangent.withZ(vertexTangents[3*i+2]);
+            vertex.setTangent(vertex.getTangent().withX(vertexTangents[3*i]));
+            vertex.setTangent(vertex.getTangent().withY(vertexTangents[3*i+1]));
+            vertex.setTangent(vertex.getTangent().withZ(vertexTangents[3*i+2]));
         }
         if ( vertexUvs != null ) {
-            vertex.u = vertexUvs[2*i];
-            vertex.v = vertexUvs[2*i+1];
+            vertex.setU(vertexUvs[2*i]);
+            vertex.setV(vertexUvs[2*i+1]);
         }
     }
 
@@ -601,27 +601,27 @@ public class TriangleMesh extends Surface implements Cloneable {
         }
 
         for ( i = 0; i < n; i++ ) {
-            vertexPositions[3*i] = vertexes[i].position.x();
-            vertexPositions[3*i+1] = vertexes[i].position.y();
-            vertexPositions[3*i+2] = vertexes[i].position.z();
+            vertexPositions[3*i] = vertexes[i].getPosition().x();
+            vertexPositions[3*i+1] = vertexes[i].getPosition().y();
+            vertexPositions[3*i+2] = vertexes[i].getPosition().z();
             if ( vertexNormals != null ) {
                 vertexNormals[3*i] = vertexes[i].normal.x();
                 vertexNormals[3*i+1] = vertexes[i].normal.y();
                 vertexNormals[3*i+2] = vertexes[i].normal.z();
             }
             if ( vertexBinormals != null ) {
-                vertexBinormals[3*i] = vertexes[i].binormal.x();
-                vertexBinormals[3*i+1] = vertexes[i].binormal.y();
-                vertexBinormals[3*i+2] = vertexes[i].binormal.z();
+                vertexBinormals[3*i] = vertexes[i].getBinormal().x();
+                vertexBinormals[3*i+1] = vertexes[i].getBinormal().y();
+                vertexBinormals[3*i+2] = vertexes[i].getBinormal().z();
             }
             if ( vertexTangents != null ) {
-                vertexTangents[3*i] = vertexes[i].tangent.x();
-                vertexTangents[3*i+1] = vertexes[i].tangent.y();
-                vertexTangents[3*i+2] = vertexes[i].tangent.z();
+                vertexTangents[3*i] = vertexes[i].getTangent().x();
+                vertexTangents[3*i+1] = vertexes[i].getTangent().y();
+                vertexTangents[3*i+2] = vertexes[i].getTangent().z();
             }
             if ( vertexUvs != null ) {
-                vertexUvs[2*i] = vertexes[i].u;
-                vertexUvs[2*i+1] = vertexes[i].v;
+                vertexUvs[2*i] = vertexes[i].getU();
+                vertexUvs[2*i+1] = vertexes[i].getV();
             }
         }
     }
@@ -675,27 +675,27 @@ public class TriangleMesh extends Surface implements Cloneable {
     */
     public void setVertexAt(int i, Vertex vertex) {
         accelerationStructure = null;
-        vertexPositions[3*i] = vertex.position.x();
-        vertexPositions[3*i+1] = vertex.position.y();
-        vertexPositions[3*i+2] = vertex.position.z();
+        vertexPositions[3*i] = vertex.getPosition().x();
+        vertexPositions[3*i+1] = vertex.getPosition().y();
+        vertexPositions[3*i+2] = vertex.getPosition().z();
         if ( vertexNormals != null ) {
             vertexNormals[3*i] = vertex.normal.x();
             vertexNormals[3*i+1] = vertex.normal.y();
             vertexNormals[3*i+2] = vertex.normal.z();
         }
         if ( vertexBinormals != null ) {
-            vertexBinormals[3*i] = vertex.binormal.x();
-            vertexBinormals[3*i+1] = vertex.binormal.y();
-            vertexBinormals[3*i+2] = vertex.binormal.z();
+            vertexBinormals[3*i] = vertex.getBinormal().x();
+            vertexBinormals[3*i+1] = vertex.getBinormal().y();
+            vertexBinormals[3*i+2] = vertex.getBinormal().z();
         }
         if ( vertexTangents != null ) {
-            vertexTangents[3*i] = vertex.tangent.x();
-            vertexTangents[3*i+1] = vertex.tangent.y();
-            vertexTangents[3*i+2] = vertex.tangent.z();
+            vertexTangents[3*i] = vertex.getTangent().x();
+            vertexTangents[3*i+1] = vertex.getTangent().y();
+            vertexTangents[3*i+2] = vertex.getTangent().z();
         }
         if ( vertexUvs != null ) {
-            vertexUvs[2*i] = vertex.u;
-            vertexUvs[2*i+1] = vertex.v;
+            vertexUvs[2*i] = vertex.getU();
+            vertexUvs[2*i+1] = vertex.getV();
         }
     }
 
@@ -1305,11 +1305,11 @@ public class TriangleMesh extends Surface implements Cloneable {
 
         outHit.setTriangleIndex(triangle);
         outHit.setRay(inRay.withT(hit.getT()));
-        outHit.point = new Vector3Dd(hit.getPoint());
-        outHit.normal = new Vector3Dd(hit.getNormal()).normalized();
-        outHit.tangent = new Vector3Dd();
-        outHit.u = 0;
-        outHit.v = 0;
+        outHit.setPoint(new Vector3Dd(hit.getPoint()));
+        outHit.setNormal(new Vector3Dd(hit.getNormal()).normalized());
+        outHit.setTangent(new Vector3Dd());
+        outHit.setU(0);
+        outHit.setV(0);
 
         interpolateTriangleData(triangle, u, v, outHit, inRay.getDirection());
         outHit.setMaterialIndex(getMaterialIndexOfTriangle(triangle));
@@ -1324,17 +1324,17 @@ public class TriangleMesh extends Surface implements Cloneable {
             int i2 = triangleIndexes[3*triangleIndex+2];
             double w = 1.0 - u - v;
 
-            outHit.normal = new Vector3Dd(
+            outHit.setNormal(new Vector3Dd(
                 w*vertexNormals[3*i0+0] + u*vertexNormals[3*i1+0] + v*vertexNormals[3*i2+0],
                 w*vertexNormals[3*i0+1] + u*vertexNormals[3*i1+1] + v*vertexNormals[3*i2+1],
                 w*vertexNormals[3*i0+2] + u*vertexNormals[3*i1+2] + v*vertexNormals[3*i2+2])
-                .normalized();
-            outHit.u = w*vertexUvs[2*i0+0] + u*vertexUvs[2*i1+0] + v*vertexUvs[2*i2+0];
-            outHit.v = w*vertexUvs[2*i0+1] + u*vertexUvs[2*i1+1] + v*vertexUvs[2*i2+1];
+                .normalized());
+            outHit.setU(w*vertexUvs[2*i0+0] + u*vertexUvs[2*i1+0] + v*vertexUvs[2*i2+0]);
+            outHit.setV(w*vertexUvs[2*i0+1] + u*vertexUvs[2*i1+1] + v*vertexUvs[2*i2+1]);
         }
 
-        if ( outHit.normal.dotProduct(rayDirection) >= 0 ) {
-            outHit.normal = outHit.normal.multiply(-1);
+        if ( outHit.getNormal().dotProduct(rayDirection) >= 0 ) {
+            outHit.setNormal(outHit.getNormal().multiply(-1));
         }
     }
 

@@ -33,75 +33,75 @@ public class JoglDrawingArea implements GLEventListener
 
     public void drawCenterModel(GL2 gl)
     {
-        parent.scene.activeCamera = parent.scene.camera;
+        parent.getScene().setActiveCamera(parent.getScene().getCamera());
         gl.glMatrixMode(gl.GL_MODELVIEW);
         gl.glLoadIdentity();
-        gl.glRotated(parent.angle, 0, 0, 1);
-        JoglSceneRenderer.draw(gl, parent.scene);
+        gl.glRotated(parent.getAngle(), 0, 0, 1);
+        JoglSceneRenderer.draw(gl, parent.getScene());
     }
 
     public void drawLeftModel(GL2 gl)
     {
         //-----------------------------------------------------------------
-        parent.scene.camera.updateVectors();
+        parent.getScene().getCamera().updateVectors();
 
-        Vector3Dd l = new Vector3Dd(parent.scene.camera.getLeft()).normalized();
-        l = l.multiply(parent.scene.eyeDistance/2.0);
-        Vector3Dd p = new Vector3Dd(parent.scene.camera.getPosition());
+        Vector3Dd l = new Vector3Dd(parent.getScene().getCamera().getLeft()).normalized();
+        l = l.multiply(parent.getScene().getEyeDistance()/2.0);
+        Vector3Dd p = new Vector3Dd(parent.getScene().getCamera().getPosition());
 
-        parent.scene.activeCamera = new Camera(parent.scene.camera);
-        parent.scene.activeCamera.setPosition(p.add(l));
+        parent.getScene().setActiveCamera(new Camera(parent.getScene().getCamera()));
+        parent.getScene().getActiveCamera().setPosition(p.add(l));
         
         //-----------------------------------------------------------------
         Matrix4x4d R1;
         Matrix4x4d R2;
         Vector3Dd u;
 
-        u = new Vector3Dd(parent.scene.camera.getUp());
+        u = new Vector3Dd(parent.getScene().getCamera().getUp());
 
-        R1 = parent.scene.camera.getRotation();
+        R1 = parent.getScene().getCamera().getRotation();
         R2 = new Matrix4x4d();
-        R2 = R2.axisRotation(-Math.toRadians(parent.scene.eyeTorsionAngle), u);
+        R2 = R2.axisRotation(-Math.toRadians(parent.getScene().getEyeTorsionAngle()), u);
 
-        parent.scene.activeCamera.setRotation(R2.multiply(R1));
+        parent.getScene().getActiveCamera().setRotation(R2.multiply(R1));
 
         //-----------------------------------------------------------------
         gl.glMatrixMode(gl.GL_MODELVIEW);
         gl.glLoadIdentity();
-        gl.glRotated(parent.angle, 0, 0, 1);
-        JoglSceneRenderer.draw(gl, parent.scene);
+        gl.glRotated(parent.getAngle(), 0, 0, 1);
+        JoglSceneRenderer.draw(gl, parent.getScene());
     }
 
     public void drawRightModel(GL2 gl)
     {
         //-----------------------------------------------------------------
-        parent.scene.camera.updateVectors();
+        parent.getScene().getCamera().updateVectors();
 
-        Vector3Dd l = new Vector3Dd(parent.scene.camera.getLeft()).normalized();
-        l = l.multiply(parent.scene.eyeDistance/2.0);
-        Vector3Dd p = new Vector3Dd(parent.scene.camera.getPosition());
+        Vector3Dd l = new Vector3Dd(parent.getScene().getCamera().getLeft()).normalized();
+        l = l.multiply(parent.getScene().getEyeDistance()/2.0);
+        Vector3Dd p = new Vector3Dd(parent.getScene().getCamera().getPosition());
 
-        parent.scene.activeCamera = new Camera(parent.scene.camera);
-        parent.scene.activeCamera.setPosition(p.subtract(l));
+        parent.getScene().setActiveCamera(new Camera(parent.getScene().getCamera()));
+        parent.getScene().getActiveCamera().setPosition(p.subtract(l));
         
         //-----------------------------------------------------------------
         Matrix4x4d R1;
         Matrix4x4d R2;
         Vector3Dd u;
 
-        u = new Vector3Dd(parent.scene.camera.getUp());
+        u = new Vector3Dd(parent.getScene().getCamera().getUp());
 
-        R1 = parent.scene.camera.getRotation();
+        R1 = parent.getScene().getCamera().getRotation();
         R2 = new Matrix4x4d();
-        R2 = R2.axisRotation(Math.toRadians(parent.scene.eyeTorsionAngle), u);
+        R2 = R2.axisRotation(Math.toRadians(parent.getScene().getEyeTorsionAngle()), u);
 
-        parent.scene.activeCamera.setRotation(R2.multiply(R1));
+        parent.getScene().getActiveCamera().setRotation(R2.multiply(R1));
 
         //-----------------------------------------------------------------
         gl.glMatrixMode(gl.GL_MODELVIEW);
         gl.glLoadIdentity();
-        gl.glRotated(parent.angle, 0, 0, 1);
-        JoglSceneRenderer.draw(gl, parent.scene);
+        gl.glRotated(parent.getAngle(), 0, 0, 1);
+        JoglSceneRenderer.draw(gl, parent.getScene());
     }
 
     /** Called by drawable to initiate drawing */
@@ -114,9 +114,9 @@ public class JoglDrawingArea implements GLEventListener
         gl.glClear(gl.GL_DEPTH_BUFFER_BIT);
 
         //-----------------------------------------------------------------
-        if ( parent.animator != null && parent.animator.isAnimating() &&
-             parent.isRotating ) {
-            parent.angle += 1.0;
+        if ( parent.getAnimator() != null && parent.getAnimator().isAnimating() &&
+             parent.isRotating() ) {
+            parent.setAngle(parent.getAngle() + 1.0);
         }
         //-----------------------------------------------------------------
         if ( stereoStrategy == null ) {

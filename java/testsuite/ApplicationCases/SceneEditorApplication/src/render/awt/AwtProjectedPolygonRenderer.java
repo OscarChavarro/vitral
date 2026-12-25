@@ -96,11 +96,11 @@ public class AwtProjectedPolygonRenderer
     {
         Path2D.Double path = new Path2D.Double(Path2D.WIND_EVEN_ODD);
 
-        for ( _Polygon2DContour loop : polygon.getArea().loops ) {
+        for ( _Polygon2DContour loop : polygon.getArea().getLoops() ) {
             boolean first = true;
-            for ( Vertex2D v : loop.vertices ) {
-                double x = AwtProjectedLineLayerRenderer.toPixelX(v.x, x0, width);
-                double y = AwtProjectedLineLayerRenderer.toPixelY(v.y, y0, height);
+            for ( Vertex2D v : loop.getVertices() ) {
+                double x = AwtProjectedLineLayerRenderer.toPixelX(v.getX(), x0, width);
+                double y = AwtProjectedLineLayerRenderer.toPixelY(v.getY(), y0, height);
                 if ( first ) {
                     path.moveTo(x, y);
                     first = false;

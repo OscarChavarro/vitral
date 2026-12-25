@@ -35,8 +35,8 @@ public final class WardToneMap extends ToneMap
     @Override
     protected void initParameters(ToneMappingContext toneMapOptions)
     {
-        final double realWorldAdaptionLuminance = toneMapOptions.realWorldAdaptionLuminance;
-        final double maximumDisplayLuminance = toneMapOptions.maximumDisplayLuminance;
+        final double realWorldAdaptionLuminance = toneMapOptions.getRealWorldAdaptionLuminance();
+        final double maximumDisplayLuminance = toneMapOptions.getMaximumDisplayLuminance();
 
         // [WARD1994] section "Derivation", p. 418: nominal viewing conditions,
         // display adaptation L_da = L_dmax / 2

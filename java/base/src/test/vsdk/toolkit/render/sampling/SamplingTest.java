@@ -59,8 +59,8 @@ class SamplingTest
     {
         PathVertex vertex = new PathVertex();
         vertex.arrive(0.5, 0.8, 0.4, 4.0);
-        expectDoubleEq(0.08, vertex.geometricFactor);
-        expectDoubleEq(0.05, vertex.pdfFromPrev);
+        expectDoubleEq(0.08, vertex.getGeometricFactor());
+        expectDoubleEq(0.05, vertex.getPdfFromPrev());
         // With one direction density for both ways, only the cosine changes
         expectDoubleEq(PathVertex.areaDensity(0.5, 0.8, 4.0), vertex.previousAreaDensity(0.5, 0.4));
     }

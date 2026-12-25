@@ -593,28 +593,28 @@ class ParallelHiddenLineRendererTest
                                        HiddenLineRenderer.AppelAlgorithmDump expected,
                                        HiddenLineRenderer.AppelAlgorithmDump actual)
     {
-        assertThat(actual.edges.size()).as(what).isEqualTo(expected.edges.size());
-        for ( int i = 0; i < expected.edges.size(); i++ ) {
-            HiddenLineRenderer.AppelEdgeDump e = expected.edges.get(i);
-            HiddenLineRenderer.AppelEdgeDump a = actual.edges.get(i);
+        assertThat(actual.getEdges().size()).as(what).isEqualTo(expected.getEdges().size());
+        for ( int i = 0; i < expected.getEdges().size(); i++ ) {
+            HiddenLineRenderer.AppelEdgeDump e = expected.getEdges().get(i);
+            HiddenLineRenderer.AppelEdgeDump a = actual.getEdges().get(i);
             String edge = what + ", edge dump " + i;
-            assertThat(a.edgeIndex).as(edge).isEqualTo(e.edgeIndex);
-            assertThat(a.edgeTypeName).as(edge).isEqualTo(e.edgeTypeName);
-            assertThat(a.face1Id).as(edge).isEqualTo(e.face1Id);
-            assertThat(a.face2Id).as(edge).isEqualTo(e.face2Id);
-            assertThat(a.start).as(edge).isEqualTo(e.start);
-            assertThat(a.end).as(edge).isEqualTo(e.end);
-            assertThat(a.segments.size()).as(edge).isEqualTo(e.segments.size());
-            for ( int j = 0; j < e.segments.size(); j++ ) {
-                HiddenLineRenderer.AppelSegmentDump es = e.segments.get(j);
-                HiddenLineRenderer.AppelSegmentDump as = a.segments.get(j);
-                assertThat(as.tStart).as(edge).isEqualTo(es.tStart);
-                assertThat(as.tEnd).as(edge).isEqualTo(es.tEnd);
-                assertThat(as.midpoint).as(edge).isEqualTo(es.midpoint);
-                assertThat(as.midpointQuantitativeInvisibility).as(edge)
-                    .isEqualTo(es.midpointQuantitativeInvisibility);
-                assertThat(as.classification).as(edge)
-                    .isEqualTo(es.classification);
+            assertThat(a.getEdgeIndex()).as(edge).isEqualTo(e.getEdgeIndex());
+            assertThat(a.getEdgeTypeName()).as(edge).isEqualTo(e.getEdgeTypeName());
+            assertThat(a.getFace1Id()).as(edge).isEqualTo(e.getFace1Id());
+            assertThat(a.getFace2Id()).as(edge).isEqualTo(e.getFace2Id());
+            assertThat(a.getStart()).as(edge).isEqualTo(e.getStart());
+            assertThat(a.getEnd()).as(edge).isEqualTo(e.getEnd());
+            assertThat(a.getSegments().size()).as(edge).isEqualTo(e.getSegments().size());
+            for ( int j = 0; j < e.getSegments().size(); j++ ) {
+                HiddenLineRenderer.AppelSegmentDump es = e.getSegments().get(j);
+                HiddenLineRenderer.AppelSegmentDump as = a.getSegments().get(j);
+                assertThat(as.getTStart()).as(edge).isEqualTo(es.getTStart());
+                assertThat(as.getTEnd()).as(edge).isEqualTo(es.getTEnd());
+                assertThat(as.getMidpoint()).as(edge).isEqualTo(es.getMidpoint());
+                assertThat(as.getMidpointQuantitativeInvisibility()).as(edge)
+                    .isEqualTo(es.getMidpointQuantitativeInvisibility());
+                assertThat(as.getClassification()).as(edge)
+                    .isEqualTo(es.getClassification());
             }
         }
     }

@@ -56,9 +56,9 @@ class ArrowTest
         // Assert
         assertThat(hasHit && hasDistance && hasRay).isTrue();
         assertThat(arrow.doIntersectionFirstHit(ray, null)).isTrue();
-        assertNear(hit.point, point);
-        assertNear(hit.normal, new Vector3Dd(nx, ny, nz).normalized());
-        assertNear(detail.point, point);
+        assertNear(hit.getPoint(), point);
+        assertNear(hit.getNormal(), new Vector3Dd(nx, ny, nz).normalized());
+        assertNear(detail.getPoint(), point);
         assertThat(hit.getRay().getT()).isCloseTo(t, within(EPSILON));
         assertThat(distanceHit.getHitDistance()).isCloseTo(t, within(EPSILON));
         assertThat(rayHit.getRay().getT()).isCloseTo(t, within(EPSILON));

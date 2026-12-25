@@ -19,7 +19,7 @@ public class ShadersKeyboardInteractionTechniques
         ShadersModel model,
         Actions actions)
     {
-        if ( event.keycode == KeyEvent.KEY_ESC ) {
+        if ( event.getKeycode() == KeyEvent.KEY_ESC ) {
             actions.requestExit();
             return false;
         }
@@ -38,7 +38,7 @@ public class ShadersKeyboardInteractionTechniques
         }
 
         Vector3Dd lp = light.getPosition();
-        switch ( event.keycode ) {
+        switch ( event.getKeycode() ) {
             case KeyEvent.KEY_h:
             case KeyEvent.KEY_H:
                 model.toggleShowHud();

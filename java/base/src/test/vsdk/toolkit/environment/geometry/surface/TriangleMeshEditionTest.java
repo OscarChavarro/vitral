@@ -98,11 +98,11 @@ class TriangleMeshEditionTest
         assertThat(mesh.getVertexColors()).hasSize(3*mesh.getNumVertices());
         for ( int i = 0; i < mesh.getNumVertices(); i++ ) {
             mesh.getVertexAt(i, v);
-            assertThat(v.u).isCloseTo(textureU(v.position), within(EPSILON));
-            assertThat(v.v).isCloseTo(textureV(v.position), within(EPSILON));
-            assertThat(2*mesh.getVertexColors()[3*i] - 1).isCloseTo(v.position.x(), within(EPSILON));
-            assertThat(2*mesh.getVertexColors()[3*i+1] - 1).isCloseTo(v.position.y(), within(EPSILON));
-            assertThat(2*mesh.getVertexColors()[3*i+2] - 1).isCloseTo(v.position.z(), within(EPSILON));
+            assertThat(v.getU()).isCloseTo(textureU(v.getPosition()), within(EPSILON));
+            assertThat(v.getV()).isCloseTo(textureV(v.getPosition()), within(EPSILON));
+            assertThat(2*mesh.getVertexColors()[3*i] - 1).isCloseTo(v.getPosition().x(), within(EPSILON));
+            assertThat(2*mesh.getVertexColors()[3*i+1] - 1).isCloseTo(v.getPosition().y(), within(EPSILON));
+            assertThat(2*mesh.getVertexColors()[3*i+2] - 1).isCloseTo(v.getPosition().z(), within(EPSILON));
         }
     }
 

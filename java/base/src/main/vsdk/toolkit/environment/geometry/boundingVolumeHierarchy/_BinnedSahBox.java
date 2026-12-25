@@ -11,8 +11,8 @@ Axis aligned box of the build. The default box is the "negative box"
 unchanged, so bins and partitions grow without emptiness checks.
 */
 class _BinnedSahBox {
-    final double[] minimum = new double[3];
-    final double[] maximum = new double[3];
+    private final double[] minimum = new double[3];
+    private final double[] maximum = new double[3];
 
     _BinnedSahBox()
     {
@@ -64,5 +64,13 @@ class _BinnedSahBox {
         final double dy = maximum[1] - minimum[1];
         final double dz = maximum[2] - minimum[2];
         return dx * dy + dy * dz + dz * dx;
+    }
+
+    public double[] getMinimum() {
+        return minimum;
+    }
+
+    public double[] getMaximum() {
+        return maximum;
     }
 }

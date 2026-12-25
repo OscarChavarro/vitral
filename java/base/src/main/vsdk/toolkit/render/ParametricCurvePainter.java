@@ -54,11 +54,11 @@ public final class ParametricCurvePainter
         ArrayList<ArrayList<Vector3Dd>> polylines =
             new ArrayList<ArrayList<Vector3Dd>>();
 
-        if ( curve == null || curve.types == null ) {
+        if ( curve == null || curve.getTypes() == null ) {
             return polylines;
         }
-        for ( int i = 1; i < curve.types.size(); i++ ) {
-            if ( curve.types.get(i).intValue() == ParametricCurve.BREAK ) {
+        for ( int i = 1; i < curve.getTypes().size(); i++ ) {
+            if ( curve.getTypes().get(i).intValue() == ParametricCurve.BREAK ) {
                 i++;
                 continue;
             }
@@ -198,14 +198,14 @@ public final class ParametricCurvePainter
                                           ColorRgb centerPointColor,
                                           ColorRgb tangentPointColor)
     {
-        if ( curve == null || curve.types == null || curve.types.isEmpty() ) {
+        if ( curve == null || curve.getTypes() == null || curve.getTypes().isEmpty() ) {
             return;
         }
-        int last = curve.types.size() - 1;
+        int last = curve.getTypes().size() - 1;
 
         for ( int i = 0; i <= last; i++ ) {
-            int type = curve.types.get(i);
-            Vector3Dd[] element = curve.points.get(i);
+            int type = curve.getTypes().get(i);
+            Vector3Dd[] element = curve.getPoints().get(i);
 
             if ( type == ParametricCurve.BEZIER || type == ParametricCurve.HERMITE ) {
                 int[] tangents;
@@ -244,11 +244,11 @@ public final class ParametricCurvePainter
             new ArrayList<ArrayList<Vector3Dd>>();
         ArrayList<Vector3Dd> contour = new ArrayList<Vector3Dd>();
 
-        if ( curve == null || curve.types == null ) {
+        if ( curve == null || curve.getTypes() == null ) {
             return contours;
         }
-        for ( int i = 1; i < curve.types.size(); i++ ) {
-            if ( curve.types.get(i).intValue() == ParametricCurve.BREAK ) {
+        for ( int i = 1; i < curve.getTypes().size(); i++ ) {
+            if ( curve.getTypes().get(i).intValue() == ParametricCurve.BREAK ) {
                 i++;
                 if ( !contour.isEmpty() ) {
                     contours.add(contour);

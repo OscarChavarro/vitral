@@ -41,32 +41,32 @@ public class Scene
     /// Shared by all scenes: its threads (one per processor) are reused
     private static final ParallelRaytracer RAYTRACER = new ParallelRaytracer();
 
-    public SimpleScene scene;
+    private SimpleScene scene;
 
     //- 1. Camera ----------------------------------------------------------
-    public Camera camera;
-    public Camera activeCamera;
+    private Camera camera;
+    private Camera activeCamera;
 
     //- 3. Background ------------------------------------------------------
-    public SimpleBackground simpleBackground;
-    public CubemapBackground cubemapBackground;
-    public FixedBackground fixedBackground;
-    public int selectedBackground;
+    private SimpleBackground simpleBackground;
+    private CubemapBackground cubemapBackground;
+    private FixedBackground fixedBackground;
+    private int selectedBackground;
 
     //- 4. Objects ---------------------------------------------------------
     /// Test corridor is drawn by the rendering technology, not stored here
-    public boolean showCorridor;
-    public ArrayList<SimpleBodyGroup> debugThingGroups;
+    private boolean showCorridor;
+    private ArrayList<SimpleBodyGroup> debugThingGroups;
 
-    public SelectionSet selectedThings;
-    public SelectionSet selectedLights;
-    public SelectionSet selectedDebugThingGroups;
+    private SelectionSet selectedThings;
+    private SelectionSet selectedLights;
+    private SelectionSet selectedDebugThingGroups;
     /** Bodies deliberately hidden through the scene selector. */
     private final Set<SimpleBody> hiddenBodies =
         Collections.newSetFromMap(new IdentityHashMap<SimpleBody, Boolean>());
 
     // Others
-    public RendererConfiguration qualityTemplate;
+    private RendererConfiguration qualityTemplate;
     /** True when this scene was read from a MIT .ray file. */
     private boolean importedMitScene;
     /** True while the background was supplied by an imported MIT .ray scene. */
@@ -583,4 +583,83 @@ public class Scene
         activeCamera.updateViewportResize(originalWidth, originalHeight);
     }
 
+    public SimpleScene getScene()
+    {
+        return scene;
+    }
+
+    public Camera getCamera()
+    {
+        return camera;
+    }
+
+    public Camera getActiveCamera()
+    {
+        return activeCamera;
+    }
+
+    public void setActiveCamera(Camera value)
+    {
+        activeCamera = value;
+    }
+
+    public SimpleBackground getSimpleBackground()
+    {
+        return simpleBackground;
+    }
+
+    public CubemapBackground getCubemapBackground()
+    {
+        return cubemapBackground;
+    }
+
+    public FixedBackground getFixedBackground()
+    {
+        return fixedBackground;
+    }
+
+    public int getSelectedBackground()
+    {
+        return selectedBackground;
+    }
+
+    public boolean isShowCorridor()
+    {
+        return showCorridor;
+    }
+
+    public void setShowCorridor(boolean value)
+    {
+        showCorridor = value;
+    }
+
+    public ArrayList<SimpleBodyGroup> getDebugThingGroups()
+    {
+        return debugThingGroups;
+    }
+
+    public SelectionSet getSelectedThings()
+    {
+        return selectedThings;
+    }
+
+    public SelectionSet getSelectedLights()
+    {
+        return selectedLights;
+    }
+
+    public SelectionSet getSelectedDebugThingGroups()
+    {
+        return selectedDebugThingGroups;
+    }
+
+    public RendererConfiguration getQualityTemplate()
+    {
+        return qualityTemplate;
+    }
+
+    public void setQualityTemplate(RendererConfiguration value)
+    {
+        qualityTemplate = value;
+    }
 }

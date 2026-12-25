@@ -255,19 +255,19 @@ class SolidContractTest
 
         // Action / Assert
         assertThat(solid.queryFirstHit(ray, new RayCrossingQuery(0, INFINITE), null, boundary)).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(boundary.t).isCloseTo(t, within(1e-9));
+        assertThat(boundary.getT()).isCloseTo(t, within(1e-9));
         assertThat(solid.querySurfaceDetail(ray, boundary, hit)).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(hit.normal.subtract(normal).length()).isCloseTo(0, within(1e-9));
+        assertThat(hit.getNormal().subtract(normal).length()).isCloseTo(0, within(1e-9));
         assertThat(hit.getHitDistance()).isCloseTo(t, within(1e-9));
 
         // Action / Assert: the solid is the exterior of a difference
-        boundary.normalReversed = true;
+        boundary.setNormalReversed(true);
         assertThat(solid.querySurfaceDetail(ray, boundary, hit)).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(hit.normal.add(normal).length()).isCloseTo(0, within(1e-9));
+        assertThat(hit.getNormal().add(normal).length()).isCloseTo(0, within(1e-9));
 
         // Action / Assert: a boundary of another solid, or inside an instance
         assertThat(solid.querySurfaceDetail(ray, boundary, null)).isEqualTo(RayFirstHitStatus.InvalidInput);
-        assertThat(solid.querySurfaceDetail(ray, new RayBoundary(boundary.t, foreign), none)).isEqualTo(RayFirstHitStatus.InvalidInput);
+        assertThat(solid.querySurfaceDetail(ray, new RayBoundary(boundary.getT(), foreign), none)).isEqualTo(RayFirstHitStatus.InvalidInput);
         assertThat(solid.querySurfaceDetail(ray, new RayBoundary(Double.NaN, solid), none)).isEqualTo(RayFirstHitStatus.InvalidInput);
         assertThat(boundary.appendInstance(new RayInstanceStep())).isFalse();
         assertThat(boundary.appendInstance(new RayInstanceStep(instance, new Matrix4x4d(), new Matrix4x4d()))).isTrue();
@@ -440,9 +440,9 @@ class SolidContractTest
 
         // Assert
         assertThat(status).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries.size()).isEqualTo(2);
-        assertThat(classification.boundaries.get(0).t).isCloseTo(1, within(1e-12));
-        assertThat(classification.boundaries.get(1).t).isCloseTo(3, within(1e-12));
+        assertThat(classification.getBoundaries().size()).isEqualTo(2);
+        assertThat(classification.getBoundaries().get(0).getT()).isCloseTo(1, within(1e-12));
+        assertThat(classification.getBoundaries().get(1).getT()).isCloseTo(3, within(1e-12));
     }
 
     @Test
@@ -458,7 +458,7 @@ class SolidContractTest
 
         // Action / Assert
         assertThat(prism.classifyRay(above, all, classification)).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries.size()).isEqualTo(0);
+        assertThat(classification.getBoundaries().size()).isEqualTo(0);
         assertThat(prism.classifyRay(alongAWall, all, classification)).isEqualTo(RaySolidQueryStatus.Indeterminate);
         assertThat(prism.emitRayCrossings(alongAWall, all, crossings)).isEqualTo(RayCrossingSupport.Indeterminate);
     }
@@ -485,9 +485,9 @@ class SolidContractTest
         assertThat(crossings.roots.get(0)).isCloseTo(2, within(1e-12));
         assertThat(crossings.kinds.get(0)).isEqualTo(RayCrossingKind.Tangent);
         assertThat(washer.doIntersectionFirstHit(down, hit)).isTrue();
-        assertThat(hit.normal.z()).isCloseTo(1, within(1e-12));
+        assertThat(hit.getNormal().z()).isCloseTo(1, within(1e-12));
         assertThat(washer.doIntersectionFirstHit(up, hit)).isTrue();
-        assertThat(hit.normal.z()).isCloseTo(-1, within(1e-12));
+        assertThat(hit.getNormal().z()).isCloseTo(-1, within(1e-12));
     }
 
     @Test
@@ -506,17 +506,17 @@ class SolidContractTest
 
         // Action / Assert
         assertThat(cone.classifyRay(upwards, all, classification)).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries.size()).isEqualTo(2);
-        assertThat(classification.boundaries.get(0).t).isCloseTo(1.5, within(1e-12));
-        assertThat(classification.boundaries.get(1).t).isCloseTo(2.25, within(1e-12));
+        assertThat(classification.getBoundaries().size()).isEqualTo(2);
+        assertThat(classification.getBoundaries().get(0).getT()).isCloseTo(1.5, within(1e-12));
+        assertThat(classification.getBoundaries().get(1).getT()).isCloseTo(2.25, within(1e-12));
         assertThat(cone.classifyRay(downwards, all, classification)).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries.size()).isEqualTo(2);
-        assertThat(classification.boundaries.get(0).t).isCloseTo(0.75, within(1e-12));
-        assertThat(classification.boundaries.get(1).t).isCloseTo(1.5, within(1e-12));
+        assertThat(classification.getBoundaries().size()).isEqualTo(2);
+        assertThat(classification.getBoundaries().get(0).getT()).isCloseTo(0.75, within(1e-12));
+        assertThat(classification.getBoundaries().get(1).getT()).isCloseTo(1.5, within(1e-12));
         assertThat(cone.queryFirstHit(downwards, all, hit)).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(hit.normal.subtract(new Vector3Dd(slant, 0, slant)).length()).isCloseTo(0, within(1e-12));
+        assertThat(hit.getNormal().subtract(new Vector3Dd(slant, 0, slant)).length()).isCloseTo(0, within(1e-12));
         assertThat(cone.classifyRay(beside, all, classification)).isEqualTo(RaySolidQueryStatus.Supported);
-        assertThat(classification.boundaries.size()).isEqualTo(0);
+        assertThat(classification.getBoundaries().size()).isEqualTo(0);
     }
 
     @Test
@@ -548,11 +548,11 @@ class SolidContractTest
 
         // Action / Assert
         assertThat(torus.doIntersectionFirstHit(new Ray(new Vector3Dd(5, 0, 0), new Vector3Dd(-1, 0, 0)), hit)).isTrue();
-        assertThat(hit.normal.subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0, within(1e-6));
+        assertThat(hit.getNormal().subtract(new Vector3Dd(1, 0, 0)).length()).isCloseTo(0, within(1e-6));
         assertThat(torus.doIntersectionFirstHit(new Ray(new Vector3Dd(0, 2, 5), new Vector3Dd(0, 0, -1)), hit)).isTrue();
-        assertThat(hit.normal.subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0, within(1e-6));
+        assertThat(hit.getNormal().subtract(new Vector3Dd(0, 0, 1)).length()).isCloseTo(0, within(1e-6));
         assertThat(torus.doIntersectionFirstHit(new Ray(new Vector3Dd(0, 0, 0), new Vector3Dd(1, 0, 0)), hit)).isTrue();
-        assertThat(hit.normal.subtract(new Vector3Dd(-1, 0, 0)).length()).isCloseTo(0, within(1e-6));
+        assertThat(hit.getNormal().subtract(new Vector3Dd(-1, 0, 0)).length()).isCloseTo(0, within(1e-6));
     }
 
     // Where the ray leaves the solid through its heights, or -1
@@ -560,9 +560,9 @@ class SolidContractTest
     {
         RaySolidClassification classification = new RaySolidClassification();
         assertThat(field.classifyRay(ray, new RayCrossingQuery(0, INFINITE), classification)).isEqualTo(RaySolidQueryStatus.Supported);
-        for ( int i = 0; i < classification.boundaries.size(); i++ ) {
-            if ( classification.boundaries.get(i).surfaceIndex == 0 ) {
-                return classification.boundaries.get(i).t;
+        for ( int i = 0; i < classification.getBoundaries().size(); i++ ) {
+            if ( classification.getBoundaries().get(i).getSurfaceIndex() == 0 ) {
+                return classification.getBoundaries().get(i).getT();
             }
         }
         return -1;
@@ -608,8 +608,8 @@ class SolidContractTest
         field.updateBlocks();
         assertThat(field.isValid()).isTrue();
         assertThat(field.queryFirstHit(ray, new RayCrossingQuery(0, INFINITE), hit)).isEqualTo(RayFirstHitStatus.Hit);
-        assertThat(hit.point.y()).isCloseTo(2, within(1e-12));
-        assertThat(hit.normal.y()).isCloseTo(1, within(1e-12));
+        assertThat(hit.getPoint().y()).isCloseTo(2, within(1e-12));
+        assertThat(hit.getNormal().y()).isCloseTo(1, within(1e-12));
         expectLimits(field, new Vector3Dd(1, 0, 1), new Vector3Dd(3, 2, 3));
     }
 
@@ -667,8 +667,8 @@ class SolidContractTest
         assertThat(voxels.getThreshold()).isEqualTo(10);
         assertThat(isHit).isTrue();
         assertThat(distance.getHitDistance()).isCloseTo(4, within(1e-9));
-        assertThat(hit.point.subtract(new Vector3Dd(-1, -0.5, -0.5)).length()).isCloseTo(0, within(1e-9));
-        assertThat(hit.normal.subtract(new Vector3Dd(-1, 0, 0)).length()).isCloseTo(0, within(1e-9));
+        assertThat(hit.getPoint().subtract(new Vector3Dd(-1, -0.5, -0.5)).length()).isCloseTo(0, within(1e-9));
+        assertThat(hit.getNormal().subtract(new Vector3Dd(-1, 0, 0)).length()).isCloseTo(0, within(1e-9));
         assertThat(voxels.doIntersectionFirstHit(outside, distance)).isFalse();
         assertThat(voxels.doIntersectionFirstHit(diagonal, distance)).isFalse();
     }

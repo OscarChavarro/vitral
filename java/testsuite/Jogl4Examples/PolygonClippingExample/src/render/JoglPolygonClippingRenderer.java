@@ -242,13 +242,13 @@ public class JoglPolygonClippingRenderer implements GLEventListener
         float lineR, float lineG, float lineB, float pointR, float pointG,
         float tx, float tz)
     {
-        if ( polygon == null || polygon.loops == null ) {
+        if ( polygon == null || polygon.getLoops() == null ) {
             return;
         }
 
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContourWA contour = polygon.loops.get(i);
-            if ( contour.vertices == null || contour.vertices.getHead() == null ) {
+        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContourWA contour = polygon.getLoops().get(i);
+            if ( contour.getVertices() == null || contour.getVertices().getHead() == null ) {
                 continue;
             }
 
@@ -257,21 +257,21 @@ public class JoglPolygonClippingRenderer implements GLEventListener
             List<Float> pointPositions = new ArrayList<>();
             List<Float> pointColors = new ArrayList<>();
 
-            _DoubleLinkedListNode<_VertexNode2D> head = contour.vertices.getHead();
+            _DoubleLinkedListNode<_VertexNode2D> head = contour.getVertices().getHead();
             _DoubleLinkedListNode<_VertexNode2D> cursor = head;
             do {
-                _DoubleLinkedListNode<_VertexNode2D> next = cursor.next;
+                _DoubleLinkedListNode<_VertexNode2D> next = cursor.getNext();
                 addSegment(linePositions, lineColors,
-                    cursor.data.x + tx, 0.0, cursor.data.y + tz,
-                    next.data.x + tx, 0.0, next.data.y + tz,
+                    cursor.getData().getX() + tx, 0.0, cursor.getData().getY() + tz,
+                    next.getData().getX() + tx, 0.0, next.getData().getY() + tz,
                     lineR, lineG, lineB);
 
-                float r = (cursor.data.pairNode == null) ? pointR : 0.15f;
-                float g = (cursor.data.pairNode == null) ? pointG : 0.85f;
-                float b = (cursor.data.pairNode == null) ? 0.45f : 0.25f;
+                float r = (cursor.getData().getPairNode() == null) ? pointR : 0.15f;
+                float g = (cursor.getData().getPairNode() == null) ? pointG : 0.85f;
+                float b = (cursor.getData().getPairNode() == null) ? 0.45f : 0.25f;
                 addPoint(pointPositions, pointColors,
-                    cursor.data.x + tx, 0.0, cursor.data.y + tz, r, g, b);
-                cursor = cursor.next;
+                    cursor.getData().getX() + tx, 0.0, cursor.getData().getY() + tz, r, g, b);
+                cursor = cursor.getNext();
             } while ( cursor != head );
 
             drawLines(gl, mvp, linePositions, lineColors, GL4.GL_LINES, 2.0f);
@@ -439,34 +439,34 @@ public class JoglPolygonClippingRenderer implements GLEventListener
 
     private void includePolygonBounds(Bounds2D bounds, _Polygon2DWA polygon)
     {
-        if ( polygon == null || polygon.loops == null ) {
+        if ( polygon == null || polygon.getLoops() == null ) {
             return;
         }
 
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContourWA contour = polygon.loops.get(i);
-            if ( contour.vertices == null || contour.vertices.getHead() == null ) {
+        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContourWA contour = polygon.getLoops().get(i);
+            if ( contour.getVertices() == null || contour.getVertices().getHead() == null ) {
                 continue;
             }
-            _DoubleLinkedListNode<_VertexNode2D> head = contour.vertices.getHead();
+            _DoubleLinkedListNode<_VertexNode2D> head = contour.getVertices().getHead();
             _DoubleLinkedListNode<_VertexNode2D> cursor = head;
             do {
-                bounds.include(cursor.data.x, cursor.data.y);
-                cursor = cursor.next;
+                bounds.include(cursor.getData().getX(), cursor.getData().getY());
+                cursor = cursor.getNext();
             } while ( cursor != head );
         }
     }
 
     private void includePolygonBounds(Bounds2D bounds, Polygon2D polygon)
     {
-        if ( polygon == null || polygon.loops == null ) {
+        if ( polygon == null || polygon.getLoops() == null ) {
             return;
         }
 
-        for ( int i = 0; i < polygon.loops.size(); i++ ) {
-            _Polygon2DContour contour = polygon.loops.get(i);
-            for ( int j = 0; j < contour.vertices.size(); j++ ) {
-                bounds.include(contour.vertices.get(j).x, contour.vertices.get(j).y);
+        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
+            _Polygon2DContour contour = polygon.getLoops().get(i);
+            for ( int j = 0; j < contour.getVertices().size(); j++ ) {
+                bounds.include(contour.getVertices().get(j).getX(), contour.getVertices().get(j).getY());
             }
         }
     }

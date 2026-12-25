@@ -44,12 +44,12 @@ public class ConstraintRasterizer
         for ( int i = 0; i < constraints.getSegmentCount(); ++i ) {
             Vector2Dd start = constraints.getSegmentStart(i);
             Vector2Dd end = constraints.getSegmentEnd(i);
-            drawThickLine(image, (int)transform.projectX(start.x),
-                (int)transform.projectY(start.y), (int)transform.projectX(end.x),
-                (int)transform.projectY(end.y), color);
+            drawThickLine(image, (int)transform.projectX(start.x()),
+                (int)transform.projectY(start.y()), (int)transform.projectX(end.x()),
+                (int)transform.projectY(end.y()), color);
         }
         for ( int i = 0; i < constraints.getPointCount(); ++i ) {
-            drawPoint(image, constraints.getPoint(i).x, constraints.getPoint(i).y, transform, color);
+            drawPoint(image, constraints.getPoint(i).x(), constraints.getPoint(i).y(), transform, color);
         }
     }
 
@@ -66,15 +66,15 @@ public class ConstraintRasterizer
                 }
                 Vector2Dd start = triangulation.getTriangleVertex(triangle, corner);
                 Vector2Dd end = triangulation.getTriangleVertex(triangle, (corner + 1) % 3);
-                drawThickLine(image, (int)transform.projectX(start.x),
-                    (int)transform.projectY(start.y), (int)transform.projectX(end.x),
-                    (int)transform.projectY(end.y), color);
+                drawThickLine(image, (int)transform.projectX(start.x()),
+                    (int)transform.projectY(start.y()), (int)transform.projectX(end.x()),
+                    (int)transform.projectY(end.y()), color);
             }
         }
         for ( int i = 0; i < constraints.getPointCount(); ++i ) {
             int vertex = triangulation.getPointVertexIndex(i);
             if ( vertex >= 0 ) {
-                drawPoint(image, triangulation.getVertex(vertex).x, triangulation.getVertex(vertex).y, transform,
+                drawPoint(image, triangulation.getVertex(vertex).x(), triangulation.getVertex(vertex).y(), transform,
                     color);
             }
         }

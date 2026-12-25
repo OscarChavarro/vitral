@@ -46,33 +46,33 @@ final class _PolyhedralBoundedSolidVertexNeighborhood
         InfinitePlane plane, Supplier<T> factory)
     {
         ArrayList<T> neighbors = new ArrayList<T>();
-        _PolyhedralBoundedSolidHalfEdge he = vtx.emanatingHalfEdge;
+        _PolyhedralBoundedSolidHalfEdge he = vtx.getEmanatingHalfEdge();
         T c;
 
         do {
             if ( isReflexSector(he) ) {
                 Vector3Dd bisect = inwardReflexBisector(he);
                 c = factory.get();
-                c.sector = he;
-                c.classification = compareToZero(plane.pointDistance(bisect));
-                c.isWide = true;
-                c.position = new Vector3Dd(bisect);
-                c.situation =
-                    _PolyhedralBoundedSolidSectorClassification.CROSSING_EDGE;
+                c.setSector(he);
+                c.setClassification(compareToZero(plane.pointDistance(bisect)));
+                c.setWide(true);
+                c.setPosition(new Vector3Dd(bisect));
+                c.setSituation(
+                    _PolyhedralBoundedSolidSectorClassification.CROSSING_EDGE);
                 neighbors.add(c);
             }
-            Vector3Dd far = he.next().startingVertex.position;
+            Vector3Dd far = he.next().getStartingVertex().getPosition();
             c = factory.get();
-            c.sector = he;
-            c.classification = compareToZero(plane.pointDistance(far));
-            c.isWide = false;
-            c.position = new Vector3Dd(far);
-            c.situation = c.classification == _PolyhedralBoundedSolidSectorClassification.ON
+            c.setSector(he);
+            c.setClassification(compareToZero(plane.pointDistance(far)));
+            c.setWide(false);
+            c.setPosition(new Vector3Dd(far));
+            c.setSituation(c.getClassification() == _PolyhedralBoundedSolidSectorClassification.ON
                 ? _PolyhedralBoundedSolidSectorClassification.INPLANE_EDGE
-                : _PolyhedralBoundedSolidSectorClassification.UNDEFINED;
+                : _PolyhedralBoundedSolidSectorClassification.UNDEFINED);
             neighbors.add(c);
             he = he.mirrorHalfEdge().next();
-        } while ( he != vtx.emanatingHalfEdge );
+        } while ( he != vtx.getEmanatingHalfEdge() );
 
         return neighbors;
     }
@@ -89,10 +89,10 @@ final class _PolyhedralBoundedSolidVertexNeighborhood
     */
     static boolean isReflexSector(_PolyhedralBoundedSolidHalfEdge he)
     {
-        Vector3Dd v = he.startingVertex.position;
-        Vector3Dd a = he.next().startingVertex.position.subtract(v);
-        Vector3Dd b = he.previous().startingVertex.position.subtract(v);
-        Vector3Dd n = he.parentLoop.parentFace.getContainingPlane()
+        Vector3Dd v = he.getStartingVertex().getPosition();
+        Vector3Dd a = he.next().getStartingVertex().getPosition().subtract(v);
+        Vector3Dd b = he.previous().getStartingVertex().getPosition().subtract(v);
+        Vector3Dd n = he.getParentLoop().getParentFace().getContainingPlane()
             .getNormal();
         Vector3Dd axb = a.crossProduct(b);
 
@@ -113,10 +113,10 @@ final class _PolyhedralBoundedSolidVertexNeighborhood
     */
     static Vector3Dd inwardReflexBisector(_PolyhedralBoundedSolidHalfEdge he)
     {
-        Vector3Dd v = he.startingVertex.position;
-        Vector3Dd toNext = he.next().startingVertex.position.subtract(v);
+        Vector3Dd v = he.getStartingVertex().getPosition();
+        Vector3Dd toNext = he.next().getStartingVertex().getPosition().subtract(v);
         Vector3Dd toPrevious =
-            he.previous().startingVertex.position.subtract(v);
+            he.previous().getStartingVertex().getPosition().subtract(v);
         double reach = 0.5 * Math.min(toNext.length(), toPrevious.length());
         Vector3Dd a = unit(toNext);
         Vector3Dd b = unit(toPrevious);
@@ -124,7 +124,7 @@ final class _PolyhedralBoundedSolidVertexNeighborhood
 
         if ( sum.length() <= numericContext.unitVectorTolerance() ) {
             // Straight angle: any inward normal works.
-            sum = he.parentLoop.parentFace.getContainingPlane().getNormal()
+            sum = he.getParentLoop().getParentFace().getContainingPlane().getNormal()
                 .crossProduct(a).multiply(-1.0);
         }
         return v.subtract(unit(sum).multiply(reach));

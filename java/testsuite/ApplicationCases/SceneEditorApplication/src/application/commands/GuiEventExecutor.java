@@ -133,11 +133,11 @@ public class GuiEventExecutor extends CommandListener
             scene().rotateBackground();
         }
         else if ( label.equals("IDC_OTHERS_TOGGLE_TEST_CORRIDOR") ) {
-            if ( scene().showCorridor == true ) {
-                scene().showCorridor = false;
+            if ( scene().isShowCorridor() == true ) {
+                scene().setShowCorridor(false);
             }
             else {
-                scene().showCorridor = true;
+                scene().setShowCorridor(true);
             }
         }
         else if ( label.equals("IDC_OTHERS_TOGGLE_GRID") ) {
@@ -286,7 +286,7 @@ public class GuiEventExecutor extends CommandListener
         SimpleBody body = new SimpleBody();
         body.setName(file.getName());
         body.setGeometry(mesh);
-        scene().scene.getSimpleBodies().add(body);
+        scene().getScene().getSimpleBodies().add(body);
     }
 
     private void importMitScene(File file) throws Exception
@@ -313,13 +313,13 @@ public class GuiEventExecutor extends CommandListener
 
         switch ( format ) {
           case OBJ:
-            EnvironmentPersistence.exportEnvironmentObj(fos, scene().scene);
+            EnvironmentPersistence.exportEnvironmentObj(fos, scene().getScene());
             break;
           case GTS:
-            EnvironmentPersistence.exportEnvironmentGts(fos, scene().scene);
+            EnvironmentPersistence.exportEnvironmentGts(fos, scene().getScene());
             break;
           default:
-            EnvironmentPersistence.exportEnvironmentVtk(fos, scene().scene);
+            EnvironmentPersistence.exportEnvironmentVtk(fos, scene().getScene());
             break;
         }
 
