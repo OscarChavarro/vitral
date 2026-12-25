@@ -207,6 +207,10 @@ class String {
     Emulation of `String.format`, with the conversions of C `printf`.
     */
     /// BORROW: `formatRef`: valid during the call; never deleted here.
+#ifdef __GNUC__
+    // The compiler compares the conversions with the arguments
+    __attribute__((format(printf, 1, 2)))
+#endif
     static String
     format(const char *formatRef, ...);
 
