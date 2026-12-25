@@ -1,6 +1,7 @@
 #include <ctime>
 
 #include "java/lang/IllegalArgumentException.h"
+#include "java/lang/OutOfMemoryError.h"
 #include "java/lang/Thread.h"
 
 namespace java {
@@ -100,7 +101,8 @@ Thread::start()
         pthread_mutex_unlock(startup->getStarted());
         pthread_mutex_destroy(startup->getStarted());
         delete startup;
-        return;
+        throw OutOfMemoryError(
+            "unable to create native thread: possibly out of memory or process/resource limits reached");
     }
     thread = newThread;
     joinable = true;

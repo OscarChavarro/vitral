@@ -1,9 +1,13 @@
 #include <gtest/gtest.h>
+#include "java/lang/Error.h"
 #include "java/lang/IllegalArgumentException.h"
+#include "java/lang/OutOfMemoryError.h"
 #include "java/lang/Runnable.h"
 #include "java/lang/Thread.h"
 #include "java/util/ArrayList.txx"
 #include "java/lang/System.h"
+#include "java/util/concurrent/Executors.h"
+#include "java/util/concurrent/ThreadFactory.h"
 #include "java/util/concurrent/atomic/AtomicLong.h"
 
 namespace {
@@ -125,4 +129,37 @@ TEST(ThreadTest, SleepRejectsTimesOutOfRange)
     EXPECT_THROW(java::Thread::sleep(-1, 0), java::IllegalArgumentException);
     EXPECT_THROW(java::Thread::sleep(0, -1), java::IllegalArgumentException);
     EXPECT_THROW(java::Thread::sleep(0, 1000000), java::IllegalArgumentException);
+}
+
+TEST(ThreadTest, StartFailsWhenTheSystemHasNoRoomForTheThread)
+{
+    // 1. Arrange: a stack that does not fit in the address space
+    Counter counter;
+    java::Thread thread(nullptr, &counter, "huge", 1LL << 50);
+
+    // Action
+    // As in Java, a handler of `Error` gets it
+    EXPECT_THROW(thread.start(), java::Error);
+    thread.join();
+
+    // Assert
+    EXPECT_EQ(0, counter.runs.get());
+}
+
+TEST(ThreadTest, PoolEndsItsThreadsWhenOneDoesNotStart)
+{
+    // 1. Arrange
+    struct LastIsHuge : public java::ThreadFactory {
+        int made = 0;
+        java::Thread *newThread(java::Runnable *task) override
+        {
+            made++;
+            return new java::Thread(nullptr, task, "pool", made == 3 ? 1LL << 50 : 0);
+        }
+    };
+    LastIsHuge factory;
+
+    // Action and assert
+    EXPECT_THROW(java::Executors::newFixedThreadPool(3, &factory), java::OutOfMemoryError);
+    EXPECT_EQ(3, factory.made);
 }

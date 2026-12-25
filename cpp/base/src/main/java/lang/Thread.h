@@ -52,6 +52,7 @@ class Thread {
 
     /**
     Starts the execution of `target->run()` in a new thread.
+    @throws OutOfMemoryError if the system can not make another thread
     */
     void
     start();
