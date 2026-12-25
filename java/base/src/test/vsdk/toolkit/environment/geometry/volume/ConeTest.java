@@ -244,4 +244,25 @@ class ConeTest
         assertThat(hitRay.getT()).isCloseTo(3.5, within(EPSILON));
         assertNear(detail.getPoint(), new Vector3Dd(1.5, 0, 1));
     }
+
+    @ParameterizedTest
+    @CsvSource({
+        "5,0,1, -1,0,0, 3.5, 1.5,0,1, 2,0,1", "5,0,1, -1,0,0, 6.5, -1.5,0,1, -2,0,1",
+        "0.5,0,5, 0,0,-1, 3, 0.5,0,2, 0,0,1", "0.5,0,5, 0,0,-1, 5, 0.5,0,0, 0,0,-1" })
+    void given_anyCrossingOfARay_when_theExtraInformationIsAsked_then_itIsThatOfItsDistance(
+        double ox, double oy, double oz, double dx, double dy, double dz, double t,
+        double px, double py, double pz, double nx, double ny, double nz)
+    {
+        // 1. Arrange
+        Cone cone = new Cone(2, 1, 2);
+        Ray ray = new Ray(new Vector3Dd(ox, oy, oz), new Vector3Dd(dx, dy, dz));
+        RayHit detail = new RayHit();
+
+        // Action
+        cone.doExtraInformation(ray, t, detail);
+
+        // Assert
+        assertNear(detail.getPoint(), new Vector3Dd(px, py, pz));
+        assertNear(detail.getNormal(), new Vector3Dd(nx, ny, nz).normalized());
+    }
 }

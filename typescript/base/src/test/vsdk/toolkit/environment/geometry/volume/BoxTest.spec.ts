@@ -316,4 +316,31 @@ describe("BoxTest", () => {
         expect(thirdHitStatus).toBe(RayFirstHitStatus.Hit);
         expect(overlap[0]).toBe(true);
     });
+
+    it("given a ray that starts on a face when it enters then it hits the opposite face", () => {
+        // 1. Arrange
+        const box = new Box(2, 2, 2);
+
+        for (const axis of [0, 1, 2]) {
+            for (const side of [-1, 1]) {
+                for (const rounding of [-5e-7, -1e-12, 0, 1e-12, 5e-7]) {
+                    const inside = new Vector3Dd(
+                        axis === 0 ? -side : 0,
+                        axis === 1 ? -side : 0,
+                        axis === 2 ? -side : 0,
+                    );
+                    const ray = new Ray(inside.multiply(-1 + rounding), inside);
+                    const hit = new RayHit();
+
+                    // Action
+                    const found = box.doIntersectionFirstHit(ray, hit);
+
+                    // Assert
+                    expect(found).toBe(true);
+                    expect(Math.abs(hit.getRay()!.getT() - 2)).toBeLessThan(1e-6);
+                    expect(hit.getNormal().subtract(inside).length()).toBeLessThan(1e-12);
+                }
+            }
+        }
+    });
 });

@@ -308,18 +308,23 @@ public class Cone extends Solid {
             return true;
         }
         outHit.setRay(inOutRay.withT(t));
-        if ( !outHit.needsAnySurfaceData() ) {
-            return true;
+        if ( outHit.needsAnySurfaceData() ) {
+            setHitData(inOutRay, t, part[0], outHit);
         }
+        return true;
+    }
 
-        double x = inOutRay.getOrigin().x() + inOutRay.getDirection().x()*t;
-        double y = inOutRay.getOrigin().y() + inOutRay.getDirection().y()*t;
-        double z = inOutRay.getOrigin().z() + inOutRay.getDirection().z()*t;
-        if ( part[0] == PART_BOTTOM ) {
+    /** Data of the point at distance `t` of the ray, which is on `part` */
+    private void setHitData(Ray ray, double t, int part, RayHit outHit)
+    {
+        double x = ray.getOrigin().x() + ray.getDirection().x()*t;
+        double y = ray.getOrigin().y() + ray.getDirection().y()*t;
+        double z = ray.getOrigin().z() + ray.getDirection().z()*t;
+        if ( part == PART_BOTTOM ) {
             outHit.setPoint(new Vector3Dd(x, y, 0));
             outHit.setNormal(new Vector3Dd(0, 0, -1));
         }
-        else if ( part[0] == PART_TOP ) {
+        else if ( part == PART_TOP ) {
             outHit.setPoint(new Vector3Dd(x, y, height));
             outHit.setNormal(new Vector3Dd(0, 0, 1));
         }
@@ -333,7 +338,54 @@ public class Cone extends Solid {
         outHit.setU(0);
         outHit.setV(0);
         outHit.setMaterialIndex(-1);
-        return true;
+    }
+
+    /**
+    The part of the surface that is nearest to a point close to it.
+    @param part its first element is set to that part, `PART_NONE` if the
+    cone has none
+    @return approximate distance to that part, exact on the surface
+    */
+    private double nearestPart(Vector3Dd p, int[] part)
+    {
+        part[0] = PART_NONE;
+        if ( !(height > 0) || !(bottomRadius >= 0) || !(topRadius >= 0) ) {
+            return NO_HIT;
+        }
+
+        double radius = Math.sqrt(VSDK.square(p.x()) + VSDK.square(p.y()));
+        double slope = (topRadius - bottomRadius) / height;
+        double bottomDistance = withBottom && bottomRadius > 0 ?
+            Math.abs(p.z()) + Math.max(0.0, radius - bottomRadius) : NO_HIT;
+        double topDistance = withTop && topRadius > 0 ?
+            Math.abs(p.z() - height) + Math.max(0.0, radius - topRadius) : NO_HIT;
+        double sideDistance = withSide ?
+            Math.abs(radius - (bottomRadius + slope*p.z())) / Math.sqrt(1 + VSDK.square(slope)) +
+            Math.max(0.0, Math.max(-p.z(), p.z() - height)) : NO_HIT;
+
+        // On a tie the disks win, as in firstSurfaceHit
+        if ( bottomDistance < NO_HIT && bottomDistance <= topDistance && bottomDistance <= sideDistance ) {
+            part[0] = PART_BOTTOM;
+            return bottomDistance;
+        }
+        if ( topDistance < NO_HIT && topDistance <= sideDistance ) {
+            part[0] = PART_TOP;
+            return topDistance;
+        }
+        if ( sideDistance < NO_HIT ) {
+            part[0] = PART_SIDE;
+        }
+        return sideDistance;
+    }
+
+    /**
+    @param p
+    @return approximate distance from a point to the parts of the surface that
+    are present, exact on the surface; 1e308 if there are none
+    */
+    public double distanceToSurface(Vector3Dd p)
+    {
+        return nearestPart(p, new int[] {PART_NONE});
     }
 
     /**
@@ -347,10 +399,20 @@ public class Cone extends Solid {
     doExtraInformation(Ray inRay, double inT, 
                                   RayHit outData)
     {
-        RayHit hit = new RayHit();
-        if ( doIntersectionFirstHit(inRay.withT(Double.MAX_VALUE), hit) ) {
-            outData.clone(hit);
+        if ( outData == null ) {
+            return;
         }
+        // The distance may be that of any surface that the ray crosses, not
+        // only the first one: it depends on the solid that the cone is part of
+        int[] part = {PART_NONE};
+        nearestPart(inRay.getOrigin().add(inRay.getDirection().multiply(inT)), part);
+        if ( part[0] == PART_NONE ) {
+            return;
+        }
+        RayHit hit = new RayHit();
+        hit.setRay(inRay.withT(inT));
+        setHitData(inRay, inT, part[0], hit);
+        outData.clone(hit);
     }
 
     /**

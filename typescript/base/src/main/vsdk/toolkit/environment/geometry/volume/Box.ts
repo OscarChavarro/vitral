@@ -507,6 +507,8 @@ export class Box extends Solid {
             return null;
         }
 
+        // A ray that leaves a face starts on it: that face is not a hit, and
+        // the next one has to be found
         let minT = Number.MAX_VALUE;
         let hitPlane = 0;
         const size = this.getSize();
@@ -523,7 +525,7 @@ export class Box extends Solid {
 
         if (Math.abs(dz) > VSDK.EPSILON) {
             const t = (z2 - oz) / dz;
-            if (t > -VSDK.EPSILON) {
+            if (t > VSDK.EPSILON) {
                 const cx = ox + dx * t;
                 const cy = oy + dy * t;
                 if (cx >= -x2 && cx <= x2 && cy >= -y2 && cy <= y2) {
@@ -534,7 +536,7 @@ export class Box extends Solid {
         }
         if (Math.abs(dz) > VSDK.EPSILON) {
             const t = (-z2 - oz) / dz;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 const cx = ox + dx * t;
                 const cy = oy + dy * t;
                 if (cx >= -x2 && cx <= x2 && cy >= -y2 && cy <= y2) {
@@ -545,7 +547,7 @@ export class Box extends Solid {
         }
         if (Math.abs(dy) > VSDK.EPSILON) {
             const t = (y2 - oy) / dy;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 const cx = ox + dx * t;
                 const cz = oz + dz * t;
                 if (cx >= -x2 && cx <= x2 && cz >= -z2 && cz <= z2) {
@@ -556,7 +558,7 @@ export class Box extends Solid {
         }
         if (Math.abs(dy) > VSDK.EPSILON) {
             const t = (-y2 - oy) / dy;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 const cx = ox + dx * t;
                 const cz = oz + dz * t;
                 if (cx >= -x2 && cx <= x2 && cz >= -z2 && cz <= z2) {
@@ -567,7 +569,7 @@ export class Box extends Solid {
         }
         if (Math.abs(dx) > VSDK.EPSILON) {
             const t = (x2 - ox) / dx;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 const cy = oy + dy * t;
                 const cz = oz + dz * t;
                 if (cy >= -y2 && cy <= y2 && cz >= -z2 && cz <= z2) {
@@ -578,7 +580,7 @@ export class Box extends Solid {
         }
         if (Math.abs(dx) > VSDK.EPSILON) {
             const t = (-x2 - ox) / dx;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 const cy = oy + dy * t;
                 const cz = oz + dz * t;
                 if (cy >= -y2 && cy <= y2 && cz >= -z2 && cz <= z2) {

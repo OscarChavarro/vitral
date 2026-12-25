@@ -69,18 +69,19 @@ Ray* TriangleStripMesh::doIntersectionFirstHit(const Ray& inOut_Ray) const
     return NULL;
 }
 
-BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+BOOLEAN TriangleStripMesh::findTriangle(const Ray& ray, double nearT, double& outT, Vector3Dd& outNormal) const
 {
     BOOLEAN found = FALSE;
-    double bestT = 1e308;
-    Vector3Dd bestN;
+    double best = 1e308;
 
     for (long int s = 0; s < strips.size(); s++) {
         const ArrayList<int>& strip = strips.get(s);
-        if (strip.size() < 3) continue;
         for (long int i = 2; i < strip.size(); i++) {
-            int i0 = strip.get(i-2), i1 = strip.get(i-1), i2 = strip.get(i);
-            if (i % 2 == 0) { int tmp = i1; i1 = i2; i2 = tmp; }
+            // The order of exportToTriangleMesh, which gives the outer side
+            const BOOLEAN isEven = i % 2 == 0;
+            const int i0 = isEven ? strip.get(i-2) : strip.get(i-1);
+            const int i1 = isEven ? strip.get(i-1) : strip.get(i-2);
+            const int i2 = strip.get(i);
             if (i0 < 0 || i1 < 0 || i2 < 0 ||
                 i0 >= (int)vertexes.size() || i1 >= (int)vertexes.size() || i2 >= (int)vertexes.size()) continue;
 
@@ -89,15 +90,23 @@ BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outH
             const Vector3Dd& v2 = vertexes.get(i2).getPosition();
 
             double t;
-            if (intersectTriangle(inRay, v0, v1, v2, t) && t < bestT) {
-                bestT = t;
-                bestN = v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
+            if (intersectTriangle(ray, v0, v1, v2, t) && Cpp98Support::abs(t - nearT) < best) {
+                best = Cpp98Support::abs(t - nearT);
+                outT = t;
+                outNormal = v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
                 found = TRUE;
             }
         }
     }
+    return found;
+}
 
-    if (!found) return FALSE;
+BOOLEAN TriangleStripMesh::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const
+{
+    double bestT = 0;
+    Vector3Dd bestN;
+
+    if (!findTriangle(inRay, 0, bestT, bestN)) return FALSE;
     if (outHit != NULL) {
         if (outHit->shouldStoreRay() || outHit->needsAnySurfaceData()) outHit->setRay(inRay.withT(bestT));
         else outHit->setHitDistance(bestT);
@@ -111,6 +120,9 @@ void TriangleStripMesh::doExtraInformation(const Ray& inRay, double inT, RayHit*
 {
     if (outData == NULL) return;
     outData->setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
+    double t = 0;
+    Vector3Dd normal;
+    if (outData->needsNormal() && findTriangle(inRay, inT, t, normal)) outData->setNormal(normal);
 }
 
 /**

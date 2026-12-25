@@ -146,6 +146,14 @@ public:
     void doExtraInformation(const Ray& inRay, double inT, RayHit* outHit) const;
 
     /**
+    The face that a ray crosses at a distance known up to its rounding.
+    @param nearT the distance
+    @param t receives the exact distance of the face
+    @return index of the face, or -1 when there is none there
+    */
+    int getFaceNear(const Ray& ray, double nearT, double& t) const;
+
+    /**
     Every hit with a face, in order of the parameter, `Unclassified` (the
     mesh has no interior), with the index of the face as surface index.
     */

@@ -19,6 +19,16 @@ private:
 
     double* calculateMinMaxPositions() const;
 
+    /**
+    The triangle that a ray hits nearest to a distance.
+    @param nearT the distance: 0 to look for the first hit
+    @param outT receives the distance of the hit
+    @param outNormal receives the unit normal of the triangle, on the side
+    of the triangles of exportToTriangleMesh
+    @return TRUE if the ray hits any triangle
+    */
+    BOOLEAN findTriangle(const Ray& ray, double nearT, double& outT, Vector3Dd& outNormal) const;
+
 public:
     static const Class CLASS;
     virtual const Class *getClass() const;

@@ -57,7 +57,9 @@ export class PolygonalSurface extends Surface {
 
     public override doExtraInformation(inRay: Ray, inT: number, outHit: RayHit): void {
         if (outHit !== null) {
-            this.queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHit);
+            const t = new Float64Array([inT]);
+            this.mesh.getFaceNear(inRay, inT, t);
+            this.queryFirstHit(inRay, new RayCrossingQuery(t[0]!, t[0]!), outHit);
         }
     }
 

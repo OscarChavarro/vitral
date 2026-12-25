@@ -400,6 +400,8 @@ public class Box extends Solid {
     @Override
     public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
     {
+        // A ray that leaves a face starts on it: that face is not a hit, and
+        // the next one has to be found
         double minT = 1e308;
         int hitPlane = 0;
         final Vector3Dd size = getSize();
@@ -410,42 +412,42 @@ public class Box extends Solid {
 
         if (Math.abs(dz) > VSDK.EPSILON) {
             double t = (z2 - oz) / dz;
-            if (t > -VSDK.EPSILON) {
+            if (t > VSDK.EPSILON) {
                 double cx = ox + dx*t, cy = oy + dy*t;
                 if (cx >= -x2 && cx <= x2 && cy >= -y2 && cy <= y2) { minT = t; hitPlane = 1; }
             }
         }
         if (Math.abs(dz) > VSDK.EPSILON) {
             double t = (-z2 - oz) / dz;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 double cx = ox + dx*t, cy = oy + dy*t;
                 if (cx >= -x2 && cx <= x2 && cy >= -y2 && cy <= y2) { minT = t; hitPlane = 2; }
             }
         }
         if (Math.abs(dy) > VSDK.EPSILON) {
             double t = (y2 - oy) / dy;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 double cx = ox + dx*t, cz = oz + dz*t;
                 if (cx >= -x2 && cx <= x2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 3; }
             }
         }
         if (Math.abs(dy) > VSDK.EPSILON) {
             double t = (-y2 - oy) / dy;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 double cx = ox + dx*t, cz = oz + dz*t;
                 if (cx >= -x2 && cx <= x2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 4; }
             }
         }
         if (Math.abs(dx) > VSDK.EPSILON) {
             double t = (x2 - ox) / dx;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 double cy = oy + dy*t, cz = oz + dz*t;
                 if (cy >= -y2 && cy <= y2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 5; }
             }
         }
         if (Math.abs(dx) > VSDK.EPSILON) {
             double t = (-x2 - ox) / dx;
-            if (t > -VSDK.EPSILON && t < minT) {
+            if (t > VSDK.EPSILON && t < minT) {
                 double cy = oy + dy*t, cz = oz + dz*t;
                 if (cy >= -y2 && cy <= y2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 6; }
             }

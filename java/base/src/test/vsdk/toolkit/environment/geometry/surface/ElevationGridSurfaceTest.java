@@ -216,4 +216,23 @@ class ElevationGridSurfaceTest
         assertThat(other.querySurfaceDetail(ray, boundary, hit)).isEqualTo(RayFirstHitStatus.InvalidInput);
         assertThat(hit.hasHitDistance()).isFalse();
     }
+
+    @Test
+    void given_aRoundedDistance_when_theExtraInformationIsAsked_then_itHasNormalAndCoordinates()
+    {
+        // 1. Arrange
+        ElevationGridSurface plane = new ElevationGridSurface(3, 3, 1, 1, values(PLANE, 9));
+
+        for ( double rounding : new double[] {-1e-9, 0, 1e-9} ) {
+            RayHit hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL | RayHit.DETAIL_UV, false);
+
+            // Action
+            plane.doExtraInformation(downAt(1.25, 0.5), 10 - 1.75 + rounding, hit);
+
+            // Assert
+            assertThat(hit.getNormal().subtract(new Vector3Dd(-1, 1, -1).normalized()).length()).isLessThan(TOLERANCE);
+            assertThat(hit.getU()).isCloseTo(0.625, within(TOLERANCE));
+            assertThat(hit.getV()).isCloseTo(0.25, within(TOLERANCE));
+        }
+    }
 }

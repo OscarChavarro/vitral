@@ -64,7 +64,9 @@ public class PolygonalSurface extends Surface {
     public void doExtraInformation(Ray inRay, double inT, RayHit outHit)
     {
         if ( outHit != null ) {
-            queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHit);
+            double[] t = {inT};
+            mesh.getFaceNear(inRay, inT, t);
+            queryFirstHit(inRay, new RayCrossingQuery(t[0], t[0]), outHit);
         }
     }
 

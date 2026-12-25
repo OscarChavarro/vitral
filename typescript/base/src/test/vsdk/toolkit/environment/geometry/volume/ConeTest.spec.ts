@@ -155,4 +155,37 @@ describe("ConeTest", () => {
         expect(BrepMeasures.volume(solid)).toBeCloseTo(0, 9);
         expect(BrepMeasures.maximumZ(solid)).toBeCloseTo(3, 9);
     });
+
+    it.each([
+        [5, 0, 1, -1, 0, 0, 3.5, 1.5, 0, 1, 2, 0, 1],
+        [5, 0, 1, -1, 0, 0, 6.5, -1.5, 0, 1, -2, 0, 1],
+        [0.5, 0, 5, 0, 0, -1, 3, 0.5, 0, 2, 0, 0, 1],
+        [0.5, 0, 5, 0, 0, -1, 5, 0.5, 0, 0, 0, 0, -1],
+    ])(
+        "given any crossing of a ray (%d,%d,%d to %d,%d,%d at %d) when the extra information is asked then it is that of its distance",
+        (ox, oy, oz, dx, dy, dz, t, px, py, pz, nx, ny, nz) => {
+            // 1. Arrange
+            const cone = new Cone(2, 1, 2);
+            const ray = new Ray(new Vector3Dd(ox!, oy!, oz!), new Vector3Dd(dx!, dy!, dz!));
+            const detail = new RayHit();
+
+            // Action
+            cone.doExtraInformation(ray, t!, detail);
+
+            // Assert
+            expect(
+                detail
+                    .getPoint()
+                    .subtract(new Vector3Dd(px!, py!, pz!))
+                    .length(),
+            ).toBeLessThan(1e-9);
+            expect(
+                detail
+                    .getNormal()
+                    .subtract(new Vector3Dd(nx!, ny!, nz!).normalized())
+                    .length(),
+            ).toBeLessThan(1e-9);
+            expect(detail.getRay()!.getT()).toBeCloseTo(t!, 9);
+        },
+    );
 });

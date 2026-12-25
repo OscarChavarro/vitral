@@ -144,15 +144,10 @@ export class Arrow extends Solid {
             const baseHit = this.baseCylinder.doIntersectionFirstHit(baseRay);
             const headHit = this.headCone.doIntersectionFirstHit(headRay);
 
-            if (
-                (baseHit !== null && headHit === null) ||
-                (baseHit !== null && headHit !== null && baseHit.getT() < headHit.getT())
-            ) {
+            // On a tie the head wins, as in the other methods
+            if (baseHit !== null && (headHit === null || baseHit.getT() < headHit.getT())) {
                 return inOutRay.withT(baseHit.getT());
-            } else if (
-                (baseHit === null && headHit !== null) ||
-                (baseHit !== null && headHit !== null && headHit.getT() < baseHit.getT())
-            ) {
+            } else if (headHit !== null) {
                 return inOutRay.withT(headHit.getT());
             }
 
@@ -213,9 +208,23 @@ export class Arrow extends Solid {
     @param outData
     */
     public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        const hit = new RayHit();
-        if (this.doIntersectionFirstHit(inRay.withT(inT), hit)) {
-            outData.clone(hit);
+        if (outData === null) {
+            return;
+        }
+        // The distance may be that of any surface that the ray crosses: the
+        // part is the one that has the point. On a tie the head wins, as in
+        // the hits
+        const tr = new Vector3Dd(0, 0, -this.baseLength);
+        const p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
+        if (this.baseCylinder.distanceToSurface(p) < this.headCone.distanceToSurface(p.add(tr))) {
+            this.baseCylinder.doExtraInformation(inRay, inT, outData);
+            return;
+        }
+        this.headCone.doExtraInformation(new Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outData);
+        outData.setRay(inRay.withT(inT));
+        const point = outData.getPoint();
+        if (outData.needsPoint() && point !== null) {
+            outData.setPoint(new Vector3Dd(point.x(), point.y(), point.z() + this.baseLength));
         }
     }
 

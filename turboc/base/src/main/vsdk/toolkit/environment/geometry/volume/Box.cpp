@@ -284,6 +284,8 @@ Ray* Box::doIntersectionFirstHit(const Ray& inOutRay) const {
 }
 
 BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
+    // A ray that leaves a face starts on it: that face is not a hit, and the
+    // next one has to be found
     double minT = 1e308;
     int hitPlane = 0;
     const Vector3Dd size = getSize();
@@ -294,42 +296,42 @@ BOOLEAN Box::doIntersectionFirstHit(const Ray& inRay, RayHit* outHit) const {
 
     if (Cpp98Support::abs(dz) > VSDK::EPSILON) {
         double t = (z2 - oz) / dz;
-        if (t > -VSDK::EPSILON) {
+        if (t > VSDK::EPSILON) {
             double cx = ox + dx*t, cy = oy + dy*t;
             if (cx >= -x2 && cx <= x2 && cy >= -y2 && cy <= y2) { minT = t; hitPlane = 1; }
         }
     }
     if (Cpp98Support::abs(dz) > VSDK::EPSILON) {
         double t = (-z2 - oz) / dz;
-        if (t > -VSDK::EPSILON && t < minT) {
+        if (t > VSDK::EPSILON && t < minT) {
             double cx = ox + dx*t, cy = oy + dy*t;
             if (cx >= -x2 && cx <= x2 && cy >= -y2 && cy <= y2) { minT = t; hitPlane = 2; }
         }
     }
     if (Cpp98Support::abs(dy) > VSDK::EPSILON) {
         double t = (y2 - oy) / dy;
-        if (t > -VSDK::EPSILON && t < minT) {
+        if (t > VSDK::EPSILON && t < minT) {
             double cx = ox + dx*t, cz = oz + dz*t;
             if (cx >= -x2 && cx <= x2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 3; }
         }
     }
     if (Cpp98Support::abs(dy) > VSDK::EPSILON) {
         double t = (-y2 - oy) / dy;
-        if (t > -VSDK::EPSILON && t < minT) {
+        if (t > VSDK::EPSILON && t < minT) {
             double cx = ox + dx*t, cz = oz + dz*t;
             if (cx >= -x2 && cx <= x2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 4; }
         }
     }
     if (Cpp98Support::abs(dx) > VSDK::EPSILON) {
         double t = (x2 - ox) / dx;
-        if (t > -VSDK::EPSILON && t < minT) {
+        if (t > VSDK::EPSILON && t < minT) {
             double cy = oy + dy*t, cz = oz + dz*t;
             if (cy >= -y2 && cy <= y2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 5; }
         }
     }
     if (Cpp98Support::abs(dx) > VSDK::EPSILON) {
         double t = (-x2 - ox) / dx;
-        if (t > -VSDK::EPSILON && t < minT) {
+        if (t > VSDK::EPSILON && t < minT) {
             double cy = oy + dy*t, cz = oz + dz*t;
             if (cy >= -y2 && cy <= y2 && cz >= -z2 && cz <= z2) { minT = t; hitPlane = 6; }
         }

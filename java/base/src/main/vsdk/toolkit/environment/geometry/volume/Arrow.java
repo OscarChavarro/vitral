@@ -101,12 +101,11 @@ public class Arrow extends Solid {
         Ray baseHit = baseCylinder.doIntersectionFirstHit(baseRay);
         Ray headHit = headCone.doIntersectionFirstHit(headRay);
 
-        if ( (baseHit != null && headHit == null) ||
-             (baseHit != null && headHit != null && (baseHit.getT() < headHit.getT()) ) ) {
+        // On a tie the head wins, as in the other methods
+        if ( baseHit != null && (headHit == null || baseHit.getT() < headHit.getT()) ) {
             return inOutRay.withT(baseHit.getT());
         }
-        else if ( (baseHit == null && headHit != null) ||
-                  (baseHit != null && headHit != null && (headHit.getT() < baseHit.getT()) ) ) {
+        else if ( headHit != null ) {
             return inOutRay.withT(headHit.getT());
         }
 
@@ -212,9 +211,23 @@ public class Arrow extends Solid {
     public void
     doExtraInformation(Ray inRay, double inT, 
            RayHit outData) {
-        RayHit hit = new RayHit();
-        if ( doIntersectionFirstHit(inRay.withT(inT), hit) ) {
-            outData.clone(hit);
+        if ( outData == null ) {
+            return;
+        }
+        // The distance may be that of any surface that the ray crosses: the
+        // part is the one that has the point. On a tie the head wins, as in
+        // the hits
+        Vector3Dd tr = new Vector3Dd(0, 0, -baseLength);
+        Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
+        if ( baseCylinder.distanceToSurface(p) < headCone.distanceToSurface(p.add(tr)) ) {
+            baseCylinder.doExtraInformation(inRay, inT, outData);
+            return;
+        }
+        headCone.doExtraInformation(
+            new Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outData);
+        outData.setRay(inRay.withT(inT));
+        if ( outData.needsPoint() && outData.getPoint() != null ) {
+            outData.setPoint(new Vector3Dd(outData.getPoint().x(), outData.getPoint().y(), outData.getPoint().z() + baseLength));
         }
     }
 

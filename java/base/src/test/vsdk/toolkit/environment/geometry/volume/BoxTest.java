@@ -344,4 +344,31 @@ class BoxTest
         assertThat(thirdHitStatus).isEqualTo(RayFirstHitStatus.Hit);
         assertThat(overlap[0]).isTrue();
     }
+
+    @Test
+    void given_aRayThatStartsOnAFace_when_itEnters_then_itHitsTheOppositeFace()
+    {
+        // 1. Arrange
+        Box box = new Box(2, 2, 2);
+        double[] roundings = {-5e-7, -1e-12, 0, 1e-12, 5e-7};
+
+        for ( int axis = 0; axis < 3; axis++ ) {
+            for ( int side = -1; side <= 1; side += 2 ) {
+                for ( double rounding : roundings ) {
+                    Vector3Dd inside = new Vector3Dd(
+                        axis == 0 ? -side : 0, axis == 1 ? -side : 0, axis == 2 ? -side : 0);
+                    Ray ray = new Ray(inside.multiply(-1 + rounding), inside);
+                    RayHit hit = new RayHit();
+
+                    // Action
+                    boolean found = box.doIntersectionFirstHit(ray, hit);
+
+                    // Assert
+                    assertThat(found).isTrue();
+                    assertThat(Math.abs(hit.getRay().getT() - 2)).isLessThan(1e-6);
+                    assertThat(hit.getNormal().subtract(inside).length()).isLessThan(1e-12);
+                }
+            }
+        }
+    }
 }

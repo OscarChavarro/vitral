@@ -4053,3 +4053,4 @@ base/src/test/vsdk/toolkit/environment/scene/PreparedSimpleSceneTest.cpp,BASE/SR
 base/src/test/vsdk/toolkit/render/sampling/SamplingTest.cpp,BASE/SRC/TEST/V/T/RENDER/SAMPLING/SAMPTEST.CPP,SamplingTest.cpp,SAMPTEST.CPP
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.cpp,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DMTVR.CPP,OpenGL1DoomMapThingViewerRenderer.cpp,OG1DMTVR.CPP
 opengl1/src/main/vsdk/toolkit/render/opengl1/OpenGL1DoomMapThingViewerRenderer.h,OPENGL1/SRC/MAIN/V/T/RENDER/OPENGL1/OG1DMTVR.H,OpenGL1DoomMapThingViewerRenderer.h,OG1DMTVR.H
+base/src/test/vsdk/toolkit/environment/geometry/surface/TriangleStripMeshTest.cpp,BASE/SRC/TEST/V/T/ENVI/GEOM/SURFACE/TRSTMETE.CPP,TriangleStripMeshTest.cpp,TRSTMETE.CPP

@@ -369,4 +369,27 @@ class PolygonMeshTest
         // Assert
         assertThat(bounds.getKind()).isEqualTo(GeometryBounds.Kind.Empty);
     }
+
+    @Test
+    void given_aRoundedDistance_when_theExtraInformationIsAsked_then_itIsThatOfTheNearestFace()
+    {
+        // 1. Arrange
+        PolygonMesh cube = new PolygonMesh(points(CUBE_POINTS, 8), polygons(CUBE_FACES, 30));
+        Ray ray = downAt(0.3, 0.6);
+
+        for ( double rounding : new double[] {-1e-9, 0, 1e-9} ) {
+            RayHit top = new RayHit();
+            RayHit bottom = new RayHit();
+
+            // Action
+            cube.doExtraInformation(ray, 4 + rounding, top);
+            cube.doExtraInformation(ray, 5 + rounding, bottom);
+            int face = cube.getFaceNear(ray, 4.5, new double[] {0});
+
+            // Assert
+            assertThat(top.getNormal().subtract(new Vector3Dd(0, 0, 1)).length()).isLessThan(TOLERANCE);
+            assertThat(bottom.getNormal().subtract(new Vector3Dd(0, 0, -1)).length()).isLessThan(TOLERANCE);
+            assertThat(face).isEqualTo(-1);
+        }
+    }
 }

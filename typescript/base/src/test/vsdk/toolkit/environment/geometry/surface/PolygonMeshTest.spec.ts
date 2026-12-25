@@ -321,6 +321,40 @@ class PolygonMeshTest {
         expect(nonManifold.isValid()).toBe(true);
         expect(nonManifold.exportToPolyhedralBoundedSolid()).toBeNull();
     }
+
+    public given_aRoundedDistance_when_theExtraInformationIsAsked_then_itIsThatOfTheNearestFace(): void {
+        // 1. Arrange
+        const cube = new PolygonMesh(
+            PolygonMeshTest.points(PolygonMeshTest.CUBE_POINTS, 8),
+            PolygonMeshTest.polygons(PolygonMeshTest.CUBE_FACES, 30),
+        );
+        const ray = PolygonMeshTest.downAt(0.3, 0.6);
+
+        for (const rounding of [-1e-9, 0, 1e-9]) {
+            const top = new RayHit();
+            const bottom = new RayHit();
+
+            // Action
+            cube.doExtraInformation(ray, 4 + rounding, top);
+            cube.doExtraInformation(ray, 5 + rounding, bottom);
+            const face = cube.getFaceNear(ray, 4.5, new Float64Array([0]));
+
+            // Assert
+            expect(
+                top
+                    .getNormal()
+                    .subtract(new Vector3Dd(0, 0, 1))
+                    .length(),
+            ).toBeLessThan(1e-9);
+            expect(
+                bottom
+                    .getNormal()
+                    .subtract(new Vector3Dd(0, 0, -1))
+                    .length(),
+            ).toBeLessThan(1e-9);
+            expect(face).toBe(-1);
+        }
+    }
 }
 
 describe("PolygonMeshTest", () => {
@@ -341,5 +375,8 @@ describe("PolygonMeshTest", () => {
     });
     it("InvalidAndNonManifoldMeshesAreReported", () => {
         new PolygonMeshTest().InvalidAndNonManifoldMeshesAreReported();
+    });
+    it("given_aRoundedDistance_when_theExtraInformationIsAsked_then_itIsThatOfTheNearestFace", () => {
+        new PolygonMeshTest().given_aRoundedDistance_when_theExtraInformationIsAsked_then_itIsThatOfTheNearestFace();
     });
 });

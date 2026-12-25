@@ -576,12 +576,38 @@ export class PolygonMesh extends Surface {
             return;
         }
         let t: Float64Array = new Float64Array([0]);
+        let face: number = this.getFaceNear(inRay, inT, t);
+        if (face >= 0) {
+            this.fillDetail(inRay, t[0]!, face, false, outHit);
+        }
+    }
+
+    /**
+    The face that a ray crosses at a distance known up to its rounding.
+    @param ray
+    @param nearT the distance
+    @param t its first element receives the exact distance of the face
+    @return index of the face, or -1 when there is none there
+    */
+    public getFaceNear(ray: Ray, nearT: number, t: Float64Array): number {
+        if (!this.valid) {
+            return -1;
+        }
+        // The distance has gone through the placement of a body, with its
+        // rounding
+        let tolerance: number = VSDK.EPSILON * Math.max(1.0, Math.abs(nearT));
+        let best: number = -1;
+        let faceT: Float64Array = new Float64Array([0]);
         for (let face: number = 0; face < Math.trunc(this.faces.size()); face++) {
-            if (this.faceHit(face, inRay, inT, inT, t)) {
-                this.fillDetail(inRay, t[0]!, face, false, outHit);
-                return;
+            if (
+                this.faceHit(face, ray, nearT - tolerance, nearT + tolerance, faceT) &&
+                (best < 0 || Math.abs(faceT[0]! - nearT) < Math.abs(t[0]! - nearT))
+            ) {
+                best = face;
+                t[0] = faceT[0]!;
             }
         }
+        return best;
     }
 
     /**

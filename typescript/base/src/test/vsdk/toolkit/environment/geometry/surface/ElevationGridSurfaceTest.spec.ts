@@ -233,6 +233,29 @@ class ElevationGridSurfaceTest {
         expect(wrong.getPolygonCount()).toEqual(0);
         expect(bounds.getKind()).toEqual(GeometryBounds.Kind.Indeterminate);
     }
+
+    public given_aRoundedDistance_when_theExtraInformationIsAsked_then_itHasNormalAndCoordinates(): void {
+        // 1. Arrange
+        const heights = ElevationGridSurfaceTest.values(ElevationGridSurfaceTest.PLANE, 9);
+        const plane = new ElevationGridSurface(3, 3, 1, 1, heights);
+
+        for (const rounding of [-1e-9, 0, 1e-9]) {
+            const hit = new RayHit(RayHit.DETAIL_POINT | RayHit.DETAIL_NORMAL | RayHit.DETAIL_UV, false);
+
+            // Action
+            plane.doExtraInformation(ElevationGridSurfaceTest.downAt(1.25, 0.5), 10 - 1.75 + rounding, hit);
+
+            // Assert
+            expect(
+                hit
+                    .getNormal()
+                    .subtract(new Vector3Dd(-1, 1, -1).normalized())
+                    .length(),
+            ).toBeLessThan(1e-9);
+            expect(hit.getU()).toBeCloseTo(0.625, 9);
+            expect(hit.getV()).toBeCloseTo(0.25, 9);
+        }
+    }
 }
 
 describe("ElevationGridSurfaceTest", () => {
@@ -247,5 +270,8 @@ describe("ElevationGridSurfaceTest", () => {
     });
     it("ExportsALaminaAndRejectsWrongSizes", () => {
         new ElevationGridSurfaceTest().ExportsALaminaAndRejectsWrongSizes();
+    });
+    it("given_aRoundedDistance_when_theExtraInformationIsAsked_then_itHasNormalAndCoordinates", () => {
+        new ElevationGridSurfaceTest().given_aRoundedDistance_when_theExtraInformationIsAsked_then_itHasNormalAndCoordinates();
     });
 });

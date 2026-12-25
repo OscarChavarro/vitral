@@ -184,6 +184,7 @@ TESTS = \
     vsdk/toolkit/environment/geometry/surface/ElevationGridSurfaceTest \
     vsdk/toolkit/environment/geometry/surface/ExtrusionSurfaceTest \
     vsdk/toolkit/environment/geometry/surface/PolygonMeshTest \
+    vsdk/toolkit/environment/geometry/surface/TriangleStripMeshTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceBoundsTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidDistanceTest \
     vsdk/toolkit/environment/geometry/volume/AffineEllipsoidMinimumDistanceTest \

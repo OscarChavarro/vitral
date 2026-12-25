@@ -4,6 +4,8 @@ import java.io.Serial;
 // Java basic classes
 
 // VitralSDK classes
+import vsdk.toolkit.common.VSDK;
+import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.element.Vertex;
 import vsdk.toolkit.environment.geometry.element.Ray;
 import vsdk.toolkit.environment.geometry.element.RayHit;
@@ -147,34 +149,139 @@ public class TriangleStripMesh extends Surface {
     }
 
     /**
+    @param t its first element receives the distance of the hit
+    @return true if the ray hits the triangle after its origin
+    */
+    private static boolean intersectTriangle(Ray ray, Vector3Dd v0, Vector3Dd v1, Vector3Dd v2, double[] t)
+    {
+        Vector3Dd e1 = v1.subtract(v0);
+        Vector3Dd e2 = v2.subtract(v0);
+        Vector3Dd h = ray.getDirection().crossProduct(e2);
+        double a = e1.dotProduct(h);
+        if ( Math.abs(a) < VSDK.EPSILON ) {
+            return false;
+        }
+        double f = 1.0 / a;
+        Vector3Dd s = ray.getOrigin().subtract(v0);
+        double u = f * s.dotProduct(h);
+        if ( u < 0.0 || u > 1.0 ) {
+            return false;
+        }
+        Vector3Dd q = s.crossProduct(e1);
+        double v = f * ray.getDirection().dotProduct(q);
+        if ( v < 0.0 || u + v > 1.0 ) {
+            return false;
+        }
+        double tt = f * e2.dotProduct(q);
+        if ( tt > VSDK.EPSILON ) {
+            t[0] = tt;
+            return true;
+        }
+        return false;
+    }
+
+    /**
+    The triangle that a ray hits nearest to a distance.
+    @param nearT the distance: 0 to look for the first hit
+    @param outT its first element receives the distance of the hit
+    @param outNormal its first element receives the unit normal of the
+    triangle, on the side of the triangles of exportToTriangleMesh
+    @return true if the ray hits any triangle
+    */
+    private boolean findTriangle(Ray ray, double nearT, double[] outT, Vector3Dd[] outNormal)
+    {
+        if ( vertexes == null || strips == null ) {
+            return false;
+        }
+        boolean found = false;
+        double best = 1e308;
+        double[] t = {0};
+
+        for ( int[] strip : strips ) {
+            for ( int i = 2; strip != null && i < strip.length; i++ ) {
+                // The order of exportToTriangleMesh, which gives the outer side
+                boolean isEven = i % 2 == 0;
+                int i0 = isEven ? strip[i-2] : strip[i-1];
+                int i1 = isEven ? strip[i-1] : strip[i-2];
+                int i2 = strip[i];
+                if ( i0 < 0 || i1 < 0 || i2 < 0 ||
+                     i0 >= vertexes.length || i1 >= vertexes.length || i2 >= vertexes.length ) {
+                    continue;
+                }
+
+                Vector3Dd v0 = vertexes[i0].getPosition();
+                Vector3Dd v1 = vertexes[i1].getPosition();
+                Vector3Dd v2 = vertexes[i2].getPosition();
+                if ( intersectTriangle(ray, v0, v1, v2, t) && Math.abs(t[0] - nearT) < best ) {
+                    best = Math.abs(t[0] - nearT);
+                    outT[0] = t[0];
+                    outNormal[0] = v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
+                    found = true;
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
     Check the general interface contract in superclass method
     Geometry.doIntersectionFirstHit.
-
-    \todo  Method not implemented!
     @param inOut_Ray
-    @return true if given ray intersects current TriangleStripMesh
+    @return the ray with the distance of the hit, or null if there is none
     */
     public Ray
     doIntersectionFirstHit(Ray inOut_Ray) {
+        RayHit hit = new RayHit();
+        if ( doIntersectionFirstHit(inOut_Ray, hit) ) {
+            return hit.getRay();
+        }
         return null;
     }
 
     @Override
     public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
     {
-        return false;
+        double[] bestT = {0};
+        Vector3Dd[] bestN = {null};
+
+        if ( !findTriangle(inRay, 0, bestT, bestN) ) {
+            return false;
+        }
+        if ( outHit != null ) {
+            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
+                outHit.setRay(inRay.withT(bestT[0]));
+            }
+            else {
+                outHit.setHitDistance(bestT[0]);
+            }
+            if ( outHit.needsPoint() ) {
+                outHit.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT[0])));
+            }
+            if ( outHit.needsNormal() ) {
+                outHit.setNormal(bestN[0]);
+            }
+        }
+        return true;
     }
 
     /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
-
-    \todo  Method not implemented!
+    @param inRay
     @param inT
+    @param outData
     */
     public void
     doExtraInformation(Ray inRay, double inT,
                                    RayHit outData) {
-
+        if ( outData == null ) {
+            return;
+        }
+        outData.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
+        double[] t = {0};
+        Vector3Dd[] normal = {null};
+        if ( outData.needsNormal() && findTriangle(inRay, inT, t, normal) ) {
+            outData.setNormal(normal[0]);
+        }
     }
 }

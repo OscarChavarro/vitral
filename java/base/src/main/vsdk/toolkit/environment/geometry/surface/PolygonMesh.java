@@ -535,12 +535,37 @@ public class PolygonMesh extends Surface {
             return;
         }
         double[] t = {0};
+        int face = getFaceNear(inRay, inT, t);
+        if ( face >= 0 ) {
+            fillDetail(inRay, t[0], face, false, outHit);
+        }
+    }
+
+    /**
+    The face that a ray crosses at a distance known up to its rounding.
+    @param ray
+    @param nearT the distance
+    @param t its first element receives the exact distance of the face
+    @return index of the face, or -1 when there is none there
+    */
+    public int getFaceNear(Ray ray, double nearT, double[] t)
+    {
+        if ( !valid ) {
+            return -1;
+        }
+        // The distance has gone through the placement of a body, with its
+        // rounding
+        double tolerance = VSDK.EPSILON * Math.max(1.0, Math.abs(nearT));
+        int best = -1;
+        double[] faceT = {0};
         for ( int face = 0; face < (int)faces.size(); face++ ) {
-            if ( faceHit(face, inRay, inT, inT, t) ) {
-                fillDetail(inRay, t[0], face, false, outHit);
-                return;
+            if ( faceHit(face, ray, nearT - tolerance, nearT + tolerance, faceT) &&
+                 (best < 0 || Math.abs(faceT[0] - nearT) < Math.abs(t[0] - nearT)) ) {
+                best = face;
+                t[0] = faceT[0];
             }
         }
+        return best;
     }
 
     /**

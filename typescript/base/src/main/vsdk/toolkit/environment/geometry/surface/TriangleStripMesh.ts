@@ -1,7 +1,9 @@
 import { Surface } from "./Surface.js";
 import type { Vertex } from "../element/Vertex.js";
 import type { Ray } from "../element/Ray.js";
-import type { RayHit } from "../element/RayHit.js";
+import { RayHit } from "../element/RayHit.js";
+import { VSDK } from "../../../common/VSDK.js";
+import type { Vector3Dd } from "../../../common/linealAlgebra/Vector3Dd.js";
 import { TriangleMesh } from "./TriangleMesh.js";
 import { Double } from "../../../../../java/lang/Double.js";
 import { ArrayIndexOutOfBoundsException } from "../../../../../java/lang/ArrayIndexOutOfBoundsException.js";
@@ -147,28 +149,142 @@ export class TriangleStripMesh extends Surface<Ray, RayHit> {
     }
 
     /**
-    Check the general interface contract in superclass method
-    Geometry.doIntersectionFirstHit.
-    \todo  Method not implemented!
-    Java overload `doIntersectionFirstHit(Ray inOut_Ray)` returns null; the
-    two-argument form returns false.
+    @param t its first element receives the distance of the hit
+    @return true if the ray hits the triangle after its origin
     */
-    public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
-    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
-    public override doIntersectionFirstHit(_inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
-        if (outHit === undefined) {
-            return null;
+    private static intersectTriangle(ray: Ray, v0: Vector3Dd, v1: Vector3Dd, v2: Vector3Dd, t: Float64Array): boolean {
+        const e1 = v1.subtract(v0);
+        const e2 = v2.subtract(v0);
+        const h = ray.getDirection().crossProduct(e2);
+        const a = e1.dotProduct(h);
+        if (Math.abs(a) < VSDK.EPSILON) {
+            return false;
+        }
+        const f = 1.0 / a;
+        const s = ray.getOrigin().subtract(v0);
+        const u = f * s.dotProduct(h);
+        if (u < 0.0 || u > 1.0) {
+            return false;
+        }
+        const q = s.crossProduct(e1);
+        const v = f * ray.getDirection().dotProduct(q);
+        if (v < 0.0 || u + v > 1.0) {
+            return false;
+        }
+        const tt = f * e2.dotProduct(q);
+        if (tt > VSDK.EPSILON) {
+            t[0] = tt;
+            return true;
         }
         return false;
     }
 
     /**
+    The triangle that a ray hits nearest to a distance.
+    @param nearT the distance: 0 to look for the first hit
+    @param outT its first element receives the distance of the hit
+    @param outNormal its first element receives the unit normal of the
+    triangle, on the side of the triangles of exportToTriangleMesh
+    @return true if the ray hits any triangle
+    */
+    private findTriangle(ray: Ray, nearT: number, outT: Float64Array, outNormal: (Vector3Dd | null)[]): boolean {
+        const vertexes = this.vertexes;
+        if (vertexes === null || this.strips === null) {
+            return false;
+        }
+        let found = false;
+        let best = 1e308;
+        const t = new Float64Array([0]);
+
+        for (const strip of this.strips) {
+            for (let i = 2; strip !== null && i < strip.length; i++) {
+                // The order of exportToTriangleMesh, which gives the outer side
+                const isEven = i % 2 === 0;
+                const i0 = isEven ? strip[i - 2]! : strip[i - 1]!;
+                const i1 = isEven ? strip[i - 1]! : strip[i - 2]!;
+                const i2 = strip[i]!;
+                if (
+                    i0 < 0 ||
+                    i1 < 0 ||
+                    i2 < 0 ||
+                    i0 >= vertexes.length ||
+                    i1 >= vertexes.length ||
+                    i2 >= vertexes.length
+                ) {
+                    continue;
+                }
+
+                const v0 = vertexes[i0]!.getPosition();
+                const v1 = vertexes[i1]!.getPosition();
+                const v2 = vertexes[i2]!.getPosition();
+                if (TriangleStripMesh.intersectTriangle(ray, v0, v1, v2, t) && Math.abs(t[0]! - nearT) < best) {
+                    best = Math.abs(t[0]! - nearT);
+                    outT[0] = t[0]!;
+                    outNormal[0] = v1.subtract(v0).crossProduct(v2.subtract(v0)).normalized();
+                    found = true;
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
+    Check the general interface contract in superclass method
+    Geometry.doIntersectionFirstHit.
+    Java overload `doIntersectionFirstHit(Ray inOut_Ray)` returns the ray with
+    the distance of the hit, or null if there is none.
+    */
+    public doIntersectionFirstHit(inOutRay: Ray): Ray | null;
+    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHit: RayHit | null): boolean;
+    public override doIntersectionFirstHit(inRay: Ray, outHit?: RayHit | null): Ray | null | boolean {
+        if (outHit === undefined) {
+            const hit = new RayHit();
+            if (this.doIntersectionFirstHit(inRay, hit)) {
+                return hit.getRay();
+            }
+            return null;
+        }
+        const bestT = new Float64Array([0]);
+        const bestN: (Vector3Dd | null)[] = [null];
+
+        if (!this.findTriangle(inRay, 0, bestT, bestN)) {
+            return false;
+        }
+        if (outHit !== null) {
+            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+                outHit.setRay(inRay.withT(bestT[0]!));
+            } else {
+                outHit.setHitDistance(bestT[0]!);
+            }
+            if (outHit.needsPoint()) {
+                outHit.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT[0]!)));
+            }
+            if (outHit.needsNormal()) {
+                outHit.setNormal(bestN[0]!);
+            }
+        }
+        return true;
+    }
+
+    /**
     Check the general interface contract in superclass method
     Geometry.doExtraInformation.
-    \todo  Method not implemented!
+    @param inRay
+    @param inT
+    @param outData
     */
-    public override doExtraInformation(_inRay: Ray, _inT: number, _outData: RayHit): void {}
+    public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
+        if (outData === null) {
+            return;
+        }
+        outData.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
+        const t = new Float64Array([0]);
+        const normal: (Vector3Dd | null)[] = [null];
+        if (outData.needsNormal() && this.findTriangle(inRay, inT, t, normal)) {
+            outData.setNormal(normal[0]!);
+        }
+    }
 
     private static nonNull<T>(value: T | null): T {
         if (value === null) {

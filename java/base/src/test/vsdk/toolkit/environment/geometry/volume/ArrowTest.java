@@ -137,4 +137,50 @@ class ArrowTest
         assertThat(byDefault.getPolygonsList().size()).isGreaterThan(minimum.getPolygonsList().size());
         assertThat(minimum.getPolygonsList().size()).isEqualTo(10);
     }
+
+    @ParameterizedTest
+    @CsvSource({
+        "5, 0, 1, -1, 0, 0, 4.5, 0.5, 0, 1, 1, 0, 0",
+        "5, 0, 1, -1, 0, 0, 5.5, -0.5, 0, 1, -1, 0, 0",
+        "5, 0, 3, -1, 0, 0, 4.5, 0.5, 0, 3, 2, 0, 1",
+        "5, 0, 3, -1, 0, 0, 5.5, -0.5, 0, 3, -2, 0, 1",
+        "0.25, 0, 9, 0, 0, -1, 5.5, 0.25, 0, 3.5, 2, 0, 1",
+        "0.25, 0, 9, 0, 0, -1, 9, 0.25, 0, 0, 0, 0, -1",
+        "0.75, 0, 9, 0, 0, -1, 7, 0.75, 0, 2, 0, 0, -1" })
+    void given_anyCrossingOfARay_when_theExtraInformationIsAsked_then_itIsThatOfItsDistance(
+        double ox, double oy, double oz, double dx, double dy, double dz, double t,
+        double px, double py, double pz, double nx, double ny, double nz)
+    {
+        // 1. Arrange
+        Arrow arrow = new Arrow(2, 2, 0.5, 1);
+        Ray ray = new Ray(new Vector3Dd(ox, oy, oz), new Vector3Dd(dx, dy, dz));
+        RayHit detail = new RayHit();
+
+        // Action
+        arrow.doExtraInformation(ray, t, detail);
+
+        // Assert
+        assertNear(detail.getPoint(), new Vector3Dd(px, py, pz));
+        assertNear(detail.getNormal(), new Vector3Dd(nx, ny, nz).normalized());
+        assertThat(detail.getRay().getT()).isCloseTo(t, within(EPSILON));
+    }
+
+    @Test
+    void given_aRayFromInside_when_itReachesBothPartsAtOnce_then_thereIsAHit()
+    {
+        // 1. Arrange
+        Arrow arrow = new Arrow(2, 2, 0.5, 1);
+        Ray ray = new Ray(new Vector3Dd(0.25, 0, 1), new Vector3Dd(0, 0, 1));
+        RayHit hit = new RayHit();
+
+        // Action
+        Ray hitRay = arrow.doIntersectionFirstHit(ray);
+        boolean found = arrow.doIntersectionFirstHit(ray, hit);
+
+        // Assert
+        assertThat(found).isTrue();
+        assertThat(hitRay).isNotNull();
+        assertThat(hitRay.getT()).isCloseTo(1, within(EPSILON));
+        assertThat(hit.getRay().getT()).isCloseTo(1, within(EPSILON));
+    }
 }

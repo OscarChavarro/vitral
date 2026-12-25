@@ -327,17 +327,21 @@ export class Cone extends Solid {
             return true;
         }
         outHit.setRay(inOutRay.withT(t));
-        if (!outHit.needsAnySurfaceData()) {
-            return true;
+        if (outHit.needsAnySurfaceData()) {
+            this.setHitData(inOutRay, t, part[0]!, outHit);
         }
+        return true;
+    }
 
-        let x: number = inOutRay.getOrigin().x() + inOutRay.getDirection().x() * t;
-        let y: number = inOutRay.getOrigin().y() + inOutRay.getDirection().y() * t;
-        let z: number = inOutRay.getOrigin().z() + inOutRay.getDirection().z() * t;
-        if (part[0] === Cone.PART_BOTTOM) {
+    /** Data of the point at distance `t` of the ray, which is on `part` */
+    private setHitData(ray: Ray, t: number, part: number, outHit: RayHit): void {
+        let x: number = ray.getOrigin().x() + ray.getDirection().x() * t;
+        let y: number = ray.getOrigin().y() + ray.getDirection().y() * t;
+        let z: number = ray.getOrigin().z() + ray.getDirection().z() * t;
+        if (part === Cone.PART_BOTTOM) {
             outHit.setPoint(new Vector3Dd(x, y, 0));
             outHit.setNormal(new Vector3Dd(0, 0, -1));
-        } else if (part[0] === Cone.PART_TOP) {
+        } else if (part === Cone.PART_TOP) {
             outHit.setPoint(new Vector3Dd(x, y, this.height));
             outHit.setNormal(new Vector3Dd(0, 0, 1));
         } else {
@@ -349,7 +353,57 @@ export class Cone extends Solid {
         outHit.setU(0);
         outHit.setV(0);
         outHit.setMaterialIndex(-1);
-        return true;
+    }
+
+    /**
+    The part of the surface that is nearest to a point close to it.
+    @param part its first element is set to that part, `PART_NONE` if the
+    cone has none
+    @return approximate distance to that part, exact on the surface
+    */
+    private nearestPart(p: Vector3Dd, part: Int32Array): number {
+        part[0] = Cone.PART_NONE;
+        if (!(this.height > 0) || !(this.bottomRadius >= 0) || !(this.topRadius >= 0)) {
+            return Cone.NO_HIT;
+        }
+
+        let radius: number = Math.sqrt(VSDK.square(p.x()) + VSDK.square(p.y()));
+        let slope: number = (this.topRadius - this.bottomRadius) / this.height;
+        let bottomDistance: number =
+            this.withBottom && this.bottomRadius > 0
+                ? Math.abs(p.z()) + Math.max(0.0, radius - this.bottomRadius)
+                : Cone.NO_HIT;
+        let topDistance: number =
+            this.withTop && this.topRadius > 0
+                ? Math.abs(p.z() - this.height) + Math.max(0.0, radius - this.topRadius)
+                : Cone.NO_HIT;
+        let sideDistance: number = this.withSide
+            ? Math.abs(radius - (this.bottomRadius + slope * p.z())) / Math.sqrt(1 + VSDK.square(slope)) +
+              Math.max(0.0, Math.max(-p.z(), p.z() - this.height))
+            : Cone.NO_HIT;
+
+        // On a tie the disks win, as in firstSurfaceHit
+        if (bottomDistance < Cone.NO_HIT && bottomDistance <= topDistance && bottomDistance <= sideDistance) {
+            part[0] = Cone.PART_BOTTOM;
+            return bottomDistance;
+        }
+        if (topDistance < Cone.NO_HIT && topDistance <= sideDistance) {
+            part[0] = Cone.PART_TOP;
+            return topDistance;
+        }
+        if (sideDistance < Cone.NO_HIT) {
+            part[0] = Cone.PART_SIDE;
+        }
+        return sideDistance;
+    }
+
+    /**
+    @param p
+    @return approximate distance from a point to the parts of the surface that
+    are present, exact on the surface; 1e308 if there are none
+    */
+    public distanceToSurface(p: Vector3Dd): number {
+        return this.nearestPart(p, new Int32Array([Cone.PART_NONE]));
     }
 
     /**
@@ -360,10 +414,20 @@ export class Cone extends Solid {
     @param outData
     */
     public override doExtraInformation(inRay: Ray, inT: number, outData: RayHit): void {
-        let hit: RayHit = new RayHit();
-        if (this.doIntersectionFirstHit(inRay.withT(Double.MAX_VALUE), hit)) {
-            outData.clone(hit);
+        if (outData === null) {
+            return;
         }
+        // The distance may be that of any surface that the ray crosses, not
+        // only the first one: it depends on the solid that the cone is part of
+        let part: Int32Array = new Int32Array([Cone.PART_NONE]);
+        this.nearestPart(inRay.getOrigin().add(inRay.getDirection().multiply(inT)), part);
+        if (part[0] === Cone.PART_NONE) {
+            return;
+        }
+        let hit: RayHit = new RayHit();
+        hit.setRay(inRay.withT(inT));
+        this.setHitData(inRay, inT, part[0]!, hit);
+        outData.clone(hit);
     }
 
     /**
