@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include "java/lang/Math.h"
 #include "java/lang/StringBuilder.h"
 #include "java/lang/System.h"
 #include "java/util/ArrayList.txx"
@@ -58,4 +59,21 @@ TEST(JavaEmulationTest, StringBuilderAppendsAPartOfTheCharacters)
 
     // Assert
     EXPECT_STREQ("cd", appended.toString().c_str());
+}
+
+TEST(JavaEmulationTest, Atan2GivesTheAngleInTheFourQuadrants)
+{
+    // Action
+    const double up = java::Math::atan2(1.0, 0.0);
+    const double left = java::Math::atan2(0.0, -1.0);
+    const double leftFromBelow = java::Math::atan2(-0.0, -1.0);
+    const double down = java::Math::atan2(-1.0, 0.0);
+    const double origin = java::Math::atan2(0.0, 0.0);
+
+    // Assert
+    EXPECT_DOUBLE_EQ(java::Math::PI / 2, up);
+    EXPECT_DOUBLE_EQ(java::Math::PI, left);
+    EXPECT_DOUBLE_EQ(-java::Math::PI, leftFromBelow);
+    EXPECT_DOUBLE_EQ(-java::Math::PI / 2, down);
+    EXPECT_EQ(0.0, origin);
 }
