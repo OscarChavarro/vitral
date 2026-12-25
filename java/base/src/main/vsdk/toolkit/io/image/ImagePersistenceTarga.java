@@ -132,13 +132,14 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
     Reads a pixel, stored as blue, green, red (and alpha) bytes, as red,
     green, blue (and alpha).
     */
-    private static void readPixel(DataInputStream dis, byte[] pixel)
+    /// BORROW: `pixelRef`: valid during the call.
+    private static void readPixel(DataInputStream dis, byte[] pixelRef)
         throws IOException
     {
-        dis.readFully(pixel);
-        byte blue = pixel[0];
-        pixel[0] = pixel[2];
-        pixel[2] = blue;
+        dis.readFully(pixelRef);
+        byte blue = pixelRef[0];
+        pixelRef[0] = pixelRef[2];
+        pixelRef[2] = blue;
     }
 
     private void readUncompressed(DataInputStream dis) throws IOException
@@ -255,11 +256,13 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBImageUncompressed importRGB(File inFileFd) throws ImageNotRecognizedException, Exception
     {
         openOrReport(inFileFd);
 
+        /// OWN: returned to the caller.
         RGBImageUncompressed img = new RGBImageUncompressed();
         img.init(xSize, ySize);
         int i = 0;
@@ -275,11 +278,13 @@ public class ImagePersistenceTarga extends ImagePersistenceHelper
     /**
     The images of 24 bits by pixel are opaque.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBAImageUncompressed importRGBA(File inFileFd) throws ImageNotRecognizedException, Exception
     {
         openOrReport(inFileFd);
 
+        /// OWN: returned to the caller.
         RGBAImageUncompressed img = new RGBAImageUncompressed();
         img.init(xSize, ySize);
         int i = 0;

@@ -121,10 +121,7 @@ class IndexedColorImageUncompressedTest
     void given_grayPixels_when_putPixelRgb_then_nearestLevelIsStored()
     {
         // 1. Arrange
-        final RGBPixel pixel = new RGBPixel();
-        pixel.r = (byte)80;
-        pixel.g = (byte)85;
-        pixel.b = (byte)90;
+        final RGBPixel pixel = new RGBPixel((byte)80, (byte)85, (byte)90);
 
         // Action
         image.putPixelRgb(1, 1, pixel);

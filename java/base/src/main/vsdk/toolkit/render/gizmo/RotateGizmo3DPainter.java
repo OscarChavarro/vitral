@@ -21,23 +21,24 @@ public class RotateGizmo3DPainter
     }
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
     */
-    public static void paint(GizmoPrimitiveSink out, RotateGizmo gizmo)
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call.
+    public static void paint(GizmoPrimitiveSink outRef, RotateGizmo gizmoRef)
     {
-        if ( out == null || gizmo == null ) {
+        if ( outRef == null || gizmoRef == null ) {
             return;
         }
         for ( int ring = 0; ring < RotateGizmo.RING_COUNT; ring++ ) {
-            ColorRgb color = gizmo.getRingColor(ring);
-            for ( Vector3Dd[] strip : gizmo.buildRingStrips(ring) ) {
-                out.addStrip(strip, color, 1.0);
+            ColorRgb color = gizmoRef.getRingColor(ring);
+            for ( Vector3Dd[] strip : gizmoRef.buildRingStrips(ring) ) {
+                outRef.addStrip(strip, color, 1.0);
             }
         }
-        out.addStrip(gizmo.buildCameraRingStrip(), gizmo.getCameraRingColor(), 1.0);
+        outRef.addStrip(gizmoRef.buildCameraRingStrip(), gizmoRef.getCameraRingColor(), 1.0);
 
         //- Translucent arc -----------------------------------------------
-        out.addFanAsPolygon(gizmo.buildArcFan(), gizmo.getArcColor(), ARC_OPACITY);
+        outRef.addFanAsPolygon(gizmoRef.buildArcFan(), gizmoRef.getArcColor(), ARC_OPACITY);
     }
 }

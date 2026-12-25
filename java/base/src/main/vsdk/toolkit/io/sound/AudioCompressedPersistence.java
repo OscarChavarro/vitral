@@ -24,19 +24,22 @@ public final class AudioCompressedPersistence
     The sound of the next length bytes. Throws IOException when they can not be
     read or are of no known format.
     */
+    /// OWN (return): new object; the caller holds it.
     public static AudioCompressed importAudio(PersistenceElement in, int length) throws IOException
     {
         if ( length < 0 ) {
             throw new IOException("AudioCompressedPersistence: negative length");
         }
         final byte[] bytes = new byte[length];
-        PersistenceLabel label = in.startLabel(AUDIO_TYPE, "audio");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(AUDIO_TYPE, "audio");
         try {
             in.readBytes(bytes, 0, length);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
+        /// OWN: returned to the caller.
         final AudioCompressed audio = new AudioCompressed(bytes);
         if ( audio.getCompressionFormat() == AudioCompressed.COMPRESSION_UNKNOWN ) {
             throw new IOException("AudioCompressedPersistence: neither Ogg Vorbis nor MP3");

@@ -135,14 +135,11 @@ class RGBImageUncompressedTest
         // 1. Arrange
         final RGBImageUncompressed image = new RGBImageUncompressed();
         image.init(WIDTH, HEIGHT);
-        final RGBPixel pixel = new RGBPixel();
-        pixel.r = 1;
-        pixel.g = 2;
-        pixel.b = 3;
+        final RGBPixel pixel = new RGBPixel((byte)1, (byte)2, (byte)3);
 
         // Action
         image.putPixel(1, 1, pixel);
-        pixel.r = 99;
+        pixel.setR((byte)99);
 
         // Assert
         assertThat(image.getPixel(1, 1)).hasToString("<1, 2, 3>");
@@ -178,7 +175,7 @@ class RGBImageUncompressedTest
             for ( int x = 0; x < WIDTH; x++ ) {
                 assertThat(converted.getPixelRgb(x, y))
                     .hasToString(image.getPixelRgb(x, y).toString());
-                assertThat(converted.getPixel(x, y).a & 0xFF).isEqualTo(255);
+                assertThat(converted.getPixel(x, y).getA() & 0xFF).isEqualTo(255);
             }
         }
         assertThat(converted.exportToRgbImage().getRawImage()).isEqualTo(numberedBytes());

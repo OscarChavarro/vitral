@@ -217,12 +217,13 @@ public class MidiPortSynthesizer implements MidiSynthesizer
     /**
     Silence: what is heard comes from the port
     */
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public void render(short[] samples, int firstFrame, int inFrames)
+    public void render(short[] samplesRef, int firstFrame, int inFrames)
     {
         timeOfTheNextFrame();
         for ( int i = 2 * firstFrame; i < 2 * (firstFrame + inFrames); i++ ) {
-            samples[i] = 0;
+            samplesRef[i] = 0;
         }
         frames += inFrames;
     }

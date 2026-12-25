@@ -90,8 +90,9 @@ public class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource
         stop();
     }
 
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public void fill(short[] samples, int frames)
+    public void fill(short[] samplesRef, int frames)
     {
         final int channels = device.getChannels();
         final double step = (double)sound.getSampleRate() / device.getSampleRate();
@@ -100,7 +101,7 @@ public class StreamedPcmSoundOutput implements PcmSoundOutput, SoundSource
         for ( int i = 0; i < frames; i++ ) {
             final double frame = firstFrame + (given + i) * step;
             for ( int channel = 0; channel < channels; channel++ ) {
-                samples[at] = PcmSoundConverter.sampleAt(sound, frame, channel, channels);
+                samplesRef[at] = PcmSoundConverter.sampleAt(sound, frame, channel, channels);
                 at++;
             }
         }

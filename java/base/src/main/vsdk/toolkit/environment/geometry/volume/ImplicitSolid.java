@@ -226,10 +226,11 @@ public abstract class ImplicitSolid extends Solid {
         GeometryContainment.Indeterminate;
 }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hit, RayBoundary boundary) {
-    if (hit != null) hit.clear();
-    if (boundary != null) boundary.assign(new RayBoundary());
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hitRef, RayBoundary boundaryRef) {
+    if (hitRef != null) hitRef.clear();
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
     ArrayList<Double> distances = new ArrayList<Double>();
     Vector3Dd[] startH = {new Vector3Dd()}, unitH = {new Vector3Dd()};
     double[] lengthH = {0}, maximumDistanceH = {0};
@@ -240,27 +241,28 @@ public abstract class ImplicitSolid extends Solid {
     if (status != RayFirstHitStatus.Hit) return status;
     final double t = query.getMinT() + distances.get((int)(0))/length;
     if (t > query.getMaxT()) return RayFirstHitStatus.Miss;
-    if (boundary != null) boundary.assign(new RayBoundary(t, this));
-    if (hit != null) {
-        hit.setHitDistance(t);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(t));
-        if (hit.needsAnySurfaceData()) this.doExtraInformation(ray, t, hit);
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary(t, this));
+    if (hitRef != null) {
+        hitRef.setHitDistance(t);
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(t));
+        if (hitRef.needsAnySurfaceData()) this.doExtraInformation(ray, t, hitRef);
     }
     return RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
-    if (hit != null) hit.clear();
-    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef) {
+    if (hitRef != null) hitRef.clear();
+    if (hitRef == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-    hit.setHitDistance(boundary.getT());
-    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-    this.doExtraInformation(ray, boundary.getT(), hit);
-    if (boundary.isNormalReversed() && hit.needsNormal() &&
-        (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
-        hit.setNormal(hit.getNormal().multiply(-1));
+    hitRef.setHitDistance(boundary.getT());
+    if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+    this.doExtraInformation(ray, boundary.getT(), hitRef);
+    if (boundary.isNormalReversed() && hitRef.needsNormal() &&
+        (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
+        hitRef.setNormal(hitRef.getNormal().multiply(-1));
     return RayFirstHitStatus.Hit;
 }
 
@@ -319,24 +321,26 @@ public abstract class ImplicitSolid extends Solid {
     return RaySolidQueryStatus.Supported;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray ray, RayHit hit) {
-    return queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hit) ==
+    public boolean doIntersectionFirstHit(Ray ray, RayHit hitRef) {
+    return queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hitRef) ==
         RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray ray, double t, RayHit hit) {
-    if (hit == null) return;
-    hit.beginDetailEvaluation();
+    public void doExtraInformation(Ray ray, double t, RayHit hitRef) {
+    if (hitRef == null) return;
+    hitRef.beginDetailEvaluation();
     final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
-    if (hit.needsNormal()) {
+    if (hitRef.needsPoint()) { hitRef.setPoint(point); hitRef.markDetailAvailable(RayHit.DETAIL_POINT); }
+    if (hitRef.needsNormal()) {
         final Vector3Dd normal = evaluateFieldGradient(point);
         final double length = normal.length();
         if (Double.isFinite(length) && length > 0) {
-            hit.setNormal(normal.multiply(1.0/length));
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normal.multiply(1.0/length));
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 }
@@ -351,6 +355,7 @@ public abstract class ImplicitSolid extends Solid {
     throw new IllegalStateException("Implicit solid containment cannot be represented by the legacy integer result");
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
     GeometryBounds bounds = new GeometryBounds();
@@ -374,6 +379,8 @@ public abstract class ImplicitSolid extends Solid {
     Polyhedral approximation with the default number of divisions (see
     `exportToPolyhedralBoundedSolid(int)`).
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -390,6 +397,7 @@ public abstract class ImplicitSolid extends Solid {
     @return a new polyhedral approximation, or null if the solid is empty or
     its bounds can not be determined
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(int divisions)
     {
         GeometryBounds bounds = new GeometryBounds();
@@ -414,6 +422,7 @@ public abstract class ImplicitSolid extends Solid {
     @param maximum maximum corner of the box
     @return a new polyhedral approximation, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(int divisions,
         Vector3Dd minimum, Vector3Dd maximum)
     {

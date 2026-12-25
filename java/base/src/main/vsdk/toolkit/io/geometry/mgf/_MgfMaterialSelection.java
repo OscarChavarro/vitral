@@ -8,9 +8,13 @@ use. The definitions are kept in definition order: the index of one is
 the builder's material handle.
 */
 public class _MgfMaterialSelection {
+    /// OWN: part of this object; released with it.
     private final MgfMaterialDefinition initialMaterial;
-    private MgfMaterialDefinition currentMaterial;
+    /// ARENA: definition of the `definitions` list, or `initialMaterial`; released with this
+    /// object.
+    private MgfMaterialDefinition currentMaterialRef;
     private String currentMaterialName;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<MgfMaterialDefinition> definitions;
 
     // The material of the faces read before any material is used: the scene
@@ -18,20 +22,23 @@ public class _MgfMaterialSelection {
     public _MgfMaterialSelection(String initialName, boolean initialSided)
     {
         initialMaterial = new MgfMaterialDefinition(initialName, new MgfMaterial(), initialSided);
-        currentMaterial = initialMaterial;
+        currentMaterialRef = initialMaterial;
         currentMaterialName = "";
         definitions = new ArrayList<MgfMaterialDefinition>();
     }
 
     // Material of the faces being read: the initial material or one of the definitions
+    /// ARENA (return): definition of the `definitions` list or the initial one; valid while this
+    /// object lives.
     public MgfMaterialDefinition getCurrentMaterial()
     {
-        return currentMaterial;
+        return currentMaterialRef;
     }
 
-    public void setCurrentMaterial(MgfMaterialDefinition material)
+    /// ARENA: `materialRef`: definition of this object.
+    public void setCurrentMaterial(MgfMaterialDefinition materialRef)
     {
-        currentMaterial = material;
+        currentMaterialRef = materialRef;
     }
 
     // Name of the current material context; empty when it is unnamed
@@ -46,6 +53,7 @@ public class _MgfMaterialSelection {
     }
 
     // Keeps a definition; returns its index
+    /// OWN: `definition`: ownership passes to the `definitions` list; released with this object.
     public int addDefinition(MgfMaterialDefinition definition)
     {
         definitions.add(definition);
@@ -57,6 +65,7 @@ public class _MgfMaterialSelection {
         return definitions.size();
     }
 
+    /// ARENA (return): definition of the `definitions` list; valid while this object lives.
     public MgfMaterialDefinition getDefinition(int index)
     {
         return definitions.get(index);

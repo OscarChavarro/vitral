@@ -47,26 +47,27 @@ public class StepWriter extends FilePersistenceElement {
     /**
     Exports the given solid as an AP242 ASCII STEP file in metres.
 
-    @param solid solid to export; must satisfy `validateIntermediate`
+    @param solidRef solid to export; must satisfy `validateIntermediate`
         and have non-zero volume.
     @param outputStream destination stream; not closed by this method.
     @param productName product name to encode in the FILE_NAME and
         PRODUCT entities (use a stable identifier, not a file path).
     @throws Exception when validation fails or write fails.
     */
-    public static void exportSolid(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    public static void exportSolid(PolyhedralBoundedSolid solidRef,
                                    OutputStream outputStream,
                                    String productName)
         throws Exception
     {
-        exportSolid(solid, outputStream, productName, StepLengthUnit.METERS);
+        exportSolid(solidRef, outputStream, productName, StepLengthUnit.METERS);
     }
 
     /**
     Exports the given solid as an AP242 ASCII STEP file in the requested
     length unit.
 
-    @param solid solid to export; must satisfy `validateIntermediate`
+    @param solidRef solid to export; must satisfy `validateIntermediate`
         and have non-zero volume.
     @param outputStream destination stream; not closed by this method.
     @param productName product name to encode in the FILE_NAME and
@@ -74,13 +75,14 @@ public class StepWriter extends FilePersistenceElement {
     @param lengthUnit the unit in which coordinates are written.
     @throws Exception when validation fails or write fails.
     */
-    public static void exportSolid(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    public static void exportSolid(PolyhedralBoundedSolid solidRef,
                                    OutputStream outputStream,
                                    String productName,
                                    StepLengthUnit lengthUnit)
         throws Exception
     {
-        if ( solid == null ) {
+        if ( solidRef == null ) {
             throw new IllegalArgumentException("solid is null");
         }
         if ( outputStream == null ) {
@@ -92,10 +94,10 @@ public class StepWriter extends FilePersistenceElement {
         String safeName = (productName == null || productName.isBlank())
             ? "VitralSolid" : productName;
 
-        _StepSolidValidator.validate(solid);
+        _StepSolidValidator.validate(solidRef);
 
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
-            PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+            PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         double toleranceMeters = numericContext.bigEpsilon();
 
         _StepEntityBuffer buffer = new _StepEntityBuffer();
@@ -116,7 +118,7 @@ public class StepWriter extends FilePersistenceElement {
         //- 3. Mantyla B-Rep -> STEP topology + geometry -----------------
         _StepTopologyEmitter topology =
             new _StepTopologyEmitter(buffer, geometry, lengthUnit);
-        int manifoldSolidId = topology.emit(solid, safeName);
+        int manifoldSolidId = topology.emit(solidRef, safeName);
 
         //- 4. Shape representation linking topology to context ----------
         int shapeRepId = buffer.nextId();

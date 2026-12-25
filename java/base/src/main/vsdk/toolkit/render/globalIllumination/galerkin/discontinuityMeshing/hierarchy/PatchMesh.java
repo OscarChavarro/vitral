@@ -36,6 +36,7 @@ public final class PatchMesh {
     private final PatchFrame frame;
     private final ColorRgb reflectance;
     private ColorRgb selfEmittedRadiance;
+    /// OWN: created in the constructor; released with this object.
     private final TriangleElement[] roots;
     private int numberOfRoots;
     private final ArrayList<Vector2Dd> outline;
@@ -44,17 +45,20 @@ public final class PatchMesh {
     private boolean directlyLit; // Scratch of the level computation
     private int sourcePolygonIndex; // -1: not a source
     private final DiscontinuityTable discontinuities;
+    /// OWN: part of this object; released with it, or in `PatchMesh.setLocalMesh`.
     private LocalMesh localMesh; // null without a local pass
-    private ClusterNode clusterNode; // Borrowed from the solver's hierarchy
+    /// ARENA: node of the `ClusterHierarchy` of the solver, or null; released with the hierarchy.
+    private ClusterNode clusterNodeRef; // Borrowed from the solver's hierarchy
 
     /**
     @param faces the face table of the solve
     @param inFaceIndex the face of the patch in the table
     @param inMaterialId identifier of the material of the patch, -1 for none
     @param inIndex position of the patch in the method's patch table
-    @param nextElementId id of the next element (nextElementId[0]); advanced by the roots created
+    @param nextElementIdRef id of the next element (nextElementId[0]); advanced by the roots created
     */
-    public PatchMesh(GalerkinFaceTable faces, int inFaceIndex, int inMaterialId, int inIndex, int[] nextElementId) {
+    /// BORROW: `nextElementIdRef`: valid during the call.
+    public PatchMesh(GalerkinFaceTable faces, int inFaceIndex, int inMaterialId, int inIndex, int[] nextElementIdRef) {
         face = faces.getFace(inFaceIndex);
         faceIndex = inFaceIndex;
         twinFaceIndex = faces.getTwin(inFaceIndex);
@@ -72,7 +76,7 @@ public final class PatchMesh {
         sourcePolygonIndex = -1;
         discontinuities = new DiscontinuityTable();
         localMesh = null;
-        clusterNode = null;
+        clusterNodeRef = null;
 
         // The face table keeps the emittance of the light sources (in units of power per area)
         if ( faces.isLightSource(faceIndex) ) {
@@ -93,18 +97,18 @@ public final class PatchMesh {
             }
         }
         if ( n == 3 ) {
-            roots[0] = new TriangleElement(nextElementId[0]++, this, null, p[0], p[1], p[2]);
+            roots[0] = new TriangleElement(nextElementIdRef[0]++, this, null, p[0], p[1], p[2]);
             numberOfRoots = 1;
         }
         else {
             // Shorter diagonal
             if ( p[2].subtract(p[0]).lengthSquared() <= p[3].subtract(p[1]).lengthSquared() ) {
-                roots[0] = new TriangleElement(nextElementId[0]++, this, null, p[0], p[1], p[2]);
-                roots[1] = new TriangleElement(nextElementId[0]++, this, null, p[0], p[2], p[3]);
+                roots[0] = new TriangleElement(nextElementIdRef[0]++, this, null, p[0], p[1], p[2]);
+                roots[1] = new TriangleElement(nextElementIdRef[0]++, this, null, p[0], p[2], p[3]);
             }
             else {
-                roots[0] = new TriangleElement(nextElementId[0]++, this, null, p[0], p[1], p[3]);
-                roots[1] = new TriangleElement(nextElementId[0]++, this, null, p[1], p[2], p[3]);
+                roots[0] = new TriangleElement(nextElementIdRef[0]++, this, null, p[0], p[1], p[3]);
+                roots[1] = new TriangleElement(nextElementIdRef[0]++, this, null, p[1], p[2], p[3]);
             }
             numberOfRoots = 2;
         }
@@ -150,6 +154,7 @@ public final class PatchMesh {
         return numberOfRoots;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement getRoot(int i) {
         return roots[i];
     }
@@ -201,23 +206,29 @@ public final class PatchMesh {
     }
 
     /** The local pass of the last iteration, or null */
+    /// BORROW (return): attribute `localMesh`.
     public LocalMesh getLocalMesh() {
         return localMesh;
     }
 
+    /// BORROW (return): attribute `localMesh`.
     public LocalMesh getLocalMeshForUpdate() {
         return localMesh;
     }
 
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; released with the hierarchy.
     public ClusterNode getClusterNode() {
-        return clusterNode;
+        return clusterNodeRef;
     }
 
-    public void setClusterNode(ClusterNode node) {
-        clusterNode = node;
+    /// ARENA: `nodeRef`: node of the `ClusterHierarchy` of the solver; released with the hierarchy.
+    public void setClusterNode(ClusterNode nodeRef) {
+        clusterNodeRef = nodeRef;
     }
 
     /** Replaces the local mesh (taking it) */
+    /// OWN: `value`: ownership passes to `localMesh`; released when it is replaced, or with this
+    /// object.
     public void setLocalMesh(LocalMesh value) {
         localMesh = value;
     }
@@ -234,25 +245,29 @@ public final class PatchMesh {
     }
 
     /** The leaf at the point of the frame, the nearest root's when the point is outside by rounding */
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement leafAt(Vector2Dd point) {
         final double tolerance = face.getTolerance();
         for ( int i = 0; i < numberOfRoots; i++ ) {
-            final TriangleElement leaf = roots[i].leafAt(point, tolerance);
-            if ( leaf != null ) {
-                return leaf;
+            /// BORROW: result of `TriangleElement.leafAt`; valid in this method.
+            final TriangleElement leafRef = roots[i].leafAt(point, tolerance);
+            if ( leafRef != null ) {
+                return leafRef;
             }
         }
         // Outside by rounding: retry with a wider tolerance, then give the first root's leaf
         for ( int i = 0; i < numberOfRoots; i++ ) {
-            final TriangleElement leaf = roots[i].leafAt(point, 1.0e3 * tolerance);
-            if ( leaf != null ) {
-                return leaf;
+            /// BORROW: result of `TriangleElement.leafAt`; valid in this method.
+            final TriangleElement leafRef = roots[i].leafAt(point, 1.0e3 * tolerance);
+            if ( leafRef != null ) {
+                return leafRef;
             }
         }
-        TriangleElement element = roots[0];
-        while ( !element.isLeaf() ) {
-            element = element.getChild(0);
+        /// BORROW: result of `TriangleElement.getChild`, element of `roots`; valid in this method.
+        TriangleElement elementRef = roots[0];
+        while ( !elementRef.isLeaf() ) {
+            elementRef = elementRef.getChild(0);
         }
-        return element;
+        return elementRef;
     }
 }

@@ -18,43 +18,58 @@ EXTERNPROTO declaration, or a ROUTE. The objects belong to the
 public class WrlStatement {
     private WrlStatementKind kind;
 
-    private WrlNode node;
+    /// ARENA: node of the document tables; released with its `WrlDocument`; null for other
+    /// statements.
+    private WrlNode nodeRef;
 
-    private WrlPrototype prototype;
+    /// ARENA: prototype of the document tables; released with its `WrlDocument`; null for other
+    /// statements.
+    private WrlPrototype prototypeRef;
 
-    private WrlRoute route;
+    /// ARENA: route of the document tables; released with its `WrlDocument`; null for other
+    /// statements.
+    private WrlRoute routeRef;
 
-    private WrlStatement(WrlStatementKind inKind, WrlNode inNode, WrlPrototype inPrototype, WrlRoute inRoute)
+    /// ARENA: `inNodeRef`: node of the document tables; released with its `WrlDocument`; may be
+    /// null.
+    /// ARENA: `inPrototypeRef`: prototype of the document tables; released with its `WrlDocument`;
+    /// may be null.
+    /// ARENA: `inRouteRef`: route of the document tables; released with its `WrlDocument`; may be
+    /// null.
+    private WrlStatement(WrlStatementKind inKind, WrlNode inNodeRef, WrlPrototype inPrototypeRef, WrlRoute inRouteRef)
     {
         this.kind = inKind;
-        this.node = inNode;
-        this.prototype = inPrototype;
-        this.route = inRoute;
+        this.nodeRef = inNodeRef;
+        this.prototypeRef = inPrototypeRef;
+        this.routeRef = inRouteRef;
         
     }
 
     public WrlStatement()
     {
         this.kind = WrlStatementKind.WRL_NODE_STATEMENT;
-        this.node = null;
-        this.prototype = null;
-        this.route = null;
+        this.nodeRef = null;
+        this.prototypeRef = null;
+        this.routeRef = null;
         
     }
 
-    public static WrlStatement ofNode(WrlNode node)
+    /// ARENA: `nodeRef`: node of the document tables; released with its `WrlDocument`.
+    public static WrlStatement ofNode(WrlNode nodeRef)
     {
-        return new WrlStatement(WrlStatementKind.WRL_NODE_STATEMENT, node, null, null);
+        return new WrlStatement(WrlStatementKind.WRL_NODE_STATEMENT, nodeRef, null, null);
     }
 
-    public static WrlStatement ofPrototype(WrlPrototype prototype)
+    /// ARENA: `prototypeRef`: prototype of the document tables; released with its `WrlDocument`.
+    public static WrlStatement ofPrototype(WrlPrototype prototypeRef)
     {
-        return new WrlStatement(WrlStatementKind.WRL_PROTO_STATEMENT, null, prototype, null);
+        return new WrlStatement(WrlStatementKind.WRL_PROTO_STATEMENT, null, prototypeRef, null);
     }
 
-    public static WrlStatement ofRoute(WrlRoute route)
+    /// ARENA: `routeRef`: route of the document tables; released with its `WrlDocument`.
+    public static WrlStatement ofRoute(WrlRoute routeRef)
     {
-        return new WrlStatement(WrlStatementKind.WRL_ROUTE_STATEMENT, null, null, route);
+        return new WrlStatement(WrlStatementKind.WRL_ROUTE_STATEMENT, null, null, routeRef);
     }
 
     public WrlStatementKind getKind()
@@ -62,18 +77,22 @@ public class WrlStatement {
         return kind;
     }
 
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`; may be null.
     public WrlNode getNode()
     {
-        return node;
+        return nodeRef;
     }
 
+    /// ARENA (return): prototype of the document tables; released with its `WrlDocument`; may be
+    /// null.
     public WrlPrototype getPrototype()
     {
-        return prototype;
+        return prototypeRef;
     }
 
+    /// ARENA (return): route of the document tables; released with its `WrlDocument`; may be null.
     public WrlRoute getRoute()
     {
-        return route;
+        return routeRef;
     }
 }

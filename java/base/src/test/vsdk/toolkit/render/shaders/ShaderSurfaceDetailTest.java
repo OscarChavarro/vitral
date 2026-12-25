@@ -65,10 +65,7 @@ class ShaderSurfaceDetailTest
 
     private static void putColor(RGBImageUncompressed image, int x, int y, int r, int g, int b)
     {
-        RGBPixel p = new RGBPixel();
-        p.r = (byte)r;
-        p.g = (byte)g;
-        p.b = (byte)b;
+        RGBPixel p = new RGBPixel((byte)r, (byte)g, (byte)b);
         image.putPixelRgb(x, y, p);
     }
 

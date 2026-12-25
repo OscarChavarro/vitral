@@ -80,18 +80,19 @@ public class DoomBspLeafPainter
 
     /**
     Adds the openings and then the walls of a leaf.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param map the map of the leaf
     @param boundary the boundary of the leaf
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param alone whether the leaf is drawn alone, with wide strokes and marks, or among the other leaves
     */
-    public static void paintLeaf(Gizmo3DDrawList out, DoomMap map, DoomBspLeafBoundary boundary, double height,
-                                 Camera camera, boolean alone)
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintLeaf(Gizmo3DDrawList outRef, DoomMap map, DoomBspLeafBoundary boundary, double height,
+                                 Camera cameraRef, boolean alone)
     {
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         final ArrayList<Vector3Dd> triangles = new ArrayList<Vector3Dd>();
 
         for ( int i = 0; i < boundary.getEdgeCount(); i++ ) {
@@ -100,7 +101,7 @@ public class DoomBspLeafPainter
                     alone ? OPENING_WIDTH : THIN_WIDTH, view, near);
             }
         }
-        addAll(out, triangles, CYAN);
+        addAll(outRef, triangles, CYAN);
 
         final DoomBspLeaf leaf = map.getLeaves().get(boundary.getLeaf());
         for ( int i = 0; i < leaf.getLineSegmentCount(); i++ ) {
@@ -116,31 +117,32 @@ public class DoomBspLeafPainter
                 addMark(triangles, start, end, height, view, near);
             }
         }
-        addAll(out, triangles, YELLOW);
+        addAll(outRef, triangles, YELLOW);
     }
 
     /**
     Adds the name of a leaf at its center, and for a leaf alone the numbers of its line segments and the nodes of its
     openings, or nothing for what is out of the view.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     @param map the map of the leaf
     @param boundary the boundary of the leaf
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param alone whether the leaf is drawn alone, or among the other leaves, where only a wide one has its name
     */
-    public static void paintLabels(Gizmo2DDrawList out, DoomMap map, DoomBspLeafBoundary boundary, double height,
-                                   Camera camera, boolean alone)
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintLabels(Gizmo2DDrawList outRef, DoomMap map, DoomBspLeafBoundary boundary, double height,
+                                   Camera cameraRef, boolean alone)
     {
-        if ( boundary.getEdgeCount() == 0 || (!alone && !isWideOnTheScreen(boundary, height, camera)) ) {
+        if ( boundary.getEdgeCount() == 0 || (!alone && !isWideOnTheScreen(boundary, height, cameraRef)) ) {
             return;
         }
-        addLabel(out, boundary.getCenter(), height, camera, getName(boundary.getLeaf()), WHITE);
+        addLabel(outRef, boundary.getCenter(), height, cameraRef, getName(boundary.getLeaf()), WHITE);
         if ( !alone ) {
             return;
         }
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         final DoomBspLeaf leaf = map.getLeaves().get(boundary.getLeaf());
         for ( int i = 0; i < leaf.getLineSegmentCount(); i++ ) {
             final int index = leaf.getFirstLineSegment() + i;
@@ -152,7 +154,7 @@ public class DoomBspLeafPainter
             final Vector2Dd middle = start.add(end).multiply(0.5);
             final double distance = (MARK_LENGTH + LABEL_GAP + FONT_SIZE / 2.0) *
                 DoomBspNodePainter.unitsPerPixel(middle, height, view, near);
-            addLabel(out, middle.add(rightOf(start, end).multiply(distance)), height, camera,
+            addLabel(outRef, middle.add(rightOf(start, end).multiply(distance)), height, cameraRef,
                 Integer.toString(index), YELLOW);
         }
         for ( int i = 0; i < boundary.getEdgeCount(); i++ ) {
@@ -165,7 +167,7 @@ public class DoomBspLeafPainter
             final double distance = (LABEL_GAP + FONT_SIZE / 2.0) *
                 DoomBspNodePainter.unitsPerPixel(middle, height, view, near);
             // The polygon goes counterclockwise, so the inside of an edge is at its left
-            addLabel(out, middle.subtract(rightOf(start, end).multiply(distance)), height, camera,
+            addLabel(outRef, middle.subtract(rightOf(start, end).multiply(distance)), height, cameraRef,
                 "node " + boundary.getEdgePartitionNode(i), CYAN);
         }
     }
@@ -173,11 +175,12 @@ public class DoomBspLeafPainter
     /**
     Writes the boundary of a leaf in the upper left corner of the view, a row under the other: the rows of getHudRows,
     the first one in white, those of its line segments in yellow and those of its openings in cyan.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     */
-    public static void paintHud(Gizmo2DDrawList out, DoomMap map, DoomBspLeafBoundary boundary)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintHud(Gizmo2DDrawList outRef, DoomMap map, DoomBspLeafBoundary boundary)
     {
-        paintHud(out, map, boundary, -1);
+        paintHud(outRef, map, boundary, -1);
     }
 
     /**
@@ -185,7 +188,8 @@ public class DoomBspLeafPainter
     segments uses to point to the selected one
     @param selectedLineSegment the index of the line segment in DoomMap.getLineSegments(), or -1 for none
     */
-    public static void paintHud(Gizmo2DDrawList out, DoomMap map, DoomBspLeafBoundary boundary, int selectedLineSegment)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintHud(Gizmo2DDrawList outRef, DoomMap map, DoomBspLeafBoundary boundary, int selectedLineSegment)
     {
         final ArrayList<String> rows = getHudRows(map, boundary);
         final int walls = countLineSegments(map, boundary.getLeaf());
@@ -194,7 +198,7 @@ public class DoomBspLeafPainter
         for ( int i = 0; i < rows.size(); i++ ) {
             final boolean white = i == 0 || (i == selectedRow && i <= walls);
             final ColorRgb color = white ? WHITE : (i <= walls ? YELLOW : CYAN);
-            out.addOverlayLabel(HUD_MARGIN, HUD_TOP + (i + 1) * HUD_ROW_HEIGHT, rows.get(i), color, HUD_FONT_SIZE,
+            outRef.addOverlayLabel(HUD_MARGIN, HUD_TOP + (i + 1) * HUD_ROW_HEIGHT, rows.get(i), color, HUD_FONT_SIZE,
                 Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }
     }
@@ -255,7 +259,8 @@ public class DoomBspLeafPainter
         return Math.max(0, Math.min(leaf.getLineSegmentCount(), available));
     }
 
-    private static boolean isWideOnTheScreen(DoomBspLeafBoundary boundary, double height, Camera camera)
+    /// BORROW: `cameraRef`: valid during the call.
+    private static boolean isWideOnTheScreen(DoomBspLeafBoundary boundary, double height, Camera cameraRef)
     {
         double minimumX = Double.MAX_VALUE;
         double minimumY = Double.MAX_VALUE;
@@ -263,7 +268,7 @@ public class DoomBspLeafPainter
         double maximumY = -Double.MAX_VALUE;
         for ( int i = 0; i < boundary.getEdgeCount(); i++ ) {
             final Vector2Dd corner = boundary.getEdgeStart(i);
-            final Vector3Dd pixel = camera.projectPoint(new Vector3Dd(corner.x(), corner.y(), height));
+            final Vector3Dd pixel = cameraRef.projectPoint(new Vector3Dd(corner.x(), corner.y(), height));
             if ( pixel == null ) {
                 return false;
             }
@@ -275,27 +280,30 @@ public class DoomBspLeafPainter
         return maximumX - minimumX >= MINIMUM_NAMED_SIZE && maximumY - minimumY >= MINIMUM_NAMED_SIZE;
     }
 
-    private static void addLabel(Gizmo2DDrawList out, Vector2Dd point, double height, Camera camera, String text,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    private static void addLabel(Gizmo2DDrawList outRef, Vector2Dd point, double height, Camera cameraRef, String text,
                                  ColorRgb color)
     {
-        final Vector3Dd pixel = camera.projectPoint(new Vector3Dd(point.x(), point.y(), height));
+        final Vector3Dd pixel = cameraRef.projectPoint(new Vector3Dd(point.x(), point.y(), height));
         if ( pixel != null ) {
-            out.addOverlayLabel(pixel.x(), pixel.y(), text, color, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+            outRef.addOverlayLabel(pixel.x(), pixel.y(), text, color, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
         }
     }
 
-    private static void addAll(Gizmo3DDrawList out, ArrayList<Vector3Dd> triangles, ColorRgb color)
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call.
+    private static void addAll(Gizmo3DDrawList outRef, ArrayList<Vector3Dd> trianglesRef, ColorRgb color)
     {
-        if ( !triangles.isEmpty() ) {
-            out.addTriangles(triangles.toArray(new Vector3Dd[0]), color, 1.0);
-            triangles.clear();
+        if ( !trianglesRef.isEmpty() ) {
+            outRef.addTriangles(trianglesRef.toArray(new Vector3Dd[0]), color, 1.0);
+            trianglesRef.clear();
         }
     }
 
     /**
     The dashes of an edge, from its start, each one as long as the gap after it
     */
-    private static void addDashes(ArrayList<Vector3Dd> triangles, Vector2Dd start, Vector2Dd end, double height,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addDashes(ArrayList<Vector3Dd> trianglesRef, Vector2Dd start, Vector2Dd end, double height,
                                   double width, CameraRaySampler view, double near)
     {
         final double length = end.subtract(start).length();
@@ -307,7 +315,7 @@ public class DoomBspLeafPainter
             length / (2.0 * MAXIMUM_DASHES));
         final Vector2Dd along = end.subtract(start).multiply(1.0 / length);
         for ( double from = 0.0; from < length; from += 2.0 * dash ) {
-            DoomBspNodePainter.addBand(triangles, start.add(along.multiply(from)),
+            DoomBspNodePainter.addBand(trianglesRef, start.add(along.multiply(from)),
                 start.add(along.multiply(Math.min(length, from + dash))), height, width, false, view, near);
         }
     }
@@ -315,7 +323,8 @@ public class DoomBspLeafPainter
     /**
     The mark of a line segment, from its middle into the leaf at its right
     */
-    private static void addMark(ArrayList<Vector3Dd> triangles, Vector2Dd start, Vector2Dd end, double height,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addMark(ArrayList<Vector3Dd> trianglesRef, Vector2Dd start, Vector2Dd end, double height,
                                 CameraRaySampler view, double near)
     {
         final double length = end.subtract(start).length();
@@ -325,7 +334,7 @@ public class DoomBspLeafPainter
         final Vector2Dd middle = start.add(end).multiply(0.5);
         final double markLength = Math.min(MARK_LENGTH * DoomBspNodePainter.unitsPerPixel(middle, height, view, near),
             MARK_PROPORTION * length);
-        DoomBspNodePainter.addBand(triangles, middle, middle.add(rightOf(start, end).multiply(markLength)), height,
+        DoomBspNodePainter.addBand(trianglesRef, middle, middle.add(rightOf(start, end).multiply(markLength)), height,
             MARK_WIDTH, false, view, near);
     }
 

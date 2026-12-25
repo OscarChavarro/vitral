@@ -26,8 +26,10 @@ public final class Md2ViewerElementPath
 {
     public static final String ROOT = "md2";
 
+    /// BORROW: constant.
     private static final Pattern SEGMENT =
         Pattern.compile("^([A-Za-z_]\\w*)(?:\\[(\\d+)\\])?$");
+    /// BORROW: constant.
     private static final List<String> CORNER_ARRAYS =
         List.of("vertexIndices", "texCoordIndices");
 
@@ -70,36 +72,41 @@ public final class Md2ViewerElementPath
     /**
     @param elementName an element path
     @param type the type of the element given by the host
-    @param mesh the model, to check the indices
+    @param meshRef the model, to check the indices
     @return the selection the path names, or null when it names nothing the
     viewer can show
     */
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static Md2ViewerSelection parse(String elementName, String type,
-        Md2Mesh mesh)
+        Md2Mesh meshRef)
     {
         List<Segment> segments = segments(elementName);
         if ( segments == null || segments.size() < 2 ||
              !segments.get(0).name.equals(ROOT) ) {
             return null;
         }
+        /// OWN: used only in this method; released at its end.
         Element element = element(segments, "triangles", "triangle");
         if ( element != null ) {
-            if ( element.index >= mesh.getNumTriangles() ||
-                 mesh.getTriangles() == null ) {
+            if ( element.index >= meshRef.getNumTriangles() ||
+                 meshRef.getTriangles() == null ) {
                 return null;
             }
             int corner = corner(element.rest);
             return new Md2ViewerSelection(Md2ViewerSelectionKind.TRIANGLE,
                 element.index, corner, elementName, type);
         }
+        /// OWN: used only in this method; released at its end.
         Element command = element(segments, "glCommands", "glCommand");
-        if ( command != null && command.index < mesh.getGlCmdIsStrip().size() ) {
+        if ( command != null && command.index < meshRef.getGlCmdIsStrip().size() ) {
             return selection(Md2ViewerSelectionKind.GL_COMMAND,
                 command.index, elementName, type);
         }
         return null;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static Md2ViewerSelection selection(Md2ViewerSelectionKind kind,
         int index, String elementName, String type)
     {
@@ -138,6 +145,7 @@ public final class Md2ViewerElementPath
     The index of `md2.<list>.<element>[k]` or `md2.<list>[k]`, and the
     segments after it.
     */
+    /// OWN (return): new object; the caller holds it.
     private static Element element(List<Segment> segments, String list,
         String element)
     {
@@ -149,21 +157,23 @@ public final class Md2ViewerElementPath
             return new Element(first.index,
                 segments.subList(2, segments.size()));
         }
-        Segment second = segments.size() > 2 ? segments.get(2) : null;
-        if ( second == null || !second.name.equals(element) ||
-             second.index < 0 ) {
+        /// BORROW: `get`; valid in this method.
+        Segment secondRef = segments.size() > 2 ? segments.get(2) : null;
+        if ( secondRef == null || !secondRef.name.equals(element) ||
+             secondRef.index < 0 ) {
             return null;
         }
-        return new Element(second.index, segments.subList(3, segments.size()));
+        return new Element(secondRef.index, segments.subList(3, segments.size()));
     }
 
     private static int corner(List<Segment> rest)
     {
-        Segment array = rest.isEmpty() ? null : rest.get(0);
-        if ( array == null || !CORNER_ARRAYS.contains(array.name) ) {
+        /// BORROW: `get`; valid in this method.
+        Segment arrayRef = rest.isEmpty() ? null : rest.get(0);
+        if ( arrayRef == null || !CORNER_ARRAYS.contains(arrayRef.name) ) {
             return -1;
         }
-        int index = array.index >= 0 ? array.index :
+        int index = arrayRef.index >= 0 ? arrayRef.index :
             (rest.size() > 1 ? rest.get(1).index : -1);
         return index >= 0 && index < 3 ? index : -1;
     }

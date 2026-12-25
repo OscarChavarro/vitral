@@ -120,17 +120,18 @@ public class DoomLineBlockGridPainter
 
     /**
     Adds the lines between the blocks, the border and the square of the origin.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    public static void paintGrid(Gizmo3DDrawList out, DoomLineBlockGrid grid, double height, Camera camera)
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintGrid(Gizmo3DDrawList outRef, DoomLineBlockGrid grid, double height, Camera cameraRef)
     {
         if ( grid.getBlockCount() <= 0 ) {
             return;
         }
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         final Bounds2Di bounds = grid.getBounds();
         final double left = bounds.getMinimum().x();
         final double bottom = bounds.getMinimum().y();
@@ -148,26 +149,27 @@ public class DoomLineBlockGridPainter
             DoomBspNodePainter.addBand(triangles, new Vector2Dd(left, y), new Vector2Dd(right, y), height,
                 GRID_WIDTH, false, view, near);
         }
-        addAll(out, triangles, GRAY, 1.0);
+        addAll(outRef, triangles, GRAY, 1.0);
 
         addFrame(triangles, bounds, height, BORDER_WIDTH, view, near);
         final Vector2Dd origin = new Vector2Dd(left, bottom);
         final double half = ORIGIN_SIZE / 2.0 * DoomBspNodePainter.unitsPerPixel(origin, height, view, near);
         addSquare(triangles, origin, half, height);
-        addAll(out, triangles, WHITE, 1.0);
+        addAll(outRef, triangles, WHITE, 1.0);
     }
 
     /**
     Adds the veil and the frame of some blocks.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    public static void paintBlocks(Gizmo3DDrawList out, DoomLineBlockGrid grid, ArrayList<Integer> blocks,
-                                   double height, Camera camera)
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintBlocks(Gizmo3DDrawList outRef, DoomLineBlockGrid grid, ArrayList<Integer> blocks,
+                                   double height, Camera cameraRef)
     {
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         ArrayList<Vector3Dd> triangles = new ArrayList<Vector3Dd>();
         for ( int i = 0; i < blocks.size(); i++ ) {
             final Bounds2Di bounds = grid.getBlockBounds(blocks.get(i));
@@ -176,28 +178,29 @@ public class DoomLineBlockGridPainter
             addQuadrilateral(triangles, height, minimum, new Vector2Dd(maximum.x(), minimum.y()), maximum,
                 new Vector2Dd(minimum.x(), maximum.y()));
         }
-        addAll(out, triangles, CYAN, BLOCK_VEIL_OPACITY);
+        addAll(outRef, triangles, CYAN, BLOCK_VEIL_OPACITY);
         for ( int i = 0; i < blocks.size(); i++ ) {
             addFrame(triangles, grid.getBlockBounds(blocks.get(i)), height, BLOCK_FRAME_WIDTH, view, near);
         }
-        addAll(out, triangles, CYAN, 1.0);
+        addAll(outRef, triangles, CYAN, 1.0);
     }
 
     /**
     Adds lines of a map: the two sided ones in yellow, then the one sided ones
     in red, then the selected one in white; numbers that are not lines of the
     map are left out.
-    @param out list that receives the triangles, in map units
+    @param outRef list that receives the triangles, in map units
     @param selectedLine the line drawn in white, or -1
     @param width the thickness of the lines, in pixels: LINE_WIDTH or BLOCK_LINE_WIDTH
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    public static void paintLines(Gizmo3DDrawList out, DoomMap map, ArrayList<Integer> lines, int selectedLine,
-                                  double width, double height, Camera camera)
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintLines(Gizmo3DDrawList outRef, DoomMap map, ArrayList<Integer> lines, int selectedLine,
+                                  double width, double height, Camera cameraRef)
     {
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         ArrayList<Vector3Dd> triangles = new ArrayList<Vector3Dd>();
         for ( int pass = 0; pass < 2; pass++ ) {
             for ( int i = 0; i < lines.size(); i++ ) {
@@ -206,11 +209,11 @@ public class DoomLineBlockGridPainter
                     addLine(triangles, map, line, height, width, view, near);
                 }
             }
-            addAll(out, triangles, pass == 0 ? YELLOW : RED, 1.0);
+            addAll(outRef, triangles, pass == 0 ? YELLOW : RED, 1.0);
         }
         if ( selectedLine >= 0 && selectedLine < map.getLines().size() ) {
             addLine(triangles, map, selectedLine, height, width, view, near);
-            addAll(out, triangles, WHITE, 1.0);
+            addAll(outRef, triangles, WHITE, 1.0);
         }
     }
 
@@ -218,26 +221,27 @@ public class DoomLineBlockGridPainter
     Adds the words of the figure, or nothing for what is out of the view: `origin (x, y)` beside the square of the
     origin, the number of each selected block inside its lower left corner, and the number of each line beside its
     middle, of the color of the line.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     @param blocks the selected blocks, none for the whole grid
     @param lines the lines whose numbers are written, none for no numbers
     @param selectedLine the line written in white, or -1
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param cameraRef the camera that shows the map, with its vectors updated
     */
-    public static void paintLabels(Gizmo2DDrawList out, DoomLineBlockGrid grid, DoomMap map,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintLabels(Gizmo2DDrawList outRef, DoomLineBlockGrid grid, DoomMap map,
                                    ArrayList<Integer> blocks, ArrayList<Integer> lines, int selectedLine,
-                                   double height, Camera camera)
+                                   double height, Camera cameraRef)
     {
         if ( grid.getBlockCount() <= 0 ) {
             return;
         }
         final Vector2Di origin = grid.getOrigin();
-        addLabel(out, origin.x(), origin.y(), height, camera, "origin (" + origin.x() + ", " + origin.y() + ")",
+        addLabel(outRef, origin.x(), origin.y(), height, cameraRef, "origin (" + origin.x() + ", " + origin.y() + ")",
             WHITE);
         for ( int i = 0; i < blocks.size(); i++ ) {
             final Bounds2Di bounds = grid.getBlockBounds(blocks.get(i));
-            addLabel(out, bounds.getMinimum().x(), bounds.getMinimum().y(), height, camera,
+            addLabel(outRef, bounds.getMinimum().x(), bounds.getMinimum().y(), height, cameraRef,
                 "block " + blocks.get(i), CYAN);
         }
         for ( int i = 0; i < lines.size(); i++ ) {
@@ -249,7 +253,7 @@ public class DoomLineBlockGridPainter
             final Vector2Di start = map.getVertices().get(l.getStartVertex());
             final Vector2Di end = map.getVertices().get(l.getEndVertex());
             final ColorRgb color = line == selectedLine ? WHITE : (isOneSided(map, line) ? RED : YELLOW);
-            addLabel(out, (start.x() + end.x()) / 2.0, (start.y() + end.y()) / 2.0, height, camera,
+            addLabel(outRef, (start.x() + end.x()) / 2.0, (start.y() + end.y()) / 2.0, height, cameraRef,
                 Integer.toString(line), color);
         }
     }
@@ -258,14 +262,15 @@ public class DoomLineBlockGridPainter
     Writes the rows of getHudRows in the upper left corner of the view, each
     one of the color of what it says.
     */
-    public static void paintHud(Gizmo2DDrawList out, DoomLineBlockGrid grid, DoomMap map, int block, int list,
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintHud(Gizmo2DDrawList outRef, DoomLineBlockGrid grid, DoomMap map, int block, int list,
                                 int word)
     {
         ArrayList<String> rows = new ArrayList<String>();
         ArrayList<ColorRgb> colors = new ArrayList<ColorRgb>();
         addHudRows(rows, colors, grid, map, block, list, word);
         for ( int i = 0; i < rows.size(); i++ ) {
-            out.addOverlayLabel(DoomBspLeafPainter.HUD_MARGIN,
+            outRef.addOverlayLabel(DoomBspLeafPainter.HUD_MARGIN,
                 DoomBspLeafPainter.HUD_TOP + (i + 1) * DoomBspLeafPainter.HUD_ROW_HEIGHT, rows.get(i),
                 colors.get(i), DoomBspLeafPainter.HUD_FONT_SIZE, Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }
@@ -287,21 +292,22 @@ public class DoomLineBlockGridPainter
         return rows;
     }
 
-    private static void addHudRows(ArrayList<String> rows, ArrayList<ColorRgb> colors, DoomLineBlockGrid grid,
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call.
+    private static void addHudRows(ArrayList<String> rowsRef, ArrayList<ColorRgb> colorsRef, DoomLineBlockGrid grid,
                                    DoomMap map, int block, int list, int word)
     {
         if ( !grid.hasHeader() ) {
-            addRow(rows, colors, "Block map: no header, the lump is too short", GRAY);
+            addRow(rowsRef, colorsRef, "Block map: no header, the lump is too short", GRAY);
             return;
         }
         if ( block < 0 && list < 0 ) {
             final Bounds2Di bounds = grid.getBounds();
-            addRow(rows, colors, "Block map: " + grid.getColumns() + " x " + grid.getRows() + " blocks of " +
+            addRow(rowsRef, colorsRef, "Block map: " + grid.getColumns() + " x " + grid.getRows() + " blocks of " +
                 DoomLineBlockGrid.BLOCK_SIZE + " x " + DoomLineBlockGrid.BLOCK_SIZE, WHITE);
-            addRow(rows, colors, "from " + pointName(bounds.getMinimum()) + " to " +
+            addRow(rowsRef, colorsRef, "from " + pointName(bounds.getMinimum()) + " to " +
                 pointName(bounds.getMaximum()) + ", " + grid.getListStarts().size() + " lists", WHITE);
-            addRow(rows, colors, "yellow: two sided lines", YELLOW);
-            addRow(rows, colors, "red: one sided lines, which stop every body", RED);
+            addRow(rowsRef, colorsRef, "yellow: two sided lines", YELLOW);
+            addRow(rowsRef, colorsRef, "red: one sided lines, which stop every body", RED);
             return;
         }
 
@@ -309,29 +315,29 @@ public class DoomLineBlockGridPainter
         final int shown = list >= 0 ? list : (block < grid.getBlockCount() ?
             grid.getListIndexOf(grid.getListOffsetOf(block)) : -1);
         if ( list >= 0 ) {
-            addRow(rows, colors, "List " + list + ": " + (blocks.isEmpty() ? "no block points to it" :
+            addRow(rowsRef, colorsRef, "List " + list + ": " + (blocks.isEmpty() ? "no block points to it" :
                 (blocks.size() == 1 ? "block " : "blocks ") + numbers(blocks, 0, blocks.size())), CYAN);
         }
         for ( int i = 0; i < blocks.size() && i < 2; i++ ) {
             final int b = blocks.get(i);
             final Bounds2Di bounds = grid.getBlockBounds(b);
-            addRow(rows, colors, "Block " + b + ": column " + grid.getColumnOf(b) + ", row " + grid.getRowOf(b) +
+            addRow(rowsRef, colorsRef, "Block " + b + ": column " + grid.getColumnOf(b) + ", row " + grid.getRowOf(b) +
                 ", " + pointName(bounds.getMinimum()) + " to " + pointName(bounds.getMaximum()) + ", offset " +
                 grid.getListOffsetOf(b), CYAN);
         }
         if ( blocks.size() > 2 ) {
-            addRow(rows, colors, "and " + (blocks.size() - 2) + " blocks more", CYAN);
+            addRow(rowsRef, colorsRef, "and " + (blocks.size() - 2) + " blocks more", CYAN);
         }
         if ( shown < 0 ) {
-            addRow(rows, colors, "the offset is out of the lists", GRAY);
+            addRow(rowsRef, colorsRef, "the offset is out of the lists", GRAY);
             return;
         }
         if ( list < 0 ) {
-            addRow(rows, colors, "list " + shown, WHITE);
+            addRow(rowsRef, colorsRef, "list " + shown, WHITE);
         }
         final ArrayList<Integer> words = grid.getListWords(grid.getListStarts().get(shown));
         if ( !words.isEmpty() && words.get(0) == DoomLineBlockGrid.LIST_START ) {
-            addRow(rows, colors, "head 0: the engine checks the line 0 too", GRAY);
+            addRow(rowsRef, colorsRef, "head 0: the engine checks the line 0 too", GRAY);
         }
         final ArrayList<Integer> lines = grid.getLinesOf(blocks);
         ArrayList<Integer> oneSided = new ArrayList<Integer>();
@@ -346,12 +352,12 @@ public class DoomLineBlockGridPainter
             }
         }
         if ( lines.isEmpty() ) {
-            addRow(rows, colors, "no lines", GRAY);
+            addRow(rowsRef, colorsRef, "no lines", GRAY);
         }
-        addNumberRows(rows, colors, "one sided: ", oneSided, RED);
-        addNumberRows(rows, colors, "two sided: ", twoSided, YELLOW);
+        addNumberRows(rowsRef, colorsRef, "one sided: ", oneSided, RED);
+        addNumberRows(rowsRef, colorsRef, "two sided: ", twoSided, YELLOW);
         if ( list >= 0 && word >= 0 ) {
-            addRow(rows, colors, wordName(grid, list, word), WHITE);
+            addRow(rowsRef, colorsRef, wordName(grid, list, word), WHITE);
         }
     }
 
@@ -370,12 +376,13 @@ public class DoomLineBlockGridPainter
         return "word " + word + ": line " + words.get(word);
     }
 
-    private static void addNumberRows(ArrayList<String> rows, ArrayList<ColorRgb> colors, String title,
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call.
+    private static void addNumberRows(ArrayList<String> rowsRef, ArrayList<ColorRgb> colorsRef, String title,
                                       ArrayList<Integer> numbers, ColorRgb color)
     {
         for ( int first = 0; first < numbers.size(); first += NUMBERS_PER_ROW ) {
             final int last = Math.min(numbers.size(), first + NUMBERS_PER_ROW);
-            addRow(rows, colors, (first == 0 ? title : "") + numbers(numbers, first, last), color);
+            addRow(rowsRef, colorsRef, (first == 0 ? title : "") + numbers(numbers, first, last), color);
         }
     }
 
@@ -393,45 +400,50 @@ public class DoomLineBlockGridPainter
         return "(" + point.x() + ", " + point.y() + ")";
     }
 
-    private static void addRow(ArrayList<String> rows, ArrayList<ColorRgb> colors, String row, ColorRgb color)
+    /// BORROW: `rowsRef`, `colorsRef`: valid during the call.
+    private static void addRow(ArrayList<String> rowsRef, ArrayList<ColorRgb> colorsRef, String row, ColorRgb color)
     {
-        rows.add(row);
-        colors.add(color);
+        rowsRef.add(row);
+        colorsRef.add(color);
     }
 
-    private static void addLabel(Gizmo2DDrawList out, double x, double y, double height, Camera camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    private static void addLabel(Gizmo2DDrawList outRef, double x, double y, double height, Camera cameraRef,
                                  String text, ColorRgb color)
     {
-        final Vector3Dd point = camera.projectPoint(new Vector3Dd(x, y, height));
+        final Vector3Dd point = cameraRef.projectPoint(new Vector3Dd(x, y, height));
         if ( point != null ) {
-            out.addOverlayLabel(point.x() + LABEL_GAP, point.y() - LABEL_GAP, text, color, FONT_SIZE,
+            outRef.addOverlayLabel(point.x() + LABEL_GAP, point.y() - LABEL_GAP, text, color, FONT_SIZE,
                 Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }
     }
 
-    private static void addAll(Gizmo3DDrawList out, ArrayList<Vector3Dd> triangles, ColorRgb color,
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call.
+    private static void addAll(Gizmo3DDrawList outRef, ArrayList<Vector3Dd> trianglesRef, ColorRgb color,
                                double opacity)
     {
-        if ( !triangles.isEmpty() ) {
-            out.addTriangles(triangles.toArray(new Vector3Dd[0]), color, opacity);
+        if ( !trianglesRef.isEmpty() ) {
+            outRef.addTriangles(trianglesRef.toArray(new Vector3Dd[0]), color, opacity);
         }
-        triangles.clear();
+        trianglesRef.clear();
     }
 
-    private static void addLine(ArrayList<Vector3Dd> triangles, DoomMap map, int line, double height,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addLine(ArrayList<Vector3Dd> trianglesRef, DoomMap map, int line, double height,
                                 double width, CameraRaySampler view, double near)
     {
         final DoomLine l = map.getLines().get(line);
         final Vector2Di start = map.getVertices().get(l.getStartVertex());
         final Vector2Di end = map.getVertices().get(l.getEndVertex());
-        DoomBspNodePainter.addBand(triangles, new Vector2Dd(start.x(), start.y()), new Vector2Dd(end.x(), end.y()),
+        DoomBspNodePainter.addBand(trianglesRef, new Vector2Dd(start.x(), start.y()), new Vector2Dd(end.x(), end.y()),
             height, width, true, view, near);
     }
 
     /**
     The four sides of a box, each one longer by half its width at both ends, so that the corners are closed
     */
-    private static void addFrame(ArrayList<Vector3Dd> triangles, Bounds2Di bounds, double height, double width,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addFrame(ArrayList<Vector3Dd> trianglesRef, Bounds2Di bounds, double height, double width,
                                  CameraRaySampler view, double near)
     {
         final Vector2Dd[] corners = new Vector2Dd[] {
@@ -441,25 +453,27 @@ public class DoomLineBlockGridPainter
             new Vector2Dd(bounds.getMinimum().x(), bounds.getMaximum().y())
         };
         for ( int i = 0; i < 4; i++ ) {
-            DoomBspNodePainter.addBand(triangles, corners[i], corners[(i + 1) % 4], height, width, true, view, near);
+            DoomBspNodePainter.addBand(trianglesRef, corners[i], corners[(i + 1) % 4], height, width, true, view, near);
         }
     }
 
-    private static void addSquare(ArrayList<Vector3Dd> triangles, Vector2Dd center, double half, double height)
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addSquare(ArrayList<Vector3Dd> trianglesRef, Vector2Dd center, double half, double height)
     {
-        addQuadrilateral(triangles, height, new Vector2Dd(center.x() - half, center.y() - half),
+        addQuadrilateral(trianglesRef, height, new Vector2Dd(center.x() - half, center.y() - half),
             new Vector2Dd(center.x() + half, center.y() - half), new Vector2Dd(center.x() + half, center.y() + half),
             new Vector2Dd(center.x() - half, center.y() + half));
     }
 
-    private static void addQuadrilateral(ArrayList<Vector3Dd> triangles, double height, Vector2Dd a, Vector2Dd b,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addQuadrilateral(ArrayList<Vector3Dd> trianglesRef, double height, Vector2Dd a, Vector2Dd b,
                                          Vector2Dd c, Vector2Dd d)
     {
-        triangles.add(new Vector3Dd(a.x(), a.y(), height));
-        triangles.add(new Vector3Dd(b.x(), b.y(), height));
-        triangles.add(new Vector3Dd(c.x(), c.y(), height));
-        triangles.add(new Vector3Dd(a.x(), a.y(), height));
-        triangles.add(new Vector3Dd(c.x(), c.y(), height));
-        triangles.add(new Vector3Dd(d.x(), d.y(), height));
+        trianglesRef.add(new Vector3Dd(a.x(), a.y(), height));
+        trianglesRef.add(new Vector3Dd(b.x(), b.y(), height));
+        trianglesRef.add(new Vector3Dd(c.x(), c.y(), height));
+        trianglesRef.add(new Vector3Dd(a.x(), a.y(), height));
+        trianglesRef.add(new Vector3Dd(c.x(), c.y(), height));
+        trianglesRef.add(new Vector3Dd(d.x(), d.y(), height));
     }
 }

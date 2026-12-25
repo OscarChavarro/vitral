@@ -41,18 +41,19 @@ public final class LabelImageComposer
     }
 
     /**
-    @param bytes UTF-8 text (it ends at its first zero byte, if any)
+    @param bytesRef UTF-8 text (it ends at its first zero byte, if any)
     @return its code points; a lead byte takes the continuation bytes that
     follow it, up to the ones it announces (malformed sequences are not
     rejected)
     */
-    public static long[] decodeUtf8(byte[] bytes)
+    /// BORROW: `bytesRef`: valid during the call.
+    public static long[] decodeUtf8(byte[] bytesRef)
     {
         ArrayList<Long> codePoints = new ArrayList<Long>();
         int i = 0;
 
-        while ( i < bytes.length && bytes[i] != 0 ) {
-            long c = bytes[i] & 0xFF;
+        while ( i < bytesRef.length && bytesRef[i] != 0 ) {
+            long c = bytesRef[i] & 0xFF;
             int extra = 0;
 
             if ( (c & 0xE0) == 0xC0 ) {
@@ -68,9 +69,9 @@ public final class LabelImageComposer
                 extra = 3;
             }
             i++;
-            for ( ; extra > 0 && i < bytes.length &&
-                    (bytes[i] & 0xC0) == 0x80; extra--, i++ ) {
-                c = (c << 6) | (bytes[i] & 0x3F);
+            for ( ; extra > 0 && i < bytesRef.length &&
+                    (bytesRef[i] & 0xC0) == 0x80; extra--, i++ ) {
+                c = (c << 6) | (bytesRef[i] & 0x3F);
             }
             codePoints.add(c);
         }
@@ -103,10 +104,10 @@ public final class LabelImageComposer
     /**
     Accumulates the coverage of a glyph: each covered pixel keeps the maximum
     of its coverage and the glyph's; the pixels out of the label are skipped.
-    @param coverage coverage of the label (0 to 255), row by row from the top
+    @param coverageRef coverage of the label (0 to 255), row by row from the top
     @param width width of the label
     @param height height of the label
-    @param glyph coverage of the glyph (0 to 255), `pitch` values per row
+    @param glyphRef coverage of the glyph (0 to 255), `pitch` values per row
     @param glyphWidth columns of the glyph
     @param glyphRows rows of the glyph
     @param pitch values per row of the glyph
@@ -115,8 +116,9 @@ public final class LabelImageComposer
     @param y0 row of the label where the glyph starts (baseline minus the top
     bearing of the glyph)
     */
-    public static void addGlyphCoverage(int[] coverage, int width, int height,
-        int[] glyph, int glyphWidth, int glyphRows, int pitch, int x0, int y0)
+    /// BORROW: `coverageRef`, `glyphRef`: valid during the call.
+    public static void addGlyphCoverage(int[] coverageRef, int width, int height,
+        int[] glyphRef, int glyphWidth, int glyphRows, int pitch, int x0, int y0)
     {
         for ( int y = 0; y < glyphRows; y++ ) {
             int ty = y0 + y;
@@ -128,22 +130,24 @@ public final class LabelImageComposer
                 if ( tx < 0 || tx >= width ) {
                     continue;
                 }
-                int a = glyph[y * pitch + x];
+                int a = glyphRef[y * pitch + x];
                 int at = ty * width + tx;
-                coverage[at] = Math.max(coverage[at], a);
+                coverageRef[at] = Math.max(coverageRef[at], a);
             }
         }
     }
 
     /**
-    @param coverage coverage of the label (0 to 255), row by row from the top
+    @param coverageRef coverage of the label (0 to 255), row by row from the top
     @param width width of the label
     @param height height of the label
     @param color color of the text
     @return an image of the color (each channel truncated from c * 255), with
     the coverage as alpha, whose first row is the bottom row of the label
     */
-    public static RGBAImageUncompressed composeCoverageImage(int[] coverage,
+    /// BORROW: `coverageRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static RGBAImageUncompressed composeCoverageImage(int[] coverageRef,
         int width, int height, ColorRgb color)
     {
         byte r = (byte)(int)(color.r() * 255.0);
@@ -157,9 +161,10 @@ public final class LabelImageComposer
                 rgba[out] = r;
                 rgba[out + 1] = g;
                 rgba[out + 2] = b;
-                rgba[out + 3] = (byte)coverage[y * width + x];
+                rgba[out + 3] = (byte)coverageRef[y * width + x];
             }
         }
+        /// OWN: returned to the caller.
         RGBAImageUncompressed image = new RGBAImageUncompressed();
         image.setRawImage(width, height, rgba);
         return image;

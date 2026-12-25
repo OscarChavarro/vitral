@@ -91,16 +91,23 @@ public class _StepSolidBuilder {
     private final Map<Integer, Integer> ecStartVpId = new LinkedHashMap<>();
     private final Map<Integer, Integer> ecEndVpId = new LinkedHashMap<>();
 
+    /// ARENA: vertex of the `verticesList` of the solid being built; released with the solid.
     private final Map<Integer, _PolyhedralBoundedSolidVertex> vertexByVpId =
         new HashMap<>();
 
     /** Per EDGE_CURVE: its half-edge of orientation .T. and of .F. */
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; released with
+    /// the solid.
     private final Map<Integer, _PolyhedralBoundedSolidHalfEdge> forwardHalfEdge =
         new HashMap<>();
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; released with
+    /// the solid.
     private final Map<Integer, _PolyhedralBoundedSolidHalfEdge> reverseHalfEdge =
         new HashMap<>();
 
     /** Every half-edge, in the order they are built. */
+    /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; released with
+    /// the solid.
     private final List<_PolyhedralBoundedSolidHalfEdge> halfEdges =
         new ArrayList<>();
 
@@ -110,6 +117,7 @@ public class _StepSolidBuilder {
         this.unitToMetre = detectLengthUnitScale();
     }
 
+    /// OWN (return): new object; the caller holds it.
     public static PolyhedralBoundedSolid build(Map<Integer, _StepEntity> entities)
     {
         return new _StepSolidBuilder(entities).buildInternal();
@@ -117,14 +125,17 @@ public class _StepSolidBuilder {
 
     //=================================================================
 
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildInternal()
     {
-        _StepEntity shell = require(findClosedShellId(), "CLOSED_SHELL");
+        /// BORROW: result of `_StepSolidBuilder.require`; valid in this method.
+        _StepEntity shellRef = require(findClosedShellId(), "CLOSED_SHELL");
         List<_StepEntity> faces =
-            referenced(shell.getParams().get(1), "ADVANCED_FACE");
+            referenced(shellRef.getParams().get(1), "ADVANCED_FACE");
 
         collectEdgeCurveEndpoints(faces);
 
+        /// OWN: used only in this method, handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
 
         pass1CreateVertices(solid);
@@ -142,9 +153,10 @@ public class _StepSolidBuilder {
 
     private int findClosedShellId()
     {
-        for ( _StepEntity e : entities.values() ) {
-            if ( "MANIFOLD_SOLID_BREP".equals(e.getName()) ) {
-                return _StepTokenizer.parseRef(e.getParams().get(1));
+        /// BORROW: element of the list of `entities.values`; valid in this loop.
+        for ( _StepEntity eRef : entities.values() ) {
+            if ( "MANIFOLD_SOLID_BREP".equals(eRef.getName()) ) {
+                return _StepTokenizer.parseRef(eRef.getParams().get(1));
             }
         }
         throw new IllegalStateException(
@@ -166,29 +178,33 @@ public class _StepSolidBuilder {
     The EDGE_LOOPs of the FACE_OUTER_BOUNDs and FACE_BOUNDs of the face;
     bounds that are not in the file are skipped.
     */
-    private List<_StepEntity> loopsOf(_StepEntity face)
+    /// BORROW: `faceRef`: valid during the call.
+    private List<_StepEntity> loopsOf(_StepEntity faceRef)
     {
         List<_StepEntity> loops = new ArrayList<>();
         for ( String boundToken :
-                  _StepTokenizer.parseAggregate(face.getParams().get(1)) ) {
-            _StepEntity bound =
+                  _StepTokenizer.parseAggregate(faceRef.getParams().get(1)) ) {
+            /// BORROW: element of `entities`; valid in this method.
+            _StepEntity boundRef =
                 entities.get(_StepTokenizer.parseRef(boundToken));
-            if ( bound != null ) {
-                loops.add(require(_StepTokenizer.parseRef(bound.getParams().get(1)),
+            if ( boundRef != null ) {
+                loops.add(require(_StepTokenizer.parseRef(boundRef.getParams().get(1)),
                     "EDGE_LOOP"));
             }
         }
         return loops;
     }
 
-    private List<_StepEntity> orientedEdgesOf(_StepEntity loop)
+    /// BORROW: `loopRef`: valid during the call.
+    private List<_StepEntity> orientedEdgesOf(_StepEntity loopRef)
     {
-        return referenced(loop.getParams().get(1), "ORIENTED_EDGE");
+        return referenced(loopRef.getParams().get(1), "ORIENTED_EDGE");
     }
 
-    private static int edgeCurveId(_StepEntity orientedEdge)
+    /// BORROW: `orientedEdgeRef`: valid during the call.
+    private static int edgeCurveId(_StepEntity orientedEdgeRef)
     {
-        return _StepTokenizer.parseRef(orientedEdge.getParams().get(3));
+        return _StepTokenizer.parseRef(orientedEdgeRef.getParams().get(3));
     }
 
     /**
@@ -199,18 +215,22 @@ public class _StepSolidBuilder {
     */
     private void collectEdgeCurveEndpoints(List<_StepEntity> faces)
     {
-        for ( _StepEntity face : faces ) {
-            for ( _StepEntity loop : loopsOf(face) ) {
-                for ( _StepEntity orientedEdge : orientedEdgesOf(loop) ) {
-                    int ecId = edgeCurveId(orientedEdge);
+        /// BORROW: element of `faces`; valid in this loop.
+        for ( _StepEntity faceRef : faces ) {
+            /// BORROW: element of the list of `loopsOf`; valid in this loop.
+            for ( _StepEntity loopRef : loopsOf(faceRef) ) {
+                /// BORROW: element of the list of `orientedEdgesOf`; valid in this loop.
+                for ( _StepEntity orientedEdgeRef : orientedEdgesOf(loopRef) ) {
+                    int ecId = edgeCurveId(orientedEdgeRef);
                     if ( ecStartVpId.containsKey(ecId) ) {
                         continue;
                     }
-                    _StepEntity ec = require(ecId, "EDGE_CURVE");
+                    /// BORROW: result of `_StepSolidBuilder.require`; valid in this method.
+                    _StepEntity ecRef = require(ecId, "EDGE_CURVE");
                     ecStartVpId.put(ecId,
-                        _StepTokenizer.parseRef(ec.getParams().get(1)));
+                        _StepTokenizer.parseRef(ecRef.getParams().get(1)));
                     ecEndVpId.put(ecId,
-                        _StepTokenizer.parseRef(ec.getParams().get(2)));
+                        _StepTokenizer.parseRef(ecRef.getParams().get(2)));
                 }
             }
         }
@@ -219,7 +239,8 @@ public class _StepSolidBuilder {
     //=================================================================
     //= PASS 1: VERTICES ==============================================
 
-    private void pass1CreateVertices(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    private void pass1CreateVertices(PolyhedralBoundedSolid solidRef)
     {
         Set<Integer> vpIds = new LinkedHashSet<>(ecStartVpId.values());
         vpIds.addAll(ecEndVpId.values());
@@ -227,18 +248,20 @@ public class _StepSolidBuilder {
         int pbsId = 1;
         for ( int vpId : vpIds ) {
             vertexByVpId.put(vpId, new _PolyhedralBoundedSolidVertex(
-                solid, resolveVertexPosition(vpId), pbsId));
+                solidRef, resolveVertexPosition(vpId), pbsId));
             pbsId++;
         }
     }
 
     private Vector3Dd resolveVertexPosition(int vpId)
     {
-        _StepEntity vp = require(vpId, "VERTEX_POINT");
-        int cpId = _StepTokenizer.parseRef(vp.getParams().get(1));
-        _StepEntity cp = require(cpId, "CARTESIAN_POINT");
+        /// BORROW: result of `_StepSolidBuilder.require`; valid in this method.
+        _StepEntity vpRef = require(vpId, "VERTEX_POINT");
+        int cpId = _StepTokenizer.parseRef(vpRef.getParams().get(1));
+        /// BORROW: result of `_StepSolidBuilder.require`; valid in this method.
+        _StepEntity cpRef = require(cpId, "CARTESIAN_POINT");
         List<String> coords =
-            _StepTokenizer.parseAggregate(cp.getParams().get(1));
+            _StepTokenizer.parseAggregate(cpRef.getParams().get(1));
         double x = _StepTokenizer.parseDouble(coords.get(0)) * unitToMetre;
         double y = _StepTokenizer.parseDouble(coords.get(1)) * unitToMetre;
         double z = _StepTokenizer.parseDouble(coords.get(2)) * unitToMetre;
@@ -253,11 +276,12 @@ public class _StepSolidBuilder {
     */
     private double detectLengthUnitScale()
     {
-        for ( _StepEntity e : entities.values() ) {
-            if ( !_StepEntity.COMPLEX_NAME.equals(e.getName()) ) {
+        /// BORROW: element of the list of `entities.values`; valid in this loop.
+        for ( _StepEntity eRef : entities.values() ) {
+            if ( !_StepEntity.COMPLEX_NAME.equals(eRef.getName()) ) {
                 continue;
             }
-            String body = e.getParams().get(0);
+            String body = eRef.getParams().get(0);
             int siPos = body.indexOf("SI_UNIT(");
             if ( !body.contains("LENGTH_UNIT") || siPos < 0 ) {
                 continue;
@@ -300,17 +324,21 @@ public class _StepSolidBuilder {
     //=================================================================
     //= PASS 2: FACES, LOOPS, HALF-EDGES ==============================
 
-    private void pass2CreateFacesAndHalfEdges(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: solid being built, owned by `buildInternal`; the new faces point to it.
+    private void pass2CreateFacesAndHalfEdges(PolyhedralBoundedSolid solidRef,
                                               List<_StepEntity> faces)
     {
         int faceSeqId = 1;
-        for ( _StepEntity faceEntity : faces ) {
+        /// BORROW: element of `faces`; valid in this method.
+        for ( _StepEntity faceEntityRef : faces ) {
+            /// OWN: handed to list `getPolygonsList`, handed to `parentFaceRef`.
             _PolyhedralBoundedSolidFace face =
-                new _PolyhedralBoundedSolidFace(solid, faceSeqId);
+                new _PolyhedralBoundedSolidFace(solidRef, faceSeqId);
             faceSeqId++;
-            boolean faceSameSense = parseFaceSameSense(faceEntity);
-            for ( _StepEntity loop : loopsOf(faceEntity) ) {
-                buildLoop(face, loop, faceSameSense);
+            boolean faceSameSense = parseFaceSameSense(faceEntityRef);
+            /// BORROW: element of the list of `loopsOf`; valid in this loop.
+            for ( _StepEntity loopRef : loopsOf(faceEntityRef) ) {
+                buildLoop(face, loopRef, faceSameSense);
             }
         }
     }
@@ -321,39 +349,47 @@ public class _StepSolidBuilder {
     normal (.T.), false when it is reversed (.F.).  Any parse failure
     defaults to true (no flip).
     */
-    private static boolean parseFaceSameSense(_StepEntity faceEntity)
+    /// BORROW: `faceEntityRef`: valid during the call.
+    private static boolean parseFaceSameSense(_StepEntity faceEntityRef)
     {
-        if ( faceEntity.getParams().size() < 4 ) {
+        if ( faceEntityRef.getParams().size() < 4 ) {
             return true;
         }
-        return !".F.".equals(faceEntity.getParams().get(3).strip());
+        return !".F.".equals(faceEntityRef.getParams().get(3).strip());
     }
 
-    private void buildLoop(_PolyhedralBoundedSolidFace face,
-                           _StepEntity loopEntity,
+    /// ARENA: `faceRef`: face of the `polygonsList` of the solid being built; released with the
+    /// solid.
+    /// BORROW: `loopEntityRef`: valid during the call.
+    private void buildLoop(_PolyhedralBoundedSolidFace faceRef,
+                           _StepEntity loopEntityRef,
                            boolean faceSameSense)
     {
+        /// OWN: handed to `parentLoopRef`.
         _PolyhedralBoundedSolidLoop loop =
-            new _PolyhedralBoundedSolidLoop(face);
+            new _PolyhedralBoundedSolidLoop(faceRef);
 
-        for ( _StepEntity oe : orientedEdgesOf(loopEntity) ) {
-            int ecId = edgeCurveId(oe);
+        /// BORROW: element of the list of `orientedEdgesOf`; valid in this loop.
+        for ( _StepEntity oeRef : orientedEdgesOf(loopEntityRef) ) {
+            int ecId = edgeCurveId(oeRef);
             // When same_sense = .F. the face normal is flipped, which means
             // the loop traversal direction is also reversed.  XOR-flipping
             // isForward restores the canonical half-edge direction so that
             // pass3 always sees exactly one .T. (rightHalf) and one .F.
             // (leftHalf) per EDGE_CURVE.
             boolean isForward =
-                ".T.".equals(oe.getParams().get(4).strip()) == faceSameSense;
+                ".T.".equals(oeRef.getParams().get(4).strip()) == faceSameSense;
 
             int vpId = isForward
                 ? ecStartVpId.get(ecId)
                 : ecEndVpId.get(ecId);
-            _PolyhedralBoundedSolidVertex v = vertexByVpId.get(vpId);
+            /// BORROW: element of a list; valid in this method.
+            _PolyhedralBoundedSolidVertex vRef = vertexByVpId.get(vpId);
 
+            /// OWN: handed to list `getHalfEdgesList`, handed to list `halfEdges`.
             _PolyhedralBoundedSolidHalfEdge he =
                 new _PolyhedralBoundedSolidHalfEdge(
-                    v, loop, face.getParentSolid());
+                    vRef, loop, faceRef.getParentSolid());
             loop.getHalfEdgesList().add(he);
             (isForward ? forwardHalfEdge : reverseHalfEdge).put(ecId, he);
             halfEdges.add(he);
@@ -379,23 +415,27 @@ public class _StepSolidBuilder {
     //=================================================================
     //= PASS 3: EDGE WIRING ===========================================
 
-    private void pass3WireEdges(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    private void pass3WireEdges(PolyhedralBoundedSolid solidRef)
     {
         for ( int ecId : ecStartVpId.keySet() ) {
-            _PolyhedralBoundedSolidHalfEdge right = forwardHalfEdge.get(ecId);
-            _PolyhedralBoundedSolidHalfEdge left = reverseHalfEdge.get(ecId);
-            if ( right == null || left == null ) {
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge rightRef = forwardHalfEdge.get(ecId);
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge leftRef = reverseHalfEdge.get(ecId);
+            if ( rightRef == null || leftRef == null ) {
                 throw new IllegalStateException(
                     "EDGE_CURVE #" + ecId
                     + " is not referenced by exactly two ORIENTED_EDGEs "
                     + "with opposite orientations.");
             }
+            /// OWN: handed to list `getEdgesList`, handed to `parentEdgeRef`.
             _PolyhedralBoundedSolidEdge edge =
-                new _PolyhedralBoundedSolidEdge(solid);
-            edge.setRightHalf(right);
-            edge.setLeftHalf(left);
-            right.setParentEdge(edge);
-            left.setParentEdge(edge);
+                new _PolyhedralBoundedSolidEdge(solidRef);
+            edge.setRightHalf(rightRef);
+            edge.setLeftHalf(leftRef);
+            rightRef.setParentEdge(edge);
+            leftRef.setParentEdge(edge);
         }
     }
 
@@ -404,10 +444,13 @@ public class _StepSolidBuilder {
 
     private void pass4SetEmanatingHalfEdges()
     {
-        for ( _PolyhedralBoundedSolidHalfEdge he : halfEdges ) {
-            _PolyhedralBoundedSolidVertex v = he.getStartingVertex();
-            if ( v.getEmanatingHalfEdge() == null ) {
-                v.setEmanatingHalfEdge(he);
+        /// BORROW: element of `halfEdges`; valid in this method.
+        for ( _PolyhedralBoundedSolidHalfEdge heRef : halfEdges ) {
+            /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in this
+            /// method.
+            _PolyhedralBoundedSolidVertex vRef = heRef.getStartingVertex();
+            if ( vRef.getEmanatingHalfEdge() == null ) {
+                vRef.setEmanatingHalfEdge(heRef);
             }
         }
     }
@@ -415,19 +458,21 @@ public class _StepSolidBuilder {
     //=================================================================
     //= UTILITIES =====================================================
 
+    /// BORROW (return): entity of the map `entities` given to this builder.
     private _StepEntity require(int id, String expectedName)
     {
-        _StepEntity e = entities.get(id);
-        if ( e == null ) {
+        /// BORROW: element of `entities`; valid in this method.
+        _StepEntity eRef = entities.get(id);
+        if ( eRef == null ) {
             throw new IllegalStateException(
                 "Expected entity #" + id
                 + " (" + expectedName + ") but it was not found.");
         }
-        if ( !expectedName.equals(e.getName()) ) {
+        if ( !expectedName.equals(eRef.getName()) ) {
             throw new IllegalStateException(
                 "Entity #" + id + " expected to be " + expectedName
-                + " but is " + e.getName() + ".");
+                + " but is " + eRef.getName() + ".");
         }
-        return e;
+        return eRef;
     }
 }

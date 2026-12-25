@@ -77,8 +77,9 @@ public final class SpotLight extends Light
         return (3 - 2 * t) * t * t;
     }
 
+    /// BORROW: `lightSourceRayRef`: valid during the call.
     @Override
-    public double evaluateLightResponseFactor(Ray lightSourceRay)
+    public double evaluateLightResponseFactor(Ray lightSourceRayRef)
     {
         Vector3Dd spotDirection = getPointsAt().subtract(getPosition());
         double len = spotDirection.length();
@@ -87,7 +88,7 @@ public final class SpotLight extends Light
         }
         spotDirection = new Vector3Dd(
             spotDirection.x() / len, spotDirection.y() / len, spotDirection.z() / len);
-        double cosTheta = -lightSourceRay.getDirection().dotProduct(spotDirection);
+        double cosTheta = -lightSourceRayRef.getDirection().dotProduct(spotDirection);
         if ( cosTheta <= 0.0 ) {
             return 0.0;
         }
@@ -98,6 +99,7 @@ public final class SpotLight extends Light
         return attenuation;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Light copy()
     {

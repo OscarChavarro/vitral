@@ -24,6 +24,7 @@ public class NaiveCofactorCpuStrategy implements DeterminantStrategy, InverseStr
     public MatrixNxM inverse(MatrixNxM matrix)
     {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: used only in this method; released at its end.
         double[][] source = MatrixAlgorithmsSupport.toArray(matrix);
         double det = determinantArray(source);
 

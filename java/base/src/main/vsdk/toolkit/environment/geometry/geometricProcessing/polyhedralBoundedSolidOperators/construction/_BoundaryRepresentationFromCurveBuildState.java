@@ -6,6 +6,7 @@ import vsdk.toolkit.environment.geometry.volume.polyhedralBoundedSolid.Polyhedra
 
 public class _BoundaryRepresentationFromCurveBuildState
 {
+    /// OWN: new solid; returned to the caller at the end of `createBrepFromParametricCurve`.
     private final PolyhedralBoundedSolid solid;
     private boolean firstLoop;
     private boolean beginningOfLoop;
@@ -31,6 +32,7 @@ public class _BoundaryRepresentationFromCurveBuildState
         verticesInCurrentLoop = 0;
     }
 
+    /// BORROW (return): attribute `solid`.
     public PolyhedralBoundedSolid getSolid()
     {
         return solid;

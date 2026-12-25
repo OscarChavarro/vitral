@@ -193,13 +193,14 @@ public class Gizmo2DDrawList
 
     /**
     Adds an opaque screen space polygon (overlay), such as the sign of a button.
-    @param x horizontal positions of its vertices, in pixels
-    @param y vertical positions of its vertices, in pixels
+    @param xRef horizontal positions of its vertices, in pixels
+    @param yRef vertical positions of its vertices, in pixels
     @param color color to fill it with
     */
-    public void addOverlayPolygon(double[] x, double[] y, ColorRgb color)
+    /// BORROW: `xRef`, `yRef`: valid during the call.
+    public void addOverlayPolygon(double[] xRef, double[] yRef, ColorRgb color)
     {
-        primitives.add(new Primitive(Kind.POLYGON, x.clone(), y.clone(),
+        primitives.add(new Primitive(Kind.POLYGON, xRef.clone(), yRef.clone(),
             color, 1.0, 0, 0, true, null, 0, null));
     }
 

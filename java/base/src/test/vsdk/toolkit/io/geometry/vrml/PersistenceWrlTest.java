@@ -121,8 +121,8 @@ class PersistenceWrlTest
     {
         RGBPixel pixel = new RGBPixel();
         image.getPixelRgb(x, y, pixel);
-        return (pixel.r & 0xFF) << 16 | (pixel.g & 0xFF) << 8 |
-            (pixel.b & 0xFF);
+        return (pixel.getR() & 0xFF) << 16 | (pixel.getG() & 0xFF) << 8 |
+            (pixel.getB() & 0xFF);
     }
 
     private static boolean contains(ArrayList<String> urls, String url)

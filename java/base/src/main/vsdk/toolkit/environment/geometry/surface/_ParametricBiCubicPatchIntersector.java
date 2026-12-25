@@ -71,6 +71,7 @@ final class _ParametricBiCubicPatchIntersector
         private final double centerY;
         private final double centerZ;
         private final double radiusSquared;
+        /// OWN: the elements belong to this object; released with it.
         private final PatchNode[] children;
         private final double[] corners;
         private final double uMin;
@@ -78,10 +79,11 @@ final class _ParametricBiCubicPatchIntersector
         private final double vMin;
         private final double vMax;
 
-        private PatchNode(double[] net, PatchNode[] children,
+        /// BORROW: `netRef`: valid during the call.
+        private PatchNode(double[] netRef, PatchNode[] children,
                           double u0, double u1, double v0, double v1)
         {
-            double[] sphere = boundingSphere(net);
+            double[] sphere = boundingSphere(netRef);
             this.centerX = sphere[0];
             this.centerY = sphere[1];
             this.centerZ = sphere[2];
@@ -94,10 +96,10 @@ final class _ParametricBiCubicPatchIntersector
             if ( children == null ) {
                 // Corners (u0, v0), (u0, v1), (u1, v1) and (u1, v0)
                 corners = new double[12];
-                copyPoint(net, 0, 0, corners, 0);
-                copyPoint(net, 0, 3, corners, 1);
-                copyPoint(net, 3, 3, corners, 2);
-                copyPoint(net, 3, 0, corners, 3);
+                copyPoint(netRef, 0, 0, corners, 0);
+                copyPoint(netRef, 0, 3, corners, 1);
+                copyPoint(netRef, 3, 3, corners, 2);
+                copyPoint(netRef, 3, 0, corners, 3);
             }
             else {
                 corners = null;
@@ -220,6 +222,7 @@ final class _ParametricBiCubicPatchIntersector
     /// (i, j) at index 3*(4*i + j). Index i follows the s (u) parameter and
     /// index j the t (v) parameter of `ParametricBiCubicPatch.evaluate`.
     private final double[] bezierNet;
+    /// OWN: part of this object; released with it.
     private final PatchNode root;
     private final int subdivisionDepth;
 
@@ -320,9 +323,10 @@ final class _ParametricBiCubicPatchIntersector
     Evaluates the patch and its first partial derivatives.
     @param u parameter in the s direction
     @param v parameter in the t direction
-    @param out receives point (0..2), dS/du (3..5) and dS/dv (6..8)
+    @param outRef receives point (0..2), dS/du (3..5) and dS/dv (6..8)
     */
-    void evaluate(double u, double v, double[] out)
+    /// BORROW: `outRef`: valid during the call.
+    void evaluate(double u, double v, double[] outRef)
     {
         double[] bu = new double[4];
         double[] dbu = new double[4];
@@ -332,7 +336,7 @@ final class _ParametricBiCubicPatchIntersector
         bernstein(u, bu, dbu);
         bernstein(v, bv, dbv);
         for ( int k = 0; k < 9; k++ ) {
-            out[k] = 0.0;
+            outRef[k] = 0.0;
         }
         for ( int i = 0; i < 4; i++ ) {
             for ( int j = 0; j < 4; j++ ) {
@@ -342,9 +346,9 @@ final class _ParametricBiCubicPatchIntersector
                 double wv = bu[i] * dbv[j];
                 for ( int c = 0; c < 3; c++ ) {
                     double p = bezierNet[index + c];
-                    out[c] += w * p;
-                    out[3 + c] += wu * p;
-                    out[6 + c] += wv * p;
+                    outRef[c] += w * p;
+                    outRef[3 + c] += wu * p;
+                    outRef[6 + c] += wv * p;
                 }
             }
         }
@@ -380,14 +384,15 @@ final class _ParametricBiCubicPatchIntersector
         }
     }
 
-    private static int requiredSubdivisionDepth(double[] net, int depth,
+    /// BORROW: `netRef`: valid during the call.
+    private static int requiredSubdivisionDepth(double[] netRef, int depth,
                                                 double tolerance)
     {
         if ( depth >= MAX_SUBDIVISION_DEPTH ||
-             subPatchFlatness(net) < tolerance ) {
+             subPatchFlatness(netRef) < tolerance ) {
             return depth;
         }
-        double[][] quarters = splitInFour(net);
+        double[][] quarters = splitInFour(netRef);
         int maxDepth = depth;
         for ( double[] quarter : quarters ) {
             int childDepth =
@@ -405,32 +410,35 @@ final class _ParametricBiCubicPatchIntersector
     /**
     Port of povCpp `parametricTreeBuilder`, with a uniform leaf depth.
     */
-    private PatchNode buildTree(double[] net, int depth,
+    /// BORROW: `netRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    private PatchNode buildTree(double[] netRef, int depth,
                                 double u0, double u1, double v0, double v1)
     {
         if ( depth >= subdivisionDepth ) {
-            return new PatchNode(net, null, u0, u1, v0, v1);
+            return new PatchNode(netRef, null, u0, u1, v0, v1);
         }
         double um = (u0 + u1) / 2.0;
         double vm = (v0 + v1) / 2.0;
-        double[][] quarters = splitInFour(net);
+        double[][] quarters = splitInFour(netRef);
         PatchNode[] children = new PatchNode[4];
         children[0] = buildTree(quarters[0], depth + 1, u0, um, v0, vm);
         children[1] = buildTree(quarters[1], depth + 1, u0, um, vm, v1);
         children[2] = buildTree(quarters[2], depth + 1, um, u1, v0, vm);
         children[3] = buildTree(quarters[3], depth + 1, um, u1, vm, v1);
-        return new PatchNode(net, children, u0, u1, v0, v1);
+        return new PatchNode(netRef, children, u0, u1, v0, v1);
     }
 
     /**
     @return the four quarters of the net, in order (low u, low v),
     (low u, high v), (high u, low v) and (high u, high v)
     */
-    private static double[][] splitInFour(double[] net)
+    /// BORROW: `netRef`: valid during the call.
+    private static double[][] splitInFour(double[] netRef)
     {
         double[] lowU = new double[48];
         double[] highU = new double[48];
-        splitU(net, lowU, highU);
+        splitU(netRef, lowU, highU);
 
         double[][] quarters = new double[4][48];
         splitV(lowU, quarters[0], quarters[1]);
@@ -441,13 +449,14 @@ final class _ParametricBiCubicPatchIntersector
     /**
     Splits the net at u = 1/2 (povCpp `parametricSplitUpDown`).
     */
-    private static void splitU(double[] net, double[] low, double[] high)
+    /// BORROW: `netRef`, `lowRef`, `highRef`: valid during the call.
+    private static void splitU(double[] netRef, double[] lowRef, double[] highRef)
     {
         for ( int j = 0; j < 4; j++ ) {
             for ( int c = 0; c < 3; c++ ) {
-                deCasteljau(net[3*(0+j)+c], net[3*(4+j)+c],
-                    net[3*(8+j)+c], net[3*(12+j)+c],
-                    low, high, 3*j + c, 12);
+                deCasteljau(netRef[3*(0+j)+c], netRef[3*(4+j)+c],
+                    netRef[3*(8+j)+c], netRef[3*(12+j)+c],
+                    lowRef, highRef, 3*j + c, 12);
             }
         }
     }
@@ -455,19 +464,21 @@ final class _ParametricBiCubicPatchIntersector
     /**
     Splits the net at v = 1/2 (povCpp `parametricSplitLeftRight`).
     */
-    private static void splitV(double[] net, double[] low, double[] high)
+    /// BORROW: `netRef`, `lowRef`, `highRef`: valid during the call.
+    private static void splitV(double[] netRef, double[] lowRef, double[] highRef)
     {
         for ( int i = 0; i < 4; i++ ) {
             for ( int c = 0; c < 3; c++ ) {
                 int base = 12*i + c;
-                deCasteljau(net[base], net[base+3], net[base+6], net[base+9],
-                    low, high, base, 3);
+                deCasteljau(netRef[base], netRef[base+3], netRef[base+6], netRef[base+9],
+                    lowRef, highRef, base, 3);
             }
         }
     }
 
+    /// BORROW: `lowRef`, `highRef`: valid during the call.
     private static void deCasteljau(double p0, double p1, double p2, double p3,
-                                    double[] low, double[] high,
+                                    double[] lowRef, double[] highRef,
                                     int start, int stride)
     {
         double p01 = (p0 + p1) / 2.0;
@@ -477,14 +488,14 @@ final class _ParametricBiCubicPatchIntersector
         double p123 = (p12 + p23) / 2.0;
         double middle = (p012 + p123) / 2.0;
 
-        low[start] = p0;
-        low[start + stride] = p01;
-        low[start + 2*stride] = p012;
-        low[start + 3*stride] = middle;
-        high[start] = middle;
-        high[start + stride] = p123;
-        high[start + 2*stride] = p23;
-        high[start + 3*stride] = p3;
+        lowRef[start] = p0;
+        lowRef[start + stride] = p01;
+        lowRef[start + 2*stride] = p012;
+        lowRef[start + 3*stride] = middle;
+        highRef[start] = middle;
+        highRef[start + stride] = p123;
+        highRef[start + 2*stride] = p23;
+        highRef[start + 3*stride] = p3;
     }
 
     /**
@@ -493,7 +504,8 @@ final class _ParametricBiCubicPatchIntersector
     respect to its two triangles (half the corner twist). When this value is
     small, the two corner triangles approximate the sub-patch.
     */
-    private static double subPatchFlatness(double[] net)
+    /// BORROW: `netRef`: valid during the call.
+    private static double subPatchFlatness(double[] netRef)
     {
         double maxDistanceSquared = 0.0;
         for ( int i = 0; i < 4; i++ ) {
@@ -503,9 +515,9 @@ final class _ParametricBiCubicPatchIntersector
                 double distanceSquared = 0.0;
                 for ( int c = 0; c < 3; c++ ) {
                     double bilinear =
-                        (1-a)*(1-b)*net[c] + (1-a)*b*net[9+c] +
-                        a*(1-b)*net[36+c] + a*b*net[45+c];
-                    double delta = net[3*(4*i + j) + c] - bilinear;
+                        (1-a)*(1-b)*netRef[c] + (1-a)*b*netRef[9+c] +
+                        a*(1-b)*netRef[36+c] + a*b*netRef[45+c];
+                    double delta = netRef[3*(4*i + j) + c] - bilinear;
                     distanceSquared += delta * delta;
                 }
                 if ( distanceSquared > maxDistanceSquared ) {
@@ -515,7 +527,7 @@ final class _ParametricBiCubicPatchIntersector
         }
         double twistSquared = 0.0;
         for ( int c = 0; c < 3; c++ ) {
-            double twist = (net[c] - net[9+c] - net[36+c] + net[45+c]) / 4.0;
+            double twist = (netRef[c] - netRef[9+c] - netRef[36+c] + netRef[45+c]) / 4.0;
             twistSquared += twist * twist;
         }
         return Math.sqrt(maxDistanceSquared) + Math.sqrt(twistSquared);
@@ -526,24 +538,25 @@ final class _ParametricBiCubicPatchIntersector
     @return center (0..2) and squared radius (3) of a sphere containing the
     16 control points of the net
     */
-    private static double[] boundingSphere(double[] net)
+    /// BORROW: `netRef`: valid during the call.
+    private static double[] boundingSphere(double[] netRef)
     {
         double xc = 0.0;
         double yc = 0.0;
         double zc = 0.0;
         for ( int k = 0; k < 16; k++ ) {
-            xc += net[3*k];
-            yc += net[3*k + 1];
-            zc += net[3*k + 2];
+            xc += netRef[3*k];
+            yc += netRef[3*k + 1];
+            zc += netRef[3*k + 2];
         }
         xc /= 16.0;
         yc /= 16.0;
         zc /= 16.0;
         double r0 = 0.0;
         for ( int k = 0; k < 16; k++ ) {
-            double x0 = net[3*k] - xc;
-            double y0 = net[3*k + 1] - yc;
-            double z0 = net[3*k + 2] - zc;
+            double x0 = netRef[3*k] - xc;
+            double y0 = netRef[3*k + 1] - yc;
+            double z0 = netRef[3*k + 2] - zc;
             double r1 = x0*x0 + y0*y0 + z0*z0;
             if ( r1 > r0 ) {
                 r0 = r1;
@@ -557,13 +570,14 @@ final class _ParametricBiCubicPatchIntersector
         return new double[] { xc, yc, zc, radius * radius };
     }
 
-    private static void copyPoint(double[] net, int i, int j,
-                                  double[] target, int targetIndex)
+    /// BORROW: `netRef`, `targetRef`: valid during the call.
+    private static void copyPoint(double[] netRef, int i, int j,
+                                  double[] targetRef, int targetIndex)
     {
         int source = 3 * (4 * i + j);
-        target[3*targetIndex] = net[source];
-        target[3*targetIndex + 1] = net[source + 1];
-        target[3*targetIndex + 2] = net[source + 2];
+        targetRef[3*targetIndex] = netRef[source];
+        targetRef[3*targetIndex + 1] = netRef[source + 1];
+        targetRef[3*targetIndex + 2] = netRef[source + 2];
     }
 
     //= Ray queries =======================================================
@@ -572,35 +586,38 @@ final class _ParametricBiCubicPatchIntersector
     Port of povCpp `parametricTreeWalker`, keeping only the nearest hit and
     pruning sub-trees farther than the current nearest hit.
     */
-    private void walkTree(PatchNode node, double[] o, double[] d,
+    /// BORROW: `nodeRef`, `oRef`, `dRef`: valid during the call.
+    private void walkTree(PatchNode nodeRef, double[] oRef, double[] dRef,
                           double directionLengthSquared, PatchHit best)
     {
-        if ( !sphericalBoundsCheck(node, o, d, directionLengthSquared,
+        if ( !sphericalBoundsCheck(nodeRef, oRef, dRef, directionLengthSquared,
                  best.getT()) ) {
             return;
         }
-        if ( node.children != null ) {
-            for ( PatchNode child : node.children ) {
-                walkTree(child, o, d, directionLengthSquared, best);
+        if ( nodeRef.children != null ) {
+            /// BORROW: element of the `children` of the node; valid in this loop.
+            for ( PatchNode childRef : nodeRef.children ) {
+                walkTree(childRef, oRef, dRef, directionLengthSquared, best);
             }
             return;
         }
 
         // Triangulate this sub-patch, then check for intersections in the
         // triangles (0, 1, 2) and (0, 2, 3)
-        double[] c = node.corners;
+        /// BORROW: array `corners`; valid in this method.
+        double[] cRef = nodeRef.corners;
         double[] result = new double[3];
-        if ( intersectTriangle(o, d, c, 0, 1, 2, result) &&
+        if ( intersectTriangle(oRef, dRef, cRef, 0, 1, 2, result) &&
              result[0] < best.getT() ) {
-            double u = node.uMin + result[2] * (node.uMax - node.uMin);
-            double v = node.vMin + (result[1] + result[2]) * (node.vMax - node.vMin);
-            acceptHit(node, o, d, c, 0, 1, 2, result[0], u, v, best);
+            double u = nodeRef.uMin + result[2] * (nodeRef.uMax - nodeRef.uMin);
+            double v = nodeRef.vMin + (result[1] + result[2]) * (nodeRef.vMax - nodeRef.vMin);
+            acceptHit(nodeRef, oRef, dRef, cRef, 0, 1, 2, result[0], u, v, best);
         }
-        if ( intersectTriangle(o, d, c, 0, 2, 3, result) &&
+        if ( intersectTriangle(oRef, dRef, cRef, 0, 2, 3, result) &&
              result[0] < best.getT() ) {
-            double u = node.uMin + (result[1] + result[2]) * (node.uMax - node.uMin);
-            double v = node.vMin + result[1] * (node.vMax - node.vMin);
-            acceptHit(node, o, d, c, 0, 2, 3, result[0], u, v, best);
+            double u = nodeRef.uMin + (result[1] + result[2]) * (nodeRef.uMax - nodeRef.uMin);
+            double v = nodeRef.vMin + result[1] * (nodeRef.vMax - nodeRef.vMin);
+            acceptHit(nodeRef, oRef, dRef, cRef, 0, 2, 3, result[0], u, v, best);
         }
     }
 
@@ -608,54 +625,56 @@ final class _ParametricBiCubicPatchIntersector
     Port of povCpp `sphericalBoundsCheck`, extended to reject spheres whose
     entry point lies beyond the nearest hit already found.
     */
-    private static boolean sphericalBoundsCheck(PatchNode node, double[] o,
-        double[] d, double directionLengthSquared, double maxT)
+    /// BORROW: `nodeRef`, `oRef`, `dRef`: valid during the call.
+    private static boolean sphericalBoundsCheck(PatchNode nodeRef, double[] oRef,
+        double[] dRef, double directionLengthSquared, double maxT)
     {
-        double x = node.centerX - o[0];
-        double y = node.centerY - o[1];
-        double z = node.centerZ - o[2];
+        double x = nodeRef.centerX - oRef[0];
+        double y = nodeRef.centerY - oRef[1];
+        double z = nodeRef.centerZ - oRef[2];
         double distanceSquared = x*x + y*y + z*z;
-        if ( distanceSquared < node.radiusSquared ) {
+        if ( distanceSquared < nodeRef.radiusSquared ) {
             // Ray starts inside sphere - assume it intersects
             return true;
         }
-        double projection = x*d[0] + y*d[1] + z*d[2];
+        double projection = x*dRef[0] + y*dRef[1] + z*dRef[2];
         if ( projection <= 0.0 ) {
             return false;
         }
         double closestDistanceSquared =
             distanceSquared - (projection * projection) / directionLengthSquared;
-        if ( closestDistanceSquared >= node.radiusSquared ) {
+        if ( closestDistanceSquared >= nodeRef.radiusSquared ) {
             return false;
         }
         double halfChord = Math.sqrt(
-            (node.radiusSquared - closestDistanceSquared) / directionLengthSquared);
+            (nodeRef.radiusSquared - closestDistanceSquared) / directionLengthSquared);
         double entryT = projection / directionLengthSquared - halfChord;
         return entryT < maxT;
     }
 
     /**
     Moller-Trumbore ray/triangle test over the leaf corners a, b and c.
-    @param result receives t (0) and the barycentric coordinates of the hit
+    @param resultRef receives t (0) and the barycentric coordinates of the hit
     with respect to b (1) and c (2)
     @return true if the ray hits the triangle at a positive distance
     */
-    private static boolean intersectTriangle(double[] o, double[] d,
-        double[] corners, int a, int b, int c, double[] result)
+    /// BORROW: `oRef`, `dRef`, `cornersRef`, `resultRef`: valid during the call.
+    private static boolean intersectTriangle(double[] oRef, double[] dRef,
+        double[] cornersRef, int a, int b, int c, double[] resultRef)
     {
-        double ax = corners[3*a];
-        double ay = corners[3*a + 1];
-        double az = corners[3*a + 2];
-        double e1x = corners[3*b] - ax;
-        double e1y = corners[3*b + 1] - ay;
-        double e1z = corners[3*b + 2] - az;
-        double e2x = corners[3*c] - ax;
-        double e2y = corners[3*c + 1] - ay;
-        double e2z = corners[3*c + 2] - az;
+        double ax = cornersRef[3*a];
+        double ay = cornersRef[3*a + 1];
+        double az = cornersRef[3*a + 2];
+        double e1x = cornersRef[3*b] - ax;
+        double e1y = cornersRef[3*b + 1] - ay;
+        double e1z = cornersRef[3*b + 2] - az;
+        double e2x = cornersRef[3*c] - ax;
+        double e2y = cornersRef[3*c + 1] - ay;
+        double e2z = cornersRef[3*c + 2] - az;
 
-        double px = d[1]*e2z - d[2]*e2y;
-        double py = d[2]*e2x - d[0]*e2z;
-        double pz = d[0]*e2y - d[1]*e2x;
+        double px = dRef[1]*e2z - dRef[2]*e2y;
+        double py = dRef[2]*e2x - dRef[0]*e2z;
+        double pz = dRef[0]*e2y - dRef[1]*e2x;
         double determinant = e1x*px + e1y*py + e1z*pz;
         double scale = Math.abs(e1x) + Math.abs(e1y) + Math.abs(e1z) +
             Math.abs(e2x) + Math.abs(e2y) + Math.abs(e2z);
@@ -665,9 +684,9 @@ final class _ParametricBiCubicPatchIntersector
         }
         double inverse = 1.0 / determinant;
 
-        double sx = o[0] - ax;
-        double sy = o[1] - ay;
-        double sz = o[2] - az;
+        double sx = oRef[0] - ax;
+        double sy = oRef[1] - ay;
+        double sz = oRef[2] - az;
         double b1 = (sx*px + sy*py + sz*pz) * inverse;
         if ( b1 < -BARYCENTRIC_TOLERANCE || b1 > 1.0 + BARYCENTRIC_TOLERANCE ) {
             return false;
@@ -675,7 +694,7 @@ final class _ParametricBiCubicPatchIntersector
         double qx = sy*e1z - sz*e1y;
         double qy = sz*e1x - sx*e1z;
         double qz = sx*e1y - sy*e1x;
-        double b2 = (d[0]*qx + d[1]*qy + d[2]*qz) * inverse;
+        double b2 = (dRef[0]*qx + dRef[1]*qy + dRef[2]*qz) * inverse;
         if ( b2 < -BARYCENTRIC_TOLERANCE ||
              b1 + b2 > 1.0 + BARYCENTRIC_TOLERANCE ) {
             return false;
@@ -684,9 +703,9 @@ final class _ParametricBiCubicPatchIntersector
         if ( t <= VSDK.EPSILON ) {
             return false;
         }
-        result[0] = t;
-        result[1] = Math.max(0.0, b1);
-        result[2] = Math.max(0.0, b2);
+        resultRef[0] = t;
+        resultRef[1] = Math.max(0.0, b1);
+        resultRef[2] = Math.max(0.0, b2);
         return true;
     }
 
@@ -694,16 +713,17 @@ final class _ParametricBiCubicPatchIntersector
     Stores a leaf triangle hit, refining its parameters on the exact
     surface when the Newton iteration converges near the leaf.
     */
-    private void acceptHit(PatchNode node, double[] o, double[] d,
-        double[] corners, int a, int b, int c,
+    /// BORROW: `nodeRef`, `oRef`, `dRef`, `cornersRef`: valid during the call.
+    private void acceptHit(PatchNode nodeRef, double[] oRef, double[] dRef,
+        double[] cornersRef, int a, int b, int c,
         double t, double u, double v, PatchHit best)
     {
         double[] refined = { u, v, t };
-        double du = node.uMax - node.uMin;
-        double dv = node.vMax - node.vMin;
-        if ( refineOnSurface(o, d, refined) &&
-             refined[0] >= node.uMin - du && refined[0] <= node.uMax + du &&
-             refined[1] >= node.vMin - dv && refined[1] <= node.vMax + dv ) {
+        double du = nodeRef.uMax - nodeRef.uMin;
+        double dv = nodeRef.vMax - nodeRef.vMin;
+        if ( refineOnSurface(oRef, dRef, refined) &&
+             refined[0] >= nodeRef.uMin - du && refined[0] <= nodeRef.uMax + du &&
+             refined[1] >= nodeRef.vMin - dv && refined[1] <= nodeRef.vMax + dv ) {
             if ( refined[2] <= VSDK.EPSILON ) {
                 // The exact surface root is the ray origin itself (i.e. a
                 // shadow or reflected ray leaving the patch): the triangle
@@ -721,16 +741,16 @@ final class _ParametricBiCubicPatchIntersector
         best.setT(t);
         best.setU(clamp01(u));
         best.setV(clamp01(v));
-        best.setPointX(o[0] + t * d[0]);
-        best.setPointY(o[1] + t * d[1]);
-        best.setPointZ(o[2] + t * d[2]);
+        best.setPointX(oRef[0] + t * dRef[0]);
+        best.setPointY(oRef[1] + t * dRef[1]);
+        best.setPointZ(oRef[2] + t * dRef[2]);
 
-        double e1x = corners[3*b] - corners[3*a];
-        double e1y = corners[3*b + 1] - corners[3*a + 1];
-        double e1z = corners[3*b + 2] - corners[3*a + 2];
-        double e2x = corners[3*c] - corners[3*a];
-        double e2y = corners[3*c + 1] - corners[3*a + 1];
-        double e2z = corners[3*c + 2] - corners[3*a + 2];
+        double e1x = cornersRef[3*b] - cornersRef[3*a];
+        double e1y = cornersRef[3*b + 1] - cornersRef[3*a + 1];
+        double e1z = cornersRef[3*b + 2] - cornersRef[3*a + 2];
+        double e2x = cornersRef[3*c] - cornersRef[3*a];
+        double e2y = cornersRef[3*c + 1] - cornersRef[3*a + 1];
+        double e2z = cornersRef[3*c + 2] - cornersRef[3*a + 2];
         best.setTriangleNx(e1y*e2z - e1z*e2y);
         best.setTriangleNy(e1z*e2x - e1x*e2z);
         best.setTriangleNz(e1x*e2y - e1y*e2x);
@@ -738,44 +758,45 @@ final class _ParametricBiCubicPatchIntersector
 
     /**
     Newton iteration over F(u, v, t) = S(u, v) - (o + t * d) = 0.
-    @param uvt initial guess as input, solution as output
+    @param uvtRef initial guess as input, solution as output
     @return true if the iteration converged
     */
-    private boolean refineOnSurface(double[] o, double[] d, double[] uvt)
+    /// BORROW: `oRef`, `dRef`, `uvtRef`: valid during the call.
+    private boolean refineOnSurface(double[] oRef, double[] dRef, double[] uvtRef)
     {
         double[] s = new double[9];
         for ( int iteration = 0; iteration < MAX_NEWTON_ITERATIONS;
               iteration++ ) {
-            evaluate(uvt[0], uvt[1], s);
-            double fx = s[0] - (o[0] + uvt[2] * d[0]);
-            double fy = s[1] - (o[1] + uvt[2] * d[1]);
-            double fz = s[2] - (o[2] + uvt[2] * d[2]);
+            evaluate(uvtRef[0], uvtRef[1], s);
+            double fx = s[0] - (oRef[0] + uvtRef[2] * dRef[0]);
+            double fy = s[1] - (oRef[1] + uvtRef[2] * dRef[1]);
+            double fz = s[2] - (oRef[2] + uvtRef[2] * dRef[2]);
 
             // Jacobian columns: dS/du, dS/dv, -d
             double determinant = determinant3x3(
-                s[3], s[6], -d[0],
-                s[4], s[7], -d[1],
-                s[5], s[8], -d[2]);
+                s[3], s[6], -dRef[0],
+                s[4], s[7], -dRef[1],
+                s[5], s[8], -dRef[2]);
             if ( Math.abs(determinant) < 1.0e-30 ) {
                 return false;
             }
             double deltaU = determinant3x3(
-                fx, s[6], -d[0],
-                fy, s[7], -d[1],
-                fz, s[8], -d[2]) / determinant;
+                fx, s[6], -dRef[0],
+                fy, s[7], -dRef[1],
+                fz, s[8], -dRef[2]) / determinant;
             double deltaV = determinant3x3(
-                s[3], fx, -d[0],
-                s[4], fy, -d[1],
-                s[5], fz, -d[2]) / determinant;
+                s[3], fx, -dRef[0],
+                s[4], fy, -dRef[1],
+                s[5], fz, -dRef[2]) / determinant;
             double deltaT = determinant3x3(
                 s[3], s[6], fx,
                 s[4], s[7], fy,
                 s[5], s[8], fz) / determinant;
-            uvt[0] -= deltaU;
-            uvt[1] -= deltaV;
-            uvt[2] -= deltaT;
-            if ( Double.isNaN(uvt[0]) || Double.isNaN(uvt[1]) ||
-                 Double.isNaN(uvt[2]) ) {
+            uvtRef[0] -= deltaU;
+            uvtRef[1] -= deltaV;
+            uvtRef[2] -= deltaT;
+            if ( Double.isNaN(uvtRef[0]) || Double.isNaN(uvtRef[1]) ||
+                 Double.isNaN(uvtRef[2]) ) {
                 return false;
             }
             if ( Math.abs(deltaU) + Math.abs(deltaV) < NEWTON_TOLERANCE ) {
@@ -792,17 +813,18 @@ final class _ParametricBiCubicPatchIntersector
         return a * (e*i - f*h) - b * (d*i - f*g) + c * (d*h - e*g);
     }
 
-    private static void bernstein(double t, double[] b, double[] db)
+    /// BORROW: `bRef`, `dbRef`: valid during the call.
+    private static void bernstein(double t, double[] bRef, double[] dbRef)
     {
         double s = 1.0 - t;
-        b[0] = s * s * s;
-        b[1] = 3.0 * t * s * s;
-        b[2] = 3.0 * t * t * s;
-        b[3] = t * t * t;
-        db[0] = -3.0 * s * s;
-        db[1] = 3.0 * s * s - 6.0 * t * s;
-        db[2] = 6.0 * t * s - 3.0 * t * t;
-        db[3] = 3.0 * t * t;
+        bRef[0] = s * s * s;
+        bRef[1] = 3.0 * t * s * s;
+        bRef[2] = 3.0 * t * t * s;
+        bRef[3] = t * t * t;
+        dbRef[0] = -3.0 * s * s;
+        dbRef[1] = 3.0 * s * s - 6.0 * t * s;
+        dbRef[2] = 6.0 * t * s - 3.0 * t * t;
+        dbRef[3] = 3.0 * t * t;
     }
 
     private static double clamp01(double value)

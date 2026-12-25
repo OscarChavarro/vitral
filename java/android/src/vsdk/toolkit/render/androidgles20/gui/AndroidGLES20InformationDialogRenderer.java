@@ -48,11 +48,11 @@ public class AndroidGLES20InformationDialogRenderer
             
             int x;
             int y;
-            RGBAPixel p = new RGBAPixel();
-            p.r = VSDK.unsigned8BitInteger2signedByte(200);
-            p.g = VSDK.unsigned8BitInteger2signedByte(200);
-            p.b = VSDK.unsigned8BitInteger2signedByte(200);
-            p.a = VSDK.unsigned8BitInteger2signedByte(200);
+            RGBAPixel p = new RGBAPixel(
+                VSDK.unsigned8BitInteger2signedByte(200),
+                VSDK.unsigned8BitInteger2signedByte(200),
+                VSDK.unsigned8BitInteger2signedByte(200),
+                VSDK.unsigned8BitInteger2signedByte(200));
             for ( y = 0; y < backgroundTexture.getYSize(); y++ ) {
                 for ( x = 0; x < backgroundTexture.getXSize(); x++ ) {
                     backgroundTexture.putPixel(x, y, p);

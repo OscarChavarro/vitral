@@ -36,6 +36,8 @@ public class Md2Mesh {
     private int offsetEnd;              // offset end of file
   
     private ArrayList<String> skinNames = new ArrayList<String>();
+    /// OWN: the elements belong to this mesh (some may be null); released with it, or when they are
+    /// replaced.
     private Image[] skins;
     private ArrayList<String> frameNames = new ArrayList<String>();
     private ArrayList<float[]> frameVertices = new ArrayList<float[]>();
@@ -104,12 +106,14 @@ public class Md2Mesh {
     @return a new mesh with positions and triangles only, or null if the
     model has no such frame or no triangles
     */
+    /// OWN (return): new object; the caller holds it.
     public TriangleMesh exportToTriangleMesh(int frame)
     {
         if ( frame < 0 || frame >= frameVertices.size() || triangles == null ) {
             return null;
         }
         float[] vertices = frameVertices.get(frame);
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         double[] positions;
         int[] indexes;
@@ -135,40 +139,43 @@ public class Md2Mesh {
     }
 
     // If frameNames is empty return 0 and 0 in outStartEnd array.
-    public void returnStartEndAnim(short inIndex, short[] outStartEnd) {
+    /// BORROW: `outStartEndRef`: valid during the call.
+    public void returnStartEndAnim(short inIndex, short[] outStartEndRef) {
         if(frameNames.isEmpty ()) {
-            outStartEnd[0] = 0;
-            outStartEnd[1] = 0;
+            outStartEndRef[0] = 0;
+            outStartEndRef[1] = 0;
             return;
         }
         if(aniInfos.isEmpty()) {
             fillAniInfo();
         }
-        outStartEnd[0] = aniInfos.get(inIndex).getStart();
-        outStartEnd[1] = aniInfos.get(inIndex).getEnd();
+        outStartEndRef[0] = aniInfos.get(inIndex).getStart();
+        outStartEndRef[1] = aniInfos.get(inIndex).getEnd();
     }
     
     // If frameNames is empty or inNameAnim is not found, return 0 and 0 in
     // in outStartEnd array.
-    public void returnStartEndAnim(String inNameAnim, short[] outStartEnd) {
-        _AnimationInfo ai;
+    /// BORROW: `outStartEndRef`: valid during the call.
+    public void returnStartEndAnim(String inNameAnim, short[] outStartEndRef) {
+        /// BORROW: result of `Md2Mesh.getAniInfo`; valid in this method.
+        _AnimationInfo aiRef;
         
         if(frameNames.isEmpty ()) {
-            outStartEnd[0] = 0;
-            outStartEnd[1] = 0;
+            outStartEndRef[0] = 0;
+            outStartEndRef[1] = 0;
             return;
         }
         if(aniInfos.isEmpty()) {
             fillAniInfo();
         }
-        ai = getAniInfo(inNameAnim);
-        if(ai != null){
-            outStartEnd[0] = ai.getStart();
-            outStartEnd[1] = ai.getEnd();
+        aiRef = getAniInfo(inNameAnim);
+        if(aiRef != null){
+            outStartEndRef[0] = aiRef.getStart();
+            outStartEndRef[1] = aiRef.getEnd();
         }
         else {
-            outStartEnd[0] = 0;
-            outStartEnd[1] = 0;            
+            outStartEndRef[0] = 0;
+            outStartEndRef[1] = 0;            
         }
     }
 
@@ -193,9 +200,11 @@ public class Md2Mesh {
         return aniInfos.get(safeIndex).getName();
     }
     
+    /// BORROW (return): element of `aniInfos`.
     private _AnimationInfo getAniInfo(String nameAnim) {
-        for(_AnimationInfo ai : aniInfos) {
-            if(ai.getName().equals(nameAnim.trim())) return ai;
+        /// BORROW: element of `aniInfos`; valid in this loop.
+        for(_AnimationInfo aiRef : aniInfos) {
+            if(aiRef.getName().equals(nameAnim.trim())) return aiRef;
         }
         return null;
     }
@@ -236,7 +245,7 @@ public class Md2Mesh {
         maxAnimationInd = (short)(aniInfos.size()-1);
     }
     
-    public static float[][] anorms =
+    public static final float[][] anorms =
     {
         {-0.525731f, 0.000000f, 0.850651f}, 
         {-0.442863f, 0.238856f, 0.864188f}, 

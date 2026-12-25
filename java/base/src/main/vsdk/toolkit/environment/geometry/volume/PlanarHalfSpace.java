@@ -70,6 +70,7 @@ public class PlanarHalfSpace extends Solid {
 
     public void setD(double d) { plane.setD(d); }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry() { return new PlanarHalfSpace(plane); }
 
@@ -175,22 +176,24 @@ public class PlanarHalfSpace extends Solid {
     return RayCrossingSupport.Supported;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
-    if (hit != null) hit.clear();
-    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef) {
+    if (hitRef != null) hitRef.clear();
+    if (hitRef == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-    return plane.querySurfaceDetail(ray, new RayBoundary(boundary.getT(), plane, boundary.isNormalReversed()), hit);
+    return plane.querySurfaceDetail(ray, new RayBoundary(boundary.getT(), plane, boundary.isNormalReversed()), hitRef);
 }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hit, RayBoundary boundary) {
-    if (boundary != null) boundary.assign(new RayBoundary());
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hitRef, RayBoundary boundaryRef) {
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
     RayBoundary planeBoundary = new RayBoundary();
-    final RayFirstHitStatus status = plane.queryFirstHit(ray, query, hit,
-        boundary != null ? planeBoundary : null);
-    if (status == RayFirstHitStatus.Hit && boundary != null) boundary.assign(new RayBoundary(planeBoundary.getT(), this));
+    final RayFirstHitStatus status = plane.queryFirstHit(ray, query, hitRef,
+        boundaryRef != null ? planeBoundary : null);
+    if (status == RayFirstHitStatus.Hit && boundaryRef != null) boundaryRef.assign(new RayBoundary(planeBoundary.getT(), this));
     return status;
 }
 
@@ -228,16 +231,19 @@ public class PlanarHalfSpace extends Solid {
     return RaySolidQueryStatus.Supported;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray ray, RayHit hit) {
-    return queryFirstHit(ray, new RayCrossingQuery(0, Double.POSITIVE_INFINITY), hit) == RayFirstHitStatus.Hit;
+    public boolean doIntersectionFirstHit(Ray ray, RayHit hitRef) {
+    return queryFirstHit(ray, new RayCrossingQuery(0, Double.POSITIVE_INFINITY), hitRef) == RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray ray, double t, RayHit hit) {
-    plane.doExtraInformation(ray, t, hit);
+    public void doExtraInformation(Ray ray, double t, RayHit hitRef) {
+    plane.doExtraInformation(ray, t, hitRef);
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() { return plane.getMinMax(); }
 
@@ -252,6 +258,8 @@ public class PlanarHalfSpace extends Solid {
     Bounded part of the half space with the default size (see
     `exportToPolyhedralBoundedSolid(double, double)`).
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -270,6 +278,7 @@ public class PlanarHalfSpace extends Solid {
     @param depth thickness of the slab, below the plane
     @return a new polyhedral solid, or null if the plane is not valid
     */
+    /// OWN (return): new solid; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(double halfSize,
         double depth)
     {
@@ -293,6 +302,7 @@ public class PlanarHalfSpace extends Solid {
             {0, 0, 0, 1}
         });
 
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid = new Box(
             new Vector3Dd(-halfSize, -halfSize, -depth),
             new Vector3Dd(halfSize, halfSize, 0)).exportToPolyhedralBoundedSolid();

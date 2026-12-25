@@ -42,12 +42,16 @@ while the solver iterates. It owns neither the state nor the locator.
 There is no GLSL counterpart: the scheme is evaluated on the CPU only.
 */
 public final class GalerkinIndirectIlluminationProvider extends IndirectIlluminationProvider {
-    private final GalerkinState galerkinState;
-    private final GalerkinFaceLocator faceLocator;
+    /// BORROW: state of the solver; must outlive this provider.
+    private final GalerkinState galerkinStateRef;
+    /// BORROW: face locator of the host; must outlive this provider.
+    private final GalerkinFaceLocator faceLocatorRef;
 
-    public GalerkinIndirectIlluminationProvider(GalerkinState inGalerkinState, GalerkinFaceLocator inFaceLocator) {
-        galerkinState = inGalerkinState;
-        faceLocator = inFaceLocator;
+    /// BORROW: `inGalerkinStateRef`: kept in attribute `galerkinStateRef` (see its owner).
+    /// BORROW: `inFaceLocatorRef`: kept in attribute `faceLocatorRef` (see its owner).
+    public GalerkinIndirectIlluminationProvider(GalerkinState inGalerkinStateRef, GalerkinFaceLocator inFaceLocatorRef) {
+        galerkinStateRef = inGalerkinStateRef;
+        faceLocatorRef = inFaceLocatorRef;
     }
 
     /**
@@ -61,34 +65,36 @@ public final class GalerkinIndirectIlluminationProvider extends IndirectIllumina
     /** @return E / pi at the point of the query, see the class comment; black off the faces of the solve */
     @Override
     public ColorRgb evaluateIrradiance(IndirectIlluminationQuery query) {
-        if ( galerkinState == null || faceLocator == null || query.getHit() == null
-          || galerkinState.getFaces() == null ) {
+        if ( galerkinStateRef == null || faceLocatorRef == null || query.getHit() == null
+          || galerkinStateRef.getFaces() == null ) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
-        final int faceIndex = faceLocator.locateFace(query);
-        if ( faceIndex < 0 || faceIndex >= galerkinState.getFaces().getNumberOfFaces() ) {
+        final int faceIndex = faceLocatorRef.locateFace(query);
+        if ( faceIndex < 0 || faceIndex >= galerkinStateRef.getFaces().getNumberOfFaces() ) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
-        final GalerkinElement topLevelElement = galerkinState.topLevelElementOrNull(faceIndex);
-        if ( topLevelElement == null ) {
+        /// BORROW: result of `GalerkinState.topLevelElementOrNull`; valid in this method.
+        final GalerkinElement topLevelElementRef = galerkinStateRef.topLevelElementOrNull(faceIndex);
+        if ( topLevelElementRef == null ) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
 
         Vector2Dd uv = new Vector2Dd();
-        galerkinState.getFaces().getFace(faceIndex).uniformParameters(query.getHit().getPoint(), uv);
+        galerkinStateRef.getFaces().getFace(faceIndex).uniformParameters(query.getHit().getPoint(), uv);
         double[] u = {uv.x()};
         double[] v = {uv.y()};
-        final GalerkinElement leaf = topLevelElement.regularLeafAtPoint(u, v);
-        final ColorRgb radiance = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), u[0], v[0]);
-        final ColorRgbCell emitted = topLevelElement.getEd();
-        final ColorRgbCell reflectance = topLevelElement.getRd();
+        /// BORROW: result of `GalerkinElement.regularLeafAtPoint`; valid in this method.
+        final GalerkinElement leafRef = topLevelElementRef.regularLeafAtPoint(u, v);
+        final ColorRgb radiance = GalerkinBasis.radianceAtPoint(leafRef, leafRef.getRadiance(), u[0], v[0]);
+        final ColorRgbCell emitted = topLevelElementRef.getEd();
+        final ColorRgbCell reflectance = topLevelElementRef.getRd();
 
         ColorRgb irradiance = new ColorRgb(
             irradianceOverPi(radiance.getR(), emitted.getR(), reflectance.getR()),
             irradianceOverPi(radiance.getG(), emitted.getG(), reflectance.getG()),
             irradianceOverPi(radiance.getB(), emitted.getB(), reflectance.getB()));
-        if ( galerkinState.getUseAmbientRadiance() != 0 ) {
-            irradiance = irradiance.add(galerkinState.getAmbientRadiance());
+        if ( galerkinStateRef.getUseAmbientRadiance() != 0 ) {
+            irradiance = irradiance.add(galerkinStateRef.getAmbientRadiance());
         }
         return irradiance;
     }
@@ -108,8 +114,9 @@ public final class GalerkinIndirectIlluminationProvider extends IndirectIllumina
         return "galerkinRadiosity";
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public IndirectIlluminationProvider copy() {
-        return new GalerkinIndirectIlluminationProvider(galerkinState, faceLocator);
+        return new GalerkinIndirectIlluminationProvider(galerkinStateRef, faceLocatorRef);
     }
 }

@@ -53,45 +53,58 @@ public class GeometryCalligraphicExporter
     }
 
     /**
-    @param geometry a curve or a surface
+    @param geometryRef a curve or a surface
     @return the lines of the geometry, in its own coordinates, or null if it
     is not a curve, nor a surface that can be exported to a mesh
     */
-    public static Calligraphic3DBuffer exportToCalligraphic3DBuffer(Geometry geometry)
+    /// BORROW: `geometryRef`: valid during the call.
+    /// OWN (return): new buffer, null for a kind without lines; the caller holds it.
+    public static Calligraphic3DBuffer exportToCalligraphic3DBuffer(Geometry geometryRef)
     {
-        if ( geometry == null ) {
+        if ( geometryRef == null ) {
             return null;
         }
-        if ( geometry instanceof Curve curve ) {
-            return curve.exportToCalligraphic3DBuffer();
+        /// BORROW: `curveRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Curve curveRef ) {
+            return curveRef.exportToCalligraphic3DBuffer();
         }
-        if ( geometry instanceof ParametricBiCubicPatch patch ) {
-            return exportEdges(patch.exportToQuadMesh());
+        /// BORROW: `patchRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof ParametricBiCubicPatch patchRef ) {
+            return exportEdges(patchRef.exportToQuadMesh());
         }
-        if ( geometry instanceof FunctionalExplicitSurface surface ) {
-            QuadMesh mesh = surface.exportToQuadMesh();
+        /// BORROW: `surfaceRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof FunctionalExplicitSurface surfaceRef ) {
+            /// OWN: used only in this method; released at its end.
+            QuadMesh mesh = surfaceRef.exportToQuadMesh();
             return mesh != null ? exportEdges(mesh) : null;
         }
-        if ( geometry instanceof SubdividedBezierPatch patch ) {
-            QuadMesh mesh = BezierPatchTessellator.tessellateQuads(patch,
+        /// BORROW: `patchRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof SubdividedBezierPatch patchRef ) {
+            /// OWN: used only in this method; released at its end.
+            QuadMesh mesh = BezierPatchTessellator.tessellateQuads(patchRef,
                 BEZIER_PATCH_STEPS, BEZIER_PATCH_STEPS);
             return mesh != null ? exportEdges(mesh) : null;
         }
-        if ( geometry instanceof InfinitePlane plane ) {
-            return exportToCalligraphic3DBuffer(plane, new Vector3Dd(0, 0, 0));
+        /// BORROW: `planeRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof InfinitePlane planeRef ) {
+            return exportToCalligraphic3DBuffer(planeRef, new Vector3Dd(0, 0, 0));
         }
-        if ( geometry instanceof QuadMesh mesh ) {
-            return exportEdges(mesh);
+        /// BORROW: `meshRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof QuadMesh meshRef ) {
+            return exportEdges(meshRef);
         }
-        if ( geometry instanceof TriangleStripMesh strips ) {
-            TriangleMesh mesh = strips.exportToTriangleMesh();
+        /// BORROW: `stripsRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof TriangleStripMesh stripsRef ) {
+            /// OWN: used only in this method; released at its end.
+            TriangleMesh mesh = stripsRef.exportToTriangleMesh();
             return mesh != null ? exportEdges(mesh) : null;
         }
 
-        TriangleMeshGroup meshes = GeometryTriangulator.exportToTriangleMeshGroup(geometry);
+        TriangleMeshGroup meshes = GeometryTriangulator.exportToTriangleMeshGroup(geometryRef);
         if ( meshes == null ) {
             return null;
         }
+        /// OWN: returned to the caller.
         Calligraphic3DBuffer lines = new Calligraphic3DBuffer();
         for ( TriangleMesh mesh : meshes.getMeshes() ) {
             addEdges(lines, mesh.getVertexPositions(), mesh.getTriangleIndexes(),
@@ -108,9 +121,11 @@ public class GeometryCalligraphicExporter
     divided into `INFINITE_PLANE_TILES` x `INFINITE_PLANE_TILES` cells (see
     `InfinitePlane.exportToQuadMesh`), or null for a degenerated plane
     */
+    /// OWN (return): new buffer; the caller holds it.
     public static Calligraphic3DBuffer exportToCalligraphic3DBuffer(
         InfinitePlane plane, Vector3Dd near)
     {
+        /// OWN: used only in this method; released at its end.
         QuadMesh mesh = plane.exportToQuadMesh(near, INFINITE_PLANE_SIZE,
             INFINITE_PLANE_TILES);
         return mesh != null ? exportEdges(mesh) : null;
@@ -122,9 +137,11 @@ public class GeometryCalligraphicExporter
     @return the edges of the triangles of the frame (see
     `Md2Mesh.exportToTriangleMesh`), or null if the model has no such frame
     */
+    /// OWN (return): new buffer; the caller holds it.
     public static Calligraphic3DBuffer exportToCalligraphic3DBuffer(
         Md2Mesh model, int frame)
     {
+        /// OWN: used only in this method; released at its end.
         TriangleMesh mesh = model.exportToTriangleMesh(frame);
         return mesh != null ? exportEdges(mesh) : null;
     }
@@ -133,8 +150,10 @@ public class GeometryCalligraphicExporter
     @param mesh
     @return the edges of the quadrilaterals of the mesh, each one once
     */
+    /// OWN (return): new object; the caller holds it.
     public static Calligraphic3DBuffer exportEdges(QuadMesh mesh)
     {
+        /// OWN: returned to the caller.
         Calligraphic3DBuffer lines = new Calligraphic3DBuffer();
 
         addEdges(lines, mesh.getVertexPositions(), mesh.getQuadIndices(),
@@ -146,8 +165,10 @@ public class GeometryCalligraphicExporter
     @param mesh
     @return the edges of the triangles of the mesh, each one once
     */
+    /// OWN (return): new object; the caller holds it.
     public static Calligraphic3DBuffer exportEdges(TriangleMesh mesh)
     {
+        /// OWN: returned to the caller.
         Calligraphic3DBuffer lines = new Calligraphic3DBuffer();
 
         addEdges(lines, mesh.getVertexPositions(), mesh.getTriangleIndexes(),
@@ -158,13 +179,14 @@ public class GeometryCalligraphicExporter
     /**
     Adds the edges of the faces of a mesh, skipping the ones already added
     (by the vertex indexes of their ends, in any order).
-    @param lines buffer receiving the edges
+    @param linesRef buffer receiving the edges
     @param positions x, y, z of each vertex
     @param faces indexes of the vertices of each face, `sides` per face
     @param numFaces number of faces
     @param sides number of vertices of each face
     */
-    private static void addEdges(Calligraphic3DBuffer lines, double[] positions,
+    /// BORROW: `linesRef`: valid during the call.
+    private static void addEdges(Calligraphic3DBuffer linesRef, double[] positions,
                                  int[] faces, int numFaces, int sides)
     {
         if ( positions == null || faces == null ) {
@@ -187,7 +209,7 @@ public class GeometryCalligraphicExporter
                 if ( !added.add(key) ) {
                     continue;
                 }
-                lines.add3DLine(positions[3*a], positions[3*a + 1],
+                linesRef.add3DLine(positions[3*a], positions[3*a + 1],
                     positions[3*a + 2], positions[3*b], positions[3*b + 1],
                     positions[3*b + 2]);
             }

@@ -13,15 +13,18 @@ public class WrlNodeType {
 
     private ArrayList<WrlFieldDeclaration> declarations;
 
-    private WrlPrototype prototype;
+    /// BORROW: the prototype that holds this type as an attribute; null for a built-in type.
+    private WrlPrototype prototypeRef;
 
     private boolean script;
 
-    public WrlNodeType(String inName, ArrayList<WrlFieldDeclaration> inDeclarations, WrlPrototype inPrototype, boolean inScript)
+    /// BORROW: `inPrototypeRef`: the prototype that holds this type as an attribute; null for a
+    /// built-in type.
+    public WrlNodeType(String inName, ArrayList<WrlFieldDeclaration> inDeclarations, WrlPrototype inPrototypeRef, boolean inScript)
     {
         this.name = inName;
         this.declarations = new ArrayList<WrlFieldDeclaration>(inDeclarations);
-        this.prototype = inPrototype;
+        this.prototypeRef = inPrototypeRef;
         this.script = inScript;
         
     }
@@ -44,6 +47,7 @@ public class WrlNodeType {
     /**
     The declaration of that exact name, or nullptr
     */
+    /// BORROW (return): declaration of this type; valid while it lives; null when not found.
     public WrlFieldDeclaration findDeclaration(String fieldName)
     {
         return findIn(declarations, fieldName);
@@ -53,6 +57,7 @@ public class WrlNodeType {
     The declaration that receives the event of that name: an eventIn, or
     an exposedField named `name` or `set_name`; nullptr if there is none
     */
+    /// BORROW (return): declaration of this type; valid while it lives; null when not found.
     public WrlFieldDeclaration findEventIn(String eventName)
     {
         return findEventInIn(declarations, eventName);
@@ -62,6 +67,7 @@ public class WrlNodeType {
     The declaration that sends the event of that name: an eventOut, or an
     exposedField named `name` or `name_changed`; nullptr if there is none
     */
+    /// BORROW (return): declaration of this type; valid while it lives; null when not found.
     public WrlFieldDeclaration findEventOut(String eventName)
     {
         return findEventOutIn(declarations, eventName);
@@ -70,14 +76,15 @@ public class WrlNodeType {
     /**
     The PROTO or EXTERNPROTO of a user type; nullptr for a built-in type
     */
+    /// BORROW (return): the prototype that holds this type; null for a built-in type.
     public WrlPrototype getPrototype()
     {
-        return prototype;
+        return prototypeRef;
     }
 
     public boolean isBuiltIn()
     {
-        return prototype == null;
+        return prototypeRef == null;
     }
 
     public boolean isScript()
@@ -88,6 +95,7 @@ public class WrlNodeType {
     /**
     The same lookups over any list of declarations
     */
+    /// BORROW (return): declaration of the list; valid while it lives; null when not found.
     public static WrlFieldDeclaration findIn(ArrayList<WrlFieldDeclaration> list, String fieldName)
     {
         for ( int i = 0; i < list.size(); i++ ) {
@@ -98,32 +106,36 @@ public class WrlNodeType {
         return null;
     }
 
+    /// BORROW (return): declaration of the list; valid while it lives; null when not found.
     public static WrlFieldDeclaration findEventInIn(ArrayList<WrlFieldDeclaration> list, String eventName)
     {
-        WrlFieldDeclaration declaration = findIn(list, eventName);
-        if ( declaration != null && declaration.receivesEvents() ) {
-            return declaration;
+        /// BORROW: result of `WrlNodeType.findIn`; valid in this method.
+        WrlFieldDeclaration declarationRef = findIn(list, eventName);
+        if ( declarationRef != null && declarationRef.receivesEvents() ) {
+            return declarationRef;
         }
         if ( eventName.startsWith("set_") ) {
-            declaration = findIn(list, eventName.substring(4));
-            if ( declaration != null && declaration.getAccess() == WrlFieldAccess.WRL_EXPOSED_FIELD ) {
-                return declaration;
+            declarationRef = findIn(list, eventName.substring(4));
+            if ( declarationRef != null && declarationRef.getAccess() == WrlFieldAccess.WRL_EXPOSED_FIELD ) {
+                return declarationRef;
             }
         }
         return null;
     }
 
+    /// BORROW (return): declaration of the list; valid while it lives; null when not found.
     public static WrlFieldDeclaration findEventOutIn(ArrayList<WrlFieldDeclaration> list, String eventName)
     {
-        WrlFieldDeclaration declaration = findIn(list, eventName);
-        if ( declaration != null && declaration.sendsEvents() ) {
-            return declaration;
+        /// BORROW: result of `WrlNodeType.findIn`; valid in this method.
+        WrlFieldDeclaration declarationRef = findIn(list, eventName);
+        if ( declarationRef != null && declarationRef.sendsEvents() ) {
+            return declarationRef;
         }
         String suffix = String.valueOf("_changed");
         if ( eventName.endsWith(suffix) && eventName.length() > suffix.length() ) {
-            declaration = findIn(list, eventName.substring(0, eventName.length() - suffix.length()));
-            if ( declaration != null && declaration.getAccess() == WrlFieldAccess.WRL_EXPOSED_FIELD ) {
-                return declaration;
+            declarationRef = findIn(list, eventName.substring(0, eventName.length() - suffix.length()));
+            if ( declarationRef != null && declarationRef.getAccess() == WrlFieldAccess.WRL_EXPOSED_FIELD ) {
+                return declarationRef;
             }
         }
         return null;

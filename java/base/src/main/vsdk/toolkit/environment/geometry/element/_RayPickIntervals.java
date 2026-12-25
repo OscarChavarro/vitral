@@ -37,7 +37,8 @@ public class _RayPickIntervals {
     Interval of the line of the ray inside the sphere.
     @return false when the line misses it
     */
-    public static boolean sphere(Ray ray, Vector3Dd center, double radius, double[] start, double[] end)
+    /// BORROW: `startRef`, `endRef`: valid during the call.
+    public static boolean sphere(Ray ray, Vector3Dd center, double radius, double[] startRef, double[] endRef)
     {
         Vector3Dd d = ray.getDirection();
         Vector3Dd w = ray.getOrigin().subtract(center);
@@ -53,8 +54,8 @@ public class _RayPickIntervals {
         double q = b > 0 ? -b - root : root - b;
         double t0 = q / a;
         double t1 = q != 0 ? c / q : t0;
-        start[0] = t0 < t1 ? t0 : t1;
-        end[0] = t0 < t1 ? t1 : t0;
+        startRef[0] = t0 < t1 ? t0 : t1;
+        endRef[0] = t0 < t1 ? t1 : t0;
         return true;
     }
 
@@ -64,7 +65,8 @@ public class _RayPickIntervals {
     segment has no length).
     @return false when the line misses it
     */
-    public static boolean capsule(Ray ray, Vector3Dd a, Vector3Dd b, double radius, double[] start, double[] end)
+    /// BORROW: `startRef`, `endRef`: valid during the call.
+    public static boolean capsule(Ray ray, Vector3Dd a, Vector3Dd b, double radius, double[] startRef, double[] endRef)
     {
         double infinity = Double.POSITIVE_INFINITY;
         boolean found = false;
@@ -74,8 +76,8 @@ public class _RayPickIntervals {
         // its two spheres and its cylinder, which overlap
         for ( int k = 0; k < 2; k++ ) {
             if ( sphere(ray, k == 0 ? a : b, radius, s, e) ) {
-                start[0] = found && start[0] < s[0] ? start[0] : s[0];
-                end[0] = found && end[0] > e[0] ? end[0] : e[0];
+                startRef[0] = found && startRef[0] < s[0] ? startRef[0] : s[0];
+                endRef[0] = found && endRef[0] > e[0] ? endRef[0] : e[0];
                 found = true;
             }
         }
@@ -127,8 +129,8 @@ public class _RayPickIntervals {
             high = Math.min(high, t0 < t1 ? t1 : t0);
         }
         if ( low <= high ) {
-            start[0] = found && start[0] < low ? start[0] : low;
-            end[0] = found && end[0] > high ? end[0] : high;
+            startRef[0] = found && startRef[0] < low ? startRef[0] : low;
+            endRef[0] = found && endRef[0] > high ? endRef[0] : high;
             found = true;
         }
         return found;

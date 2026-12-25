@@ -21,8 +21,11 @@ public final class TriangleElement {
     private static final int MAXIMUM_CHILDREN = 3;
 
     private final int id;
-    private final PatchMesh mesh;
-    private final TriangleElement parent;
+    /// BORROW: patch mesh that owns the tree of this element; outlives it.
+    private final PatchMesh meshRef;
+    /// ARENA: element that owns this one in its `children`; null for a root.
+    private final TriangleElement parentRef;
+    /// OWN: part of this object; released with it.
     private final TriangleElement[] children;
     private int numberOfChildren;
     private final Vector2Dd[] planeVertex;
@@ -33,26 +36,29 @@ public final class TriangleElement {
     private ColorRgb clusterReceived;
     private boolean splitRequested; // Written only by the serial split phase
     private final ArrayList<DiscontinuitySegment> segments;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<TriangleLink> links; // This element is their receiver
 
     /**
     @param inId unique id of the element in the solve
-    @param inMesh the patch the element lies on
-    @param inParent null for a root element
+    @param inMeshRef the patch the element lies on
+    @param inParentRef null for a root element
     @param a the first vertex in the frame of the patch, counter clockwise
     @param b the second vertex
     @param c the third vertex
     */
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef` (see its owner).
+    /// ARENA: `inParentRef`: element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement(
         int inId,
-        PatchMesh inMesh,
-        TriangleElement inParent,
+        PatchMesh inMeshRef,
+        TriangleElement inParentRef,
         Vector2Dd a,
         Vector2Dd b,
         Vector2Dd c) {
         id = inId;
-        mesh = inMesh;
-        parent = inParent;
+        meshRef = inMeshRef;
+        parentRef = inParentRef;
         children = new TriangleElement[MAXIMUM_CHILDREN];
         numberOfChildren = 0;
         planeVertex = new Vector2Dd[] {a, b, c};
@@ -64,7 +70,7 @@ public final class TriangleElement {
         segments = new ArrayList<>();
         links = new ArrayList<>();
         for ( int i = 0; i < 3; i++ ) {
-            spaceVertex[i] = mesh.getFrame().toSpace(planeVertex[i]);
+            spaceVertex[i] = meshRef.getFrame().toSpace(planeVertex[i]);
         }
         final Vector2Dd ab = b.subtract(a);
         final Vector2Dd ac = c.subtract(a);
@@ -75,12 +81,14 @@ public final class TriangleElement {
         return id;
     }
 
+    /// BORROW (return): attribute `meshRef`.
     public PatchMesh getMesh() {
-        return mesh;
+        return meshRef;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement getParent() {
-        return parent;
+        return parentRef;
     }
 
     public boolean isLeaf() {
@@ -91,14 +99,16 @@ public final class TriangleElement {
         return numberOfChildren;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement getChild(int index) {
         return children[index];
     }
 
     /** Gives the element its children, once. They become owned by it */
-    public void setChildren(TriangleElement[] newChildren, int count) {
+    /// BORROW: `newChildrenRef`: valid during the call.
+    public void setChildren(TriangleElement[] newChildrenRef, int count) {
         for ( int i = 0; i < count && i < MAXIMUM_CHILDREN; i++ ) {
-            children[i] = newChildren[i];
+            children[i] = newChildrenRef[i];
         }
         numberOfChildren = count < MAXIMUM_CHILDREN ? count : MAXIMUM_CHILDREN;
     }
@@ -139,25 +149,28 @@ public final class TriangleElement {
     }
 
     /** The leaf containing the point of the frame of the patch, or null when the point is outside */
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement leafAt(Vector2Dd point, double tolerance) {
         if ( !contains(point, tolerance) ) {
             return null;
         }
-        TriangleElement element = this;
-        while ( !element.isLeaf() ) {
-            TriangleElement next = null;
-            for ( int i = 0; i < element.numberOfChildren && next == null; i++ ) {
-                if ( element.children[i].contains(point, tolerance) ) {
-                    next = element.children[i];
+        /// BORROW: `nextRef`, this object; valid in this method.
+        TriangleElement elementRef = this;
+        while ( !elementRef.isLeaf() ) {
+            /// BORROW: element of `children`; valid in this method.
+            TriangleElement nextRef = null;
+            for ( int i = 0; i < elementRef.numberOfChildren && nextRef == null; i++ ) {
+                if ( elementRef.children[i].contains(point, tolerance) ) {
+                    nextRef = elementRef.children[i];
                 }
             }
-            if ( next == null ) {
+            if ( nextRef == null ) {
                 // On a shared edge, out by rounding: the first child is as good as any
-                next = element.children[0];
+                nextRef = elementRef.children[0];
             }
-            element = next;
+            elementRef = nextRef;
         }
-        return element;
+        return elementRef;
     }
 
     public ColorRgb getRadiance() {
@@ -257,17 +270,20 @@ public final class TriangleElement {
         return links.size();
     }
 
+    /// ARENA (return): link of the `links` of this element; released with it.
     public TriangleLink getLink(int index) {
         return links.get(index);
     }
 
+    /// OWN: `link`: ownership passes to `links`; released with this object.
     public void addLink(TriangleLink link) {
         links.add(link);
     }
 
     /** Removes the links from the list without destroying them: the caller takes them */
-    public void releaseLinks(ArrayList<TriangleLink> taken) {
-        taken.addAll(links);
+    /// BORROW: `takenRef`: valid during the call.
+    public void releaseLinks(ArrayList<TriangleLink> takenRef) {
+        takenRef.addAll(links);
         links.clear();
     }
 }

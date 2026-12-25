@@ -49,31 +49,37 @@ that many units when the points are all at one place).
 */
 public class _WrlGeometryNodeImporter {
     /**
-    @param losses where to add what the conversion leaves out
+    @param lossesRef where to add what the conversion leaves out
     @return the mesh, owned by the caller, or nullptr when the node has no
     valid face
     */
-    public static Geometry importFaceSet(WrlNode node, ArrayList<String> losses)
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Geometry importFaceSet(WrlNode nodeRef, ArrayList<String> lossesRef)
     {
-        WrlNode coordinate = nodeOf(node, "coord");
-        WrlNode normal = nodeOf(node, "normal");
-        WrlNode color = nodeOf(node, "color");
-        WrlNode texCoord = nodeOf(node, "texCoord");
-        ArrayList<Double> points = numbersOf(coordinate, "point");
-        ArrayList<Double> normalValues = numbersOf(normal, "vector");
-        ArrayList<Double> colorValues = numbersOf(color, "color");
-        ArrayList<Double> uvValues = numbersOf(texCoord, "point");
-        ArrayList<Integer> coordIndex = integersOf(node, "coordIndex");
-        ArrayList<Integer> normalIndex = integersOf(node, "normalIndex");
-        ArrayList<Integer> colorIndex = integersOf(node, "colorIndex");
-        ArrayList<Integer> texCoordIndex = integersOf(node, "texCoordIndex");
-        boolean normalPerVertex = node.getValue("normalPerVertex").getBoolean();
-        boolean colorPerVertex = node.getValue("colorPerVertex").getBoolean();
-        boolean ccw = node.getValue("ccw").getBoolean();
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this method.
+        WrlNode coordinateRef = nodeOf(nodeRef, "coord");
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this method.
+        WrlNode normalRef = nodeOf(nodeRef, "normal");
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this method.
+        WrlNode colorRef = nodeOf(nodeRef, "color");
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this method.
+        WrlNode texCoordRef = nodeOf(nodeRef, "texCoord");
+        ArrayList<Double> points = numbersOf(coordinateRef, "point");
+        ArrayList<Double> normalValues = numbersOf(normalRef, "vector");
+        ArrayList<Double> colorValues = numbersOf(colorRef, "color");
+        ArrayList<Double> uvValues = numbersOf(texCoordRef, "point");
+        ArrayList<Integer> coordIndex = integersOf(nodeRef, "coordIndex");
+        ArrayList<Integer> normalIndex = integersOf(nodeRef, "normalIndex");
+        ArrayList<Integer> colorIndex = integersOf(nodeRef, "colorIndex");
+        ArrayList<Integer> texCoordIndex = integersOf(nodeRef, "texCoordIndex");
+        boolean normalPerVertex = nodeRef.getValue("normalPerVertex").getBoolean();
+        boolean colorPerVertex = nodeRef.getValue("colorPerVertex").getBoolean();
+        boolean ccw = nodeRef.getValue("ccw").getBoolean();
         int pointCount = (int)(points.size() / 3);
-        boolean hasNormals = normal != null && normalValues.size() >= 3;
-        boolean hasColors = color != null && colorValues.size() >= 3;
-        boolean hasUvs = texCoord != null && uvValues.size() >= 2;
+        boolean hasNormals = normalRef != null && normalValues.size() >= 3;
+        boolean hasColors = colorRef != null && colorValues.size() >= 3;
+        boolean hasUvs = texCoordRef != null && uvValues.size() >= 2;
 
         //- Vertices: the points first, then the splits. Each one has its point and the indexes of its normal,
         //- color and texture coordinates (-1: none)
@@ -160,17 +166,17 @@ public class _WrlGeometryNodeImporter {
             start = i + 1;
         }
         if ( dropped > 0 ) {
-            losses.add(String.valueOf((long)dropped) +
+            lossesRef.add(String.valueOf((long)dropped) +
                 " faces with fewer than 3 vertices or indexes out of range are dropped");
         }
         if ( attributeOutOfRange[0] ) {
-            losses.add(String.valueOf("normal, color or texture coordinate indexes out of range are ignored"));
+            lossesRef.add(String.valueOf("normal, color or texture coordinate indexes out of range are ignored"));
         }
-        if ( node.getValue("creaseAngle").getNumber(0) > 0 && !hasNormals ) {
-            losses.add(String.valueOf("creaseAngle is not applied: the faces are shaded flat"));
+        if ( nodeRef.getValue("creaseAngle").getNumber(0) > 0 && !hasNormals ) {
+            lossesRef.add(String.valueOf("creaseAngle is not applied: the faces are shaded flat"));
         }
         if ( faces.size() == 0 ) {
-            losses.add(String.valueOf("IndexedFaceSet without valid faces is not imported"));
+            lossesRef.add(String.valueOf("IndexedFaceSet without valid faces is not imported"));
             return null;
         }
 
@@ -208,6 +214,7 @@ public class _WrlGeometryNodeImporter {
         int faceCount = (int)faces.size();
 
         if ( triangles ) {
+            /// OWN: returned to the caller.
             TriangleMesh mesh = new TriangleMesh();
             mesh.initVertexPositionsArray(vertexCount);
             for ( int v = 0; v < vertexCount; v++ ) {
@@ -250,6 +257,7 @@ public class _WrlGeometryNodeImporter {
         }
 
         if ( quads ) {
+            /// OWN: returned to the caller.
             QuadMesh mesh = new QuadMesh();
             mesh.initVertexPositionsArray(vertexCount);
             for ( int v = 0; v < vertexCount; v++ ) {
@@ -288,68 +296,76 @@ public class _WrlGeometryNodeImporter {
             return mesh;
         }
 
-        return new PolygonMesh(positions, faces, normals, colors, uvs, node.getValue("convex").getBoolean(),
-            node.getValue("solid").getBoolean(), node.getValue("creaseAngle").getNumber(0));
+        return new PolygonMesh(positions, faces, normals, colors, uvs, nodeRef.getValue("convex").getBoolean(),
+            nodeRef.getValue("solid").getBoolean(), nodeRef.getValue("creaseAngle").getNumber(0));
     }
 
     /**
     @return the surface, owned by the caller, or nullptr when the sizes of
     its fields do not match the grid
     */
-    public static Geometry importElevationGrid(WrlNode node, ArrayList<String> losses)
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Geometry importElevationGrid(WrlNode nodeRef, ArrayList<String> lossesRef)
     {
-        WrlNode texCoord = nodeOf(node, "texCoord");
-        ArrayList<Vector3Dd> normals = vectors3Of(nodeOf(node, "normal"), "vector");
+        /// BORROW: result of `_WrlGeometryNodeImporter.nodeOf`; valid in this method.
+        WrlNode texCoordRef = nodeOf(nodeRef, "texCoord");
+        ArrayList<Vector3Dd> normals = vectors3Of(nodeOf(nodeRef, "normal"), "vector");
+        /// OWN: used only in this method, returned to the caller.
         ElevationGridSurface surface = new ElevationGridSurface(
-            (int)node.getValue("xDimension").getNumber(0), (int)node.getValue("zDimension").getNumber(0),
-            node.getValue("xSpacing").getNumber(0), node.getValue("zSpacing").getNumber(0),
-            numbersOf(node, "height"), normals, node.getValue("normalPerVertex").getBoolean(),
-            colorsOf(nodeOf(node, "color")), node.getValue("colorPerVertex").getBoolean(),
-            texCoord == null ? new ArrayList<Vector2Dd>() : vectors2Of(texCoord, "point"),
-            node.getValue("ccw").getBoolean(), node.getValue("solid").getBoolean(),
-            node.getValue("creaseAngle").getNumber(0));
+            (int)nodeRef.getValue("xDimension").getNumber(0), (int)nodeRef.getValue("zDimension").getNumber(0),
+            nodeRef.getValue("xSpacing").getNumber(0), nodeRef.getValue("zSpacing").getNumber(0),
+            numbersOf(nodeRef, "height"), normals, nodeRef.getValue("normalPerVertex").getBoolean(),
+            colorsOf(nodeOf(nodeRef, "color")), nodeRef.getValue("colorPerVertex").getBoolean(),
+            texCoordRef == null ? new ArrayList<Vector2Dd>() : vectors2Of(texCoordRef, "point"),
+            nodeRef.getValue("ccw").getBoolean(), nodeRef.getValue("solid").getBoolean(),
+            nodeRef.getValue("creaseAngle").getNumber(0));
         if ( !surface.isValid() ) {
-            losses.add(String.valueOf("ElevationGrid whose height, color, normal or texCoord sizes do not match "
+            lossesRef.add(String.valueOf("ElevationGrid whose height, color, normal or texCoord sizes do not match "
                 + "the grid is not imported"));
             return null;
         }
         if ( surface.getCreaseAngle() > 0 && normals.size() == 0 ) {
-            losses.add(String.valueOf("creaseAngle is not applied: the faces are shaded flat"));
+            lossesRef.add(String.valueOf("creaseAngle is not applied: the faces are shaded flat"));
         }
         return surface;
     }
 
     /** @return the surface, owned by the caller */
-    public static Geometry importExtrusion(WrlNode node, ArrayList<String> losses)
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Geometry importExtrusion(WrlNode nodeRef, ArrayList<String> lossesRef)
     {
         ArrayList<Vector3Dd> axes = new ArrayList<Vector3Dd>();
         ArrayList<Double> angles = new ArrayList<Double>();
-        WrlFieldValue orientation = node.getValue("orientation");
+        WrlFieldValue orientation = nodeRef.getValue("orientation");
         for ( int i = 0; i + 3 < orientation.getNumberCount(); i += 4 ) {
             axes.add(new Vector3Dd(orientation.getNumber(i), orientation.getNumber(i + 1), orientation.getNumber(i + 2)));
             angles.add(orientation.getNumber(i + 3));
         }
-        double creaseAngle = node.getValue("creaseAngle").getNumber(0);
+        double creaseAngle = nodeRef.getValue("creaseAngle").getNumber(0);
         if ( creaseAngle > 0 ) {
-            losses.add(String.valueOf("creaseAngle is not applied: the faces are shaded flat"));
+            lossesRef.add(String.valueOf("creaseAngle is not applied: the faces are shaded flat"));
         }
-        return new ExtrusionSurface(vectors2Of(node, "crossSection"), vectors3Of(node, "spine"),
-            vectors2Of(node, "scale"), axes, angles, node.getValue("beginCap").getBoolean(),
-            node.getValue("endCap").getBoolean(), node.getValue("ccw").getBoolean(),
-            node.getValue("convex").getBoolean(), node.getValue("solid").getBoolean(), creaseAngle);
+        return new ExtrusionSurface(vectors2Of(nodeRef, "crossSection"), vectors3Of(nodeRef, "spine"),
+            vectors2Of(nodeRef, "scale"), axes, angles, nodeRef.getValue("beginCap").getBoolean(),
+            nodeRef.getValue("endCap").getBoolean(), nodeRef.getValue("ccw").getBoolean(),
+            nodeRef.getValue("convex").getBoolean(), nodeRef.getValue("solid").getBoolean(), creaseAngle);
     }
 
     /**
     @return the polylines, owned by the caller, or nullptr when the node
     has no valid polyline
     */
-    public static Geometry importLineSet(WrlNode node, ArrayList<String> losses)
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Geometry importLineSet(WrlNode nodeRef, ArrayList<String> lossesRef)
     {
-        ArrayList<Vector3Dd> points = vectors3Of(nodeOf(node, "coord"), "point");
-        ArrayList<ColorRgb> palette = colorsOf(nodeOf(node, "color"));
-        ArrayList<Integer> coordIndex = integersOf(node, "coordIndex");
-        ArrayList<Integer> colorIndex = integersOf(node, "colorIndex");
-        boolean perVertex = node.getValue("colorPerVertex").getBoolean();
+        ArrayList<Vector3Dd> points = vectors3Of(nodeOf(nodeRef, "coord"), "point");
+        ArrayList<ColorRgb> palette = colorsOf(nodeOf(nodeRef, "color"));
+        ArrayList<Integer> coordIndex = integersOf(nodeRef, "coordIndex");
+        ArrayList<Integer> colorIndex = integersOf(nodeRef, "colorIndex");
+        boolean perVertex = nodeRef.getValue("colorPerVertex").getBoolean();
         boolean hasColors = palette.size() > 0;
         boolean[] outOfRange = {false};
         int dropped = 0;
@@ -425,14 +441,14 @@ public class _WrlGeometryNodeImporter {
         }
 
         if ( dropped > 0 ) {
-            losses.add(String.valueOf("IndexedLineSet polylines with fewer than 2 points or indexes out of range "
+            lossesRef.add(String.valueOf("IndexedLineSet polylines with fewer than 2 points or indexes out of range "
                 + "are dropped: ") + String.valueOf((long)dropped));
         }
         if ( outOfRange[0] ) {
-            losses.add(String.valueOf("IndexedLineSet colorIndex out of range: those points are white"));
+            lossesRef.add(String.valueOf("IndexedLineSet colorIndex out of range: those points are white"));
         }
         if ( polylines.size() == 0 ) {
-            losses.add(String.valueOf("IndexedLineSet without valid polylines is not imported"));
+            lossesRef.add(String.valueOf("IndexedLineSet without valid polylines is not imported"));
             return null;
         }
         return new PolylineSet(points, polylines,
@@ -444,16 +460,18 @@ public class _WrlGeometryNodeImporter {
     @return the points, owned by the caller, or nullptr when the node has
     no points
     */
-    public static Geometry importPointSet(WrlNode node, ArrayList<String> losses)
+    /// BORROW: `nodeRef`, `lossesRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Geometry importPointSet(WrlNode nodeRef, ArrayList<String> lossesRef)
     {
-        ArrayList<Vector3Dd> points = vectors3Of(nodeOf(node, "coord"), "point");
-        ArrayList<ColorRgb> colors = colorsOf(nodeOf(node, "color"));
+        ArrayList<Vector3Dd> points = vectors3Of(nodeOf(nodeRef, "coord"), "point");
+        ArrayList<ColorRgb> colors = colorsOf(nodeOf(nodeRef, "color"));
         if ( points.size() == 0 ) {
-            losses.add(String.valueOf("PointSet without points is not imported"));
+            lossesRef.add(String.valueOf("PointSet without points is not imported"));
             return null;
         }
         if ( colors.size() > 0 && colors.size() < points.size() ) {
-            losses.add(String.valueOf("PointSet with fewer colors than points: its colors are left out"));
+            lossesRef.add(String.valueOf("PointSet with fewer colors than points: its colors are left out"));
             colors.clear();
         }
         while ( colors.size() > points.size() ) {
@@ -484,9 +502,11 @@ public class _WrlGeometryNodeImporter {
             PICK_RADIUS_FRACTION;
     }
 
-    private static WrlNode nodeOf(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`; may be null.
+    private static WrlNode nodeOf(WrlNode nodeRef, String field)
     {
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         return value.getNodeCount() > 0 ? value.getNode(0) : null;
     }
 
@@ -495,7 +515,8 @@ public class _WrlGeometryNodeImporter {
     else the point (per vertex) or the face (per face) of the corner.
     @return -1 when it is out of [0, `count`)
     */
-    private static int attributeIndex(boolean perVertex, ArrayList<Integer> indexes, int corner, int point, int face, int count, boolean[] outOfRange)
+    /// BORROW: `outOfRangeRef`: valid during the call.
+    private static int attributeIndex(boolean perVertex, ArrayList<Integer> indexes, int corner, int point, int face, int count, boolean[] outOfRangeRef)
     {
         int index;
         if ( perVertex ) {
@@ -504,65 +525,70 @@ public class _WrlGeometryNodeImporter {
             index = indexes.size() > 0 ? (face < indexes.size() ? indexes.get(face) : -1) : face;
         }
         if ( index < 0 || index >= count ) {
-            outOfRange[0] = true;
+            outOfRangeRef[0] = true;
             return -1;
         }
         return index;
     }
 
-    private static ArrayList<Integer> integersOf(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static ArrayList<Integer> integersOf(WrlNode nodeRef, String field)
     {
         ArrayList<Integer> result = new ArrayList<Integer>();
-        if ( node == null ) {
+        if ( nodeRef == null ) {
             return result;
         }
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         for ( int i = 0; i < value.getNumberCount(); i++ ) {
             result.add((int)value.getNumber(i));
         }
         return result;
     }
 
-    private static ArrayList<Vector2Dd> vectors2Of(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static ArrayList<Vector2Dd> vectors2Of(WrlNode nodeRef, String field)
     {
         ArrayList<Vector2Dd> result = new ArrayList<Vector2Dd>();
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         for ( int i = 0; i + 1 < value.getNumberCount(); i += 2 ) {
             result.add(new Vector2Dd(value.getNumber(i), value.getNumber(i + 1)));
         }
         return result;
     }
 
-    private static ArrayList<Vector3Dd> vectors3Of(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static ArrayList<Vector3Dd> vectors3Of(WrlNode nodeRef, String field)
     {
         ArrayList<Vector3Dd> result = new ArrayList<Vector3Dd>();
-        if ( node == null ) {
+        if ( nodeRef == null ) {
             return result;
         }
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         for ( int i = 0; i + 2 < value.getNumberCount(); i += 3 ) {
             result.add(new Vector3Dd(value.getNumber(i), value.getNumber(i + 1), value.getNumber(i + 2)));
         }
         return result;
     }
 
-    private static ArrayList<ColorRgb> colorsOf(WrlNode node)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static ArrayList<ColorRgb> colorsOf(WrlNode nodeRef)
     {
         ArrayList<ColorRgb> result = new ArrayList<ColorRgb>();
-        ArrayList<Vector3Dd> values = vectors3Of(node, "color");
+        ArrayList<Vector3Dd> values = vectors3Of(nodeRef, "color");
         for ( int i = 0; i < values.size(); i++ ) {
             result.add(new ColorRgb(values.get(i).x(), values.get(i).y(), values.get(i).z()));
         }
         return result;
     }
 
-    private static ArrayList<Double> numbersOf(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static ArrayList<Double> numbersOf(WrlNode nodeRef, String field)
     {
         ArrayList<Double> result = new ArrayList<Double>();
-        if ( node == null ) {
+        if ( nodeRef == null ) {
             return result;
         }
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         for ( int i = 0; i < value.getNumberCount(); i++ ) {
             result.add(value.getNumber(i));
         }

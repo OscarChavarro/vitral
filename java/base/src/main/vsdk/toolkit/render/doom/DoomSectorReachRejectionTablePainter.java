@@ -57,13 +57,14 @@ public class DoomSectorReachRejectionTablePainter
     }
 
     /**
-    @param out list that receives the drawing, in pixels of the view from its upper left corner
+    @param outRef list that receives the drawing, in pixels of the view from its upper left corner
     @param selectedFrom the row of the selected cell, or -1 for none
     @param selectedTo the column of the selected cell, or -1 for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
-    public static void paintTable(Gizmo2DDrawList out, DoomSectorReachRejectionTable table, int selectedFrom,
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintTable(Gizmo2DDrawList outRef, DoomSectorReachRejectionTable table, int selectedFrom,
                                   int selectedTo, double centerX, double centerY, double scale, int viewWidth,
                                   int viewHeight)
     {
@@ -79,7 +80,7 @@ public class DoomSectorReachRejectionTablePainter
         final int lastRow = Math.min(count - 1, (int)Math.floor((viewHeight - top) / scale));
         final double side = count * scale;
 
-        out.addOverlayRectangle(left - 1.0, top - 1.0, side + 2.0, side + 2.0, FRAME_COLOR);
+        outRef.addOverlayRectangle(left - 1.0, top - 1.0, side + 2.0, side + 2.0, FRAME_COLOR);
         for ( int row = firstRow; row <= lastRow; row++ ) {
             int start = firstColumn;
             while ( start <= lastColumn ) {
@@ -88,28 +89,28 @@ public class DoomSectorReachRejectionTablePainter
                 while ( end <= lastColumn && getCellColor(table, row, end) == color ) {
                     end++;
                 }
-                out.addOverlayRectangle(left + start * scale, top + row * scale, (end - start) * scale, scale, color);
+                outRef.addOverlayRectangle(left + start * scale, top + row * scale, (end - start) * scale, scale, color);
                 start = end;
             }
         }
         if ( scale >= GRID_SIZE ) {
             for ( int column = firstColumn + 1; column <= lastColumn; column++ ) {
                 final double x = left + column * scale;
-                out.addOverlayLine(x, top + firstRow * scale, x, top + (lastRow + 1) * scale, GRID_COLOR, 1.0);
+                outRef.addOverlayLine(x, top + firstRow * scale, x, top + (lastRow + 1) * scale, GRID_COLOR, 1.0);
             }
             for ( int row = firstRow + 1; row <= lastRow; row++ ) {
                 final double y = top + row * scale;
-                out.addOverlayLine(left + firstColumn * scale, y, left + (lastColumn + 1) * scale, y, GRID_COLOR,
+                outRef.addOverlayLine(left + firstColumn * scale, y, left + (lastColumn + 1) * scale, y, GRID_COLOR,
                     1.0);
             }
         }
-        paintIndexes(out, count, selectedFrom, selectedTo, left, top, scale, viewWidth, viewHeight);
+        paintIndexes(outRef, count, selectedFrom, selectedTo, left, top, scale, viewWidth, viewHeight);
         if ( selectedFrom >= 0 && selectedTo >= 0 && selectedFrom < count && selectedTo < count ) {
             final double size = Math.max(scale, SELECTION_SIZE);
             final double x = left + (selectedTo + 0.5) * scale - size / 2.0;
             final double y = top + (selectedFrom + 0.5) * scale - size / 2.0;
-            paintFrame(out, x, y, size, BLACK, SELECTION_WIDTH + 2.0);
-            paintFrame(out, x, y, size, YELLOW, SELECTION_WIDTH);
+            paintFrame(outRef, x, y, size, BLACK, SELECTION_WIDTH + 2.0);
+            paintFrame(outRef, x, y, size, YELLOW, SELECTION_WIDTH);
         }
     }
 
@@ -173,7 +174,8 @@ public class DoomSectorReachRejectionTablePainter
         return power;
     }
 
-    private static void paintIndexes(Gizmo2DDrawList out, int count, int selectedFrom, int selectedTo, double left,
+    /// BORROW: `outRef`: valid during the call.
+    private static void paintIndexes(Gizmo2DDrawList outRef, int count, int selectedFrom, int selectedTo, double left,
                                      double top, double scale, int viewWidth, int viewHeight)
     {
         final int digits = String.valueOf(count - 1).length();
@@ -184,40 +186,42 @@ public class DoomSectorReachRejectionTablePainter
         final double columnY = top - LABEL_GAP - FONT_SIZE / 2.0;
         for ( int row = 0; row < count; row += rowStep ) {
             if ( row != selectedFrom ) {
-                paintIndex(out, row, rowX, top + (row + 0.5) * scale, TEXT_COLOR, viewWidth, viewHeight);
+                paintIndex(outRef, row, rowX, top + (row + 0.5) * scale, TEXT_COLOR, viewWidth, viewHeight);
             }
         }
         for ( int column = 0; column < count; column += columnStep ) {
             if ( column != selectedTo ) {
-                paintIndex(out, column, left + (column + 0.5) * scale, columnY, TEXT_COLOR, viewWidth, viewHeight);
+                paintIndex(outRef, column, left + (column + 0.5) * scale, columnY, TEXT_COLOR, viewWidth, viewHeight);
             }
         }
         if ( selectedFrom >= 0 && selectedFrom < count ) {
-            paintIndex(out, selectedFrom, rowX, top + (selectedFrom + 0.5) * scale, SELECTED_TEXT_COLOR, viewWidth,
+            paintIndex(outRef, selectedFrom, rowX, top + (selectedFrom + 0.5) * scale, SELECTED_TEXT_COLOR, viewWidth,
                 viewHeight);
         }
         if ( selectedTo >= 0 && selectedTo < count ) {
-            paintIndex(out, selectedTo, left + (selectedTo + 0.5) * scale, columnY, SELECTED_TEXT_COLOR, viewWidth,
+            paintIndex(outRef, selectedTo, left + (selectedTo + 0.5) * scale, columnY, SELECTED_TEXT_COLOR, viewWidth,
                 viewHeight);
         }
     }
 
-    private static void paintIndex(Gizmo2DDrawList out, int index, double x, double y, ColorRgb color, int viewWidth,
+    /// BORROW: `outRef`: valid during the call.
+    private static void paintIndex(Gizmo2DDrawList outRef, int index, double x, double y, ColorRgb color, int viewWidth,
                                    int viewHeight)
     {
         if ( x < -FONT_SIZE * 4 || y < -FONT_SIZE || x > viewWidth + FONT_SIZE * 4 || y > viewHeight + FONT_SIZE ) {
             return;
         }
-        out.addOverlayLabel(x, y, String.valueOf(index), color, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        outRef.addOverlayLabel(x, y, String.valueOf(index), color, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 
-    private static void paintFrame(Gizmo2DDrawList out, double x, double y, double size, ColorRgb color,
+    /// BORROW: `outRef`: valid during the call.
+    private static void paintFrame(Gizmo2DDrawList outRef, double x, double y, double size, ColorRgb color,
                                    double width)
     {
-        out.addOverlayLine(x, y, x + size, y, color, width);
-        out.addOverlayLine(x + size, y, x + size, y + size, color, width);
-        out.addOverlayLine(x + size, y + size, x, y + size, color, width);
-        out.addOverlayLine(x, y + size, x, y, color, width);
+        outRef.addOverlayLine(x, y, x + size, y, color, width);
+        outRef.addOverlayLine(x + size, y, x + size, y + size, color, width);
+        outRef.addOverlayLine(x + size, y + size, x, y + size, color, width);
+        outRef.addOverlayLine(x, y + size, x, y, color, width);
     }
 
     private static double toView(double drawing, double center, double scale, int viewSize)

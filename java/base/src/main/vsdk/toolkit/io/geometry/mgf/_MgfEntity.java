@@ -35,6 +35,7 @@ public final class _MgfEntity {
     public static final int TRANSFORM = 27; // xf
     public static final int TOTAL_NUMBER_OF_ENTITIES = 28;
 
+    /// BORROW: constant.
     private static final String[] NAMES = {
         "#", "c", "cct", "cone", "cmix", "cspec", "cxy", "cyl", "ed", "f", "i", "ies", "ir", "m",
         "n", "o", "p", "prism", "rd", "ring", "rs", "sides", "sph", "td", "torus", "ts", "v", "xf"

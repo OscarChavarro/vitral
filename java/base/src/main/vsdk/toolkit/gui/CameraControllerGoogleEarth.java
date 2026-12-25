@@ -29,14 +29,16 @@ public class CameraControllerGoogleEarth extends CameraController {
     /** Height that the camera stays under */
     public static final double MAXIMUM_HEIGHT = 1.0e24;
 
-    private Camera camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller.
+    private Camera cameraRef;
     private double jumpStep;
     private int xOld;
     private int yOld;
 
-    public CameraControllerGoogleEarth(Camera camera)
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public CameraControllerGoogleEarth(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
         jumpStep = 0.00000000000000001;
     }
 
@@ -54,7 +56,7 @@ public class CameraControllerGoogleEarth extends CameraController {
     {
         xOld = e.getX();
         yOld = e.getY();
-        camera.updateVectors();
+        cameraRef.updateVectors();
         return false;
     }
 
@@ -84,7 +86,8 @@ public class CameraControllerGoogleEarth extends CameraController {
     {
         InfinitePlane ground =
             new InfinitePlane(new Vector3Dd(0, 0, 1), new Vector3Dd(0, 0, 0));
-        Ray hit = ground.doIntersectionFirstHit(new CameraRaySampler(camera).generateRay(x, y));
+        /// OWN: used only in this method; released at its end.
+        Ray hit = ground.doIntersectionFirstHit(new CameraRaySampler(cameraRef).generateRay(x, y));
         if ( hit == null ) {
             return null;
         }
@@ -101,8 +104,8 @@ public class CameraControllerGoogleEarth extends CameraController {
         }
 
         Vector3Dd d = pointB.subtract(pointA);
-        Vector3Dd currentPosition = camera.getPosition();
-        camera.setPosition(new Vector3Dd(
+        Vector3Dd currentPosition = cameraRef.getPosition();
+        cameraRef.setPosition(new Vector3Dd(
             currentPosition.x() - d.x(),
             currentPosition.y() - d.y(),
             currentPosition.z()));
@@ -128,15 +131,15 @@ public class CameraControllerGoogleEarth extends CameraController {
     */
     private void changeHeight(double change)
     {
-        Vector3Dd eyePosition = camera.getPosition();
-        Vector3Dd focusedPosition = camera.getFocusedPosition();
+        Vector3Dd eyePosition = cameraRef.getPosition();
+        Vector3Dd focusedPosition = cameraRef.getFocusedPosition();
         double height = eyePosition.z();
 
-        camera.setNearPlaneDistance(height * 0.1);
-        camera.setFarPlaneDistance(height * 110);
-        setPose(camera, eyePosition.withZ(height + change),
+        cameraRef.setNearPlaneDistance(height * 0.1);
+        cameraRef.setFarPlaneDistance(height * 110);
+        setPose(cameraRef, eyePosition.withZ(height + change),
             focusedPosition.withZ(focusedPosition.z() + change),
-            camera.getRotation());
+            cameraRef.getRotation());
     }
 
     /**
@@ -147,7 +150,7 @@ public class CameraControllerGoogleEarth extends CameraController {
     */
     private boolean stepHeight(int direction)
     {
-        double height = camera.getPosition().z();
+        double height = cameraRef.getPosition().z();
         if ( !(height > 0) ) {
             return false;
         }
@@ -172,16 +175,19 @@ public class CameraControllerGoogleEarth extends CameraController {
         return false;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller.
     @Override
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before.
     @Override
-    public void setCamera(Camera camera)
+    public void setCamera(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
     }
 
     /**
@@ -189,14 +195,14 @@ public class CameraControllerGoogleEarth extends CameraController {
     */
     private void turn(double yawChange, double pitchChange, double rollChange)
     {
-        setPose(camera, camera.getPosition(), camera.getFocusedPosition(),
-            turned(camera.getRotation(), yawChange, pitchChange, rollChange));
+        setPose(cameraRef, cameraRef.getPosition(), cameraRef.getFocusedPosition(),
+            turned(cameraRef.getRotation(), yawChange, pitchChange, rollChange));
     }
 
     @Override
     public boolean processKeyPressedEvent(KeyEvent keyEvent)
     {
-        double angleStep = angleStepForFov(camera.getFov());
+        double angleStep = angleStepForFov(cameraRef.getFov());
 
         switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_UP:
@@ -219,16 +225,16 @@ public class CameraControllerGoogleEarth extends CameraController {
             return true;
 
           case KeyEvent.KEY_x:
-            translate(camera, -jumpStep, 0, 0);
+            translate(cameraRef, -jumpStep, 0, 0);
             return true;
           case KeyEvent.KEY_X:
-            translate(camera, jumpStep, 0, 0);
+            translate(cameraRef, jumpStep, 0, 0);
             return true;
           case KeyEvent.KEY_y:
-            translate(camera, 0, -jumpStep, 0);
+            translate(cameraRef, 0, -jumpStep, 0);
             return true;
           case KeyEvent.KEY_Y:
-            translate(camera, 0, jumpStep, 0);
+            translate(cameraRef, 0, jumpStep, 0);
             return true;
           case KeyEvent.KEY_z:
             return stepHeight(-1);
@@ -236,24 +242,24 @@ public class CameraControllerGoogleEarth extends CameraController {
             return stepHeight(1);
 
           case KeyEvent.KEY_N:
-            camera.setNearPlaneDistance(camera.getNearPlaneDistance() + 0.5);
+            cameraRef.setNearPlaneDistance(cameraRef.getNearPlaneDistance() + 0.5);
             return true;
           case KeyEvent.KEY_n:
-            camera.setNearPlaneDistance(camera.getNearPlaneDistance() - 0.5);
+            cameraRef.setNearPlaneDistance(cameraRef.getNearPlaneDistance() - 0.5);
             return true;
           case KeyEvent.KEY_F:
-            camera.setFarPlaneDistance(camera.getFarPlaneDistance() + 0.5);
+            cameraRef.setFarPlaneDistance(cameraRef.getFarPlaneDistance() + 0.5);
             return true;
           case KeyEvent.KEY_f:
-            camera.setFarPlaneDistance(camera.getFarPlaneDistance() - 0.5);
+            cameraRef.setFarPlaneDistance(cameraRef.getFarPlaneDistance() - 0.5);
             return true;
 
           case KeyEvent.KEY_i:
-            System.out.println(camera);
+            System.out.println(cameraRef);
             return false;
 
           default:
-            return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
+            return changeViewVolumeWithKey(cameraRef, keyEvent.getKeycode());
         }
     }
 
@@ -278,7 +284,7 @@ public class CameraControllerGoogleEarth extends CameraController {
     */
     public void zoomOut(double jumpValue)
     {
-        if ( camera.getPosition().z() + jumpValue < MAXIMUM_HEIGHT ) {
+        if ( cameraRef.getPosition().z() + jumpValue < MAXIMUM_HEIGHT ) {
             changeHeight(jumpValue);
         }
     }
@@ -289,7 +295,7 @@ public class CameraControllerGoogleEarth extends CameraController {
     */
     public void zoomIn(double jumpValue)
     {
-        if ( camera.getPosition().z() - jumpValue >= MINIMUM_HEIGHT ) {
+        if ( cameraRef.getPosition().z() - jumpValue >= MINIMUM_HEIGHT ) {
             changeHeight(-jumpValue);
         }
     }

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 
 public class WidgetButtonGroup extends WidgetElement
 {
+    /// BORROW: commands of the `Widget` context; released with that widget.
     private final ArrayList<WidgetCommand> commands;
     private String name;
 
@@ -15,10 +16,11 @@ public class WidgetButtonGroup extends WidgetElement
     public static final int HORIZONTAL = 1;
     public static final int VERTICAL = 2;
 
-    public WidgetButtonGroup(Widget parent)
+    /// BORROW: `parentRef`: kept in attribute `contextRef` (see its owner).
+    public WidgetButtonGroup(Widget parentRef)
     {
         commands = new ArrayList<WidgetCommand>();
-        context = parent;
+        contextRef = parentRef;
     }
 
     public void setShowText(boolean f)
@@ -78,10 +80,11 @@ public class WidgetButtonGroup extends WidgetElement
 
     public void addCommandByName(String commandName)
     {
-        WidgetCommand command = context.getCommandByName(commandName);
+        /// BORROW: result of `Widget.getCommandByName`; valid in this method.
+        WidgetCommand commandRef = contextRef.getCommandByName(commandName);
 
-        if ( command != null ) {
-            commands.add(command);
+        if ( commandRef != null ) {
+            commands.add(commandRef);
         }
     }
 }

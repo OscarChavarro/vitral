@@ -12,27 +12,34 @@ import vsdk.toolkit.media.image.RGBAImageUncompressed;
 public class CubemapBackground extends Background {
     @Serial private static final long serialVersionUID = 20060502L;
 
-    private RGBAImageUncompressed [] images;
-    private Camera camera;
+    /// BORROW: images of the caller, usually in `SimpleScene.addImage`; must outlive this
+    /// background.
+    private RGBAImageUncompressed [] imagesRef;
+    /// BORROW: camera of the caller; must outlive this background.
+    private Camera cameraRef;
+    /// OWN: part of this object; released with it.
     private Box boundingCube = null;
 
-    public CubemapBackground(Camera camera,
-                             RGBAImageUncompressed front,
-                             RGBAImageUncompressed right,
-                             RGBAImageUncompressed back,
-                             RGBAImageUncompressed left,
-                             RGBAImageUncompressed down,
-                             RGBAImageUncompressed up) {
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    /// BORROW: `frontRef`, `rightRef`, `backRef`, `leftRef`, `downRef`, `upRef`: image of the
+    /// caller, kept in `imagesRef`; must outlive this background.
+    public CubemapBackground(Camera cameraRef,
+                             RGBAImageUncompressed frontRef,
+                             RGBAImageUncompressed rightRef,
+                             RGBAImageUncompressed backRef,
+                             RGBAImageUncompressed leftRef,
+                             RGBAImageUncompressed downRef,
+                             RGBAImageUncompressed upRef) {
         super();
 
-        this.camera = camera;
-        images = new RGBAImageUncompressed[6];
-        images[0] = front;
-        images[1] = right;
-        images[2] = back;
-        images[3] = left;
-        images[4] = down;
-        images[5] = up;
+        this.cameraRef = cameraRef;
+        imagesRef = new RGBAImageUncompressed[6];
+        imagesRef[0] = frontRef;
+        imagesRef[1] = rightRef;
+        imagesRef[2] = backRef;
+        imagesRef[3] = leftRef;
+        imagesRef[4] = downRef;
+        imagesRef[5] = upRef;
         boundingCube = new Box(1, 1, 1);
     }
 
@@ -45,7 +52,8 @@ public class CubemapBackground extends Background {
     {
         double u;
         double v;
-        RGBAImageUncompressed img;
+        /// BORROW: element of `imagesRef`; valid in this method.
+        RGBAImageUncompressed imgRef;
 
         d = d.normalized();
         Ray r = new Ray(new Vector3Dd(0, 0, 0), d);
@@ -59,30 +67,30 @@ public class CubemapBackground extends Background {
         v = 1 - hit.getV();
         switch ( plane ) {
           case 1: // Top
-            img = images[5];
+            imgRef = imagesRef[5];
             u = 1 - hit.getV();
             v = hit.getU();
             break;
           case 2: // Down
-            img = images[4];
+            imgRef = imagesRef[4];
             u = hit.getV();
             v = 1 - hit.getU();
             break;
           case 3: // Front
-            img = images[0];
+            imgRef = imagesRef[0];
             break;
           case 4: // Back
-            img = images[2];
+            imgRef = imagesRef[2];
             break;
           case 5: // Right
-            img = images[1];
+            imgRef = imagesRef[1];
             break;
           default: // Left
-            img = images[3];
+            imgRef = imagesRef[3];
             break;
         }
 
-        return img.getColorRgbBiLinear(u, v);
+        return imgRef.getColorRgbBiLinear(u, v);
     }
 
     private int classifyPlane(Vector3Dd normal)
@@ -100,18 +108,21 @@ public class CubemapBackground extends Background {
         return normal.x() >= 0 ? 5 : 6;
     }
 
+    /// BORROW (return): attribute `imagesRef`.
     public RGBAImageUncompressed [] getImages()
     {
-        return images;
+        return imagesRef;
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
-    public void setCamera(Camera camera)
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public void setCamera(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
     }
 }

@@ -12,10 +12,12 @@ final class _VertexChain {
         return point;
     }
 
+    /// BORROW (return): attribute `adjacentVertexIndices`.
     public int[] getAdjacentVertexIndices() {
         return adjacentVertexIndices;
     }
 
+    /// BORROW (return): attribute `chainNodeIndicesByAdjacency`.
     public int[] getChainNodeIndicesByAdjacency() {
         return chainNodeIndicesByAdjacency;
     }

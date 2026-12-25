@@ -37,6 +37,7 @@ public class PolygonRasterContext {
     private final int height;
     private RasterRectangle2D viewport;
     private Matrix4x4d transform;
+    /// OWN: part of this object; released with it.
     private final long[] depthBuffer;
 
     public PolygonRasterContext(int inWidth, int inHeight, boolean depthTesting) {
@@ -52,6 +53,7 @@ public class PolygonRasterContext {
     public int getViewportWidth() { return viewport.getMaxX() - viewport.getMinX() + 1; }
     public int getViewportHeight() { return viewport.getMaxY() - viewport.getMinY() + 1; }
     public RasterRectangle2D getViewport() { return viewport; }
+    /// BORROW (return): attribute `depthBuffer`.
     public long[] getDepthBuffer() { return depthBuffer; }
 
     public void
@@ -71,8 +73,9 @@ public class PolygonRasterContext {
     Transforms, clips and projects the polygon to the viewport and depth range.
     The result is empty when nothing of the polygon is to be drawn.
     */
+    /// BORROW: `verticesRef`: valid during the call.
     public ScreenPolygon
-    projectPolygon(int numberOfVertices, Vector3Dd[] vertices) {
+    projectPolygon(int numberOfVertices, Vector3Dd[] verticesRef) {
         final PolygonBox clipBox = new PolygonBox(-1.0, 1.0, -1.0, 1.0, -1.0, 1.0);
 
         if ( numberOfVertices < 3 || numberOfVertices > ScreenPolygon.MAXIMUM_SIDES_PER_POLYGON - 6 ) {
@@ -84,7 +87,7 @@ public class PolygonRasterContext {
         PolygonVertex[] transformed = new PolygonVertex[ScreenPolygon.MAXIMUM_SIDES_PER_POLYGON];
         for ( int i = 0; i < numberOfVertices; i++ ) {
             final Vector4Dd v = transform.multiply(
-                new Vector4Dd(vertices[i].x(), vertices[i].y(), vertices[i].z(), 1.0));
+                new Vector4Dd(verticesRef[i].x(), verticesRef[i].y(), verticesRef[i].z(), 1.0));
             transformed[i] = new PolygonVertex(v.x(), v.y(), v.z(), v.w(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
         }
         final long mask =

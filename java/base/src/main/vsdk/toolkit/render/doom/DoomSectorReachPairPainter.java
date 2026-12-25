@@ -27,12 +27,13 @@ public class DoomSectorReachPairPainter
     {
     }
 
-    public static void paintHud(Gizmo2DDrawList out, DoomSectorReachPair pair)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintHud(Gizmo2DDrawList outRef, DoomSectorReachPair pair)
     {
         final ArrayList<String> rows = getHudRows(pair);
         final ColorRgb bitColor = !pair.isCovered() ? GRAY : (pair.isRejected() ? RED : GREEN);
         for ( int i = 0; i < rows.size(); i++ ) {
-            out.addOverlayLabel(DoomBspLeafPainter.HUD_MARGIN,
+            outRef.addOverlayLabel(DoomBspLeafPainter.HUD_MARGIN,
                 DoomBspLeafPainter.HUD_TOP + (i + 1) * DoomBspLeafPainter.HUD_ROW_HEIGHT, rows.get(i),
                 i == 0 ? WHITE : bitColor, DoomBspLeafPainter.HUD_FONT_SIZE, Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }

@@ -26,6 +26,7 @@ another one with the same workspace before it ends.
 public final class SpatialIndexWorkspace {
     private long nodeVisits;
     private long primitiveTests;
+    /// OWN: part of this object; released with it.
     private final int[] lastQueryByPrimitive;
     private final int numberOfPrimitives;
     private int queryCount;

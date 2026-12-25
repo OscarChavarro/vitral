@@ -64,7 +64,7 @@ class GuiPersistenceTest
 
     private static int alpha(RGBAImageUncompressed image, int x)
     {
-        return image.getPixel(x, 0).a & 0xFF;
+        return image.getPixel(x, 0).getA() & 0xFF;
     }
 
     @Test
@@ -120,7 +120,7 @@ class GuiPersistenceTest
         assertThat(open.getHelp()).isEqualTo("first second");
         assertThat(alpha(open.getIcon(), 0)).isEqualTo(60);
         assertThat(alpha(open.getIcon(), 1)).isZero();
-        assertThat(open.getIcon().getPixel(0, 0).r & 0xFF).isEqualTo(255);
+        assertThat(open.getIcon().getPixel(0, 0).getR() & 0xFF).isEqualTo(255);
         // Without its mask, the secondary icon keeps its alpha
         assertThat(alpha(open.getSecondaryIcon(), 1)).isEqualTo(255);
         assertThat(open.getSecondaryIconTransparency()).isNull();

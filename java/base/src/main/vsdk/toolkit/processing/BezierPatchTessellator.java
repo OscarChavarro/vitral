@@ -62,12 +62,14 @@ public class BezierPatchTessellator {
     Returns a new mesh, or null when a step count is outside
     1..MAXIMUM_STEPS.
     */
+    /// OWN (return): new object; the caller holds it.
     public static TriangleMesh tessellate(SubdividedBezierPatch patch, int uSteps, int vSteps)
     {
         if (uSteps < 1 || vSteps < 1 || uSteps > MAXIMUM_STEPS || vSteps > MAXIMUM_STEPS) return null;
         final int columns = vSteps + 1;
         final int vertexCount = (uSteps + 1)*columns;
         final int triangleCount = 2*uSteps*vSteps;
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         mesh.initVertexPositionsArray(vertexCount);
         mesh.initVertexNormalsArray();
@@ -142,10 +144,12 @@ public class BezierPatchTessellator {
     @return a new mesh, or null when a step count is outside
     1..MAXIMUM_STEPS
     */
+    /// OWN (return): new object; the caller holds it.
     public static QuadMesh tessellateQuads(SubdividedBezierPatch patch, int uSteps, int vSteps)
     {
         if (uSteps < 1 || vSteps < 1 || uSteps > MAXIMUM_STEPS || vSteps > MAXIMUM_STEPS) return null;
         final int columns = vSteps + 1;
+        /// OWN: returned to the caller.
         QuadMesh mesh = new QuadMesh();
         mesh.initVertexPositionsArray((uSteps + 1)*columns);
         double[] positions = mesh.getVertexPositions();

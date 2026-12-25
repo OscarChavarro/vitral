@@ -13,6 +13,7 @@ public class IndexedColorImageUncompressed extends Image
     private byte data[];
     private int xSize;
     private int ySize;
+    /// OWN: part of this object; released with it and when `setColorTable` replaces it.
     private RGBColorPalette colorTable;
 
 
@@ -22,6 +23,8 @@ public class IndexedColorImageUncompressed extends Image
     If the recieved colorTable is null, this method creates a 256 level
     grayscale palette.
     */
+    /// OWN: `colorTable`: ownership passes to this image; released with it; null for a new gray
+    /// palette.
     public IndexedColorImageUncompressed(RGBColorPalette colorTable)
     {
         xSize = 0;
@@ -55,10 +58,11 @@ public class IndexedColorImageUncompressed extends Image
     }
 
     /** Also moves the pixels the image holds to the new allocator */
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image.
     @Override
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        super.setArrayAllocator(inArrayAllocator);
+        super.setArrayAllocator(inArrayAllocatorRef);
         if ( data != null ) {
             byte[] moved = getArrayAllocator().allocateUint8(data.length);
             System.arraycopy(data, 0, moved, 0, data.length);
@@ -114,6 +118,7 @@ public class IndexedColorImageUncompressed extends Image
         return ySize;
     }
 
+    /// OWN (return): new array, or null when it is empty; the caller holds it.
     public byte[] getRawImage()
     {
         return data;
@@ -143,50 +148,60 @@ public class IndexedColorImageUncompressed extends Image
         return VSDK.signedByte2unsignedInteger(data[index]);
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBPixel getPixelRgb(int x, int y)
     {
+        /// OWN: returned to the caller.
         RGBPixel p = new RGBPixel();
         getPixelRgb(x, y, p);
         return p;
     }
 
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void getPixelRgb(int x, int y, RGBPixel p)
+    public void getPixelRgb(int x, int y, RGBPixel pRef)
     {
         // Indexes beyond the palette take its last color
         int index = Math.min(getPixel(x, y), colorTable.size()-1);
+        /// OWN: used only in this method; released at its end.
         ColorRgb color = colorTable.getColorAt(index);
 
-        p.r = VSDK.unsigned8BitInteger2signedByte((int)(color.r()*255.0 + 0.5));
-        p.g = VSDK.unsigned8BitInteger2signedByte((int)(color.g()*255.0 + 0.5));
-        p.b = VSDK.unsigned8BitInteger2signedByte((int)(color.b()*255.0 + 0.5));
+        pRef.setR(VSDK.unsigned8BitInteger2signedByte((int)(color.r()*255.0 + 0.5)));
+        pRef.setG(VSDK.unsigned8BitInteger2signedByte((int)(color.g()*255.0 + 0.5)));
+        pRef.setB(VSDK.unsigned8BitInteger2signedByte((int)(color.b()*255.0 + 0.5)));
     }
 
+    /// BORROW (return): table owned by this image; valid until `setColorTable` or its end.
     public RGBColorPalette getColorTable()
     {
         return colorTable;
     }
 
+    /// OWN: `p`: ownership passes to this image; released with it; the previous one is not
+    /// released.
     public void setColorTable(RGBColorPalette p)
     {
         colorTable = p;
     }
 
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void putPixelRgb(int x, int y, RGBPixel p)
+    public void putPixelRgb(int x, int y, RGBPixel pRef)
     {
         ColorRgb c = new ColorRgb(
-            (double)(VSDK.signedByte2unsignedInteger(p.r)) / 255.0,
-            (double)(VSDK.signedByte2unsignedInteger(p.g)) / 255.0,
-            (double)(VSDK.signedByte2unsignedInteger(p.b)) / 255.0);
+            (double)(VSDK.signedByte2unsignedInteger(pRef.getR())) / 255.0,
+            (double)(VSDK.signedByte2unsignedInteger(pRef.getG())) / 255.0,
+            (double)(VSDK.signedByte2unsignedInteger(pRef.getB())) / 255.0);
 
         int index = colorTable.selectNearestIndexToRgb(c);
         putPixel(x, y, index);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed exportToRgbImage()
     {
+        /// OWN: returned to the caller.
         RGBImageUncompressed copy;
         int xxSize = getXSize();
         int yySize = getYSize();
@@ -207,22 +222,26 @@ public class IndexedColorImageUncompressed extends Image
         return copy;
     }
 
+    /// OWN (return): new object; the caller holds it.
     public RGBAImageUncompressed exportToRgbaImage()
     {
+        /// OWN: returned to the caller.
         RGBAImageUncompressed copy;
         int xxSize = getXSize();
         int yySize = getYSize();
         int x, y;
-        int source;
+        byte source;
         RGBAPixel target = new RGBAPixel();
 
         copy = new RGBAImageUncompressed();
         copy.init(xxSize, yySize);
-        target.a = VSDK.unsigned8BitInteger2signedByte(128);
+        target.setA(VSDK.unsigned8BitInteger2signedByte(128));
         for ( x = 0; x < xxSize; x++ ) {
             for ( y = 0; y < yySize; y++ ) {
-                source = getPixel(x, y);
-                target.r = target.g = target.b = VSDK.unsigned8BitInteger2signedByte(source);
+                source = VSDK.unsigned8BitInteger2signedByte(getPixel(x, y));
+                target.setR(source);
+                target.setG(source);
+                target.setB(source);
                 copy.putPixel(x, y, target);
             }
         }

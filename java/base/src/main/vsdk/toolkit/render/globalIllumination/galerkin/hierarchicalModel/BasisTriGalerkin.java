@@ -4,6 +4,7 @@ Orthonormal basis for the standard triangle (0, 0), (1, 0), (0, 1)
 package vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel;
 
 public final class BasisTriGalerkin {
+    /// OWN: created by the first `instance`; lives as long as the program.
     private static GalerkinBasis instance;
 
     public static GalerkinBasis instance() {

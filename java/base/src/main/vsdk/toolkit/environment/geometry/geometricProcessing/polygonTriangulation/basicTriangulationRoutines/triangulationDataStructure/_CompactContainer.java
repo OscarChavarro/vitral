@@ -40,13 +40,14 @@ public class _CompactContainer<T extends _CompactContainerElement> {
     private int placesUsed;
 
     // The last one is the first to be used.
-    private final ArrayList<T> freeList;
+    /// ARENA: first free place of the blocks, null when there is none; released with its block.
+    private final ArrayList<T> freeListRef;
 
     public _CompactContainer(Supplier<T> constructor) {
         this.constructor = constructor;
         places = new ArrayList<>();
         types = new ArrayList<>();
-        freeList = new ArrayList<>();
+        freeListRef = new ArrayList<>();
         init();
     }
 
@@ -72,18 +73,19 @@ public class _CompactContainer<T extends _CompactContainerElement> {
 
     /** Constructs a new element in place. */
     public T emplace() {
-        if (freeList.isEmpty())
+        if (freeListRef.isEmpty())
             allocateNewBlock();
 
-        T place = freeList.remove(freeList.size() - 1);
+        /// BORROW: element of `freeListRef`; valid in this method.
+        T placeRef = freeListRef.remove(freeListRef.size() - 1);
 
-        place.initialize();
-        if (place.getTimeStamp() == UNUSED_PLACE) {
-            place.setTimeStamp(placesUsed++);
+        placeRef.initialize();
+        if (placeRef.getTimeStamp() == UNUSED_PLACE) {
+            placeRef.setTimeStamp(placesUsed++);
         }
-        types.set(place.getTimeStamp(), Type.USED);
+        types.set(placeRef.getTimeStamp(), Type.USED);
         ++numberOfElements;
-        return place;
+        return placeRef;
     }
 
     public void erase(T place) {
@@ -110,11 +112,12 @@ public class _CompactContainer<T extends _CompactContainerElement> {
         blockSize = FIRST_BLOCK_SIZE;
         numberOfElements = 0;
         placesUsed = 0;
-        freeList.clear();
+        freeListRef.clear();
     }
 
-    private void putOnFreeList(T place) {
-        freeList.add(place);
+    /// ARENA: `placeRef`: place of a block of this container; released with the container.
+    private void putOnFreeList(T placeRef) {
+        freeListRef.add(placeRef);
     }
 
     private void allocateNewBlock() {

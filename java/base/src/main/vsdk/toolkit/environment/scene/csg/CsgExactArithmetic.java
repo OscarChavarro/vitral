@@ -38,19 +38,21 @@ public class CsgExactArithmetic {
         return true;
     }
 
-    private static boolean addWord(long[] target, int index, long word) {
+    /// BORROW: `targetRef`: valid during the call.
+    private static boolean addWord(long[] targetRef, int index, long word) {
         final long mask=0xffffffffL;
         while (word!=0) {
             if (index<0 || index>=140) return false;
-            final long sum=target[index]+word;
-            target[index]=sum&mask;
+            final long sum=targetRef[index]+word;
+            targetRef[index]=sum&mask;
             word=sum>>>32;
             ++index;
         }
         return true;
     }
 
-    private static boolean addProduct(long[] positive, long[] negative,
+    /// BORROW: `positiveRef`, `negativeRef`: valid during the call.
+    private static boolean addProduct(long[] positiveRef, long[] negativeRef,
         double a, double b, boolean negate) {
         long[] x={0},y={0};
         int[] ex={0},ey={0};
@@ -71,22 +73,24 @@ public class CsgExactArithmetic {
         final int offset=ex[0]+ey[0]+2148;
         if (offset<0) return false;
         final int wordOffset=offset/32, shift=offset%32;
-        long[] target=((a<0)!=(b<0))!=negate ? negative : positive;
+        /// BORROW: parameter `positiveRef`, parameter `negativeRef`; valid in this method.
+        long[] targetRef=((a<0)!=(b<0))!=negate ? negativeRef : positiveRef;
         for (int i=0;i<4;++i) {
             final long shifted=product[i]<<shift;
-            if (!addWord(target,wordOffset+i,shifted&mask) ||
-                !addWord(target,wordOffset+i+1,shifted>>>32)) return false;
+            if (!addWord(targetRef,wordOffset+i,shifted&mask) ||
+                !addWord(targetRef,wordOffset+i+1,shifted>>>32)) return false;
         }
         return true;
     }
 
-    public static boolean equalSumProducts(double[] a, double[] b,
-        double[] c, double[] d, int count) {
-        if (a == null || b == null || c == null || d == null || count<=0 || !FloatingInterval.isSupportedEnvironment()) return false;
+    /// BORROW: `aRef`, `bRef`, `cRef`, `dRef`: valid during the call.
+    public static boolean equalSumProducts(double[] aRef, double[] bRef,
+        double[] cRef, double[] dRef, int count) {
+        if (aRef == null || bRef == null || cRef == null || dRef == null || count<=0 || !FloatingInterval.isSupportedEnvironment()) return false;
         long[] positive=new long[140], negative=new long[140];
         for (int i=0;i<count;++i)
-            if (!addProduct(positive,negative,a[i],b[i],false) ||
-                !addProduct(positive,negative,c[i],d[i],true)) return false;
+            if (!addProduct(positive,negative,aRef[i],bRef[i],false) ||
+                !addProduct(positive,negative,cRef[i],dRef[i],true)) return false;
         for (int i=0;i<140;++i) if (positive[i]!=negative[i]) return false;
         return true;
     }

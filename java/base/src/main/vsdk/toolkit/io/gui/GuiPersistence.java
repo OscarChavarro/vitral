@@ -41,10 +41,13 @@ public class GuiPersistence extends FilePersistenceElement {
     this entry point; only the on-disk format changed from Aquynza .gui text to
     JSON.
     */
+    /// BORROW: `sourceRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it, and with it all its parts.
     public static Widget importAquynzaGui(
-        InputStream source,
+        InputStream sourceRef,
         String globalDataPath) throws Exception {
-        JsonNode root = JSON.readTree(source);
+        JsonNode root = JSON.readTree(sourceRef);
+        /// OWN: used only in this method, handed to `context`, returned to the caller.
         Widget context = new Widget();
 
         importCommands(root.path("commands"), context, globalDataPath);
@@ -58,29 +61,32 @@ public class GuiPersistence extends FilePersistenceElement {
         return context;
     }
 
+    /// BORROW: `contextRef`: valid during the call.
     private static void importCommands(
         JsonNode commandNodes,
-        Widget context,
+        Widget contextRef,
         String globalDataPath) throws Exception {
         if (!commandNodes.isArray()) {
             return;
         }
 
         for (JsonNode commandNode : commandNodes) {
+            /// OWN: handed to list `commandList`.
             WidgetCommand command = new WidgetCommand();
             command.setId(requiredText(commandNode, "id"));
             command.setName(text(commandNode, "name"));
             command.setBrief(text(commandNode, "brief"));
 
-            JsonNode help = commandNode.get("help");
-            if (help != null) {
-                if (help.isArray()) {
-                    for (JsonNode line : help) {
+            /// BORROW: element of `commandNode`; valid in this method.
+            JsonNode helpRef = commandNode.get("help");
+            if (helpRef != null) {
+                if (helpRef.isArray()) {
+                    for (JsonNode line : helpRef) {
                         command.appendToHelp(line.asText());
                     }
                 }
                 else {
-                    command.setHelp(help.asText());
+                    command.setHelp(helpRef.asText());
                 }
             }
 
@@ -91,12 +97,13 @@ public class GuiPersistence extends FilePersistenceElement {
             command.applyTransparency();
             command.applySecondTransparency();
 
-            context.addCommand(command);
+            contextRef.addCommand(command);
         }
     }
 
+    /// BORROW: `commandRef`: valid during the call.
     private static void loadCommandImage(
-        WidgetCommand command,
+        WidgetCommand commandRef,
         JsonNode commandNode,
         String fieldName,
         String globalDataPath,
@@ -110,21 +117,24 @@ public class GuiPersistence extends FilePersistenceElement {
         try {
             File file = new File(globalDataPath + "/" + filename);
             if (transparency) {
+                /// OWN: used only in this method, handed to `iconTransparency`, handed to
+                /// `secondaryIconTransparency`.
                 RGBImageUncompressed mask = ImagePersistence.importRGB(file);
                 if (primary) {
-                    command.setIconTransparency(mask);
+                    commandRef.setIconTransparency(mask);
                 }
                 else {
-                    command.setSecondaryIconTransparency(mask);
+                    commandRef.setSecondaryIconTransparency(mask);
                 }
             }
             else {
+                /// OWN: used only in this method, handed to `icon`, handed to `secondaryIcon`.
                 RGBAImageUncompressed image = ImagePersistence.importRGBA(file);
                 if (primary) {
-                    command.setIcon(image);
+                    commandRef.setIcon(image);
                 }
                 else {
-                    command.setSecondaryIcon(image);
+                    commandRef.setSecondaryIcon(image);
                 }
             }
         }
@@ -134,20 +144,24 @@ public class GuiPersistence extends FilePersistenceElement {
         }
     }
 
-    private static void importVariables(JsonNode variableNodes, Widget context)
+    /// BORROW: `contextRef`: valid during the call.
+    private static void importVariables(JsonNode variableNodes, Widget contextRef)
         throws ExceptionWidgetBadName {
         if (!variableNodes.isArray()) {
             return;
         }
 
         for (JsonNode variableNode : variableNodes) {
+            /// OWN: handed to list `variableList`.
             WidgetVariable variable = buildVariable(variableNode);
             if (variable != null) {
-                context.addVariable(variable);
+                contextRef.addVariable(variable);
             }
         }
     }
 
+    /// OWN (return): new object, or null for an unknown type; the caller gives it to the context,
+    /// which holds it.
     private static WidgetVariable buildVariable(JsonNode variableNode)
         throws ExceptionWidgetBadName {
         String id = requiredText(variableNode, "id");
@@ -155,6 +169,7 @@ public class GuiPersistence extends FilePersistenceElement {
         String range = text(variableNode, "range");
         String initialValue = text(variableNode, "initialValue");
 
+        /// OWN: used only in this method, returned to the caller.
         WidgetVariable variable = null;
         if (type != null && type.equalsIgnoreCase("double")) {
             variable = new WidgetDoubleVariable();
@@ -191,30 +206,39 @@ public class GuiPersistence extends FilePersistenceElement {
         return variable;
     }
 
-    private static void importMenubar(JsonNode menubarNode, Widget context)
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+    /// them.
+    private static void importMenubar(JsonNode menubarNode, Widget contextRef)
         throws ExceptionWidgetBadName {
         if (menubarNode == null || menubarNode.isMissingNode() || menubarNode.isNull()) {
             return;
         }
-        context.setMenubar(buildMenu(menubarNode, context, true));
+        contextRef.setMenubar(buildMenu(menubarNode, contextRef, true));
     }
 
-    private static void importPopups(JsonNode popupNodes, Widget context)
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+    /// them.
+    private static void importPopups(JsonNode popupNodes, Widget contextRef)
         throws ExceptionWidgetBadName {
         if (!popupNodes.isArray()) {
             return;
         }
 
         for (JsonNode popupNode : popupNodes) {
-            context.addPopupMenu(buildMenu(popupNode, context, true));
+            contextRef.addPopupMenu(buildMenu(popupNode, contextRef, true));
         }
     }
 
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+    /// them.
+    /// OWN (return): new menu; the caller gives it to the context or to a parent menu; released by
+    /// the `Widget` context.
     private static WidgetMenu buildMenu(
         JsonNode menuNode,
-        Widget context,
+        Widget contextRef,
         boolean registerChildPopups) throws ExceptionWidgetBadName {
-        WidgetMenu menu = new WidgetMenu(context);
+        /// OWN: handed to list `popupMenuList`, returned to the caller.
+        WidgetMenu menu = new WidgetMenu(contextRef);
         menu.setName(requiredText(menuNode, "name"));
 
         JsonNode children = menuNode.path("children");
@@ -222,14 +246,16 @@ public class GuiPersistence extends FilePersistenceElement {
             for (JsonNode child : children) {
                 String type = text(child, "type");
                 if ("menu".equals(type)) {
-                    WidgetMenu childMenu = buildMenu(child, context, registerChildPopups);
+                    /// OWN: handed to its parent menu, and maybe to the popups; the `Widget`
+                    /// context releases it once.
+                    WidgetMenu childMenu = buildMenu(child, contextRef, registerChildPopups);
                     if (registerChildPopups) {
-                        context.addPopupMenu(childMenu);
+                        contextRef.addPopupMenu(childMenu);
                     }
                     menu.addChild(childMenu);
                 }
                 else if ("item".equals(type)) {
-                    menu.addChild(buildMenuItem(child, context));
+                    menu.addChild(buildMenuItem(child, contextRef));
                 }
             }
         }
@@ -237,8 +263,12 @@ public class GuiPersistence extends FilePersistenceElement {
         return menu;
     }
 
-    private static WidgetMenuElement buildMenuItem(JsonNode itemNode, Widget context) {
-        WidgetMenuItem item = new WidgetMenuItem(context);
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+    /// them.
+    /// OWN (return): new object; the caller gives it to a menu; released by the `Widget` context.
+    private static WidgetMenuElement buildMenuItem(JsonNode itemNode, Widget contextRef) {
+        /// OWN: returned to the caller.
+        WidgetMenuItem item = new WidgetMenuItem(contextRef);
         String name = text(itemNode, "name");
         if (name != null) {
             item.setName(name);
@@ -254,14 +284,17 @@ public class GuiPersistence extends FilePersistenceElement {
         return item;
     }
 
-    private static void importButtonGroups(JsonNode buttonGroupNodes, Widget context)
+    /// BORROW: `contextRef`: context being built, kept in the new parts; it owns them and outlives
+    /// them.
+    private static void importButtonGroups(JsonNode buttonGroupNodes, Widget contextRef)
         throws ExceptionWidgetBadName {
         if (!buttonGroupNodes.isArray()) {
             return;
         }
 
         for (JsonNode buttonGroupNode : buttonGroupNodes) {
-            WidgetButtonGroup group = new WidgetButtonGroup(context);
+            /// OWN: handed to list `buttonGroupList`.
+            WidgetButtonGroup group = new WidgetButtonGroup(contextRef);
             group.setName(requiredText(buttonGroupNode, "name"));
             group.setShowIcons(booleanValue(buttonGroupNode, "showIcons", false));
             group.setShowText(booleanValue(buttonGroupNode, "showText", false));
@@ -282,23 +315,28 @@ public class GuiPersistence extends FilePersistenceElement {
                 }
             }
 
-            context.addButtonGroup(group);
+            contextRef.addButtonGroup(group);
         }
     }
 
-    private static void importDialogs(JsonNode dialogNodes, Widget context)
+    /// BORROW: `contextRef`: valid during the call.
+    private static void importDialogs(JsonNode dialogNodes, Widget contextRef)
         throws ExceptionWidgetBadName {
         if (!dialogNodes.isArray()) {
             return;
         }
 
         for (JsonNode dialogNode : dialogNodes) {
-            context.addDialog(buildDialog(dialogNode, context));
+            contextRef.addDialog(buildDialog(dialogNode, contextRef));
         }
     }
 
-    private static WidgetDialog buildDialog(JsonNode dialogNode, Widget context)
+    /// BORROW: `contextRef`: valid during the call.
+    /// OWN (return): new dialog; the caller gives it to the context or to a parent dialog; released
+    /// by the `Widget` context.
+    private static WidgetDialog buildDialog(JsonNode dialogNode, Widget contextRef)
         throws ExceptionWidgetBadName {
+        /// OWN: handed to list `dialogList`, returned to the caller.
         WidgetDialog dialog = new WidgetDialog();
         dialog.setId(requiredText(dialogNode, "id"));
         dialog.setName(text(dialogNode, "name"));
@@ -319,7 +357,7 @@ public class GuiPersistence extends FilePersistenceElement {
         JsonNode children = dialogNode.path("dialogs");
         if (children.isArray()) {
             for (JsonNode child : children) {
-                dialog.getChildren().add(buildDialog(child, context));
+                dialog.getChildren().add(buildDialog(child, contextRef));
             }
         }
 
@@ -335,7 +373,8 @@ public class GuiPersistence extends FilePersistenceElement {
         }
     }
 
-    private static void importMessages(JsonNode messagesNode, Widget context) {
+    /// BORROW: `contextRef`: valid during the call.
+    private static void importMessages(JsonNode messagesNode, Widget contextRef) {
         if (!messagesNode.isObject()) {
             return;
         }
@@ -343,7 +382,7 @@ public class GuiPersistence extends FilePersistenceElement {
         Iterator<Map.Entry<String, JsonNode>> fields = messagesNode.fields();
         while (fields.hasNext()) {
             Map.Entry<String, JsonNode> field = fields.next();
-            context.addMessage(field.getKey(), field.getValue().asText());
+            contextRef.addMessage(field.getKey(), field.getValue().asText());
         }
     }
 
@@ -365,14 +404,15 @@ public class GuiPersistence extends FilePersistenceElement {
     }
 
     private static boolean booleanValue(JsonNode node, String fieldName, boolean defaultValue) {
-        JsonNode value = node.get(fieldName);
-        if (value == null || value.isNull()) {
+        /// BORROW: element of `node`; valid in this method.
+        JsonNode valueRef = node.get(fieldName);
+        if (valueRef == null || valueRef.isNull()) {
             return defaultValue;
         }
-        if (value.isBoolean()) {
-            return value.asBoolean();
+        if (valueRef.isBoolean()) {
+            return valueRef.asBoolean();
         }
-        String text = value.asText();
+        String text = valueRef.asText();
         return "true".equalsIgnoreCase(text) || "on".equalsIgnoreCase(text);
     }
 }

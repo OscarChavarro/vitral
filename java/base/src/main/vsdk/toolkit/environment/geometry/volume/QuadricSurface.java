@@ -134,6 +134,7 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
             base.z()+mixed.y()*point.x()+mixed.z()*point.y());
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry() { return new QuadricSurface(this); }
 
@@ -300,36 +301,38 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     return GeometryContainment.Indeterminate;
 }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hit, RayBoundary boundary) {
-    if (hit != null) hit.clear();
-    if (boundary != null) boundary.assign(new RayBoundary());
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hitRef, RayBoundary boundaryRef) {
+    if (hitRef != null) hitRef.clear();
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
     double[] aH={0},bH={0}; final RayFirstHitStatus status=roots(ray,query,aH,bH);
     final double a=aH[0], b=bH[0];
     if (status != RayFirstHitStatus.Hit) return status;
     final double t=a>=query.getMinT() ? a : b;
     if (t<query.getMinT() || t>query.getMaxT()) return RayFirstHitStatus.Miss;
-    if (boundary != null) boundary.assign(new RayBoundary(t,this));
-    if (hit != null) { hit.setHitDistance(t); if (hit.shouldStoreRay()) hit.setRay(ray.withT(t));
-        if (hit.needsAnySurfaceData()) this.doExtraInformation(ray,t,hit); }
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary(t,this));
+    if (hitRef != null) { hitRef.setHitDistance(t); if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(t));
+        if (hitRef.needsAnySurfaceData()) this.doExtraInformation(ray,t,hitRef); }
     return RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
-    if (hit != null) hit.clear();
-    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef) {
+    if (hitRef != null) hitRef.clear();
+    if (hitRef == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
     final RayFirstHitStatus status = queryFirstHit(ray,
         new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
     if (status != RayFirstHitStatus.Hit) return status;
-    hit.setHitDistance(boundary.getT());
-    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-    this.doExtraInformation(ray, boundary.getT(), hit);
-    if (boundary.isNormalReversed() && hit.needsNormal() &&
-        (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
-        hit.setNormal(hit.getNormal().multiply(-1));
+    hitRef.setHitDistance(boundary.getT());
+    if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+    this.doExtraInformation(ray, boundary.getT(), hitRef);
+    if (boundary.isNormalReversed() && hitRef.needsNormal() &&
+        (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
+        hitRef.setNormal(hitRef.getNormal().multiply(-1));
     return RayFirstHitStatus.Hit;
 }
 
@@ -417,21 +420,23 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     return RaySolidQueryStatus.Supported;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray ray, RayHit hit) {
-    return queryFirstHit(ray,new RayCrossingQuery(1e-9,Double.POSITIVE_INFINITY),hit)==RayFirstHitStatus.Hit;
+    public boolean doIntersectionFirstHit(Ray ray, RayHit hitRef) {
+    return queryFirstHit(ray,new RayCrossingQuery(1e-9,Double.POSITIVE_INFINITY),hitRef)==RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray ray, double t, RayHit hit) {
-    if (hit == null) return;
-    hit.beginDetailEvaluation();
+    public void doExtraInformation(Ray ray, double t, RayHit hitRef) {
+    if (hitRef == null) return;
+    hitRef.beginDetailEvaluation();
     final Vector3Dd point=ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
-    if (hit.needsNormal()) {
+    if (hitRef.needsPoint()) { hitRef.setPoint(point); hitRef.markDetailAvailable(RayHit.DETAIL_POINT); }
+    if (hitRef.needsNormal()) {
         final Vector3Dd normal=gradient(point); final double length=normal.length();
         if (Double.isFinite(length) && length>0) {
-            hit.setNormal(normal.multiply(1.0/length)); hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normal.multiply(1.0/length)); hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 }
@@ -446,6 +451,7 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     throw new IllegalStateException("Quadric containment cannot be represented by the legacy integer result");
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
     GeometryBounds bounds = new GeometryBounds();
@@ -462,6 +468,8 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     Polyhedral approximation with the default number of divisions of
     `ImplicitSolid` (see `exportToPolyhedralBoundedSolid(int)`).
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -480,6 +488,7 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     @return a new polyhedral approximation, or null if the solid is empty or
     its bounds can not be determined
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(int divisions)
     {
         GeometryBounds bounds = new GeometryBounds();
@@ -504,6 +513,7 @@ public class QuadricSurface extends Solid implements QuadricCoefficientSource {
     @param maximum maximum corner of the box
     @return a new polyhedral approximation, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(int divisions,
         Vector3Dd minimum, Vector3Dd maximum)
     {

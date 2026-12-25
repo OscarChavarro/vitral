@@ -22,16 +22,18 @@ public class CsgRayLeafQuery {
         operation!=CsgOperation.DIFFERENCE)) return RaySolidQueryStatus.InvalidInput;
     if (!path.add(expression)) return RaySolidQueryStatus.Indeterminate;
     for (long i=0;i<count;++i) {
-        final CsgOperandView operand =expression.getOperand(i);
-        if (operand == null) { path.remove(path.size()-1); return RaySolidQueryStatus.InvalidInput; }
+        /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+        final CsgOperandView operandRef =expression.getOperand(i);
+        if (operandRef == null) { path.remove(path.size()-1); return RaySolidQueryStatus.InvalidInput; }
         final long first=result.size();
-        final CsgExpression child =operand.getChildExpression();
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+        final CsgExpression childRef =operandRef.getChildExpression();
         Matrix4x4d[] forward = {null};
         Matrix4x4d[] inverse = {null};
         RaySolidQueryStatus status=RaySolidQueryStatus.Supported;
-        if (child != null && (!operand.isStructuralTraversalSafe() || !child.isStructuralTraversalSafe())) status=RaySolidQueryStatus.Unsupported;
-        else if (child != null ) {
-            final AffinePlacementStatus placement=operand.queryAffinePlacement(forward,inverse);
+        if (childRef != null && (!operandRef.isStructuralTraversalSafe() || !childRef.isStructuralTraversalSafe())) status=RaySolidQueryStatus.Unsupported;
+        else if (childRef != null ) {
+            final AffinePlacementStatus placement=operandRef.queryAffinePlacement(forward,inverse);
             if (placement==AffinePlacementStatus.Invalid) status=RaySolidQueryStatus.InvalidInput;
             else if (placement==AffinePlacementStatus.Unsupported) status=RaySolidQueryStatus.Unsupported;
             else if (placement!=AffinePlacementStatus.Valid) status=RaySolidQueryStatus.Indeterminate;
@@ -43,15 +45,16 @@ public class CsgRayLeafQuery {
                     !Double.isFinite(direction.y()) || !Double.isFinite(direction.z()) ||
                     (direction.x()==0 && direction.y()==0 && direction.z()==0))
                     status=RaySolidQueryStatus.Indeterminate;
-                else status=collect(child,Ray.fromAffine(origin,direction,ray.getT()),query,path,result);
+                else status=collect(childRef,Ray.fromAffine(origin,direction,ray.getT()),query,path,result);
             }
         }
         else {
-            CsgRayLeaf leaf =result.acquire();
-            if (leaf == null) status=RaySolidQueryStatus.Indeterminate;
-            else status=operand.classifyRay(ray,query,leaf.getClassification());
+            /// BORROW: result of `CsgRayLeafBatch.acquire`; valid in this method.
+            CsgRayLeaf leafRef =result.acquire();
+            if (leafRef == null) status=RaySolidQueryStatus.Indeterminate;
+            else status=operandRef.classifyRay(ray,query,leafRef.getClassification());
             if (status==RaySolidQueryStatus.Supported) {
-                final RaySolidClassification classification =leaf.getClassification();
+                final RaySolidClassification classification =leafRef.getClassification();
                 if (classification.getInsideSegments().size()!=classification.getBoundaries().size()+1)
                     status=RaySolidQueryStatus.Indeterminate;
                 for (long k=0;status==RaySolidQueryStatus.Supported && k<classification.getBoundaries().size();++k) {
@@ -65,11 +68,12 @@ public class CsgRayLeafQuery {
         }
         if (status!=RaySolidQueryStatus.Supported) { path.remove(path.size()-1); return status; }
         for (long j=first;j<result.size();++j) {
-            CsgRayLeaf leaf =result.get(j);
-            if (!leaf.prependOperand(operand) || (child != null && !leaf.appendPlacement(operand,forward[0],inverse[0]))) {
+            /// BORROW: element of `result`; valid in this method.
+            CsgRayLeaf leafRef =result.get(j);
+            if (!leafRef.prependOperand(operandRef) || (childRef != null && !leafRef.appendPlacement(operandRef,forward[0],inverse[0]))) {
                 path.remove(path.size()-1); return RaySolidQueryStatus.Indeterminate;
             }
-            if (operation==CsgOperation.DIFFERENCE && i>0) leaf.reverseOrientation();
+            if (operation==CsgOperation.DIFFERENCE && i>0) leafRef.reverseOrientation();
         }
     }
     path.remove(path.size()-1);

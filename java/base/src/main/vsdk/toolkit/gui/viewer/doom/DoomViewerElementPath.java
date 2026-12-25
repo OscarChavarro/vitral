@@ -179,6 +179,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the palette the path names, or null when it names no palette
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerPaletteSelection paletteOf(String elementName, String type)
     {
         final String[] segments = elementName.split("\\.", -1);
@@ -209,6 +210,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the light map the path names, or null when it names no light map
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerColorMapSelection colorMapOf(String elementName, String type)
     {
         final String[] segments = elementName.split("\\.", -1);
@@ -264,6 +266,7 @@ public final class DoomViewerElementPath
     @return the wall texture the path names, of the lump TEXTURE1 or TEXTURE2 of the folder `Patches`, with the patch
     of it when the path names one, and the first one of the lump when it names none; null for any other path
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerTextureSelection textureOf(String elementName)
     {
         final String[] segments = folderSegmentsOf(elementName, PATCHES);
@@ -307,6 +310,7 @@ public final class DoomViewerElementPath
     @return the music the path names (`wad.contents.MIDI.<lump>` or anything inside it), with the event of the lump when
     the path names one; null for any other path. The lump may have its index in the folder, as in soundOf.
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerMusicSelection musicOf(String elementName)
     {
         final String[] segments = folderSegmentsOf(elementName, MIDI);
@@ -341,6 +345,7 @@ public final class DoomViewerElementPath
     @return the instrument of the FM synthesis the path names (`wad.contents.GENMIDI` or anything inside it), with the
     part of it when the path goes into its voices; null for any other path
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerInstrumentSelection instrumentOf(String elementName)
     {
         final String[] segments = elementName.split("\\.", -1);
@@ -439,6 +444,7 @@ public final class DoomViewerElementPath
     lump, its header (or deeper), its offsets or its lists; a block for an offset; a list, and maybe one of its words,
     for a list or deeper
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerBlockGridSelection blockGridOf(String elementName, String type)
     {
         final String[] segments = mapSegmentsOf(elementName);
@@ -482,6 +488,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the demo the path names, or null when it names no demo
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerDemoSelection demoOf(String elementName, String type)
     {
         final String[] segments = folderSegmentsOf(elementName, DEMOS);
@@ -507,6 +514,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the things of a map the path names, or null when it names no thing
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerThingSelection thingOf(String elementName, String type)
     {
         final String[] segments = mapSegmentsOf(elementName);
@@ -527,6 +535,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the vertices of a map the path names, or null when it names no vertex
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerVertexSelection vertexOf(String elementName, String type)
     {
         final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, VERTICES);
@@ -557,6 +566,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the lines of a map the path names, or null when it names no line
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerLineSelection lineOf(String elementName, String type)
     {
         final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, LINES);
@@ -587,6 +597,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the sides of the lines of a map the path names, or null when it names no side
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerLineSideSelection lineSideOf(String elementName, String type)
     {
         final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, LINE_SIDES);
@@ -617,6 +628,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the sectors of a map the path names, or null when it names no sector
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerSectorSelection sectorOf(String elementName, String type)
     {
         final String[] segments = segmentsOfGroupedArray(elementName, GEOMETRY, SECTORS);
@@ -647,6 +659,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the nodes of the BSP of a map the path names, or null when it names no node
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerNodeSelection nodeOf(String elementName, String type)
     {
         final String[] segments = segmentsOfGroupedArray(elementName, BSP_2D, NODES);
@@ -677,6 +690,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the line segments of the BSP of a map the path names, or null when it names no line segment
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerLineSegmentSelection lineSegmentOf(String elementName, String type)
     {
         final String[] segments = segmentsOfGroupedArray(elementName, BSP_2D, LINE_SEGMENTS);
@@ -708,6 +722,7 @@ public final class DoomViewerElementPath
     @param type the type of the element given by the host
     @return the leaves of the BSP of a map the path names, or null when it names no leaf
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomViewerLeafSelection leafOf(String elementName, String type)
     {
         final String[] segments = segmentsOfGroupedArray(elementName, BSP_2D, LEAVES);

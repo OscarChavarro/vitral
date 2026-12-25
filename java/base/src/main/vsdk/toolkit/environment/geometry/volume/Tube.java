@@ -117,6 +117,7 @@ public class Tube extends Solid {
         return height <= 0.0;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry()
     {
@@ -141,16 +142,56 @@ public class Tube extends Solid {
     */
     private static final class Interval
     {
-        double start;
-        double end;
-        int startSurface;
-        int endSurface;
+        private double start;
+        private double end;
+        private int startSurface;
+        private int endSurface;
 
         Interval(double start, int startSurface, double end, int endSurface)
         {
             this.start = start;
             this.end = end;
             this.startSurface = startSurface;
+            this.endSurface = endSurface;
+        }
+
+        double getStart()
+        {
+            return start;
+        }
+
+        void setStart(double start)
+        {
+            this.start = start;
+        }
+
+        double getEnd()
+        {
+            return end;
+        }
+
+        void setEnd(double end)
+        {
+            this.end = end;
+        }
+
+        int getStartSurface()
+        {
+            return startSurface;
+        }
+
+        void setStartSurface(int startSurface)
+        {
+            this.startSurface = startSurface;
+        }
+
+        int getEndSurface()
+        {
+            return endSurface;
+        }
+
+        void setEndSurface(int endSurface)
+        {
             this.endSurface = endSurface;
         }
     }
@@ -227,11 +268,12 @@ public class Tube extends Solid {
     Calculates the parts of the line `origin + t * direction` (for every t)
     inside the tube, in increasing order. Empty intervals are discarded, so a
     line tangent to the tube has none.
-    @param out receives up to two intervals
+    @param outRef receives up to two intervals
     @return number of intervals
     */
+    /// BORROW: `outRef`: valid during the call.
     private int computeInteriorIntervals(Vector3Dd origin, Vector3Dd direction,
-        Interval[] out)
+        Interval[] outRef)
     {
         if ( isWasher() ) {
             return 0;
@@ -247,17 +289,17 @@ public class Tube extends Solid {
         }
 
         //- Slab intersected with the external cylinder --------------------
-        Interval body = new Interval(slab.start, slab.startSurface, slab.end,
-            slab.endSurface);
-        if ( external.start > body.start ) {
-            body.start = external.start;
-            body.startSurface = external.startSurface;
+        Interval body = new Interval(slab.getStart(), slab.getStartSurface(), slab.getEnd(),
+            slab.getEndSurface());
+        if ( external.getStart() > body.getStart() ) {
+            body.setStart(external.getStart());
+            body.setStartSurface(external.getStartSurface());
         }
-        if ( external.end < body.end ) {
-            body.end = external.end;
-            body.endSurface = external.endSurface;
+        if ( external.getEnd() < body.getEnd() ) {
+            body.setEnd(external.getEnd());
+            body.setEndSurface(external.getEndSurface());
         }
-        if ( !(body.start < body.end) ) {
+        if ( !(body.getStart() < body.getEnd()) ) {
             return 0;
         }
 
@@ -267,19 +309,19 @@ public class Tube extends Solid {
             hole = cylinderInterval(origin, direction, internalRadius,
                 SURFACE_INTERNAL);
         }
-        if ( hole == null || hole.end <= body.start || hole.start >= body.end ) {
-            out[0] = body;
+        if ( hole == null || hole.getEnd() <= body.getStart() || hole.getStart() >= body.getEnd() ) {
+            outRef[0] = body;
             return 1;
         }
 
         int n = 0;
-        if ( hole.start > body.start ) {
-            out[n++] = new Interval(body.start, body.startSurface, hole.start,
+        if ( hole.getStart() > body.getStart() ) {
+            outRef[n++] = new Interval(body.getStart(), body.getStartSurface(), hole.getStart(),
                 SURFACE_INTERNAL);
         }
-        if ( hole.end < body.end ) {
-            out[n++] = new Interval(hole.end, SURFACE_INTERNAL, body.end,
-                body.endSurface);
+        if ( hole.getEnd() < body.getEnd() ) {
+            outRef[n++] = new Interval(hole.getEnd(), SURFACE_INTERNAL, body.getEnd(),
+                body.getEndSurface());
         }
         return n;
     }
@@ -329,13 +371,13 @@ public class Tube extends Solid {
         Interval[] intervals = new Interval[2];
         int n = computeInteriorIntervals(origin, direction, intervals);
         for ( int i = 0; i < n; i++ ) {
-            if ( intervals[i].start > minT ) {
-                surface[0] = intervals[i].startSurface;
-                return intervals[i].start;
+            if ( intervals[i].getStart() > minT ) {
+                surface[0] = intervals[i].getStartSurface();
+                return intervals[i].getStart();
             }
-            if ( intervals[i].end > minT ) {
-                surface[0] = intervals[i].endSurface;
-                return intervals[i].end;
+            if ( intervals[i].getEnd() > minT ) {
+                surface[0] = intervals[i].getEndSurface();
+                return intervals[i].getEnd();
             }
         }
         return Double.NaN;
@@ -350,6 +392,7 @@ public class Tube extends Solid {
     @return the ray with the distance to the hit, or null if the ray does not
     hit current Tube
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray inOutRay)
     {
         RayHit hit = new RayHit();
@@ -359,8 +402,9 @@ public class Tube extends Solid {
         return null;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef)
     {
         if ( !hasValidParameters() ) {
             return false;
@@ -371,15 +415,15 @@ public class Tube extends Solid {
         if ( Double.isNaN(t) ) {
             return false;
         }
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
-                outHit.setRay(inOutRay.withT(t));
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData() ) {
+                outHitRef.setRay(inOutRay.withT(t));
             }
             else {
-                outHit.setHitDistance(t);
+                outHitRef.setHitDistance(t);
             }
-            if ( outHit.needsAnySurfaceData() ) {
-                fillSurfaceData(inOutRay, t, surface[0], outHit);
+            if ( outHitRef.needsAnySurfaceData() ) {
+                fillSurfaceData(inOutRay, t, surface[0], outHitRef);
             }
         }
         return true;
@@ -390,16 +434,17 @@ public class Tube extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outData)
+    public void doExtraInformation(Ray inRay, double inT, RayHit outDataRef)
     {
-        if ( outData == null ) {
+        if ( outDataRef == null ) {
             return;
         }
         Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
-        fillSurfaceData(inRay, inT, surfaceAt(p, inRay.getDirection()), outData);
+        fillSurfaceData(inRay, inT, surfaceAt(p, inRay.getDirection()), outDataRef);
     }
 
     /**
@@ -433,9 +478,10 @@ public class Tube extends Solid {
         return surface;
     }
 
-    private void fillSurfaceData(Ray ray, double t, int surface, RayHit outData)
+    /// BORROW: `outDataRef`: valid during the call.
+    private void fillSurfaceData(Ray ray, double t, int surface, RayHit outDataRef)
     {
-        outData.beginDetailEvaluation();
+        outDataRef.beginDetailEvaluation();
         Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
         double rho = Math.sqrt(p.x() * p.x() + p.y() * p.y());
         double angle = Math.atan2(p.y(), p.x());
@@ -453,27 +499,27 @@ public class Tube extends Solid {
           default -> normal = new Vector3Dd(c, s, 0);
         }
 
-        if ( outData.needsPoint() ) {
-            outData.setPoint(p);
-            outData.markDetailAvailable(RayHit.DETAIL_POINT);
+        if ( outDataRef.needsPoint() ) {
+            outDataRef.setPoint(p);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if ( outData.needsNormal() ) {
-            outData.setNormal(normal);
-            outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if ( outDataRef.needsNormal() ) {
+            outDataRef.setNormal(normal);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
-        if ( outData.needsTangent() ) {
-            outData.setTangent(new Vector3Dd(-s, c, 0));
-            outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
+        if ( outDataRef.needsTangent() ) {
+            outDataRef.setTangent(new Vector3Dd(-s, c, 0));
+            outDataRef.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
-        if ( outData.needsTextureCoordinates() ) {
-            outData.setU(angle / (2 * Math.PI));
+        if ( outDataRef.needsTextureCoordinates() ) {
+            outDataRef.setU(angle / (2 * Math.PI));
             if ( surface == SURFACE_TOP || surface == SURFACE_BOTTOM ) {
-                outData.setV((rho - internalRadius) / (externalRadius - internalRadius));
+                outDataRef.setV((rho - internalRadius) / (externalRadius - internalRadius));
             }
             else {
-                outData.setV(height > 0 ? p.z() / height : 0);
+                outDataRef.setV(height > 0 ? p.z() / height : 0);
             }
-            outData.markDetailAvailable(RayHit.DETAIL_UV);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_UV);
         }
     }
 
@@ -534,14 +580,14 @@ public class Tube extends Solid {
         int n = computeInteriorIntervals(ray.getOrigin(), ray.getDirection(),
             intervals);
         for ( int i = 0; i < n; i++ ) {
-            if ( !Double.isFinite(intervals[i].start) ||
-                 !Double.isFinite(intervals[i].end) ) {
+            if ( !Double.isFinite(intervals[i].getStart()) ||
+                 !Double.isFinite(intervals[i].getEnd()) ) {
                 return RayCrossingSupport.Indeterminate;
             }
         }
         for ( int i = 0; i < n; i++ ) {
-            double entry = intervals[i].start;
-            double exit = intervals[i].end;
+            double entry = intervals[i].getStart();
+            double exit = intervals[i].getEnd();
             if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
                 sink.crossing(new RayCrossing(entry, this, RayCrossingKind.Entering));
             }
@@ -552,15 +598,16 @@ public class Tube extends Solid {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
     public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query,
-        RayHit result, RayBoundary boundary)
+        RayHit resultRef, RayBoundary boundaryRef)
     {
-        if ( result != null ) {
-            result.clear();
+        if ( resultRef != null ) {
+            resultRef.clear();
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary());
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary());
         }
         RayFirstHitStatus invalid = validateQuery(ray, query);
         if ( invalid != null ) {
@@ -575,29 +622,30 @@ public class Tube extends Solid {
         if ( Double.isNaN(t) || t > query.getMaxT() ) {
             return RayFirstHitStatus.Miss;
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary(t, this));
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary(t, this));
         }
-        if ( result != null ) {
-            result.setHitDistance(t);
-            if ( result.shouldStoreRay() ) {
-                result.setRay(ray.withT(t));
+        if ( resultRef != null ) {
+            resultRef.setHitDistance(t);
+            if ( resultRef.shouldStoreRay() ) {
+                resultRef.setRay(ray.withT(t));
             }
-            if ( result.needsAnySurfaceData() ) {
-                fillSurfaceData(ray, t, surface[0], result);
+            if ( resultRef.needsAnySurfaceData() ) {
+                fillSurfaceData(ray, t, surface[0], resultRef);
             }
         }
         return RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary,
-        RayHit hit)
+        RayHit hitRef)
     {
-        if ( hit != null ) {
-            hit.clear();
+        if ( hitRef != null ) {
+            hitRef.clear();
         }
-        if ( hit == null || boundary.getGeometry() != this ||
+        if ( hitRef == null || boundary.getGeometry() != this ||
              !Double.isFinite(boundary.getT()) ) {
             return RayFirstHitStatus.InvalidInput;
         }
@@ -609,14 +657,14 @@ public class Tube extends Solid {
         if ( status != RayFirstHitStatus.Hit ) {
             return status;
         }
-        hit.setHitDistance(boundary.getT());
-        if ( hit.shouldStoreRay() ) {
-            hit.setRay(ray.withT(boundary.getT()));
+        hitRef.setHitDistance(boundary.getT());
+        if ( hitRef.shouldStoreRay() ) {
+            hitRef.setRay(ray.withT(boundary.getT()));
         }
-        doExtraInformation(ray, boundary.getT(), hit);
-        if ( boundary.isNormalReversed() && hit.needsNormal() &&
-             (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0 ) {
-            hit.setNormal(hit.getNormal().multiply(-1));
+        doExtraInformation(ray, boundary.getT(), hitRef);
+        if ( boundary.isNormalReversed() && hitRef.needsNormal() &&
+             (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0 ) {
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -649,14 +697,14 @@ public class Tube extends Solid {
         boolean startsInside = false;
 
         for ( int i = 0; i < n; i++ ) {
-            if ( query.getMinT() > intervals[i].start && query.getMinT() <= intervals[i].end ) {
+            if ( query.getMinT() > intervals[i].getStart() && query.getMinT() <= intervals[i].getEnd() ) {
                 startsInside = true;
             }
         }
         result.getInsideSegments().add(startsInside);
         for ( int i = 0; i < n; i++ ) {
-            double entry = intervals[i].start;
-            double exit = intervals[i].end;
+            double entry = intervals[i].getStart();
+            double exit = intervals[i].getEnd();
             if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
                 result.getBoundaries().add(new RaySolidBoundary(entry, this));
                 result.getInsideSegments().add(true);
@@ -743,9 +791,11 @@ public class Tube extends Solid {
             new Vector3Dd(externalRadius, externalRadius, height));
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double[] minmax = new double[6];
 
         minmax[0] = -externalRadius;
@@ -759,6 +809,8 @@ public class Tube extends Solid {
 
     //= Boundary representation ==========================================
 
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -770,6 +822,7 @@ public class Tube extends Solid {
     approximating the circles (at least 3)
     @return the boundary representation of the tube
     */
+    /// OWN (return): new object; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(
         int circumferenceDivisions)
     {
@@ -799,6 +852,7 @@ public class Tube extends Solid {
     @param n number of sides of the circles (at least 3)
     @return the lamina; face 1 is the one facing +Z (it is the one to sweep)
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createWasherLamina(double ri,
         double re, double h, int n)
     {
@@ -831,9 +885,11 @@ public class Tube extends Solid {
     them in quadrilaterals (triangles for a disk)
     @return the lamina; face 1 is the one facing +Z (it is the one to sweep)
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createWasherLamina(double ri,
         double re, double h, int n, boolean withQuadrilaterals)
     {
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid;
 
         solid = PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
@@ -869,61 +925,68 @@ public class Tube extends Solid {
     }
 
     /**
-    Splits face `faceId` of `solid`, a single loop polygon, into a fan of
+    Splits face `faceId` of `solidRef`, a single loop polygon, into a fan of
     triangles towards a new vertex at `center` (`smev` from the first vertex
     of the loop, then `mef` around it). The face keeps one of the triangles
     and the others get new face ids, in the order of the loop.
-    @param solid solid holding the face
+    @param solidRef solid holding the face
     @param faceId id of the face to split
     @param center position of the new center vertex
     @return the id of the new center vertex, or 0 if the face does not
     exist or is not a polygon of at least three vertices
     */
-    public static int splitFaceIntoFan(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place.
+    public static int splitFaceIntoFan(PolyhedralBoundedSolid solidRef,
         int faceId, Vector3Dd center)
     {
-        _PolyhedralBoundedSolidFace face = solid.findFace(faceId);
-        if ( face == null || face.getBoundariesList().size() <= 0 ) {
+        /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this method.
+        _PolyhedralBoundedSolidFace faceRef = solidRef.findFace(faceId);
+        if ( faceRef == null || faceRef.getBoundariesList().size() <= 0 ) {
             return 0;
         }
 
-        _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
-        _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
-        if ( start == null ) {
+        /// BORROW: result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(0);
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge startRef = loopRef.getBoundaryStartHalfEdge();
+        if ( startRef == null ) {
             return 0;
         }
 
         ArrayList<Integer> ringVertexIds = new ArrayList<Integer>();
-        _PolyhedralBoundedSolidHalfEdge he = start;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge heRef = startRef;
         do {
-            ringVertexIds.add(Integer.valueOf(he.getStartingVertex().getId()));
-            he = he.next();
-        } while ( he != start );
+            ringVertexIds.add(Integer.valueOf(heRef.getStartingVertex().getId()));
+            heRef = heRef.next();
+        } while ( heRef != startRef );
 
         if ( ringVertexIds.size() < 3 ) {
             return 0;
         }
 
-        int centerVertexId = solid.getMaxVertexId() + 1;
-        PolyhedralBoundedSolidEulerOperators.smev(solid, faceId,
+        int centerVertexId = solidRef.getMaxVertexId() + 1;
+        PolyhedralBoundedSolidEulerOperators.smev(solidRef, faceId,
             ringVertexIds.get(0).intValue(), centerVertexId, center);
 
         int i;
         for ( i = 0; i < ringVertexIds.size() - 2; i++ ) {
-            PolyhedralBoundedSolidEulerOperators.mef(solid, faceId, faceId,
+            PolyhedralBoundedSolidEulerOperators.mef(solidRef, faceId, faceId,
                 centerVertexId,
                 ringVertexIds.get(i).intValue(),
                 ringVertexIds.get(i+1).intValue(),
                 ringVertexIds.get(i+2).intValue(),
-                solid.getMaxFaceId() + 1);
+                solidRef.getMaxFaceId() + 1);
         }
 
-        PolyhedralBoundedSolidEulerOperators.mef(solid, faceId, faceId,
+        PolyhedralBoundedSolidEulerOperators.mef(solidRef, faceId, faceId,
             centerVertexId,
             ringVertexIds.get(ringVertexIds.size()-2).intValue(),
             ringVertexIds.get(ringVertexIds.size()-1).intValue(),
             ringVertexIds.get(0).intValue(),
-            solid.getMaxFaceId() + 1);
+            solidRef.getMaxFaceId() + 1);
         return centerVertexId;
     }
 
@@ -931,23 +994,26 @@ public class Tube extends Solid {
     @return the id of the face among `candidateFaceIds` that has both
     vertices on one of its loops, or 0 if there is none
     */
-    private static int findFaceWithVertices(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    private static int findFaceWithVertices(PolyhedralBoundedSolid solidRef,
         ArrayList<Integer> candidateFaceIds, int vertexId1, int vertexId2)
     {
         int i;
         int j;
 
         for ( i = 0; i < candidateFaceIds.size(); i++ ) {
-            _PolyhedralBoundedSolidFace face =
-                solid.findFace(candidateFaceIds.get(i).intValue());
-            if ( face == null ) {
+            /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef =
+                solidRef.findFace(candidateFaceIds.get(i).intValue());
+            if ( faceRef == null ) {
                 continue;
             }
-            for ( j = 0; j < face.getBoundariesList().size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
-                if ( loop.firstHalfEdgeAtVertex(vertexId1) != null &&
-                     loop.firstHalfEdgeAtVertex(vertexId2) != null ) {
-                    return face.getId();
+            for ( j = 0; j < faceRef.getBoundariesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(j);
+                if ( loopRef.firstHalfEdgeAtVertex(vertexId1) != null &&
+                     loopRef.firstHalfEdgeAtVertex(vertexId2) != null ) {
+                    return faceRef.getId();
                 }
             }
         }
@@ -963,8 +1029,9 @@ public class Tube extends Solid {
     degrees, so the external vertex k+1 pairs with the internal vertex
     n+1+((n-k) mod n), at its same angle.
     */
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place.
     private static void splitWasherIntoQuadrilaterals(
-        PolyhedralBoundedSolid solid, int n)
+        PolyhedralBoundedSolid solidRef, int n)
     {
         int nextFaceId = 3;
         int side;
@@ -973,15 +1040,16 @@ public class Tube extends Solid {
         for ( side = 1; side <= 2; side++ ) {
             ArrayList<Integer> sideFaces = new ArrayList<Integer>();
             sideFaces.add(Integer.valueOf(side));
-            _PolyhedralBoundedSolidFace face = solid.findFace(side);
-            PolyhedralBoundedSolidEulerOperators.lmekr(solid,
-                face.findHalfEdge(1), face.findHalfEdge(n + 1));
+            /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.findFace(side);
+            PolyhedralBoundedSolidEulerOperators.lmekr(solidRef,
+                faceRef.findHalfEdge(1), faceRef.findHalfEdge(n + 1));
             for ( k = 1; k < n; k++ ) {
                 int externalId = k + 1;
                 int internalId = n + 1 + (n - k);
-                int faceId = findFaceWithVertices(solid, sideFaces, externalId,
+                int faceId = findFaceWithVertices(solidRef, sideFaces, externalId,
                     internalId);
-                PolyhedralBoundedSolidEulerOperators.smef(solid, faceId,
+                PolyhedralBoundedSolidEulerOperators.smef(solidRef, faceId,
                     externalId, internalId, nextFaceId);
                 sideFaces.add(Integer.valueOf(nextFaceId));
                 nextFaceId++;
@@ -995,8 +1063,10 @@ public class Tube extends Solid {
     both loops, is extruded `height` units along +Z. A washer is just the
     lamina.
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid(int nsides)
     {
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid = createWasherLamina(internalRadius,
             externalRadius, 0.0, nsides);
 

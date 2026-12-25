@@ -104,6 +104,7 @@ public class CameraControlGizmo extends Gizmo
     public static final int DEFAULT_BASE_MARGIN_IN_PIXELS = 6;
     public static final double DEFAULT_INACTIVE_OPACITY = 0.55;
 
+    /// BORROW: constant.
     private static final String[] FACE_LABELS = {
         "LEFT", "RIGHT", "FRONT", "BACK", "BOTTOM", "TOP"
     };
@@ -112,12 +113,15 @@ public class CameraControlGizmo extends Gizmo
     /// Direction (i, j, k) of each region of the cube
     private final int[][] regionDirections;
     /// Bodies of the regions, then the compass
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<SimpleBody> parts;
     /// Edges of the boundary representations of the parts, by part
     private float[][] edgeSegments;
 
     //= Presentation ======================================================
-    private Camera camera;
+    /// BORROW: camera of the application, may be null; must outlive this gizmo or be replaced
+    /// before.
+    private Camera cameraRef;
     private final Camera hudCamera;
     private int baseSizeInPixels;
     private int baseMarginInPixels;
@@ -155,7 +159,7 @@ public class CameraControlGizmo extends Gizmo
 
         buildModel();
 
-        camera = null;
+        cameraRef = null;
         hudCamera = new Camera();
         hudCamera.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
         hudCamera.setOrthogonalZoom(1.0 / HUD_HALF_EXTENT);
@@ -216,6 +220,7 @@ public class CameraControlGizmo extends Gizmo
                     // (renderers tessellate boxes centered at the origin)
                     Vector3Dd half = new Vector3Dd((bx[1] - bx[0]) / 2,
                         (by[1] - by[0]) / 2, (bz[1] - bz[0]) / 2);
+                    /// OWN: handed to `geometry`.
                     Box box = new Box(half.multiply(-1), half);
                     parts.add(createPart(box, new Vector3Dd(
                         (bx[0] + bx[1]) / 2, (by[0] + by[1]) / 2,
@@ -225,15 +230,19 @@ public class CameraControlGizmo extends Gizmo
             }
         }
 
+        /// OWN: handed to `geometry`.
         Tube compass = new Tube(COMPASS_INTERNAL_RADIUS,
             COMPASS_EXTERNAL_RADIUS, COMPASS_HEIGHT);
         parts.add(createPart(compass, new Vector3Dd(0, 0, COMPASS_BASE_Z),
             "Compass"));
     }
 
+    /// OWN: `geometry`: ownership passes to the new body; released with it.
+    /// OWN (return): new object; the caller holds it.
     private static SimpleBody createPart(vsdk.toolkit.environment.geometry.Geometry geometry,
         Vector3Dd position, String name)
     {
+        /// OWN: returned to the caller.
         SimpleBody body = new SimpleBody();
 
         body.setGeometry(geometry);
@@ -265,16 +274,20 @@ public class CameraControlGizmo extends Gizmo
     @return the boundary representation of the geometry of the part, in the
     space of the part (its body places it with its position)
     */
+    /// OWN (return): new solid; the caller holds it.
     public PolyhedralBoundedSolid exportPartToPolyhedralBoundedSolid(int part)
     {
-        SimpleBody body = parts.get(part);
+        /// BORROW: element of `parts`; valid in this method.
+        SimpleBody bodyRef = parts.get(part);
+        /// OWN: new solid; returned to the caller, who releases it.
         PolyhedralBoundedSolid brep;
 
-        if ( body.getGeometry() instanceof Tube tube ) {
-            brep = tube.exportToPolyhedralBoundedSolid(COMPASS_SLICES);
+        /// BORROW: `tubeRef`: result of `SceneSolid.getGeometry`; valid in this method.
+        if ( bodyRef.getGeometry() instanceof Tube tubeRef ) {
+            brep = tubeRef.exportToPolyhedralBoundedSolid(COMPASS_SLICES);
         }
         else {
-            brep = ((Volume)body.getGeometry()).exportToPolyhedralBoundedSolid();
+            brep = ((Volume)bodyRef.getGeometry()).exportToPolyhedralBoundedSolid();
         }
         return brep;
     }
@@ -291,14 +304,16 @@ public class CameraControlGizmo extends Gizmo
         if ( edgeSegments == null ) {
             edgeSegments = new float[NUMBER_OF_PARTS][];
             for ( int p = 0; p < NUMBER_OF_PARTS; p++ ) {
+                /// OWN: new solid; released at the end of the loop step.
                 PolyhedralBoundedSolid brep = exportPartToPolyhedralBoundedSolid(p);
                 Vector3Dd offset = parts.get(p).getPosition();
                 int n = brep.getEdgesList().size();
                 float[] positions = new float[6 * n];
                 for ( int e = 0; e < n; e++ ) {
-                    _PolyhedralBoundedSolidEdge edge = brep.getEdgesList().get(e);
-                    Vector3Dd a = edge.getRightHalf().getStartingVertex().getPosition().add(offset);
-                    Vector3Dd b = edge.getLeftHalf().getStartingVertex().getPosition().add(offset);
+                    /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                    _PolyhedralBoundedSolidEdge edgeRef = brep.getEdgesList().get(e);
+                    Vector3Dd a = edgeRef.getRightHalf().getStartingVertex().getPosition().add(offset);
+                    Vector3Dd b = edgeRef.getLeftHalf().getStartingVertex().getPosition().add(offset);
                     positions[6 * e] = (float)a.x();
                     positions[6 * e + 1] = (float)a.y();
                     positions[6 * e + 2] = (float)a.z();
@@ -327,8 +342,9 @@ public class CameraControlGizmo extends Gizmo
     */
     public Vector3Dd getRegionDirection(int region)
     {
-        int[] d = regionDirections[region];
-        return new Vector3Dd(d[0], d[1], d[2]).normalized();
+        /// BORROW: element of `regionDirections`; valid in this method.
+        int[] dRef = regionDirections[region];
+        return new Vector3Dd(dRef[0], dRef[1], dRef[2]).normalized();
     }
 
     /**
@@ -340,8 +356,9 @@ public class CameraControlGizmo extends Gizmo
     public int findRegion(int i, int j, int k)
     {
         for ( int r = 0; r < NUMBER_OF_CUBE_REGIONS; r++ ) {
-            int[] d = regionDirections[r];
-            if ( d[0] == i && d[1] == j && d[2] == k ) {
+            /// BORROW: element of `regionDirections`; valid in this method.
+            int[] dRef = regionDirections[r];
+            if ( dRef[0] == i && dRef[1] == j && dRef[2] == k ) {
                 return r;
             }
         }
@@ -360,8 +377,9 @@ public class CameraControlGizmo extends Gizmo
         if ( region < 0 || region >= NUMBER_OF_CUBE_REGIONS ) {
             return KIND_NONE;
         }
-        int[] d = regionDirections[region];
-        int nonZero = Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]);
+        /// BORROW: element of `regionDirections`; valid in this method.
+        int[] dRef = regionDirections[region];
+        int nonZero = Math.abs(dRef[0]) + Math.abs(dRef[1]) + Math.abs(dRef[2]);
         switch ( nonZero ) {
           case 1:
             return KIND_FACE;
@@ -381,10 +399,11 @@ public class CameraControlGizmo extends Gizmo
         if ( getRegionKind(region) != KIND_FACE ) {
             return null;
         }
-        int[] d = regionDirections[region];
+        /// BORROW: element of `regionDirections`; valid in this method.
+        int[] dRef = regionDirections[region];
         for ( int axis = 0; axis < 3; axis++ ) {
-            if ( d[axis] != 0 ) {
-                return FACE_LABELS[2 * axis + (d[axis] > 0 ? 1 : 0)];
+            if ( dRef[axis] != 0 ) {
+                return FACE_LABELS[2 * axis + (dRef[axis] > 0 ? 1 : 0)];
             }
         }
         return null;
@@ -401,16 +420,17 @@ public class CameraControlGizmo extends Gizmo
         if ( region < 0 || region >= NUMBER_OF_CUBE_REGIONS ) {
             return "None";
         }
-        int[] d = regionDirections[region];
+        /// BORROW: element of `regionDirections`; valid in this method.
+        int[] dRef = regionDirections[region];
         StringBuilder sb = new StringBuilder();
         // Vertical first, as in "TOP FRONT RIGHT"
         int[] order = {2, 1, 0};
         for ( int axis : order ) {
-            if ( d[axis] != 0 ) {
+            if ( dRef[axis] != 0 ) {
                 if ( sb.length() > 0 ) {
                     sb.append(' ');
                 }
-                sb.append(FACE_LABELS[2 * axis + (d[axis] > 0 ? 1 : 0)]);
+                sb.append(FACE_LABELS[2 * axis + (dRef[axis] > 0 ? 1 : 0)]);
             }
         }
         return sb.toString();
@@ -438,8 +458,9 @@ public class CameraControlGizmo extends Gizmo
     */
     public Vector3Dd getFaceLabelPosition(int region)
     {
-        int[] d = regionDirections[region];
-        return new Vector3Dd(d[0], d[1], d[2]);
+        /// BORROW: element of `regionDirections`; valid in this method.
+        int[] dRef = regionDirections[region];
+        return new Vector3Dd(dRef[0], dRef[1], dRef[2]);
     }
 
     //= Views =============================================================
@@ -481,9 +502,10 @@ public class CameraControlGizmo extends Gizmo
     public Matrix4x4d calculateViewRotation(int region, Matrix4x4d currentRotation)
     {
         Vector3Dd front = getRegionDirection(region).multiply(-1);
-        int[] d = regionDirections[region];
+        /// BORROW: element of `regionDirections`; valid in this method.
+        int[] dRef = regionDirections[region];
 
-        if ( d[0] != 0 || d[1] != 0 ) {
+        if ( dRef[0] != 0 || dRef[1] != 0 ) {
             return createCameraRotation(front, new Vector3Dd(0, 0, 1));
         }
 
@@ -493,7 +515,7 @@ public class CameraControlGizmo extends Gizmo
             currentRotation.get(1, 2), currentRotation.get(2, 2));
         // Tilting down to look at the TOP, what was ahead goes up on the
         // screen; tilting up to look at the BOTTOM, it goes down
-        Vector3Dd hint = currentUp.add(currentFront.multiply(d[2]));
+        Vector3Dd hint = currentUp.add(currentFront.multiply(dRef[2]));
         Vector3Dd[] candidates = {
             new Vector3Dd(1, 0, 0), new Vector3Dd(-1, 0, 0),
             new Vector3Dd(0, 1, 0), new Vector3Dd(0, -1, 0)
@@ -514,23 +536,26 @@ public class CameraControlGizmo extends Gizmo
     //= Presentation ======================================================
 
     /**
-    @param camera camera of the view the gizmo shows and controls
+    @param cameraRef camera of the view the gizmo shows and controls
     */
-    public void setCamera(Camera camera)
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public void setCamera(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
         updateHudCamera();
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
     /**
     @return the orthogonal camera the gizmo is seen through, oriented as the
     camera of the view, with a viewport of the size of the area of the gizmo
     */
+    /// BORROW (return): attribute `hudCamera`.
     public Camera getHudCamera()
     {
         return hudCamera;
@@ -542,7 +567,7 @@ public class CameraControlGizmo extends Gizmo
     */
     public void updateHudCamera()
     {
-        Matrix4x4d rotation = (camera != null) ? camera.getRotation() :
+        Matrix4x4d rotation = (cameraRef != null) ? cameraRef.getRotation() :
             createCameraRotation(new Vector3Dd(1, 1, -1), new Vector3Dd(0, 0, 1));
         Vector3Dd front = new Vector3Dd(rotation.get(0, 0), rotation.get(1, 0),
             rotation.get(2, 0)).normalized();
@@ -563,14 +588,15 @@ public class CameraControlGizmo extends Gizmo
     there is no title)
     @param titleAreaEndY first pixel under the title area (0 if there is no
     title)
-    @param scaler scaler of the viewport set, or null to use base sizes
+    @param scalerRef scaler of the viewport set, or null to use base sizes
     */
+    /// BORROW: `scalerRef`: valid during the call.
     public void placeInViewport(int viewportSizeX, int titleAreaEndX,
-                                int titleAreaEndY, ViewportElementScaler scaler)
+                                int titleAreaEndY, ViewportElementScaler scalerRef)
     {
-        if ( scaler != null ) {
-            sizeInPixels = Math.max(16, scaler.scaleSize(baseSizeInPixels));
-            marginInPixels = scaler.scaleSize(baseMarginInPixels);
+        if ( scalerRef != null ) {
+            sizeInPixels = Math.max(16, scalerRef.scaleSize(baseSizeInPixels));
+            marginInPixels = scalerRef.scaleSize(baseMarginInPixels);
         }
         else {
             sizeInPixels = baseSizeInPixels;
@@ -588,16 +614,17 @@ public class CameraControlGizmo extends Gizmo
     Makes the gizmo show and control the camera of a viewport, placed at its
     upper right corner, avoiding its title (see `Viewport.getTitleAreaSizeX`).
     Renderers and interaction techniques must place the gizmo the same way.
-    @param viewport viewport where the gizmo is presented
-    @param scaler scaler of the viewport set, or null to use base sizes
+    @param viewportRef viewport where the gizmo is presented
+    @param scalerRef scaler of the viewport set, or null to use base sizes
     */
-    public void placeInViewport(Viewport viewport, ViewportElementScaler scaler)
+    /// BORROW: `viewportRef`, `scalerRef`: valid during the call.
+    public void placeInViewport(Viewport viewportRef, ViewportElementScaler scalerRef)
     {
-        camera = viewport.getActiveCamera();
-        placeInViewport(viewport.getPixelSizeX(),
-            viewport.getTitleAreaStartX() + viewport.getTitleAreaSizeX(),
-            viewport.getTitleAreaStartY() + viewport.getTitleAreaSizeY(),
-            scaler);
+        cameraRef = viewportRef.getActiveCamera();
+        placeInViewport(viewportRef.getPixelSizeX(),
+            viewportRef.getTitleAreaStartX() + viewportRef.getTitleAreaSizeX(),
+            viewportRef.getTitleAreaStartY() + viewportRef.getTitleAreaSizeY(),
+            scalerRef);
     }
 
     public int getBaseSizeInPixels()

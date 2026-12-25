@@ -20,7 +20,9 @@ the bar, and while `isAnimated` is true there is another frame to draw.
 public class MediaPlayerBarController extends Controller
 {
     private final MediaPlayerBar bar;
-    private PcmSoundPlayer player;
+    /// BORROW: player of the caller, may be null; disposed here when replaced, but the caller holds
+    /// it after that.
+    private PcmSoundPlayer playerRef;
     /// Whether the pointer was pressed on the bar and not released yet
     private boolean pressed;
     private boolean resumeAfterScrub;
@@ -28,7 +30,7 @@ public class MediaPlayerBarController extends Controller
     public MediaPlayerBarController(MediaPlayerBar inBar)
     {
         bar = inBar;
-        player = null;
+        playerRef = null;
         pressed = false;
         resumeAfterScrub = false;
     }
@@ -42,25 +44,27 @@ public class MediaPlayerBarController extends Controller
     The player of the bar, or null when there is nothing to play, and so no bar
     to draw
     */
+    /// BORROW (return): attribute `playerRef`.
     public PcmSoundPlayer getPlayer()
     {
-        return player;
+        return playerRef;
     }
 
     /**
     Shows a player with a title, and disposes the one before; null leaves
     nothing to play
     */
-    public void showPlayer(PcmSoundPlayer inPlayer, String title)
+    /// BORROW: `inPlayerRef`: kept in attribute `playerRef` (see its owner).
+    public void showPlayer(PcmSoundPlayer inPlayerRef, String title)
     {
-        if ( player != null && player != inPlayer ) {
-            player.dispose();
+        if ( playerRef != null && playerRef != inPlayerRef ) {
+            playerRef.dispose();
         }
-        player = inPlayer;
+        playerRef = inPlayerRef;
         pressed = false;
         resumeAfterScrub = false;
         bar.setTitle(title);
-        bar.setDuration(player == null ? 0.0 : player.getDuration());
+        bar.setDuration(playerRef == null ? 0.0 : playerRef.getDuration());
         update();
     }
 
@@ -69,15 +73,15 @@ public class MediaPlayerBarController extends Controller
     */
     public void update()
     {
-        if ( player == null ) {
+        if ( playerRef == null ) {
             bar.setPosition(0.0);
             bar.setState(PcmSoundPlayer.STOPPED);
             return;
         }
         if ( !bar.isScrubbing() ) {
-            bar.setPosition(player.getPosition());
+            bar.setPosition(playerRef.getPosition());
         }
-        bar.setState(player.getState());
+        bar.setState(playerRef.getState());
     }
 
     /**
@@ -86,8 +90,8 @@ public class MediaPlayerBarController extends Controller
     */
     public boolean isAnimated()
     {
-        return player != null &&
-            (player.getState() == PcmSoundPlayer.PLAYING || bar.getState() != player.getState());
+        return playerRef != null &&
+            (playerRef.getState() == PcmSoundPlayer.PLAYING || bar.getState() != playerRef.getState());
     }
 
     /**
@@ -95,15 +99,15 @@ public class MediaPlayerBarController extends Controller
     */
     public boolean processMousePressedEvent(MouseEvent e)
     {
-        if ( player == null || e.getButton() != MouseEvent.BUTTON1 ||
+        if ( playerRef == null || e.getButton() != MouseEvent.BUTTON1 ||
              bar.press(e.getX(), e.getY()) == MediaPlayerBar.NONE ) {
             return false;
         }
         pressed = true;
         if ( bar.isScrubbing() ) {
-            resumeAfterScrub = player.getState() == PcmSoundPlayer.PLAYING;
-            player.pause();
-            player.seek(bar.getPosition());
+            resumeAfterScrub = playerRef.getState() == PcmSoundPlayer.PLAYING;
+            playerRef.pause();
+            playerRef.seek(bar.getPosition());
         }
         return true;
     }
@@ -118,7 +122,7 @@ public class MediaPlayerBarController extends Controller
             return false;
         }
         if ( bar.drag(e.getX(), e.getY()) ) {
-            player.seek(bar.getPosition());
+            playerRef.seek(bar.getPosition());
         }
         return true;
     }
@@ -134,21 +138,21 @@ public class MediaPlayerBarController extends Controller
         pressed = false;
         switch ( bar.release(e.getX(), e.getY()) ) {
             case MediaPlayerBar.PLAY_PAUSE:
-                if ( player.getState() == PcmSoundPlayer.PLAYING ) {
-                    player.pause();
+                if ( playerRef.getState() == PcmSoundPlayer.PLAYING ) {
+                    playerRef.pause();
                 }
                 else {
-                    player.play();
+                    playerRef.play();
                 }
                 break;
             case MediaPlayerBar.STOP:
-                player.stop();
+                playerRef.stop();
                 break;
             case MediaPlayerBar.TRACK:
             case MediaPlayerBar.KNOB:
-                player.seek(bar.getPosition());
+                playerRef.seek(bar.getPosition());
                 if ( resumeAfterScrub ) {
-                    player.play();
+                    playerRef.play();
                 }
                 break;
             default:
@@ -164,7 +168,7 @@ public class MediaPlayerBarController extends Controller
     */
     public boolean processMouseMovedEvent(MouseEvent e)
     {
-        if ( player == null ) {
+        if ( playerRef == null ) {
             return false;
         }
         bar.hover(e.getX(), e.getY());

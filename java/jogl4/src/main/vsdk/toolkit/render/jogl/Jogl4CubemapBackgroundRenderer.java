@@ -117,7 +117,7 @@ public class Jogl4CubemapBackgroundRenderer extends Jogl4ChainedRenderer
             for ( int x = 0; x < image.getXSize(); x++ ) {
                 RGBPixel pixel = new RGBPixel();
                 image.getPixelRgb(x, y, pixel);
-                copy.putPixel(x, y, pixel.r, pixel.g, pixel.b);
+                copy.putPixel(x, y, pixel.getR(), pixel.getG(), pixel.getB());
             }
         }
         return copy;

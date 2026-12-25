@@ -161,6 +161,7 @@ public class KeyEvent extends PresentationElement
     The names of the keys, indexed by their codes (from KEY_NONE, 0, to
     KEY_SCROLLLOCK, without gaps).
     */
+    /// BORROW: constant.
     private static final String[] KEY_NAMES = {
         "KEY_NONE", "KEY_A", "KEY_B", "KEY_C",
         "KEY_D", "KEY_E", "KEY_F", "KEY_G",

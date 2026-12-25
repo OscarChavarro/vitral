@@ -107,12 +107,13 @@ public final class WadArchivePersistence
     public static WadHeader importHeader(PersistenceElement in) throws IOException
     {
         check(() -> in.seek(0), "seek the header");
-        PersistenceLabel directoryLabel = in.startLabel(DIRECTORY_TYPE, "header");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel directoryLabelRef = in.startLabel(DIRECTORY_TYPE, "header");
         final String identification = check(() -> in.readFixedSizeAsciiString(IDENTIFICATION_SIZE),
             "read the header");
         final int count = readInt(in);
         final int directoryPosition = readInt(in);
-        in.endLabel(directoryLabel);
+        in.endLabel(directoryLabelRef);
         if ( count < 0 || directoryPosition < 0 ) {
             throw new IOException("WadArchivePersistence: not a WAD file");
         }
@@ -127,16 +128,18 @@ public final class WadArchivePersistence
         final int count = header.getLumpCount();
         final String identification = header.getIdentification();
         ArrayList<WadLump> lumps = new ArrayList<WadLump>();
-        PersistenceLabel lumpsLabel = in.startLabel(DIRECTORY_TYPE, "lumps");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel lumpsLabelRef = in.startLabel(DIRECTORY_TYPE, "lumps");
         for ( int i = 0; i < count; i++ ) {
-            PersistenceLabel label = in.startLabel(LUMP_TYPE, "lump");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel labelRef = in.startLabel(LUMP_TYPE, "lump");
             final int position = readInt(in);
             final int size = readInt(in);
             final String name = check(() -> in.readFixedSizeAsciiString(NAME_SIZE), "read the directory");
             lumps.add(new WadLump(name, position, size));
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
-        in.endLabel(lumpsLabel);
+        in.endLabel(lumpsLabelRef);
         return new WadDirectory(identification, lumps);
     }
 
@@ -149,6 +152,7 @@ public final class WadArchivePersistence
         if ( lump.getSize() <= 0 ) {
             return bytes;
         }
+        /// OWN: used only in this method; released at its end.
         byte[] data = new byte[lump.getSize()];
         check(() -> {
             in.seek(lump.getPosition());

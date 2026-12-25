@@ -93,19 +93,21 @@ public class ScratchVisibilityStrategy {
     }
 
     /**
-Create a scratch software renderer for various operations on clusters
+Create a scratch software renderer for various operations on clusters; it
+replaces the one of the state, if any
 */
-    public static void scratchInit(GalerkinState galerkinState) {
-        galerkinState.setScratchVisibilityWorkspace(new ScratchVisibilityWorkspace(galerkinState.getScratchFrameBufferSize()));
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    public static void scratchInit(GalerkinState galerkinStateRef) {
+        scratchTerminate(galerkinStateRef);
+        galerkinStateRef.setScratchVisibilityWorkspace(new ScratchVisibilityWorkspace(galerkinStateRef.getScratchFrameBufferSize()));
     }
 
     /**
 Terminates scratch rendering
 */
-    public static void scratchTerminate(GalerkinState galerkinState) {
-        if ( galerkinState.getScratchVisibilityWorkspace() != null ) {
-            galerkinState.setScratchVisibilityWorkspace(null);
-        }
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    public static void scratchTerminate(GalerkinState galerkinStateRef) {
+        galerkinStateRef.deleteScratchVisibilityWorkspace();
     }
 
     /**
@@ -117,24 +119,27 @@ into the virtual screen.
 Java adaptation: the C++ port returns a copy of the bounding box; here it is
 the workspace's own, valid until the workspace renders again
 */
+    /// ARENA: `clusterRef`: element of the `GalerkinElementTable` of the state; released with its
+    /// tree by the solver.
+    /// BORROW: `scratchWorkspaceRef`, `galerkinStateRef`: valid during the call.
     public static AxisAlignedBoundingBox scratchRenderElements(
-        GalerkinElement cluster,
+        GalerkinElement clusterRef,
         Vector3Dd eye,
-        ScratchVisibilityWorkspace scratchWorkspace,
-        GalerkinState galerkinState,
+        ScratchVisibilityWorkspace scratchWorkspaceRef,
+        GalerkinState galerkinStateRef,
         double epsilon)
     {
-        AxisAlignedBoundingBox boundingBox = scratchWorkspace.getBounds();
+        AxisAlignedBoundingBox boundingBox = scratchWorkspaceRef.getBounds();
 
-        if ( scratchWorkspace.holdsRendering(cluster, eye) ) {
+        if ( scratchWorkspaceRef.holdsRendering(clusterRef, eye) ) {
             return boundingBox;
         }
 
         // Cache previously rendered cluster and eye point in order to
         // avoid re-rendering the same situation next time
-        scratchWorkspace.setRendering(cluster, eye);
+        scratchWorkspaceRef.setRendering(clusterRef, eye);
 
-        final Vector3Dd center = cluster.midPoint();
+        final Vector3Dd center = clusterRef.midPoint();
         Vector3Dd up = new Vector3Dd(0.0, 0.0, 1.0);
         Vector3Dd viewDirection;
 
@@ -146,15 +151,15 @@ the workspace's own, valid until the workspace renders again
 
         final Matrix4x4d lookAt = lookAtMatrix(eye, center, up, epsilon);
 
-        boundingBox = transformBoundingBox(cluster.getClusterBounds(), lookAt, epsilon);
-        scratchWorkspace.setBounds(boundingBox);
+        boundingBox = transformBoundingBox(clusterRef.getClusterBounds(), lookAt, epsilon);
+        scratchWorkspaceRef.setBounds(boundingBox);
 
-        PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
+        PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspaceRef.getBuffer();
         final Matrix4x4d projection = projectionMatrixFromBoundingBox(boundingBox);
         scratch.setTransform(projection.multiply(lookAt));
 
         // Choose a viewport based on the smallest surface element in the cluster.
-        int viewportSize = (int)((boundingBox.extent(0) * boundingBox.extent(1)) / cluster.getMinimumArea());
+        int viewportSize = (int)((boundingBox.extent(0) * boundingBox.extent(1)) / clusterRef.getMinimumArea());
         if ( viewportSize < 32 ) {
             viewportSize = 32;
         }
@@ -165,7 +170,7 @@ the workspace's own, valid until the workspace renders again
         scratch.clear();
 
         ScratchRenderer leafOperation = new ScratchRenderer(eye, scratch);
-        ClusterTraversalStrategy.traverseAllLeafElements(leafOperation, cluster, galerkinState, epsilon);
+        ClusterTraversalStrategy.traverseAllLeafElements(leafOperation, clusterRef, galerkinStateRef, epsilon);
 
         return boundingBox;
     }
@@ -174,26 +179,28 @@ the workspace's own, valid until the workspace renders again
 After rendering element pointers in the scratch frame buffer, this routine
 computes the average radiance of the virtual screen
 */
-    public static ColorRgb scratchRadiance(ScratchVisibilityWorkspace scratchWorkspace, GalerkinState galerkinState) {
+    /// BORROW: `scratchWorkspaceRef`, `galerkinStateRef`: valid during the call.
+    public static ColorRgb scratchRadiance(ScratchVisibilityWorkspace scratchWorkspaceRef, GalerkinState galerkinStateRef) {
         double[] rad = {0.0, 0.0, 0.0};
 
-        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
+        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspaceRef.getBuffer();
         final RasterRectangle2D viewport = scratch.getViewport();
 
         int nonBackground = 0;
         for ( int y = viewport.getMinY(); y <= viewport.getMaxY(); y++ ) {
             for ( int x = viewport.getMinX(); x <= viewport.getMaxX(); x++ ) {
-                final GalerkinElement element = scratch.getSample(x, y);
-                if ( element != null ) {
-                    if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
-                         galerkinState.isJacobi() ) {
-                        rad[0] += element.getRadiance()[0].getR();
-                        rad[1] += element.getRadiance()[0].getG();
-                        rad[2] += element.getRadiance()[0].getB();
+                /// BORROW: result of `PolygonVisibilityBuffer.getSample`; valid in this method.
+                final GalerkinElement elementRef = scratch.getSample(x, y);
+                if ( elementRef != null ) {
+                    if ( galerkinStateRef.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
+                         galerkinStateRef.isJacobi() ) {
+                        rad[0] += elementRef.getRadiance()[0].getR();
+                        rad[1] += elementRef.getRadiance()[0].getG();
+                        rad[2] += elementRef.getRadiance()[0].getB();
                     } else {
-                        rad[0] += element.getUnShotRadiance()[0].getR();
-                        rad[1] += element.getUnShotRadiance()[0].getG();
-                        rad[2] += element.getUnShotRadiance()[0].getB();
+                        rad[0] += elementRef.getUnShotRadiance()[0].getR();
+                        rad[1] += elementRef.getUnShotRadiance()[0].getG();
+                        rad[2] += elementRef.getUnShotRadiance()[0].getB();
                     }
                     nonBackground++;
                 }
@@ -209,8 +216,9 @@ computes the average radiance of the virtual screen
     }
 
     /** Computes the number of covered samples in the scratch viewport. */
-    public static int scratchNonBackgroundPixels(ScratchVisibilityWorkspace scratchWorkspace) {
-        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
+    /// BORROW: `scratchWorkspaceRef`: valid during the call.
+    public static int scratchNonBackgroundPixels(ScratchVisibilityWorkspace scratchWorkspaceRef) {
+        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspaceRef.getBuffer();
         final RasterRectangle2D viewport = scratch.getViewport();
         int nonBackground = 0;
 
@@ -228,48 +236,54 @@ computes the average radiance of the virtual screen
 Counts, in the workspace, the samples covered by each of the solver's
 top-level surface elements in the last rendering
 */
-    public static void scratchPixelsPerElement(ScratchVisibilityWorkspace scratchWorkspace, GalerkinState galerkinState) {
-        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
+    /// BORROW: `scratchWorkspaceRef`, `galerkinStateRef`: valid during the call.
+    public static void scratchPixelsPerElement(ScratchVisibilityWorkspace scratchWorkspaceRef, GalerkinState galerkinStateRef) {
+        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspaceRef.getBuffer();
         final RasterRectangle2D viewport = scratch.getViewport();
 
-        scratchWorkspace.startCounting();
+        scratchWorkspaceRef.startCounting();
         // Neighbouring samples mostly show the same element: count runs of equal
         // samples and add each run to its element at once
-        GalerkinElement runElement = null;
+        /// BORROW: `elementRef`; valid in this method.
+        GalerkinElement runElementRef = null;
         int runLength = 0;
         for ( int y = viewport.getMinY(); y <= viewport.getMaxY(); y++ ) {
             for ( int x = viewport.getMinX(); x <= viewport.getMaxX(); x++ ) {
-                final GalerkinElement element = scratch.getSample(x, y);
-                if ( element == runElement ) {
+                /// BORROW: result of `PolygonVisibilityBuffer.getSample`; valid in this method.
+                final GalerkinElement elementRef = scratch.getSample(x, y);
+                if ( elementRef == runElementRef ) {
                     runLength++;
                 } else {
-                    addSamples(scratchWorkspace, runElement, runLength, galerkinState);
-                    runElement = element;
+                    addSamples(scratchWorkspaceRef, runElementRef, runLength, galerkinStateRef);
+                    runElementRef = elementRef;
                     runLength = 1;
                 }
             }
         }
-        addSamples(scratchWorkspace, runElement, runLength, galerkinState);
+        addSamples(scratchWorkspaceRef, runElementRef, runLength, galerkinStateRef);
     }
 
     /** Adds the samples of a run showing the element (none for the background) */
+    /// BORROW: `scratchWorkspaceRef`, `elementRef`, `galerkinStateRef`: valid during the call.
     private static void addSamples(
-        ScratchVisibilityWorkspace scratchWorkspace,
-        GalerkinElement element,
+        ScratchVisibilityWorkspace scratchWorkspaceRef,
+        GalerkinElement elementRef,
         int samples,
-        GalerkinState galerkinState)
+        GalerkinState galerkinStateRef)
     {
-        if ( element == null || samples == 0 ) {
+        if ( elementRef == null || samples == 0 ) {
             return;
         }
         // Cluster leaves are the same top-level elements bound to the scene faces.
-        GalerkinElement topLevel = galerkinState.topLevelElement(element.getFaceIndex());
-        scratchWorkspace.addSamples(topLevel, topLevel.getId(), samples);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this method.
+        GalerkinElement topLevelRef = galerkinStateRef.topLevelElement(elementRef.getFaceIndex());
+        scratchWorkspaceRef.addSamples(topLevelRef, topLevelRef.getId(), samples);
     }
 
     /** Area of the virtual screen that one sample of the last rendering covers */
-    public static double scratchPixelArea(AxisAlignedBoundingBox boundingBox, ScratchVisibilityWorkspace scratchWorkspace) {
-        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspace.getBuffer();
+    /// BORROW: `scratchWorkspaceRef`: valid during the call.
+    public static double scratchPixelArea(AxisAlignedBoundingBox boundingBox, ScratchVisibilityWorkspace scratchWorkspaceRef) {
+        final PolygonVisibilityBuffer<GalerkinElement> scratch = scratchWorkspaceRef.getBuffer();
         return boundingBox.extent(0) * boundingBox.extent(1) /
             (double)(scratch.getViewportWidth() * scratch.getViewportHeight());
     }

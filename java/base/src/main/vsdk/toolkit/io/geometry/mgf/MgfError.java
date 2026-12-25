@@ -18,6 +18,7 @@ public final class MgfError {
     public static final int MGF_NUMBER_OF_ERRORS = 13;
 
     // Numbered as Ward's parser; this reader does not give codes 10 and 11
+    /// BORROW: constant.
     private static final String[] MESSAGES = {
         "No error",
         "Unknown entity",

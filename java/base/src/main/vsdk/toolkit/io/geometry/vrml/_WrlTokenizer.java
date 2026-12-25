@@ -19,7 +19,8 @@ are; here they are decoded as UTF-8 (VRML 97, 4.3) into Java strings, which
 public class _WrlTokenizer {
     private static final int BUFFER_SIZE = 8192;
 
-    private PersistenceElement source;
+    /// BORROW: data of the caller of the parser; must outlive this tokenizer.
+    private PersistenceElement sourceRef;
 
     private byte[] buffer;
 
@@ -60,7 +61,7 @@ public class _WrlTokenizer {
                 return;
             }
             try {
-                source.readBytes(buffer, 0, count);
+                sourceRef.readBytes(buffer, 0, count);
             }
             catch ( IOException e ) {
                 readFailed = true;
@@ -74,7 +75,7 @@ public class _WrlTokenizer {
         while ( bufferLength < BUFFER_SIZE ) {
             int value;
             try {
-                value = source.readUInt8();
+                value = sourceRef.readUInt8();
             }
             catch ( EOFException e ) {
                 exhausted = true;
@@ -224,9 +225,10 @@ public class _WrlTokenizer {
         return c >= '0' && c <= '9';
     }
 
-    public _WrlTokenizer(PersistenceElement inSource)
+    /// BORROW: `inSourceRef`: data of the caller of the parser; must outlive this tokenizer.
+    public _WrlTokenizer(PersistenceElement inSourceRef)
     {
-        this.source = inSource;
+        this.sourceRef = inSourceRef;
         this.bufferLength = 0;
         this.bufferPosition = 0;
         this.remaining = 0;
@@ -237,10 +239,10 @@ public class _WrlTokenizer {
         this.lookahead = new _WrlToken();
         this.hasLookahead = false;
         this.buffer = new byte[BUFFER_SIZE];
-        if ( source != null && source.isSeekable() ) {
+        if ( sourceRef != null && sourceRef.isSeekable() ) {
             try {
-                long size = source.length();
-                long offset = source.position();
+                long size = sourceRef.length();
+                long offset = sourceRef.position();
                 if ( size >= 0 ) {
                     lengthKnown = true;
                     remaining = size - offset;
@@ -250,7 +252,7 @@ public class _WrlTokenizer {
                 lengthKnown = false;
             }
         }
-        if ( source == null ) {
+        if ( sourceRef == null ) {
             exhausted = true;
         }
     }

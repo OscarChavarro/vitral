@@ -17,12 +17,13 @@ public class _GeometricStrictFaceIntersectionsStrategy
     [MANT1988].15.2, criterion 3, relying on the geometric tests discussed in
     chapter [MANT1988].13.
     */
+    /// BORROW: `solidRef`: valid during the call.
     @Override
-    public boolean validate(PolyhedralBoundedSolid solid,
+    public boolean validate(PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
         StringBuilder msg)
     {
         return PolyhedralBoundedSolidGeometricValidator
-            .validateFaceIntersectionsStrict(solid, numericContext, msg);
+            .validateFaceIntersectionsStrict(solidRef, numericContext, msg);
     }
 }

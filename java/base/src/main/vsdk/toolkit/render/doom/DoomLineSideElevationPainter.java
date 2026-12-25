@@ -94,46 +94,48 @@ public final class DoomLineSideElevationPainter
     /**
     Adds what is behind the images of the parts
     */
-    public static void paintBackground(Gizmo2DDrawList out, DoomLineSideElevation elevation, int viewportWidth,
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintBackground(Gizmo2DDrawList outRef, DoomLineSideElevation elevation, int viewportWidth,
                                        int viewportHeight)
     {
         final double scale = getScale(elevation, viewportWidth, viewportHeight);
-        out.addOverlayRectangle(getLeft(elevation, viewportWidth, scale), MARGIN + NAME_HEIGHT,
+        outRef.addOverlayRectangle(getLeft(elevation, viewportWidth, scale), MARGIN + NAME_HEIGHT,
             elevation.getLength() * scale, elevation.getHeight() * scale, BLACK);
         for ( int i = 0; i < elevation.getParts().size(); i++ ) {
             if ( elevation.getParts().get(i).getImage().isEmpty() ) {
                 final double[] r =
                     calculateRectangle(elevation, elevation.getParts().get(i), viewportWidth, viewportHeight);
-                out.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], MISSING);
+                outRef.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], MISSING);
             }
         }
     }
 
     /**
     Adds the frame of the wall, with its name and its size over it
-    @param measurer measures the text as the backend draws it, to keep it in the viewport
+    @param measurerRef measures the text as the backend draws it, to keep it in the viewport
     */
-    public static void paintFrame(Gizmo2DDrawList out, DoomLineSideElevation elevation, int viewportWidth,
-                                  int viewportHeight, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    public static void paintFrame(Gizmo2DDrawList outRef, DoomLineSideElevation elevation, int viewportWidth,
+                                  int viewportHeight, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final double scale = getScale(elevation, viewportWidth, viewportHeight);
         final double left = getLeft(elevation, viewportWidth, scale);
         final double right = viewportWidth - MARGIN;
         final double top = MARGIN + NAME_HEIGHT;
         final double bottom = top + elevation.getHeight() * scale;
-        out.addOverlayLine(left, top, right, top, YELLOW, FRAME_WIDTH);
-        out.addOverlayLine(right, top, right, bottom, YELLOW, FRAME_WIDTH);
-        out.addOverlayLine(right, bottom, left, bottom, YELLOW, FRAME_WIDTH);
-        out.addOverlayLine(left, bottom, left, top, YELLOW, FRAME_WIDTH);
+        outRef.addOverlayLine(left, top, right, top, YELLOW, FRAME_WIDTH);
+        outRef.addOverlayLine(right, top, right, bottom, YELLOW, FRAME_WIDTH);
+        outRef.addOverlayLine(right, bottom, left, bottom, YELLOW, FRAME_WIDTH);
+        outRef.addOverlayLine(left, bottom, left, top, YELLOW, FRAME_WIDTH);
 
         final String name = getName(elevation);
-        final double half = measurer.getTextWidth(name, FONT_SIZE) / 2.0;
+        final double half = measurerRef.getTextWidth(name, FONT_SIZE) / 2.0;
         final double center = (left + right) / 2.0;
-        out.addOverlayLabel(center + half > right ? right - half : center, MARGIN + NAME_HEIGHT / 2.0, name, YELLOW,
+        outRef.addOverlayLabel(center + half > right ? right - half : center, MARGIN + NAME_HEIGHT / 2.0, name, YELLOW,
             FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
-        paintTextureNames(out, elevation, left, calculateTextureNameHeights(elevation, scale), measurer);
+        paintTextureNames(outRef, elevation, left, calculateTextureNameHeights(elevation, scale), measurerRef);
         if ( elevation.getParts().isEmpty() ) {
-            out.addOverlayLabel(center, (top + bottom) / 2.0, OPENING, YELLOW, FONT_SIZE,
+            outRef.addOverlayLabel(center, (top + bottom) / 2.0, OPENING, YELLOW, FONT_SIZE,
                 Gizmo2DDrawList.Alignment.CENTER);
         }
     }
@@ -161,18 +163,19 @@ public final class DoomLineSideElevationPainter
     /**
     Adds the names of the textures of the parts that are seen, at the left of the frame and over black
     */
-    private static void paintTextureNames(Gizmo2DDrawList out, DoomLineSideElevation elevation, double left,
-                                          double[] heights, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `heightsRef`, `measurerRef`: valid during the call.
+    private static void paintTextureNames(Gizmo2DDrawList outRef, DoomLineSideElevation elevation, double left,
+                                          double[] heightsRef, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         for ( int i = DoomMapDynamicState.UPPER; i <= DoomMapDynamicState.LOWER; i++ ) {
-            if ( Double.isNaN(heights[i]) ) {
+            if ( Double.isNaN(heightsRef[i]) ) {
                 continue;
             }
             final String name = elevation.getTextureName(i);
-            final double width = measurer.getTextWidth(name, FONT_SIZE);
+            final double width = measurerRef.getTextWidth(name, FONT_SIZE);
             final double right = left - NAME_GAP;
-            out.addOverlayRectangle(right - width - 4.0, heights[i] - NAME_STEP / 2.0, width + 8.0, NAME_STEP, BLACK);
-            out.addOverlayLabel(right - width / 2.0, heights[i], name, YELLOW, FONT_SIZE,
+            outRef.addOverlayRectangle(right - width - 4.0, heightsRef[i] - NAME_STEP / 2.0, width + 8.0, NAME_STEP, BLACK);
+            outRef.addOverlayLabel(right - width / 2.0, heightsRef[i], name, YELLOW, FONT_SIZE,
                 Gizmo2DDrawList.Alignment.CENTER);
         }
     }

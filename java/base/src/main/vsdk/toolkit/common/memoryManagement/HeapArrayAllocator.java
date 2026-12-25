@@ -8,6 +8,7 @@ filled with zeros. Stateless, so one instance serves every object and
 thread.
 */
 public final class HeapArrayAllocator implements ArrayAllocator {
+    /// OWN: the only allocator of this class, without state; lives as long as the program.
     private static final HeapArrayAllocator INSTANCE = new HeapArrayAllocator();
 
     private HeapArrayAllocator()
@@ -15,6 +16,7 @@ public final class HeapArrayAllocator implements ArrayAllocator {
     }
 
     /** @return the instance shared by every object (it has no state) */
+    /// BORROW (return): static object of the class; valid during the whole program.
     public static HeapArrayAllocator getInstance()
     {
         return INSTANCE;

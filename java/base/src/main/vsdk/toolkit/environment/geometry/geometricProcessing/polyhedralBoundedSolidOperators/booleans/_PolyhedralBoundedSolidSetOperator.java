@@ -55,14 +55,15 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     /**
     Procedure `updmaxnames` functionality is described on section
     [MANT1988].15.4. This method increments the face and vertex
-    identifiers of `solidToUpdate` so that they do not overlap with
-    `referenceSolid` identifiers.
+    identifiers of `solidToUpdateRef` so that they do not overlap with
+    `referenceSolidRef` identifiers.
     */
-    public static void updmaxnames(PolyhedralBoundedSolid solidToUpdate,
-                                   PolyhedralBoundedSolid referenceSolid)
+    /// BORROW: `solidToUpdateRef`, `referenceSolidRef`: valid during the call.
+    public static void updmaxnames(PolyhedralBoundedSolid solidToUpdateRef,
+                                   PolyhedralBoundedSolid referenceSolidRef)
     {
         _PolyhedralBoundedSolidIdNamespace.updmaxnames(
-            solidToUpdate, referenceSolid);
+            solidToUpdateRef, referenceSolidRef);
     }
 
     /**
@@ -70,45 +71,52 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     (big phase 0).
     Following program [MANT1988].15.2.
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still holds it.
     private static void setOpGenerate(_SetOperationContext ctx,
-                                      PolyhedralBoundedSolid inSolidA,
-                                      PolyhedralBoundedSolid inSolidB)
+                                      PolyhedralBoundedSolid inSolidARef,
+                                      PolyhedralBoundedSolid inSolidBRef)
     {
         _PolyhedralBoundedSolidSetIntersector.GenerationResult generation;
 
         generation = _PolyhedralBoundedSolidSetIntersector.setOpGenerate(
-            inSolidA, inSolidB, ctx.getReachFactor());
+            inSolidARef, inSolidBRef, ctx.getReachFactor());
         ctx.setSonvv(generation.sonvv());
         ctx.setSonva(generation.sonva());
         ctx.setSonvb(generation.sonvb());
     }
 
+    /// BORROW: `solidRef`: valid during the call.
     private static void weldCoincidentVerticesOfOperand(
-        PolyhedralBoundedSolid solid, String name)
+        PolyhedralBoundedSolid solidRef, String name)
     {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context =
-            PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+            PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
 
         if ( PolyhedralBoundedSolidGeometricValidator
-                .validateNoCoincidentVertices(solid, context,
+                .validateNoCoincidentVertices(solidRef, context,
                     new StringBuilder()) ) {
             return;
         }
         int welded = PolyhedralBoundedSolidTopologyEditing
-            .weldCoincidentVertices(solid, context);
+            .weldCoincidentVertices(solidRef, context);
         tracePipelineSummary("setOp operand " + name +
             " had coincident vertices; welded " + welded + " pair(s)");
     }
 
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still holds it.
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid setOp(
-        PolyhedralBoundedSolid inSolidA,
-        PolyhedralBoundedSolid inSolidB,
+        PolyhedralBoundedSolid inSolidARef,
+        PolyhedralBoundedSolid inSolidBRef,
         int op)
     {
-        return setOp(inSolidA, inSolidB, op, false, true, true);
+        return setOp(inSolidARef, inSolidBRef, op, false, true, true);
     }
 
-    private static void debugSolid(PolyhedralBoundedSolid solid, String pattern)
+    /// BORROW: `solidRef`: valid during the call.
+    private static void debugSolid(PolyhedralBoundedSolid solidRef, String pattern)
     {
         System.out.println("**** DEBUGGING SOLID INFORMATION WRITEN TO FILES " +
             pattern + " ****");
@@ -117,7 +125,7 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
             FileOutputStream fos = new FileOutputStream(fd);
             BufferedOutputStream bos = new BufferedOutputStream(fos);
 
-            FilePersistenceElement.writeAsciiLine(bos, solid.toString());
+            FilePersistenceElement.writeAsciiLine(bos, solidRef.toString());
             bos.close();
         }
         catch ( Exception e ) {
@@ -128,18 +136,19 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     /**
     Following program [MANT1988].15.1.
     */
+    /// BORROW: `resRef`: solid of the caller, read or edited in place.
     private static void postProcessResult(
-        PolyhedralBoundedSolid res,
+        PolyhedralBoundedSolid resRef,
         boolean maximizeResultFaces)
     {
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, false);
-        PolyhedralBoundedSolidTopologyEditing.compactIds(res);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(resRef, false);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(resRef);
         if ( maximizeResultFaces ) {
-            PolyhedralBoundedSolidTopologyEditing.maximizeFaces(res);
-            _PolyhedralBoundedSolidSetFinisher.triangulateNonPlanarFaces(res);
-            PolyhedralBoundedSolidTopologyEditing.compactIds(res);
+            PolyhedralBoundedSolidTopologyEditing.maximizeFaces(resRef);
+            _PolyhedralBoundedSolidSetFinisher.triangulateNonPlanarFaces(resRef);
+            PolyhedralBoundedSolidTopologyEditing.compactIds(resRef);
         }
-        PolyhedralBoundedSolidValidationEngine.validateIntermediate(res, false);
+        PolyhedralBoundedSolidValidationEngine.validateIntermediate(resRef, false);
     }
 
     /**
@@ -175,6 +184,7 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     private static final ThreadLocal<ArrayList<String>>
         lastConnectInvariantViolations = new ThreadLocal<ArrayList<String>>();
 
+    /// BORROW (return): element of `lastConnectInvariantViolations`.
     static ArrayList<String> getLastConnectInvariantViolations()
     {
         return lastConnectInvariantViolations.get();
@@ -192,9 +202,10 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         loops in one face mean the hole was moved into the disk (B-01).</li>
     </ul>
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: valid during the call.
     private static ArrayList<String> checkConnectInvariant(
-        PolyhedralBoundedSolid inSolidA,
-        PolyhedralBoundedSolid inSolidB,
+        PolyhedralBoundedSolid inSolidARef,
+        PolyhedralBoundedSolid inSolidBRef,
         _SetOperationContext ctx)
     {
         ArrayList<String> violations = new ArrayList<String>();
@@ -204,8 +215,8 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         }
         collectNullFaceViolations("A", ctx.getSonfa(), violations);
         collectNullFaceViolations("B", ctx.getSonfb(), violations);
-        collectCoincidentLoopViolations("A", inSolidA, ctx.getSonfa(), violations);
-        collectCoincidentLoopViolations("B", inSolidB, ctx.getSonfb(), violations);
+        collectCoincidentLoopViolations("A", inSolidARef, ctx.getSonfa(), violations);
+        collectCoincidentLoopViolations("B", inSolidBRef, ctx.getSonfb(), violations);
         return violations;
     }
 
@@ -219,32 +230,36 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
             return;
         }
         for ( i = 0; i < nullFaces.size(); i++ ) {
-            _PolyhedralBoundedSolidFace f = nullFaces.get(i);
+            /// ARENA: face of the solid's `polygonsList`; released with the solid.
+            _PolyhedralBoundedSolidFace fRef = nullFaces.get(i);
             // A null face collapsed to a single point (only zero-length
             // strut rings, left where the section curve runs straight
             // through a vertex of one face) bounds no section and is
             // discarded by finish; it is not a section-curve face.
-            if ( f.getBoundariesList().size() != 2 && !isPointLikeFace(f) ) {
-                violations.add(label + ": null face " + f.getId() + " has " +
-                    f.getBoundariesList().size() + " loops instead of 2");
+            if ( fRef.getBoundariesList().size() != 2 && !isPointLikeFace(fRef) ) {
+                violations.add(label + ": null face " + fRef.getId() + " has " +
+                    fRef.getBoundariesList().size() + " loops instead of 2");
             }
         }
     }
 
-    private static boolean isPointLikeFace(_PolyhedralBoundedSolidFace f)
+    /// BORROW: `fRef`: valid during the call.
+    private static boolean isPointLikeFace(_PolyhedralBoundedSolidFace fRef)
     {
         Vector3Dd first = null;
         int i;
 
-        for ( i = 0; i < f.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidHalfEdge start =
-                f.getBoundariesList().get(i).getBoundaryStartHalfEdge();
-            _PolyhedralBoundedSolidHalfEdge he = start;
-            if ( start == null ) {
+        for ( i = 0; i < fRef.getBoundariesList().size(); i++ ) {
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge startRef =
+                fRef.getBoundariesList().get(i).getBoundaryStartHalfEdge();
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge heRef = startRef;
+            if ( startRef == null ) {
                 continue;
             }
             do {
-                Vector3Dd p = he.getStartingVertex().getPosition();
+                Vector3Dd p = heRef.getStartingVertex().getPosition();
                 if ( first == null ) {
                     first = p;
                 }
@@ -252,14 +267,15 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
                           numericContext.bigEpsilon() ) {
                     return false;
                 }
-                he = he.next();
-            } while ( he != start );
+                heRef = heRef.next();
+            } while ( heRef != startRef );
         }
         return true;
     }
 
+    /// BORROW: `solidRef`: valid during the call.
     private static void collectCoincidentLoopViolations(String label,
-        PolyhedralBoundedSolid solid,
+        PolyhedralBoundedSolid solidRef,
         ArrayList<_PolyhedralBoundedSolidFace> nullFaces,
         ArrayList<String> violations)
     {
@@ -267,17 +283,18 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         int j;
         int k;
 
-        for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            _PolyhedralBoundedSolidFace f = solid.getPolygonsList().get(i);
-            if ( f.getBoundariesList().size() < 2 ||
-                 (nullFaces != null && nullFaces.contains(f)) ) {
+        for ( i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            /// ARENA: face of the solid's `polygonsList`; released with the solid.
+            _PolyhedralBoundedSolidFace fRef = solidRef.getPolygonsList().get(i);
+            if ( fRef.getBoundariesList().size() < 2 ||
+                 (nullFaces != null && nullFaces.contains(fRef)) ) {
                 continue;
             }
-            for ( j = 0; j < f.getBoundariesList().size(); j++ ) {
-                for ( k = j + 1; k < f.getBoundariesList().size(); k++ ) {
-                    if ( loopsCoincide(f.getBoundariesList().get(j),
-                             f.getBoundariesList().get(k)) ) {
-                        violations.add(label + ": face " + f.getId() +
+            for ( j = 0; j < fRef.getBoundariesList().size(); j++ ) {
+                for ( k = j + 1; k < fRef.getBoundariesList().size(); k++ ) {
+                    if ( loopsCoincide(fRef.getBoundariesList().get(j),
+                             fRef.getBoundariesList().get(k)) ) {
+                        violations.add(label + ": face " + fRef.getId() +
                             " has coincident loops " + j + " and " + k);
                     }
                 }
@@ -285,22 +302,23 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         }
     }
 
-    private static boolean loopsCoincide(_PolyhedralBoundedSolidLoop a,
-        _PolyhedralBoundedSolidLoop b)
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    private static boolean loopsCoincide(_PolyhedralBoundedSolidLoop aRef,
+        _PolyhedralBoundedSolidLoop bRef)
     {
         int i;
         int j;
 
-        if ( a.getHalfEdgesList().size() != b.getHalfEdgesList().size() ||
-             a.getHalfEdgesList().size() < 3 ) {
+        if ( aRef.getHalfEdgesList().size() != bRef.getHalfEdgesList().size() ||
+             aRef.getHalfEdgesList().size() < 3 ) {
             return false;
         }
-        for ( i = 0; i < a.getHalfEdgesList().size(); i++ ) {
-            Vector3Dd p = a.getHalfEdgesList().get(i).getStartingVertex().getPosition();
+        for ( i = 0; i < aRef.getHalfEdgesList().size(); i++ ) {
+            Vector3Dd p = aRef.getHalfEdgesList().get(i).getStartingVertex().getPosition();
             boolean found = false;
-            for ( j = 0; j < b.getHalfEdgesList().size() && !found; j++ ) {
+            for ( j = 0; j < bRef.getHalfEdgesList().size() && !found; j++ ) {
                 found = PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                    p, b.getHalfEdgesList().get(j).getStartingVertex().getPosition(),
+                    p, bRef.getHalfEdgesList().get(j).getStartingVertex().getPosition(),
                     numericContext);
             }
             if ( !found ) {
@@ -318,53 +336,64 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     as small as the usual one are not taken for contacts. Returns a short
     description of the first contact found, or null.
     */
-    static String findNonManifoldContact(PolyhedralBoundedSolid result)
+    /// BORROW: `resultRef`: valid during the call.
+    static String findNonManifoldContact(PolyhedralBoundedSolid resultRef)
     {
         double tolerance = numericContext.epsilon();
-        int nv = result.getVerticesList().size();
-        int ne = result.getEdgesList().size();
+        int nv = resultRef.getVerticesList().size();
+        int ne = resultRef.getEdgesList().size();
         int i;
         int j;
 
         for ( i = 0; i < nv; i++ ) {
-            Vector3Dd p = result.getVerticesList().get(i).getPosition();
+            Vector3Dd p = resultRef.getVerticesList().get(i).getPosition();
             for ( j = i + 1; j < nv; j++ ) {
                 if ( Vector3Dd.distance(p,
-                         result.getVerticesList().get(j).getPosition()) <=
+                         resultRef.getVerticesList().get(j).getPosition()) <=
                      tolerance ) {
                     return "vertices " +
-                        result.getVerticesList().get(i).getId() + " and " +
-                        result.getVerticesList().get(j).getId() +
+                        resultRef.getVerticesList().get(i).getId() + " and " +
+                        resultRef.getVerticesList().get(j).getId() +
                         " coincide at " + p;
                 }
             }
         }
         for ( i = 0; i < ne; i++ ) {
-            _PolyhedralBoundedSolidEdge e = result.getEdgesList().get(i);
+            /// ARENA: edge of the solid's `edgesList`; released with the solid.
+            _PolyhedralBoundedSolidEdge eRef = resultRef.getEdgesList().get(i);
             for ( j = i + 1; j < ne; j++ ) {
-                _PolyhedralBoundedSolidEdge f = result.getEdgesList().get(j);
-                if ( sameEndpoints(e, f) ) {
-                    return "edges " + e.getId() + " and " + f.getId() +
+                /// ARENA: edge of the solid's `edgesList`; released with the solid.
+                _PolyhedralBoundedSolidEdge fRef = resultRef.getEdgesList().get(j);
+                if ( sameEndpoints(eRef, fRef) ) {
+                    return "edges " + eRef.getId() + " and " + fRef.getId() +
                         " join the same points " +
-                        e.getRightHalf().getStartingVertex().getPosition() + " - " +
-                        e.getLeftHalf().getStartingVertex().getPosition();
+                        eRef.getRightHalf().getStartingVertex().getPosition() + " - " +
+                        eRef.getLeftHalf().getStartingVertex().getPosition();
                 }
             }
         }
         return null;
     }
 
-    private static boolean sameEndpoints(_PolyhedralBoundedSolidEdge e,
-        _PolyhedralBoundedSolidEdge f)
+    /// BORROW: `eRef`, `fRef`: valid during the call.
+    private static boolean sameEndpoints(_PolyhedralBoundedSolidEdge eRef,
+        _PolyhedralBoundedSolidEdge fRef)
     {
-        _PolyhedralBoundedSolidVertex e1 = e.getRightHalf().getStartingVertex();
-        _PolyhedralBoundedSolidVertex e2 = e.getLeftHalf().getStartingVertex();
-        _PolyhedralBoundedSolidVertex f1 = f.getRightHalf().getStartingVertex();
-        _PolyhedralBoundedSolidVertex f2 = f.getLeftHalf().getStartingVertex();
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex e1Ref = eRef.getRightHalf().getStartingVertex();
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex e2Ref = eRef.getLeftHalf().getStartingVertex();
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex f1Ref = fRef.getRightHalf().getStartingVertex();
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex f2Ref = fRef.getLeftHalf().getStartingVertex();
 
-        return (e1 == f1 && e2 == f2) || (e1 == f2 && e2 == f1);
+        return (e1Ref == f1Ref && e2Ref == f2Ref) || (e1Ref == f2Ref && e2Ref == f1Ref);
     }
 
+    /// OWN: `result`: result of the operation; returned, or released here when it is rejected with
+    /// an exception.
+    /// OWN (return): the solid of `result`; the caller holds it.
     private static PolyhedralBoundedSolid completeSetOpResult(
         PolyhedralBoundedSolid result,
         String operandADiagnostics,
@@ -423,41 +452,48 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         return "UNKNOWN(" + op + ")";
     }
 
+    /// BORROW: `solidRef`: valid during the call.
     private static String cardinalitiesAndBounds(
-        PolyhedralBoundedSolid solid)
+        PolyhedralBoundedSolid solidRef)
     {
-        if ( solid == null ) {
+        if ( solidRef == null ) {
             return "null";
         }
-        return "{faces=" + solid.getPolygonsList().size() +
-            ", edges=" + solid.getEdgesList().size() +
-            ", vertices=" + solid.getVerticesList().size() +
-            ", bounds=" + java.util.Arrays.toString(solid.getMinMax()) +
+        return "{faces=" + solidRef.getPolygonsList().size() +
+            ", edges=" + solidRef.getEdgesList().size() +
+            ", vertices=" + solidRef.getVerticesList().size() +
+            ", bounds=" + java.util.Arrays.toString(solidRef.getMinMax()) +
             "}";
     }
 
     /**
     Following program [MANT1988].15.1.
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still holds it.
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid setOp(
-        PolyhedralBoundedSolid inSolidA,
-        PolyhedralBoundedSolid inSolidB,
+        PolyhedralBoundedSolid inSolidARef,
+        PolyhedralBoundedSolid inSolidBRef,
         int op, boolean withDebug)
     {
-        return setOp(inSolidA, inSolidB, op, withDebug, true, true);
+        return setOp(inSolidARef, inSolidBRef, op, withDebug, true, true);
     }
 
     /**
     Following program [MANT1988].15.1.
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still holds it.
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid setOp(
-        PolyhedralBoundedSolid inSolidA,
-        PolyhedralBoundedSolid inSolidB,
+        PolyhedralBoundedSolid inSolidARef,
+        PolyhedralBoundedSolid inSolidBRef,
         int op,
         boolean withDebug,
         boolean maximizeResultFaces)
     {
-        return setOp(inSolidA, inSolidB, op, withDebug,
+        return setOp(inSolidARef, inSolidBRef, op, withDebug,
             maximizeResultFaces, true);
     }
 
@@ -468,9 +504,12 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     * @throws IllegalStateException when {@code doStrictValidation} is true
     *     and the completed result fails strict validation
     */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still holds it.
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid setOp(
-        PolyhedralBoundedSolid inSolidA,
-        PolyhedralBoundedSolid inSolidB,
+        PolyhedralBoundedSolid inSolidARef,
+        PolyhedralBoundedSolid inSolidBRef,
         int op,
         boolean withDebug,
         boolean maximizeResultFaces,
@@ -479,7 +518,7 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         lastResultPath.set(null);
         lastConnectInvariantViolations.set(null);
         setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(inSolidA, inSolidB));
+            PolyhedralBoundedSolidNumericPolicy.forSolids(inSolidARef, inSolidBRef));
 
         if ( withDebug ) {
             System.out.println("= [START OF SETOP REPORT] =================================================================================================================================");
@@ -498,40 +537,40 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         String failurePath = null;
         int i;
 
-        operandADiagnostics = cardinalitiesAndBounds(inSolidA);
-        operandBDiagnostics = cardinalitiesAndBounds(inSolidB);
+        operandADiagnostics = cardinalitiesAndBounds(inSolidARef);
+        operandBDiagnostics = cardinalitiesAndBounds(inSolidBRef);
 
         //-----------------------------------------------------------------
         if ( withDebug ) {
-            debugSolid(inSolidA, "outputA_stage00");
-            debugSolid(inSolidB, "outputB_stage00");
+            debugSolid(inSolidARef, "outputA_stage00");
+            debugSolid(inSolidBRef, "outputB_stage00");
         }
 
-        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidA);
-        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidB);
-        PolyhedralBoundedSolidTopologyEditing.maximizeFaces(inSolidA);
-        PolyhedralBoundedSolidTopologyEditing.maximizeFaces(inSolidB);
-        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidA);
-        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidB);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidARef);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidBRef);
+        PolyhedralBoundedSolidTopologyEditing.maximizeFaces(inSolidARef);
+        PolyhedralBoundedSolidTopologyEditing.maximizeFaces(inSolidBRef);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidARef);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidBRef);
         // Operand preparation, on the copies this operation owns: edges
         // shorter than the tolerance are collapsed, so that generate does
         // not meet two vertices at one point. Validation, below, only
         // reads (plan-stage11 Phase C).
-        weldCoincidentVerticesOfOperand(inSolidA, "A");
-        weldCoincidentVerticesOfOperand(inSolidB, "B");
+        weldCoincidentVerticesOfOperand(inSolidARef, "A");
+        weldCoincidentVerticesOfOperand(inSolidBRef, "B");
         // Faces of B inside the tolerance band of a parallel face of A are
         // put on its plane, so that every stage below takes the same
         // decision about them (see the aligner).
         Vector3Dd alignment =
-            _PolyhedralBoundedSolidSetOperandAligner.align(inSolidA,
-                inSolidB);
+            _PolyhedralBoundedSolidSetOperandAligner.align(inSolidARef,
+                inSolidBRef);
         if ( alignment != null ) {
             tracePipelineSummary("setOp operand B moved by " + alignment +
                 " to align faces inside the tolerance band");
         }
         StringBuilder booleanInputMsg = new StringBuilder();
         boolean validInputs = PolyhedralBoundedSolidValidationEngine
-            .validateBooleanInputs(inSolidA, inSolidB, booleanInputMsg);
+            .validateBooleanInputs(inSolidARef, inSolidBRef, booleanInputMsg);
         if ( !validInputs ) {
             throw new InvalidOperandException(
                 "Boolean operands are not valid solids:\n" + booleanInputMsg);
@@ -540,21 +579,23 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
             Logger.reportMessage(null, VSDK.DEBUG, "setOp",
                 "Boolean input pre-processing:\n" + booleanInputMsg);
         }
-        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidA);
-        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidB);
-        updmaxnames(inSolidB, inSolidA);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidARef);
+        PolyhedralBoundedSolidTopologyEditing.compactIds(inSolidBRef);
+        updmaxnames(inSolidBRef, inSolidARef);
         if ( withDebug ) {
-            debugSolid(inSolidA, "outputA_stage01");
-            debugSolid(inSolidB, "outputB_stage01");
+            debugSolid(inSolidARef, "outputA_stage01");
+            debugSolid(inSolidBRef, "outputB_stage01");
         }
 
         // Generate and classify edit the operands (vertices on edges and
         // faces, null edges), so there is a copy of them for what needs
         // them as they are now.
+        /// OWN: used only in this method; released at its end.
         PolyhedralBoundedSolid untouchedA =
-            PolyhedralBoundedSolidStructuralCopy.copy(inSolidA);
+            PolyhedralBoundedSolidStructuralCopy.copy(inSolidARef);
+        /// OWN: used only in this method; released at its end.
         PolyhedralBoundedSolid untouchedB =
-            PolyhedralBoundedSolidStructuralCopy.copy(inSolidB);
+            PolyhedralBoundedSolidStructuralCopy.copy(inSolidBRef);
 
         // When the operands are almost, but not quite, in contact over some
         // area, a part of its corners can be inside the reach and the rest
@@ -563,9 +604,9 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         PolyhedralBoundedSolidOperationException failure = null;
         for ( i = 0; i < REACH_FACTORS.length; i++ ) {
             try {
-                return runPipeline(i == 0 ? inSolidA :
+                return runPipeline(i == 0 ? inSolidARef :
                         PolyhedralBoundedSolidStructuralCopy.copy(untouchedA),
-                    i == 0 ? inSolidB :
+                    i == 0 ? inSolidBRef :
                         PolyhedralBoundedSolidStructuralCopy.copy(untouchedB),
                     untouchedA, untouchedB, op, REACH_FACTORS[i],
                     operandADiagnostics, operandBDiagnostics, withDebug,
@@ -585,11 +626,16 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
     }
 
     /** One attempt, with one reach. It uses up the two operands. */
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand of the caller, used up: only pieces are left
+    /// in it; the caller still holds it.
+    /// BORROW: `untouchedARef`, `untouchedBRef`: untouched copy owned by `setOp`; valid during the
+    /// call.
+    /// OWN (return): new solid; the caller holds it.
     private static PolyhedralBoundedSolid runPipeline(
-        PolyhedralBoundedSolid inSolidA,
-        PolyhedralBoundedSolid inSolidB,
-        PolyhedralBoundedSolid untouchedA,
-        PolyhedralBoundedSolid untouchedB,
+        PolyhedralBoundedSolid inSolidARef,
+        PolyhedralBoundedSolid inSolidBRef,
+        PolyhedralBoundedSolid untouchedARef,
+        PolyhedralBoundedSolid untouchedBRef,
         int op,
         double reachFactor,
         String operandADiagnostics,
@@ -598,29 +644,30 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         boolean maximizeResultFaces,
         boolean doStrictValidation)
     {
+        /// OWN: handed to `completeSetOpResult`, returned to the caller.
         PolyhedralBoundedSolid res = new PolyhedralBoundedSolid();
         String resultPath = "normal-pipeline";
         _SetOperationContext ctx = new _SetOperationContext(reachFactor);
 
         ctx.setSonea(new ArrayList<_PolyhedralBoundedSolidEdge>());
         ctx.setSoneb(new ArrayList<_PolyhedralBoundedSolidEdge>());
-        setIdNamespace(new _PolyhedralBoundedSolidIdNamespace(inSolidA,
-            inSolidB));
+        setIdNamespace(new _PolyhedralBoundedSolidIdNamespace(inSolidARef,
+            inSolidBRef));
         setNumericContext(
-            PolyhedralBoundedSolidNumericPolicy.forSolids(inSolidA, inSolidB));
+            PolyhedralBoundedSolidNumericPolicy.forSolids(inSolidARef, inSolidBRef));
 
         lastResultPath.set(resultPath);
-        setOpGenerate(ctx, inSolidA, inSolidB);
+        setOpGenerate(ctx, inSolidARef, inSolidBRef);
 
         if ( withDebug ) {
-            debugSolid(inSolidA, "outputA_stage02");
-            debugSolid(inSolidB, "outputB_stage02");
+            debugSolid(inSolidARef, "outputA_stage02");
+            debugSolid(inSolidBRef, "outputB_stage02");
         }
 
         // Big phases 1 and 2 ([MANT1988] Sec. 15.5 and 15.6)
         try {
             _PolyhedralBoundedSolidSetNeighborhoodClassifier.classify(op,
-                inSolidA, inSolidB, ctx);
+                inSolidARef, inSolidBRef, ctx);
         }
         catch ( NonManifoldBooleanResultException e ) {
             lastResultPath.set(REJECTED_NON_MANIFOLD_PATH);
@@ -628,8 +675,8 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         }
 
         if ( withDebug ) {
-            debugSolid(inSolidA, "outputA_stage03");
-            debugSolid(inSolidB, "outputB_stage03");
+            debugSolid(inSolidARef, "outputA_stage03");
+            debugSolid(inSolidBRef, "outputB_stage03");
         }
 
         // [MANT1988] Sec. 15.4: without null edges the surfaces do not cross
@@ -638,12 +685,12 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         if ( ctx.getSonea().isEmpty() ) {
             lastResultPath.set("no-intersection-after-classify");
             _PolyhedralBoundedSolidSetFinisher.finishWithoutCurve(
-                PolyhedralBoundedSolidStructuralCopy.copy(untouchedA),
-                PolyhedralBoundedSolidStructuralCopy.copy(untouchedB), res,
+                PolyhedralBoundedSolidStructuralCopy.copy(untouchedARef),
+                PolyhedralBoundedSolidStructuralCopy.copy(untouchedBRef), res,
                 op);
             if ( op == INTERSECTION && res.getPolygonsList().size() == 0 ) {
                 _PolyhedralBoundedSolidSetNonIntersectingClassifier
-                    .appendContactLaminae(untouchedA, untouchedB, res);
+                    .appendContactLaminae(untouchedARef, untouchedBRef, res);
             }
             return completeSetOpResult(res, operandADiagnostics,
                 operandBDiagnostics, op,
@@ -654,22 +701,22 @@ public class _PolyhedralBoundedSolidSetOperator extends _PolyhedralBoundedSolidO
         // Big phase 3 ([MANT1988] Sec. 15.7)
         _PolyhedralBoundedSolidSetNullEdgesConnector.connect(ctx);
         lastConnectInvariantViolations.set(
-            checkConnectInvariant(inSolidA, inSolidB, ctx));
+            checkConnectInvariant(inSolidARef, inSolidBRef, ctx));
 
         if ( withDebug ) {
-            debugSolid(inSolidA, "outputA_stage05");
-            debugSolid(inSolidB, "outputB_stage05");
+            debugSolid(inSolidARef, "outputA_stage05");
+            debugSolid(inSolidBRef, "outputB_stage05");
         }
 
         // [MANT1988] Sec. 15.8: finish builds the result from the null
         // faces. Every answer comes from this pipeline; there is no
         // shape-specific fallback behind it.
-        _PolyhedralBoundedSolidSetFinisher.finish(inSolidA, inSolidB,
-            untouchedA, untouchedB, res, op, ctx);
+        _PolyhedralBoundedSolidSetFinisher.finish(inSolidARef, inSolidBRef,
+            untouchedARef, untouchedBRef, res, op, ctx);
 
         if ( withDebug ) {
-            debugSolid(inSolidA, "outputA_stage06");
-            debugSolid(inSolidB, "outputB_stage06");
+            debugSolid(inSolidARef, "outputA_stage06");
+            debugSolid(inSolidBRef, "outputB_stage06");
             debugSolid(res, "outputR_stage06");
         }
 

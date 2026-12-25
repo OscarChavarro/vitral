@@ -75,122 +75,156 @@ public final class GeometryTessellator
     //= Dispatch ===========================================================
 
     /**
-    @param geometry a geometry
+    @param geometryRef a geometry
     @return a string that identifies its mesh, or null if it is not
     tessellated here
     */
-    public static String meshKey(Geometry geometry)
+    /// BORROW: `geometryRef`: valid during the call.
+    public static String meshKey(Geometry geometryRef)
     {
-        if ( geometry instanceof Cone c ) {
-            return coneMeshKey(c);
+        /// BORROW: `cRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Cone cRef ) {
+            return coneMeshKey(cRef);
         }
-        if ( geometry instanceof Arrow a ) {
-            return arrowMeshKey(a);
+        /// BORROW: `aRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Arrow aRef ) {
+            return arrowMeshKey(aRef);
         }
-        if ( geometry instanceof Box b ) {
-            return boxMeshKey(b);
+        /// BORROW: `bRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Box bRef ) {
+            return boxMeshKey(bRef);
         }
-        if ( geometry instanceof Torus t ) {
-            return torusMeshKey(t);
+        /// BORROW: `tRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Torus tRef ) {
+            return torusMeshKey(tRef);
         }
-        if ( geometry instanceof Tube t ) {
-            return tubeMeshKey(t);
+        /// BORROW: `tRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Tube tRef ) {
+            return tubeMeshKey(tRef);
         }
-        if ( geometry instanceof Prism p ) {
-            return prismMeshKey(p);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Prism pRef ) {
+            return prismMeshKey(pRef);
         }
-        if ( geometry instanceof TriangleMesh m ) {
-            return triangleMeshMeshKey(m);
+        /// BORROW: `mRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof TriangleMesh mRef ) {
+            return triangleMeshMeshKey(mRef);
         }
-        if ( geometry instanceof QuadMesh m ) {
-            return quadMeshMeshKey(m);
+        /// BORROW: `mRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof QuadMesh mRef ) {
+            return quadMeshMeshKey(mRef);
         }
-        if ( geometry instanceof TriangleStripMesh m ) {
-            return triangleStripMeshMeshKey(m);
+        /// BORROW: `mRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof TriangleStripMesh mRef ) {
+            return triangleStripMeshMeshKey(mRef);
         }
-        if ( geometry instanceof FunctionalExplicitSurface f ) {
-            return functionalExplicitSurfaceMeshKey(f);
+        /// BORROW: `fRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof FunctionalExplicitSurface fRef ) {
+            return functionalExplicitSurfaceMeshKey(fRef);
         }
-        if ( geometry instanceof ParametricBiCubicPatch p ) {
-            return parametricBiCubicPatchMeshKey(p);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof ParametricBiCubicPatch pRef ) {
+            return parametricBiCubicPatchMeshKey(pRef);
         }
-        if ( geometry instanceof SubdividedBezierPatch p ) {
-            return subdividedBezierPatchMeshKey(p);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof SubdividedBezierPatch pRef ) {
+            return subdividedBezierPatchMeshKey(pRef);
         }
-        if ( geometry instanceof InfinitePlane p ) {
-            return infinitePlaneMeshKey(p);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof InfinitePlane pRef ) {
+            return infinitePlaneMeshKey(pRef);
         }
-        if ( geometry instanceof VoxelVolume v ) {
-            return voxelVolumeMeshKey(v);
+        /// BORROW: `vRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof VoxelVolume vRef ) {
+            return voxelVolumeMeshKey(vRef);
         }
-        if ( geometry instanceof QuadricSurface q ) {
-            return quadricSurfaceMeshKey(q);
+        /// BORROW: `qRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof QuadricSurface qRef ) {
+            return quadricSurfaceMeshKey(qRef);
         }
-        if ( geometry instanceof ImplicitSolid s ) {
-            return implicitSolidMeshKey(s);
+        /// BORROW: `sRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof ImplicitSolid sRef ) {
+            return implicitSolidMeshKey(sRef);
         }
-        if ( geometry instanceof HeightFieldSolid h ) {
-            return heightFieldSolidMeshKey(h);
+        /// BORROW: `hRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof HeightFieldSolid hRef ) {
+            return heightFieldSolidMeshKey(hRef);
         }
         return null;
     }
 
     /**
-    @param geometry a geometry
+    @param geometryRef a geometry
     @param withTangentFrames true to build the tangents and binormals
     @return its triangle arrays, or null if it is not tessellated here or it
     can not be tessellated
     */
+    /// BORROW: `geometryRef`: the geometry of the caller; only read during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellate(
-        Geometry geometry, boolean withTangentFrames)
+        Geometry geometryRef, boolean withTangentFrames)
     {
-        if ( geometry instanceof Cone c ) {
-            return tessellateCone(c, withTangentFrames);
+        /// BORROW: `cRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Cone cRef ) {
+            return tessellateCone(cRef, withTangentFrames);
         }
-        if ( geometry instanceof Arrow a ) {
-            return tessellateArrow(a, SLICES, withTangentFrames);
+        /// BORROW: `aRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Arrow aRef ) {
+            return tessellateArrow(aRef, SLICES, withTangentFrames);
         }
-        if ( geometry instanceof Box b ) {
-            return tessellateBox(b, withTangentFrames);
+        /// BORROW: `bRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Box bRef ) {
+            return tessellateBox(bRef, withTangentFrames);
         }
-        if ( geometry instanceof Torus t ) {
-            return tessellateTorus(t, TORUS_MAJOR_SEGMENTS,
+        /// BORROW: `tRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Torus tRef ) {
+            return tessellateTorus(tRef, TORUS_MAJOR_SEGMENTS,
                 TORUS_MINOR_SEGMENTS, withTangentFrames);
         }
-        if ( geometry instanceof Tube t ) {
-            return tessellateTube(t, withTangentFrames);
+        /// BORROW: `tRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Tube tRef ) {
+            return tessellateTube(tRef, withTangentFrames);
         }
-        if ( geometry instanceof Prism p ) {
-            return tessellatePrism(p, withTangentFrames);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof Prism pRef ) {
+            return tessellatePrism(pRef, withTangentFrames);
         }
-        if ( geometry instanceof TriangleMesh m ) {
-            return tessellateTriangleMesh(m, m.isDoubleSided(),
+        /// BORROW: `mRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof TriangleMesh mRef ) {
+            return tessellateTriangleMesh(mRef, mRef.isDoubleSided(),
                 withTangentFrames);
         }
-        if ( geometry instanceof QuadMesh m ) {
-            return tessellateQuadMesh(m, withTangentFrames);
+        /// BORROW: `mRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof QuadMesh mRef ) {
+            return tessellateQuadMesh(mRef, withTangentFrames);
         }
-        if ( geometry instanceof TriangleStripMesh m ) {
-            return tessellateTriangleStripMesh(m, withTangentFrames);
+        /// BORROW: `mRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof TriangleStripMesh mRef ) {
+            return tessellateTriangleStripMesh(mRef, withTangentFrames);
         }
-        if ( geometry instanceof FunctionalExplicitSurface f ) {
-            return tessellateFunctionalExplicitSurface(f, withTangentFrames);
+        /// BORROW: `fRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof FunctionalExplicitSurface fRef ) {
+            return tessellateFunctionalExplicitSurface(fRef, withTangentFrames);
         }
-        if ( geometry instanceof ParametricBiCubicPatch p ) {
-            return tessellateParametricBiCubicPatch(p, withTangentFrames);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof ParametricBiCubicPatch pRef ) {
+            return tessellateParametricBiCubicPatch(pRef, withTangentFrames);
         }
-        if ( geometry instanceof SubdividedBezierPatch p ) {
-            return tessellateSubdividedBezierPatch(p, withTangentFrames);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof SubdividedBezierPatch pRef ) {
+            return tessellateSubdividedBezierPatch(pRef, withTangentFrames);
         }
-        if ( geometry instanceof InfinitePlane p ) {
-            return tessellateInfinitePlane(p, withTangentFrames);
+        /// BORROW: `pRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof InfinitePlane pRef ) {
+            return tessellateInfinitePlane(pRef, withTangentFrames);
         }
-        if ( geometry instanceof VoxelVolume v ) {
-            return tessellateVoxelVolume(v, withTangentFrames);
+        /// BORROW: `vRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof VoxelVolume vRef ) {
+            return tessellateVoxelVolume(vRef, withTangentFrames);
         }
-        if ( geometry instanceof QuadricSurface || geometry instanceof ImplicitSolid ||
-             geometry instanceof HeightFieldSolid ) {
-            return tessellateSolidBoundary(geometry, withTangentFrames);
+        if ( geometryRef instanceof QuadricSurface || geometryRef instanceof ImplicitSolid ||
+             geometryRef instanceof HeightFieldSolid ) {
+            return tessellateSolidBoundary(geometryRef, withTangentFrames);
         }
         return null;
     }
@@ -203,22 +237,25 @@ public final class GeometryTessellator
 
     //= Volumes ============================================================
 
-    public static String coneMeshKey(Cone cone)
+    /// BORROW: `coneRef`: valid during the call.
+    public static String coneMeshKey(Cone coneRef)
     {
-        return "cone/" + cone.getBottomRadius() + "/" + cone.getTopRadius() +
-            "/" + cone.getHeight();
+        return "cone/" + coneRef.getBottomRadius() + "/" + coneRef.getTopRadius() +
+            "/" + coneRef.getHeight();
     }
 
     /**
     @return the side and the caps of the cone (the top one if its radius is
     not zero), `SLICES` divisions around its axis
     */
+    /// BORROW: `coneRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateCone(
-        Cone cone, boolean withTangentFrames)
+        Cone coneRef, boolean withTangentFrames)
     {
-        double r1 = cone.getBottomRadius();
-        double r2 = cone.getTopRadius();
-        double h = cone.getHeight();
+        double r1 = coneRef.getBottomRadius();
+        double r2 = coneRef.getTopRadius();
+        double h = coneRef.getHeight();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
             Math.max(Math.max(r1, r2), h), withTangentFrames);
 
@@ -230,10 +267,11 @@ public final class GeometryTessellator
         return builder.buildArrays();
     }
 
-    public static String arrowMeshKey(Arrow arrow)
+    /// BORROW: `arrowRef`: valid during the call.
+    public static String arrowMeshKey(Arrow arrowRef)
     {
-        return "arrow/" + arrow.getBaseLength() + "/" + arrow.getHeadLength() +
-            "/" + arrow.getBaseRadius() + "/" + arrow.getHeadRadius();
+        return "arrow/" + arrowRef.getBaseLength() + "/" + arrowRef.getHeadLength() +
+            "/" + arrowRef.getBaseRadius() + "/" + arrowRef.getHeadRadius();
     }
 
     /**
@@ -242,13 +280,15 @@ public final class GeometryTessellator
     @return the base cylinder (side and bottom cap) and the head cone (side
     and the ring under it) of the arrow
     */
+    /// BORROW: `arrowRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateArrow(
-        Arrow arrow, int slices, boolean withTangentFrames)
+        Arrow arrowRef, int slices, boolean withTangentFrames)
     {
-        double h1 = arrow.getBaseLength();
-        double h2 = arrow.getHeadLength();
-        double r1 = arrow.getBaseRadius();
-        double r2 = arrow.getHeadRadius();
+        double h1 = arrowRef.getBaseLength();
+        double h2 = arrowRef.getHeadLength();
+        double r1 = arrowRef.getBaseRadius();
+        double r2 = arrowRef.getHeadRadius();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(h1 + h2,
             withTangentFrames);
 
@@ -259,24 +299,29 @@ public final class GeometryTessellator
         return builder.buildArrays();
     }
 
-    public static String boxMeshKey(Box box)
+    /// BORROW: `boxRef`: valid during the call.
+    public static String boxMeshKey(Box boxRef)
     {
-        Vector3Dd[] bounds = box.getRawBounds();
-        return "box/" + bounds[0].x() + "/" + bounds[0].y() + "/" +
-            bounds[0].z() + "/" + bounds[1].x() + "/" + bounds[1].y() + "/" +
-            bounds[1].z();
+        /// BORROW: result of `Box.getRawBounds`; valid in this method.
+        Vector3Dd[] boundsRef = boxRef.getRawBounds();
+        return "box/" + boundsRef[0].x() + "/" + boundsRef[0].y() + "/" +
+            boundsRef[0].z() + "/" + boundsRef[1].x() + "/" + boundsRef[1].y() + "/" +
+            boundsRef[1].z();
     }
 
     /**
     @return the six faces of the box
     */
+    /// BORROW: `boxRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateBox(
-        Box box, boolean withTangentFrames)
+        Box boxRef, boolean withTangentFrames)
     {
-        Vector3Dd size = box.getSize();
-        Vector3Dd[] bounds = box.getRawBounds();
-        double x0 = bounds[0].x(), y0 = bounds[0].y(), z0 = bounds[0].z();
-        double x1 = bounds[1].x(), y1 = bounds[1].y(), z1 = bounds[1].z();
+        Vector3Dd size = boxRef.getSize();
+        /// BORROW: result of `Box.getRawBounds`; valid in this method.
+        Vector3Dd[] boundsRef = boxRef.getRawBounds();
+        double x0 = boundsRef[0].x(), y0 = boundsRef[0].y(), z0 = boundsRef[0].z();
+        double x1 = boundsRef[1].x(), y1 = boundsRef[1].y(), z1 = boundsRef[1].z();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
             Math.max(size.x(), Math.max(size.y(), size.z())), withTangentFrames);
 
@@ -321,9 +366,10 @@ public final class GeometryTessellator
         }
     }
 
-    public static String torusMeshKey(Torus torus)
+    /// BORROW: `torusRef`: valid during the call.
+    public static String torusMeshKey(Torus torusRef)
     {
-        return "torus/" + torus.getMajorRadius() + "/" + torus.getMinorRadius();
+        return "torus/" + torusRef.getMajorRadius() + "/" + torusRef.getMinorRadius();
     }
 
     /**
@@ -333,12 +379,14 @@ public final class GeometryTessellator
     (`TORUS_MINOR_SEGMENTS` for the meshes of `tessellate`)
     @return the surface of the torus, majorSegments x minorSegments quads
     */
+    /// BORROW: `torusRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateTorus(
-        Torus torus, int majorSegments, int minorSegments,
+        Torus torusRef, int majorSegments, int minorSegments,
         boolean withTangentFrames)
     {
-        double bigR = torus.getMajorRadius();
-        double smallR = torus.getMinorRadius();
+        double bigR = torusRef.getMajorRadius();
+        double smallR = torusRef.getMinorRadius();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(bigR + smallR,
             withTangentFrames);
         int nw = majorSegments;
@@ -391,26 +439,29 @@ public final class GeometryTessellator
             Math.cos(v) * Math.sin(w), Math.sin(v));
     }
 
-    public static String tubeMeshKey(Tube tube)
+    /// BORROW: `tubeRef`: valid during the call.
+    public static String tubeMeshKey(Tube tubeRef)
     {
-        return "tube/" + tube.getInternalRadius() + "/" +
-            tube.getExternalRadius() + "/" + tube.getHeight();
+        return "tube/" + tubeRef.getInternalRadius() + "/" +
+            tubeRef.getExternalRadius() + "/" + tubeRef.getHeight();
     }
 
     /**
     @return the walls and caps of the tube (a ring visible from both sides,
     if it is a washer)
     */
+    /// BORROW: `tubeRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateTube(
-        Tube tube, boolean withTangentFrames)
+        Tube tubeRef, boolean withTangentFrames)
     {
-        double ri = tube.getInternalRadius();
-        double re = tube.getExternalRadius();
-        double h = tube.getHeight();
+        double ri = tubeRef.getInternalRadius();
+        double re = tubeRef.getExternalRadius();
+        double h = tubeRef.getHeight();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
             Math.max(re, h), withTangentFrames);
 
-        if ( tube.isWasher() ) {
+        if ( tubeRef.isWasher() ) {
             builder.addDisk(0, ri, re, true, SLICES);
             builder.setDoubleSided(true);
             return builder.buildArrays();
@@ -451,11 +502,12 @@ public final class GeometryTessellator
         }
     }
 
-    public static String prismMeshKey(Prism prism)
+    /// BORROW: `prismRef`: valid during the call.
+    public static String prismMeshKey(Prism prismRef)
     {
-        ArrayList<Vector2Dd> base = prism.getBase();
+        ArrayList<Vector2Dd> base = prismRef.getBase();
         StringBuilder key = new StringBuilder();
-        key.append("prism/").append(prism.getHeight()).append('/')
+        key.append("prism/").append(prismRef.getHeight()).append('/')
             .append(base.size());
         for ( int i = 0; i < base.size(); i++ ) {
             key.append('/').append(base.get(i).x()).append('/')
@@ -468,17 +520,19 @@ public final class GeometryTessellator
     @return the walls and the caps of the prism, or null if it has no valid
     parameters
     */
+    /// BORROW: `prismRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellatePrism(
-        Prism prism, boolean withTangentFrames)
+        Prism prismRef, boolean withTangentFrames)
     {
         ArrayList<Integer> triangles = new ArrayList<Integer>();
-        if ( !prism.hasValidParameters() || prism.triangulateBase(triangles) <= 0 ) {
+        if ( !prismRef.hasValidParameters() || prismRef.triangulateBase(triangles) <= 0 ) {
             return null;
         }
-        ArrayList<Vector2Dd> base = prism.getBase();
+        ArrayList<Vector2Dd> base = prismRef.getBase();
         int n = base.size();
-        double h = prism.getHeight();
-        double r = prism.getCircumradius();
+        double h = prismRef.getHeight();
+        double r = prismRef.getCircumradius();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
             Math.max(2 * r, h), withTangentFrames);
 
@@ -539,20 +593,23 @@ public final class GeometryTessellator
         return builder.buildArrays();
     }
 
-    public static String voxelVolumeMeshKey(VoxelVolume volume)
+    /// BORROW: `volumeRef`: valid during the call.
+    public static String voxelVolumeMeshKey(VoxelVolume volumeRef)
     {
-        return "voxelvolume/" + System.identityHashCode(volume) + "/" +
-            volume.getThreshold();
+        return "voxelvolume/" + System.identityHashCode(volumeRef) + "/" +
+            volumeRef.getThreshold();
     }
 
     /**
     @return the boundary faces of the filled voxels (the volume fills the
     cube from -1 to 1), or null if no voxel is filled
     */
+    /// BORROW: `volumeRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateVoxelVolume(
-        VoxelVolume volume, boolean withTangentFrames)
+        VoxelVolume volumeRef, boolean withTangentFrames)
     {
-        int[] size = { volume.getXSize(), volume.getYSize(), volume.getZSize() };
+        int[] size = { volumeRef.getXSize(), volumeRef.getYSize(), volumeRef.getZSize() };
         double[] step = { 2.0 / size[0], 2.0 / size[1], 2.0 / size[2] };
         TriangleArrayBuilder builder = new TriangleArrayBuilder(2.0,
             withTangentFrames);
@@ -561,7 +618,7 @@ public final class GeometryTessellator
         for ( int z = 0; z < size[2]; z++ ) {
             for ( int y = 0; y < size[1]; y++ ) {
                 for ( int x = 0; x < size[0]; x++ ) {
-                    if ( !volume.isFilled(x, y, z) ) {
+                    if ( !volumeRef.isFilled(x, y, z) ) {
                         continue;
                     }
                     int[] cell = { x, y, z };
@@ -569,7 +626,7 @@ public final class GeometryTessellator
                         for ( int side = -1; side <= 1; side += 2 ) {
                             int[] neighbor = { x, y, z };
                             neighbor[axis] += side;
-                            if ( !volume.isFilled(neighbor[0], neighbor[1],
+                            if ( !volumeRef.isFilled(neighbor[0], neighbor[1],
                                      neighbor[2]) ) {
                                 addVoxelFace(builder, cell, step, axis,
                                     side > 0);
@@ -590,8 +647,9 @@ public final class GeometryTessellator
     Adds the face of a voxel perpendicular to an axis (0: x, 1: y, 2: z),
     on its positive side or not, counterclockwise seen from outside.
     */
-    private static void addVoxelFace(TriangleArrayBuilder builder, int[] cell,
-                                     double[] step, int axis, boolean positive)
+    /// BORROW: `cellRef`, `stepRef`: valid during the call.
+    private static void addVoxelFace(TriangleArrayBuilder builder, int[] cellRef,
+                                     double[] stepRef, int axis, boolean positive)
     {
         // The other two axes, in cyclic order, so u x v points along +axis
         int uAxis = (axis + 1) % 3;
@@ -602,13 +660,13 @@ public final class GeometryTessellator
         double[] n = new double[3];
 
         for ( int i = 0; i < 3; i++ ) {
-            base[i] = cell[i] * step[i] - 1;
+            base[i] = cellRef[i] * stepRef[i] - 1;
         }
         if ( positive ) {
-            base[axis] += step[axis];
+            base[axis] += stepRef[axis];
         }
-        u[uAxis] = step[uAxis];
-        v[vAxis] = step[vAxis];
+        u[uAxis] = stepRef[uAxis];
+        v[vAxis] = stepRef[vAxis];
         n[axis] = positive ? 1 : -1;
 
         Vector3Dd p0 = new Vector3Dd(base[0], base[1], base[2]);
@@ -628,52 +686,59 @@ public final class GeometryTessellator
         }
     }
 
-    public static String quadricSurfaceMeshKey(QuadricSurface quadric)
+    /// BORROW: `quadricRef`: valid during the call.
+    public static String quadricSurfaceMeshKey(QuadricSurface quadricRef)
     {
-        return "quadric/" + keyOf(quadric.squareCoefficients()) + "/" +
-            keyOf(quadric.mixedCoefficients()) + "/" +
-            keyOf(quadric.linearCoefficients()) + "/" +
-            quadric.constantCoefficient() + "/" + SOLID_BOUNDARY_RESOLUTION;
+        return "quadric/" + keyOf(quadricRef.squareCoefficients()) + "/" +
+            keyOf(quadricRef.mixedCoefficients()) + "/" +
+            keyOf(quadricRef.linearCoefficients()) + "/" +
+            quadricRef.constantCoefficient() + "/" + SOLID_BOUNDARY_RESOLUTION;
     }
 
-    public static String implicitSolidMeshKey(ImplicitSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    public static String implicitSolidMeshKey(ImplicitSolid solidRef)
     {
-        if ( solid instanceof BlobSolid b ) {
+        /// BORROW: `bRef`: parameter `solidRef`; valid in this method.
+        if ( solidRef instanceof BlobSolid bRef ) {
             StringBuilder key = new StringBuilder("blob/");
-            key.append(b.getThreshold());
-            for ( long i = 0; i < b.getComponentCount(); i++ ) {
-                BlobComponent c = b.getComponent(i);
+            key.append(bRef.getThreshold());
+            for ( long i = 0; i < bRef.getComponentCount(); i++ ) {
+                BlobComponent c = bRef.getComponent(i);
                 key.append('/').append(keyOf(c.getCenter())).append('/')
                     .append(c.getRadius()).append('/').append(c.getStrength());
             }
             return key.append('/').append(SOLID_BOUNDARY_RESOLUTION).toString();
         }
-        if ( solid instanceof PolynomialSurface p ) {
-            return "polynomial/" + p.getOrder() + "/" +
-                Arrays.toString(p.getCoefficients()) + "/" +
+        /// BORROW: `pRef`: parameter `solidRef`; valid in this method.
+        if ( solidRef instanceof PolynomialSurface pRef ) {
+            return "polynomial/" + pRef.getOrder() + "/" +
+                Arrays.toString(pRef.getCoefficients()) + "/" +
                 SOLID_BOUNDARY_RESOLUTION;
         }
-        return "tessellatedsolid/" + System.identityHashCode(solid) + "/" +
+        return "tessellatedsolid/" + System.identityHashCode(solidRef) + "/" +
             SOLID_BOUNDARY_RESOLUTION;
     }
 
-    public static String heightFieldSolidMeshKey(HeightFieldSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    public static String heightFieldSolidMeshKey(HeightFieldSolid solidRef)
     {
-        return "tessellatedsolid/" + System.identityHashCode(solid) + "/" +
+        return "tessellatedsolid/" + System.identityHashCode(solidRef) + "/" +
             SOLID_BOUNDARY_RESOLUTION;
     }
 
     /**
-    @param geometry solid with no parametric tessellation
+    @param geometryRef solid with no parametric tessellation
     @return the boundary of the solid, built by `SolidBoundaryTessellator`
     with `SOLID_BOUNDARY_RESOLUTION` cells along the longest side of its
     bounds, or null if its bounds can not be determined or it is empty
     */
+    /// BORROW: `geometryRef`: the geometry of the caller; only read during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateSolidBoundary(
-        Geometry geometry, boolean withTangentFrames)
+        Geometry geometryRef, boolean withTangentFrames)
     {
         GeometryBounds bounds = new GeometryBounds();
-        geometry.getBounds(bounds);
+        geometryRef.getBounds(bounds);
         if ( bounds.getKind() == GeometryBounds.Kind.Unbounded ) {
             double c = ImplicitSolid.DEFAULT_CLIPPING_HALF_SIZE;
             bounds.setFinite(new Vector3Dd(-c, -c, -c), new Vector3Dd(c, c, c));
@@ -683,13 +748,14 @@ public final class GeometryTessellator
         }
         SimpleBody body = new SimpleBody();
         // cpp setGeometryReference (borrowed); the same under garbage collection.
-        body.setGeometry(geometry);
+        body.setGeometry(geometryRef);
         SolidBoundaryTessellationReport report = new SolidBoundaryTessellationReport();
         double size = TriangleArrayBuilder.characteristicSize(new double[] {
             bounds.getMinimum().x(), bounds.getMinimum().y(),
             bounds.getMinimum().z(), bounds.getMaximum().x(),
             bounds.getMaximum().y(), bounds.getMaximum().z()});
         // The margin keeps the extreme points of the solid inside the region
+        /// OWN: used only in this method; released at its end.
         TriangleMesh mesh = SolidBoundaryTessellator.tessellate(body,
             bounds.inflated(1e-3 * size), SOLID_BOUNDARY_RESOLUTION, report);
         if ( mesh == null ) {
@@ -701,9 +767,10 @@ public final class GeometryTessellator
 
     //= Surfaces ===========================================================
 
-    public static String triangleMeshMeshKey(TriangleMesh mesh)
+    /// BORROW: `meshRef`: valid during the call.
+    public static String triangleMeshMeshKey(TriangleMesh meshRef)
     {
-        return "trianglemesh/" + System.identityHashCode(mesh);
+        return "trianglemesh/" + System.identityHashCode(meshRef);
     }
 
     /**
@@ -712,20 +779,22 @@ public final class GeometryTessellator
     normals, texture coordinates 0 where it has none), or null if it has no
     vertices or triangles
     */
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateTriangleMesh(
-        TriangleMesh mesh, boolean doubleSided, boolean withTangentFrames)
+        TriangleMesh meshRef, boolean doubleSided, boolean withTangentFrames)
     {
-        if ( mesh.getVertexPositions() == null || mesh.getVertexPositions().length == 0 ||
-             mesh.getTriangleIndexes() == null || mesh.getTriangleIndexes().length == 0 ) {
+        if ( meshRef.getVertexPositions() == null || meshRef.getVertexPositions().length == 0 ||
+             meshRef.getTriangleIndexes() == null || meshRef.getTriangleIndexes().length == 0 ) {
             return null;
         }
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(mesh.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(meshRef.getMinMax()),
             withTangentFrames);
-        double[] p = mesh.getVertexPositions();
-        double[] n = mesh.getVertexNormals();
-        double[] uv = mesh.getVertexUvs();
-        int[] idx = mesh.getTriangleIndexes();
+        double[] p = meshRef.getVertexPositions();
+        double[] n = meshRef.getVertexNormals();
+        double[] uv = meshRef.getVertexUvs();
+        int[] idx = meshRef.getTriangleIndexes();
 
         builder.setDoubleSided(doubleSided);
         for ( int t = 0; t + 2 < idx.length; t += 3 ) {
@@ -751,9 +820,10 @@ public final class GeometryTessellator
         return builder.buildArrays();
     }
 
-    public static String quadMeshMeshKey(QuadMesh mesh)
+    /// BORROW: `meshRef`: valid during the call.
+    public static String quadMeshMeshKey(QuadMesh meshRef)
     {
-        return "quadmesh/" + System.identityHashCode(mesh);
+        return "quadmesh/" + System.identityHashCode(meshRef);
     }
 
     /**
@@ -762,23 +832,25 @@ public final class GeometryTessellator
     null if it has no vertices or quads; quads with indexes out of range are
     skipped
     */
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateQuadMesh(
-        QuadMesh mesh, boolean withTangentFrames)
+        QuadMesh meshRef, boolean withTangentFrames)
     {
-        double[] p = mesh.getVertexPositions();
-        double[] n = mesh.getVertexNormals();
-        double[] uv = mesh.getVertexUvs();
-        int[] idx = mesh.getQuadIndices();
+        double[] p = meshRef.getVertexPositions();
+        double[] n = meshRef.getVertexNormals();
+        double[] uv = meshRef.getVertexUvs();
+        int[] idx = meshRef.getQuadIndices();
         int numVertices = p != null ? p.length / 3 : 0;
 
-        if ( p == null || idx == null || mesh.getNumQuads() <= 0 ) {
+        if ( p == null || idx == null || meshRef.getNumQuads() <= 0 ) {
             return null;
         }
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(mesh.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(meshRef.getMinMax()),
             withTangentFrames);
         builder.setDoubleSided(true);
-        for ( int q = 0; q < mesh.getNumQuads() && 4 * q + 3 < idx.length; q++ ) {
+        for ( int q = 0; q < meshRef.getNumQuads() && 4 * q + 3 < idx.length; q++ ) {
             Vector3Dd[] pos = new Vector3Dd[4];
             Vector3Dd[] nor = new Vector3Dd[4];
             double[] u = new double[4];
@@ -820,9 +892,10 @@ public final class GeometryTessellator
         return builder.buildArrays();
     }
 
-    public static String triangleStripMeshMeshKey(TriangleStripMesh strips)
+    /// BORROW: `stripsRef`: valid during the call.
+    public static String triangleStripMeshMeshKey(TriangleStripMesh stripsRef)
     {
-        return "trianglestripmesh/" + System.identityHashCode(strips);
+        return "trianglestripmesh/" + System.identityHashCode(stripsRef);
     }
 
     /**
@@ -830,17 +903,20 @@ public final class GeometryTessellator
     normal of a triangle where a vertex has no normal; degenerate triangles
     skipped), or null if it has no triangles
     */
+    /// BORROW: `stripsRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateTriangleStripMesh(
-        TriangleStripMesh strips, boolean withTangentFrames)
+        TriangleStripMesh stripsRef, boolean withTangentFrames)
     {
-        TriangleMesh mesh = strips.exportToTriangleMesh();
+        /// OWN: used only in this method; released at its end.
+        TriangleMesh mesh = stripsRef.exportToTriangleMesh();
         if ( mesh == null || mesh.getNumTriangles() <= 0 ) {
             return null;
         }
         double[] p = mesh.getVertexPositions();
         int[] idx = mesh.getTriangleIndexes();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(strips.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(stripsRef.getMinMax()),
             withTangentFrames);
         builder.setDoubleSided(true);
         for ( int t = 0; t + 2 < idx.length; t += 3 ) {
@@ -850,7 +926,7 @@ public final class GeometryTessellator
             for ( int k = 0; k < 3; k++ ) {
                 int i = idx[t + k];
                 pos[k] = new Vector3Dd(p[3 * i], p[3 * i + 1], p[3 * i + 2]);
-                nor[k] = strips.getVertexAt(i).getNormal();
+                nor[k] = stripsRef.getVertexAt(i).getNormal();
             }
             Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(
                 pos[2].subtract(pos[0]));
@@ -868,11 +944,12 @@ public final class GeometryTessellator
         return builder.buildArrays();
     }
 
+    /// BORROW: `surfaceRef`: valid during the call.
     public static String functionalExplicitSurfaceMeshKey(
-        FunctionalExplicitSurface surface)
+        FunctionalExplicitSurface surfaceRef)
     {
-        return "functionalexplicitsurface/" + System.identityHashCode(surface) +
-            "/" + System.identityHashCode(surface.getInternalTriangleMesh());
+        return "functionalexplicitsurface/" + System.identityHashCode(surfaceRef) +
+            "/" + System.identityHashCode(surfaceRef.getInternalTriangleMesh());
     }
 
     /**
@@ -880,25 +957,29 @@ public final class GeometryTessellator
     both sides, with texture coordinates from its x and y bounds, or null if
     it has no valid tessellation (i.e. its function could not be evaluated)
     */
+    /// BORROW: `surfaceRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays
-    tessellateFunctionalExplicitSurface(FunctionalExplicitSurface surface,
+    tessellateFunctionalExplicitSurface(FunctionalExplicitSurface surfaceRef,
                                         boolean withTangentFrames)
     {
-        TriangleMesh mesh = surface.getInternalTriangleMesh();
+        /// BORROW: result of `FunctionalExplicitSurface.getInternalTriangleMesh`; valid in this
+        /// method.
+        TriangleMesh meshRef = surfaceRef.getInternalTriangleMesh();
 
-        if ( mesh == null ) {
+        if ( meshRef == null ) {
             return null;
         }
-        double[] p = mesh.getVertexPositions();
-        double[] n = mesh.getVertexNormals();
-        int[] idx = mesh.getTriangleIndexes();
+        double[] p = meshRef.getVertexPositions();
+        double[] n = meshRef.getVertexNormals();
+        int[] idx = meshRef.getTriangleIndexes();
 
         if ( p == null || idx == null || idx.length < 3 ) {
             return null;
         }
-        double sizeX = surface.getMaxXBound() - surface.getMinXBound();
-        double sizeY = surface.getMaxYBound() - surface.getMinYBound();
-        double sizeZ = surface.getMaxZBound() - surface.getMinZBound();
+        double sizeX = surfaceRef.getMaxXBound() - surfaceRef.getMinXBound();
+        double sizeY = surfaceRef.getMaxYBound() - surfaceRef.getMinYBound();
+        double sizeZ = surfaceRef.getMaxZBound() - surfaceRef.getMinZBound();
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
             Math.max(Math.abs(sizeX), Math.max(Math.abs(sizeY), Math.abs(sizeZ))),
             withTangentFrames);
@@ -916,8 +997,8 @@ public final class GeometryTessellator
                 nor[k] = (n != null && n.length >= 3 * i + 3)
                     ? new Vector3Dd(n[3 * i], n[3 * i + 1], n[3 * i + 2])
                     : null;
-                u[k] = sizeX != 0 ? (pos[k].x() - surface.getMinXBound()) / sizeX : 0;
-                v[k] = sizeY != 0 ? (pos[k].y() - surface.getMinYBound()) / sizeY : 0;
+                u[k] = sizeX != 0 ? (pos[k].x() - surfaceRef.getMinXBound()) / sizeX : 0;
+                v[k] = sizeY != 0 ? (pos[k].y() - surfaceRef.getMinYBound()) / sizeY : 0;
             }
             Vector3Dd face = pos[1].subtract(pos[0]).crossProduct(pos[2].subtract(pos[0]));
 
@@ -942,25 +1023,28 @@ public final class GeometryTessellator
         return builder.buildArrays();
     }
 
+    /// BORROW: `patchRef`: valid during the call.
     public static String parametricBiCubicPatchMeshKey(
-        ParametricBiCubicPatch patch)
+        ParametricBiCubicPatch patchRef)
     {
-        return "parametricbicubicpatch/" + System.identityHashCode(patch) + "/" +
-            patch.getType() + "/" + patch.getApproximationSteps() + "/" +
-            patch.getGeometryMatrixX().hashCode() + "/" +
-            patch.getGeometryMatrixY().hashCode() + "/" +
-            patch.getGeometryMatrixZ().hashCode();
+        return "parametricbicubicpatch/" + System.identityHashCode(patchRef) + "/" +
+            patchRef.getType() + "/" + patchRef.getApproximationSteps() + "/" +
+            patchRef.getGeometryMatrixX().hashCode() + "/" +
+            patchRef.getGeometryMatrixY().hashCode() + "/" +
+            patchRef.getGeometryMatrixZ().hashCode();
     }
 
     /**
     @return the grid of `getApproximationSteps()` x `getApproximationSteps()`
     cells of the patch, visible from both sides
     */
+    /// BORROW: `patchRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays
-    tessellateParametricBiCubicPatch(ParametricBiCubicPatch patch,
+    tessellateParametricBiCubicPatch(ParametricBiCubicPatch patchRef,
                                      boolean withTangentFrames)
     {
-        int steps = Math.max(1, patch.getApproximationSteps());
+        int steps = Math.max(1, patchRef.getApproximationSteps());
         int n = steps + 1;
         Vector3Dd[][] points = new Vector3Dd[n][n];
         Vector3Dd[][] normals = new Vector3Dd[n][n];
@@ -970,13 +1054,13 @@ public final class GeometryTessellator
 
             for ( int j = 0; j < n; j++ ) {
                 double t = (double)j / steps;
-                points[i][j] = patch.evaluate(s, t);
-                normals[i][j] = patch.evaluateNormal(s, t);
+                points[i][j] = patchRef.evaluate(s, t);
+                normals[i][j] = patchRef.evaluateNormal(s, t);
             }
         }
 
         TriangleArrayBuilder builder = new TriangleArrayBuilder(
-            TriangleArrayBuilder.characteristicSize(patch.getMinMax()),
+            TriangleArrayBuilder.characteristicSize(patchRef.getMinMax()),
             withTangentFrames);
 
         builder.setDoubleSided(true);
@@ -1036,10 +1120,11 @@ public final class GeometryTessellator
         return normal;
     }
 
+    /// BORROW: `patchRef`: valid during the call.
     public static String subdividedBezierPatchMeshKey(
-        SubdividedBezierPatch patch)
+        SubdividedBezierPatch patchRef)
     {
-        return "subdividedbezierpatch/" + System.identityHashCode(patch) + "/" +
+        return "subdividedbezierpatch/" + System.identityHashCode(patchRef) + "/" +
             BEZIER_TESSELLATION_STEPS;
     }
 
@@ -1048,11 +1133,14 @@ public final class GeometryTessellator
     `BEZIER_TESSELLATION_STEPS` x `BEZIER_TESSELLATION_STEPS` steps, visible
     from both sides, or null if it can not be tessellated
     */
+    /// BORROW: `patchRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays
-    tessellateSubdividedBezierPatch(SubdividedBezierPatch patch,
+    tessellateSubdividedBezierPatch(SubdividedBezierPatch patchRef,
                                     boolean withTangentFrames)
     {
-        TriangleMesh mesh = BezierPatchTessellator.tessellate(patch,
+        /// OWN: used only in this method; released at its end.
+        TriangleMesh mesh = BezierPatchTessellator.tessellate(patchRef,
             BEZIER_TESSELLATION_STEPS, BEZIER_TESSELLATION_STEPS);
         if ( mesh == null ) {
             return null;
@@ -1060,23 +1148,25 @@ public final class GeometryTessellator
         return tessellateTriangleMesh(mesh, true, withTangentFrames);
     }
 
-    public static String infinitePlaneMeshKey(InfinitePlane plane)
+    /// BORROW: `planeRef`: valid during the call.
+    public static String infinitePlaneMeshKey(InfinitePlane planeRef)
     {
-        return "infiniteplane/" + plane.getA() + "/" + plane.getB() + "/" +
-            plane.getC() + "/" + plane.getD();
+        return "infiniteplane/" + planeRef.getA() + "/" + planeRef.getB() + "/" +
+            planeRef.getC() + "/" + planeRef.getD();
     }
 
     /**
     @return the point of the plane closest to the origin, two orthonormal
     directions (u, v) on it and its normal n, with (u, v, n) right handed
     */
-    public static Vector3Dd[] calculateInfinitePlaneFrame(InfinitePlane plane)
+    /// BORROW: `planeRef`: valid during the call.
+    public static Vector3Dd[] calculateInfinitePlaneFrame(InfinitePlane planeRef)
     {
-        Vector3Dd n = plane.getNormal();
-        double length = Math.sqrt(plane.getA() * plane.getA() +
-            plane.getB() * plane.getB() + plane.getC() * plane.getC());
+        Vector3Dd n = planeRef.getNormal();
+        double length = Math.sqrt(planeRef.getA() * planeRef.getA() +
+            planeRef.getB() * planeRef.getB() + planeRef.getC() * planeRef.getC());
         // The plane is a x + b y + c z + d = 0; (a, b, c) may not be unitary
-        Vector3Dd center = n.multiply(length > 0 ? -plane.getD() / length : 0);
+        Vector3Dd center = n.multiply(length > 0 ? -planeRef.getD() / length : 0);
         Vector3Dd reference = Math.abs(n.z()) < 0.9 ? new Vector3Dd(0, 0, 1) :
             new Vector3Dd(1, 0, 0);
         Vector3Dd u = reference.crossProduct(n).normalized();
@@ -1090,9 +1180,10 @@ public final class GeometryTessellator
     square of side `INFINITE_PLANE_SIZE` shown for the plane, centered at its
     point closest to the origin
     */
-    public static double[] calculateInfinitePlaneShownMinMax(InfinitePlane plane)
+    /// BORROW: `planeRef`: valid during the call.
+    public static double[] calculateInfinitePlaneShownMinMax(InfinitePlane planeRef)
     {
-        Vector3Dd[] frame = calculateInfinitePlaneFrame(plane);
+        Vector3Dd[] frame = calculateInfinitePlaneFrame(planeRef);
         double[] minmax = new double[] {
             Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE,
             -Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE
@@ -1118,10 +1209,12 @@ public final class GeometryTessellator
     @return the square shown for the plane, `INFINITE_PLANE_TILES` x
     `INFINITE_PLANE_TILES` quads, visible from both sides
     */
+    /// BORROW: `planeRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static TriangleArrayBuilder.TriangleArrays tessellateInfinitePlane(
-        InfinitePlane plane, boolean withTangentFrames)
+        InfinitePlane planeRef, boolean withTangentFrames)
     {
-        Vector3Dd[] frame = calculateInfinitePlaneFrame(plane);
+        Vector3Dd[] frame = calculateInfinitePlaneFrame(planeRef);
         Vector3Dd center = frame[0];
         Vector3Dd u = frame[1];
         Vector3Dd v = frame[2];

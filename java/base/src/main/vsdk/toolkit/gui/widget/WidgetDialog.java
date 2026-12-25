@@ -18,6 +18,8 @@ public class WidgetDialog extends WidgetElement {
     private String id;
     private String name;
     private int orientation;
+    /// ARENA: nodes of the element tree of the `Widget` that holds this dialog; released with its
+    /// owner.
     private ArrayList<WidgetElement> widgetElementList;
     /// In the importing from file process, a dialog could be "incomplete",
     /// due to having a variable reference to a variable that is not loaded
@@ -42,6 +44,7 @@ public class WidgetDialog extends WidgetElement {
         private final String labelKey;
         private final String binding;
         private final String action;
+        /// OWN: the elements belong to this object; released with it.
         private final ArrayList<Element> children;
 
         public Element(String kind, String id, String labelKey, String binding,
@@ -67,18 +70,26 @@ public class WidgetDialog extends WidgetElement {
     public void setModal(boolean modal) { this.modal = modal; }
     public List<Element> getElements() { return Collections.unmodifiableList(elements); }
     public void addElement(Element element) { elements.add(element); }
+    /// BORROW (return): element stored in this dialog, or null; valid while the dialog is not
+    /// changed.
     public Element getElementByAction(String action) {
-        for (Element element : elements) {
-            Element found = findAction(element, action);
-            if (found != null) return found;
+        /// BORROW: element of `elements`; valid in this loop.
+        for (Element elementRef : elements) {
+            /// BORROW: result of `WidgetDialog.findAction`; valid in this method.
+            Element foundRef = findAction(elementRef, action);
+            if (foundRef != null) return foundRef;
         }
         return null;
     }
-    private static Element findAction(Element element, String action) {
-        if (action.equals(element.getAction())) return element;
-        for (Element child : element.getChildren()) {
-            Element found = findAction(child, action);
-            if (found != null) return found;
+    /// BORROW: `elementRef`: valid during the call.
+    /// BORROW (return): the parameter `elementRef`, or result of `WidgetDialog.findAction`.
+    private static Element findAction(Element elementRef, String action) {
+        if (action.equals(elementRef.getAction())) return elementRef;
+        /// BORROW: element of the list of `element.getChildren`; valid in this loop.
+        for (Element childRef : elementRef.getChildren()) {
+            /// BORROW: result of `WidgetDialog.findAction`; valid in this method.
+            Element foundRef = findAction(childRef, action);
+            if (foundRef != null) return foundRef;
         }
         return null;
     }

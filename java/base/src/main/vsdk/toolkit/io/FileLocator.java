@@ -22,7 +22,9 @@ public class FileLocator {
         return searchPaths;
     }
 
+    /// OWN (return): new object, or null when no file is found; the caller holds it.
     public File locate(String filename) {
+        /// OWN: used only in this method, returned to the caller.
         File candidate = new File(filename);
         if (candidate.canRead()) {
             return candidate;

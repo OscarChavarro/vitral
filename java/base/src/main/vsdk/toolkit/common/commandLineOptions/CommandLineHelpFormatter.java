@@ -164,9 +164,10 @@ public final class CommandLineHelpFormatter
         if ( !group.hasRequirement() ) {
             return "";
         }
-        final ChoiceOption selector = group.getRequirementSelector();
-        final String value = selector.getChoiceName(group.getRequirementValue());
-        return " (with " + selector.getSpelling() + " " + (value == null ? "" : value) + ")";
+        /// BORROW: result of `CommandLineOptionGroup.getRequirementSelector`; valid in this method.
+        final ChoiceOption selectorRef = group.getRequirementSelector();
+        final String value = selectorRef.getChoiceName(group.getRequirementValue());
+        return " (with " + selectorRef.getSpelling() + " " + (value == null ? "" : value) + ")";
     }
 
     public static void appendHelp(CommandLineParser parser, StringBuilder out)
@@ -223,10 +224,12 @@ public final class CommandLineHelpFormatter
             out.append(group.getTitle());
             out.append("\n\n");
             if ( group.hasRequirement() ) {
-                final ChoiceOption selector = group.getRequirementSelector();
-                final String value = selector.getChoiceName(group.getRequirementValue());
+                /// BORROW: result of `CommandLineOptionGroup.getRequirementSelector`; valid in this
+                /// method.
+                final ChoiceOption selectorRef = group.getRequirementSelector();
+                final String value = selectorRef.getChoiceName(group.getRequirementValue());
                 out.append("Only with `");
-                out.append(selector.getSpelling());
+                out.append(selectorRef.getSpelling());
                 out.append(' ');
                 out.append(value == null ? "" : value);
                 out.append("`.\n\n");

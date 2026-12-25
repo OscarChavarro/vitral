@@ -86,8 +86,9 @@ public class OplSynthesizer implements MidiSynthesizer
         notes.setChannelAudible(channel, audible);
     }
 
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public void render(short[] samples, int firstFrame, int frames)
+    public void render(short[] samplesRef, int firstFrame, int frames)
     {
         for ( int i = firstFrame; i < firstFrame + frames; i++ ) {
             part += step;
@@ -95,8 +96,8 @@ public class OplSynthesizer implements MidiSynthesizer
                 advanceChip();
                 part -= 1.0;
             }
-            samples[2 * i] = toSample(interpolate(leftSide, part));
-            samples[2 * i + 1] = toSample(interpolate(rightSide, part));
+            samplesRef[2 * i] = toSample(interpolate(leftSide, part));
+            samplesRef[2 * i + 1] = toSample(interpolate(rightSide, part));
         }
     }
 
@@ -114,13 +115,14 @@ public class OplSynthesizer implements MidiSynthesizer
     /**
     The curve of Catmull and Rom between the two points in the middle
     */
-    private static double interpolate(double[] points, double t)
+    /// BORROW: `pointsRef`: valid during the call.
+    private static double interpolate(double[] pointsRef, double t)
     {
-        final double slope = 0.5 * (points[2] - points[0]);
-        final double nextSlope = 0.5 * (points[3] - points[1]);
-        final double difference = points[1] - points[2];
+        final double slope = 0.5 * (pointsRef[2] - pointsRef[0]);
+        final double nextSlope = 0.5 * (pointsRef[3] - pointsRef[1]);
+        final double difference = pointsRef[1] - pointsRef[2];
         return (((2.0 * difference + slope + nextSlope) * t - 3.0 * difference - 2.0 * slope - nextSlope) * t + slope) *
-            t + points[1];
+            t + pointsRef[1];
     }
 
     private static short toSample(double value)

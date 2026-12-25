@@ -99,14 +99,16 @@ public class DoomPicture
     /**
     The bytes of each color of the palette, 256 * 3
     */
-    private static void paletteBytes(RGBColorPalette palette, byte[] rgb)
+    /// BORROW: `rgbRef`: valid during the call.
+    private static void paletteBytes(RGBColorPalette palette, byte[] rgbRef)
     {
         for ( int i = 0; i < palette.size() && i < 256; i++ ) {
+            /// OWN: used only in this method; released at its end.
             final ColorRgb color = palette.getColorAt(i);
             if ( color != null ) {
-                rgb[i * 3] = (byte)(int)(color.r() * 255.0 + 0.5);
-                rgb[i * 3 + 1] = (byte)(int)(color.g() * 255.0 + 0.5);
-                rgb[i * 3 + 2] = (byte)(int)(color.b() * 255.0 + 0.5);
+                rgbRef[i * 3] = (byte)(int)(color.r() * 255.0 + 0.5);
+                rgbRef[i * 3 + 1] = (byte)(int)(color.g() * 255.0 + 0.5);
+                rgbRef[i * 3 + 2] = (byte)(int)(color.b() * 255.0 + 0.5);
             }
         }
     }
@@ -114,10 +116,12 @@ public class DoomPicture
     /**
     The colors of the texels in the palette, black where they are transparent
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed exportToRgbImage(RGBColorPalette palette)
     {
         byte[] rgb = new byte[256 * 3];
         paletteBytes(palette, rgb);
+        /// OWN: returned to the caller.
         RGBImageUncompressed image = new RGBImageUncompressed();
         image.init(width, height);
         for ( int y = 0; y < height; y++ ) {
@@ -136,10 +140,12 @@ public class DoomPicture
     /**
     The colors of the texels in the palette, with an alpha of 0 where they are transparent and of 255 elsewhere
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBAImageUncompressed exportToRgbaImage(RGBColorPalette palette)
     {
         byte[] rgb = new byte[256 * 3];
         paletteBytes(palette, rgb);
+        /// OWN: returned to the caller.
         RGBAImageUncompressed image = new RGBAImageUncompressed();
         image.init(width, height);
         for ( int y = 0; y < height; y++ ) {

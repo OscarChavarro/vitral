@@ -39,8 +39,8 @@ public class _ConstrainedTriangulationPlus2 extends _ConstrainedMesh {
     vertex at each position.
     */
     private static class Subconstraint implements Comparable<Subconstraint> {
-        final Vector2Dd first;
-        final Vector2Dd second;
+        private final Vector2Dd first;
+        private final Vector2Dd second;
 
         Subconstraint(Vector2Dd p, Vector2Dd q) {
             first = _PlanarPredicates.compareXY(p, q) < 0 ? p : q;

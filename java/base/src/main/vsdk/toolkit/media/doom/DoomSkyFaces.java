@@ -29,6 +29,7 @@ public class DoomSkyFaces
     public static final int HORIZON_ROW = 100;
     public static final int FOCAL_LENGTH = 160;
 
+    /// OWN: each face released with this object.
     private final RGBAImageUncompressed[] faces;
 
     /**
@@ -37,6 +38,7 @@ public class DoomSkyFaces
     public DoomSkyFaces(DoomPicture sky, RGBColorPalette palette, int size)
     {
         faces = new RGBAImageUncompressed[FACES];
+        /// OWN: used only in this method; released at its end.
         RGBImageUncompressed image = sky.isEmpty() ? null : sky.exportToRgbImage(palette);
         final double pi = Math.acos(-1.0);
         for ( int face = 0; face < FACES; face++ ) {
@@ -59,7 +61,7 @@ public class DoomSkyFaces
                     r = r < 0 ? 0 : (r >= sky.getHeight() ? sky.getHeight() - 1 : r);
                     RGBPixel texel = new RGBPixel();
                     image.getPixelRgb(column, r, texel);
-                    faces[face].putPixel(x, y, texel.r, texel.g, texel.b, (byte)255);
+                    faces[face].putPixel(x, y, texel.getR(), texel.getG(), texel.getB(), (byte)255);
                 }
             }
         }
@@ -91,6 +93,7 @@ public class DoomSkyFaces
     /**
     The face, owned by this object
     */
+    /// BORROW (return): face owned by this object; valid while it lives.
     public RGBAImageUncompressed getFace(int face)
     {
         return faces[face];

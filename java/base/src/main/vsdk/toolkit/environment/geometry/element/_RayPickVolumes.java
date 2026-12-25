@@ -24,7 +24,8 @@ public interface _RayPickVolumes {
     Interval of the line of the ray inside volume `index`.
     @return false when the line misses it
     */
-    boolean pickInterval(int index, Ray ray, double[] start, double[] end);
+    /// BORROW: `startRef`, `endRef`: valid during the call.
+    boolean pickInterval(int index, Ray ray, double[] startRef, double[] endRef);
 
     /** Outward normal of volume `index` at point `p` of its border. */
     Vector3Dd pickNormal(int index, Vector3Dd p);
@@ -32,13 +33,15 @@ public interface _RayPickVolumes {
     /** @return true when the geometry can be queried */
     boolean isPickable();
 
-    default RayFirstHitStatus queryPickFirstHit(Geometry owner, Ray ray, RayCrossingQuery query, RayHit result, RayBoundary boundary)
+    /// BORROW: `ownerRef`: kept in attribute `geometryRef` (see its owner).
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
+    default RayFirstHitStatus queryPickFirstHit(Geometry ownerRef, Ray ray, RayCrossingQuery query, RayHit resultRef, RayBoundary boundaryRef)
     {
-        if ( result != null ) {
-            result.clear();
+        if ( resultRef != null ) {
+            resultRef.clear();
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary());
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary());
         }
         RayFirstHitStatus status = _RayPickIntervals.validate(ray, query);
         if ( status != RayFirstHitStatus.Hit ) {
@@ -61,42 +64,44 @@ public interface _RayPickVolumes {
                 return RayFirstHitStatus.Indeterminate;
             }
             int index = intervals.getBoundaryOwner(k);
-            if ( boundary != null ) {
-                boundary.assign(new RayBoundary(t, owner, false, index));
+            if ( boundaryRef != null ) {
+                boundaryRef.assign(new RayBoundary(t, ownerRef, false, index));
             }
-            if ( result != null ) {
-                result.setHitDistance(t);
-                if ( result.shouldStoreRay() ) {
-                    result.setRay(ray.withT(t));
+            if ( resultRef != null ) {
+                resultRef.setHitDistance(t);
+                if ( resultRef.shouldStoreRay() ) {
+                    resultRef.setRay(ray.withT(t));
                 }
-                fillDetail(index, ray, t, false, result);
+                fillDetail(index, ray, t, false, resultRef);
             }
             return RayFirstHitStatus.Hit;
         }
         return RayFirstHitStatus.Miss;
     }
 
-    default RayFirstHitStatus queryPickSurfaceDetail(Geometry owner, Ray ray, RayBoundary boundary, RayHit hit)
+    /// BORROW: `ownerRef`, `hitRef`: valid during the call.
+    default RayFirstHitStatus queryPickSurfaceDetail(Geometry ownerRef, Ray ray, RayBoundary boundary, RayHit hitRef)
     {
-        if ( hit != null ) {
-            hit.clear();
+        if ( hitRef != null ) {
+            hitRef.clear();
         }
-        if ( hit == null || boundary.getGeometry() != owner || boundary.getSurfaceIndex() < 0 ||
+        if ( hitRef == null || boundary.getGeometry() != ownerRef || boundary.getSurfaceIndex() < 0 ||
              boundary.getSurfaceIndex() >= getPickVolumeCount() || !Double.isFinite(boundary.getT()) ) {
             return RayFirstHitStatus.InvalidInput;
         }
         if ( boundary.getInstanceCount() != 0 ) {
             return RayFirstHitStatus.Unsupported;
         }
-        hit.setHitDistance(boundary.getT());
-        if ( hit.shouldStoreRay() ) {
-            hit.setRay(ray.withT(boundary.getT()));
+        hitRef.setHitDistance(boundary.getT());
+        if ( hitRef.shouldStoreRay() ) {
+            hitRef.setRay(ray.withT(boundary.getT()));
         }
-        fillDetail((int)boundary.getSurfaceIndex(), ray, boundary.getT(), boundary.isNormalReversed(), hit);
+        fillDetail((int)boundary.getSurfaceIndex(), ray, boundary.getT(), boundary.isNormalReversed(), hitRef);
         return RayFirstHitStatus.Hit;
     }
 
-    default RayCrossingSupport emitPickCrossings(Geometry owner, Ray ray, RayCrossingQuery query, RayCrossingSink sink)
+    /// BORROW: `ownerRef`: kept in attribute `geometryRef` (see its owner).
+    default RayCrossingSupport emitPickCrossings(Geometry ownerRef, Ray ray, RayCrossingQuery query, RayCrossingSink sink)
     {
         RayFirstHitStatus status = _RayPickIntervals.validate(ray, query);
         if ( status == RayFirstHitStatus.Unsupported ) {
@@ -115,7 +120,7 @@ public interface _RayPickVolumes {
         for ( int k = 0; k < intervals.getBoundaryCount(); k++ ) {
             double t = intervals.getBoundary(k);
             if ( t >= query.getMinT() && t <= query.getMaxT() ) {
-                RayCrossing event = new RayCrossing(t, owner, RayCrossingKind.Unclassified);
+                RayCrossing event = new RayCrossing(t, ownerRef, RayCrossingKind.Unclassified);
                 event.setSurfaceIndex(intervals.getBoundaryOwner(k));
                 sink.crossing(event);
             }
@@ -124,22 +129,23 @@ public interface _RayPickVolumes {
     }
 
     /** Point and normal of the hit at `t` on volume `index`. */
-    private void fillDetail(int index, Ray ray, double t, boolean normalReversed, RayHit hit)
+    /// BORROW: `hitRef`: valid during the call.
+    private void fillDetail(int index, Ray ray, double t, boolean normalReversed, RayHit hitRef)
     {
-        if ( hit == null || !hit.needsAnySurfaceData() ) {
+        if ( hitRef == null || !hitRef.needsAnySurfaceData() ) {
             return;
         }
-        hit.beginDetailEvaluation();
+        hitRef.beginDetailEvaluation();
         Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
-        if ( hit.needsPoint() ) {
-            hit.setPoint(p);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if ( hitRef.needsPoint() ) {
+            hitRef.setPoint(p);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         Vector3Dd normal = pickNormal(index, p);
-        if ( hit.needsNormal() && normal.length() > 0 ) {
+        if ( hitRef.needsNormal() && normal.length() > 0 ) {
             normal = normal.normalized();
-            hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normalReversed ? normal.multiply(-1) : normal);
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 

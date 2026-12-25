@@ -19,12 +19,13 @@ volume are not judged here.</p>
 public class _GeometricCollapsedLaminaStrategy
     implements _PolyhedralBoundedSolidValidationStrategy
 {
+    /// BORROW: `solidRef`: valid during the call.
     @Override
-    public boolean validate(PolyhedralBoundedSolid solid,
+    public boolean validate(PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
         StringBuilder msg)
     {
         return PolyhedralBoundedSolidGeometricValidator
-            .validateNoCollapsedLaminae(solid, numericContext, msg);
+            .validateNoCollapsedLaminae(solidRef, numericContext, msg);
     }
 }

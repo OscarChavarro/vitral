@@ -4,6 +4,7 @@ Cubic orthonormal basis for the unit square [0, 1]^2
 package vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel;
 
 public final class BasisQuadGalerkin {
+    /// OWN: created by the first `instance`; lives as long as the program.
     private static GalerkinBasis instance;
 
     public static GalerkinBasis instance() {

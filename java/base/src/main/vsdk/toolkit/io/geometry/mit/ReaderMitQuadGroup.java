@@ -37,20 +37,24 @@ public class ReaderMitQuadGroup {
     }
 
     /** Adds the pending faces as one body and returns it, or null when none are pending. */
-    public SimpleBody flush(SimpleScene scene, SimpleMaterial material) {
+    /// BORROW: `sceneRef`, `materialRef`: valid during the call.
+    /// BORROW (return): new body already owned by the scene, or null without quads.
+    public SimpleBody flush(SimpleScene sceneRef, SimpleMaterial materialRef) {
         if (quadIndices.isEmpty()) return null;
         ArrayList<Vertex> meshVertices = new ArrayList<Vertex>();
         for (int i = 0; i < vertices.size(); ++i) meshVertices.add(new Vertex(vertices.get(i)));
+        /// OWN: handed to `geometry`.
         QuadMesh mesh = new QuadMesh();
         mesh.setVertexes(meshVertices.toArray(new Vertex[0]));
         final int quadCount = quadIndices.size() / 4;
         mesh.initQuadArrays(quadCount);
         int[] target = mesh.getQuadIndices();
         for (int i = 0; i < quadIndices.size(); ++i) target[i] = quadIndices.get(i);
+        /// OWN: handed to list `simpleBodies`, returned to the caller.
         SimpleBody body = new SimpleBody();
         body.setGeometry(mesh);
-        body.setMaterial(new SimpleMaterial(material));
-        scene.addBody(body);
+        body.setMaterial(new SimpleMaterial(materialRef));
+        sceneRef.addBody(body);
         quadIndices.clear();
         return body;
     }

@@ -11,7 +11,8 @@ public interface GenericEditorListener
 {
     /**
     Called after a new value has been validated and written to the entity.
-    @param entity the entity that changed
+    @param entityRef the entity that changed
     */
-    void notifyEntityChanged(Entity entity);
+    /// BORROW: `entityRef`: valid during the call.
+    void notifyEntityChanged(Entity entityRef);
 }

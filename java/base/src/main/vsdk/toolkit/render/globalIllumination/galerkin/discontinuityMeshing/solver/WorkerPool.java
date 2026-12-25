@@ -26,10 +26,14 @@ public final class WorkerPool {
 
     private final int numberOfWorkers;
     private final ReentrantLock lock;
+    /// OWN: part of this object; released with it.
     private final Condition workAvailable;
+    /// OWN: part of this object; released with it.
     private final Condition workDone;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<Thread> threads;
-    private Task currentTask; // Of the current generation
+    /// BORROW: task of the caller of `run`; valid until `run` returns; null between runs.
+    private Task currentTaskRef; // Of the current generation
     private long generation;
     private int unfinished; // Pool threads still on the current task
     private boolean stopping;
@@ -43,7 +47,7 @@ public final class WorkerPool {
         workAvailable = lock.newCondition();
         workDone = lock.newCondition();
         threads = new ArrayList<>();
-        currentTask = null;
+        currentTaskRef = null;
         generation = 0;
         unfinished = 0;
         stopping = false;
@@ -95,7 +99,8 @@ public final class WorkerPool {
     private void serve(int worker) {
         long served = 0;
         while ( true ) {
-            final Task task;
+            /// BORROW: `currentTaskRef`; valid in this method.
+            final Task taskRef;
             lock.lock();
             try {
                 while ( !stopping && generation == served ) {
@@ -105,13 +110,13 @@ public final class WorkerPool {
                     return;
                 }
                 served = generation;
-                task = currentTask;
+                taskRef = currentTaskRef;
             }
             finally {
                 lock.unlock();
             }
 
-            task.work(worker);
+            taskRef.work(worker);
 
             lock.lock();
             try {
@@ -127,14 +132,15 @@ public final class WorkerPool {
     }
 
     /** Runs the task on every worker and waits for all of them */
-    public void run(Task task) {
+    /// BORROW: `taskRef`: kept in attribute `currentTaskRef` (see its owner).
+    public void run(Task taskRef) {
         if ( numberOfWorkers == 1 ) {
-            task.work(0);
+            taskRef.work(0);
             return;
         }
         lock.lock();
         try {
-            currentTask = task;
+            currentTaskRef = taskRef;
             unfinished = numberOfWorkers - 1;
             generation++;
             workAvailable.signalAll();
@@ -143,14 +149,14 @@ public final class WorkerPool {
             lock.unlock();
         }
 
-        task.work(0);
+        taskRef.work(0);
 
         lock.lock();
         try {
             while ( unfinished > 0 ) {
                 workDone.awaitUninterruptibly();
             }
-            currentTask = null;
+            currentTaskRef = null;
         }
         finally {
             lock.unlock();

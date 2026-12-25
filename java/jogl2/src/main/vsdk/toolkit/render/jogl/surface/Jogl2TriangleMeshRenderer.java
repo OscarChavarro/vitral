@@ -538,28 +538,28 @@ public class Jogl2TriangleMeshRenderer extends Jogl2Renderer {
             mesh.getVertexAt(t[3*i+2], v2);
 
             if ( !flipNormals ) {
-                gl.glNormal3d(v0.normal.x(), v0.normal.y(), v0.normal.z());
+                gl.glNormal3d(v0.getNormal().x(), v0.getNormal().y(), v0.getNormal().z());
               }
               else {
-                gl.glNormal3d(-v0.normal.x(), -v0.normal.y(), -v0.normal.z());
+                gl.glNormal3d(-v0.getNormal().x(), -v0.getNormal().y(), -v0.getNormal().z());
             }
 
             gl.glTexCoord2d(v0.getU(), v0.getV());
             gl.glVertex3d(v0.getPosition().x(), v0.getPosition().y(), v0.getPosition().z());
             if ( !flipNormals ) {
-                gl.glNormal3d(v1.normal.x(), v1.normal.y(), v1.normal.z());
+                gl.glNormal3d(v1.getNormal().x(), v1.getNormal().y(), v1.getNormal().z());
             }
             else {
-                gl.glNormal3d(-v1.normal.x(), -v1.normal.y(), -v1.normal.z());
+                gl.glNormal3d(-v1.getNormal().x(), -v1.getNormal().y(), -v1.getNormal().z());
             }
 
             gl.glTexCoord2d(v1.getU(), v1.getV());
             gl.glVertex3d(v1.getPosition().x(), v1.getPosition().y(), v1.getPosition().z());
             if ( !flipNormals ) {
-                gl.glNormal3d(v2.normal.x(), v2.normal.y(), v2.normal.z());
+                gl.glNormal3d(v2.getNormal().x(), v2.getNormal().y(), v2.getNormal().z());
               }
               else {
-                gl.glNormal3d(-v2.normal.x(), -v2.normal.y(), -v2.normal.z());
+                gl.glNormal3d(-v2.getNormal().x(), -v2.getNormal().y(), -v2.getNormal().z());
             }
             gl.glTexCoord2d(v2.getU(), v2.getV());
 
@@ -589,28 +589,28 @@ public class Jogl2TriangleMeshRenderer extends Jogl2Renderer {
 
             //-----------------------------------------------------------------
             if ( !flipNormals ) {
-                gl.glNormal3d(v0.normal.x(), v0.normal.y(), v0.normal.z());
+                gl.glNormal3d(v0.getNormal().x(), v0.getNormal().y(), v0.getNormal().z());
               }
               else {
-                gl.glNormal3d(-v0.normal.x(), -v0.normal.y(), -v0.normal.z());
+                gl.glNormal3d(-v0.getNormal().x(), -v0.getNormal().y(), -v0.getNormal().z());
             }
             gl.glVertex3d(v0.getPosition().x(), v0.getPosition().y(), v0.getPosition().z());
 
             //-----------------------------------------------------------------
             if ( !flipNormals ) {
-                gl.glNormal3d(v1.normal.x(), v1.normal.y(), v1.normal.z());
+                gl.glNormal3d(v1.getNormal().x(), v1.getNormal().y(), v1.getNormal().z());
             }
             else {
-                gl.glNormal3d(-v1.normal.x(), -v1.normal.y(), -v1.normal.z());
+                gl.glNormal3d(-v1.getNormal().x(), -v1.getNormal().y(), -v1.getNormal().z());
             }
             gl.glVertex3d(v1.getPosition().x(), v1.getPosition().y(), v1.getPosition().z());
 
             //-----------------------------------------------------------------
             if ( !flipNormals ) {
-                gl.glNormal3d(v2.normal.x(), v2.normal.y(), v2.normal.z());
+                gl.glNormal3d(v2.getNormal().x(), v2.getNormal().y(), v2.getNormal().z());
               }
               else {
-                gl.glNormal3d(-v2.normal.x(), -v2.normal.y(), -v2.normal.z());
+                gl.glNormal3d(-v2.getNormal().x(), -v2.getNormal().y(), -v2.getNormal().z());
             }
             gl.glVertex3d(v2.getPosition().x(), v2.getPosition().y(), v2.getPosition().z());
         }

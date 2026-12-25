@@ -106,46 +106,48 @@ public class SimpleCorridorSample
 
     /**
     Adds the tiles, as triangles, in the order of the class description.
-    @param out sink receiving the triangles
+    @param outRef sink receiving the triangles
     */
-    public void paint(GizmoPrimitiveSink out)
+    /// BORROW: `outRef`: valid during the call.
+    public void paint(GizmoPrimitiveSink outRef)
     {
-        if ( out == null ) {
+        if ( outRef == null ) {
             return;
         }
         ArrayList<Vector3Dd> t = new ArrayList<Vector3Dd>();
 
         addTilesCenter(t, 0, false, 0);
-        flush(out, t, FLOOR_COLOR);
+        flush(outRef, t, FLOOR_COLOR);
         for ( int i = 0; i < 4; i++ ) {
             addTilesLong(t, 90 * i, false, 0);
-            flush(out, t, FLOOR_COLOR);
+            flush(outRef, t, FLOOR_COLOR);
         }
 
         addTilesCenter(t, 0, true, height);
-        flush(out, t, CEILING_COLOR);
+        flush(outRef, t, CEILING_COLOR);
         for ( int i = 0; i < 4; i++ ) {
             addTilesLong(t, 90 * i, true, height);
-            flush(out, t, CEILING_COLOR);
+            flush(outRef, t, CEILING_COLOR);
         }
 
         for ( int i = 0; i < 4; i++ ) {
             addTilesWallA(t, 90 * i);
-            flush(out, t, END_WALL_COLORS[i]);
+            flush(outRef, t, END_WALL_COLORS[i]);
         }
 
         for ( int i = 0; i < 4; i++ ) {
             addTilesWallB(t, 90 * i);
-            flush(out, t, SIDE_WALL_COLOR);
+            flush(outRef, t, SIDE_WALL_COLOR);
             addTilesWallC(t, 90 * i);
-            flush(out, t, SIDE_WALL_COLOR);
+            flush(outRef, t, SIDE_WALL_COLOR);
         }
     }
 
-    private static void flush(GizmoPrimitiveSink out, ArrayList<Vector3Dd> t,
+    /// BORROW: `outRef`: valid during the call.
+    private static void flush(GizmoPrimitiveSink outRef, ArrayList<Vector3Dd> t,
                               ColorRgb color)
     {
-        out.addTriangles(t.toArray(new Vector3Dd[0]), color, 1.0);
+        outRef.addTriangles(t.toArray(new Vector3Dd[0]), color, 1.0);
         t.clear();
     }
 

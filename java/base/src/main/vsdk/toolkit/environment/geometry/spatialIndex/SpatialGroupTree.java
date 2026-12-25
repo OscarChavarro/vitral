@@ -30,6 +30,7 @@ public final class SpatialGroupTree {
     private final ArrayList<Double> groupBoxes;
     private final ArrayList<Boolean> groupBounded;
     private final ArrayList<Integer> groupParent;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<ArrayList<Integer>> groupMembers;
     private final ArrayList<Integer> groupPrimitiveCount;
     private final ArrayList<Boolean> primitiveGrouped;
@@ -37,9 +38,10 @@ public final class SpatialGroupTree {
 
     /**
     @param inPrimitiveBoxes six values per primitive, ids 0 .. n - 1 (copied)
-    @param rootBox six values, or null for an unbounded root group
+    @param rootBoxRef six values, or null for an unbounded root group
     */
-    public SpatialGroupTree(ArrayList<Double> inPrimitiveBoxes, double[] rootBox)
+    /// BORROW: `rootBoxRef`: valid during the call.
+    public SpatialGroupTree(ArrayList<Double> inPrimitiveBoxes, double[] rootBoxRef)
     {
         primitiveBoxes = new ArrayList<>(inPrimitiveBoxes);
         groupBoxes = new ArrayList<>();
@@ -52,16 +54,17 @@ public final class SpatialGroupTree {
         for ( int i = 0; i < numberOfPrimitives; i++ ) {
             primitiveGrouped.add(false);
         }
-        newGroup(-1, rootBox);
+        newGroup(-1, rootBoxRef);
     }
 
-    private int newGroup(int parent, double[] box)
+    /// BORROW: `boxRef`: valid during the call.
+    private int newGroup(int parent, double[] boxRef)
     {
         final int group = groupParent.size();
         for ( int k = 0; k < 6; k++ ) {
-            groupBoxes.add(box != null ? box[k] : 0.0);
+            groupBoxes.add(boxRef != null ? boxRef[k] : 0.0);
         }
-        groupBounded.add(box != null);
+        groupBounded.add(boxRef != null);
         groupParent.add(parent);
         groupMembers.add(new ArrayList<>());
         groupPrimitiveCount.add(0);
@@ -70,15 +73,16 @@ public final class SpatialGroupTree {
 
     /**
     Adds a group as the last member of `parent`.
-    @param box six values, or null for an unbounded group
+    @param boxRef six values, or null for an unbounded group
     @return the id of the new group, or -1 when `parent` is not a group
     */
-    public int addGroup(int parent, double[] box)
+    /// BORROW: `boxRef`: valid during the call.
+    public int addGroup(int parent, double[] boxRef)
     {
         if ( parent < 0 || parent >= getNumberOfGroups() ) {
             return -1;
         }
-        final int group = newGroup(parent, box);
+        final int group = newGroup(parent, boxRef);
         groupMembers.get(parent).add(-group - 1);
         return group;
     }

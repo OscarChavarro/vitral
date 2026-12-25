@@ -39,7 +39,7 @@ This class follows a Singleton design pattern.
  */
 public class ImagePersistence extends FilePersistenceElement
 {
-    public static boolean nativeWarningGiven = false;
+    private static boolean nativeWarningGiven = false;
     private static ArrayList<ImagePersistenceHelper> helpers = null;
 
     static {
@@ -83,6 +83,7 @@ public class ImagePersistence extends FilePersistenceElement
         helpers.add(h);
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static RGBAImageUncompressed importDDSRGBA(File inImageFd)
     {
         try {
@@ -99,8 +100,10 @@ public class ImagePersistence extends FilePersistenceElement
         return createNotAvailableImageRGBA();
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static RGBAImageUncompressed createNotAvailableImageRGBA()
     {
+        /// OWN: returned to the caller.
         RGBAImageUncompressed data;
         data = new RGBAImageUncompressed();
         data.init(256, 256);
@@ -112,8 +115,10 @@ public class ImagePersistence extends FilePersistenceElement
         return data;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static RGBImageUncompressed createNotAvailableImageRGB()
     {
+        /// OWN: returned to the caller.
         RGBImageUncompressed data;
         data = new RGBImageUncompressed();
         data.init(256, 256);
@@ -125,8 +130,10 @@ public class ImagePersistence extends FilePersistenceElement
         return data;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static IndexedColorImageUncompressed createNotAvailableImageIndexedColor()
     {
+        /// OWN: returned to the caller.
         IndexedColorImageUncompressed data;
         data = new IndexedColorImageUncompressed();
         data.init(256, 256);
@@ -138,6 +145,7 @@ public class ImagePersistence extends FilePersistenceElement
         return data;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static RGBImageUncompressed importDDSRGB(File inImageFd)
     {
         try {
@@ -154,6 +162,7 @@ public class ImagePersistence extends FilePersistenceElement
         return createNotAvailableImageRGB();
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static RGBAImageCompressed importDDSCompressed(File inImageFd)
         throws ImageNotRecognizedException, Exception
     {
@@ -194,6 +203,7 @@ public class ImagePersistence extends FilePersistenceElement
         compressedData = new byte[dataSize];
         System.arraycopy(fileData, dataOffset, compressedData, 0, dataSize);
 
+        /// OWN: used only in this method, returned to the caller.
         RGBAImageCompressed image;
         image = new RGBAImageCompressed();
         if ( !image.initCompressed(width, height, compressionFormat, compressedData) ) {
@@ -216,12 +226,13 @@ public class ImagePersistence extends FilePersistenceElement
         return RGBAImageCompressed.COMPRESSION_UNKNOWN;
     }
 
-    private static int readIntLE(byte data[], int offset)
+    /// BORROW: `dataRef`: valid during the call.
+    private static int readIntLE(byte dataRef[], int offset)
     {
-        return (data[offset] & 0xFF) |
-            ((data[offset + 1] & 0xFF) << 8) |
-            ((data[offset + 2] & 0xFF) << 16) |
-            ((data[offset + 3] & 0xFF) << 24);
+        return (dataRef[offset] & 0xFF) |
+            ((dataRef[offset + 1] & 0xFF) << 8) |
+            ((dataRef[offset + 2] & 0xFF) << 16) |
+            ((dataRef[offset + 3] & 0xFF) << 24);
     }
 
     /**
@@ -240,10 +251,12 @@ public class ImagePersistence extends FilePersistenceElement
       - Do not receive a File, but a Stream of bytes
      * @throws vsdk.toolkit.io.image.ImageNotRecognizedException
     */
+    /// OWN (return): new object; the caller holds it.
     public static RGBAImageUncompressed importRGBA(File inImageFd)
         throws ImageNotRecognizedException, Exception
     {
         String type = extractExtensionFromFile(inImageFd);
+        /// OWN: used only in this method, returned to the caller.
         RGBAImageUncompressed retImage;
         retImage = new RGBAImageUncompressed();
 
@@ -306,9 +319,11 @@ public class ImagePersistence extends FilePersistenceElement
         return decoded;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static RGBImageUncompressed toRGB(_DecodedImage decoded, File inImageFd)
         throws ImageNotRecognizedException
     {
+        /// OWN: returned to the caller.
         RGBImageUncompressed image = new RGBImageUncompressed();
         if ( !image.initNoFill(decoded.getWidth(), decoded.getHeight()) ) {
             throw new ImageNotRecognizedException("Not enough memory for the image", inImageFd);
@@ -326,9 +341,11 @@ public class ImagePersistence extends FilePersistenceElement
         return image;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static RGBAImageUncompressed toRGBA(_DecodedImage decoded, File inImageFd)
         throws ImageNotRecognizedException
     {
+        /// OWN: returned to the caller.
         RGBAImageUncompressed image = new RGBAImageUncompressed();
         if ( !image.initNoFill(decoded.getWidth(), decoded.getHeight()) ) {
             throw new ImageNotRecognizedException("Not enough memory for the image", inImageFd);
@@ -389,6 +406,7 @@ public class ImagePersistence extends FilePersistenceElement
         return i < line.length() && line.charAt(i) == '#';
     }
 
+    /// OWN (return): new object; the caller holds it.
     public static RGBImageUncompressed importRGB(InputStream is) throws ImageNotRecognizedException, Exception
     {
         try {
@@ -405,6 +423,7 @@ public class ImagePersistence extends FilePersistenceElement
         return createNotAvailableImageRGB();
     }
 
+    /// OWN (return): new object; the caller holds it.
     public static RGBAImageUncompressed importRGBA(InputStream is) throws ImageNotRecognizedException, Exception
     {
         try {
@@ -437,11 +456,13 @@ public class ImagePersistence extends FilePersistenceElement
       - Do not recieve a File, but a Stream of bytes
     @throws vsdk.toolkit.io.image.ImageNotRecognizedException
     */
+    /// OWN (return): new object; the caller holds it.
     @SuppressWarnings("unchecked")
     public static <T extends Image> T importRGB(File inImageFd)
         throws ImageNotRecognizedException, Exception
     {
         String type = extractExtensionFromFile(inImageFd);
+        /// OWN: used only in this method, returned to the caller.
         RGBImageUncompressed retImage = new RGBImageUncompressed();
 
         if( type.equals("dds") ) {
@@ -528,6 +549,7 @@ public class ImagePersistence extends FilePersistenceElement
                 //readBytes(bis, barr);
 
                 ByteBuffer bb = retImage.getRawImageDirectBuffer();
+                /// OWN: used only in this method; released at its end.
                 byte barr[] = new byte[xSize*3];
                 for ( i = 0; i < ySize; i++ ) {
                     readBytes(bis, barr);
@@ -581,11 +603,13 @@ public class ImagePersistence extends FilePersistenceElement
       - Do not recieve a File, but a Stream of bytes
     @throws vsdk.toolkit.io.image.ImageNotRecognizedException
     */
+    /// OWN (return): new object; the caller holds it.
     public static IndexedColorImageUncompressed importIndexedColor(File inImageFd)
         throws ImageNotRecognizedException, Exception
     {
         String type = extractExtensionFromFile(inImageFd);
-        IndexedColorImageUncompressed retImage;
+        /// OWN: image read; returned to the caller when it is indexed, else released in this
+        /// method.
         Image img;
 
         int i;
@@ -598,13 +622,10 @@ public class ImagePersistence extends FilePersistenceElement
         if( type.equals("bw") ) {
             img = ImagePersistenceSGI.readImageSGI(inImageFd.getAbsolutePath());
             if ( img instanceof IndexedColorImageUncompressed ) {
-                retImage = (IndexedColorImageUncompressed)img;
+                return (IndexedColorImageUncompressed)img;
             }
-            else {
-                throw new ImageNotRecognizedException("Convertion needed",
+            throw new ImageNotRecognizedException("Convertion needed",
                 inImageFd);
-            }
-            return retImage;
         }
         throw new ImageNotRecognizedException("Image not recognized", inImageFd);
     }
@@ -634,17 +655,18 @@ public class ImagePersistence extends FilePersistenceElement
     works fine, false if something fails, like a permission access denied
     or if storage device runs out of space.
     @param fd
-    @param img
+    @param imgRef
     @return
     */
-    public static boolean exportJPG(File fd, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportJPG(File fd, Image imgRef)
     {
         if ( jpgHelper() == null ) {
             reportMissingHelper("JPG");
             return false;
         }
         try ( FileOutputStream fos = new FileOutputStream(fd) ) {
-            exportJPG(fos, img);
+            exportJPG(fos, imgRef);
         }
         catch ( Exception e ) {
             return false;
@@ -672,13 +694,14 @@ public class ImagePersistence extends FilePersistenceElement
             "Helper class not available, not saving " + format + " image");
     }
 
-    public static boolean exportGIF(File fd, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportGIF(File fd, Image imgRef)
     {
         int i;
 
         for ( i = 0; i < helpers.size(); i++ ) {
             if ( helpers.get(i).gifExportSupported() ) {
-                return helpers.get(i).exportGIF(fd, img);
+                return helpers.get(i).exportGIF(fd, imgRef);
             }
         }
 
@@ -689,23 +712,25 @@ public class ImagePersistence extends FilePersistenceElement
         return false;
     }
 
-    public static void exportJPG(OutputStream os, Image img) throws Exception
+    /// BORROW: `imgRef`: valid during the call.
+    public static void exportJPG(OutputStream os, Image imgRef) throws Exception
     {
         ImagePersistenceHelper helper = jpgHelper();
         if ( helper == null ) {
             reportMissingHelper("JPG");
             return;
         }
-        helper.exportJPG(os, img);
+        helper.exportJPG(os, imgRef);
     }
 
-    public static void exportPNG(OutputStream os, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static void exportPNG(OutputStream os, Image imgRef)
         throws Exception
     {
         int i;
         for ( i = 0; i < helpers.size(); i++ ) {
             if ( helpers.get(i).pngExportSupported() ) {
-                helpers.get(i).exportPNG_24bitRgb(os, img);
+                helpers.get(i).exportPNG_24bitRgb(os, imgRef);
                 return;
             }
         }
@@ -731,13 +756,14 @@ public class ImagePersistence extends FilePersistenceElement
         return false;
     }
 
-    public static void exportPNG(File fd, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static void exportPNG(File fd, Image imgRef)
     {
         try {
             int i;
             for ( i = 0; i < helpers.size(); i++ ) {
                 if ( helpers.get(i).pngExportSupported() ) {
-                    helpers.get(i).exportPNG(fd, img);
+                    helpers.get(i).exportPNG(fd, imgRef);
                     return;
                 }
             }
@@ -749,12 +775,13 @@ public class ImagePersistence extends FilePersistenceElement
         }
     }
 
-    public static void exportPNG_24bitRgb(OutputStream os, Image img) throws Exception
+    /// BORROW: `imgRef`: valid during the call.
+    public static void exportPNG_24bitRgb(OutputStream os, Image imgRef) throws Exception
     {
         int i;
         for ( i = 0; i < helpers.size(); i++ ) {
             if ( helpers.get(i).pngExportSupported() ) {
-                helpers.get(i).exportPNG_24bitRgb(os, img);
+                helpers.get(i).exportPNG_24bitRgb(os, imgRef);
                 return;
             }
         }
@@ -770,17 +797,18 @@ public class ImagePersistence extends FilePersistenceElement
     Indexes beyond the palette take its last color, as in getPixelRgb.
     No helper is needed: this package writes it.
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise (also for an
     image without pixels or without colors)
     */
-    public static boolean exportPNG_8bitIndexed(File fd, IndexedColorImageUncompressed img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportPNG_8bitIndexed(File fd, IndexedColorImageUncompressed imgRef)
     {
-        if ( img == null ) {
+        if ( imgRef == null ) {
             return false;
         }
         try ( BufferedOutputStream writer = new BufferedOutputStream(new FileOutputStream(fd)) ) {
-            return exportPNG_8bitIndexed(writer, img);
+            return exportPNG_8bitIndexed(writer, imgRef);
         }
         catch ( IOException e ) {
             return false;
@@ -791,15 +819,16 @@ public class ImagePersistence extends FilePersistenceElement
     Same as exportPNG_8bitIndexed over a file, but writing on the given
     stream, which is not closed.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    public static boolean exportPNG_8bitIndexed(OutputStream os, IndexedColorImageUncompressed img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportPNG_8bitIndexed(OutputStream os, IndexedColorImageUncompressed imgRef)
     {
-        if ( img == null ) {
+        if ( imgRef == null ) {
             return false;
         }
-        byte[] png = ImagePersistencePng.encodeIndexed8(img);
+        byte[] png = ImagePersistencePng.encodeIndexed8(imgRef);
         if ( png == null ) {
             return false;
         }
@@ -819,17 +848,18 @@ public class ImagePersistence extends FilePersistenceElement
     works fine, false if something fails, like a permission access denied
     or if storage device runs out of space.
     @param fd
-    @param img
+    @param imgRef
     @return
     */
-    public static boolean exportPPM(File fd, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportPPM(File fd, Image imgRef)
     {
         try {
             FileOutputStream fos;
             fos = new FileOutputStream(fd);
             BufferedOutputStream writer;
             writer = new BufferedOutputStream(fos);
-            boolean status = exportPPM(writer, img);
+            boolean status = exportPPM(writer, imgRef);
             writer.flush();
             writer.close();
             fos.close();
@@ -844,18 +874,19 @@ public class ImagePersistence extends FilePersistenceElement
     Same as exportPPM over a file, but writing on the given stream (e.g. a
     compressed or piped stream), which is not closed.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    public static boolean exportPPM(OutputStream os, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportPPM(OutputStream os, Image imgRef)
     {
-        if ( img == null ) {
+        if ( imgRef == null ) {
             return false;
         }
         try {
             String line1 = "P6\n";
             String line2 = "# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n";
-            String line3 = img.getXSize() + " " + img.getYSize() + "\n";
+            String line3 = imgRef.getXSize() + " " + imgRef.getYSize() + "\n";
             String line4 = "255\n";
             byte arr[];
 
@@ -869,17 +900,18 @@ public class ImagePersistence extends FilePersistenceElement
             os.write(arr, 0, arr.length);
 
             // One row at a time, without allocating a pixel per sample
-            int xSize = img.getXSize();
+            int xSize = imgRef.getXSize();
+            /// OWN: used only in this method; released at its end.
             byte[] row = new byte[3 * xSize];
             RGBPixel p = new RGBPixel();
             int x;
             int y;
-            for ( y = 0; y < img.getYSize(); y++ ) {
+            for ( y = 0; y < imgRef.getYSize(); y++ ) {
                 for ( x = 0; x < xSize; x++ ) {
-                    img.getPixelRgb(x, y, p);
-                    row[3 * x] = p.r;
-                    row[3 * x + 1] = p.g;
-                    row[3 * x + 2] = p.b;
+                    imgRef.getPixelRgb(x, y, p);
+                    row[3 * x] = p.getR();
+                    row[3 * x + 1] = p.getG();
+                    row[3 * x + 2] = p.getB();
                 }
                 os.write(row, 0, row.length);
             }
@@ -895,12 +927,13 @@ public class ImagePersistence extends FilePersistenceElement
     to a file in the RGBE format of the Radiance system (.pic or .hdr files),
     keeping the unbounded range of its components (see ImagePersistenceRgbe).
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    public static boolean exportRGBE(File fd, RGBImageFloatUncompressed img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportRGBE(File fd, RGBImageFloatUncompressed imgRef)
     {
-        if ( img == null ) {
+        if ( imgRef == null ) {
             return false;
         }
         try {
@@ -908,7 +941,7 @@ public class ImagePersistence extends FilePersistenceElement
             fos = new FileOutputStream(fd);
             BufferedOutputStream writer;
             writer = new BufferedOutputStream(fos);
-            boolean status = exportRGBE(writer, img);
+            boolean status = exportRGBE(writer, imgRef);
             writer.flush();
             writer.close();
             fos.close();
@@ -923,13 +956,14 @@ public class ImagePersistence extends FilePersistenceElement
     Same as exportRGBE over a file, but writing on the given stream, which is
     not closed.
     @param os
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    public static boolean exportRGBE(OutputStream os, RGBImageFloatUncompressed img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportRGBE(OutputStream os, RGBImageFloatUncompressed imgRef)
     {
         try {
-            return ImagePersistenceRgbe.exportRgbe(os, img);
+            return ImagePersistenceRgbe.exportRgbe(os, imgRef);
         }
         catch (Exception e) {
             return false;
@@ -942,6 +976,7 @@ public class ImagePersistence extends FilePersistenceElement
     @param inImageFd - The file containing the image
     @return the image, or null if the file could not be read as an RGBE image
     */
+    /// OWN (return): new object; the caller holds it.
     public static RGBImageFloatUncompressed importRGBE(File inImageFd)
     {
         String rgbeImportName = inImageFd.getPath();
@@ -950,6 +985,7 @@ public class ImagePersistence extends FilePersistenceElement
                 "Cannot open RGBE file " + rgbeImportName);
             return null;
         }
+        /// OWN: returned to the caller.
         RGBImageFloatUncompressed image = null;
         try ( BufferedInputStream reader = new BufferedInputStream(new FileInputStream(inImageFd)) ) {
             image = ImagePersistenceRgbe.importRgbe(reader);
@@ -971,19 +1007,20 @@ public class ImagePersistence extends FilePersistenceElement
     works fine, false if something fails, like a permission access denied
     or if storage device runs out of space.
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    public static boolean exportBMP(File fd, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportBMP(File fd, Image imgRef)
     {
-        if ( img == null ) {
+        if ( imgRef == null ) {
             return false;
         }
         try ( BufferedOutputStream writer =
                   new BufferedOutputStream(new FileOutputStream(fd)) ) {
-            int rowBytes = img.getXSize() * 3;
+            int rowBytes = imgRef.getXSize() * 3;
             int padding = (4 - rowBytes % 4) % 4;
-            int dataSize = (rowBytes + padding) * img.getYSize();
+            int dataSize = (rowBytes + padding) * imgRef.getYSize();
 
             //- Write BMP header ----------------------------------------------
             byte magic[] = {'B', 'M'};
@@ -994,8 +1031,8 @@ public class ImagePersistence extends FilePersistenceElement
 
             //- Write Windows V3 DIB header -----------------------------------
             writeLongLE(writer, 40);
-            writeLongLE(writer, img.getXSize());
-            writeLongLE(writer, img.getYSize());
+            writeLongLE(writer, imgRef.getXSize());
+            writeLongLE(writer, imgRef.getYSize());
             writeSignedShortLE(writer, 1);
             writeSignedShortLE(writer, 24);
             writeLongLE(writer, 0);
@@ -1007,12 +1044,12 @@ public class ImagePersistence extends FilePersistenceElement
 
             //- Pixels, as blue, green and red bytes --------------------------
             RGBPixel pixel = new RGBPixel();
-            for ( int y = img.getYSize() - 1; y >= 0; y-- ) {
-                for ( int x = 0; x < img.getXSize(); x++ ) {
-                    img.getPixelRgb(x, y, pixel);
-                    writer.write(pixel.b);
-                    writer.write(pixel.g);
-                    writer.write(pixel.r);
+            for ( int y = imgRef.getYSize() - 1; y >= 0; y-- ) {
+                for ( int x = 0; x < imgRef.getXSize(); x++ ) {
+                    imgRef.getPixelRgb(x, y, pixel);
+                    writer.write(pixel.getB());
+                    writer.write(pixel.getG());
+                    writer.write(pixel.getR());
                 }
                 for ( int i = 0; i < padding; i++ ) {
                     writer.write(0);
@@ -1031,25 +1068,26 @@ public class ImagePersistence extends FilePersistenceElement
     everything works fine, false if something fails, like a permission access
     denied or if storage device runs out of space.
     @param fd
-    @param img
+    @param imgRef
     @return true if export was successful, false otherwise
     */
-    public static boolean exportPNM(File fd, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static boolean exportPNM(File fd, Image imgRef)
     {
-        if ( img == null ) {
+        if ( imgRef == null ) {
             return false;
         }
         try ( BufferedOutputStream writer =
                   new BufferedOutputStream(new FileOutputStream(fd)) ) {
             String header = "P5\n" +
                 "# Image generated by VitralSDK (https://github.com/OscarChavarro/vitral)\n" +
-                img.getXSize() + " " + img.getYSize() + "\n" +
+                imgRef.getXSize() + " " + imgRef.getYSize() + "\n" +
                 "255\n";
             writer.write(header.getBytes(StandardCharsets.US_ASCII));
 
-            for ( int y = 0; y < img.getYSize(); y++ ) {
-                for ( int x = 0; x < img.getXSize(); x++ ) {
-                    writer.write(img.getPixel8bitGrayScale(x, y));
+            for ( int y = 0; y < imgRef.getYSize(); y++ ) {
+                for ( int x = 0; x < imgRef.getXSize(); x++ ) {
+                    writer.write(imgRef.getPixel8bitGrayScale(x, y));
                 }
             }
         }

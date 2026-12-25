@@ -110,12 +110,13 @@ public final class DoomTextureCompositionPainter
     /**
     Adds a line of text over black, from its left side
     */
-    private static void addLabel(Gizmo2DDrawList out, String text, double left, double top, ColorRgb color,
-                                 int fontSize, int lineHeight, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    private static void addLabel(Gizmo2DDrawList outRef, String text, double left, double top, ColorRgb color,
+                                 int fontSize, int lineHeight, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
-        final double width = measurer.getTextWidth(text, fontSize);
-        out.addOverlayRectangle(left - 3.0, top + 1.0, width + 6.0, lineHeight - 2.0, BLACK);
-        out.addOverlayLabel(left + width / 2.0, top + lineHeight / 2.0, text, color, fontSize,
+        final double width = measurerRef.getTextWidth(text, fontSize);
+        outRef.addOverlayRectangle(left - 3.0, top + 1.0, width + 6.0, lineHeight - 2.0, BLACK);
+        outRef.addOverlayLabel(left + width / 2.0, top + lineHeight / 2.0, text, color, fontSize,
             Gizmo2DDrawList.Alignment.CENTER);
     }
 
@@ -123,16 +124,17 @@ public final class DoomTextureCompositionPainter
     Adds lines of text at the right side of the viewport
     @return the top of the line after them
     */
-    private static double addColumn(Gizmo2DDrawList out, ArrayList<String> labels, double top, ColorRgb color,
-                                    int viewportWidth, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    private static double addColumn(Gizmo2DDrawList outRef, ArrayList<String> labels, double top, ColorRgb color,
+                                    int viewportWidth, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final int fontSize = DoomTextureLumpPainter.FONT_SIZE;
         final int lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
         double lineTop = top;
         for ( int i = 0; i < labels.size(); i++ ) {
-            final double width = measurer.getTextWidth(labels.get(i), fontSize);
-            addLabel(out, labels.get(i), viewportWidth - DoomTextureLumpPainter.MARGIN - width, lineTop, color,
-                fontSize, lineHeight, measurer);
+            final double width = measurerRef.getTextWidth(labels.get(i), fontSize);
+            addLabel(outRef, labels.get(i), viewportWidth - DoomTextureLumpPainter.MARGIN - width, lineTop, color,
+                fontSize, lineHeight, measurerRef);
             lineTop += lineHeight;
         }
         return lineTop;
@@ -142,24 +144,26 @@ public final class DoomTextureCompositionPainter
     Adds a frame around a rectangle
     @param distance from the rectangle to the middle of the lines of the frame, negative for a frame inside it
     */
-    private static void addFrame(Gizmo2DDrawList out, int[] r, double distance, ColorRgb color, double width)
+    /// BORROW: `outRef`, `rRef`: valid during the call.
+    private static void addFrame(Gizmo2DDrawList outRef, int[] rRef, double distance, ColorRgb color, double width)
     {
-        final double left = r[0] - distance;
-        final double top = r[1] - distance;
-        final double right = r[2] + distance;
-        final double bottom = r[3] + distance;
+        final double left = rRef[0] - distance;
+        final double top = rRef[1] - distance;
+        final double right = rRef[2] + distance;
+        final double bottom = rRef[3] + distance;
         final double corner = width / 2.0;
-        out.addOverlayLine(left - corner, top, right + corner, top, color, width);
-        out.addOverlayLine(right, top, right, bottom, color, width);
-        out.addOverlayLine(right + corner, bottom, left - corner, bottom, color, width);
-        out.addOverlayLine(left, bottom, left, top, color, width);
+        outRef.addOverlayLine(left - corner, top, right + corner, top, color, width);
+        outRef.addOverlayLine(right, top, right, bottom, color, width);
+        outRef.addOverlayLine(right + corner, bottom, left - corner, bottom, color, width);
+        outRef.addOverlayLine(left, bottom, left, top, color, width);
     }
 
-    private static boolean overlaps(ArrayList<int[]> rectangles, int[] r)
+    /// BORROW: `rRef`: valid during the call.
+    private static boolean overlaps(ArrayList<int[]> rectangles, int[] rRef)
     {
         for ( int i = 0; i < rectangles.size(); i++ ) {
             final int[] other = rectangles.get(i);
-            if ( r[0] < other[2] && other[0] < r[2] && r[1] < other[3] && other[1] < r[3] ) {
+            if ( rRef[0] < other[2] && other[0] < rRef[2] && rRef[1] < other[3] && other[1] < rRef[3] ) {
                 return true;
             }
         }
@@ -170,9 +174,10 @@ public final class DoomTextureCompositionPainter
     Adds the number of each patch in the upper left corner of its frame, at the right of the numbers that are there,
     when the frame has room for it
     */
-    private static void addNumbers(Gizmo2DDrawList out, DoomTextureComposition composition,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    private static void addNumbers(Gizmo2DDrawList outRef, DoomTextureComposition composition,
                                    DoomTextureCompositionLayout layout, int selectedPatch,
-                                   InputGizmo2DPainter.TextMeasurer measurer)
+                                   InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final int fontSize = DoomTextureCompositionLayout.TILE_FONT_SIZE;
         final int lineHeight = DoomTextureCompositionLayout.TILE_LINE_HEIGHT;
@@ -182,15 +187,15 @@ public final class DoomTextureCompositionPainter
             if ( frame == null ) {
                 continue;
             }
-            final int width = measurer.getTextWidth("" + p, fontSize) + 6;
+            final int width = measurerRef.getTextWidth("" + p, fontSize) + 6;
             int[] number = { frame[0] + 3, frame[1] + 3, frame[0] + 3 + width, frame[1] + 3 + lineHeight };
             while ( number[2] <= frame[2] && overlaps(numbers, number) ) {
                 number = new int[] { number[0] + width, number[1], number[2] + width, number[3] };
             }
             if ( number[2] <= frame[2] && number[3] <= frame[3] ) {
                 numbers.add(number);
-                addLabel(out, "" + p, number[0] + 3.0, number[1], p == selectedPatch ? WHITE : getPatchColor(p),
-                    fontSize, lineHeight, measurer);
+                addLabel(outRef, "" + p, number[0] + 3.0, number[1], p == selectedPatch ? WHITE : getPatchColor(p),
+                    fontSize, lineHeight, measurerRef);
             }
         }
     }
@@ -199,54 +204,55 @@ public final class DoomTextureCompositionPainter
     Adds the frames of the pictures and the labels
     @param layout the places of the pictures in the viewport
     @param selectedPatch the patch to highlight, or -1 for none
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
-    public static void paint(Gizmo2DDrawList out, DoomTextureComposition composition,
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, DoomTextureComposition composition,
                              DoomTextureCompositionLayout layout, int selectedPatch, int viewportWidth,
-                             InputGizmo2DPainter.TextMeasurer measurer)
+                             InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final int fontSize = DoomTextureLumpPainter.FONT_SIZE;
         final int lineHeight = DoomTextureLumpPainter.LINE_HEIGHT;
         final boolean selected = selectedPatch >= 0 && selectedPatch < composition.getPatchCount();
         final double top =
-            addColumn(out, getLabels(composition), DoomTextureLumpPainter.MARGIN, WHITE, viewportWidth, measurer);
+            addColumn(outRef, getLabels(composition), DoomTextureLumpPainter.MARGIN, WHITE, viewportWidth, measurerRef);
         if ( selected ) {
-            addColumn(out, getPatchLabels(composition, selectedPatch), top + lineHeight / 2.0,
-                getPatchColor(selectedPatch), viewportWidth, measurer);
+            addColumn(outRef, getPatchLabels(composition, selectedPatch), top + lineHeight / 2.0,
+                getPatchColor(selectedPatch), viewportWidth, measurerRef);
         }
 
         final int[] texture = layout.getTextureRectangle();
         final String scale = getScaleLabel(layout);
-        addFrame(out, texture, FRAME_WIDTH / 2.0, WHITE, FRAME_WIDTH);
-        addLabel(out, scale, (texture[0] + texture[2] - measurer.getTextWidth(scale, fontSize)) / 2.0,
-            texture[3] + 4.0, WHITE, fontSize, lineHeight, measurer);
+        addFrame(outRef, texture, FRAME_WIDTH / 2.0, WHITE, FRAME_WIDTH);
+        addLabel(outRef, scale, (texture[0] + texture[2] - measurerRef.getTextWidth(scale, fontSize)) / 2.0,
+            texture[3] + 4.0, WHITE, fontSize, lineHeight, measurerRef);
         for ( int p = 0; p < composition.getPatchCount(); p++ ) {
             final int[] frame = layout.getPatchFrame(p);
             if ( frame != null ) {
-                addFrame(out, frame, -FRAME_WIDTH / 2.0, getPatchColor(p), FRAME_WIDTH);
+                addFrame(outRef, frame, -FRAME_WIDTH / 2.0, getPatchColor(p), FRAME_WIDTH);
             }
             final int[] tile = layout.getPatchRectangle(p);
             final ArrayList<String> lines = getTileLabels(composition, p, layout.isDetailed());
             final int tileLine = DoomTextureCompositionLayout.TILE_LINE_HEIGHT;
             for ( int i = 0; i < lines.size(); i++ ) {
-                addLabel(out, lines.get(i), tile[0], tile[1] - 3.0 - (lines.size() - i) * tileLine,
+                addLabel(outRef, lines.get(i), tile[0], tile[1] - 3.0 - (lines.size() - i) * tileLine,
                     p == selectedPatch ? WHITE : getPatchColor(p), DoomTextureCompositionLayout.TILE_FONT_SIZE,
-                    tileLine, measurer);
+                    tileLine, measurerRef);
             }
             if ( tile[2] > tile[0] && p != selectedPatch ) {
-                addFrame(out, tile, FRAME_WIDTH / 2.0, getPatchColor(p), FRAME_WIDTH);
+                addFrame(outRef, tile, FRAME_WIDTH / 2.0, getPatchColor(p), FRAME_WIDTH);
             }
         }
         if ( selected ) {
             final int[] frame = layout.getPatchFrame(selectedPatch);
             if ( frame != null ) {
-                addFrame(out, frame, -SELECTED_FRAME_WIDTH / 2.0, WHITE, SELECTED_FRAME_WIDTH);
+                addFrame(outRef, frame, -SELECTED_FRAME_WIDTH / 2.0, WHITE, SELECTED_FRAME_WIDTH);
             }
             final int[] tile = layout.getPatchRectangle(selectedPatch);
             if ( tile[2] > tile[0] ) {
-                addFrame(out, tile, SELECTED_FRAME_WIDTH / 2.0, WHITE, SELECTED_FRAME_WIDTH);
+                addFrame(outRef, tile, SELECTED_FRAME_WIDTH / 2.0, WHITE, SELECTED_FRAME_WIDTH);
             }
         }
-        addNumbers(out, composition, layout, selectedPatch, measurer);
+        addNumbers(outRef, composition, layout, selectedPatch, measurerRef);
     }
 }

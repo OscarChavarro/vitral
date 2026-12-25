@@ -24,6 +24,7 @@ public final class MidiDeviceOutput implements MidiOutput
         return name;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public MidiEngine createEngine(MidiSequence sequence)
     {

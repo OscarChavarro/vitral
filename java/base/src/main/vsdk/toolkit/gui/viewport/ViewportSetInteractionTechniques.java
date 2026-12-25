@@ -28,29 +28,34 @@ Keyboard commands:
 */
 public class ViewportSetInteractionTechniques
 {
-    private final ViewportSet viewportSet;
-    private ViewportSetInteractionListener listener;
+    /// BORROW: viewport set of the caller; must outlive this object.
+    private final ViewportSet viewportSetRef;
+    /// BORROW: listener of the caller, may be null; must outlive this object or be replaced before.
+    private ViewportSetInteractionListener listenerRef;
     private boolean titlePressArmed;
 
-    public ViewportSetInteractionTechniques(ViewportSet viewportSet)
+    /// BORROW: `viewportSetRef`: kept in attribute `viewportSetRef` (see its owner).
+    public ViewportSetInteractionTechniques(ViewportSet viewportSetRef)
     {
-        this.viewportSet = viewportSet;
-        this.listener = null;
+        this.viewportSetRef = viewportSetRef;
+        this.listenerRef = null;
         this.titlePressArmed = false;
     }
 
     /**
-    @param listener who receives the requests derived from interaction, or
+    @param listenerRef who receives the requests derived from interaction, or
     null for none
     */
-    public void setListener(ViewportSetInteractionListener listener)
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner).
+    public void setListener(ViewportSetInteractionListener listenerRef)
     {
-        this.listener = listener;
+        this.listenerRef = listenerRef;
     }
 
+    /// BORROW (return): attribute `viewportSetRef`.
     public ViewportSet getViewportSet()
     {
-        return viewportSet;
+        return viewportSetRef;
     }
 
     /**
@@ -62,27 +67,28 @@ public class ViewportSetInteractionTechniques
     */
     public boolean processCommand(String command)
     {
-        return processCommand(command, viewportSet.getSelectedViewport());
+        return processCommand(command, viewportSetRef.getSelectedViewport());
     }
 
     /**
     Processes one of the standard commands of the viewport set (projection
     location or render mode) over the given viewport.
     @param command the id of the command, starting with `IDV_`
-    @param viewport
+    @param viewportRef
     @return true if the command was a viewport set one and was processed
     */
-    public boolean processCommand(String command, Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    public boolean processCommand(String command, Viewport viewportRef)
     {
-        if ( viewport == null ) {
+        if ( viewportRef == null ) {
             return false;
         }
         int renderMode = Viewport.renderModeForCommand(command);
-        if ( renderMode != 0 && !viewportSet.isRenderModeAvailable(renderMode) ) {
+        if ( renderMode != 0 && !viewportSetRef.isRenderModeAvailable(renderMode) ) {
             return false;
         }
-        return viewport.selectProjectionLocation(command) ||
-            viewport.selectRenderMode(command);
+        return viewportRef.selectProjectionLocation(command) ||
+            viewportRef.selectRenderMode(command);
     }
 
     /**
@@ -97,14 +103,14 @@ public class ViewportSetInteractionTechniques
 
         switch ( event.getUnicodeId() ) {
           case ';':
-            viewportSet.selectNextViewport();
+            viewportSetRef.selectNextViewport();
             return true;
           case ',':
-            viewportSet.selectNextLayoutStyle();
+            viewportSetRef.selectNextLayoutStyle();
             return true;
           case 'w':
             if ( (event.getModifierMask() & KeyEvent.MASK_ALT) != 0 ) {
-                viewportSet.toggleFullViewport();
+                viewportSetRef.toggleFullViewport();
                 return true;
             }
             return false;
@@ -115,45 +121,46 @@ public class ViewportSetInteractionTechniques
 
     private boolean processSelectedViewportCommand(KeyEvent event)
     {
-        Viewport viewport = viewportSet.getSelectedViewport();
+        /// BORROW: result of `ViewportSet.getSelectedViewport`; valid in this method.
+        Viewport viewportRef = viewportSetRef.getSelectedViewport();
 
-        if ( viewport == null ) {
+        if ( viewportRef == null ) {
             return false;
         }
 
         if ( event.getKeycode() == KeyEvent.KEY_9 ) {
-            viewportSet.cycleRenderMode(viewport);
+            viewportSetRef.cycleRenderMode(viewportRef);
             return true;
         }
         if ( event.getKeycode() == KeyEvent.KEY_NUM0 ) {
-            viewport.cycleRequestedSize();
+            viewportRef.cycleRequestedSize();
             return true;
         }
 
         switch ( event.getUnicodeId() ) {
           case '.':
-            viewportSet.cycleRenderMode(viewport);
+            viewportSetRef.cycleRenderMode(viewportRef);
             return true;
           case 'g':
-            viewport.toggleGrid();
+            viewportRef.toggleGrid();
             return true;
           case 't':
-            viewport.setActiveCamera(viewport.getTopCamera());
+            viewportRef.setActiveCamera(viewportRef.getTopCamera());
             return true;
           case 'l':
-            viewport.setActiveCamera(viewport.getLeftCamera());
+            viewportRef.setActiveCamera(viewportRef.getLeftCamera());
             return true;
           case 'f':
-            viewport.setActiveCamera(viewport.getFrontCamera());
+            viewportRef.setActiveCamera(viewportRef.getFrontCamera());
             return true;
           case 'b':
-            viewport.setActiveCamera(viewport.getBottomCamera());
+            viewportRef.setActiveCamera(viewportRef.getBottomCamera());
             return true;
           case 'p':
-            viewport.setActiveCamera(viewport.getPerspectiveCamera());
+            viewportRef.setActiveCamera(viewportRef.getPerspectiveCamera());
             return true;
           case '0':
-            viewport.cycleRequestedSize();
+            viewportRef.cycleRequestedSize();
             return true;
           default:
             return false;
@@ -164,9 +171,10 @@ public class ViewportSetInteractionTechniques
     @param event
     @return the active viewport under the pointer, or null if none
     */
+    /// BORROW (return): result of `ViewportSet.findViewportAt`.
     public Viewport findViewportAt(MouseEvent event)
     {
-        return viewportSet.findViewportAt(event.getX(), event.getY());
+        return viewportSetRef.findViewportAt(event.getX(), event.getY());
     }
 
     /**
@@ -176,9 +184,11 @@ public class ViewportSetInteractionTechniques
     */
     public boolean isPointerOverTitle(MouseEvent event)
     {
-        Viewport viewport = findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this
+        /// method.
+        Viewport viewportRef = findViewportAt(event);
 
-        return viewport != null && isOverTitle(event, viewport);
+        return viewportRef != null && isOverTitle(event, viewportRef);
     }
 
     /**
@@ -190,13 +200,15 @@ public class ViewportSetInteractionTechniques
     */
     public boolean processMousePressedEvent(MouseEvent event)
     {
-        Viewport viewport = findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this
+        /// method.
+        Viewport viewportRef = findViewportAt(event);
 
         // Must be evaluated before the selection changes
-        titlePressArmed = viewport != null &&
+        titlePressArmed = viewportRef != null &&
             event.getButton() == MouseEvent.BUTTON1 &&
-            viewportSet.isSelected(viewport) &&
-            isOverTitle(event, viewport);
+            viewportSetRef.isSelected(viewportRef) &&
+            isOverTitle(event, viewportRef);
 
         return selectViewportUnderPointer(event);
     }
@@ -213,20 +225,22 @@ public class ViewportSetInteractionTechniques
     public boolean processMouseReleasedEvent(MouseEvent event)
     {
         boolean titleClick = titlePressArmed;
-        Viewport viewport = findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this
+        /// method.
+        Viewport viewportRef = findViewportAt(event);
 
         titlePressArmed = false;
         boolean selected = selectViewportUnderPointer(event);
 
-        if ( titleClick && viewport != null && listener != null &&
-             viewportSet.isSelected(viewport) && isOverTitle(event, viewport) ) {
+        if ( titleClick && viewportRef != null && listenerRef != null &&
+             viewportSetRef.isSelected(viewportRef) && isOverTitle(event, viewportRef) ) {
             // Just below the title, aligned with it
-            int x = viewport.getPixelStartX() + viewport.getTitleAreaStartX();
-            int viewportTop = viewportSet.getSizeYInPixels() -
-                (viewport.getPixelStartY() + viewport.getPixelSizeY());
-            int y = viewportTop + viewport.getTitleAreaStartY() +
-                viewport.getTitleAreaSizeY();
-            listener.projectionLocationMenuRequested(viewport, x, y);
+            int x = viewportRef.getPixelStartX() + viewportRef.getTitleAreaStartX();
+            int viewportTop = viewportSetRef.getSizeYInPixels() -
+                (viewportRef.getPixelStartY() + viewportRef.getPixelSizeY());
+            int y = viewportTop + viewportRef.getTitleAreaStartY() +
+                viewportRef.getTitleAreaSizeY();
+            listenerRef.projectionLocationMenuRequested(viewportRef, x, y);
         }
         return selected;
     }
@@ -244,19 +258,22 @@ public class ViewportSetInteractionTechniques
 
     private boolean selectViewportUnderPointer(MouseEvent event)
     {
-        Viewport viewport = findViewportAt(event);
+        /// BORROW: result of `ViewportSetInteractionTechniques.findViewportAt`; valid in this
+        /// method.
+        Viewport viewportRef = findViewportAt(event);
 
-        if ( viewport == null ) {
+        if ( viewportRef == null ) {
             return false;
         }
-        return viewportSet.selectViewport(viewport);
+        return viewportSetRef.selectViewport(viewportRef);
     }
 
-    private boolean isOverTitle(MouseEvent event, Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    private boolean isOverTitle(MouseEvent event, Viewport viewportRef)
     {
-        return viewport.isOverTitle(
-            viewportSet.toViewportX(viewport, event.getX()),
-            viewportSet.toViewportY(viewport, event.getY()));
+        return viewportRef.isOverTitle(
+            viewportSetRef.toViewportX(viewportRef, event.getX()),
+            viewportSetRef.toViewportY(viewportRef, event.getY()));
     }
 
     /**
@@ -264,15 +281,16 @@ public class ViewportSetInteractionTechniques
     `ViewportSet` area to the given viewport (both with origin at the upper
     left corner).
     @param event
-    @param viewport
+    @param viewportRef
     @return the translated event
     */
-    public MouseEvent toViewportEvent(MouseEvent event, Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    public MouseEvent toViewportEvent(MouseEvent event, Viewport viewportRef)
     {
         MouseEvent translated = new MouseEvent();
 
-        translated.setX(viewportSet.toViewportX(viewport, event.getX()));
-        translated.setY(viewportSet.toViewportY(viewport, event.getY()));
+        translated.setX(viewportSetRef.toViewportX(viewportRef, event.getX()));
+        translated.setY(viewportSetRef.toViewportY(viewportRef, event.getY()));
         translated.setButton(event.getButton());
         translated.setModifiers(event.getModifiers());
         translated.setClicks(event.getClicks());

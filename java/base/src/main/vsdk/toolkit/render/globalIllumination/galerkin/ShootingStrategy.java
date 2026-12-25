@@ -23,34 +23,38 @@ Reference:
 See [COHE1993].5.3.3. section
 */
 public class ShootingStrategy {
-    private static double galerkinGetPotential(GalerkinState galerkinState, int patch) {
-        return galerkinState.topLevelElement(patch).getPotential();
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    private static double galerkinGetPotential(GalerkinState galerkinStateRef, int patch) {
+        return galerkinStateRef.topLevelElement(patch).getPotential();
     }
 
-    private static double galerkinGetUnShotPotential(GalerkinState galerkinState, int patch) {
-        return galerkinState.topLevelElement(patch).getUnShotPotential();
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    private static double galerkinGetUnShotPotential(GalerkinState galerkinStateRef, int patch) {
+        return galerkinStateRef.topLevelElement(patch).getUnShotPotential();
     }
 
     /** The face index of the shooting face, or -1 */
-    private static int chooseRadianceShootingPatch(GalerkinDirectPotentials directPotentials, GalerkinState galerkinState) {
-        final GalerkinFaceTable faces = galerkinState.getFaces();
+    /// BORROW: `directPotentialsRef`, `galerkinStateRef`: valid during the call.
+    private static int chooseRadianceShootingPatch(GalerkinDirectPotentials directPotentialsRef, GalerkinState galerkinStateRef) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+        final GalerkinFaceTable facesRef = galerkinStateRef.getFaces();
         int shootingPatch = -1;
         int potentialShootingPatch = -1;
         double maximumPower = 0.0;
         double maximumPowerImportance = 0.0;
 
-        for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
-            final int patch = faces.getFaceInOrder(i);
-            double power = (double)(Math.PI * faces.getFace(patch).getArea() * galerkinState.topLevelElement(patch).getUnShotRadiance()[0].sumAbsComponents());
+        for ( int i = 0; i < facesRef.getNumberOfOrderedFaces(); i++ ) {
+            final int patch = facesRef.getFaceInOrder(i);
+            double power = (double)(Math.PI * facesRef.getFace(patch).getArea() * galerkinStateRef.topLevelElement(patch).getUnShotRadiance()[0].sumAbsComponents());
             if ( power > maximumPower ) {
                 shootingPatch = patch;
                 maximumPower = power;
             }
 
-            if ( galerkinState.getImportanceDriven() != 0 ) {
+            if ( galerkinStateRef.getImportanceDriven() != 0 ) {
                 // For importance-driven progressive refinement radiosity, choose the patch
                 // with highest indirectly received potential times power.
-                double powerImportance = (galerkinGetPotential(galerkinState, patch) - directPotentials.get(patch)) * power;
+                double powerImportance = (galerkinGetPotential(galerkinStateRef, patch) - directPotentialsRef.get(patch)) * power;
                 if ( powerImportance > maximumPowerImportance ) {
                     potentialShootingPatch = patch;
                     maximumPowerImportance = powerImportance;
@@ -58,152 +62,166 @@ public class ShootingStrategy {
             }
         }
 
-        if ( galerkinState.getImportanceDriven() != 0 && potentialShootingPatch >= 0 ) {
+        if ( galerkinStateRef.getImportanceDriven() != 0 && potentialShootingPatch >= 0 ) {
             return potentialShootingPatch;
         }
         return shootingPatch;
     }
 
-    private static void clearUnShotRadianceAndPotential(GalerkinElement elem) {
-        if ( elem.getRegularSubElements() != null ) {
+    /// BORROW: `elemRef`: valid during the call.
+    private static void clearUnShotRadianceAndPotential(GalerkinElement elemRef) {
+        if ( elemRef.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                clearUnShotRadianceAndPotential(elem.getRegularSubElements()[i]);
+                clearUnShotRadianceAndPotential(elemRef.getRegularSubElements()[i]);
             }
         }
 
-        for ( int i = 0; elem.getIrregularSubElements() != null && i < elem.getIrregularSubElements().size(); i++ ) {
-            clearUnShotRadianceAndPotential(elem.getIrregularSubElements().get(i));
+        for ( int i = 0; elemRef.getIrregularSubElements() != null && i < elemRef.getIrregularSubElements().size(); i++ ) {
+            clearUnShotRadianceAndPotential(elemRef.getIrregularSubElements().get(i));
         }
 
-        ColorRgbMath.arrayClear(elem.getUnShotRadiance(), elem.getBasisSize());
-        elem.setUnShotPotential(0.0);
+        ColorRgbMath.arrayClear(elemRef.getUnShotRadiance(), elemRef.getBasisSize());
+        elemRef.setUnShotPotential(0.0);
     }
 
+    /// BORROW: `galerkinStateRef`: valid during the call.
     private static void patchPropagateUnShotRadianceAndPotential(
         int patch,
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         double epsilon)
     {
-        GalerkinElement topLevelElement = galerkinState.topLevelElement(patch);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this method.
+        GalerkinElement topLevelElementRef = galerkinStateRef.topLevelElement(patch);
 
-        if ( (topLevelElement.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) == 0 ) {
-            if ( galerkinState.getClustered() != 0 ) {
-                LinkingClusteredStrategy.createInitialLinks(topLevelElement, GalerkinRole.SOURCE, galerkinState);
+        if ( (topLevelElementRef.getFlags() & GalerkinElementFlags.INTERACTIONS_CREATED_MASK) == 0 ) {
+            if ( galerkinStateRef.getClustered() != 0 ) {
+                LinkingClusteredStrategy.createInitialLinks(topLevelElementRef, GalerkinRole.SOURCE, galerkinStateRef);
             }
             else {
-                LinkingSimpleStrategy.createInitialLinks(galerkinState, GalerkinRole.SOURCE, topLevelElement, epsilon);
+                LinkingSimpleStrategy.createInitialLinks(galerkinStateRef, GalerkinRole.SOURCE, topLevelElementRef, epsilon);
             }
-            topLevelElement.setFlags(topLevelElement.getFlags() | (GalerkinElementFlags.INTERACTIONS_CREATED_MASK));
+            topLevelElementRef.setFlags(topLevelElementRef.getFlags() | (GalerkinElementFlags.INTERACTIONS_CREATED_MASK));
         }
 
-        HierarchicalRefinementStrategy.refineInteractions(topLevelElement, galerkinState, epsilon);
-        clearUnShotRadianceAndPotential(topLevelElement);
+        HierarchicalRefinementStrategy.refineInteractions(topLevelElementRef, galerkinStateRef, epsilon);
+        clearUnShotRadianceAndPotential(topLevelElementRef);
     }
 
-    private static double shootingPushPullPotential(GalerkinElement element, double down) {
-        down += element.getReceivedPotential() / element.getArea();
-        element.setReceivedPotential(0.0);
+    /// BORROW: `elementRef`: valid during the call.
+    private static double shootingPushPullPotential(GalerkinElement elementRef, double down) {
+        down += elementRef.getReceivedPotential() / elementRef.getArea();
+        elementRef.setReceivedPotential(0.0);
 
         double up = 0.0;
 
-        if ( element.getRegularSubElements() == null && element.getIrregularSubElements() == null ) {
+        if ( elementRef.getRegularSubElements() == null && elementRef.getIrregularSubElements() == null ) {
             up = down;
         }
 
-        if ( element.getRegularSubElements() != null ) {
+        if ( elementRef.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                up += 0.25 * shootingPushPullPotential(element.getRegularSubElements()[i], down);
+                up += 0.25 * shootingPushPullPotential(elementRef.getRegularSubElements()[i], down);
             }
         }
 
-        if ( element.getIrregularSubElements() != null ) {
-            for ( int j = 0; element.getIrregularSubElements() != null && j < element.getIrregularSubElements().size(); j++ ) {
-                GalerkinElement subElement = element.getIrregularSubElements().get(j);
-                if ( !element.isCluster() ) {
+        if ( elementRef.getIrregularSubElements() != null ) {
+            for ( int j = 0; elementRef.getIrregularSubElements() != null && j < elementRef.getIrregularSubElements().size(); j++ ) {
+                /// BORROW: element of a list; valid in this method.
+                GalerkinElement subElementRef = elementRef.getIrregularSubElements().get(j);
+                if ( !elementRef.isCluster() ) {
                     down = 0.0;
                 }
-                up += subElement.getArea() / element.getArea() * shootingPushPullPotential(subElement, down);
+                up += subElementRef.getArea() / elementRef.getArea() * shootingPushPullPotential(subElementRef, down);
             }
         }
 
-        element.setPotential(element.getPotential() + (up));
-        element.setUnShotPotential(element.getUnShotPotential() + (up));
+        elementRef.setPotential(elementRef.getPotential() + (up));
+        elementRef.setUnShotPotential(elementRef.getUnShotPotential() + (up));
         return up;
     }
 
-    private static void patchUpdateRadianceAndPotential(int patch, GalerkinState galerkinState, double epsilon) {
-        GalerkinElement topLevelElement = galerkinState.topLevelElement(patch);
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    private static void patchUpdateRadianceAndPotential(int patch, GalerkinState galerkinStateRef, double epsilon) {
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this method.
+        GalerkinElement topLevelElementRef = galerkinStateRef.topLevelElement(patch);
 
-        if ( galerkinState.getImportanceDriven() != 0 ) {
-            shootingPushPullPotential(topLevelElement, 0.0);
+        if ( galerkinStateRef.getImportanceDriven() != 0 ) {
+            shootingPushPullPotential(topLevelElementRef, 0.0);
         }
-        GalerkinBasis.pushPullRadiance(topLevelElement, galerkinState, epsilon);
+        GalerkinBasis.pushPullRadiance(topLevelElementRef, galerkinStateRef, epsilon);
 
-        galerkinState.setAmbientRadiance(galerkinState.getAmbientRadiance().addScaled(galerkinState.getFaces().getFace(patch).getArea(), galerkinState.topLevelElement(patch).getUnShotRadiance()[0].toColorRgb()));
+        galerkinStateRef.setAmbientRadiance(galerkinStateRef.getAmbientRadiance().addScaled(galerkinStateRef.getFaces().getFace(patch).getArea(), galerkinStateRef.topLevelElement(patch).getUnShotRadiance()[0].toColorRgb()));
     }
 
-    private static void doPropagate(int shootingPatch, GalerkinState galerkinState, double epsilon) {
-        final GalerkinFaceTable faces = galerkinState.getFaces();
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    private static void doPropagate(int shootingPatch, GalerkinState galerkinStateRef, double epsilon) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+        final GalerkinFaceTable facesRef = galerkinStateRef.getFaces();
 
         // Propagate the un-shot power of the shooting patch into the environment.
-        patchPropagateUnShotRadianceAndPotential(shootingPatch, galerkinState, epsilon);
+        patchPropagateUnShotRadianceAndPotential(shootingPatch, galerkinStateRef, epsilon);
 
         // Recompute the colors of all patches, not only the patches that received
         // radiance from the shooting patch, since the ambient term has also changed.
-        if ( galerkinState.getClustered() != 0 ) {
-            if ( galerkinState.getImportanceDriven() != 0 ) {
-                shootingPushPullPotential(galerkinState.getTopCluster(), 0.0);
+        if ( galerkinStateRef.getClustered() != 0 ) {
+            if ( galerkinStateRef.getImportanceDriven() != 0 ) {
+                shootingPushPullPotential(galerkinStateRef.getTopCluster(), 0.0);
             }
-            GalerkinBasis.pushPullRadiance(galerkinState.getTopCluster(), galerkinState, epsilon);
-            galerkinState.setAmbientRadiance(galerkinState.getTopCluster().getUnShotRadiance()[0].toColorRgb());
+            GalerkinBasis.pushPullRadiance(galerkinStateRef.getTopCluster(), galerkinStateRef, epsilon);
+            galerkinStateRef.setAmbientRadiance(galerkinStateRef.getTopCluster().getUnShotRadiance()[0].toColorRgb());
         }
         else {
-            galerkinState.setAmbientRadiance(new ColorRgb(0.0, 0.0, 0.0));
-            for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
-                patchUpdateRadianceAndPotential(faces.getFaceInOrder(i), galerkinState, epsilon);
+            galerkinStateRef.setAmbientRadiance(new ColorRgb(0.0, 0.0, 0.0));
+            for ( int i = 0; i < facesRef.getNumberOfOrderedFaces(); i++ ) {
+                patchUpdateRadianceAndPotential(facesRef.getFaceInOrder(i), galerkinStateRef, epsilon);
             }
-            galerkinState.setAmbientRadiance(galerkinState.getAmbientRadiance().multiply(1.0 / galerkinState.getRadiometry().getTotalArea()));
+            galerkinStateRef.setAmbientRadiance(galerkinStateRef.getAmbientRadiance().multiply(1.0 / galerkinStateRef.getRadiometry().getTotalArea()));
         }
 
-        galerkinState.setRadianceChanged(true);
+        galerkinStateRef.setRadianceChanged(true);
     }
 
-    private static boolean propagateRadiance(GalerkinState galerkinState, double epsilon) {
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    private static boolean propagateRadiance(GalerkinState galerkinStateRef, double epsilon) {
         // Choose a shooting patch. also accumulates the total un-shot power into
         // galerkinState.ambientRadiance
-        final int shootingPatch = chooseRadianceShootingPatch(galerkinState.getDirectPotentials(), galerkinState);
+        final int shootingPatch = chooseRadianceShootingPatch(galerkinStateRef.getDirectPotentials(), galerkinStateRef);
         if ( shootingPatch < 0 ) {
             return true;
         }
 
-        doPropagate(shootingPatch, galerkinState, epsilon);
+        doPropagate(shootingPatch, galerkinStateRef, epsilon);
         return false;
     }
 
-    private static void clusterUpdatePotential(GalerkinElement clusterElement) {
-        if ( clusterElement.isCluster() ) {
-            clusterElement.setPotential(0.0);
-            clusterElement.setUnShotPotential(0.0);
-            for ( int i = 0; clusterElement.getIrregularSubElements() != null && i < clusterElement.getIrregularSubElements().size(); i++ ) {
-                GalerkinElement subCluster = clusterElement.getIrregularSubElements().get(i);
-                clusterUpdatePotential(subCluster);
-                clusterElement.setPotential(clusterElement.getPotential() + (subCluster.getArea() * subCluster.getPotential()));
-                clusterElement.setUnShotPotential(clusterElement.getUnShotPotential() + (subCluster.getArea() * subCluster.getUnShotPotential()));
+    /// BORROW: `clusterElementRef`: valid during the call.
+    private static void clusterUpdatePotential(GalerkinElement clusterElementRef) {
+        if ( clusterElementRef.isCluster() ) {
+            clusterElementRef.setPotential(0.0);
+            clusterElementRef.setUnShotPotential(0.0);
+            for ( int i = 0; clusterElementRef.getIrregularSubElements() != null && i < clusterElementRef.getIrregularSubElements().size(); i++ ) {
+                /// BORROW: element of a list; valid in this method.
+                GalerkinElement subClusterRef = clusterElementRef.getIrregularSubElements().get(i);
+                clusterUpdatePotential(subClusterRef);
+                clusterElementRef.setPotential(clusterElementRef.getPotential() + (subClusterRef.getArea() * subClusterRef.getPotential()));
+                clusterElementRef.setUnShotPotential(clusterElementRef.getUnShotPotential() + (subClusterRef.getArea() * subClusterRef.getUnShotPotential()));
             }
-            clusterElement.setPotential(clusterElement.getPotential() / (clusterElement.getArea()));
-            clusterElement.setUnShotPotential(clusterElement.getUnShotPotential() / (clusterElement.getArea()));
+            clusterElementRef.setPotential(clusterElementRef.getPotential() / (clusterElementRef.getArea()));
+            clusterElementRef.setUnShotPotential(clusterElementRef.getUnShotPotential() / (clusterElementRef.getArea()));
         }
     }
 
     /** The face index of the shooting face, or -1 */
-    private static int choosePotentialShootingPatch(GalerkinState galerkinState) {
-        final GalerkinFaceTable faces = galerkinState.getFaces();
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    private static int choosePotentialShootingPatch(GalerkinState galerkinStateRef) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+        final GalerkinFaceTable facesRef = galerkinStateRef.getFaces();
         double maximumImportance = 0.0;
         int shootingPatch = -1;
 
-        for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
-            final int patch = faces.getFaceInOrder(i);
-            double importance = (double)(faces.getFace(patch).getArea() * Math.abs(galerkinGetUnShotPotential(galerkinState, patch)));
+        for ( int i = 0; i < facesRef.getNumberOfOrderedFaces(); i++ ) {
+            final int patch = facesRef.getFaceInOrder(i);
+            double importance = (double)(facesRef.getFace(patch).getArea() * Math.abs(galerkinGetUnShotPotential(galerkinStateRef, patch)));
             if ( importance > maximumImportance ) {
                 shootingPatch = patch;
                 maximumImportance = importance;
@@ -213,25 +231,27 @@ public class ShootingStrategy {
         return shootingPatch;
     }
 
-    private static void propagatePotential(GalerkinState galerkinState, double epsilon) {
-        final int shootingPatch = choosePotentialShootingPatch(galerkinState);
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    private static void propagatePotential(GalerkinState galerkinStateRef, double epsilon) {
+        final int shootingPatch = choosePotentialShootingPatch(galerkinStateRef);
         if ( shootingPatch >= 0 ) {
-            doPropagate(shootingPatch, galerkinState, epsilon);
+            doPropagate(shootingPatch, galerkinStateRef, epsilon);
         }
         else {
             System.err.printf("No patches with un-shot potential??\n");
         }
     }
 
-    private static void shootingUpdateDirectPotential(GalerkinElement galerkinElement, double potentialIncrement) {
-        if ( galerkinElement.getRegularSubElements() != null ) {
+    /// BORROW: `galerkinElementRef`: valid during the call.
+    private static void shootingUpdateDirectPotential(GalerkinElement galerkinElementRef, double potentialIncrement) {
+        if ( galerkinElementRef.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                shootingUpdateDirectPotential(galerkinElement.getRegularSubElements()[i], potentialIncrement);
+                shootingUpdateDirectPotential(galerkinElementRef.getRegularSubElements()[i], potentialIncrement);
             }
         }
-        galerkinElement.setDirectPotential(galerkinElement.getDirectPotential() + (potentialIncrement));
-        galerkinElement.setPotential(galerkinElement.getPotential() + (potentialIncrement));
-        galerkinElement.setUnShotPotential(galerkinElement.getUnShotPotential() + (potentialIncrement));
+        galerkinElementRef.setDirectPotential(galerkinElementRef.getDirectPotential() + (potentialIncrement));
+        galerkinElementRef.setPotential(galerkinElementRef.getPotential() + (potentialIncrement));
+        galerkinElementRef.setUnShotPotential(galerkinElementRef.getUnShotPotential() + (potentialIncrement));
     }
 
     /**
@@ -241,22 +261,25 @@ public class ShootingStrategy {
     galerkinState.isRadianceChanged() when the radiance of the faces changed.
     Returns true when converged
     */
-    public static boolean doShootingStep(GalerkinState galerkinState, boolean directPotentialsUpdated, double epsilon) {
-        if ( galerkinState.getImportanceDriven() != 0 ) {
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    public static boolean doShootingStep(GalerkinState galerkinStateRef, boolean directPotentialsUpdated, double epsilon) {
+        if ( galerkinStateRef.getImportanceDriven() != 0 ) {
             if ( directPotentialsUpdated ) {
-                final GalerkinFaceTable faces = galerkinState.getFaces();
-                for ( int i = 0; i < faces.getNumberOfOrderedFaces(); i++ ) {
-                    final int patch = faces.getFaceInOrder(i);
-                    GalerkinElement topLevelElement = galerkinState.topLevelElement(patch);
-                    double potentialIncrement = galerkinState.getDirectPotentials().get(patch) - topLevelElement.getDirectPotential();
-                    shootingUpdateDirectPotential(topLevelElement, potentialIncrement);
+                /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+                final GalerkinFaceTable facesRef = galerkinStateRef.getFaces();
+                for ( int i = 0; i < facesRef.getNumberOfOrderedFaces(); i++ ) {
+                    final int patch = facesRef.getFaceInOrder(i);
+                    /// BORROW: result of `GalerkinState.topLevelElement`; valid in this method.
+                    GalerkinElement topLevelElementRef = galerkinStateRef.topLevelElement(patch);
+                    double potentialIncrement = galerkinStateRef.getDirectPotentials().get(patch) - topLevelElementRef.getDirectPotential();
+                    shootingUpdateDirectPotential(topLevelElementRef, potentialIncrement);
                 }
-                if ( galerkinState.getClustered() != 0 ) {
-                    clusterUpdatePotential(galerkinState.getTopCluster());
+                if ( galerkinStateRef.getClustered() != 0 ) {
+                    clusterUpdatePotential(galerkinStateRef.getTopCluster());
                 }
             }
-            propagatePotential(galerkinState, epsilon);
+            propagatePotential(galerkinStateRef, epsilon);
         }
-        return propagateRadiance(galerkinState, epsilon);
+        return propagateRadiance(galerkinStateRef, epsilon);
     }
 }

@@ -18,11 +18,13 @@ units of the scale) is between the inner radius and the outer border.
 */
 public class PercentageWheelWidgetController extends Controller {
     
-    private final PercentageWheelWidget controlledWidget;
+    /// BORROW: widget of the caller; must outlive this controller.
+    private final PercentageWheelWidget controlledWidgetRef;
     
-    public PercentageWheelWidgetController(PercentageWheelWidget controlledWidget)
+    /// BORROW: `controlledWidgetRef`: kept in attribute `controlledWidgetRef` (see its owner).
+    public PercentageWheelWidgetController(PercentageWheelWidget controlledWidgetRef)
     {
-        this.controlledWidget = controlledWidget;
+        this.controlledWidgetRef = controlledWidgetRef;
     }
     
     public boolean processMousePressedEvent(MouseEvent e, Camera c)
@@ -35,7 +37,7 @@ public class PercentageWheelWidgetController extends Controller {
             return false;
         }
         
-        controlledWidget.setSelectedSector(i);
+        controlledWidgetRef.setSelectedSector(i);
 
         return true;   
     }
@@ -60,7 +62,7 @@ public class PercentageWheelWidgetController extends Controller {
             return false;
         }
         
-        controlledWidget.setHighligtedSector(i);
+        controlledWidgetRef.setHighligtedSector(i);
 
         return true;   
     }
@@ -70,17 +72,19 @@ public class PercentageWheelWidgetController extends Controller {
     wheel or the wheel has no sectors
     */
     private int selectSector(int x, int y, Camera c) {
-        VisualVariableSet dataset = controlledWidget.getDataset();
-        if ( dataset == null || dataset.getDoubles().isEmpty() ) {
+        /// BORROW: result of `PercentageWheelWidget.getDataset`; valid in this method.
+        VisualVariableSet datasetRef = controlledWidgetRef.getDataset();
+        if ( datasetRef == null || datasetRef.getDoubles().isEmpty() ) {
             return -1;
         }
         int i;
-        Vector3Dd p = controlledWidget.getPosition();
+        Vector3Dd p = controlledWidgetRef.getPosition();
         Ray ray;
         c.updateVectors();
         ray = new CameraRaySampler(c).generateRay(x, y);
         InfinitePlane plane;
         plane = new InfinitePlane(new Vector3Dd(0, 0, 1), p);
+        /// OWN: used only in this method; released at its end.
         Ray hit = plane.doIntersectionFirstHit(ray);
         if ( hit == null ) {
             return -1;
@@ -94,20 +98,20 @@ public class PercentageWheelWidgetController extends Controller {
         r = inPlane.length();
         angle = Math.toDegrees(inPlane.obtainSphericalThetaAngle());
 
-        r = r/controlledWidget.getScale();
+        r = r/controlledWidgetRef.getScale();
         
-        if ( r < controlledWidget.getInnerRadius() ) {
+        if ( r < controlledWidgetRef.getInnerRadius() ) {
             // User has click inside label center, nothing happens
             return -1;
         }
-        else if ( r > controlledWidget.getOuterRadius() +
-                      controlledWidget.getBorderWidth() ) {
+        else if ( r > controlledWidgetRef.getOuterRadius() +
+                      controlledWidgetRef.getBorderWidth() ) {
             // User has click outside wheel, nothing happens
             return -1;
         }
 
         int N;
-        N = dataset.getDoubles().size();
+        N = datasetRef.getDoubles().size();
 
         i = (int)Math.floor(angle * (((double)N) / 360.0));
         return Math.min(i, N - 1);
@@ -116,8 +120,9 @@ public class PercentageWheelWidgetController extends Controller {
     /**
      * @return the controlledWidget
      */
+    /// BORROW (return): attribute `controlledWidgetRef`.
     public PercentageWheelWidget getControlledWidget() {
-        return controlledWidget;
+        return controlledWidgetRef;
     }
    
 }

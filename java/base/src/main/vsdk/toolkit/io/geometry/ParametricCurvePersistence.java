@@ -35,29 +35,34 @@ public class ParametricCurvePersistence extends FilePersistenceElement {
     private static final String TYPE = "type";
 
     /**
-    @param nodeRoot a `ParametricCurve` element
+    @param nodeRootRef a `ParametricCurve` element
     @return a new curve with the points of the element
     @throws XmlException if the node is not a curve, or an attribute or a
     vector is malformed
     */
-    public static ParametricCurve nodeToParametricCurve(Node nodeRoot) throws
+    /// BORROW: `nodeRootRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static ParametricCurve nodeToParametricCurve(Node nodeRootRef) throws
         XmlException {
-        if ( !isElement(nodeRoot, rootName) ) {
+        if ( !isElement(nodeRootRef, rootName) ) {
             throw new XmlException("The node is not a curve");
         }
-        Element curveElement = (Element)nodeRoot;
+        /// BORROW: parameter `nodeRootRef`; valid in this method.
+        Element curveElementRef = (Element)nodeRootRef;
+        /// OWN: used only in this method, returned to the caller.
         ParametricCurve curve = new ParametricCurve();
-        if ( curveElement.hasAttribute(APPROXIMATION_STEPS) ) {
+        if ( curveElementRef.hasAttribute(APPROXIMATION_STEPS) ) {
             curve.setApproximationSteps(
-                integerAttribute(curveElement, APPROXIMATION_STEPS));
+                integerAttribute(curveElementRef, APPROXIMATION_STEPS));
         }
 
-        for ( Element point : childElements(curveElement, POINT) ) {
-            if ( !point.hasAttribute(TYPE) ) {
+        /// BORROW: element of `points`; valid in this method.
+        for ( Element pointRef : childElements(curveElementRef, POINT) ) {
+            if ( !pointRef.hasAttribute(TYPE) ) {
                 throw new XmlException("A point has no type");
             }
-            int type = integerAttribute(point, TYPE);
-            ArrayList<Element> vectorElements = childElements(point, VECTOR);
+            int type = integerAttribute(pointRef, TYPE);
+            ArrayList<Element> vectorElements = childElements(pointRef, VECTOR);
             Vector3Dd[] vectors = null;
             if ( !vectorElements.isEmpty() ) {
                 vectors = new Vector3Dd[vectorElements.size()];
@@ -71,21 +76,26 @@ public class ParametricCurvePersistence extends FilePersistenceElement {
     }
 
     /**
-    @param curve curve to write
-    @param document document that creates the nodes
+    @param curveRef curve to write
+    @param documentRef document that creates the nodes
     @return a new `ParametricCurve` element, not yet in the document
     */
-    public static Element toElement(ParametricCurve curve,
-                                    Document document) throws XmlException {
-        Element curveElement = document.createElement(rootName);
+    /// BORROW: `curveRef`, `documentRef`: valid during the call.
+    /// OWN (return): new element without parent; the caller holds it or appends it to a node.
+    public static Element toElement(ParametricCurve curveRef,
+                                    Document documentRef) throws XmlException {
+        /// OWN: returned to the caller.
+        Element curveElement = documentRef.createElement(rootName);
         curveElement.setAttribute(APPROXIMATION_STEPS,
-                                  "" + curve.getApproximationSteps());
-        for ( int i = 0; i < curve.getPointSize(); i++ ) {
-            Element point = document.createElement(POINT);
-            point.setAttribute(TYPE, "" + curve.getTypes().get(i));
-            Vector3Dd[] vectors = curve.getPoint(i);
+                                  "" + curveRef.getApproximationSteps());
+        for ( int i = 0; i < curveRef.getPointSize(); i++ ) {
+            /// OWN: handed to list `children`, returned to the caller.
+            Element point = documentRef.createElement(POINT);
+            point.setAttribute(TYPE, "" + curveRef.getTypes().get(i));
+            Vector3Dd[] vectors = curveRef.getPoint(i);
             for ( int j = 0; vectors != null && j < vectors.length; j++ ) {
-                Element vector = document.createElement(VECTOR);
+                /// OWN: handed to list `children`, returned to the caller.
+                Element vector = documentRef.createElement(VECTOR);
                 Vector3Dd v = vectors[j];
                 vector.setTextContent(v.x() + " " + v.y() + " " + v.z());
                 point.appendChild(vector);
@@ -96,17 +106,19 @@ public class ParametricCurvePersistence extends FilePersistenceElement {
     }
 
     /** True when the node is an element with the name. */
-    static boolean isElement(Node node, String name)
+    /// BORROW: `nodeRef`: valid during the call.
+    static boolean isElement(Node nodeRef, String name)
     {
-        return node != null && node.getNodeType() == Node.ELEMENT_NODE &&
-            node.getNodeName().equals(name);
+        return nodeRef != null && nodeRef.getNodeType() == Node.ELEMENT_NODE &&
+            nodeRef.getNodeName().equals(name);
     }
 
     /** The child elements of the element with the name, in order. */
-    static ArrayList<Element> childElements(Element parent, String name)
+    /// BORROW: `parentRef`: valid during the call.
+    static ArrayList<Element> childElements(Element parentRef, String name)
     {
         ArrayList<Element> children = new ArrayList<Element>();
-        NodeList nodes = parent.getChildNodes();
+        NodeList nodes = parentRef.getChildNodes();
         for ( int i = 0; i < nodes.getLength(); i++ ) {
             if ( isElement(nodes.item(i), name) ) {
                 children.add((Element)nodes.item(i));
@@ -119,10 +131,11 @@ public class ParametricCurvePersistence extends FilePersistenceElement {
     The value of an attribute of the element as an integer.
     @throws XmlException if it is not an integer
     */
-    static int integerAttribute(Element element, String name)
+    /// BORROW: `elementRef`: valid during the call.
+    static int integerAttribute(Element elementRef, String name)
         throws XmlException
     {
-        String value = element.getAttribute(name).trim();
+        String value = elementRef.getAttribute(name).trim();
         try {
             return Integer.parseInt(value);
         }
@@ -137,9 +150,10 @@ public class ParametricCurvePersistence extends FilePersistenceElement {
     space.
     @throws XmlException if it has not three numbers
     */
-    private static Vector3Dd toVector(Element element) throws XmlException
+    /// BORROW: `elementRef`: valid during the call.
+    private static Vector3Dd toVector(Element elementRef) throws XmlException
     {
-        String text = element.getTextContent().trim();
+        String text = elementRef.getTextContent().trim();
         String[] coordinates = text.split("\\s+");
         if ( coordinates.length != 3 ) {
             throw new XmlException("The vector \"" + text +

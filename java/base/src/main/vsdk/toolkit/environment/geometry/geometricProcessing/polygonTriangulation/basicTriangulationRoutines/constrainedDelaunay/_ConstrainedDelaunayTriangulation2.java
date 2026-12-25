@@ -90,9 +90,9 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
     be flipped. The order is an implementation detail: section [LAWS1977].3.2.1 ends with any.
     */
     private static class PositionedEdge implements Comparable<PositionedEdge> {
-        final _HandlePair<_DelaunayMeshFaceBase2, Integer> edge;
-        final Vector2Dd first;
-        final Vector2Dd second;
+        private final _HandlePair<_DelaunayMeshFaceBase2, Integer> edge;
+        private final Vector2Dd first;
+        private final Vector2Dd second;
 
         PositionedEdge(_HandlePair<_DelaunayMeshFaceBase2, Integer> e) {
             edge = e;
@@ -104,6 +104,11 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
         public int compareTo(PositionedEdge other) {
             int order = _PlanarPredicates.compareXY(first, other.first);
             return order != 0 ? order : _PlanarPredicates.compareXY(second, other.second);
+        }
+
+        _HandlePair<_DelaunayMeshFaceBase2, Integer> getEdge()
+        {
+            return edge;
         }
     }
 
@@ -486,8 +491,8 @@ public class _ConstrainedDelaunayTriangulation2 extends _ConstrainedTriangulatio
 
         // flip edges and updates the set of edges to be flipped
         while (!edgeSet.isEmpty()) {
-            f = edgeSet.first().edge.getFirst();
-            indf = edgeSet.first().edge.getSecond();
+            f = edgeSet.first().getEdge().getFirst();
+            indf = edgeSet.first().getEdge().getSecond();
 
             // erase from edgeSet the 4 edges of the wing of the edge to be
             // flipped (the first one), i.e. the edges of the faces f and

@@ -35,36 +35,38 @@ public final class GeometryStatistics
     // Mirrors Statistics(ArrayList<Statistics*>*): supports multi-thread ray
     // tracing, where GeometryStatistics parts are totaled after all worker
     // threads have been joined.
-    public GeometryStatistics(List<GeometryStatistics> partsPerThread)
+    /// BORROW: `partsPerThreadRef`: valid during the call.
+    public GeometryStatistics(List<GeometryStatistics> partsPerThreadRef)
     {
         reset();
-        if ( partsPerThread == null ) {
+        if ( partsPerThreadRef == null ) {
             return;
         }
-        for ( GeometryStatistics part : partsPerThread ) {
-            if ( part != null ) {
-                raySphereTests += part.raySphereTests;
-                raySphereTestsSucceeded += part.raySphereTestsSucceeded;
-                rayBoxTests += part.rayBoxTests;
-                rayBoxTestsSucceeded += part.rayBoxTestsSucceeded;
-                rayBlobTests += part.rayBlobTests;
-                rayBlobTestsSucceeded += part.rayBlobTestsSucceeded;
-                rayPlaneTests += part.rayPlaneTests;
-                rayPlaneTestsSucceeded += part.rayPlaneTestsSucceeded;
-                rayTriangleTests += part.rayTriangleTests;
-                rayTriangleTestsSucceeded += part.rayTriangleTestsSucceeded;
-                rayQuadricTests += part.rayQuadricTests;
-                rayQuadricTestsSucceeded += part.rayQuadricTestsSucceeded;
-                rayPolyTests += part.rayPolyTests;
-                rayPolyTestsSucceeded += part.rayPolyTestsSucceeded;
-                rayBicubicTests += part.rayBicubicTests;
-                rayBicubicTestsSucceeded += part.rayBicubicTestsSucceeded;
-                rayHtFieldTests += part.rayHtFieldTests;
-                rayHtFieldTestsSucceeded += part.rayHtFieldTestsSucceeded;
-                boundingRegionTests += part.boundingRegionTests;
-                boundingRegionTestsSucceeded += part.boundingRegionTestsSucceeded;
-                clippingRegionTests += part.clippingRegionTests;
-                clippingRegionTestsSucceeded += part.clippingRegionTestsSucceeded;
+        /// BORROW: element of `partsPerThreadRef`; valid in this method.
+        for ( GeometryStatistics partRef : partsPerThreadRef ) {
+            if ( partRef != null ) {
+                raySphereTests += partRef.raySphereTests;
+                raySphereTestsSucceeded += partRef.raySphereTestsSucceeded;
+                rayBoxTests += partRef.rayBoxTests;
+                rayBoxTestsSucceeded += partRef.rayBoxTestsSucceeded;
+                rayBlobTests += partRef.rayBlobTests;
+                rayBlobTestsSucceeded += partRef.rayBlobTestsSucceeded;
+                rayPlaneTests += partRef.rayPlaneTests;
+                rayPlaneTestsSucceeded += partRef.rayPlaneTestsSucceeded;
+                rayTriangleTests += partRef.rayTriangleTests;
+                rayTriangleTestsSucceeded += partRef.rayTriangleTestsSucceeded;
+                rayQuadricTests += partRef.rayQuadricTests;
+                rayQuadricTestsSucceeded += partRef.rayQuadricTestsSucceeded;
+                rayPolyTests += partRef.rayPolyTests;
+                rayPolyTestsSucceeded += partRef.rayPolyTestsSucceeded;
+                rayBicubicTests += partRef.rayBicubicTests;
+                rayBicubicTestsSucceeded += partRef.rayBicubicTestsSucceeded;
+                rayHtFieldTests += partRef.rayHtFieldTests;
+                rayHtFieldTestsSucceeded += partRef.rayHtFieldTestsSucceeded;
+                boundingRegionTests += partRef.boundingRegionTests;
+                boundingRegionTestsSucceeded += partRef.boundingRegionTestsSucceeded;
+                clippingRegionTests += partRef.clippingRegionTests;
+                clippingRegionTestsSucceeded += partRef.clippingRegionTestsSucceeded;
             }
         }
     }

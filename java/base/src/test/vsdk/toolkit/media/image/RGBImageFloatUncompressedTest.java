@@ -55,9 +55,9 @@ class RGBImageFloatUncompressedTest
         final RGBPixel written = new RGBPixel();
 
         for ( int i = 0; i < 256; i++ ) {
-            written.r = (byte)i;
-            written.g = (byte)(255 - i);
-            written.b = (byte)(i / 2);
+            written.setR((byte)i);
+            written.setG((byte)(255 - i));
+            written.setB((byte)(i / 2));
 
             // Action
             image.putPixelRgb(0, 1, written);

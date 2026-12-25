@@ -133,6 +133,8 @@ final class _ReaderObjMaterialLibrary
     }
 
     /** The material with the name, or null. */
+    /// BORROW (return): material of this library; valid while it lives and does not change; null if
+    /// absent.
     SimpleMaterial get(String name)
     {
         return materials.get(name);

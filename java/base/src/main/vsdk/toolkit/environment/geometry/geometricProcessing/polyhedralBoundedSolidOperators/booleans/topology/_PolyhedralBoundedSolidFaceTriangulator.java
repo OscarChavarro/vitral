@@ -17,19 +17,23 @@ off one by one.
 */
 final class _PolyhedralBoundedSolidFaceTriangulator
 {
-    private final PolyhedralBoundedSolid solid;
-    private final _PolyhedralBoundedSolidFace face;
+    /// BORROW: solid of the caller, edited in place; must outlive this object.
+    private final PolyhedralBoundedSolid solidRef;
+    /// ARENA: face of the solid's `polygonsList`; released with the solid.
+    private final _PolyhedralBoundedSolidFace faceRef;
     private final PolyhedralBoundedSolidNumericPolicy.ToleranceContext
         numericContext;
     private final Vector3Dd normal;
 
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid.
     private _PolyhedralBoundedSolidFaceTriangulator(
-        PolyhedralBoundedSolid solid, _PolyhedralBoundedSolidFace face)
+        PolyhedralBoundedSolid solidRef, _PolyhedralBoundedSolidFace faceRef)
     {
-        this.solid = solid;
-        this.face = face;
-        numericContext = PolyhedralBoundedSolidNumericPolicy.forFace(face);
-        normal = meanNormal(face.getBoundariesList().get(0));
+        this.solidRef = solidRef;
+        this.faceRef = faceRef;
+        numericContext = PolyhedralBoundedSolidNumericPolicy.forFace(faceRef);
+        normal = meanNormal(faceRef.getBoundariesList().get(0));
     }
 
     /**
@@ -37,11 +41,13 @@ final class _PolyhedralBoundedSolidFaceTriangulator
     @return the number of faces added; the face may keep more than three
     vertices when its boundary crosses itself in the projection
     */
-    static int triangulate(PolyhedralBoundedSolid solid,
-        _PolyhedralBoundedSolidFace face)
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid.
+    static int triangulate(PolyhedralBoundedSolid solidRef,
+        _PolyhedralBoundedSolidFace faceRef)
     {
         _PolyhedralBoundedSolidFaceTriangulator triangulator =
-            new _PolyhedralBoundedSolidFaceTriangulator(solid, face);
+            new _PolyhedralBoundedSolidFaceTriangulator(solidRef, faceRef);
 
         if ( triangulator.normal == null || !triangulator.joinRings() ) {
             return 0;
@@ -50,24 +56,27 @@ final class _PolyhedralBoundedSolidFaceTriangulator
     }
 
     /** Unit vector of the area of the loop (Newell), null without area. */
-    private static Vector3Dd meanNormal(_PolyhedralBoundedSolidLoop loop)
+    /// BORROW: `loopRef`: valid during the call.
+    private static Vector3Dd meanNormal(_PolyhedralBoundedSolidLoop loopRef)
     {
-        Vector3Dd origin = loop.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
+        Vector3Dd origin = loopRef.getBoundaryStartHalfEdge().getStartingVertex().getPosition();
         Vector3Dd area = new Vector3Dd(0, 0, 0);
-        _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge heRef = loopRef.getBoundaryStartHalfEdge();
 
         do {
-            area = area.add(position(he).subtract(origin).crossProduct(
-                position(he.next()).subtract(origin)));
-            he = he.next();
-        } while ( he != loop.getBoundaryStartHalfEdge() );
+            area = area.add(position(heRef).subtract(origin).crossProduct(
+                position(heRef.next()).subtract(origin)));
+            heRef = heRef.next();
+        } while ( heRef != loopRef.getBoundaryStartHalfEdge() );
         return area.length() > 0.0 ?
             area.multiply(1.0 / area.length()) : null;
     }
 
-    private static Vector3Dd position(_PolyhedralBoundedSolidHalfEdge he)
+    /// BORROW: `heRef`: valid during the call.
+    private static Vector3Dd position(_PolyhedralBoundedSolidHalfEdge heRef)
     {
-        return he.getStartingVertex().getPosition();
+        return heRef.getStartingVertex().getPosition();
     }
 
     /** Twice the area of the projected triangle, positive on the left. */
@@ -81,52 +90,61 @@ final class _PolyhedralBoundedSolidFaceTriangulator
     /** Joins each ring with the outer loop by the shortest free segment. */
     private boolean joinRings()
     {
-        while ( face.getBoundariesList().size() > 1 ) {
-            _PolyhedralBoundedSolidHalfEdge bestOuter = null;
-            _PolyhedralBoundedSolidHalfEdge bestInner = null;
+        while ( faceRef.getBoundariesList().size() > 1 ) {
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge bestOuterRef = null;
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge bestInnerRef = null;
             double best = Double.MAX_VALUE;
-            _PolyhedralBoundedSolidLoop outerLoop =
-                face.getBoundariesList().get(0);
+            /// ARENA: loop of the `boundariesList` of its face; released with the solid.
+            _PolyhedralBoundedSolidLoop outerLoopRef =
+                faceRef.getBoundariesList().get(0);
             int i;
             int j;
             int k;
 
-            for ( i = 1; i < face.getBoundariesList().size(); i++ ) {
-                _PolyhedralBoundedSolidLoop ring = face.getBoundariesList().get(i);
-                for ( j = 0; j < outerLoop.getHalfEdgesList().size(); j++ ) {
-                    for ( k = 0; k < ring.getHalfEdgesList().size(); k++ ) {
-                        _PolyhedralBoundedSolidHalfEdge outer =
-                            outerLoop.getHalfEdgesList().get(j);
-                        _PolyhedralBoundedSolidHalfEdge inner =
-                            ring.getHalfEdgesList().get(k);
-                        double length = position(outer).subtract(
-                            position(inner)).length();
-                        if ( length < best && pointsInside(outer,
-                                 position(inner)) &&
-                             isFree(outer, inner) ) {
+            for ( i = 1; i < faceRef.getBoundariesList().size(); i++ ) {
+                /// ARENA: loop of the `boundariesList` of its face; released with the solid.
+                _PolyhedralBoundedSolidLoop ringRef = faceRef.getBoundariesList().get(i);
+                for ( j = 0; j < outerLoopRef.getHalfEdgesList().size(); j++ ) {
+                    for ( k = 0; k < ringRef.getHalfEdgesList().size(); k++ ) {
+                        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the
+                        /// solid.
+                        _PolyhedralBoundedSolidHalfEdge outerRef =
+                            outerLoopRef.getHalfEdgesList().get(j);
+                        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the
+                        /// solid.
+                        _PolyhedralBoundedSolidHalfEdge innerRef =
+                            ringRef.getHalfEdgesList().get(k);
+                        double length = position(outerRef).subtract(
+                            position(innerRef)).length();
+                        if ( length < best && pointsInside(outerRef,
+                                 position(innerRef)) &&
+                             isFree(outerRef, innerRef) ) {
                             best = length;
-                            bestOuter = outer;
-                            bestInner = inner;
+                            bestOuterRef = outerRef;
+                            bestInnerRef = innerRef;
                         }
                     }
                 }
             }
-            if ( bestOuter == null ) {
+            if ( bestOuterRef == null ) {
                 return false;
             }
-            PolyhedralBoundedSolidEulerOperators.lmekr(solid, bestOuter,
-                bestInner);
+            PolyhedralBoundedSolidEulerOperators.lmekr(solidRef, bestOuterRef,
+                bestInnerRef);
         }
         return true;
     }
 
-    /** True when `target` is in the angle of the loop at the start of `he`. */
-    private boolean pointsInside(_PolyhedralBoundedSolidHalfEdge he,
+    /** True when `target` is in the angle of the loop at the start of `heRef`. */
+    /// BORROW: `heRef`: valid during the call.
+    private boolean pointsInside(_PolyhedralBoundedSolidHalfEdge heRef,
         Vector3Dd target)
     {
-        Vector3Dd before = position(he.previous());
-        Vector3Dd corner = position(he);
-        Vector3Dd after = position(he.next());
+        Vector3Dd before = position(heRef.previous());
+        Vector3Dd corner = position(heRef);
+        Vector3Dd after = position(heRef.next());
         boolean leftOfAfter = turn(corner, after, target) > 0.0;
         boolean leftOfBefore = turn(before, corner, target) > 0.0;
 
@@ -135,25 +153,28 @@ final class _PolyhedralBoundedSolidFaceTriangulator
     }
 
     /** True when no edge of the face touches the segment between two ends. */
-    private boolean isFree(_PolyhedralBoundedSolidHalfEdge outer,
-        _PolyhedralBoundedSolidHalfEdge inner)
+    /// BORROW: `outerRef`, `innerRef`: valid during the call.
+    private boolean isFree(_PolyhedralBoundedSolidHalfEdge outerRef,
+        _PolyhedralBoundedSolidHalfEdge innerRef)
     {
-        Vector3Dd a = position(outer);
-        Vector3Dd b = position(inner);
+        Vector3Dd a = position(outerRef);
+        Vector3Dd b = position(innerRef);
         int i;
         int j;
 
-        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
-            for ( j = 0; j < loop.getHalfEdgesList().size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge he =
-                    loop.getHalfEdgesList().get(j);
-                if ( isEnd(he, outer, inner) ||
-                     isEnd(he.next(), outer, inner) ) {
+        for ( i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
+            /// ARENA: loop of the `boundariesList` of its face; released with the solid.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(i);
+            for ( j = 0; j < loopRef.getHalfEdgesList().size(); j++ ) {
+                /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+                _PolyhedralBoundedSolidHalfEdge heRef =
+                    loopRef.getHalfEdgesList().get(j);
+                if ( isEnd(heRef, outerRef, innerRef) ||
+                     isEnd(heRef.next(), outerRef, innerRef) ) {
                     continue;
                 }
-                Vector3Dd c = position(he);
-                Vector3Dd d = position(he.next());
+                Vector3Dd c = position(heRef);
+                Vector3Dd d = position(heRef.next());
                 if ( turn(a, b, c) * turn(a, b, d) <= 0.0 &&
                      turn(c, d, a) * turn(c, d, b) <= 0.0 ) {
                     return false;
@@ -163,34 +184,38 @@ final class _PolyhedralBoundedSolidFaceTriangulator
         return true;
     }
 
-    private static boolean isEnd(_PolyhedralBoundedSolidHalfEdge he,
-        _PolyhedralBoundedSolidHalfEdge outer,
-        _PolyhedralBoundedSolidHalfEdge inner)
+    /// BORROW: `heRef`, `outerRef`, `innerRef`: valid during the call.
+    private static boolean isEnd(_PolyhedralBoundedSolidHalfEdge heRef,
+        _PolyhedralBoundedSolidHalfEdge outerRef,
+        _PolyhedralBoundedSolidHalfEdge innerRef)
     {
-        return he.getStartingVertex() == outer.getStartingVertex() ||
-            he.getStartingVertex() == inner.getStartingVertex();
+        return heRef.getStartingVertex() == outerRef.getStartingVertex() ||
+            heRef.getStartingVertex() == innerRef.getStartingVertex();
     }
 
     //= Ears =================================================================
 
     private int cutEars()
     {
-        _PolyhedralBoundedSolidHalfEdge start =
-            face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge startRef =
+            faceRef.getBoundariesList().get(0).getBoundaryStartHalfEdge();
         int added = 0;
 
-        while ( start.getParentLoop().getHalfEdgesList().size() > 3 ) {
-            _PolyhedralBoundedSolidHalfEdge ear = findEar(start);
-            if ( ear == null ) {
+        while ( startRef.getParentLoop().getHalfEdgesList().size() > 3 ) {
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge earRef = findEar(startRef);
+            if ( earRef == null ) {
                 return added;
             }
-            _PolyhedralBoundedSolidHalfEdge next = ear.next();
-            if ( PolyhedralBoundedSolidEulerOperators.lmef(solid, next,
-                     ear.previous(), solid.getMaxFaceId() + 1) == null ) {
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge nextRef = earRef.next();
+            if ( PolyhedralBoundedSolidEulerOperators.lmef(solidRef, nextRef,
+                     earRef.previous(), solidRef.getMaxFaceId() + 1) == null ) {
                 return added;
             }
             added++;
-            start = next;
+            startRef = nextRef;
         }
         return added;
     }
@@ -199,33 +224,38 @@ final class _PolyhedralBoundedSolidFaceTriangulator
     The first ear whose triangle has well separated sides, or else the one
     with the widest angle. The triangle of an ear is inside the face.
     */
+    /// ARENA: `startRef`: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     private _PolyhedralBoundedSolidHalfEdge findEar(
-        _PolyhedralBoundedSolidHalfEdge start)
+        _PolyhedralBoundedSolidHalfEdge startRef)
     {
-        _PolyhedralBoundedSolidHalfEdge he = start;
-        _PolyhedralBoundedSolidHalfEdge best = null;
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge heRef = startRef;
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge bestRef = null;
         double bestSine = 0.0;
 
         do {
-            double sine = sineOfEar(he);
-            if ( sine > bestSine && isEmpty(he) ) {
+            double sine = sineOfEar(heRef);
+            if ( sine > bestSine && isEmpty(heRef) ) {
                 if ( sine > numericContext.unitVectorTolerance() * 10.0 ) {
-                    return he;
+                    return heRef;
                 }
                 bestSine = sine;
-                best = he;
+                bestRef = heRef;
             }
-            he = he.next();
-        } while ( he != start );
-        return best;
+            heRef = heRef.next();
+        } while ( heRef != startRef );
+        return bestRef;
     }
 
     /** Sine of the smallest angle of the ear, 0 when it is not convex. */
-    private double sineOfEar(_PolyhedralBoundedSolidHalfEdge he)
+    /// BORROW: `heRef`: valid during the call.
+    private double sineOfEar(_PolyhedralBoundedSolidHalfEdge heRef)
     {
-        Vector3Dd a = position(he.previous());
-        Vector3Dd b = position(he);
-        Vector3Dd c = position(he.next());
+        Vector3Dd a = position(heRef.previous());
+        Vector3Dd b = position(heRef);
+        Vector3Dd c = position(heRef.next());
         double area = turn(a, b, c);
         double ab = b.subtract(a).length();
         double bc = c.subtract(b).length();
@@ -240,29 +270,34 @@ final class _PolyhedralBoundedSolidFaceTriangulator
     }
 
     /** True when no other vertex of the loop is in the triangle. */
-    private boolean isEmpty(_PolyhedralBoundedSolidHalfEdge ear)
+    /// BORROW: `earRef`: valid during the call.
+    private boolean isEmpty(_PolyhedralBoundedSolidHalfEdge earRef)
     {
-        _PolyhedralBoundedSolidHalfEdge previous = ear.previous();
-        _PolyhedralBoundedSolidHalfEdge next = ear.next();
-        _PolyhedralBoundedSolidHalfEdge he = next.next();
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge previousRef = earRef.previous();
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge nextRef = earRef.next();
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge heRef = nextRef.next();
 
-        for ( ; he != previous; he = he.next() ) {
-            if ( he.getStartingVertex() != previous.getStartingVertex() &&
-                 he.getStartingVertex() != ear.getStartingVertex() &&
-                 he.getStartingVertex() != next.getStartingVertex() &&
-                 isLeftOrOn(previous, ear, he) && isLeftOrOn(ear, next, he) &&
-                 isLeftOrOn(next, previous, he) ) {
+        for ( ; heRef != previousRef; heRef = heRef.next() ) {
+            if ( heRef.getStartingVertex() != previousRef.getStartingVertex() &&
+                 heRef.getStartingVertex() != earRef.getStartingVertex() &&
+                 heRef.getStartingVertex() != nextRef.getStartingVertex() &&
+                 isLeftOrOn(previousRef, earRef, heRef) && isLeftOrOn(earRef, nextRef, heRef) &&
+                 isLeftOrOn(nextRef, previousRef, heRef) ) {
                 return false;
             }
         }
         return true;
     }
 
-    private boolean isLeftOrOn(_PolyhedralBoundedSolidHalfEdge a,
-        _PolyhedralBoundedSolidHalfEdge b, _PolyhedralBoundedSolidHalfEdge p)
+    /// BORROW: `aRef`, `bRef`, `pRef`: valid during the call.
+    private boolean isLeftOrOn(_PolyhedralBoundedSolidHalfEdge aRef,
+        _PolyhedralBoundedSolidHalfEdge bRef, _PolyhedralBoundedSolidHalfEdge pRef)
     {
-        return turn(position(a), position(b), position(p)) >=
+        return turn(position(aRef), position(bRef), position(pRef)) >=
             -numericContext.epsilon() *
-            position(b).subtract(position(a)).length();
+            position(bRef).subtract(position(aRef)).length();
     }
 }

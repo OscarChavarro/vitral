@@ -44,25 +44,26 @@ public final class ParametricCurvePainter
     }
 
     /**
-    @param curve a curve
+    @param curveRef a curve
     @return the polylines of its segments, in order (none if it has less
     than two points)
     */
+    /// BORROW: `curveRef`: valid during the call.
     public static ArrayList<ArrayList<Vector3Dd>> calculatePolylines(
-        ParametricCurve curve)
+        ParametricCurve curveRef)
     {
         ArrayList<ArrayList<Vector3Dd>> polylines =
             new ArrayList<ArrayList<Vector3Dd>>();
 
-        if ( curve == null || curve.getTypes() == null ) {
+        if ( curveRef == null || curveRef.getTypes() == null ) {
             return polylines;
         }
-        for ( int i = 1; i < curve.getTypes().size(); i++ ) {
-            if ( curve.getTypes().get(i).intValue() == ParametricCurve.BREAK ) {
+        for ( int i = 1; i < curveRef.getTypes().size(); i++ ) {
+            if ( curveRef.getTypes().get(i).intValue() == ParametricCurve.BREAK ) {
                 i++;
                 continue;
             }
-            polylines.add(curve.calculatePoints(i, false));
+            polylines.add(curveRef.calculatePoints(i, false));
         }
         return polylines;
     }
@@ -70,12 +71,13 @@ public final class ParametricCurvePainter
     /**
     Adds the segments of the polylines of the curve.
     */
-    public static void paintPolylines(GizmoPrimitiveSink out,
-                                      ParametricCurve curve, ColorRgb color)
+    /// BORROW: `outRef`, `curveRef`: valid during the call.
+    public static void paintPolylines(GizmoPrimitiveSink outRef,
+                                      ParametricCurve curveRef, ColorRgb color)
     {
-        for ( ArrayList<Vector3Dd> polyline : calculatePolylines(curve) ) {
+        for ( ArrayList<Vector3Dd> polyline : calculatePolylines(curveRef) ) {
             for ( int j = 0; j + 1 < polyline.size(); j++ ) {
-                out.addSegment(polyline.get(j), polyline.get(j + 1), color,
+                outRef.addSegment(polyline.get(j), polyline.get(j + 1), color,
                     LINE_WIDTH, 0.0);
             }
         }
@@ -86,11 +88,12 @@ public final class ParametricCurvePainter
     centered at it, of half size `VERTEX_CROSS_SIZE_FACTOR` times the largest
     side of the bounding box of the vertices.
     */
-    public static void paintVertexCrosses(GizmoPrimitiveSink out,
-                                          ParametricCurve curve)
+    /// BORROW: `outRef`, `curveRef`: valid during the call.
+    public static void paintVertexCrosses(GizmoPrimitiveSink outRef,
+                                          ParametricCurve curveRef)
     {
         ArrayList<Vector3Dd> vertices = new ArrayList<Vector3Dd>();
-        for ( ArrayList<Vector3Dd> polyline : calculatePolylines(curve) ) {
+        for ( ArrayList<Vector3Dd> polyline : calculatePolylines(curveRef) ) {
             vertices.addAll(polyline);
         }
         if ( vertices.isEmpty() ) {
@@ -117,7 +120,7 @@ public final class ParametricCurvePainter
 
         for ( Vector3Dd v : vertices ) {
             for ( Vector3Dd a : axes ) {
-                out.addSegment(v.subtract(a), v.add(a), VERTEX_CROSS_COLOR,
+                outRef.addSegment(v.subtract(a), v.add(a), VERTEX_CROSS_COLOR,
                     VERTEX_CROSS_LINE_WIDTH, 0.0);
             }
         }
@@ -128,13 +131,14 @@ public final class ParametricCurvePainter
     `CONTROL_POINT_HALF_SIZE`, centered at p: the segment from (+h, -h) to
     (-h, +h), then the one from (+h, +h) to (-h, -h).
     */
-    public static void paintCross(GizmoPrimitiveSink out, Vector3Dd p,
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintCross(GizmoPrimitiveSink outRef, Vector3Dd p,
                                   ColorRgb color)
     {
         double h = CONTROL_POINT_HALF_SIZE;
-        out.addSegment(new Vector3Dd(p.x() + h, p.y() - h, p.z()),
+        outRef.addSegment(new Vector3Dd(p.x() + h, p.y() - h, p.z()),
             new Vector3Dd(p.x() - h, p.y() + h, p.z()), color, LINE_WIDTH, 0.0);
-        out.addSegment(new Vector3Dd(p.x() + h, p.y() + h, p.z()),
+        outRef.addSegment(new Vector3Dd(p.x() + h, p.y() + h, p.z()),
             new Vector3Dd(p.x() - h, p.y() - h, p.z()), color, LINE_WIDTH, 0.0);
     }
 
@@ -142,7 +146,8 @@ public final class ParametricCurvePainter
     Adds the mark of the first control point: the closed line through
     (-h, -h), (+h, -h), (-h, +h), (+h, +h) around p (an hourglass).
     */
-    public static void paintFirstPointMark(GizmoPrimitiveSink out, Vector3Dd p,
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintFirstPointMark(GizmoPrimitiveSink outRef, Vector3Dd p,
                                            ColorRgb color)
     {
         double h = CONTROL_POINT_HALF_SIZE;
@@ -154,18 +159,19 @@ public final class ParametricCurvePainter
             new Vector3Dd(p.x() - h, p.y() - h, p.z())
         };
         for ( int i = 0; i + 1 < strip.length; i++ ) {
-            out.addSegment(strip[i], strip[i + 1], color, LINE_WIDTH, 0.0);
+            outRef.addSegment(strip[i], strip[i + 1], color, LINE_WIDTH, 0.0);
         }
     }
 
     /**
     Adds a cross at the first point of each element of the list.
     */
-    public static void paintPointCrosses(GizmoPrimitiveSink out,
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintPointCrosses(GizmoPrimitiveSink outRef,
                                          ArrayList<Vector3Dd[]> points)
     {
         for ( int i = 0; i < points.size(); i++ ) {
-            paintCross(out, points.get(i)[0], CONTROL_CENTER_POINT_COLOR);
+            paintCross(outRef, points.get(i)[0], CONTROL_CENTER_POINT_COLOR);
         }
     }
 
@@ -173,15 +179,16 @@ public final class ParametricCurvePainter
     Adds a cross at the center point of an element and, for each tangent
     point given, a cross at it and the line from the center point to it.
     */
-    private static void paintElement(GizmoPrimitiveSink out, Vector3Dd[] element,
-                                     int[] tangentPoints, ColorRgb lineColor,
+    /// BORROW: `outRef`, `tangentPointsRef`: valid during the call.
+    private static void paintElement(GizmoPrimitiveSink outRef, Vector3Dd[] element,
+                                     int[] tangentPointsRef, ColorRgb lineColor,
                                      ColorRgb centerPointColor,
                                      ColorRgb tangentPointColor)
     {
-        paintCross(out, element[0], centerPointColor);
-        for ( int t : tangentPoints ) {
-            paintCross(out, element[t], tangentPointColor);
-            out.addSegment(element[0], element[t], lineColor, LINE_WIDTH, 0.0);
+        paintCross(outRef, element[0], centerPointColor);
+        for ( int t : tangentPointsRef ) {
+            paintCross(outRef, element[t], tangentPointColor);
+            outRef.addSegment(element[0], element[t], lineColor, LINE_WIDTH, 0.0);
         }
     }
 
@@ -192,20 +199,21 @@ public final class ParametricCurvePainter
     both otherwise) and lines from the point to them; then the mark of the
     first point (see `paintFirstPointMark`).
     */
-    public static void paintControlPoints(GizmoPrimitiveSink out,
-                                          ParametricCurve curve,
+    /// BORROW: `outRef`, `curveRef`: valid during the call.
+    public static void paintControlPoints(GizmoPrimitiveSink outRef,
+                                          ParametricCurve curveRef,
                                           ColorRgb lineColor,
                                           ColorRgb centerPointColor,
                                           ColorRgb tangentPointColor)
     {
-        if ( curve == null || curve.getTypes() == null || curve.getTypes().isEmpty() ) {
+        if ( curveRef == null || curveRef.getTypes() == null || curveRef.getTypes().isEmpty() ) {
             return;
         }
-        int last = curve.getTypes().size() - 1;
+        int last = curveRef.getTypes().size() - 1;
 
         for ( int i = 0; i <= last; i++ ) {
-            int type = curve.getTypes().get(i);
-            Vector3Dd[] element = curve.getPoints().get(i);
+            int type = curveRef.getTypes().get(i);
+            Vector3Dd[] element = curveRef.getPoints().get(i);
 
             if ( type == ParametricCurve.BEZIER || type == ParametricCurve.HERMITE ) {
                 int[] tangents;
@@ -218,37 +226,38 @@ public final class ParametricCurvePainter
                 else {
                     tangents = new int[] { 1, 2 };
                 }
-                paintElement(out, element, tangents, lineColor,
+                paintElement(outRef, element, tangents, lineColor,
                     centerPointColor, tangentPointColor);
             }
             else {
-                paintCross(out, element[0], centerPointColor);
+                paintCross(outRef, element[0], centerPointColor);
             }
             if ( i == 0 ) {
-                paintFirstPointMark(out, element[0], centerPointColor);
+                paintFirstPointMark(outRef, element[0], centerPointColor);
             }
         }
     }
 
     /**
-    @param curve a planar curve
+    @param curveRef a planar curve
     @return the contours of its interior: the vertices of its polylines, a
     new contour after each `BREAK`, skipping each vertex closer than
     `VSDK.EPSILON` to the previous one or to the first one of its contour
     (empty contours are not given)
     */
+    /// BORROW: `curveRef`: valid during the call.
     public static ArrayList<ArrayList<Vector3Dd>> calculateInteriorContours(
-        ParametricCurve curve)
+        ParametricCurve curveRef)
     {
         ArrayList<ArrayList<Vector3Dd>> contours =
             new ArrayList<ArrayList<Vector3Dd>>();
         ArrayList<Vector3Dd> contour = new ArrayList<Vector3Dd>();
 
-        if ( curve == null || curve.getTypes() == null ) {
+        if ( curveRef == null || curveRef.getTypes() == null ) {
             return contours;
         }
-        for ( int i = 1; i < curve.getTypes().size(); i++ ) {
-            if ( curve.getTypes().get(i).intValue() == ParametricCurve.BREAK ) {
+        for ( int i = 1; i < curveRef.getTypes().size(); i++ ) {
+            if ( curveRef.getTypes().get(i).intValue() == ParametricCurve.BREAK ) {
                 i++;
                 if ( !contour.isEmpty() ) {
                     contours.add(contour);
@@ -256,7 +265,7 @@ public final class ParametricCurvePainter
                 contour = new ArrayList<Vector3Dd>();
                 continue;
             }
-            ArrayList<Vector3Dd> polyline = curve.calculatePoints(i, false);
+            ArrayList<Vector3Dd> polyline = curveRef.calculatePoints(i, false);
 
             for ( Vector3Dd v : polyline ) {
                 if ( contour.isEmpty() ) {

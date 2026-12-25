@@ -39,6 +39,7 @@ public final class LookUpTableTrigonometric
 
     // Re-use data, is just PI/2 phase shift. Java has no pointers into an
     // array: it is a copy of finesine from FINEANGLES / 4 on.
+    /// BORROW: place inside the static table `finesine`.
     private static final int[] finecosine = Arrays.copyOfRange(finesine, FINEANGLES / 4, 5 * FINEANGLES / 4);
 
     private LookUpTableTrigonometric()
@@ -68,6 +69,7 @@ public final class LookUpTableTrigonometric
         }
     }
 
+    /// BORROW (return): place inside a static table.
     public static int[] getFinecosine()
     {
         return finecosine;

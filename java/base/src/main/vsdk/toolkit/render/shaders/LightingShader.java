@@ -66,22 +66,25 @@ public abstract class LightingShader extends Shader {
         this.directDiffuseEnabled = !indirectIllumination.includesDirectDiffuse();
     }
 
+    /// BORROW: `infoRef`: kept in attribute `hitRef` (see its owner).
+    /// BORROW: `workspaceRef`: valid during the call.
     @Override
     public final LocalShadingResult shadeLocal(
-        RayHit info,
+        RayHit infoRef,
         double viewX,
         double viewY,
         double viewZ,
         List<Light> lights,
         PreparedSimpleScene scene,
         SurfaceAppearance surface,
-        TraceWorkspace workspace)
+        TraceWorkspace workspaceRef)
     {
-        SimpleMaterial material = surface.getMaterial();
-        Vector3Dd surfaceNormal = info.getNormal();
+        /// BORROW: result of `SurfaceAppearance.getMaterial`; valid in this method.
+        SimpleMaterial materialRef = surface.getMaterial();
+        Vector3Dd surfaceNormal = infoRef.getNormal();
 
         if ( bumpMapEnabled ) {
-            surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
+            surfaceNormal = computeBlinnPerturbedNormal(infoRef, surface.getNormalMap(), surfaceNormal);
         }
 
         double normalX = surfaceNormal.x();
@@ -90,19 +93,20 @@ public abstract class LightingShader extends Shader {
 
         // The ambient lights are the data of the indirect illumination schemes
         ColorRgb indirect = indirectIllumination.evaluateContribution(
-            new IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()));
+            new IndirectIlluminationQuery(lights, infoRef, surfaceNormal, materialRef, surface.getTexture()));
         double outR = indirect.r();
         double outG = indirect.g();
         double outB = indirect.b();
 
         for ( int i = 0; i < lights.size(); i++ ) {
-            Light light = lights.get(i);
-            if ( light.isAmbient() ) {
+            /// BORROW: element of `lights`; valid in this method.
+            Light lightRef = lights.get(i);
+            if ( lightRef.isAmbient() ) {
                 continue;
             }
-            ColorRgb lightEmission = light.getEmission();
+            ColorRgb lightEmission = lightRef.getEmission();
 
-            LightDirection lightDirection = light.getDirectionAndDistance(info.getPoint());
+            LightDirection lightDirection = lightRef.getDirectionAndDistance(infoRef.getPoint());
             double maxShadowDistance = lightDirection.maxShadowDistance();
             if ( maxShadowDistance <= VSDK.EPSILON ) {
                 continue;
@@ -112,20 +116,20 @@ public abstract class LightingShader extends Shader {
             double lz = lightDirection.direction().z();
 
             Vector3Dd shadowDirection = new Vector3Dd(lx, ly, lz);
-            Ray lightSourceRay = new Ray(info.getPoint(), shadowDirection);
-            double attenuation = light.evaluateLightResponseFactor(lightSourceRay);
+            Ray lightSourceRay = new Ray(infoRef.getPoint(), shadowDirection);
+            double attenuation = lightRef.evaluateLightResponseFactor(lightSourceRay);
             if ( attenuation <= 0.0 ) {
                 continue;
             }
 
             double shadowFactor = shadowTransmittance(
-                info,
+                infoRef,
                 lx,
                 ly,
                 lz,
                 maxShadowDistance,
                 scene,
-                workspace);
+                workspaceRef);
             if ( shadowFactor <= 0.0 ) {
                 continue;
             }
@@ -137,14 +141,14 @@ public abstract class LightingShader extends Shader {
             }
 
             if ( directDiffuseEnabled ) {
-                ColorRgb diffuse = material.getDiffuseReference();
+                ColorRgb diffuse = materialRef.getDiffuseReference();
                 double diffuseR = diffuse.r();
                 double diffuseG = diffuse.g();
                 double diffuseB = diffuse.b();
 
                 if ( textureEnabled && surface.getTexture() != null ) {
                     ColorRgb textureColor =
-                        CpuTextureSamplingConfig.sample(surface.getTexture(), info.getU(), 1-info.getV());
+                        CpuTextureSamplingConfig.sample(surface.getTexture(), infoRef.getU(), 1-infoRef.getV());
                     diffuseR *= textureColor.r();
                     diffuseG *= textureColor.g();
                     diffuseB *= textureColor.b();
@@ -160,7 +164,7 @@ public abstract class LightingShader extends Shader {
                 continue;
             }
 
-            ColorRgb specular = material.getSpecularReference();
+            ColorRgb specular = materialRef.getSpecularReference();
             if ( (specular.r() + specular.g() + specular.b()) <= 0 ) {
                 continue;
             }
@@ -175,7 +179,7 @@ public abstract class LightingShader extends Shader {
                 viewZ*reflectedViewZ;
             if ( spec > 0 ) {
                 spec = ((specular.r() + specular.g() + specular.b())/3)*(
-                    Math.pow(spec, material.getPhongExponent()));
+                    Math.pow(spec, materialRef.getPhongExponent()));
                 outR += attenuation*spec*lightEmission.r();
                 outG += attenuation*spec*lightEmission.g();
                 outB += attenuation*spec*lightEmission.b();
@@ -185,47 +189,49 @@ public abstract class LightingShader extends Shader {
         return new LocalShadingResult(surfaceNormal, new ColorRgb(outR, outG, outB));
     }
 
+    /// BORROW: `infoRef`, `sceneRef`, `workspaceRef`: valid during the call.
     private static double shadowTransmittance(
-        RayHit info,
+        RayHit infoRef,
         double lightDirX,
         double lightDirY,
         double lightDirZ,
         double maxShadowDistance,
-        PreparedSimpleScene scene,
-        TraceWorkspace workspace)
+        PreparedSimpleScene sceneRef,
+        TraceWorkspace workspaceRef)
     {
         Vector3Dd shadowOrigin = new Vector3Dd(
-            info.getPoint().x() + VSDK.EPSILON * lightDirX,
-            info.getPoint().y() + VSDK.EPSILON * lightDirY,
-            info.getPoint().z() + VSDK.EPSILON * lightDirZ);
+            infoRef.getPoint().x() + VSDK.EPSILON * lightDirX,
+            infoRef.getPoint().y() + VSDK.EPSILON * lightDirY,
+            infoRef.getPoint().z() + VSDK.EPSILON * lightDirZ);
         Vector3Dd shadowDirection = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         Ray shadowRay = new Ray(shadowOrigin, shadowDirection);
         return ShadowTransmittance.evaluate(
-            shadowRay, maxShadowDistance, scene, workspace, true);
+            shadowRay, maxShadowDistance, sceneRef, workspaceRef, true);
     }
 
+    /// BORROW: `infoRef`, `normalMapRef`: valid during the call.
     private static Vector3Dd computeBlinnPerturbedNormal(
-        RayHit info,
-        NormalMap normalMap,
+        RayHit infoRef,
+        NormalMap normalMapRef,
         Vector3Dd surfaceNormal)
     {
-        if ( normalMap == null ) {
+        if ( normalMapRef == null ) {
             return surfaceNormal;
         }
         Vector3Dd normalVariation =
-            CpuTextureSamplingConfig.sampleNormal(normalMap, info.getU(), 1-info.getV());
+            CpuTextureSamplingConfig.sampleNormal(normalMapRef, infoRef.getU(), 1-infoRef.getV());
         if ( normalVariation == null ) {
             return surfaceNormal;
         }
 
         Vector3Dd baseNormal = surfaceNormal.normalized();
-        Vector3Dd surfaceTangentU = info.getTangent().subtract(
-            baseNormal.multiply(baseNormal.dotProduct(info.getTangent()))).normalized();
+        Vector3Dd surfaceTangentU = infoRef.getTangent().subtract(
+            baseNormal.multiply(baseNormal.dotProduct(infoRef.getTangent()))).normalized();
         Vector3Dd surfaceTangentV = baseNormal.crossProduct(surfaceTangentU).normalized();
         Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
         Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);
 
-        Vector3Dd bumpScale = normalMap.getBumpMapScale();
+        Vector3Dd bumpScale = normalMapRef.getBumpMapScale();
         double nz = normalVariation.z();
         if ( Math.abs(nz) <= VSDK.EPSILON ) {
             nz = (nz < 0) ? -VSDK.EPSILON : VSDK.EPSILON;

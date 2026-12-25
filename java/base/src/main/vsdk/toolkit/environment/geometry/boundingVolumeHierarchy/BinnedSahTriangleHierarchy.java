@@ -88,23 +88,28 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         }
     }
 
+    /// BORROW: `workspaceRef`: valid during the call.
     @Override
     public boolean firstHit(Ray ray, double[] positions, int[] indexes,
         double[] outT, double[] outU, double[] outV, int[] outTriangle,
-        RayQueryWorkspace workspace)
+        RayQueryWorkspace workspaceRef)
     {
         if ( builtTriangleCount <= 0 || hierarchy.getNodeCount() == 0 ) {
             return false;
         }
-        final BinnedSahTraversalWorkspace scratch = workspace != null ?
-            workspace.getBinnedSah() : new BinnedSahTraversalWorkspace();
+        final BinnedSahTraversalWorkspace scratch = workspaceRef != null ?
+            workspaceRef.getBinnedSah() : new BinnedSahTraversalWorkspace();
         final int level = BinnedSahTraversalWorkspace.TRIANGLE_LEVEL;
-        final RaytraceCounters statistics =
-            workspace != null ? workspace.getStatistics() : null;
+        /// BORROW: `getStatistics`; valid in this method.
+        final RaytraceCounters statisticsRef =
+            workspaceRef != null ? workspaceRef.getStatistics() : null;
         final BinnedSahHierarchy.RaySlab slab = scratch.getRaySlab(level, ray);
-        final double[] bounds = hierarchy.getNodeBounds();
-        final int[] links = hierarchy.getNodeLinks();
-        final int[] orderArray = hierarchy.getPrimitiveOrder();
+        /// BORROW: result of `BinnedSahHierarchy.getNodeBounds`; valid in this method.
+        final double[] boundsRef = hierarchy.getNodeBounds();
+        /// BORROW: result of `BinnedSahHierarchy.getNodeLinks`; valid in this method.
+        final int[] linksRef = hierarchy.getNodeLinks();
+        /// BORROW: result of `BinnedSahHierarchy.getPrimitiveOrder`; valid in this method.
+        final int[] orderArrayRef = hierarchy.getPrimitiveOrder();
         final double[] vertices = leafVertices;
 
         // Same initial bound and tie rule as the brute force loop.
@@ -113,9 +118,9 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         double bestV = 0;
         int best = -1;
 
-        final double rootDistance = slab.entry(bounds, 0, bestT);
+        final double rootDistance = slab.entry(boundsRef, 0, bestT);
         if ( rootDistance < 0.0 ) {
-            RaytraceStatistics.recordPrimitiveLevelTraversal(statistics, 0, 0);
+            RaytraceStatistics.recordPrimitiveLevelTraversal(statisticsRef, 0, 0);
             return false;
         }
         // Counted locally, reported once: no shared write per node.
@@ -123,11 +128,13 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         long triangleTests = 0;
         // Traversal of casTraverseBlas (computeAccelerationStructure.glsl),
         // specialized for triangles: no virtual call per leaf entry.
-        int[] nodeStack = scratch.getNodeStack(level);
-        double[] distanceStack = scratch.getDistanceStack(level);
+        /// BORROW: result of `BinnedSahTraversalWorkspace.getNodeStack`; valid in this method.
+        int[] nodeStackRef = scratch.getNodeStack(level);
+        /// BORROW: result of `BinnedSahTraversalWorkspace.getDistanceStack`; valid in this method.
+        double[] distanceStackRef = scratch.getDistanceStack(level);
         int sp = 0;
-        nodeStack[sp] = 0;
-        distanceStack[sp] = rootDistance;
+        nodeStackRef[sp] = 0;
+        distanceStackRef[sp] = rootDistance;
         sp++;
 
         double[] t = new double[1];
@@ -137,12 +144,12 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             sp--;
             // Strictly farther than the closest hit: nothing there can win, not
             // even a tie (which needs t == bestT).
-            if ( distanceStack[sp] > bestT ) {
+            if ( distanceStackRef[sp] > bestT ) {
                 continue;
             }
-            final int node = nodeStack[sp];
-            final int leftOrFirst = links[2 * node];
-            final int count = links[2 * node + 1];
+            final int node = nodeStackRef[sp];
+            final int leftOrFirst = linksRef[2 * node];
+            final int count = linksRef[2 * node + 1];
             nodeVisits++;
             if ( count > 0 ) {
                 triangleTests += count;
@@ -154,7 +161,7 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
                     if ( !Triangle.intersectRay(ray, v0, v1, v2, t, u, v) ) {
                         continue;
                     }
-                    final int triangle = orderArray[i];
+                    final int triangle = orderArrayRef[i];
                     if ( t[0] < bestT || (t[0] == bestT && best >= 0 && triangle < best) ) {
                         bestT = t[0];
                         bestU = u[0];
@@ -166,8 +173,8 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             }
             int left = leftOrFirst;
             int right = left + 1;
-            double dl = slab.entry(bounds, left, bestT);
-            double dr = slab.entry(bounds, right, bestT);
+            double dl = slab.entry(boundsRef, left, bestT);
+            double dr = slab.entry(boundsRef, right, bestT);
             // Push the farther child first, so the nearer one is visited first.
             if ( dl >= 0.0 && dr >= 0.0 && dl < dr ) {
                 final int swapNode = left;
@@ -180,23 +187,23 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
             if ( sp + 2 > BinnedSahHierarchy.STACK_SIZE ) {
                 // Unreachable with MAXIMUM_DEPTH < STACK_SIZE; never give a
                 // wrong answer if it happens.
-                RaytraceStatistics.recordPrimitiveLevelTraversal(statistics,
+                RaytraceStatistics.recordPrimitiveLevelTraversal(statisticsRef,
                     nodeVisits, triangleTests);
                 return firstHitBruteForce(ray, positions, indexes, outT, outU, outV,
-                    outTriangle, workspace);
+                    outTriangle, workspaceRef);
             }
             if ( dl >= 0.0 ) {
-                nodeStack[sp] = left;
-                distanceStack[sp] = dl;
+                nodeStackRef[sp] = left;
+                distanceStackRef[sp] = dl;
                 sp++;
             }
             if ( dr >= 0.0 ) {
-                nodeStack[sp] = right;
-                distanceStack[sp] = dr;
+                nodeStackRef[sp] = right;
+                distanceStackRef[sp] = dr;
                 sp++;
             }
         }
-        RaytraceStatistics.recordPrimitiveLevelTraversal(statistics,
+        RaytraceStatistics.recordPrimitiveLevelTraversal(statisticsRef,
             nodeVisits, triangleTests);
         if ( best < 0 ) {
             return false;
@@ -208,6 +215,7 @@ public class BinnedSahTriangleHierarchy extends TriangleAccelerationStructure {
         return true;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public TriangleAccelerationStructure copy()
     {

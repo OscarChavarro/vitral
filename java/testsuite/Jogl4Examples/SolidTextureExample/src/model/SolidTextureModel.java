@@ -345,11 +345,11 @@ public class SolidTextureModel {
             for ( int x = 0; x < side; x++ ) {
                 double u = unitCoordinate(x, side);
                 double v = unitCoordinate(y, side);
-                RGBAPixelHDR pixel = new RGBAPixelHDR();
-                pixel.r = toChannel8(u);
-                pixel.g = toChannel8(v);
-                pixel.b = toChannel8(((x / 8.0) + (y / 8.0)) % 2 == 0 ? 0.85 : 0.2);
-                pixel.a = toChannel8(1.0);
+                RGBAPixelHDR pixel = new RGBAPixelHDR(
+                    toChannel8(u),
+                    toChannel8(v),
+                    toChannel8(((x / 8.0) + (y / 8.0)) % 2 == 0 ? 0.85 : 0.2),
+                    toChannel8(1.0));
                 image.setPixel(x, y, pixel);
             }
         }
@@ -371,10 +371,10 @@ public class SolidTextureModel {
         RGBAPixelHDR[] table = new RGBAPixelHDR[4];
         for ( int i = 0; i < table.length; i++ ) {
             table[i] = new RGBAPixelHDR();
-            table[i].r = toChannel8(i / 3.0);
-            table[i].g = toChannel8(1.0 - i / 3.0);
-            table[i].b = toChannel8((i & 1) == 0 ? 0.2 : 0.85);
-            table[i].a = toChannel8(1.0);
+            table[i].setR(toChannel8(i / 3.0));
+            table[i].setG(toChannel8(1.0 - i / 3.0));
+            table[i].setB(toChannel8((i & 1) == 0 ? 0.2 : 0.85));
+            table[i].setA(toChannel8(1.0));
         }
         indexed.setColorTable(table);
         int cell = Math.max(1, side / 5);

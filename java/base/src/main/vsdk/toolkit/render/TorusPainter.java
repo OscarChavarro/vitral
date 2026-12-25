@@ -28,11 +28,12 @@ public final class TorusPainter
     {
     }
 
-    private static Vector3Dd pointAt(Torus torus, int i, int j,
+    /// BORROW: `torusRef`: valid during the call.
+    private static Vector3Dd pointAt(Torus torusRef, int i, int j,
                                      int majorSegments, int minorSegments)
     {
-        return GeometryTessellator.torusPoint(torus.getMajorRadius(),
-            torus.getMinorRadius(), 2 * Math.PI * i / majorSegments,
+        return GeometryTessellator.torusPoint(torusRef.getMajorRadius(),
+            torusRef.getMinorRadius(), 2 * Math.PI * i / majorSegments,
             2 * Math.PI * j / minorSegments);
     }
 
@@ -40,12 +41,13 @@ public final class TorusPainter
     Adds a point for each point of the grid, row by row along the major
     circle.
     */
-    public static void paintPoints(Gizmo3DDrawList out, Torus torus,
+    /// BORROW: `outRef`, `torusRef`: valid during the call.
+    public static void paintPoints(Gizmo3DDrawList outRef, Torus torusRef,
                                    int majorSegments, int minorSegments)
     {
         for ( int i = 0; i < majorSegments; i++ ) {
             for ( int j = 0; j < minorSegments; j++ ) {
-                out.addPoint(pointAt(torus, i, j, majorSegments, minorSegments),
+                outRef.addPoint(pointAt(torusRef, i, j, majorSegments, minorSegments),
                     POINT_COLOR, POINT_SIZE, 0.0);
             }
         }
@@ -55,17 +57,18 @@ public final class TorusPainter
     Adds, for each point (i, j) of the grid, the segment to (i, j + 1) along
     the minor circle, then the segment to (i + 1, j) along the major circle.
     */
-    public static void paintWires(GizmoPrimitiveSink out, Torus torus,
+    /// BORROW: `outRef`, `torusRef`: valid during the call.
+    public static void paintWires(GizmoPrimitiveSink outRef, Torus torusRef,
                                   int majorSegments, int minorSegments)
     {
         for ( int i = 0; i < majorSegments; i++ ) {
             for ( int j = 0; j < minorSegments; j++ ) {
-                Vector3Dd p = pointAt(torus, i, j, majorSegments, minorSegments);
-                out.addSegment(p,
-                    pointAt(torus, i, j + 1, majorSegments, minorSegments),
+                Vector3Dd p = pointAt(torusRef, i, j, majorSegments, minorSegments);
+                outRef.addSegment(p,
+                    pointAt(torusRef, i, j + 1, majorSegments, minorSegments),
                     WIRE_COLOR, LINE_WIDTH, 0.0);
-                out.addSegment(p,
-                    pointAt(torus, i + 1, j, majorSegments, minorSegments),
+                outRef.addSegment(p,
+                    pointAt(torusRef, i + 1, j, majorSegments, minorSegments),
                     WIRE_COLOR, LINE_WIDTH, 0.0);
             }
         }
@@ -75,16 +78,17 @@ public final class TorusPainter
     Adds, for each point of the grid, a segment of `NORMAL_LENGTH` along its
     unit normal.
     */
-    public static void paintVertexNormals(GizmoPrimitiveSink out, Torus torus,
+    /// BORROW: `outRef`, `torusRef`: valid during the call.
+    public static void paintVertexNormals(GizmoPrimitiveSink outRef, Torus torusRef,
                                           int majorSegments, int minorSegments)
     {
         for ( int i = 0; i < majorSegments; i++ ) {
             double w = 2 * Math.PI * i / majorSegments;
             for ( int j = 0; j < minorSegments; j++ ) {
                 double v = 2 * Math.PI * j / minorSegments;
-                Vector3Dd p = pointAt(torus, i, j, majorSegments, minorSegments);
+                Vector3Dd p = pointAt(torusRef, i, j, majorSegments, minorSegments);
                 Vector3Dd n = GeometryTessellator.torusNormal(w, v);
-                out.addSegment(p, p.add(n.multiply(NORMAL_LENGTH)),
+                outRef.addSegment(p, p.add(n.multiply(NORMAL_LENGTH)),
                     NORMAL_COLOR, LINE_WIDTH, 0.0);
             }
         }

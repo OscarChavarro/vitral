@@ -236,8 +236,9 @@ public class MidiSequencer implements MidiEngine, SoundSource
     /**
     The next frames: the ones up to each event, and the event
     */
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public synchronized void fill(short[] samples, int frames)
+    public synchronized void fill(short[] samplesRef, int frames)
     {
         final int rate = device.getSampleRate();
         if ( framesGiven == 0 ) {
@@ -259,7 +260,7 @@ public class MidiSequencer implements MidiEngine, SoundSource
             if ( nextEvent < times.length ) {
                 count = (int)Math.min(count, frameOf(nextEvent, rate) - framesGiven - given);
             }
-            synthesizer.render(samples, given, count);
+            synthesizer.render(samplesRef, given, count);
             given += count;
         }
         framesGiven += frames;

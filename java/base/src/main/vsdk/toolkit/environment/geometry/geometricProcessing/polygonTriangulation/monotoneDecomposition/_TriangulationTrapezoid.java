@@ -17,24 +17,26 @@ final class _TriangulationTrapezoid {
     private int upperRightTrapezoidIndex;
     private int lowerLeftTrapezoidIndex;
     private int lowerRightTrapezoidIndex;
-    private _TriangulationTrapezoidQueryNode sinkNode;
+    /// ARENA: node of `_Construct.queryNodes`; released in `_Construct.resetTrapezoidQueryNodes`.
+    private _TriangulationTrapezoidQueryNode sinkNodeRef;
     private int savedUpperNeighborIndex;
     private int savedUpperNeighborSide;
     private int status = 1;
 
-    void copyFrom(_TriangulationTrapezoid other) {
-        leftSegmentIndex = other.leftSegmentIndex;
-        rightSegmentIndex = other.rightSegmentIndex;
-        upperPoint.set(other.upperPoint);
-        lowerPoint.set(other.lowerPoint);
-        upperLeftTrapezoidIndex = other.upperLeftTrapezoidIndex;
-        upperRightTrapezoidIndex = other.upperRightTrapezoidIndex;
-        lowerLeftTrapezoidIndex = other.lowerLeftTrapezoidIndex;
-        lowerRightTrapezoidIndex = other.lowerRightTrapezoidIndex;
-        sinkNode = other.sinkNode;
-        savedUpperNeighborIndex = other.savedUpperNeighborIndex;
-        savedUpperNeighborSide = other.savedUpperNeighborSide;
-        status = other.status;
+    /// BORROW: `otherRef`: valid during the call.
+    void copyFrom(_TriangulationTrapezoid otherRef) {
+        leftSegmentIndex = otherRef.leftSegmentIndex;
+        rightSegmentIndex = otherRef.rightSegmentIndex;
+        upperPoint.set(otherRef.upperPoint);
+        lowerPoint.set(otherRef.lowerPoint);
+        upperLeftTrapezoidIndex = otherRef.upperLeftTrapezoidIndex;
+        upperRightTrapezoidIndex = otherRef.upperRightTrapezoidIndex;
+        lowerLeftTrapezoidIndex = otherRef.lowerLeftTrapezoidIndex;
+        lowerRightTrapezoidIndex = otherRef.lowerRightTrapezoidIndex;
+        sinkNodeRef = otherRef.sinkNodeRef;
+        savedUpperNeighborIndex = otherRef.savedUpperNeighborIndex;
+        savedUpperNeighborSide = otherRef.savedUpperNeighborSide;
+        status = otherRef.status;
     }
 
     int insidePolygon() {
@@ -107,12 +109,16 @@ final class _TriangulationTrapezoid {
         lowerRightTrapezoidIndex = value;
     }
 
+    /// ARENA (return): node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
     public _TriangulationTrapezoidQueryNode getSinkNode() {
-        return sinkNode;
+        return sinkNodeRef;
     }
 
-    public void setSinkNode(_TriangulationTrapezoidQueryNode value) {
-        sinkNode = value;
+    /// ARENA: `valueRef`: node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
+    public void setSinkNode(_TriangulationTrapezoidQueryNode valueRef) {
+        sinkNodeRef = valueRef;
     }
 
     public int getSavedUpperNeighborIndex() {

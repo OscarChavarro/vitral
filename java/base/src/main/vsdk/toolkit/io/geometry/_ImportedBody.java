@@ -17,6 +17,7 @@ public final class _ImportedBody
     }
 
     /** Light green, with white highlights. */
+    /// OWN (return): new object; the caller holds it.
     public static SimpleMaterial defaultMaterial(boolean doubleSided)
     {
         return new SimpleMaterial()
@@ -27,6 +28,8 @@ public final class _ImportedBody
     }
 
     /** A body with the geometry at the origin, without rotation. */
+    /// OWN: `geometry`, `material`: ownership passes to the new body.
+    /// OWN (return): new object; the caller holds it.
     public static SimpleBody create(Geometry geometry, SimpleMaterial material)
     {
         return create(geometry, new Matrix4x4d(), material);
@@ -36,9 +39,13 @@ public final class _ImportedBody
     A body with the geometry placed by the transformation, which has a
     translation and a rotation.
     */
+    /// OWN: `geometry`: ownership passes to `setGeometry`.
+    /// OWN: `material`: ownership passes to `setMaterial`.
+    /// OWN (return): new object; the caller holds it.
     public static SimpleBody create(Geometry geometry, Matrix4x4d placement,
         SimpleMaterial material)
     {
+        /// OWN: returned to the caller.
         SimpleBody body = new SimpleBody();
         Matrix4x4d rotation = placement.withoutTranslation();
 

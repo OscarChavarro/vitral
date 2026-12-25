@@ -8,6 +8,7 @@ public final class KDTree<T> {
     public static final double KD_MAX_RADIUS = 1e10;
     private final KDTreeAdapter<T> adapter;
     private final boolean copyData;
+    /// OWN: root of the unbalanced part; released with all its nodes.
     private KDTreeNode<T> root;
     private BalancedKDTreeNode<T>[] balanced;
     private int numberOfNodes;
@@ -20,50 +21,58 @@ public final class KDTree<T> {
         this.copyData = copyData;
     }
 
-    public void addPoint(T value, short flags) {
-        T stored = copyData ? adapter.copy(value) : value;
-        KDTreeNode<T> node = new KDTreeNode<>(stored, flags);
+    /// BORROW: `valueRef`: element of the caller; the tree keeps its own copy if `copyData`, or
+    /// this reference, which must then outlive the tree.
+    public void addPoint(T valueRef, short flags) {
+        T stored = copyData ? adapter.copy(valueRef) : valueRef;
+        /// ARENA: node of this tree; released with the tree.
+        KDTreeNode<T> nodeRef = new KDTreeNode<>(stored, flags);
         Vector3Dd point = adapter.getKDPosition(stored);
-        KDTreeNode<T> parent = null;
-        KDTreeNode<T> current = root;
-        while (current != null) {
-            parent = current;
-            int axis = current.discriminator();
-            current = point.component(axis) <= adapter.getKDPosition(current.getData()).component(axis)
-                ? current.getLoson() : current.getHison();
+        /// BORROW: `nodeRef`; valid in this method.
+        KDTreeNode<T> parentRef = null;
+        /// ARENA: node of the same `KDTree`, or null; released with the tree.
+        KDTreeNode<T> currentRef = root;
+        while (currentRef != null) {
+            parentRef = currentRef;
+            int axis = currentRef.discriminator();
+            currentRef = point.component(axis) <= adapter.getKDPosition(currentRef.getData()).component(axis)
+                ? currentRef.getLoson() : currentRef.getHison();
         }
-        if (parent == null) {
-            root = node;
+        if (parentRef == null) {
+            root = nodeRef;
         } else {
-            Vector3Dd parentPoint = adapter.getKDPosition(parent.getData());
-            if (parent.getLoson() == null && parent.getHison() == null) {
+            Vector3Dd parentPoint = adapter.getKDPosition(parentRef.getData());
+            if (parentRef.getLoson() == null && parentRef.getHison() == null) {
                 double dx = Math.abs(point.x() - parentPoint.x());
                 double dy = Math.abs(point.y() - parentPoint.y());
                 double dz = Math.abs(point.z() - parentPoint.z());
                 int axis = dx > dy ? (dx > dz ? 0 : 2) : (dy > dz ? 1 : 2);
-                parent.setDiscriminator(axis);
+                parentRef.setDiscriminator(axis);
             }
-            if (point.component(parent.discriminator()) <= parentPoint.component(parent.discriminator())) {
-                parent.setLoson(node);
+            if (point.component(parentRef.discriminator()) <= parentPoint.component(parentRef.discriminator())) {
+                parentRef.setLoson(nodeRef);
             } else {
-                parent.setHison(node);
+                parentRef.setHison(nodeRef);
             }
         }
         ++numberOfNodes;
         ++unbalancedCount;
     }
 
-    public int query(Vector3Dd point, int count, T[] results, double[] distances, double radius, short excluded) {
+    /// BORROW: `resultsRef`: array of the caller, filled with data that stays in the tree; valid
+    /// during the call.
+    /// BORROW: `distancesRef`: array of the caller to fill, or null; valid during the call.
+    public int query(Vector3Dd point, int count, T[] resultsRef, double[] distancesRef, double radius, short excluded) {
         if (count <= 0) return 0;
-        if (distances == null && count > 1000) {
+        if (distancesRef == null && count > 1000) {
             Logger.reportMessage(this, Logger.ERROR, "KDTree::query", "Too many nodes requested");
             return 0;
         }
         KDQuery<T> q = new KDQuery<>();
         q.setPoint(point);
         q.setWanted(count);
-        q.setResults(results);
-        q.setDistances(distances == null ? new double[1000] : distances);
+        q.setResults(resultsRef);
+        q.setDistances(distancesRef == null ? new double[1000] : distancesRef);
         q.setMaximumDistance(radius);
         q.setSquaredRadius(radius);
         q.setExcludeFlags(excluded);
@@ -122,14 +131,17 @@ public final class KDTree<T> {
         double dist = q.getDistances()[a]; q.getDistances()[a] = q.getDistances()[b]; q.getDistances()[b] = dist;
     }
 
-    private void queryRec(KDTreeNode<T> node, KDQuery<T> q) {
-        consider(node.getData(), node.getRawFlags(), q);
-        double d = adapter.getKDPosition(node.getData()).component(node.discriminator()) - q.getPoint().component(node.discriminator());
-        KDTreeNode<T> near = d >= 0 ? node.getLoson() : node.getHison();
-        KDTreeNode<T> far = d >= 0 ? node.getHison() : node.getLoson();
-        if (near != null) queryRec(near, q);
+    /// BORROW: `nodeRef`: valid during the call.
+    private void queryRec(KDTreeNode<T> nodeRef, KDQuery<T> q) {
+        consider(nodeRef.getData(), nodeRef.getRawFlags(), q);
+        double d = adapter.getKDPosition(nodeRef.getData()).component(nodeRef.discriminator()) - q.getPoint().component(nodeRef.discriminator());
+        /// ARENA: node of the same `KDTree`, or null; released with the tree.
+        KDTreeNode<T> nearRef = d >= 0 ? nodeRef.getLoson() : nodeRef.getHison();
+        /// ARENA: node of the same `KDTree`, or null; released with the tree.
+        KDTreeNode<T> farRef = d >= 0 ? nodeRef.getHison() : nodeRef.getLoson();
+        if (nearRef != null) queryRec(nearRef, q);
         d *= d;
-        if (far != null && ((q.getFound() < q.getWanted() && d < q.getSquaredRadius()) || d < q.getMaximumDistance())) queryRec(far, q);
+        if (farRef != null && ((q.getFound() < q.getWanted() && d < q.getSquaredRadius()) || d < q.getMaximumDistance())) queryRec(farRef, q);
     }
 
     private void balancedQueryRec(int index, KDQuery<T> q) {
@@ -151,6 +163,7 @@ public final class KDTree<T> {
     public void balance() {
         if (unbalancedCount == 0) return;
         BalancedKDTreeNode<T>[] source = (BalancedKDTreeNode<T>[]) new BalancedKDTreeNode<?>[numberOfNodes];
+        /// OWN: handed to the balanced part of the tree.
         BalancedKDTreeNode<T>[] dest = (BalancedKDTreeNode<T>[]) new BalancedKDTreeNode<?>[numberOfNodes];
         int count = 0;
         for (int i = 0; i < balancedCount; ++i) source[count++] = balanced[i];
@@ -164,21 +177,23 @@ public final class KDTree<T> {
         unbalancedCount = 0;
     }
 
-    private void copyNodes(KDTreeNode<T> node, BalancedKDTreeNode<T>[] dest, int[] index) {
-        if (node == null) return;
-        dest[index[0]++] = new BalancedKDTreeNode<>(node.getData(), node.getFlags());
-        copyNodes(node.getLoson(), dest, index);
-        copyNodes(node.getHison(), dest, index);
+    /// ARENA: `nodeRef`: node of the same `KDTree`, or null; released with the tree.
+    private void copyNodes(KDTreeNode<T> nodeRef, BalancedKDTreeNode<T>[] dest, int[] index) {
+        if (nodeRef == null) return;
+        dest[index[0]++] = new BalancedKDTreeNode<>(nodeRef.getData(), nodeRef.getFlags());
+        copyNodes(nodeRef.getLoson(), dest, index);
+        copyNodes(nodeRef.getHison(), dest, index);
     }
 
-    private void balanceRec(BalancedKDTreeNode<T>[] source, BalancedKDTreeNode<T>[] dest, int index, int low, int high) {
-        if (low == high) { dest[index] = source[low]; dest[index].setDiscriminator(0); return; }
+    /// BORROW: `destRef`: valid during the call.
+    private void balanceRec(BalancedKDTreeNode<T>[] source, BalancedKDTreeNode<T>[] destRef, int index, int low, int high) {
+        if (low == high) { destRef[index] = source[low]; destRef[index].setDiscriminator(0); return; }
         int axis = bestAxis(source, low, high);
         int median = select(source, low, high, axis);
-        dest[index] = source[median];
-        dest[index].setDiscriminator(axis);
-        if (low < median) balanceRec(source, dest, (index << 1) + 1, low, median - 1);
-        if (high > median) balanceRec(source, dest, (index << 1) + 2, median + 1, high);
+        destRef[index] = source[median];
+        destRef[index].setDiscriminator(axis);
+        if (low < median) balanceRec(source, destRef, (index << 1) + 1, low, median - 1);
+        if (high > median) balanceRec(source, destRef, (index << 1) + 2, median + 1, high);
     }
 
     private int bestAxis(BalancedKDTreeNode<T>[] nodes, int low, int high) {

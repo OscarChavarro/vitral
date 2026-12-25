@@ -6,21 +6,23 @@ public class _MgfObjectNameSupport {
     /**
     Hierarchical object names tracking
     */
-    public static void mgfObjectNewSurface(_MgfReaderState state)
+    /// BORROW: `stateRef`: valid during the call.
+    public static void mgfObjectNewSurface(_MgfReaderState stateRef)
     {
-        state.getGeometry().getSceneBuilder().beginSurface();
-        state.getGeometry().setInSurface(true);
+        stateRef.getGeometry().getSceneBuilder().beginSurface();
+        stateRef.getGeometry().setInSurface(true);
     }
 
     /**
     Handle an object entity statement
     */
-    private static int handleObject2Entity(ArrayList<String> av, _MgfReaderState state)
+    /// BORROW: `stateRef`: valid during the call.
+    private static int handleObject2Entity(ArrayList<String> av, _MgfReaderState stateRef)
     {
         int ac = av.size();
         if ( ac == 1 ) {
             // Just pop top object
-            return state.getObjects().popName();
+            return stateRef.getObjects().popName();
         }
         if ( ac != 2 ) {
             return MgfError.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
@@ -28,19 +30,20 @@ public class _MgfObjectNameSupport {
         if ( !_MgfTokenValidator.isName(av.get(1)) ) {
             return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
         }
-        return state.getObjects().pushName(av.get(1));
+        return stateRef.getObjects().pushName(av.get(1));
     }
 
     /**
     Ends the current surface, named after the current object name, which is
     cleared when the builder keeps the surface
     */
-    public static void mgfObjectSurfaceDone(_MgfReaderState state)
+    /// BORROW: `stateRef`: valid during the call.
+    public static void mgfObjectSurfaceDone(_MgfReaderState stateRef)
     {
-        if ( state.getGeometry().getSceneBuilder().endSurface(state.getGeometry().getCurrentObjectName()) ) {
-            state.getGeometry().setCurrentObjectName("");
+        if ( stateRef.getGeometry().getSceneBuilder().endSurface(stateRef.getGeometry().getCurrentObjectName()) ) {
+            stateRef.getGeometry().setCurrentObjectName("");
         }
-        state.getGeometry().setInSurface(false);
+        stateRef.getGeometry().setInSurface(false);
     }
 
     /**
@@ -48,51 +51,54 @@ public class _MgfObjectNameSupport {
     first, and closes it as an "o" line would: the geometry read is kept, as
     after any other error of the input
     */
-    public static void closeObjectsOpenAtEnd(_MgfReaderState state)
+    /// BORROW: `stateRef`: valid during the call.
+    public static void closeObjectsOpenAtEnd(_MgfReaderState stateRef)
     {
         ArrayList<String> endOfObject = new ArrayList<String>();
         endOfObject.add("o");
-        while ( state.getObjects().getNumberOfOpenObjects() > 0 ) {
+        while ( stateRef.getObjects().getNumberOfOpenObjects() > 0 ) {
             String message = String.format(
                 "Object '%s' is not closed at the end of the file",
-                state.getObjects().getInnermostName());
-            _MgfEntityControl.doError(message, state);
-            _MgfObjectNameSupport.handleObjectEntity(endOfObject, state);
+                stateRef.getObjects().getInnermostName());
+            _MgfEntityControl.doError(message, stateRef);
+            _MgfObjectNameSupport.handleObjectEntity(endOfObject, stateRef);
         }
     }
 
     /**
     Handle an object entity statement
     */
-    public static int handleObjectEntity(ArrayList<String> argv, _MgfReaderState state)
+    /// BORROW: `stateRef`: valid during the call.
+    public static int handleObjectEntity(ArrayList<String> argv, _MgfReaderState stateRef)
     {
-        MgfSceneBuilder builder = state.getGeometry().getSceneBuilder();
+        /// BORROW: result of `_MgfGeometryAssembly.getSceneBuilder`; valid in this method.
+        MgfSceneBuilder builderRef = stateRef.getGeometry().getSceneBuilder();
         if ( argv.size() > 1 ) {
             // Beginning of a new object. As in RenderPark's reader, its name goes to the
             // surface ended here or, when the builder drops that surface, to the
             // next surface kept
-            if ( state.getGeometry().isInSurface() ) {
-                state.getGeometry().setCurrentObjectName(argv.get(1));
-                _MgfObjectNameSupport.mgfObjectSurfaceDone(state);
+            if ( stateRef.getGeometry().isInSurface() ) {
+                stateRef.getGeometry().setCurrentObjectName(argv.get(1));
+                _MgfObjectNameSupport.mgfObjectSurfaceDone(stateRef);
             }
-            if ( !builder.beginObject() ) {
-                _MgfEntityControl.doError("Objects are nested too deep for the scene builder", state);
+            if ( !builderRef.beginObject() ) {
+                _MgfEntityControl.doError("Objects are nested too deep for the scene builder", stateRef);
             }
-            _MgfObjectNameSupport.mgfObjectNewSurface(state);
+            _MgfObjectNameSupport.mgfObjectNewSurface(stateRef);
         }
         else {
             // End of object definition
-            if ( state.getGeometry().isInSurface() ) {
-                _MgfObjectNameSupport.mgfObjectSurfaceDone(state);
+            if ( stateRef.getGeometry().isInSurface() ) {
+                _MgfObjectNameSupport.mgfObjectSurfaceDone(stateRef);
             }
-            int result = builder.endObject();
+            int result = builderRef.endObject();
             if ( result == MgfSceneBuilder.OBJECT_STACK_UNDERFLOW ) {
-                _MgfEntityControl.doError("Object stack underflow ... unbalanced 'o' contexts?", state);
+                _MgfEntityControl.doError("Object stack underflow ... unbalanced 'o' contexts?", stateRef);
             }
             else if ( result == MgfSceneBuilder.OBJECT_CLOSED_WITH_GEOMETRY ) {
-                _MgfObjectNameSupport.mgfObjectNewSurface(state);
+                _MgfObjectNameSupport.mgfObjectNewSurface(stateRef);
             }
         }
-        return _MgfObjectNameSupport.handleObject2Entity(argv, state);
+        return _MgfObjectNameSupport.handleObject2Entity(argv, stateRef);
     }
 }

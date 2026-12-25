@@ -45,6 +45,8 @@ public final class SpherePolyhedralCache
     /// Relative distance to a pole under which a vertex is taken as a pole
     private static final double POLE_TOLERANCE = 1.0e-9;
 
+    /// OWN: the values belong to this cache; released when it is emptied, or at the end of the
+    /// program.
     private static final Map<String, Entry> ENTRIES = new HashMap<String, Entry>();
 
     /**
@@ -57,6 +59,7 @@ public final class SpherePolyhedralCache
         private final double radius;
         private final int meridians;
         private final int parallels;
+        /// OWN: part of this object; released with it.
         private final PolyhedralBoundedSolid solid;
         private final float[] positions;
         private final float[] normals;
@@ -64,6 +67,7 @@ public final class SpherePolyhedralCache
         private final float[] tangents;
         private final float[] biNormals;
 
+        /// OWN: `solid`: ownership passes to this entry; released with it.
         private Entry(double radius, int meridians, int parallels,
                       PolyhedralBoundedSolid solid, float[] positions,
                       float[] normals, float[] uvs, float[] tangents,
@@ -109,6 +113,7 @@ public final class SpherePolyhedralCache
         @return the sphere as a polyhedral bounded solid, shared by every
         user of the entry: it must not be modified
         */
+        /// BORROW (return): attribute `solid`.
         public PolyhedralBoundedSolid getSolid()
         {
             return solid;
@@ -168,19 +173,23 @@ public final class SpherePolyhedralCache
     }
 
     /**
-    @param sphere sphere to tessellate
+    @param sphereRef sphere to tessellate
     @param meridians number of meridians
     @param parallels number of bands between the poles
     @return the cached tessellation of a sphere of that radius, created the
     first time it is asked for
     */
-    public static synchronized Entry obtain(Sphere sphere, int meridians, int parallels)
+    /// BORROW: `sphereRef`: valid during the call.
+    /// BORROW (return): entry of the global cache; valid until `clear` or until a full cache is
+    /// emptied.
+    public static synchronized Entry obtain(Sphere sphereRef, int meridians, int parallels)
     {
-        String key = sphere.getRadius() + "/" + meridians + "/" + parallels;
+        String key = sphereRef.getRadius() + "/" + meridians + "/" + parallels;
+        /// OWN: entry of the cache, or a new one handed to it; lent to the caller; may be null.
         Entry entry = ENTRIES.get(key);
 
         if ( entry == null ) {
-            entry = build(sphere, meridians, parallels);
+            entry = build(sphereRef, meridians, parallels);
             if ( ENTRIES.size() >= MAX_CACHED_ENTRIES ) {
                 ENTRIES.clear();
             }
@@ -197,10 +206,13 @@ public final class SpherePolyhedralCache
         ENTRIES.clear();
     }
 
-    private static Entry build(Sphere sphere, int meridians, int parallels)
+    /// BORROW: `sphereRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    private static Entry build(Sphere sphereRef, int meridians, int parallels)
     {
+        /// OWN: handed to `solid`.
         PolyhedralBoundedSolid solid =
-            sphere.exportToPolyhedralBoundedSolid(meridians, parallels);
+            sphereRef.exportToPolyhedralBoundedSolid(meridians, parallels);
         List<Vector3Dd> triangles = collectTriangles(solid);
         int vertexCount = triangles.size();
         float[] positions = new float[vertexCount * 3];
@@ -208,7 +220,7 @@ public final class SpherePolyhedralCache
         float[] uvs = new float[vertexCount * 2];
         float[] tangents = new float[vertexCount * 3];
         float[] biNormals = new float[vertexCount * 3];
-        double radius = sphere.getRadius();
+        double radius = sphereRef.getRadius();
 
         for ( int t = 0; t + 2 < vertexCount; t += 3 ) {
             double[] theta = new double[3];
@@ -231,9 +243,9 @@ public final class SpherePolyhedralCache
             for ( int k = 0; k < 3; k++ ) {
                 int i = t + k;
                 Vector3Dd p = triangles.get(i);
-                Vector3Dd n = sphere.sphereNormal(theta[k], phi[k]);
-                Vector3Dd tangent = sphere.sphereTangent(theta[k], phi[k]);
-                Vector3Dd biNormal = sphere.sphereBinormal(theta[k], phi[k]);
+                Vector3Dd n = sphereRef.sphereNormal(theta[k], phi[k]);
+                Vector3Dd tangent = sphereRef.sphereTangent(theta[k], phi[k]);
+                Vector3Dd biNormal = sphereRef.sphereBinormal(theta[k], phi[k]);
 
                 put(positions, i, p);
                 put(normals, i, n);
@@ -253,21 +265,22 @@ public final class SpherePolyhedralCache
     small ones are taken one turn further), and gives the poles the mean
     angle of the other corners.
     */
-    private static void makeContinuous(double[] theta, boolean[] pole)
+    /// BORROW: `thetaRef`, `poleRef`: valid during the call.
+    private static void makeContinuous(double[] thetaRef, boolean[] poleRef)
     {
         double min = Double.MAX_VALUE;
         double max = -Double.MAX_VALUE;
 
         for ( int k = 0; k < 3; k++ ) {
-            if ( !pole[k] ) {
-                min = Math.min(min, theta[k]);
-                max = Math.max(max, theta[k]);
+            if ( !poleRef[k] ) {
+                min = Math.min(min, thetaRef[k]);
+                max = Math.max(max, thetaRef[k]);
             }
         }
         if ( max - min > Math.PI ) {
             for ( int k = 0; k < 3; k++ ) {
-                if ( !pole[k] && theta[k] < Math.PI ) {
-                    theta[k] += 2 * Math.PI;
+                if ( !poleRef[k] && thetaRef[k] < Math.PI ) {
+                    thetaRef[k] += 2 * Math.PI;
                 }
             }
         }
@@ -276,14 +289,14 @@ public final class SpherePolyhedralCache
         int count = 0;
 
         for ( int k = 0; k < 3; k++ ) {
-            if ( !pole[k] ) {
-                sum += theta[k];
+            if ( !poleRef[k] ) {
+                sum += thetaRef[k];
                 count++;
             }
         }
         for ( int k = 0; k < 3; k++ ) {
-            if ( pole[k] ) {
-                theta[k] = count > 0 ? sum / count : 0;
+            if ( poleRef[k] ) {
+                thetaRef[k] = count > 0 ? sum / count : 0;
             }
         }
     }
@@ -293,28 +306,35 @@ public final class SpherePolyhedralCache
     face, from its outer loop), three consecutive per triangle, each one
     counterclockwise seen from outside the sphere
     */
-    private static List<Vector3Dd> collectTriangles(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    private static List<Vector3Dd> collectTriangles(PolyhedralBoundedSolid solidRef)
     {
         ArrayList<Vector3Dd> triangles = new ArrayList<Vector3Dd>();
 
-        for ( int f = 0; f < solid.getPolygonsList().size(); f++ ) {
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(f);
+        for ( int f = 0; f < solidRef.getPolygonsList().size(); f++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(f);
 
-            if ( face.getBoundariesList().size() < 1 ) {
+            if ( faceRef.getBoundariesList().size() < 1 ) {
                 continue;
             }
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(0);
-            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(0);
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in
+            /// this method.
+            _PolyhedralBoundedSolidHalfEdge startRef = loopRef.getBoundaryStartHalfEdge();
             ArrayList<Vector3Dd> polygon = new ArrayList<Vector3Dd>();
 
-            if ( start == null ) {
+            if ( startRef == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = start;
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+            /// method.
+            _PolyhedralBoundedSolidHalfEdge heRef = startRef;
             do {
-                polygon.add(he.getStartingVertex().getPosition());
-                he = he.next();
-            } while ( he != start && he != null );
+                polygon.add(heRef.getStartingVertex().getPosition());
+                heRef = heRef.next();
+            } while ( heRef != startRef && heRef != null );
 
             for ( int i = 1; i + 1 < polygon.size(); i++ ) {
                 Vector3Dd a = polygon.get(0);

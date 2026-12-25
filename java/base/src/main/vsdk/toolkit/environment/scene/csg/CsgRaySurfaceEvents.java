@@ -30,33 +30,38 @@ public class CsgRaySurfaceEvents {
     public CsgRayLeafBatch getLeaves() { return leaves; }
     public long size() { return events.size(); }
 
+    /// BORROW (return): element of a list of this object.
     public CsgRayEventReference get(long index)
     { return index>=0 && index<events.size() ? events.get((int)index) : null; }
 
     /** Parameter of event index, or NaN when out of range. */
     public double getT(long index)
     {
-        CsgRayEventReference reference=get(index);
-        if (reference == null) return Double.NaN;
-        CsgRayLeaf leaf=leaves.get(reference.getLeafIndex());
-        if (leaf == null || reference.getBoundaryIndex()<0 ||
-            reference.getBoundaryIndex()>=leaf.getClassification().getBoundaries().size()) return Double.NaN;
-        return leaf.getClassification().getBoundaries().get((int)reference.getBoundaryIndex()).getT();
+        /// BORROW: result of `CsgRaySurfaceEvents.get`; valid in this method.
+        CsgRayEventReference referenceRef=get(index);
+        if (referenceRef == null) return Double.NaN;
+        /// BORROW: element of `leaves`; valid in this method.
+        CsgRayLeaf leafRef=leaves.get(referenceRef.getLeafIndex());
+        if (leafRef == null || referenceRef.getBoundaryIndex()<0 ||
+            referenceRef.getBoundaryIndex()>=leafRef.getClassification().getBoundaries().size()) return Double.NaN;
+        return leafRef.getClassification().getBoundaries().get((int)referenceRef.getBoundaryIndex()).getT();
     }
 
     /** Inserts keeping the (t, leaf, boundary) order. */
     public boolean add(CsgRayEventReference reference)
     {
-        CsgRayLeaf leaf=leaves.get(reference.getLeafIndex());
-        if (leaf == null || reference.getBoundaryIndex()<0 ||
-            reference.getBoundaryIndex()>=leaf.getClassification().getBoundaries().size()) return false;
-        final double t=leaf.getClassification().getBoundaries().get((int)reference.getBoundaryIndex()).getT();
+        /// BORROW: element of `leaves`; valid in this method.
+        CsgRayLeaf leafRef=leaves.get(reference.getLeafIndex());
+        if (leafRef == null || reference.getBoundaryIndex()<0 ||
+            reference.getBoundaryIndex()>=leafRef.getClassification().getBoundaries().size()) return false;
+        final double t=leafRef.getClassification().getBoundaries().get((int)reference.getBoundaryIndex()).getT();
         int position=events.size();
         while (position>0) {
-            final CsgRayEventReference before=events.get(position-1);
+            /// BORROW: element of `events`; valid in this method.
+            final CsgRayEventReference beforeRef=events.get(position-1);
             final double beforeT=getT(position-1);
-            if (beforeT<t || (beforeT==t && (before.getLeafIndex()<reference.getLeafIndex() ||
-                (before.getLeafIndex()==reference.getLeafIndex() && before.getBoundaryIndex()<reference.getBoundaryIndex())))) break;
+            if (beforeT<t || (beforeT==t && (beforeRef.getLeafIndex()<reference.getLeafIndex() ||
+                (beforeRef.getLeafIndex()==reference.getLeafIndex() && beforeRef.getBoundaryIndex()<reference.getBoundaryIndex())))) break;
             --position;
         }
         if (!events.add(reference)) return false;

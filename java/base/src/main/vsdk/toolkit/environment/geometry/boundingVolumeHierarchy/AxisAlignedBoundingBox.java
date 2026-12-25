@@ -137,17 +137,18 @@ public final class AxisAlignedBoundingBox {
 
     /** The eight corners, x varying fastest, then y, then z:
     `(min.x, min.y, min.z)`, `(max.x, min.y, min.z)`, `(min.x, max.y, min.z)`,
-    ..., `(max.x, max.y, max.z)`. `out` holds at least eight elements. */
-    public void corners(Vector3Dd[] out)
+    ..., `(max.x, max.y, max.z)`. `outRef` holds at least eight elements. */
+    /// BORROW: `outRef`: valid during the call.
+    public void corners(Vector3Dd[] outRef)
     {
-        out[0] = new Vector3Dd(min.x(), min.y(), min.z());
-        out[1] = new Vector3Dd(max.x(), min.y(), min.z());
-        out[2] = new Vector3Dd(min.x(), max.y(), min.z());
-        out[3] = new Vector3Dd(max.x(), max.y(), min.z());
-        out[4] = new Vector3Dd(min.x(), min.y(), max.z());
-        out[5] = new Vector3Dd(max.x(), min.y(), max.z());
-        out[6] = new Vector3Dd(min.x(), max.y(), max.z());
-        out[7] = new Vector3Dd(max.x(), max.y(), max.z());
+        outRef[0] = new Vector3Dd(min.x(), min.y(), min.z());
+        outRef[1] = new Vector3Dd(max.x(), min.y(), min.z());
+        outRef[2] = new Vector3Dd(min.x(), max.y(), min.z());
+        outRef[3] = new Vector3Dd(max.x(), max.y(), min.z());
+        outRef[4] = new Vector3Dd(min.x(), min.y(), max.z());
+        outRef[5] = new Vector3Dd(max.x(), min.y(), max.z());
+        outRef[6] = new Vector3Dd(min.x(), max.y(), max.z());
+        outRef[7] = new Vector3Dd(max.x(), max.y(), max.z());
     }
 
     /** True if the boxes share no point; boxes that only touch are not
@@ -174,14 +175,15 @@ public final class AxisAlignedBoundingBox {
     }
 
     /** World box around the eight corners of `[lo, hi]` transformed by
-    `matrix` (column vectors, as `GeometryBounds.transformed`); without a
+    `matrixRef` (column vectors, as `GeometryBounds.transformed`); without a
     matrix (null), the box `[lo, hi]` itself. */
+    /// BORROW: `matrixRef`: valid during the call.
     public static AxisAlignedBoundingBox fromTransformedCorners(
-        Vector3Dd lo, Vector3Dd hi, Matrix4x4d matrix)
+        Vector3Dd lo, Vector3Dd hi, Matrix4x4d matrixRef)
     {
         GeometryBounds local = new GeometryBounds();
         if (!local.setFinite(lo, hi)) return unbounded();
-        final GeometryBounds result = matrix != null ? local.transformed(matrix) : local;
+        final GeometryBounds result = matrixRef != null ? local.transformed(matrixRef) : local;
         if (result.getKind() != GeometryBounds.Kind.Finite) return unbounded();
         return new AxisAlignedBoundingBox(result.getMinimum(), result.getMaximum());
     }
@@ -299,11 +301,12 @@ public final class AxisAlignedBoundingBox {
         return tMin[0] <= tMax[0];
     }
 
-    /** `nearDistance` and `farDistance` are one-element in/out holders. */
+    /** `nearDistanceRef` and `farDistanceRef` are one-element in/out holders. */
+    /// BORROW: `nearDistanceRef`, `farDistanceRef`: valid during the call.
     private static boolean clipAxisSlab(
         double minimumBound, double maximumBound,
         double origin, double direction, double toleranceScale,
-        double[] nearDistance, double[] farDistance)
+        double[] nearDistanceRef, double[] farDistanceRef)
     {
         if (direction == 0.0) {
             return !(origin < minimumBound || origin > maximumBound);
@@ -316,36 +319,37 @@ public final class AxisAlignedBoundingBox {
             entryDistance = exitDistance;
             exitDistance = tmp;
         }
-        if (exitDistance < nearDistance[0]) {
+        if (exitDistance < nearDistanceRef[0]) {
             return false;
         }
-        if (entryDistance > nearDistance[0]) {
-            nearDistance[0] = entryDistance;
+        if (entryDistance > nearDistanceRef[0]) {
+            nearDistanceRef[0] = entryDistance;
         }
-        if (exitDistance < farDistance[0]) {
-            farDistance[0] = exitDistance;
+        if (exitDistance < farDistanceRef[0]) {
+            farDistanceRef[0] = exitDistance;
         }
-        return nearDistance[0] <= farDistance[0] * toleranceScale;
+        return nearDistanceRef[0] <= farDistanceRef[0] * toleranceScale;
     }
 
     /** Clips the ray parameter interval `[tMin[0], tMax[0]]` against the
     box, with the far end of each slab scaled by `1 + epsilon` as tolerance;
     a direction component that is exactly zero tests the origin coordinate
-    against its slab instead. `tMin` and `tMax` are one-element in/out
+    against its slab instead. `tMinRef` and `tMaxRef` are one-element in/out
     holders (null gives false). When the ray crosses all three slabs,
-    `tMin[0]` and `tMax[0]` receive the clipped interval, and the result is
-    true if that interval starts at the given `tMin[0]` and ends before the
-    given `tMax[0]`, or starts after the given `tMin[0]` and before the given
-    `tMax[0]`. Otherwise the result is false; a box that contains the whole
+    `tMinRef[0]` and `tMaxRef[0]` receive the clipped interval, and the result is
+    true if that interval starts at the given `tMinRef[0]` and ends before the
+    given `tMaxRef[0]`, or starts after the given `tMinRef[0]` and before the given
+    `tMaxRef[0]`. Otherwise the result is false; a box that contains the whole
     interval gives false too, so callers use it for a segment whose start
     lies outside the box. */
-    public boolean clipRaySegment(Ray ray, double[] tMin, double[] tMax, double epsilon)
+    /// BORROW: `tMinRef`, `tMaxRef`: valid during the call.
+    public boolean clipRaySegment(Ray ray, double[] tMinRef, double[] tMaxRef, double epsilon)
     {
-        if (tMin == null || tMax == null) {
+        if (tMinRef == null || tMaxRef == null) {
             return false;
         }
-        final double minimumDistance = tMin[0];
-        final double maximumDistance = tMax[0];
+        final double minimumDistance = tMinRef[0];
+        final double maximumDistance = tMaxRef[0];
         final double[] nearDistance = {minimumDistance};
         final double[] farDistance = {maximumDistance};
         final double toleranceScale = 1.0 + epsilon;
@@ -361,8 +365,8 @@ public final class AxisAlignedBoundingBox {
             return false;
         }
 
-        tMin[0] = nearDistance[0];
-        tMax[0] = farDistance[0];
+        tMinRef[0] = nearDistance[0];
+        tMaxRef[0] = farDistance[0];
         if (nearDistance[0] == minimumDistance) {
             return farDistance[0] < maximumDistance;
         }

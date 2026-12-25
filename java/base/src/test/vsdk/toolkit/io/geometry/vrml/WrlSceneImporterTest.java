@@ -246,8 +246,8 @@ class WrlSceneImporterTest
             assertThat(hit.getV()).isCloseTo(0.5, within(1e-6));
             // The row the shaders sample: row 0 at v = 1
             RGBPixel pixel = texture.getPixelRgb((int)(u * 8.0), (int)((1.0 - hit.getV()) * 4.0));
-            assertThat((double)(pixel.r & 0xFF)).as(String.valueOf("sample " + i)).isEqualTo(samples[i][4]);
-            assertThat((double)(pixel.g & 0xFF)).as(String.valueOf("sample " + i)).isEqualTo(samples[i][5]);
+            assertThat((double)(pixel.getR() & 0xFF)).as(String.valueOf("sample " + i)).isEqualTo(samples[i][4]);
+            assertThat((double)(pixel.getG() & 0xFF)).as(String.valueOf("sample " + i)).isEqualTo(samples[i][5]);
         }
         // The lighter top row is up (+Y in VRML)
         Vector3Dd up = zUp(0.1, 1, 0).normalized();
@@ -255,7 +255,7 @@ class WrlSceneImporterTest
         assertThat(body.doIntersectionFirstHit(Ray.fromAffine(up.multiply(20.0), up.multiply(-1.0)), hit)).isTrue();
         assertThat(hit.getV()).isGreaterThan(0.75);
         RGBPixel pixel = texture.getPixelRgb(0, (int)((1.0 - hit.getV()) * 4.0));
-        assertThat(pixel.r & 0xFF).isEqualTo(0xFF);
+        assertThat(pixel.getR() & 0xFF).isEqualTo(0xFF);
     }
 
     @Test
@@ -645,18 +645,18 @@ class WrlSceneImporterTest
         assertThat(gray).isNotNull();
         RGBPixel pixel = new RGBPixel();
         gray.getPixelRgb(0, 1, pixel);
-        assertThat(pixel.r & 0xFF).isEqualTo(0x20);
-        assertThat(pixel.b & 0xFF).isEqualTo(0x20);
+        assertThat(pixel.getR() & 0xFF).isEqualTo(0x20);
+        assertThat(pixel.getB() & 0xFF).isEqualTo(0x20);
         gray.getPixelRgb(0, 0, pixel);
-        assertThat(pixel.g & 0xFF).isEqualTo(0x40);
+        assertThat(pixel.getG() & 0xFF).isEqualTo(0x40);
         RGBAImageUncompressed withAlpha = (RGBAImageUncompressed)scene.getSimpleBodies().get(1).getTexture();
         assertThat(withAlpha).isNotNull();
         RGBAPixel texel = new RGBAPixel();
         withAlpha.getPixelRgba(0, 0, texel);
-        assertThat(texel.r & 0xFF).isEqualTo(0x80);
-        assertThat(texel.g & 0xFF).isEqualTo(0x80);
-        assertThat(texel.b & 0xFF).isEqualTo(0x80);
-        assertThat(texel.a & 0xFF).isEqualTo(0x33);
+        assertThat(texel.getR() & 0xFF).isEqualTo(0x80);
+        assertThat(texel.getG() & 0xFF).isEqualTo(0x80);
+        assertThat(texel.getB() & 0xFF).isEqualTo(0x80);
+        assertThat(texel.getA() & 0xFF).isEqualTo(0x33);
         // The default image, 0 0 0, has no pixels
         assertThat(scene.getSimpleBodies().get(2).getTexture()).isNull();
     }

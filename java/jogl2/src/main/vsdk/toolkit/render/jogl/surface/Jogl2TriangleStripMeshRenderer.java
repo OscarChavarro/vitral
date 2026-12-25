@@ -50,7 +50,7 @@ public class Jogl2TriangleStripMeshRenderer extends Jogl2Renderer {
             gl.glBegin(GL.GL_TRIANGLE_STRIP);
             for ( j = 0; j < strip.length; j++ ) {
                 v = vertexes[strip[j]];
-                gl.glNormal3d(v.normal.x(), v.normal.y(), v.normal.z());
+                gl.glNormal3d(v.getNormal().x(), v.getNormal().y(), v.getNormal().z());
                 gl.glVertex3d(v.getPosition().x(), v.getPosition().y(), v.getPosition().z());
             }
             gl.glEnd();

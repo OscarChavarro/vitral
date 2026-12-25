@@ -12,16 +12,18 @@ public final class SolidTextureStatistics
         reset();
     }
 
-    public SolidTextureStatistics(List<SolidTextureStatistics> partsPerThread)
+    /// BORROW: `partsPerThreadRef`: valid during the call.
+    public SolidTextureStatistics(List<SolidTextureStatistics> partsPerThreadRef)
     {
         reset();
-        if ( partsPerThread == null ) {
+        if ( partsPerThreadRef == null ) {
             return;
         }
-        for ( SolidTextureStatistics part : partsPerThread ) {
-            if ( part != null ) {
-                callsToNoise += part.callsToNoise;
-                callsToDNoise += part.callsToDNoise;
+        /// BORROW: element of `partsPerThreadRef`; valid in this method.
+        for ( SolidTextureStatistics partRef : partsPerThreadRef ) {
+            if ( partRef != null ) {
+                callsToNoise += partRef.callsToNoise;
+                callsToDNoise += partRef.callsToDNoise;
             }
         }
     }

@@ -31,16 +31,17 @@ public final class PlanarFaceParametrization {
     /**
     Barycentric (u, v) of a point in the triangle. Didier Badouel, Graphics
     Gems I, p390
-    @param vertices the two projected coordinates of each vertex
+    @param verticesRef the two projected coordinates of each vertex
     @param offset index of the first coordinate in vertices
     */
-    public static boolean triangle(double pointA, double pointB, double[] vertices, int offset, Vector2Dd uv) {
-        final double u0 = vertices[offset];
-        final double v0 = vertices[offset + 1];
-        final double a1 = vertices[offset + 2];
-        final double b1 = vertices[offset + 3];
-        final double a2 = vertices[offset + 4];
-        final double b2 = vertices[offset + 5];
+    /// BORROW: `verticesRef`, `uvRef`: valid during the call.
+    public static boolean triangle(double pointA, double pointB, double[] verticesRef, int offset, Vector2Dd uvRef) {
+        final double u0 = verticesRef[offset];
+        final double v0 = verticesRef[offset + 1];
+        final double a1 = verticesRef[offset + 2];
+        final double b1 = verticesRef[offset + 3];
+        final double a2 = verticesRef[offset + 4];
+        final double b2 = verticesRef[offset + 5];
         final Vector2Dd p0 = new Vector2Dd(pointA - u0, pointB - v0);
         final Vector2Dd p1 = new Vector2Dd(a1 - u0, b1 - v0);
         final Vector2Dd p2 = new Vector2Dd(a2 - u0, b2 - v0);
@@ -62,8 +63,8 @@ public final class PlanarFaceParametrization {
                 return false;
             }
         }
-        uv.setX(alpha);
-        uv.setY(beta);
+        uvRef.setX(alpha);
+        uvRef.setY(beta);
         return !(alpha < 0.0 || (alpha + beta) > 1.0);
     }
 
@@ -71,14 +72,15 @@ public final class PlanarFaceParametrization {
     Bi-linear (u, v) of a point in the quadrilateral. Christophe Schlick and
     Gilles Subrenat, "Ray Intersection of Tessellated Surfaces: Quadrangles
     versus Triangles", Graphics Gems V, pages 232-241
-    @param vertices the two projected coordinates of each vertex
+    @param verticesRef the two projected coordinates of each vertex
     @param offset index of the first coordinate in vertices
     */
-    public static boolean quadrilateral(double pointA, double pointB, double[] vertices, int offset, Vector2Dd uv) {
-        final Vector2Dd A = new Vector2Dd(vertices[offset], vertices[offset + 1]);
-        final Vector2Dd B = new Vector2Dd(vertices[offset + 2], vertices[offset + 3]);
-        final Vector2Dd C = new Vector2Dd(vertices[offset + 4], vertices[offset + 5]);
-        final Vector2Dd D = new Vector2Dd(vertices[offset + 6], vertices[offset + 7]);
+    /// BORROW: `verticesRef`, `uvRef`: valid during the call.
+    public static boolean quadrilateral(double pointA, double pointB, double[] verticesRef, int offset, Vector2Dd uvRef) {
+        final Vector2Dd A = new Vector2Dd(verticesRef[offset], verticesRef[offset + 1]);
+        final Vector2Dd B = new Vector2Dd(verticesRef[offset + 2], verticesRef[offset + 3]);
+        final Vector2Dd C = new Vector2Dd(verticesRef[offset + 4], verticesRef[offset + 5]);
+        final Vector2Dd D = new Vector2Dd(verticesRef[offset + 6], verticesRef[offset + 7]);
         final Vector2Dd M = new Vector2Dd(pointA, pointB);
 
         final Vector2Dd AB = new Vector2Dd(B.x() - A.x(), B.y() - A.y());
@@ -146,8 +148,8 @@ public final class PlanarFaceParametrization {
             }
         }
 
-        uv.setX(clipToUnitInterval(u));
-        uv.setY(clipToUnitInterval(v));
+        uvRef.setX(clipToUnitInterval(u));
+        uvRef.setY(clipToUnitInterval(v));
         return isInside;
     }
 }

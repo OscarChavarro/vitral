@@ -323,6 +323,7 @@ public abstract class InstrumentView
     /**
     The last samples of what is heard, from the oldest one, for who plays it to write them
     */
+    /// BORROW (return): attribute `wave`.
     public double[] getWave()
     {
         return wave;

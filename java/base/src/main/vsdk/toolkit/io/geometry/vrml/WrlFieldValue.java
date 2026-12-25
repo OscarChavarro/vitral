@@ -16,6 +16,7 @@ public class WrlFieldValue {
 
     private ArrayList<String> strings;
 
+    /// ARENA: node of the document tables; released with its `WrlDocument`.
     private ArrayList<WrlNode> nodes;
 
     /**
@@ -108,6 +109,7 @@ public class WrlFieldValue {
         return (int)(nodes.size());
     }
 
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`.
     public WrlNode getNode(int index)
     {
         return nodes.get(index);

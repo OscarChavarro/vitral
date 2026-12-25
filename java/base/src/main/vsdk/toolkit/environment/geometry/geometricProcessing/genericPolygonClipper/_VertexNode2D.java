@@ -14,14 +14,15 @@ public class _VertexNode2D {
     /**
      * pairNode is the node in the other polygon(in the intersection)
      */
-    private _DoubleLinkedListNode<_VertexNode2D> pairNode;
+    /// ARENA: node of a contour of the other `_Polygon2DWA`; released with that polygon.
+    private _DoubleLinkedListNode<_VertexNode2D> pairNodeRef;
     //public boolean isCut; ///
     //ListIterator<VertexNode2D> lstitVertNodeOtherPoly;
 
     public _VertexNode2D() {
         this.color = new ColorRgb();
         flags = 0;
-        pairNode = null;
+        pairNodeRef = null;
 //        isCut = false;
     }
 
@@ -30,7 +31,7 @@ public class _VertexNode2D {
         this.y = y;
         this.color = new ColorRgb();
         flags = 0;
-        pairNode = null;
+        pairNodeRef = null;
 //        isCut = false;
     }
 
@@ -39,7 +40,7 @@ public class _VertexNode2D {
         this.y = y;
         this.color = new ColorRgb(r, g, b);
         flags = 0;
-        pairNode = null;
+        pairNodeRef = null;
 //        isCut = false;
     }
 
@@ -48,7 +49,7 @@ public class _VertexNode2D {
         this.y = other.y;
         this.color = new ColorRgb(other.color.r(), other.color.g(), other.color.b());
         this.flags = other.flags;
-        this.pairNode = other.pairNode;
+        this.pairNodeRef = other.pairNodeRef;
 //        isCut = other.isCut;
     }
 
@@ -72,11 +73,13 @@ public class _VertexNode2D {
         flags = value;
     }
 
+    /// BORROW (return): attribute `pairNodeRef`.
     public _DoubleLinkedListNode<_VertexNode2D> getPairNode() {
-        return pairNode;
+        return pairNodeRef;
     }
 
-    public void setPairNode(_DoubleLinkedListNode<_VertexNode2D> value) {
-        pairNode = value;
+    /// BORROW: `valueRef`: kept in attribute `pairNodeRef` (see its owner).
+    public void setPairNode(_DoubleLinkedListNode<_VertexNode2D> valueRef) {
+        pairNodeRef = valueRef;
     }
 }

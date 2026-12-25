@@ -53,6 +53,7 @@ public class DoomLineSideElevation
     /**
     The elevation of a side, by its index in DoomMap.getLineSides(), in the first line that has it; null when none has
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomLineSideElevation ofLineSide(DoomMap map, DoomMapMedia media, int lineSide)
     {
         for ( int i = 0; i < map.getLines().size(); i++ ) {

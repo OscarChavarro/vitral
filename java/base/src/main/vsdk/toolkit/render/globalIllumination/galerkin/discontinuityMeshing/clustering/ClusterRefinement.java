@@ -42,29 +42,34 @@ public final class ClusterRefinement {
     }
 
     private static boolean boxesOverlap(ClusterEndpoint a, ClusterEndpoint b) {
-        final ClusterEndpoint[] endpoints = {a, b};
-        final Vector3Dd[] mins = new Vector3Dd[2];
-        final Vector3Dd[] maxs = new Vector3Dd[2];
+        /// BORROW: the parameters; valid in this method.
+        final ClusterEndpoint[] endpointsRef = {a, b};
+        /// BORROW: local boxes; valid in this method.
+        final Vector3Dd[] minsRef = new Vector3Dd[2];
+        /// BORROW: local boxes; valid in this method.
+        final Vector3Dd[] maxsRef = new Vector3Dd[2];
         for ( int e = 0; e < 2; e++ ) {
-            if ( endpoints[e].getCluster() != null ) {
-                final ClusterNode node = endpoints[e].getCluster();
-                if ( !node.hasBoundingBox() ) {
+            if ( endpointsRef[e].getCluster() != null ) {
+                /// BORROW: result of `ClusterEndpoint.getCluster`; valid in this method.
+                final ClusterNode nodeRef = endpointsRef[e].getCluster();
+                if ( !nodeRef.hasBoundingBox() ) {
                     return false;
                 }
-                mins[e] = node.getMinimum();
-                maxs[e] = node.getMaximum();
+                minsRef[e] = nodeRef.getMinimum();
+                maxsRef[e] = nodeRef.getMaximum();
             }
             else {
-                final TriangleElement t = endpoints[e].getTriangle();
+                /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this method.
+                final TriangleElement tRef = endpointsRef[e].getTriangle();
                 final double[] lo = new double[3];
                 final double[] hi = new double[3];
                 for ( int k = 0; k < 3; k++ ) {
-                    lo[k] = t.getSpaceVertex(0).component(k);
+                    lo[k] = tRef.getSpaceVertex(0).component(k);
                     hi[k] = lo[k];
                 }
                 for ( int v = 1; v < 3; v++ ) {
                     for ( int k = 0; k < 3; k++ ) {
-                        final double x = t.getSpaceVertex(v).component(k);
+                        final double x = tRef.getSpaceVertex(v).component(k);
                         if ( x < lo[k] ) {
                             lo[k] = x;
                         }
@@ -73,12 +78,12 @@ public final class ClusterRefinement {
                         }
                     }
                 }
-                mins[e] = new Vector3Dd(lo[0], lo[1], lo[2]);
-                maxs[e] = new Vector3Dd(hi[0], hi[1], hi[2]);
+                minsRef[e] = new Vector3Dd(lo[0], lo[1], lo[2]);
+                maxsRef[e] = new Vector3Dd(hi[0], hi[1], hi[2]);
             }
         }
         for ( int k = 0; k < 3; k++ ) {
-            if ( maxs[0].component(k) < mins[1].component(k) || maxs[1].component(k) < mins[0].component(k) ) {
+            if ( maxsRef[0].component(k) < minsRef[1].component(k) || maxsRef[1].component(k) < minsRef[0].component(k) ) {
                 return false;
             }
         }

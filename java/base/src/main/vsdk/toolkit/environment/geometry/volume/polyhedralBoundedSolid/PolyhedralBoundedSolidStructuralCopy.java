@@ -29,13 +29,16 @@ public final class PolyhedralBoundedSolidStructuralCopy
     }
 
     /**
-    Returns an independent copy of {@code source}; {@code null} for
+    Returns an independent copy of {@code sourceRef}; {@code null} for
     {@code null}. The copy shares no node and no position vector with the
     source. Half-edges without a parent edge (loops of a single vertex, as
     left by mvfs or lkemr) are copied as they are.
     */
-    public static PolyhedralBoundedSolid copy(PolyhedralBoundedSolid source)
+    /// BORROW: `sourceRef`: valid during the call.
+    /// OWN (return): new solid; the caller holds it.
+    public static PolyhedralBoundedSolid copy(PolyhedralBoundedSolid sourceRef)
     {
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid target;
         IdentityHashMap<_PolyhedralBoundedSolidVertex,
             _PolyhedralBoundedSolidVertex> vertices;
@@ -47,7 +50,7 @@ public final class PolyhedralBoundedSolidStructuralCopy
         int j;
         int k;
 
-        if ( source == null ) {
+        if ( sourceRef == null ) {
             return null;
         }
 
@@ -56,43 +59,53 @@ public final class PolyhedralBoundedSolidStructuralCopy
         edges = new IdentityHashMap<>();
         halfEdges = new IdentityHashMap<>();
 
-        for ( i = 0; i < source.getVerticesList().size(); i++ ) {
-            _PolyhedralBoundedSolidVertex v = source.getVerticesList().get(i);
+        for ( i = 0; i < sourceRef.getVerticesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidVertex vRef = sourceRef.getVerticesList().get(i);
+            /// OWN: handed to list `getVerticesList`, handed to list `vertices`.
             _PolyhedralBoundedSolidVertex c = new _PolyhedralBoundedSolidVertex(
-                target, v.getPosition(), v.getId());
-            c.setDebugColor(v.getDebugColor());
-            vertices.put(v, c);
+                target, vRef.getPosition(), vRef.getId());
+            c.setDebugColor(vRef.getDebugColor());
+            vertices.put(vRef, c);
         }
-        for ( i = 0; i < source.getEdgesList().size(); i++ ) {
-            _PolyhedralBoundedSolidEdge e = source.getEdgesList().get(i);
+        for ( i = 0; i < sourceRef.getEdgesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidEdge eRef = sourceRef.getEdgesList().get(i);
+            /// OWN: handed to list `getEdgesList`, handed to list `edges`.
             _PolyhedralBoundedSolidEdge c = new _PolyhedralBoundedSolidEdge(
                 target);
-            c.setId(e.getId());
-            c.setDebugColor(e.getDebugColor());
-            edges.put(e, c);
+            c.setId(eRef.getId());
+            c.setDebugColor(eRef.getDebugColor());
+            edges.put(eRef, c);
         }
-        for ( i = 0; i < source.getPolygonsList().size(); i++ ) {
-            _PolyhedralBoundedSolidFace f = source.getPolygonsList().get(i);
+        for ( i = 0; i < sourceRef.getPolygonsList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace fRef = sourceRef.getPolygonsList().get(i);
+            /// OWN: handed to list `getPolygonsList`, handed to `parentFaceRef`.
             _PolyhedralBoundedSolidFace cf = new _PolyhedralBoundedSolidFace(
-                target, f.getId());
-            for ( j = 0; j < f.getBoundariesList().size(); j++ ) {
-                _PolyhedralBoundedSolidLoop l = f.getBoundariesList().get(j);
+                target, fRef.getId());
+            for ( j = 0; j < fRef.getBoundariesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                _PolyhedralBoundedSolidLoop lRef = fRef.getBoundariesList().get(j);
+                /// OWN: handed to `parentLoopRef`.
                 _PolyhedralBoundedSolidLoop cl = new _PolyhedralBoundedSolidLoop(
                     cf);
-                for ( k = 0; k < l.getHalfEdgesList().size(); k++ ) {
-                    _PolyhedralBoundedSolidHalfEdge he = l.getHalfEdgesList().get(k);
+                for ( k = 0; k < lRef.getHalfEdgesList().size(); k++ ) {
+                    /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                    _PolyhedralBoundedSolidHalfEdge heRef = lRef.getHalfEdgesList().get(k);
+                    /// OWN: handed to list `getHalfEdgesList`, handed to list `halfEdges`.
                     _PolyhedralBoundedSolidHalfEdge ch =
                         new _PolyhedralBoundedSolidHalfEdge(
-                            mapVertex(vertices, target, he.getStartingVertex()),
+                            mapVertex(vertices, target, heRef.getStartingVertex()),
                             cl, target);
-                    ch.setId(he.getId());
-                    ch.setParentEdge(he.getParentEdge() == null ? null :
-                        mapEdge(edges, target, he.getParentEdge()));
+                    ch.setId(heRef.getId());
+                    ch.setParentEdge(heRef.getParentEdge() == null ? null :
+                        mapEdge(edges, target, heRef.getParentEdge()));
                     cl.getHalfEdgesList().add(ch);
-                    halfEdges.put(he, ch);
+                    halfEdges.put(heRef, ch);
                 }
                 cl.setBoundaryStartHalfEdge(halfEdges.get(
-                    l.getBoundaryStartHalfEdge()));
+                    lRef.getBoundaryStartHalfEdge()));
             }
         }
         for ( java.util.Map.Entry<_PolyhedralBoundedSolidEdge,
@@ -106,39 +119,48 @@ public final class PolyhedralBoundedSolidStructuralCopy
             entry.getValue().setEmanatingHalfEdge(halfEdges.get(
                 entry.getKey().getEmanatingHalfEdge()));
         }
-        target.setMaxVertexId(source.getMaxVertexId());
-        target.setMaxFaceId(source.getMaxFaceId());
-        target.setValidationState(source.isValid());
+        target.setMaxVertexId(sourceRef.getMaxVertexId());
+        target.setMaxFaceId(sourceRef.getMaxFaceId());
+        target.setValidationState(sourceRef.isValid());
         return target;
     }
 
     /** A vertex referenced by a loop but missing from the vertex list. */
+    /// BORROW: `targetRef`: valid during the call.
+    /// ARENA: `vRef`: vertex of the source solid; released with it.
+    /// ARENA (return): vertex of the `verticesList` of the copy; released with it.
     private static _PolyhedralBoundedSolidVertex mapVertex(
         IdentityHashMap<_PolyhedralBoundedSolidVertex,
             _PolyhedralBoundedSolidVertex> vertices,
-        PolyhedralBoundedSolid target,
-        _PolyhedralBoundedSolidVertex v)
+        PolyhedralBoundedSolid targetRef,
+        _PolyhedralBoundedSolidVertex vRef)
     {
-        _PolyhedralBoundedSolidVertex c = vertices.get(v);
-        if ( c == null && v != null ) {
-            c = new _PolyhedralBoundedSolidVertex(target, v.getPosition(), v.getId());
-            vertices.put(v, c);
+        /// OWN: handed to list `getVerticesList`, handed to list `vertices`, returned to the
+        /// caller.
+        _PolyhedralBoundedSolidVertex c = vertices.get(vRef);
+        if ( c == null && vRef != null ) {
+            c = new _PolyhedralBoundedSolidVertex(targetRef, vRef.getPosition(), vRef.getId());
+            vertices.put(vRef, c);
         }
         return c;
     }
 
     /** An edge referenced by a half-edge but missing from the edge list. */
+    /// BORROW: `targetRef`: valid during the call.
+    /// ARENA: `eRef`: edge of the source solid; released with it.
+    /// ARENA (return): edge of the `edgesList` of the copy; released with it.
     private static _PolyhedralBoundedSolidEdge mapEdge(
         IdentityHashMap<_PolyhedralBoundedSolidEdge,
             _PolyhedralBoundedSolidEdge> edges,
-        PolyhedralBoundedSolid target,
-        _PolyhedralBoundedSolidEdge e)
+        PolyhedralBoundedSolid targetRef,
+        _PolyhedralBoundedSolidEdge eRef)
     {
-        _PolyhedralBoundedSolidEdge c = edges.get(e);
+        /// OWN: handed to list `getEdgesList`, handed to list `edges`, returned to the caller.
+        _PolyhedralBoundedSolidEdge c = edges.get(eRef);
         if ( c == null ) {
-            c = new _PolyhedralBoundedSolidEdge(target);
-            c.setId(e.getId());
-            edges.put(e, c);
+            c = new _PolyhedralBoundedSolidEdge(targetRef);
+            c.setId(eRef.getId());
+            edges.put(eRef, c);
         }
         return c;
     }

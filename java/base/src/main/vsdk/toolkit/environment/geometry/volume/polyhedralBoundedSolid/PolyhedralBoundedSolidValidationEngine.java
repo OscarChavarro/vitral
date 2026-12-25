@@ -28,7 +28,7 @@ public class PolyhedralBoundedSolidValidationEngine
     Runs a lightweight validation pass aimed at intermediate models that still
     need to respect the face/loop/half-edge structure of [MANT1988].10.2.1 and
     the planar-face assumptions of [MANT1988].13.1.
-    @param solid solid to validate; its validation state is updated
+    @param solidRef solid to validate; its validation state is updated
     @param acceptingFacesWithoutArea true to accept faces whose area is
     below `PolyhedralBoundedSolidGeometricValidator.collapsedFaceAreaThreshold`
     without a containing plane: the faces of wires and of isolated vertices
@@ -38,13 +38,14 @@ public class PolyhedralBoundedSolidValidationEngine
     operations, the splitter, the constructions and the STL and STEP files
     @return true when the solid is valid
     */
-    public static boolean validateIntermediate(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    public static boolean validateIntermediate(PolyhedralBoundedSolid solidRef,
         boolean acceptingFacesWithoutArea)
     {
         StringBuilder msg = new StringBuilder();
         boolean ok = true;
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
-            PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+            PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
 
         ArrayList<_PolyhedralBoundedSolidValidationStrategy> strategies =
             new ArrayList<_PolyhedralBoundedSolidValidationStrategy>();
@@ -53,14 +54,14 @@ public class PolyhedralBoundedSolidValidationEngine
 
         int i;
         for ( i = 0; i < strategies.size(); i++ ) {
-            if ( !strategies.get(i).validate(solid, numericContext, msg) ) {
+            if ( !strategies.get(i).validate(solidRef, numericContext, msg) ) {
                 ok = false;
                 break;
             }
         }
-        solid.setValidationState(ok);
+        solidRef.setValidationState(ok);
         if ( !ok ) {
-            Logger.reportMessage(solid, VSDK.WARNING, "validateIntermediate",
+            Logger.reportMessage(solidRef, VSDK.WARNING, "validateIntermediate",
                 "Solid validation test failed!:\n" + msg.toString());
         }
         return ok;
@@ -78,46 +79,48 @@ public class PolyhedralBoundedSolidValidationEngine
     before calling this (see
     {@link PolyhedralBoundedSolidTopologyEditing#weldCoincidentVertices}).</p>
     */
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call.
     public static boolean validateBooleanInputs(
-        PolyhedralBoundedSolid solidA,
-        PolyhedralBoundedSolid solidB,
+        PolyhedralBoundedSolid solidARef,
+        PolyhedralBoundedSolid solidBRef,
         StringBuilder msg)
     {
         boolean ok = true;
 
-        if ( !validateIntermediate(solidA, false) ) {
+        if ( !validateIntermediate(solidARef, false) ) {
             msg.append("solidA failed validateIntermediate\n");
             ok = false;
         }
-        if ( !validateIntermediate(solidB, false) ) {
+        if ( !validateIntermediate(solidBRef, false) ) {
             msg.append("solidB failed validateIntermediate\n");
             ok = false;
         }
         if ( !ok ) {
             return false;
         }
-        ok &= validateBooleanInput("solidA", solidA, msg);
-        ok &= validateBooleanInput("solidB", solidB, msg);
+        ok &= validateBooleanInput("solidA", solidARef, msg);
+        ok &= validateBooleanInput("solidB", solidBRef, msg);
         return ok;
     }
 
+    /// BORROW: `solidRef`: valid during the call.
     private static boolean validateBooleanInput(String name,
-        PolyhedralBoundedSolid solid, StringBuilder msg)
+        PolyhedralBoundedSolid solidRef, StringBuilder msg)
     {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context =
-            PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+            PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         StringBuilder sub = new StringBuilder();
         boolean ok = true;
 
         if ( !PolyhedralBoundedSolidGeometricValidator
-                .validateNoCoincidentVertices(solid, context, sub) ) {
+                .validateNoCoincidentVertices(solidRef, context, sub) ) {
             msg.append(name).append(" has coincident vertices:\n")
                .append(sub);
             ok = false;
         }
         sub.setLength(0);
         if ( !PolyhedralBoundedSolidGeometricValidator
-                .validateUniqueFaceAndVertexIds(solid, sub) ) {
+                .validateUniqueFaceAndVertexIds(solidRef, sub) ) {
             msg.append(name).append(" has ID violations:\n").append(sub);
             ok = false;
         }
@@ -129,10 +132,11 @@ public class PolyhedralBoundedSolidValidationEngine
     intersection expectations stated for valid boundary models in
     [MANT1988].15.2.
     */
-    public static boolean validateStrict(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    public static boolean validateStrict(PolyhedralBoundedSolid solidRef)
     {
         StringBuilder msg = new StringBuilder();
-        return validateStrict(solid, msg);
+        return validateStrict(solidRef, msg);
     }
 
     /**
@@ -141,14 +145,15 @@ public class PolyhedralBoundedSolidValidationEngine
     validation into a postcondition exception instead of relying on log
     output.
     */
+    /// BORROW: `solidRef`: valid during the call.
     public static boolean validateStrict(
-        PolyhedralBoundedSolid solid,
+        PolyhedralBoundedSolid solidRef,
         StringBuilder msg)
     {
         strictValidationInvocationCount.incrementAndGet();
         boolean ok = true;
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
-            PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+            PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
 
         ArrayList<_PolyhedralBoundedSolidValidationStrategy> strategies =
             new ArrayList<_PolyhedralBoundedSolidValidationStrategy>();
@@ -160,14 +165,14 @@ public class PolyhedralBoundedSolidValidationEngine
 
         int i;
         for ( i = 0; i < strategies.size(); i++ ) {
-            if ( !strategies.get(i).validate(solid, numericContext, msg) ) {
+            if ( !strategies.get(i).validate(solidRef, numericContext, msg) ) {
                 ok = false;
                 break;
             }
         }
         if ( ok ) {
             PolyhedralBoundedSolidTopologySummary topology =
-                PolyhedralBoundedSolidTopologySummary.from(solid);
+                PolyhedralBoundedSolidTopologySummary.from(solidRef);
             if ( topology.hasUniversalContradiction() ) {
                 msg.append("  - Global topology contradiction: ")
                     .append(topology).append('\n');
@@ -175,9 +180,9 @@ public class PolyhedralBoundedSolidValidationEngine
             }
         }
 
-        solid.setValidationState(ok);
+        solidRef.setValidationState(ok);
         if ( !ok ) {
-            Logger.reportMessage(solid, VSDK.WARNING, "validateStrict",
+            Logger.reportMessage(solidRef, VSDK.WARNING, "validateStrict",
                 "Solid validation test failed!:\n" + msg.toString());
         }
         return ok;
@@ -220,32 +225,35 @@ public class PolyhedralBoundedSolidValidationEngine
     runs the regular path, which may or may not produce the expected
     output).</p>
 
-    @param a first operand
-    @param b second operand
+    @param aRef first operand
+    @param bRef second operand
     @param tolerance vertex coincidence epsilon (typically the bigEpsilon
         of either operand's {@code ToleranceContext})
     @return {@code true} if the two solids are interchangeable as boolean
         operands
      */
+    /// BORROW: `aRef`, `bRef`: valid during the call.
     public static boolean areGeometricallyIdentical(
-        PolyhedralBoundedSolid a,
-        PolyhedralBoundedSolid b,
+        PolyhedralBoundedSolid aRef,
+        PolyhedralBoundedSolid bRef,
         double tolerance)
     {
-        if ( a == null || b == null ) {
+        if ( aRef == null || bRef == null ) {
             return false;
         }
-        if ( a.getVerticesList().size() != b.getVerticesList().size() ) {
+        if ( aRef.getVerticesList().size() != bRef.getVerticesList().size() ) {
             return false;
         }
-        if ( a.getEdgesList().size() != b.getEdgesList().size() ) {
+        if ( aRef.getEdgesList().size() != bRef.getEdgesList().size() ) {
             return false;
         }
-        if ( a.getPolygonsList().size() != b.getPolygonsList().size() ) {
+        if ( aRef.getPolygonsList().size() != bRef.getPolygonsList().size() ) {
             return false;
         }
-        double[] ma = a.getMinMax();
-        double[] mb = b.getMinMax();
+        /// OWN: used only in this method; released at its end.
+        double[] ma = aRef.getMinMax();
+        /// OWN: used only in this method; released at its end.
+        double[] mb = bRef.getMinMax();
         for ( int i = 0; i < 6; i++ ) {
             if ( Math.abs(ma[i] - mb[i]) > tolerance ) {
                 return false;
@@ -254,16 +262,16 @@ public class PolyhedralBoundedSolidValidationEngine
         // Pairwise vertex coincidence: every vertex in A has at least
         // one matching counterpart in B (and by cardinality this implies
         // a bijection). O(n²) on vertex count.
-        int n = a.getVerticesList().size();
+        int n = aRef.getVerticesList().size();
         boolean[] matched = new boolean[n];
         for ( int i = 0; i < n; i++ ) {
             vsdk.toolkit.common.linealAlgebra.Vector3Dd pa =
-                a.getVerticesList().get(i).getPosition();
+                aRef.getVerticesList().get(i).getPosition();
             boolean found = false;
             for ( int j = 0; j < n; j++ ) {
                 if ( matched[j] ) continue;
                 vsdk.toolkit.common.linealAlgebra.Vector3Dd pb =
-                    b.getVerticesList().get(j).getPosition();
+                    bRef.getVerticesList().get(j).getPosition();
                 if ( Math.abs(pa.x() - pb.x()) <= tolerance
                      && Math.abs(pa.y() - pb.y()) <= tolerance
                      && Math.abs(pa.z() - pb.z()) <= tolerance ) {

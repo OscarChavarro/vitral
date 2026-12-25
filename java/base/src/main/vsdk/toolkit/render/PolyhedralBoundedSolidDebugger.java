@@ -37,5 +37,6 @@ public abstract class PolyhedralBoundedSolidDebugger extends RenderingElement
 	return null;
     }
 
-    public abstract void execute(PolyhedralBoundedSolid solid, String filename);
+    /// BORROW: `solidRef`: valid during the call.
+    public abstract void execute(PolyhedralBoundedSolid solidRef, String filename);
 }

@@ -219,13 +219,14 @@ public class InstrumentViewPainter
         }
         final double middle = box.getY() + 0.5 * box.getHeight();
         fillArea(out, box.getX(), middle, box.getWidth(), 1.0, PANEL_LINE);
-        final double[] wave = view.getWave();
+        /// BORROW: result of `InstrumentView.getWave`; valid in this method.
+        final double[] waveRef = view.getWave();
         final int first = view.getFirstShownSample();
         final double scale = (0.5 * box.getHeight() - 2.0) / FULL_SAMPLE;
         double lastX = 0.0;
         double lastY = 0.0;
         for ( int i = 0; i < InstrumentView.SHOWN_SAMPLES; i++ ) {
-            final double sample = Math.max(-FULL_SAMPLE, Math.min(FULL_SAMPLE, wave[first + i]));
+            final double sample = Math.max(-FULL_SAMPLE, Math.min(FULL_SAMPLE, waveRef[first + i]));
             final double x = box.getX() + box.getWidth() * i / (InstrumentView.SHOWN_SAMPLES - 1);
             final double y = middle - sample * scale;
             if ( i > 0 ) {

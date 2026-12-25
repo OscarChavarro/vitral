@@ -11,102 +11,73 @@ The `r`, `g`, `b` and `a` class attributes represent red, green, blue and
 alpha components in a color specification, with values in the range 
 [0, 255], for use in color raster systems.
 
-Note that the `r`, `g`, `b` and `a` class attributes are PUBLIC, converting 
-this class in an not evolvable structure, and IT MUST BE KEEP AS IS, due to
-performance issues in a lot of algorithms, as this avoids indirections.
-Nevertheless, get and set methods are provided.
+The attributes are private. The getters and setters are trivial, so the just in time
+compiler expands them inline and the algorithms that visit all the pixels of an image
+do not pay for the encapsulation.
 */
 
 public class RGBAPixel extends MediaEntity {
     @Serial private static final long serialVersionUID = 20060502L;
 
     /// The red component of this RGBAPixel
-    public byte r;
+    private byte r;
 
     /// The green component of this RGBAPixel
-    public byte g;
+    private byte g;
 
     /// The blue component of this RGBAPixel
-    public byte b;
+    private byte b;
 
     /// The alpha component of this RGBAPixel
-    public byte a;
+    private byte a;
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `r` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
+    public RGBAPixel()
+    {
+    }
+
+    public RGBAPixel(byte r, byte g, byte b, byte a)
+    {
+        this.r = r;
+        this.g = g;
+        this.b = b;
+        this.a = a;
+    }
+
     public void setR(byte r)
     {
         this.r = r;
     }
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `r` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
     public byte getR()
     {
         return r;
     }
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `g` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
     public void setG(byte g)
     {
         this.g = g;
     }
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `g` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
     public byte getG()
     {
         return g;
     }
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `b` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
     public void setB(byte b)
     {
         this.b = b;
     }
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `b` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
     public byte getB()
     {
         return b;
     }
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `a` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
     public void setA(byte a)
     {
         this.a = a;
     }
 
-    /** 
-    Provided for testing purposes and object oriented programming style
-    to access the `a` attribute. If performance is needed, prefer direct
-    attribute use. 
-    */
     public byte getA()
     {
         return a;

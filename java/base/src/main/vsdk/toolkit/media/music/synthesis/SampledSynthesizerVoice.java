@@ -11,7 +11,8 @@ final class SampledSynthesizerVoice extends PlayedVoice
     /// The steps of a sample of 16 bits at each side of the silence
     private static final double FULL_SCALE = 32768.0;
 
-    private SampledRegion region;
+    /// BORROW: region of an instrument of the bank, or null; must live while the note is heard.
+    private SampledRegion regionRef;
     private final SampledEnvelopeState envelope;
     private double sampleRate;
     private boolean active;
@@ -31,7 +32,7 @@ final class SampledSynthesizerVoice extends PlayedVoice
 
     SampledSynthesizerVoice()
     {
-        region = null;
+        regionRef = null;
         envelope = new SampledEnvelopeState();
         sampleRate = 1.0;
         active = false;
@@ -68,9 +69,9 @@ final class SampledSynthesizerVoice extends PlayedVoice
 
     private double neighbourAt(int frame)
     {
-        final short[] samples = region.getSamples();
+        final short[] samples = regionRef.getSamples();
         final int place = Math.max(0, frame);
-        return place < samples.length ? samples[place] : region.getPlayedSample(place);
+        return place < samples.length ? samples[place] : regionRef.getPlayedSample(place);
     }
 
     void setSampleRate(double value)
@@ -86,7 +87,7 @@ final class SampledSynthesizerVoice extends PlayedVoice
     */
     void start(SampledRegion inRegion, double pitch, double inBend, boolean percussion)
     {
-        region = inRegion;
+        regionRef = inRegion;
         envelope.start(inRegion.getEnvelope());
         active = true;
         endsWithKey = SampledVoiceMonitor.endsWithKey(inRegion, percussion);
@@ -133,7 +134,7 @@ final class SampledSynthesizerVoice extends PlayedVoice
     @Override
     protected void setPlace(int inPan, boolean inAudible)
     {
-        final double balance = region == null ? 0.0 : region.getBalance();
+        final double balance = regionRef == null ? 0.0 : regionRef.getBalance();
         final double place = inPan + balance * GeneralMidi.CENTERED_PAN;
         pan = Math.max(0.0, Math.min(GeneralMidi.LAST_VALUE, place));
         audible = inAudible;
@@ -155,25 +156,26 @@ final class SampledSynthesizerVoice extends PlayedVoice
     /**
     Adds a block of samples of the note to the ones of both sides
     */
-    void addTo(double[] leftSide, double[] rightSide, int samples, double left, double right)
+    /// BORROW: `leftSideRef`, `rightSideRef`: valid during the call.
+    void addTo(double[] leftSideRef, double[] rightSideRef, int samples, double left, double right)
     {
         final double seconds = samples / sampleRate;
         envelope.advance(seconds);
         active = active && !envelope.isEnded();
-        final SampledOscillation tremolo = region.getTremolo();
-        final SampledOscillation vibrato = region.getVibrato();
+        final SampledOscillation tremolo = regionRef.getTremolo();
+        final SampledOscillation vibrato = regionRef.getVibrato();
         double nextGain = active ? amplitudeOf(envelope.getLoss() + loss) / FULL_SCALE : 0.0;
         if ( !tremolo.isStill() ) {
             nextGain *= 1.0 - 0.5 * tremolo.getDepth() * (1.0 + tremolo.valueAt(time));
         }
         final double moved = vibrato.isStill() ? 0.0 : vibrato.getDepth() * vibrato.valueAt(time);
-        final double step = region.getSampleRate() / sampleRate *
+        final double step = regionRef.getSampleRate() / sampleRate *
                             Math.pow(2.0, (transposition + bend + moved) / KEYS_OF_OCTAVE);
         final double gainStep = (nextGain - gain) / samples;
-        final double loopStart = region.getLoopStart();
-        final double loopLength = region.getLoopLength();
-        final double turn = region.isLoopedBothWays() ? loopStart + 0.5 * loopLength : loopStart + loopLength;
-        final double end = loopLength > 0.0 ? loopStart + loopLength : region.getSamples().length;
+        final double loopStart = regionRef.getLoopStart();
+        final double loopLength = regionRef.getLoopLength();
+        final double turn = regionRef.isLoopedBothWays() ? loopStart + 0.5 * loopLength : loopStart + loopLength;
+        final double end = loopLength > 0.0 ? loopStart + loopLength : regionRef.getSamples().length;
 
         for ( int i = 0; i < samples; i++ ) {
             while ( position >= end ) {
@@ -186,8 +188,8 @@ final class SampledSynthesizerVoice extends PlayedVoice
             final double place = position >= turn && loopLength > 0.0 ? 2.0 * turn - position : position;
             gain += gainStep;
             final double sample = sampleAt(place) * gain;
-            leftSide[i] += sample * left;
-            rightSide[i] += sample * right;
+            leftSideRef[i] += sample * left;
+            rightSideRef[i] += sample * right;
             position += step;
         }
         gain = nextGain;

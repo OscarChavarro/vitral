@@ -33,8 +33,9 @@ public class DoomDemo
     MAXIMUM_PLAYERS elements; commands has the commands of each tic, one for
     each player that plays
     */
+    /// BORROW: `inPlayingRef`: valid during the call.
     public DoomDemo(int inVersion, int inSkill, int inEpisode, int inMap, int inDeathmatch, boolean inRespawn,
-                    boolean inFast, boolean inNoMonsters, int inConsolePlayer, boolean[] inPlaying,
+                    boolean inFast, boolean inNoMonsters, int inConsolePlayer, boolean[] inPlayingRef,
                     ArrayList<DoomTicCommand> inCommands)
     {
         version = inVersion;
@@ -46,7 +47,7 @@ public class DoomDemo
         fast = inFast;
         noMonsters = inNoMonsters;
         consolePlayer = inConsolePlayer;
-        playing = inPlaying.clone();
+        playing = inPlayingRef.clone();
         commands = new ArrayList<DoomTicCommand>(inCommands);
     }
 

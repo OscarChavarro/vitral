@@ -13,8 +13,11 @@ including one that can not seek.
 */
 public class _MgfInput {
     private final String fileName;
-    private final PersistenceElement source;
-    private final boolean ownsSource;
+    /// OWN: source of an included file, closed in `close`; null when the source is of the caller.
+    private final PersistenceElement ownedSource;
+    /// BORROW: source that is read: `ownedSource`, or the one of the caller, which must outlive
+    /// this input; may be null.
+    private final PersistenceElement sourceRef;
     private final int id;
     private String inputLine;
     private int lineNumber;
@@ -22,17 +25,24 @@ public class _MgfInput {
     private int firstKeptLineNumber; // Line number before the first kept line was read
     private int nextKeptLine; // Kept line read next; the size of keptLines when reading the input
     private int openArrays;
-    private final _MgfInput previous;
+    /// ARENA: input below in the `_MgfInputStack`; released by the stack when popped.
+    private final _MgfInput previousRef;
 
     /**
-    @param inSource the input, positioned at its start; closed with this
-    context when inOwnsSource
+    @param inOwnedSource the input when it is closed with this context, else null
+    @param inSourceRef the input, positioned at its start
     */
-    public _MgfInput(String inFileName, PersistenceElement inSource, boolean inOwnsSource, int inId, _MgfInput inPrevious)
+    /// OWN: `inOwnedSource`: ownership passes to this input, which closes it in `close`; may be
+    /// null.
+    /// BORROW: `inSourceRef`: `inOwnedSource`, or a source of the caller; must outlive this input.
+    /// ARENA: `inPreviousRef`: input below in the `_MgfInputStack`, or null; released by the stack
+    /// when popped.
+    public _MgfInput(String inFileName, PersistenceElement inOwnedSource, PersistenceElement inSourceRef,
+        int inId, _MgfInput inPreviousRef)
     {
         fileName = inFileName;
-        source = inSource;
-        ownsSource = inOwnsSource;
+        ownedSource = inOwnedSource;
+        sourceRef = inSourceRef;
         id = inId;
         inputLine = "";
         lineNumber = 0;
@@ -40,15 +50,15 @@ public class _MgfInput {
         firstKeptLineNumber = 0;
         nextKeptLine = 0;
         openArrays = 0;
-        previous = inPrevious;
+        previousRef = inPreviousRef;
     }
 
     // Closes the source when it is owned
     public void close()
     {
-        if ( ownsSource && source != null ) {
+        if ( ownedSource != null ) {
             try {
-                source.close();
+                ownedSource.close();
             }
             catch ( IOException e ) {
                 // Nothing more is read from it
@@ -80,9 +90,11 @@ public class _MgfInput {
         return inputLine;
     }
 
+    /// ARENA (return): input below in the `_MgfInputStack`, or null; released by the stack when
+    /// popped.
     public _MgfInput getPrevious()
     {
-        return previous;
+        return previousRef;
     }
 
     // The next physical line, or null at the end of the input
@@ -93,11 +105,11 @@ public class _MgfInput {
             line = keptLines.get(nextKeptLine++);
         }
         else {
-            if ( source == null ) {
+            if ( sourceRef == null ) {
                 return null;
             }
             try {
-                line = source.readAsciiLine();
+                line = sourceRef.readAsciiLine();
             }
             catch ( IOException e ) {
                 return null;

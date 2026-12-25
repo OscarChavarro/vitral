@@ -23,11 +23,13 @@ public abstract class ShapeDescriptor extends MediaEntity
         this.label = label;
     }
 
+    /// OWN (return): new array, or null when there is none; the caller holds it.
     public double [] getFeatureVector() {
         return null;
     }
 
-    public void setFeatureVector(double vector[]) {
+    /// BORROW: `vectorRef`: valid during the call.
+    public void setFeatureVector(double vectorRef[]) {
 
     }
 }

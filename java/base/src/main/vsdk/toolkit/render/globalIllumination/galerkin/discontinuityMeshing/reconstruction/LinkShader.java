@@ -45,29 +45,33 @@ public final class LinkShader {
     private LinkShader() {
     }
 
+    /// ARENA: `elementRef`: element of the tree of its `PatchMesh`; released with the patch mesh.
+    /// BORROW: `leavesRef`: valid during the call.
     private static void collectLeaves(
-        TriangleElement element,
+        TriangleElement elementRef,
         Vector2Dd point,
         double tolerance,
-        ArrayList<TriangleElement> leaves) {
-        if ( !element.contains(point, tolerance) ) {
+        ArrayList<TriangleElement> leavesRef) {
+        if ( !elementRef.contains(point, tolerance) ) {
             return;
         }
-        if ( element.isLeaf() ) {
-            leaves.add(element);
+        if ( elementRef.isLeaf() ) {
+            leavesRef.add(elementRef);
             return;
         }
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            collectLeaves(element.getChild(i), point, tolerance, leaves);
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            collectLeaves(elementRef.getChild(i), point, tolerance, leavesRef);
         }
     }
 
+    /// BORROW: `receiverRef`, `sourceRef`, `visibilityQueryRef`, `scratchRef`: valid during the
+    /// call.
     private static double nodeVisibility(
         Vector3Dd point,
-        TriangleElement receiver,
-        TriangleElement source,
-        GalerkinVisibilityQuery visibilityQuery,
-        WorkerScratch scratch,
+        TriangleElement receiverRef,
+        TriangleElement sourceRef,
+        GalerkinVisibilityQuery visibilityQueryRef,
+        WorkerScratch scratchRef,
         double epsilon) {
         int visible = 0;
         int total = 0;
@@ -83,7 +87,7 @@ public final class LinkShader {
                     final double v = k == 0 ? (j + 1.0 / 3.0) * step : (j + 2.0 / 3.0) * step;
                     total++;
                     if ( TriangleFormFactor.unoccluded(
-                            point, source.spacePointAt(u, v), receiver, source, visibilityQuery, scratch, epsilon) ) {
+                            point, sourceRef.spacePointAt(u, v), receiverRef, sourceRef, visibilityQueryRef, scratchRef, epsilon) ) {
                         visible++;
                     }
                 }
@@ -93,26 +97,27 @@ public final class LinkShader {
     }
 
     /**
-    @param leaf the leaf of the node, for methods B and D
+    @param leafRef the leaf of the node, for methods B and D
     @param recomputeVisibility for method D: whether the source polygons
     have shadow regions (the solve located the events)
     */
+    /// BORROW: `meshRef`, `leafRef`, `visibilityQueryRef`, `scratchRef`: valid during the call.
     public static ColorRgb radianceAt(
         Method method,
-        PatchMesh mesh,
-        TriangleElement leaf,
+        PatchMesh meshRef,
+        TriangleElement leafRef,
         Vector2Dd point,
         boolean recomputeVisibility,
-        GalerkinVisibilityQuery visibilityQuery,
-        WorkerScratch scratch,
+        GalerkinVisibilityQuery visibilityQueryRef,
+        WorkerScratch scratchRef,
         double epsilon) {
         if ( method == Method.METHOD_A ) {
             final ArrayList<TriangleElement> leaves = new ArrayList<>();
-            for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                collectLeaves(mesh.getRoot(i), point, mesh.getLengthTolerance(), leaves);
+            for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                collectLeaves(meshRef.getRoot(i), point, meshRef.getLengthTolerance(), leaves);
             }
             if ( leaves.size() == 0 ) {
-                return leaf.getRadiance();
+                return leafRef.getRadiance();
             }
             ColorRgb sum = new ColorRgb(0.0, 0.0, 0.0);
             for ( int i = 0; i < leaves.size(); i++ ) {
@@ -121,36 +126,40 @@ public final class LinkShader {
             return sum.multiply(1.0 / (double)leaves.size());
         }
 
-        final Vector3Dd spacePoint = mesh.getFrame().toSpace(point);
-        final Vector3Dd normal = mesh.getFrame().getNormal();
+        final Vector3Dd spacePoint = meshRef.getFrame().toSpace(point);
+        final Vector3Dd normal = meshRef.getFrame().getNormal();
         // Method D: the class of the node in the shadow regions of each source
         // polygon met, so that only a node in a penumbra traces shadow rays
         final int[] classifiedPolygon = new int[NODE_CLASS_CACHE];
         final ShadowRegions.Visibility[] polygonClass = new ShadowRegions.Visibility[NODE_CLASS_CACHE];
         int classifiedPolygons = 0;
         final Vector3Dd[] corners = new Vector3Dd[3];
-        ColorRgb received = mesh.getClusterNode() != null
-            ? mesh.getClusterNode().getAccumulatedReceived() : new ColorRgb();
-        for ( TriangleElement element = leaf; element != null; element = element.getParent() ) {
-            received = received.add(element.getClusterReceived());
-            for ( int i = 0; i < element.getNumberOfLinks(); i++ ) {
-                final TriangleLink link = element.getLink(i);
-                final TriangleElement source = link.getSource();
+        ColorRgb received = meshRef.getClusterNode() != null
+            ? meshRef.getClusterNode().getAccumulatedReceived() : new ColorRgb();
+        /// BORROW: `elementRef`: parameter `leafRef`, result of `TriangleElement.getParent`; valid
+        /// in this method.
+        for ( TriangleElement elementRef = leafRef; elementRef != null; elementRef = elementRef.getParent() ) {
+            received = received.add(elementRef.getClusterReceived());
+            for ( int i = 0; i < elementRef.getNumberOfLinks(); i++ ) {
+                /// BORROW: result of `TriangleElement.getLink`; valid in this method.
+                final TriangleLink linkRef = elementRef.getLink(i);
+                /// BORROW: result of `TriangleLink.getSource`; valid in this method.
+                final TriangleElement sourceRef = linkRef.getSource();
                 for ( int k = 0; k < 3; k++ ) {
-                    corners[k] = source.getSpaceVertex(k);
+                    corners[k] = sourceRef.getSpaceVertex(k);
                 }
                 final double formFactor = PointFormFactor.toTriangle(
-                    spacePoint, normal, corners, source.getMesh().getFrame().getNormal());
+                    spacePoint, normal, corners, sourceRef.getMesh().getFrame().getNormal());
                 if ( formFactor <= 0.0 ) {
                     continue;
                 }
-                double visibility = link.getVisibleFraction();
-                if ( link.getVisibility() == ShadowRegions.Visibility.VISIBLE ) {
+                double visibility = linkRef.getVisibleFraction();
+                if ( linkRef.getVisibility() == ShadowRegions.Visibility.VISIBLE ) {
                     visibility = 1.0;
                 }
                 else if ( method == Method.METHOD_D && recomputeVisibility
-                  && source.getMesh().getSourcePolygonIndex() >= 0 ) {
-                    final int sourcePolygon = source.getMesh().getSourcePolygonIndex();
+                  && sourceRef.getMesh().getSourcePolygonIndex() >= 0 ) {
+                    final int sourcePolygon = sourceRef.getMesh().getSourcePolygonIndex();
                     int c = 0;
                     while ( c < classifiedPolygons && classifiedPolygon[c] != sourcePolygon ) {
                         c++;
@@ -160,7 +169,7 @@ public final class LinkShader {
                         nodeClass = polygonClass[c];
                     }
                     else {
-                        nodeClass = VisibilityClassifier.classifyPoint(mesh, source.getMesh(), point);
+                        nodeClass = VisibilityClassifier.classifyPoint(meshRef, sourceRef.getMesh(), point);
                         if ( classifiedPolygons < NODE_CLASS_CACHE ) {
                             classifiedPolygon[classifiedPolygons] = sourcePolygon;
                             polygonClass[classifiedPolygons] = nodeClass;
@@ -174,12 +183,12 @@ public final class LinkShader {
                         continue;
                     }
                     else {
-                        visibility = nodeVisibility(spacePoint, element, source, visibilityQuery, scratch, epsilon);
+                        visibility = nodeVisibility(spacePoint, elementRef, sourceRef, visibilityQueryRef, scratchRef, epsilon);
                     }
                 }
-                received = received.addScaled(formFactor * visibility, source.getRadiance());
+                received = received.addScaled(formFactor * visibility, sourceRef.getRadiance());
             }
         }
-        return mesh.getSelfEmittedRadiance().add(mesh.getReflectance().multiply(received));
+        return meshRef.getSelfEmittedRadiance().add(meshRef.getReflectance().multiply(received));
     }
 }

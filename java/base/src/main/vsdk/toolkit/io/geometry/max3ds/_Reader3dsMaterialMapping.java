@@ -30,15 +30,18 @@ final class _Reader3dsMaterialMapping
     static _Reader3dsMaterialMapping read(_Reader3dsChunk chunk)
         throws IOException
     {
-        PersistenceElement data = chunk.getData();
-        try ( PersistenceLabel label = data.startLabel(
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = chunk.getData();
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(
             MAPPING_TYPE, "materialMapping") ) {
-            String materialName = data.readAsciiString();
-            int count = data.readUInt16LE();
+            String materialName = dataRef.readAsciiString();
+            int count = dataRef.readUInt16LE();
             int[] triangles = new int[count];
             int i;
             for ( i = 0; i < count; i++ ) {
-                triangles[i] = data.readUInt16LE();
+                triangles[i] = dataRef.readUInt16LE();
             }
             return new _Reader3dsMaterialMapping(materialName, triangles);
         }

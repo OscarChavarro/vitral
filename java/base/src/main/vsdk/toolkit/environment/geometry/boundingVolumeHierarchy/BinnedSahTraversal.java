@@ -22,11 +22,12 @@ public final class BinnedSahTraversal {
     @param inOutBestT one-element input/output holder
     @param entryTests one-element accumulator
     */
+    /// BORROW: `orderRef`: valid during the call.
     public static boolean visitPrimitives(BinnedSahStoppingLeafVisitor visitor,
-        int[] order, int first, int count, double[] inOutBestT, long[] entryTests)
+        int[] orderRef, int first, int count, double[] inOutBestT, long[] entryTests)
     {
         for ( int i = first; i < first + count; i++ ) {
-            if ( visitor.visit(order[i], inOutBestT) ) {
+            if ( visitor.visit(orderRef[i], inOutBestT) ) {
                 entryTests[0] += i - first + 1;
                 return true;
             }
@@ -44,25 +45,27 @@ public final class BinnedSahTraversal {
     @param nodeVisits one-element accumulator (cpp reference)
     @param entryTests one-element accumulator (cpp reference)
     */
+    /// BORROW: `boundsRef`, `linksRef`, `workspaceRef`: valid during the call.
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the traversal.
     public static boolean traverseNodes(
-        double[] bounds,
-        int[] links,
-        int[] order,
+        double[] boundsRef,
+        int[] linksRef,
+        int[] orderRef,
         Ray ray,
         BinnedSahTraversalVisitor visitor,
         double[] inOutBestT,
         long[] nodeVisits,
         long[] entryTests,
-        BinnedSahTraversalWorkspace workspace,
+        BinnedSahTraversalWorkspace workspaceRef,
         int level)
     {
-        final BinnedSahHierarchy.RaySlab slab = workspace.getRaySlab(level, ray);
-        final double rootDistance = slab.entry(bounds, 0, inOutBestT[0]);
+        final BinnedSahHierarchy.RaySlab slab = workspaceRef.getRaySlab(level, ray);
+        final double rootDistance = slab.entry(boundsRef, 0, inOutBestT[0]);
         if ( rootDistance < 0.0 ) {
             return true;
         }
-        int[] nodeStack = workspace.getNodeStack(level);
-        double[] distanceStack = workspace.getDistanceStack(level);
+        int[] nodeStack = workspaceRef.getNodeStack(level);
+        double[] distanceStack = workspaceRef.getDistanceStack(level);
         int sp = 0;
         nodeStack[sp] = 0;
         distanceStack[sp] = rootDistance;
@@ -73,19 +76,19 @@ public final class BinnedSahTraversal {
                 continue;
             }
             final int node = nodeStack[sp];
-            final int leftOrFirst = links[2 * node];
-            final int count = links[2 * node + 1];
+            final int leftOrFirst = linksRef[2 * node];
+            final int count = linksRef[2 * node + 1];
             nodeVisits[0]++;
             if ( count > 0 ) {
-                if ( visitor.visitLeaf(order, leftOrFirst, count, inOutBestT, entryTests) ) {
+                if ( visitor.visitLeaf(orderRef, leftOrFirst, count, inOutBestT, entryTests) ) {
                     return true;
                 }
                 continue;
             }
             int left = leftOrFirst;
             int right = left + 1;
-            double dl = slab.entry(bounds, left, inOutBestT[0]);
-            double dr = slab.entry(bounds, right, inOutBestT[0]);
+            double dl = slab.entry(boundsRef, left, inOutBestT[0]);
+            double dr = slab.entry(boundsRef, right, inOutBestT[0]);
             // Push the farther child first, so the nearer one is visited first.
             if ( dl >= 0.0 && dr >= 0.0 && dl < dr ) {
                 final int swapNode = left;

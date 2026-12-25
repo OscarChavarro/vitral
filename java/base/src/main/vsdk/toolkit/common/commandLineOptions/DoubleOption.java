@@ -44,20 +44,21 @@ public class DoubleOption extends CommandLineOption
         minimum = minimumValue;
     }
 
+    /// BORROW: `valuesRef`: valid during the call.
     @Override
-    protected boolean parseValues(String[] values, CommandLineDiagnostics diagnostics)
+    protected boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics)
     {
         double[] parsed = new double[1];
-        if ( !CommandLineValueParser.parseDouble(values[0], parsed) ) {
-            reportValueError(diagnostics, "'" + values[0] + "' is not a number");
+        if ( !CommandLineValueParser.parseDouble(valuesRef[0], parsed) ) {
+            reportValueError(diagnostics, "'" + valuesRef[0] + "' is not a number");
             return false;
         }
         if ( ranged && (parsed[0] < minimum || (bounded && parsed[0] > maximum)) ) {
             if ( !bounded ) {
-                reportValueError(diagnostics, values[0] + " is less than " + Double.toString(minimum));
+                reportValueError(diagnostics, valuesRef[0] + " is less than " + Double.toString(minimum));
                 return false;
             }
-            reportValueError(diagnostics, values[0] + " is outside [" + Double.toString(minimum) + ", "
+            reportValueError(diagnostics, valuesRef[0] + " is outside [" + Double.toString(minimum) + ", "
                 + Double.toString(maximum) + "]");
             return false;
         }

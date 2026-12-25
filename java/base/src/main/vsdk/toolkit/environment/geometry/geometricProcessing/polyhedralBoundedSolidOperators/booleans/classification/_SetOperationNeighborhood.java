@@ -34,9 +34,11 @@ final class _SetOperationNeighborhood
     private final Vector3Dd position;
 
     /** The face, for a point inside it; null for a vertex. */
-    private final _PolyhedralBoundedSolidFace face;
+    /// ARENA: face of the solid's `polygonsList`; released with the solid.
+    private final _PolyhedralBoundedSolidFace faceRef;
 
     /** Half-edges that start at the vertex, in walking order. */
+    /// ARENA: half-edges of the operand solid; released with that solid.
     private final ArrayList<_PolyhedralBoundedSolidHalfEdge> spokes =
         new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
 
@@ -52,20 +54,23 @@ final class _SetOperationNeighborhood
     private final ArrayList<Double> angles = new ArrayList<Double>();
 
     /** Neighborhood of a vertex. */
-    _SetOperationNeighborhood(_PolyhedralBoundedSolidVertex vertex,
+    /// BORROW: `vertexRef`: valid during the call.
+    _SetOperationNeighborhood(_PolyhedralBoundedSolidVertex vertexRef,
         IdentityHashMap<_PolyhedralBoundedSolidFace, Vector3Dd> faceNormals)
     {
-        _PolyhedralBoundedSolidHalfEdge he = vertex.getEmanatingHalfEdge();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, result of
+        /// `_PolyhedralBoundedSolidVertex.getEmanatingHalfEdge`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef = vertexRef.getEmanatingHalfEdge();
         int i;
 
-        position = vertex.getPosition();
-        face = null;
+        position = vertexRef.getPosition();
+        faceRef = null;
         do {
-            spokes.add(he);
-            spokeVectors.add(vectorOf(he));
-            normals.add(unitNormal(he.getParentLoop().getParentFace(), faceNormals));
-            he = he.mirrorHalfEdge().next();
-        } while ( he != vertex.getEmanatingHalfEdge() );
+            spokes.add(heRef);
+            spokeVectors.add(vectorOf(heRef));
+            normals.add(unitNormal(heRef.getParentLoop().getParentFace(), faceNormals));
+            heRef = heRef.mirrorHalfEdge().next();
+        } while ( heRef != vertexRef.getEmanatingHalfEdge() );
 
         for ( i = 0; i < spokes.size(); i++ ) {
             Vector3Dd own = onPlane(spokeVectors.get(i), normals.get(i));
@@ -77,42 +82,46 @@ final class _SetOperationNeighborhood
     }
 
     /** Neighborhood of a point inside a face. */
-    _SetOperationNeighborhood(_PolyhedralBoundedSolidFace face,
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid.
+    _SetOperationNeighborhood(_PolyhedralBoundedSolidFace faceRef,
         Vector3Dd position,
         IdentityHashMap<_PolyhedralBoundedSolidFace, Vector3Dd> faceNormals)
     {
-        Vector3Dd normal = unitNormal(face, faceNormals);
+        Vector3Dd normal = unitNormal(faceRef, faceNormals);
         Vector3Dd axis = Math.abs(normal.x()) < 0.7 ?
             new Vector3Dd(1, 0, 0) : new Vector3Dd(0, 1, 0);
 
         this.position = position;
-        this.face = face;
+        this.faceRef = faceRef;
         normals.add(normal);
         references.add(onPlane(axis, normal));
         angles.add(Double.valueOf(2.0 * Math.PI));
     }
 
     /** From the start of the half-edge to its end. */
-    static Vector3Dd vectorOf(_PolyhedralBoundedSolidHalfEdge he)
+    /// BORROW: `heRef`: valid during the call.
+    static Vector3Dd vectorOf(_PolyhedralBoundedSolidHalfEdge heRef)
     {
-        return he.next().getStartingVertex().getPosition().subtract(
-            he.getStartingVertex().getPosition());
+        return heRef.next().getStartingVertex().getPosition().subtract(
+            heRef.getStartingVertex().getPosition());
     }
 
-    private static Vector3Dd unitNormal(_PolyhedralBoundedSolidFace face,
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid.
+    private static Vector3Dd unitNormal(_PolyhedralBoundedSolidFace faceRef,
         IdentityHashMap<_PolyhedralBoundedSolidFace, Vector3Dd> faceNormals)
     {
-        Vector3Dd normal = faceNormals.get(face);
+        Vector3Dd normal = faceNormals.get(faceRef);
 
         if ( normal == null ) {
-            InfinitePlane plane = face.getContainingPlane();
+            /// OWN: used only in this method; released at its end.
+            InfinitePlane plane = faceRef.getContainingPlane();
             if ( plane == null ) {
                 throw new SolidOperationFailedException(
-                    "Boolean operation found face " + face.getId() +
+                    "Boolean operation found face " + faceRef.getId() +
                     " without a plane at a contact point");
             }
             normal = new Vector3Dd(plane.getNormal()).normalized();
-            faceNormals.put(face, normal);
+            faceNormals.put(faceRef, normal);
         }
         return normal;
     }
@@ -148,11 +157,13 @@ final class _SetOperationNeighborhood
         return i == normals.size() - 1 ? 0 : i + 1;
     }
 
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid.
     _PolyhedralBoundedSolidFace faceOfSector(int i)
     {
-        return face != null ? face : spokes.get(i).getParentLoop().getParentFace();
+        return faceRef != null ? faceRef : spokes.get(i).getParentLoop().getParentFace();
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid.
     _PolyhedralBoundedSolidVertex spokeEnd(int i)
     {
         return spokes.get(i).next().getStartingVertex();
@@ -178,7 +189,7 @@ final class _SetOperationNeighborhood
     {
         double angle = angleInSector(sector, direction);
 
-        return face != null ||
+        return faceRef != null ||
             (angle > 0.0 && angle < angles.get(sector).doubleValue());
     }
 
@@ -203,7 +214,7 @@ final class _SetOperationNeighborhood
         int i;
         int j;
 
-        if ( face != null ) {
+        if ( faceRef != null ) {
             return direction.dotProduct(normals.get(0)) < 0.0;
         }
         double bestMargin = -1.0;
@@ -263,9 +274,10 @@ final class _SetOperationNeighborhood
         return position;
     }
 
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid.
     public _PolyhedralBoundedSolidFace getFace()
     {
-        return face;
+        return faceRef;
     }
 
     public ArrayList<_PolyhedralBoundedSolidHalfEdge> getSpokes()

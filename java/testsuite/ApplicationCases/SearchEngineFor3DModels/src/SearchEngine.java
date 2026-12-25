@@ -539,9 +539,9 @@ public class SearchEngine
         for ( x = 0; x < img.getXSize(); x++ ) {
             for ( y = 0; y < img.getYSize(); y++ ) {
                 p = img.getPixel(x, y);
-                val = ((VSDK.signedByte2unsignedInteger(p.r)) +
-                       (VSDK.signedByte2unsignedInteger(p.g)) +
-                       (VSDK.signedByte2unsignedInteger(p.b))) / 3;
+                val = ((VSDK.signedByte2unsignedInteger(p.getR())) +
+                       (VSDK.signedByte2unsignedInteger(p.getG())) +
+                       (VSDK.signedByte2unsignedInteger(p.getB()))) / 3;
                 distanceField.putPixel(x, y,
                     VSDK.unsigned8BitInteger2signedByte(val));
             }

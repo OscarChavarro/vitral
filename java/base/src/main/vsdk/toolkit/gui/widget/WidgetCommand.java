@@ -15,9 +15,14 @@ public class WidgetCommand extends WidgetElement {
     private String name;
     private String briefDescription;
     private String help; // Could contain HTML tags
+    /// OWN: part of this object; released with it, or in `WidgetCommand.setIcon`.
     private RGBAImageUncompressed icon;
+    /// OWN: part of this object; released with it, or in `WidgetCommand.setIconTransparency`.
     private RGBImageUncompressed iconTransparency;
+    /// OWN: part of this object; released with it, or in `WidgetCommand.setSecondaryIcon`.
     private RGBAImageUncompressed secondaryIcon;
+    /// OWN: part of this object; released with it, or in
+    /// `WidgetCommand.setSecondaryIconTransparency`.
     private RGBImageUncompressed secondaryIconTransparency;
 
     public WidgetCommand()
@@ -72,6 +77,7 @@ public class WidgetCommand extends WidgetElement {
 
     @return
     */
+    /// BORROW (return): attribute `icon`.
     public RGBAImageUncompressed getIcon()
     {
         return icon;
@@ -81,6 +87,7 @@ public class WidgetCommand extends WidgetElement {
 
     @return
     */
+    /// BORROW (return): attribute `iconTransparency`.
     public RGBImageUncompressed getIconTransparency()
     {
         return iconTransparency;
@@ -109,21 +116,22 @@ public class WidgetCommand extends WidgetElement {
         applyMask(secondaryIcon, secondaryIconTransparency);
     }
 
-    private static void applyMask(RGBAImageUncompressed image,
-                                  RGBImageUncompressed mask)
+    /// BORROW: `imageRef`, `maskRef`: valid during the call.
+    private static void applyMask(RGBAImageUncompressed imageRef,
+                                  RGBImageUncompressed maskRef)
     {
-        int xlimit = Math.min(image.getXSize(), mask.getXSize());
-        int ylimit = Math.min(image.getYSize(), mask.getYSize());
+        int xlimit = Math.min(imageRef.getXSize(), maskRef.getXSize());
+        int ylimit = Math.min(imageRef.getYSize(), maskRef.getYSize());
 
         for ( int y = 0; y < ylimit; y++ ) {
             for ( int x = 0; x < xlimit; x++ ) {
-                RGBPixel in = mask.getPixel(x, y);
-                int gray = (VSDK.signedByte2unsignedInteger(in.r) +
-                            VSDK.signedByte2unsignedInteger(in.g) +
-                            VSDK.signedByte2unsignedInteger(in.b)) / 3;
-                RGBAPixel out = image.getPixel(x, y);
-                out.a = VSDK.unsigned8BitInteger2signedByte(gray);
-                image.putPixel(x, y, out);
+                RGBPixel in = maskRef.getPixel(x, y);
+                int gray = (VSDK.signedByte2unsignedInteger(in.getR()) +
+                            VSDK.signedByte2unsignedInteger(in.getG()) +
+                            VSDK.signedByte2unsignedInteger(in.getB())) / 3;
+                RGBAPixel out = imageRef.getPixel(x, y);
+                out.setA(VSDK.unsigned8BitInteger2signedByte(gray));
+                imageRef.putPixel(x, y, out);
             }
         }
     }
@@ -182,6 +190,7 @@ public class WidgetCommand extends WidgetElement {
 
     @param i
     */
+    /// OWN: `i`: ownership passes to this command; released when it is replaced, or with it.
     public void setIcon(RGBAImageUncompressed i)
     {
         icon = i;
@@ -191,6 +200,7 @@ public class WidgetCommand extends WidgetElement {
 
     @param i
     */
+    /// OWN: `i`: ownership passes to this command; released when it is replaced, or with it.
     public void setIconTransparency(RGBImageUncompressed i)
     {
         iconTransparency = i;
@@ -219,6 +229,7 @@ public class WidgetCommand extends WidgetElement {
     /**
     @return the secondaryIcon
     */
+    /// BORROW (return): attribute `secondaryIcon`.
     public RGBAImageUncompressed getSecondaryIcon()
     {
         return secondaryIcon;
@@ -227,6 +238,8 @@ public class WidgetCommand extends WidgetElement {
     /**
     @param secondaryIcon the secondaryIcon to set
     */
+    /// OWN: `secondaryIcon`: ownership passes to this command; released when it is replaced, or
+    /// with it.
     public void setSecondaryIcon(RGBAImageUncompressed secondaryIcon)
     {
         this.secondaryIcon = secondaryIcon;
@@ -235,6 +248,7 @@ public class WidgetCommand extends WidgetElement {
     /**
     @return the secondaryIconTransparency
     */
+    /// BORROW (return): attribute `secondaryIconTransparency`.
     public RGBImageUncompressed getSecondaryIconTransparency()
     {
         return secondaryIconTransparency;
@@ -243,6 +257,8 @@ public class WidgetCommand extends WidgetElement {
     /**
     @param secondaryIconTransparency the secondaryIconTransparency to set
     */
+    /// OWN: `secondaryIconTransparency`: ownership passes to this command; released when it is
+    /// replaced, or with it.
     public void setSecondaryIconTransparency(RGBImageUncompressed secondaryIconTransparency)
     {
         this.secondaryIconTransparency = secondaryIconTransparency;

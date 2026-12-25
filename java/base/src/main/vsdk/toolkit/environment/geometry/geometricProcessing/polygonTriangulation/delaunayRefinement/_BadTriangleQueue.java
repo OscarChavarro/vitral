@@ -37,24 +37,61 @@ the new face:
 */
 public class _BadTriangleQueue {
     private static class Entry {
-        public final _DelaunayMeshFaceBase2 face;
-        public final _DelaunayMeshSizeCriteria2.Quality quality;
-        public _Treap.Node<Entry> positionNode;
-        public _Treap.Node<Entry> qualityNode;
+        private final _DelaunayMeshFaceBase2 face;
+        private final _DelaunayMeshSizeCriteria2.Quality quality;
+        /// ARENA: node of the treap `byPosition`; released by the treap.
+        private _Treap.Node<Entry> positionNodeRef;
+        /// ARENA: node of the treap `byQuality`; released by the treap.
+        private _Treap.Node<Entry> qualityNodeRef;
 
         public Entry(_DelaunayMeshFaceBase2 face, _DelaunayMeshSizeCriteria2.Quality quality) {
             this.face = face;
             this.quality = new _DelaunayMeshSizeCriteria2.Quality(quality);
-            positionNode = null;
-            qualityNode = null;
+            positionNodeRef = null;
+            qualityNodeRef = null;
+        }
+
+        public _DelaunayMeshFaceBase2 getFace()
+        {
+            return face;
+        }
+
+        public _DelaunayMeshSizeCriteria2.Quality getQuality()
+        {
+            return quality;
+        }
+
+        /// BORROW (return): attribute `positionNodeRef`.
+        public _Treap.Node<Entry> getPositionNode()
+        {
+            return positionNodeRef;
+        }
+
+        /// ARENA: `positionNodeRef`: node of this treap; released with the treap.
+        public void setPositionNode(_Treap.Node<Entry> positionNodeRef)
+        {
+            this.positionNodeRef = positionNodeRef;
+        }
+
+        /// BORROW (return): attribute `qualityNodeRef`.
+        public _Treap.Node<Entry> getQualityNode()
+        {
+            return qualityNodeRef;
+        }
+
+        /// ARENA: `qualityNodeRef`: node of this treap; released with the treap.
+        public void setQualityNode(_Treap.Node<Entry> qualityNodeRef)
+        {
+            this.qualityNodeRef = qualityNodeRef;
         }
     }
 
     private static class PositionLess implements BiPredicate<Entry, Entry> {
+        /// BORROW: `aRef`, `bRef`: valid during the call.
         @Override
-        public boolean test(Entry a, Entry b) {
+        public boolean test(Entry aRef, Entry bRef) {
             for (int i = 0; i < 3; ++i) {
-                int order = _PlanarPredicates.compareXY(a.face.vertex(i).point(), b.face.vertex(i).point());
+                int order = _PlanarPredicates.compareXY(aRef.getFace().vertex(i).point(), bRef.getFace().vertex(i).point());
                 if (order != 0)
                     return order < 0;
             }
@@ -63,22 +100,27 @@ public class _BadTriangleQueue {
     }
 
     private static class IsWorse implements BiPredicate<Entry, Entry> {
+        /// BORROW: `aRef`, `bRef`: valid during the call.
         @Override
-        public boolean test(Entry a, Entry b) {
-            return a.quality.isLessThan(b.quality);
+        public boolean test(Entry aRef, Entry bRef) {
+            return aRef.getQuality().isLessThan(bRef.getQuality());
         }
     }
 
     private static class IsNotBetter implements BiPredicate<Entry, Entry> {
+        /// BORROW: `aRef`, `bRef`: valid during the call.
         @Override
-        public boolean test(Entry a, Entry b) {
-            return !b.quality.isLessThan(a.quality);
+        public boolean test(Entry aRef, Entry bRef) {
+            return !bRef.getQuality().isLessThan(aRef.getQuality());
         }
     }
 
+    /// ARENA: the same entries of `entries`; taken out here before `erase` releases them.
     private final _Treap<Entry> byPosition;
+    /// ARENA: the same entries of `entries`; taken out here before `erase` releases them.
     private final _Treap<Entry> byQuality;
     /** Null for the faces that are not in the queue. */
+    /// OWN: the elements belong to this object; released with it, or in `_BadTriangleQueue.erase`.
     private final _HandleMap<_DelaunayMeshFaceBase2, Entry> entries;
 
     public _BadTriangleQueue() {
@@ -101,15 +143,17 @@ public class _BadTriangleQueue {
         if (entries.get(face) != null)
             return;
 
+        /// OWN: handed to `entries`; released in `_BadTriangleQueue.erase`.
         Entry entry = new Entry(face, quality);
-        entry.positionNode = byPosition.add(entry, new PositionLess());
-        _Treap.Node<Entry> next = byPosition.next(entry.positionNode);
-        if (next == null || quality.isLessThan(next.getValue().quality))
-            entry.qualityNode = byQuality.add(entry, new IsWorse());
-        else if (next.getValue().quality.isLessThan(quality))
-            entry.qualityNode = byQuality.add(entry, new IsNotBetter());
+        entry.setPositionNode(byPosition.add(entry, new PositionLess()));
+        /// ARENA: node of the treap `byPosition`; released by the treap.
+        _Treap.Node<Entry> nextRef = byPosition.next(entry.getPositionNode());
+        if (nextRef == null || quality.isLessThan(nextRef.getValue().getQuality()))
+            entry.setQualityNode(byQuality.add(entry, new IsWorse()));
+        else if (nextRef.getValue().getQuality().isLessThan(quality))
+            entry.setQualityNode(byQuality.add(entry, new IsNotBetter()));
         else
-            entry.qualityNode = byQuality.addBefore(entry, next.getValue().qualityNode);
+            entry.setQualityNode(byQuality.addBefore(entry, nextRef.getValue().getQualityNode()));
         entries.set(face, entry);
     }
 
@@ -118,20 +162,21 @@ public class _BadTriangleQueue {
     be the ones that it had when it was inserted.
     */
     public void erase(_DelaunayMeshFaceBase2 face) {
+        /// OWN: entry of `entries` for this face; taken out; released at the end of this method.
         Entry entry = entries.get(face);
         if (entry == null)
             return;
-        byPosition.remove(entry.positionNode);
-        byQuality.remove(entry.qualityNode);
+        byPosition.remove(entry.getPositionNode());
+        byQuality.remove(entry.getQualityNode());
         entries.set(face, null);
     }
 
     public _DelaunayMeshFaceBase2 front() {
-        return byQuality.first().getValue().face;
+        return byQuality.first().getValue().getFace();
     }
 
     public _DelaunayMeshSizeCriteria2.Quality frontQuality() {
-        return byQuality.first().getValue().quality;
+        return byQuality.first().getValue().getQuality();
     }
 
     public void popFront() {

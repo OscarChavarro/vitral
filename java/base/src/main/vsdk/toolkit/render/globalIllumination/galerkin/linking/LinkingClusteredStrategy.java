@@ -26,34 +26,40 @@ public class LinkingClusteredStrategy {
         }
     }
 
+    /// BORROW: `elementRef`, `galerkinStateRef`: valid during the call.
     public static void createInitialLinks(
-        GalerkinElement element,
+        GalerkinElement elementRef,
         GalerkinRole role,
-        GalerkinState galerkinState)
+        GalerkinState galerkinStateRef)
     {
-        GalerkinElement receiverElement = null;
-        GalerkinElement sourceElement = null;
+        /// BORROW: parameter `elementRef`, result of `GalerkinState.getTopCluster`; valid in this
+        /// method.
+        GalerkinElement receiverElementRef = null;
+        /// BORROW: parameter `elementRef`, result of `GalerkinState.getTopCluster`; valid in this
+        /// method.
+        GalerkinElement sourceElementRef = null;
 
         switch ( role ) {
             case RECEIVER:
-                receiverElement = element;
-                sourceElement = galerkinState.getTopCluster();
+                receiverElementRef = elementRef;
+                sourceElementRef = galerkinStateRef.getTopCluster();
                 break;
             case SOURCE:
-                sourceElement = element;
-                receiverElement = galerkinState.getTopCluster();
+                sourceElementRef = elementRef;
+                receiverElementRef = galerkinStateRef.getTopCluster();
                 break;
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLinkWithTopCluster", "Invalid role");
         }
 
-        if ( receiverElement == null || sourceElement == null ) {
+        if ( receiverElementRef == null || sourceElementRef == null ) {
             return;
         }
 
         ensurePoolsInitialized();
         // Assume no light transport (overlapping receiver and source)
-        int n = receiverElement.getBasisSize() * sourceElement.getBasisSize();
+        int n = receiverElementRef.getBasisSize() * sourceElementRef.getBasisSize();
+        /// OWN: array used only in this method; released at its end.
         double[] K;
         boolean kFromPool = false;
         if ( n == 1 ) {
@@ -87,20 +93,21 @@ public class LinkingClusteredStrategy {
                 K[i] = 0.0;
             }
         }
-        Interaction newLink = Interaction.create(
-            galerkinState,
-            receiverElement,
-            sourceElement,
+        /// BORROW: result of `Interaction.create`; valid in this method.
+        Interaction newLinkRef = Interaction.create(
+            galerkinStateRef,
+            receiverElementRef,
+            sourceElementRef,
             K,
             Double.MAX_VALUE, // Huge value error on the form factor
-            (byte)receiverElement.getBasisSize(),
-            (byte)sourceElement.getBasisSize(),
+            (byte)receiverElementRef.getBasisSize(),
+            (byte)sourceElementRef.getBasisSize(),
             (byte)1,
             (byte)128
         );
 
         if ( kFromPool ) {
-            if ( receiverElement.getBasisSize() * sourceElement.getBasisSize() == 1 ) {
+            if ( receiverElementRef.getBasisSize() * sourceElementRef.getBasisSize() == 1 ) {
                 scalarPool.free(1);
             }
             else {
@@ -110,10 +117,10 @@ public class LinkingClusteredStrategy {
 
         // Store interactions with the source patch for the progressive radiosity method
         // and with the receiving patch for gathering methods
-        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
-            sourceElement.addInteraction(newLink);
+        if ( galerkinStateRef.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
+            sourceElementRef.addInteraction(newLinkRef);
         } else {
-            receiverElement.addInteraction(newLink);
+            receiverElementRef.addInteraction(newLinkRef);
         }
     }
 }

@@ -18,13 +18,21 @@ hierarchical
 public class Widget extends PresentationElement {
     // Basic / fundamental / atomic elements
 
+    /// ARENA: elements of this widget, which live as long as it.
     private ArrayList<WidgetCommand> commandList;
+    /// ARENA: elements of this widget, which live as long as it.
     private ArrayList<WidgetVariable> variableList;
     private HashMap<String, String> messagesTable;
     // Composite elements
-    private WidgetMenu menubar;
+    /// ARENA: element of this widget, or null; it lives as long as the widget.
+    private WidgetMenu menubarRef;
+    /// ARENA: elements of this widget, which live as long as it. They can also be children of
+    /// another menu.
     private ArrayList<WidgetMenu> popupMenuList;
+    /// ARENA: elements of this widget, which live as long as it.
     private ArrayList<WidgetButtonGroup> buttonGroupList;
+    /// ARENA: elements of this widget, which live as long as it. They can also be children of
+    /// another dialog.
     private ArrayList<WidgetDialog> dialogList;
 
     public ArrayList<WidgetDialog> getDialogList() {
@@ -36,7 +44,7 @@ public class Widget extends PresentationElement {
     }
 
     public Widget() {
-        menubar = null;
+        menubarRef = null;
         popupMenuList = new ArrayList<WidgetMenu>();
         commandList = new ArrayList<WidgetCommand>();
         buttonGroupList = new ArrayList<WidgetButtonGroup>();
@@ -63,90 +71,110 @@ public class Widget extends PresentationElement {
         return msg;
     }
 
+    /// OWN: `m`: ownership passes to this widget; released with it, as the previous
+    /// menu bar.
     public void setMenubar(WidgetMenu m) {
-        menubar = m;
+        menubarRef = m;
     }
 
+    /// BORROW (return): attribute `menubarRef`.
     public WidgetMenu getMenubar() {
-        return menubar;
+        return menubarRef;
     }
 
+    /// BORROW (return): command of `commandList`, or null; owned by this widget.
     public WidgetCommand getCommandByName(String name) {
-        WidgetCommand command = null;
-        WidgetCommand candidate;
+        /// BORROW: `candidateRef`; valid in this method.
+        WidgetCommand commandRef = null;
+        /// BORROW: element of `commandList`; valid in this method.
+        WidgetCommand candidateRef;
         int i;
 
         for (i = 0; i < commandList.size(); i++) {
-            candidate = commandList.get(i);
-            if (candidate.getId().equals(name)) {
-                command = candidate;
+            candidateRef = commandList.get(i);
+            if (candidateRef.getId().equals(name)) {
+                commandRef = candidateRef;
                 break;
             }
         }
-        return command;
+        return commandRef;
     }
 
+    /// BORROW (return): group of `buttonGroupList`, or null; owned by this widget.
     public WidgetButtonGroup getButtonGroup(String name)
     {
         if (name == null) {
             return null;
         }
 
-        WidgetButtonGroup group = null, candidate;
+        /// BORROW: `groupRef`: `candidateRef`; valid in this method.
+        /// BORROW: `candidateRef`: element of `buttonGroupList`; valid in this method.
+        WidgetButtonGroup groupRef = null, candidateRef;
         int i;
 
         for (i = 0; i < buttonGroupList.size(); i++) {
-            candidate = buttonGroupList.get(i);
-            if ( candidate.getName().equals(name) ) {
-                group = candidate;
+            candidateRef = buttonGroupList.get(i);
+            if ( candidateRef.getName().equals(name) ) {
+                groupRef = candidateRef;
                 break;
             }
         }
-        return group;
+        return groupRef;
     }
 
+    /// BORROW (return): menu of `popupMenuList`, or null; owned by this widget.
     public WidgetMenu getPopup(String name) {
-        WidgetMenu menu = null;
-        WidgetMenu candidate;
+        /// BORROW: `candidateRef`; valid in this method.
+        WidgetMenu menuRef = null;
+        /// BORROW: element of `popupMenuList`; valid in this method.
+        WidgetMenu candidateRef;
 
         int i;
         for (i = 0; i < popupMenuList.size(); i++) {
-            candidate = popupMenuList.get(i);
-            if (candidate.getName().equals(name)) {
-                menu = candidate;
+            candidateRef = popupMenuList.get(i);
+            if (candidateRef.getName().equals(name)) {
+                menuRef = candidateRef;
                 break;
             }
         }
-        return menu;
+        return menuRef;
     }
 
+    /// OWN: `p`: ownership passes to this widget; released with it.
     public void addPopupMenu(WidgetMenu p) {
         popupMenuList.add(p);
     }
 
+    /// OWN: `c`: ownership passes to this widget; released with it.
     public void addCommand(WidgetCommand c) {
         commandList.add(c);
     }
 
+    /// OWN: `b`: ownership passes to this widget; released with it.
     public void addButtonGroup(WidgetButtonGroup b) {
         buttonGroupList.add(b);
     }
 
+    /// OWN: `dialog`: ownership passes to this widget; released with it.
     public void addDialog(WidgetDialog dialog) {
         dialogList.add(dialog);
     }
 
+    /// BORROW (return): dialog of `dialogList`, or null; owned by this widget.
     public WidgetDialog getDialogById(String id) {
-        for (WidgetDialog dialog : dialogList) {
-            if (id.equals(dialog.getId())) return dialog;
+        /// BORROW: element of `dialogList`; valid in this method.
+        for (WidgetDialog dialogRef : dialogList) {
+            if (id.equals(dialogRef.getId())) return dialogRef;
         }
         return null;
     }
 
+    /// OWN: `variable`: ownership passes to this widget; released with it.
     public void addVariable(WidgetVariable variable) {
         variableList.add(variable);
     }
 
+    /// BORROW (return): variable of `variableList`, or null; owned by this widget.
     public WidgetVariable getVariableByName(String name){
         int i;
         for(i = 0; i < variableList.size(); i++){
@@ -166,18 +194,19 @@ public class Widget extends PresentationElement {
                 + " commands registered\n";
 
         int i;
-        WidgetCommand command;
+        /// BORROW: element of `commandList`; valid in this method.
+        WidgetCommand commandRef;
         for (i = 0; i < commandList.size(); i++) {
-            command = commandList.get(i);
-            msg = msg + command;
+            commandRef = commandList.get(i);
+            msg = msg + commandRef;
         }
 
-        if (menubar == null) {
+        if (menubarRef == null) {
             msg = msg + "There is NO menubar!";
         } else {
-            msg = msg + "There is a menubar active, called \"" + menubar.getName() + "\"\n";
+            msg = msg + "There is a menubar active, called \"" + menubarRef.getName() + "\"\n";
             msg = msg + "Dumping menubar tree structure...\n";
-            msg = msg + menubar;
+            msg = msg + menubarRef;
         }
 
         /**
@@ -185,16 +214,18 @@ public class Widget extends PresentationElement {
          */
 
         //-----------------------------------------------------------------------------------
-        WidgetDialog dialog;
+        /// BORROW: element of `dialogList`; valid in this method.
+        WidgetDialog dialogRef;
         for (i = 0; i < dialogList.size(); i++) {
-            dialog = dialogList.get(i);
-            msg = msg + dialog.toString();
+            dialogRef = dialogList.get(i);
+            msg = msg + dialogRef.toString();
         }
 
-        WidgetVariable variable;
+        /// BORROW: element of `variableList`; valid in this method.
+        WidgetVariable variableRef;
         for (i = 0; i < variableList.size(); i++) {
-            variable = variableList.get(i);
-            msg = msg + variable.toString();
+            variableRef = variableList.get(i);
+            msg = msg + variableRef.toString();
         }
         //-----------------------------------------------------------------------------------
         msg = msg + "===========================================================================\n";

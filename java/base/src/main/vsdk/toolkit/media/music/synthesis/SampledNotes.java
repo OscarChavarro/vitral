@@ -9,36 +9,41 @@ Plays the messages of the 16 channels of MIDI with the voices of a `SampledSynth
 final class SampledNotes extends MidiNotes
 {
     private final SampledInstrumentBank bank;
-    private final SampledSynthesizerVoice[] voices;
+    /// BORROW: array of voices of the synthesizer that holds this object, and lives as long as it.
+    private final SampledSynthesizerVoice[] voicesRef;
 
     /**
-    @param inVoices the ones of the synthesizer, which keeps them too
+    @param inVoicesRef the ones of the synthesizer, which keeps them too
     */
-    SampledNotes(SampledInstrumentBank inBank, SampledSynthesizerVoice[] inVoices)
+    /// BORROW: `inVoicesRef`: array of voices of the synthesizer that holds this object; must
+    /// outlive it.
+    SampledNotes(SampledInstrumentBank inBank, SampledSynthesizerVoice[] inVoicesRef)
     {
-        super(inVoices.length);
+        super(inVoicesRef.length);
         bank = inBank;
-        voices = inVoices;
+        voicesRef = inVoicesRef;
     }
 
     @Override
     protected PlayedVoice getPlayedVoice(int index)
     {
-        return voices[index];
+        return voicesRef[index];
     }
 
     @Override
     protected void startNote(int channel, int key, int velocity)
     {
         final boolean percussion = channel == GeneralMidi.PERCUSSION_CHANNEL;
-        final SampledInstrument instrument = percussion ? bank.getPercussion(key) :
+        /// BORROW: result of `SampledInstrumentBank.getProgram`, result of
+        /// `SampledInstrumentBank.getPercussion`; valid in this method.
+        final SampledInstrument instrumentRef = percussion ? bank.getPercussion(key) :
             bank.getProgram(getProgram(channel));
-        if ( instrument == null ) {
+        if ( instrumentRef == null ) {
             return;
         }
-        final SampledRegion region = instrument.getRegionOfKey(key);
+        final SampledRegion region = instrumentRef.getRegionOfKey(key);
         final int place = takeVoice(channel, key, velocity, false);
-        voices[place].start(region, region.pitchOf(key), getBend(channel), percussion);
+        voicesRef[place].start(region, region.pitchOf(key), getBend(channel), percussion);
         settleVoice(place);
     }
 }

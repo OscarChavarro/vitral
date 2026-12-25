@@ -48,16 +48,17 @@ public class PipeOutputStream extends OutputStream {
         }
     }
 
+    /// BORROW: `bufferRef`: valid during the call.
     @Override
-    public void write(byte[] buffer, int offset, int length) {
-        if (pipeOutput == null || buffer == null || offset < 0 || length < 0 || offset + length > buffer.length) {
+    public void write(byte[] bufferRef, int offset, int length) {
+        if (pipeOutput == null || bufferRef == null || offset < 0 || length < 0 || offset + length > bufferRef.length) {
             return;
         }
         if (length == 0) {
             return;
         }
         try {
-            pipeOutput.write(buffer, offset, length);
+            pipeOutput.write(bufferRef, offset, length);
         }
         catch (IOException ignored) {
         }

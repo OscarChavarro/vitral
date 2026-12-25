@@ -21,7 +21,8 @@ public interface MidiLiveEngine
     /**
     Takes the last samples that were made, both sides joined, from -1 to 1 and from the oldest one, silence included
     */
-    void readWave(double[] samples);
+    /// BORROW: `samplesRef`: valid during the call.
+    void readWave(double[] samplesRef);
 
     /**
     The frames of a second of the wave

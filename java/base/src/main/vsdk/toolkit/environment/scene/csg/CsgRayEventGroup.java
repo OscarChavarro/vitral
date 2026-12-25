@@ -18,6 +18,7 @@ public class CsgRayEventGroup {
     public double getT() { return t; }
     public boolean add(CsgRayEventReference reference) { return references.add(reference); }
     public long size() { return references.size(); }
+    /// BORROW (return): element of a list of this object.
     public CsgRayEventReference get(long index)
     { return index>=0 && index<references.size() ? references.get((int)index) : null; }
 }

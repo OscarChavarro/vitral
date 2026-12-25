@@ -26,6 +26,7 @@ public final class VgaFontPersistence
     that of a font of 1 to MAXIMUM_GLYPH_HEIGHT rows, or the font can not be
     read.
     */
+    /// OWN (return): new object; the caller holds it.
     public static VgaFont importFont(PersistenceElement in, int length) throws IOException
     {
         final int glyphHeight = length / VgaFont.GLYPHS;
@@ -33,7 +34,8 @@ public final class VgaFontPersistence
             throw new IOException("VgaFontPersistence: " + length + " bytes are not a font");
         }
         byte[] rows = new byte[length];
-        PersistenceLabel label = in.startLabel(FONT_TYPE, "font");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(FONT_TYPE, "font");
         try {
             in.readBytes(rows, 0, length);
         }
@@ -41,7 +43,7 @@ public final class VgaFontPersistence
             throw new IOException("VgaFontPersistence: can not read the font", e);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         return new VgaFont(rows, glyphHeight);
     }

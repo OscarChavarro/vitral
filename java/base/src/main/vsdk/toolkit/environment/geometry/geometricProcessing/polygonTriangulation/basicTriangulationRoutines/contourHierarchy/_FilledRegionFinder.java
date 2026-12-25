@@ -64,8 +64,9 @@ public final class _FilledRegionFinder {
         double maximumX = -Double.MAX_VALUE;
         double minimumY = Double.MAX_VALUE;
         double maximumY = -Double.MAX_VALUE;
-        for (_Polygon2DContour contour : input.getLoops()) {
-            for (Vertex2D vertex : contour.getVertices()) {
+        /// BORROW: element of a list; valid in this method.
+        for (_Polygon2DContour contourRef : input.getLoops()) {
+            for (Vertex2D vertex : contourRef.getVertices()) {
                 minimumX = Math.min(minimumX, vertex.getX());
                 maximumX = Math.max(maximumX, vertex.getX());
                 minimumY = Math.min(minimumY, vertex.getY());
@@ -95,13 +96,14 @@ public final class _FilledRegionFinder {
         ArrayList<_ContourData> contours = new ArrayList<>();
         int flattenedIndex = 0;
 
-        for (_Polygon2DContour loop : input.getLoops()) {
-            if (loop.getVertices().isEmpty()) {
+        /// BORROW: element of a list; valid in this method.
+        for (_Polygon2DContour loopRef : input.getLoops()) {
+            if (loopRef.getVertices().isEmpty()) {
                 continue;
             }
 
             _ContourData contour = new _ContourData();
-            for (Vertex2D vertex : loop.getVertices()) {
+            for (Vertex2D vertex : loopRef.getVertices()) {
                 contour.getVertices().add(new _IndexedVertex(
                     scale * vertex.getX(), scale * vertex.getY(), flattenedIndex++));
             }

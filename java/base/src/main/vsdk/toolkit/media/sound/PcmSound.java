@@ -44,6 +44,7 @@ public class PcmSound extends Audio
     bits per sample, or an IllegalArgumentException is thrown; the shorter
     ones are followed by silence.
     */
+    /// OWN (return): new object; the caller holds it.
     public static PcmSound ofChannels(ArrayList<PcmSound> tracks)
     {
         if ( tracks.isEmpty() ) {
@@ -53,21 +54,23 @@ public class PcmSound extends Audio
         final int bits = tracks.get(0).getBitsPerSample();
         int count = 0;
         int frames = 0;
-        for ( PcmSound track : tracks ) {
-            if ( track.getSampleRate() != rate || track.getBitsPerSample() != bits ) {
+        /// BORROW: element of `tracks`; valid in this method.
+        for ( PcmSound trackRef : tracks ) {
+            if ( trackRef.getSampleRate() != rate || trackRef.getBitsPerSample() != bits ) {
                 throw new IllegalArgumentException("PcmSound: the tracks have different formats");
             }
-            count += track.getChannels();
-            frames = Math.max(frames, track.getFrameCount());
+            count += trackRef.getChannels();
+            frames = Math.max(frames, trackRef.getFrameCount());
         }
         final int width = bits / 8;
         final byte[] bytes = new byte[frames * count * width];
         int at = 0;
         for ( int i = 0; i < frames; i++ ) {
-            for ( PcmSound track : tracks ) {
-                final int size = track.getFrameSize();
+            /// BORROW: element of `tracks`; valid in this method.
+            for ( PcmSound trackRef : tracks ) {
+                final int size = trackRef.getFrameSize();
                 for ( int j = 0; j < size; j++ ) {
-                    bytes[at] = i < track.getFrameCount() ? track.data[i * size + j] : silenceOf(bits);
+                    bytes[at] = i < trackRef.getFrameCount() ? trackRef.data[i * size + j] : silenceOf(bits);
                     at++;
                 }
             }
@@ -78,6 +81,7 @@ public class PcmSound extends Audio
     /**
     A sound of 16 bits made of its samples, one for each channel in each frame
     */
+    /// OWN (return): new object; the caller holds it.
     public static PcmSound ofSamples(int sampleRate, int channels, short[] samples)
     {
         final byte[] bytes = new byte[2 * samples.length];
@@ -96,6 +100,7 @@ public class PcmSound extends Audio
     /**
     One channel, from 0, as a mono sound
     */
+    /// OWN (return): new object; the caller holds it.
     public PcmSound extractChannel(int channel)
     {
         final int width = bitsPerSample / 8;

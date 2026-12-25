@@ -42,6 +42,7 @@ public class BlobComponent {
     public double getRadiusSquared() { return radiusSquared; }
 
     // c0, c1 and c2 of the density polynomial in d^2.
+    /// BORROW (return): attribute `coefficients`.
     public double[] getCoefficients() { return coefficients; }
 
     // PovRay rejects radii or strengths below 1e-5 in magnitude.

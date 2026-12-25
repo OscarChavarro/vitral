@@ -21,6 +21,7 @@ one, or that of the image when it is 0 or less.
 */
 public class HudIcon extends PresentationElement {
     /// Image to show, can be null
+    /// OWN: part of this object; released with it, or in `HudIcon.setImage`.
     private RGBAImageUncompressed image;
 
     /// Position in the viewport, with 0, 0 at its top left corner; a
@@ -180,9 +181,10 @@ public class HudIcon extends PresentationElement {
     Draws the opaque pixels of the image (alpha over 250) over an output
     image, at the position of the icon in it; the pixels that fall outside
     the output image are skipped.
-    @param output Image to where pixels will be drawn
+    @param outputRef Image to where pixels will be drawn
     */
-    public void overWritePixels(Image output)
+    /// BORROW: `outputRef`: valid during the call.
+    public void overWritePixels(Image outputRef)
     {
         if ( image == null ) {
             return;
@@ -190,28 +192,28 @@ public class HudIcon extends PresentationElement {
 
         int myXSize = image.getXSize();
         int myYSize = image.getYSize();
-        int left = resolve(x, myXSize, output.getXSize());
-        int top = resolve(y, myYSize, output.getYSize());
+        int left = resolve(x, myXSize, outputRef.getXSize());
+        int top = resolve(y, myYSize, outputRef.getYSize());
         int xi, yi;
         RGBAPixel origin = new RGBAPixel();
         RGBPixel target = new RGBPixel();
 
         for ( xi = 0; xi < myXSize; xi++ ) {
             int outX = xi + left;
-            if ( outX < 0 || outX >= output.getXSize() ) {
+            if ( outX < 0 || outX >= outputRef.getXSize() ) {
                 continue;
             }
             for ( yi = 0; yi < myYSize; yi++ ) {
                 int outY = yi + top;
-                if ( outY < 0 || outY >= output.getYSize() ) {
+                if ( outY < 0 || outY >= outputRef.getYSize() ) {
                     continue;
                 }
                 image.getPixelRgba(xi, yi, origin);
-                if ( VSDK.signedByte2unsignedInteger(origin.a) > 250 ) {
-                    target.r = origin.r;
-                    target.g = origin.g;
-                    target.b = origin.b;
-                    output.putPixelRgb(outX, outY, target);
+                if ( VSDK.signedByte2unsignedInteger(origin.getA()) > 250 ) {
+                    target.setR(origin.getR());
+                    target.setG(origin.getG());
+                    target.setB(origin.getB());
+                    outputRef.putPixelRgb(outX, outY, target);
                 }
             }
         }
@@ -220,6 +222,7 @@ public class HudIcon extends PresentationElement {
     /**
     @return the image
     */
+    /// BORROW (return): attribute `image`.
     public RGBAImageUncompressed getImage() {
         return image;
     }
@@ -227,6 +230,7 @@ public class HudIcon extends PresentationElement {
     /**
     @param image the image to set
     */
+    /// OWN: `image`: ownership passes to this icon; released when it is replaced, or with it.
     public void setImage(RGBAImageUncompressed image) {
         this.image = image;
     }

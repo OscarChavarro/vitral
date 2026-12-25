@@ -9,7 +9,9 @@ Most of the functions have similar meaning as for a radiance or ray-tracing meth
 */
 public abstract class ToneMap
 {
-    private static ToneMap activeToneMap = null;
+    /// BORROW: operator of the program, or null; the program sets null when it ends using it.
+    /// Thread safety: not protected; set it before starting the threads that use it.
+    private static ToneMap activeToneMapRef = null;
     private Cie colorSpace;
 
     public ToneMap()
@@ -64,10 +66,10 @@ public abstract class ToneMap
 
     private static ColorRgb toneMapScaleForDisplay(ColorRgb radiance)
     {
-        if ( activeToneMap == null ) {
+        if ( activeToneMapRef == null ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "ToneMap.toneMapScaleForDisplay", "No active tone map");
         }
-        return activeToneMap.scaleForDisplay(radiance);
+        return activeToneMapRef.scaleForDisplay(radiance);
     }
 
     /**
@@ -113,9 +115,11 @@ public abstract class ToneMap
         ToneMap.recomputeGammaTable(toneMapOptions, 2, gamma.getB(), epsilon);
     }
 
-    public static void setActiveToneMap(ToneMap toneMap)
+    /// BORROW: `toneMapRef`: operator of the caller, kept until the next call; set null before
+    /// releasing it.
+    public static void setActiveToneMap(ToneMap toneMapRef)
     {
-        activeToneMap = toneMap;
+        activeToneMapRef = toneMapRef;
     }
 
     public static ColorRgb radianceToRgb(ColorRgb color, ToneMappingContext toneMapOptions)

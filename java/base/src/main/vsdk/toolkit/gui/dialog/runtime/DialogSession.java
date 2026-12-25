@@ -6,17 +6,20 @@ import vsdk.toolkit.gui.widget.WidgetDialog;
 
 /** Per-opening values and lifetime for a dialog definition. */
 public final class DialogSession {
-    private final WidgetDialog definition;
+    /// BORROW: dialog definition of the caller, owned by its `Widget`; must outlive this session.
+    private final WidgetDialog definitionRef;
     private final Map<String, String> drafts = new HashMap<String, String>();
     private boolean open = true;
     private boolean busy;
     private long generation;
 
-    public DialogSession(WidgetDialog definition) {
-        if (definition == null) throw new IllegalArgumentException("Missing dialog definition");
-        this.definition = definition;
+    /// BORROW: `definitionRef`: kept in attribute `definitionRef` (see its owner).
+    public DialogSession(WidgetDialog definitionRef) {
+        if (definitionRef == null) throw new IllegalArgumentException("Missing dialog definition");
+        this.definitionRef = definitionRef;
     }
-    public WidgetDialog getDefinition() { return definition; }
+    /// BORROW (return): attribute `definitionRef`.
+    public WidgetDialog getDefinition() { return definitionRef; }
     public void setDraft(String binding, String value) { drafts.put(binding, value); }
     public String getDraft(String binding) { return drafts.get(binding); }
     public boolean isOpen() { return open; }

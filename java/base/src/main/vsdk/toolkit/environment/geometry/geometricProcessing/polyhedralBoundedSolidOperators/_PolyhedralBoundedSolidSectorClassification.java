@@ -26,7 +26,8 @@ public class _PolyhedralBoundedSolidSectorClassification
     public static final int CROSSING_EDGE = 30;
     public static final int UNDEFINED = 40;
 
-    private _PolyhedralBoundedSolidHalfEdge sector;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    private _PolyhedralBoundedSolidHalfEdge sectorRef;
     private int classification;
 
     // Following attributes are not taken from [MANT1988], and all operations
@@ -35,12 +36,14 @@ public class _PolyhedralBoundedSolidSectorClassification
     private Vector3Dd position;
     private int situation = UNDEFINED;
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge getSector() {
-        return sector;
+        return sectorRef;
     }
 
-    public void setSector(_PolyhedralBoundedSolidHalfEdge value) {
-        sector = value;
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    public void setSector(_PolyhedralBoundedSolidHalfEdge valueRef) {
+        sectorRef = valueRef;
     }
 
     public int getClassification() {

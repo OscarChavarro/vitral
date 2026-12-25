@@ -55,31 +55,32 @@ public final class ViewportDecorationPainter
     color of the border (highlighted if the viewport is the selected one),
     and a black rectangle inside it, two border widths away from its edges.
     Nothing is added for an inactive viewport, or one without border.
-    @param out sink receiving the polygons, in the normalized device
+    @param outRef sink receiving the polygons, in the normalized device
     coordinates of the whole surface of the set (z = 0)
-    @param viewportSet set the viewport belongs to
-    @param viewport the viewport
+    @param viewportSetRef set the viewport belongs to
+    @param viewportRef the viewport
     */
-    public static void paintBorder(GizmoPrimitiveSink out,
-                                   ViewportSet viewportSet, Viewport viewport)
+    /// BORROW: `outRef`, `viewportSetRef`, `viewportRef`: valid during the call.
+    public static void paintBorder(GizmoPrimitiveSink outRef,
+                                   ViewportSet viewportSetRef, Viewport viewportRef)
     {
-        if ( out == null || viewportSet == null || viewport == null ||
-             !viewport.isActive() || viewport.getBorder() <= 0 ) {
+        if ( outRef == null || viewportSetRef == null || viewportRef == null ||
+             !viewportRef.isActive() || viewportRef.getBorder() <= 0 ) {
             return;
         }
-        double epsilonx = 2.0 / ((double)viewportSet.getSizeXInPixels());
-        double epsilony = 2.0 / ((double)viewportSet.getSizeYInPixels());
-        double dx = viewport.getBorder() * epsilonx;
-        double dy = viewport.getBorder() * epsilony;
-        double x1 = viewport.getStartXPercent()*2 - 1;
-        double y1 = viewport.getStartYPercent()*2 - 1;
-        double x2 = x1 + viewport.getSizeXPercent()*2;
-        double y2 = y1 + viewport.getSizeYPercent()*2;
-        ColorRgb outer = viewportSet.isSelected(viewport) ?
+        double epsilonx = 2.0 / ((double)viewportSetRef.getSizeXInPixels());
+        double epsilony = 2.0 / ((double)viewportSetRef.getSizeYInPixels());
+        double dx = viewportRef.getBorder() * epsilonx;
+        double dy = viewportRef.getBorder() * epsilony;
+        double x1 = viewportRef.getStartXPercent()*2 - 1;
+        double y1 = viewportRef.getStartYPercent()*2 - 1;
+        double x2 = x1 + viewportRef.getSizeXPercent()*2;
+        double y2 = y1 + viewportRef.getSizeYPercent()*2;
+        ColorRgb outer = viewportSetRef.isSelected(viewportRef) ?
             SELECTED_BORDER_COLOR : BORDER_COLOR;
 
-        out.addPolygon(rectangle(x1, y1, x2, y2), outer, 1.0);
-        out.addPolygon(rectangle(x1 + 2*dx, y1 + 2*dy, x2 - 2*dx, y2 - 2*dy),
+        outRef.addPolygon(rectangle(x1, y1, x2, y2), outer, 1.0);
+        outRef.addPolygon(rectangle(x1 + 2*dx, y1 + 2*dy, x2 - 2*dx, y2 - 2*dy),
             BORDER_INTERIOR_COLOR, 1.0);
     }
 
@@ -95,18 +96,19 @@ public final class ViewportDecorationPainter
     }
 
     /**
-    @param camera camera that views the grid
+    @param cameraRef camera that views the grid
     @return the transformation of the grid: the identity (plane z = 0),
     except for an orthogonal camera that looks at it from a side, for which
     the grid is turned to face it
     */
-    public static Matrix4x4d calculateGridTransform(Camera camera)
+    /// BORROW: `cameraRef`: valid during the call.
+    public static Matrix4x4d calculateGridTransform(Camera cameraRef)
     {
-        Matrix4x4d r = camera.getRotation();
+        Matrix4x4d r = cameraRef.getRotation();
         double yaw = Math.toDegrees(r.obtainEulerYawAngle());
         double pitch = Math.toDegrees(r.obtainEulerPitchAngle());
 
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL &&
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL &&
              (pitch > -45 && pitch < 45) ) {
             if ( (yaw > 45 && yaw < 135) || (yaw < -45 && yaw > -135) ) {
                 return new Matrix4x4d().axisRotation(Math.toRadians(90), 1, 0, 0);
@@ -120,16 +122,17 @@ public final class ViewportDecorationPainter
     Adds the reference grid: `GRID_CELLS` x `GRID_CELLS` cells of
     `GRID_CELL_SIZE` centered at the origin, in `GRID_COLOR`, with the two
     lines through the origin in `GRID_AXES_COLOR`, drawn last.
-    @param out sink receiving the segments, one pixel wide, in world
+    @param outRef sink receiving the segments, one pixel wide, in world
     coordinates
-    @param camera camera that views the grid (see `calculateGridTransform`)
+    @param cameraRef camera that views the grid (see `calculateGridTransform`)
     */
-    public static void paintGrid(GizmoPrimitiveSink out, Camera camera)
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintGrid(GizmoPrimitiveSink outRef, Camera cameraRef)
     {
-        if ( out == null || camera == null ) {
+        if ( outRef == null || cameraRef == null ) {
             return;
         }
-        Matrix4x4d m = calculateGridTransform(camera);
+        Matrix4x4d m = calculateGridTransform(cameraRef);
         int nx = GRID_CELLS;
         int ny = GRID_CELLS;
         double dx = GRID_CELL_SIZE;
@@ -143,25 +146,26 @@ public final class ViewportDecorationPainter
 
         for ( x = 0; x <= nx; x++ ) {
             if ( x == nx/2 ) continue;
-            addGridLine(out, m, minx + ((double)x)*dx, miny,
+            addGridLine(outRef, m, minx + ((double)x)*dx, miny,
                 minx + ((double)x)*dx, maxy, GRID_COLOR);
         }
         for ( y = 0; y <= ny; y++ ) {
             if ( y == ny/2 ) continue;
-            addGridLine(out, m, minx, minx + ((double)y)*dy, maxx,
+            addGridLine(outRef, m, minx, minx + ((double)y)*dy, maxx,
                 minx + ((double)y)*dy, GRID_COLOR);
         }
-        addGridLine(out, m, minx + ((double)(nx/2))*dx, miny,
+        addGridLine(outRef, m, minx + ((double)(nx/2))*dx, miny,
             minx + ((double)(nx/2))*dx, maxy, GRID_AXES_COLOR);
-        addGridLine(out, m, minx, minx + ((double)(ny/2))*dy, maxx,
+        addGridLine(outRef, m, minx, minx + ((double)(ny/2))*dy, maxx,
             minx + ((double)(ny/2))*dy, GRID_AXES_COLOR);
     }
 
-    private static void addGridLine(GizmoPrimitiveSink out, Matrix4x4d m,
+    /// BORROW: `outRef`: valid during the call.
+    private static void addGridLine(GizmoPrimitiveSink outRef, Matrix4x4d m,
                                     double x0, double y0, double x1, double y1,
                                     ColorRgb color)
     {
-        out.addSegment(m.multiply(new Vector3Dd(x0, y0, 0)),
+        outRef.addSegment(m.multiply(new Vector3Dd(x0, y0, 0)),
             m.multiply(new Vector3Dd(x1, y1, 0)), color, 1.0, 0.0);
     }
 
@@ -171,33 +175,35 @@ public final class ViewportDecorationPainter
     the set gives it (it depends on whether the viewport is selected) and in
     a size that follows the screen resolution (see `ViewportElementScaler`),
     and informs the viewport of the area of the title.
-    @param out list receiving the label, in pixels of the viewport from its
+    @param outRef list receiving the label, in pixels of the viewport from its
     upper left corner
-    @param viewportSet set the viewport belongs to
-    @param viewport the viewport
-    @param measurer measures the text as the backend draws it
+    @param viewportSetRef set the viewport belongs to
+    @param viewportRef the viewport
+    @param measurerRef measures the text as the backend draws it
     */
-    public static void paintTitle(Gizmo2DDrawList out, ViewportSet viewportSet,
-                                  Viewport viewport,
-                                  InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `viewportSetRef`, `viewportRef`, `measurerRef`: valid during the call.
+    public static void paintTitle(Gizmo2DDrawList outRef, ViewportSet viewportSetRef,
+                                  Viewport viewportRef,
+                                  InputGizmo2DPainter.TextMeasurer measurerRef)
     {
-        if ( out == null || viewportSet == null || viewport == null ||
-             measurer == null ) {
+        if ( outRef == null || viewportSetRef == null || viewportRef == null ||
+             measurerRef == null ) {
             return;
         }
-        ViewportElementScaler elementScaler = viewportSet.getElementScaler();
-        String title = viewportSet.getTitleFor(viewport);
-        int fontSize = elementScaler.scaleSize(BASE_TITLE_FONT_SIZE);
-        int borderx = elementScaler.scaleSize(BASE_TITLE_BORDER_X);
-        int bordery = elementScaler.scaleSize(BASE_TITLE_BORDER_Y);
-        int width = measurer.getTextWidth(title, fontSize);
-        int height = measurer.getTextHeight(fontSize);
+        /// BORROW: result of `ViewportSet.getElementScaler`; valid in this method.
+        ViewportElementScaler elementScalerRef = viewportSetRef.getElementScaler();
+        String title = viewportSetRef.getTitleFor(viewportRef);
+        int fontSize = elementScalerRef.scaleSize(BASE_TITLE_FONT_SIZE);
+        int borderx = elementScalerRef.scaleSize(BASE_TITLE_BORDER_X);
+        int bordery = elementScalerRef.scaleSize(BASE_TITLE_BORDER_Y);
+        int width = measurerRef.getTextWidth(title, fontSize);
+        int height = measurerRef.getTextHeight(fontSize);
 
         // The area of the title (its border included, so it can be easily
         // pointed) is informed to the model, for interaction
-        viewport.setTitleArea(0, 0, width + 2*borderx, height + 2*bordery);
-        out.addOverlayLabel(borderx, height + bordery, title,
-            viewportSet.getTitleColorFor(viewport), fontSize,
+        viewportRef.setTitleArea(0, 0, width + 2*borderx, height + 2*bordery);
+        outRef.addOverlayLabel(borderx, height + bordery, title,
+            viewportSetRef.getTitleColorFor(viewportRef), fontSize,
             Gizmo2DDrawList.Alignment.LOWER_LEFT);
     }
 }

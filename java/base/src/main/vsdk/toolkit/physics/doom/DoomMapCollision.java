@@ -265,7 +265,8 @@ public class DoomMapCollision
     P_CheckPosition, adding to touched (when it is not null) the walls that
     the box touches and do not stop it
     */
-    private DoomPlacement place(int x, int y, int radius, ArrayList<Integer> touched)
+    /// BORROW: `touchedRef`: valid during the call.
+    private DoomPlacement place(int x, int y, int radius, ArrayList<Integer> touchedRef)
     {
         final Bounds2Di box = new Bounds2Di(new Vector2Di(x - radius, y - radius),
             new Vector2Di(x + radius, y + radius));
@@ -278,8 +279,8 @@ public class DoomMapCollision
                 if ( !checkWall(walls.get(i), box, floorZ, ceilingZ, dropOffZ) ) {
                     return new DoomPlacement(false, floorZ[0], ceilingZ[0], dropOffZ[0]);
                 }
-                if ( touched != null && touches(walls.get(i), box) ) {
-                    touched.add(i);
+                if ( touchedRef != null && touches(walls.get(i), box) ) {
+                    touchedRef.add(i);
                 }
             }
             return new DoomPlacement(true, floorZ[0], ceilingZ[0], dropOffZ[0]);
@@ -304,8 +305,8 @@ public class DoomMapCollision
                     if ( !checkWall(walls.get(wall), box, floorZ, ceilingZ, dropOffZ) ) {
                         return new DoomPlacement(false, floorZ[0], ceilingZ[0], dropOffZ[0]);
                     }
-                    if ( touched != null && touches(walls.get(wall), box) ) {
-                        touched.add(wall);
+                    if ( touchedRef != null && touches(walls.get(wall), box) ) {
+                        touchedRef.add(wall);
                     }
                 }
             }
@@ -325,10 +326,11 @@ public class DoomMapCollision
     Moves the body to a position when it fits there; false when it stays.
     The crossings, when they are not null, hear of the walls crossed
     */
-    public boolean tryMove(DoomBody body, int x, int y, DoomWallCrossings crossings)
+    /// BORROW: `crossingsRef`: valid during the call.
+    public boolean tryMove(DoomBody body, int x, int y, DoomWallCrossings crossingsRef)
     {
         ArrayList<Integer> touched = new ArrayList<Integer>();
-        final DoomPlacement placement = place(x, y, body.getRadius(), crossings == null ? null : touched);
+        final DoomPlacement placement = place(x, y, body.getRadius(), crossingsRef == null ? null : touched);
         if ( !placement.isFree() ) {
             return false;
         }
@@ -361,7 +363,7 @@ public class DoomMapCollision
             final int oldSide = DoomPlanarGeometry.pointOnLineSide(oldX, oldY, line.getX(), line.getY(),
                 line.getDirectionX(), line.getDirectionY());
             if ( side != oldSide ) {
-                crossings.crossWall(touched.get(i), oldSide);
+                crossingsRef.crossWall(touched.get(i), oldSide);
             }
         }
         return true;
@@ -644,10 +646,11 @@ public class DoomMapCollision
         moveY[0] = FixedPoint.fixedMul(newLength, LookUpTableTrigonometric.finesine[lineAngle]);
     }
 
-    private void stairStep(DoomBody body, DoomWallCrossings crossings)
+    /// BORROW: `crossingsRef`: valid during the call.
+    private void stairStep(DoomBody body, DoomWallCrossings crossingsRef)
     {
-        if ( !tryMove(body, body.getX(), body.getY() + body.getMomentumY(), crossings) ) {
-            tryMove(body, body.getX() + body.getMomentumX(), body.getY(), crossings);
+        if ( !tryMove(body, body.getX(), body.getY() + body.getMomentumY(), crossingsRef) ) {
+            tryMove(body, body.getX() + body.getMomentumX(), body.getY(), crossingsRef);
         }
     }
 
@@ -665,7 +668,8 @@ public class DoomMapCollision
     momentum to the one along them. The crossings, when they are not null,
     hear of the walls crossed
     */
-    public void slideMove(DoomBody body, DoomWallCrossings crossings)
+    /// BORROW: `crossingsRef`: valid during the call.
+    public void slideMove(DoomBody body, DoomWallCrossings crossingsRef)
     {
         // Three tries at most, then the moves along the axes
         for ( int hitCount = 1; hitCount < 3; hitCount++ ) {
@@ -684,7 +688,7 @@ public class DoomMapCollision
             traceSlide(body, trailX, leadY, trailX + momentumX, leadY + momentumY, bestFraction, bestWall);
             traceSlide(body, leadX, trailY, leadX + momentumX, trailY + momentumY, bestFraction, bestWall);
             if ( bestFraction[0] == FRACUNIT + 1 ) {
-                stairStep(body, crossings);
+                stairStep(body, crossingsRef);
                 return;
             }
 
@@ -693,8 +697,8 @@ public class DoomMapCollision
             if ( bestFraction[0] > 0 ) {
                 final int newX = FixedPoint.fixedMul(momentumX, bestFraction[0]);
                 final int newY = FixedPoint.fixedMul(momentumY, bestFraction[0]);
-                if ( !tryMove(body, body.getX() + newX, body.getY() + newY, crossings) ) {
-                    stairStep(body, crossings);
+                if ( !tryMove(body, body.getX() + newX, body.getY() + newY, crossingsRef) ) {
+                    stairStep(body, crossingsRef);
                     return;
                 }
             }
@@ -711,10 +715,10 @@ public class DoomMapCollision
             int[] moveY = {FixedPoint.fixedMul(momentumY, bestFraction[0])};
             slideAlong(body, walls.get(bestWall[0]), moveX, moveY);
             body.setMomentum(moveX[0], moveY[0]);
-            if ( tryMove(body, body.getX() + moveX[0], body.getY() + moveY[0], crossings) ) {
+            if ( tryMove(body, body.getX() + moveX[0], body.getY() + moveY[0], crossingsRef) ) {
                 return;
             }
         }
-        stairStep(body, crossings);
+        stairStep(body, crossingsRef);
     }
 }

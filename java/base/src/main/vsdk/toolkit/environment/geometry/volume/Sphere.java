@@ -83,6 +83,7 @@ public class Sphere extends Solid {
         sink.crossing(new RayCrossing(t, this, kind));
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override public Geometry copyGeometry() { return new Sphere(radius); }
 
     @Serial private static final long serialVersionUID = 20060502L;
@@ -107,6 +108,7 @@ public class Sphere extends Solid {
     @param inout_rayo
     @return true if given ray intersects current Sphere
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inout_rayo) {
         double[] nearT = new double[1], farT = new double[1];
@@ -117,16 +119,18 @@ public class Sphere extends Solid {
         return inout_rayo.withT(nearT[0]);
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         return doIntersectionFirstHit(inRay,
-            new RayCrossingQuery(0, Double.POSITIVE_INFINITY), outHit);
+            new RayCrossingQuery(0, Double.POSITIVE_INFINITY), outHitRef);
     }
 
     /** Explicit inclusive interval; the legacy overload queries [0,+infinity). */
+    /// BORROW: `outHitRef`: valid during the call.
     public boolean doIntersectionFirstHit(Ray inRay, RayCrossingQuery query,
-        RayHit outHit)
+        RayHit outHitRef)
     {
         double[] tHolder = new double[1], farT = new double[1];
         if (intersectionRoots(inRay.getOrigin(), inRay.getDirection(), radius,
@@ -135,17 +139,17 @@ public class Sphere extends Solid {
         }
         double t = tHolder[0];
 
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData() ) {
                 Ray hitRay = inRay.withT(t);
-                outHit.setRay(hitRay);
-                if ( outHit.needsAnySurfaceData() ) {
-                    doExtraInformation(hitRay, t, outHit);
-                    outHit.setRay(hitRay);
+                outHitRef.setRay(hitRay);
+                if ( outHitRef.needsAnySurfaceData() ) {
+                    doExtraInformation(hitRay, t, outHitRef);
+                    outHitRef.setRay(hitRay);
                 }
             }
             else {
-                outHit.setHitDistance(t);
+                outHitRef.setHitDistance(t);
             }
         }
         return true;
@@ -156,24 +160,26 @@ public class Sphere extends Solid {
     Geometry.doExtraInformation.
     @param inT
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double inT,
-                                  RayHit outData) {
-        fillSurfaceDetail(inRay, inT, outData);
+                                  RayHit outDataRef) {
+        fillSurfaceDetail(inRay, inT, outDataRef);
     }
 
-    private void fillSurfaceDetail(Ray inRay, double inT, RayHit outData) {
-        if ( outData == null ) {
+    /// BORROW: `outDataRef`: valid during the call.
+    private void fillSurfaceDetail(Ray inRay, double inT, RayHit outDataRef) {
+        if ( outDataRef == null ) {
             return;
         }
 
-        outData.beginDetailEvaluation();
+        outDataRef.beginDetailEvaluation();
         RaytraceStatistics.recordGeometryDetailComputation();
         boolean needsNormalVector =
-            outData.needsNormal() ||
-            outData.needsTextureCoordinates() ||
-            outData.needsTangent();
-        if ( !outData.needsPoint() && !needsNormalVector ) {
+            outDataRef.needsNormal() ||
+            outDataRef.needsTextureCoordinates() ||
+            outDataRef.needsTangent();
+        if ( !outDataRef.needsPoint() && !needsNormalVector ) {
             return;
         }
 
@@ -181,10 +187,10 @@ public class Sphere extends Solid {
             inRay.getOrigin().x() + inT*inRay.getDirection().x(),
             inRay.getOrigin().y() + inT*inRay.getDirection().y(),
             inRay.getOrigin().z() + inT*inRay.getDirection().z());
-        if ( outData.needsPoint() ) {
-            outData.setPoint(point);
+        if ( outDataRef.needsPoint() ) {
+            outDataRef.setPoint(point);
             if (Double.isFinite(point.x()) && Double.isFinite(point.y()) && Double.isFinite(point.z()))
-                outData.markDetailAvailable(RayHit.DETAIL_POINT);
+                outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
 
         Vector3Dd normal = null;
@@ -196,16 +202,16 @@ public class Sphere extends Solid {
                 normal = point.multiply(1.0 / Math.sqrt(pointSquared));
             else
                 normal = point.normalized();
-            if ( outData.needsNormal() ) {
-                outData.setNormal(normal);
+            if ( outDataRef.needsNormal() ) {
+                outDataRef.setNormal(normal);
                 final double normalSquared = normal.dotProduct(normal);
                 if (Double.isFinite(normalSquared) && normalSquared > 0 &&
                     Double.isFinite(normal.x()) && Double.isFinite(normal.y()) && Double.isFinite(normal.z()))
-                    outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                    outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
 
-        if ( !outData.needsTextureCoordinates() && !outData.needsTangent() ) {
+        if ( !outDataRef.needsTextureCoordinates() && !outDataRef.needsTangent() ) {
             return;
         }
 
@@ -234,19 +240,19 @@ public class Sphere extends Solid {
             theta = Double.NaN;
         }
 
-        if ( outData.needsTextureCoordinates() ) {
-            outData.setU(((theta+Math.PI/2)/(2*Math.PI)));
-            outData.setV(1 - (phi / Math.PI));
-            if (Double.isFinite(outData.getU()) && Double.isFinite(outData.getV()))
-                outData.markDetailAvailable(RayHit.DETAIL_UV);
+        if ( outDataRef.needsTextureCoordinates() ) {
+            outDataRef.setU(((theta+Math.PI/2)/(2*Math.PI)));
+            outDataRef.setV(1 - (phi / Math.PI));
+            if (Double.isFinite(outDataRef.getU()) && Double.isFinite(outDataRef.getV()))
+                outDataRef.markDetailAvailable(RayHit.DETAIL_UV);
         }
-        if ( outData.needsTangent() ) {
-            outData.setTangent(new Vector3Dd(
+        if ( outDataRef.needsTangent() ) {
+            outDataRef.setTangent(new Vector3Dd(
                 Math.sin(theta-Math.PI/2),
                 -Math.cos(theta-Math.PI/2),
                 0));
-            if (Double.isFinite(outData.getTangent().x()) && Double.isFinite(outData.getTangent().y()))
-                outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
+            if (Double.isFinite(outDataRef.getTangent().x()) && Double.isFinite(outDataRef.getTangent().y()))
+                outDataRef.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
     }
 
@@ -416,12 +422,13 @@ public class Sphere extends Solid {
         return true;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
     public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query,
-        RayHit result, RayBoundary boundary)
+        RayHit resultRef, RayBoundary boundaryRef)
     {
-        if (result != null) result.clear();
-        if (boundary != null) boundary.assign(new RayBoundary());
+        if (resultRef != null) resultRef.clear();
+        if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
         final Vector3Dd p = ray.getOrigin();
         final Vector3Dd d = ray.getDirection();
         RayFirstHitStatus[] failure = new RayFirstHitStatus[1];
@@ -430,15 +437,15 @@ public class Sphere extends Solid {
         if (intersectionRoots(p, d, radius, query, nearH, farH) == 0) return RayFirstHitStatus.Miss;
         final double nearT = nearH[0];
         if (!Double.isFinite(nearT)) return RayFirstHitStatus.Indeterminate;
-        if (boundary != null) boundary.assign(new RayBoundary(nearT, this));
-        if (result != null) {
-            result.setHitDistance(nearT);
-            if (result.shouldStoreRay() || result.needsAnySurfaceData()) {
+        if (boundaryRef != null) boundaryRef.assign(new RayBoundary(nearT, this));
+        if (resultRef != null) {
+            resultRef.setHitDistance(nearT);
+            if (resultRef.shouldStoreRay() || resultRef.needsAnySurfaceData()) {
                 final Ray hitRay = ray.withT(nearT);
-                result.setRay(hitRay);
-                if (result.needsAnySurfaceData()) {
-                    fillSurfaceDetail(hitRay, nearT, result);
-                    result.setRay(hitRay);
+                resultRef.setRay(hitRay);
+                if (resultRef.needsAnySurfaceData()) {
+                    fillSurfaceDetail(hitRay, nearT, resultRef);
+                    resultRef.setRay(hitRay);
                 }
             }
         }
@@ -466,9 +473,11 @@ public class Sphere extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double[] minmax = new double[6];
         for ( int i = 0; i < 3; i++ ) {
             minmax[i] = -radius;
@@ -510,6 +519,8 @@ public class Sphere extends Solid {
     meridians and 8 parallels); see the two parameter version.
     @return a new boundary representation
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -528,6 +539,7 @@ public class Sphere extends Solid {
     @param parallels number of bands from pole to pole (at least 2)
     @return a new boundary representation
     */
+    /// OWN (return): new object; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(
         int meridians, int parallels)
     {
@@ -551,6 +563,7 @@ public class Sphere extends Solid {
     the two horizontal edges are parallel (an isosceles trapezoid), for any
     number of meridians and parallels.</p>
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid(
         int nmeridians, int nparalels)
     {
@@ -561,6 +574,7 @@ public class Sphere extends Solid {
         int i, base2, base1;
         Vector3Dd pos;
 
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid;
 
         //- Build triangles for lower cap ---------------------------------

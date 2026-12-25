@@ -5,6 +5,7 @@ public class ShaftPlane {
     private double[] normal = new double[3];
     private double constantCoefficient;
 
+    /// BORROW (return): attribute `normal`.
     public double[] getNormal() {
         return normal;
     }

@@ -207,14 +207,15 @@ public final class CameraRaySampler
     viewport position that a ray from the eye with the given direction goes
     through.
     @param direction direction from the eye, of any non zero length
-    @param outX its element 0 gets the viewport x of the position, set when
+    @param outXRef its element 0 gets the viewport x of the position, set when
     the result is true
-    @param outY its element 0 gets the viewport y of the position, set when
+    @param outYRef its element 0 gets the viewport y of the position, set when
     the result is true
     @return false if the projection is orthogonal, or the direction does not
     point to the front of the eye, or it misses the viewport
     */
-    public boolean projectDirection(Vector3Dd direction, double[] outX, double[] outY)
+    /// BORROW: `outXRef`, `outYRef`: valid during the call.
+    public boolean projectDirection(Vector3Dd direction, double[] outXRef, double[] outYRef)
     {
         if ( projectionMode == Camera.PROJECTION_MODE_ORTHOGONAL ) {
             return false;
@@ -233,8 +234,8 @@ public final class CameraRaySampler
             return false;
         }
 
-        outX[0] = viewportXSize/2.0 + u * viewportXSize;
-        outY[0] = viewportYSize/2.0 - v * viewportYSize;
+        outXRef[0] = viewportXSize/2.0 + u * viewportXSize;
+        outYRef[0] = viewportYSize/2.0 - v * viewportYSize;
         return true;
     }
 }

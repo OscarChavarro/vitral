@@ -61,11 +61,13 @@ public class SubdividedBezierPatchNode {
         radiusSquared = value;
     }
 
+    /// BORROW (return): attribute `corners`.
     public Vector3Dd[] getCorners()
     {
         return corners;
     }
 
+    /// BORROW (return): attribute `children`.
     public long[] getChildren()
     {
         return children;

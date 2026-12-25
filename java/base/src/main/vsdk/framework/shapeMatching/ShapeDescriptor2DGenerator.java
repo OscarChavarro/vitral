@@ -22,6 +22,7 @@ public class ShapeDescriptor2DGenerator extends Component
     This method returns a shape descriptor. Its specific behavior is implemented
     in each of the subclases.
     */
+    /// OWN (return): new object, or null when it can not be built; the caller holds it.
     public ShapeDescriptor calculateShapeDescriptor(
         InputStream sceneSource,
         String sceneSourceUrl,
@@ -30,7 +31,8 @@ public class ShapeDescriptor2DGenerator extends Component
         return null;
     }
 
-    public FourierShapeDescriptor calculateCircularHarmonicsShapeDescriptor(Image distanceField, String label)
+    /// BORROW: `distanceFieldRef`: valid during the call.
+    public FourierShapeDescriptor calculateCircularHarmonicsShapeDescriptor(Image distanceFieldRef, String label)
     {
         FourierShapeDescriptor fourierShapeDescriptor;
         fourierShapeDescriptor = new FourierShapeDescriptor(label);
@@ -45,12 +47,12 @@ public class ShapeDescriptor2DGenerator extends Component
 
         for ( j = 0; j < 32; j++ ) {
             // r varies from 0 to 0.5
-            r = (((double)j)/(((double)distanceField.getXSize())));
+            r = (((double)j)/(((double)distanceFieldRef.getXSize())));
             for ( k = 0; k < 64; k++ ) {
                 tetha = 2*Math.PI * ((double)k) / 64.0;
                 u = 0.5 + r * Math.cos(tetha);
                 v = 0.5 - r * Math.sin(tetha);
-                c = distanceField.getColorRgbBiLinear(u, v);
+                c = distanceFieldRef.getColorRgbBiLinear(u, v);
                 val = (int)(((c.r() + c.g() + c.b())/3.0) * 255.0);
                 function[k] = new Complex((double)(val) / 255.0, 0.0);
             }

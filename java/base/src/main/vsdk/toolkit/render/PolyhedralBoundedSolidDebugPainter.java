@@ -97,56 +97,59 @@ public final class PolyhedralBoundedSolidDebugPainter
     Adds the overlays asked for by a configuration, in this order: edges
     (wires), vertices (points), normals, bounding volume (in its configured
     color), selection corners, and the degenerate faces (always).
-    @param out list receiving the primitives
-    @param solid the solid
-    @param quality the configuration
+    @param outRef list receiving the primitives
+    @param solidRef the solid
+    @param qualityRef the configuration
     */
-    public static void paint(Gizmo3DDrawList out, PolyhedralBoundedSolid solid,
-                             RendererConfiguration quality)
+    /// BORROW: `outRef`, `solidRef`, `qualityRef`: valid during the call.
+    public static void paint(Gizmo3DDrawList outRef, PolyhedralBoundedSolid solidRef,
+                             RendererConfiguration qualityRef)
     {
-        if ( out == null || solid == null || quality == null ) {
+        if ( outRef == null || solidRef == null || qualityRef == null ) {
             return;
         }
-        if ( quality.isWiresSet() ) {
-            paintEdges(out, solid);
+        if ( qualityRef.isWiresSet() ) {
+            paintEdges(outRef, solidRef);
         }
-        if ( quality.isPointsSet() ) {
-            paintVertices(out, solid);
+        if ( qualityRef.isPointsSet() ) {
+            paintVertices(outRef, solidRef);
         }
-        if ( quality.isNormalsSet() ) {
-            paintVertexNormals(out, solid);
+        if ( qualityRef.isNormalsSet() ) {
+            paintVertexNormals(outRef, solidRef);
         }
-        if ( quality.isBoundingVolumeSet() ) {
-            BoundingBoxPainter.paintEdges(out, solid.getMinMax(),
-                quality.getBoundingVolumeColor(), HIGHLIGHT_DEPTH_BIAS);
+        if ( qualityRef.isBoundingVolumeSet() ) {
+            BoundingBoxPainter.paintEdges(outRef, solidRef.getMinMax(),
+                qualityRef.getBoundingVolumeColor(), HIGHLIGHT_DEPTH_BIAS);
         }
-        if ( quality.isSelectionCornersSet() ) {
-            BoundingBoxPainter.paintSelectionCorners(out, solid.getMinMax(),
+        if ( qualityRef.isSelectionCornersSet() ) {
+            BoundingBoxPainter.paintSelectionCorners(outRef, solidRef.getMinMax(),
                 HIGHLIGHT_DEPTH_BIAS);
         }
-        paintDegenerateFaces(out, solid);
+        paintDegenerateFaces(outRef, solidRef);
     }
 
     /**
     Adds the edges of the solid with both half edges, in their debug color.
     */
-    public static void paintEdges(Gizmo3DDrawList out,
-                                  PolyhedralBoundedSolid solid)
+    /// BORROW: `outRef`, `solidRef`: valid during the call.
+    public static void paintEdges(Gizmo3DDrawList outRef,
+                                  PolyhedralBoundedSolid solidRef)
     {
-        for ( int i = 0; i < solid.getEdgesList().size(); i++ ) {
-            _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            if ( edge.getRightHalf() == null || edge.getLeftHalf() == null ) {
+        for ( int i = 0; i < solidRef.getEdgesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidEdge edgeRef = solidRef.getEdgesList().get(i);
+            if ( edgeRef.getRightHalf() == null || edgeRef.getLeftHalf() == null ) {
                 continue;
             }
-            Vector3Dd start = edge.getRightHalf().getStartingVertex().getPosition();
-            Vector3Dd end = edge.getLeftHalf().getStartingVertex().getPosition();
+            Vector3Dd start = edgeRef.getRightHalf().getStartingVertex().getPosition();
+            Vector3Dd end = edgeRef.getLeftHalf().getStartingVertex().getPosition();
             if ( start == null || end == null ) {
                 continue;
             }
-            ColorRgb c = edge.getDebugColor();
+            ColorRgb c = edgeRef.getDebugColor();
             boolean white = c.r() >= 1 - VSDK.EPSILON &&
                 c.g() >= 1 - VSDK.EPSILON && c.b() >= 1 - VSDK.EPSILON;
-            out.addSegment(start, end, c,
+            outRef.addSegment(start, end, c,
                 white ? EDGE_LINE_WIDTH : MARKED_EDGE_LINE_WIDTH,
                 WIREFRAME_DEPTH_BIAS);
         }
@@ -155,15 +158,17 @@ public final class PolyhedralBoundedSolidDebugPainter
     /**
     Adds the vertices of the solid, in their debug color.
     */
-    public static void paintVertices(Gizmo3DDrawList out,
-                                     PolyhedralBoundedSolid solid)
+    /// BORROW: `outRef`, `solidRef`: valid during the call.
+    public static void paintVertices(Gizmo3DDrawList outRef,
+                                     PolyhedralBoundedSolid solidRef)
     {
-        for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            _PolyhedralBoundedSolidVertex vertex = solid.getVerticesList().get(i);
-            ColorRgb c = vertex.getDebugColor();
+        for ( int i = 0; i < solidRef.getVerticesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidVertex vertexRef = solidRef.getVerticesList().get(i);
+            ColorRgb c = vertexRef.getDebugColor();
             boolean red = c.r() >= 1 - VSDK.EPSILON && c.g() <= VSDK.EPSILON &&
                 c.b() <= VSDK.EPSILON;
-            out.addPoint(vertex.getPosition(), c,
+            outRef.addPoint(vertexRef.getPosition(), c,
                 red ? VERTEX_POINT_SIZE : MARKED_VERTEX_POINT_SIZE,
                 POINTS_DEPTH_BIAS);
         }
@@ -173,60 +178,70 @@ public final class PolyhedralBoundedSolidDebugPainter
     Adds, for each vertex of each face with a containing plane, the normal
     of the face.
     */
-    public static void paintVertexNormals(Gizmo3DDrawList out,
-                                          PolyhedralBoundedSolid solid)
+    /// BORROW: `outRef`, `solidRef`: valid during the call.
+    public static void paintVertexNormals(Gizmo3DDrawList outRef,
+                                          PolyhedralBoundedSolid solidRef)
     {
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            InfinitePlane plane = face.getContainingPlane();
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            /// OWN: used only in this method; released at its end.
+            InfinitePlane plane = faceRef.getContainingPlane();
             if ( plane == null ) {
                 continue;
             }
             Vector3Dd normal = plane.getNormal().normalized();
 
-            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
-                if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
+            for ( int j = 0; j < faceRef.getBoundariesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(j);
+                if ( loopRef == null || loopRef.getBoundaryStartHalfEdge() == null ) {
                     continue;
                 }
-                _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
-                _PolyhedralBoundedSolidHalfEdge start = he;
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, result of
+                /// `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge heRef = loopRef.getBoundaryStartHalfEdge();
+                /// BORROW: `heRef`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge startRef = heRef;
                 do {
-                    he = he.next();
-                    if ( he == null ) {
+                    heRef = heRef.next();
+                    if ( heRef == null ) {
                         break;
                     }
-                    Vector3Dd p = he.getStartingVertex().getPosition();
-                    out.addSegment(
+                    Vector3Dd p = heRef.getStartingVertex().getPosition();
+                    outRef.addSegment(
                         p.add(normal.multiply(NORMAL_LINE_LENGTH / 100.0)),
                         p.add(normal.multiply(NORMAL_LINE_LENGTH)),
                         NORMAL_COLOR, 1.0, HIGHLIGHT_DEPTH_BIAS);
-                } while ( he != start );
+                } while ( heRef != startRef );
             }
         }
     }
 
     /**
-    @param face a face
+    @param faceRef a face
     @return true if the face is drawn as its boundary instead of its surface
     (see `_PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate`)
     */
-    public static boolean isDrawnAsBoundaryOnly(_PolyhedralBoundedSolidFace face)
+    /// BORROW: `faceRef`: valid during the call.
+    public static boolean isDrawnAsBoundaryOnly(_PolyhedralBoundedSolidFace faceRef)
     {
-        return _PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(face);
+        return _PolyhedralBoundedSolidFaceValidator.isSurfaceDegenerate(faceRef);
     }
 
     /**
     Adds the boundary of the faces drawn as boundary only (see
     `isDrawnAsBoundaryOnly`).
     */
-    public static void paintDegenerateFaces(Gizmo3DDrawList out,
-                                            PolyhedralBoundedSolid solid)
+    /// BORROW: `outRef`, `solidRef`: valid during the call.
+    public static void paintDegenerateFaces(Gizmo3DDrawList outRef,
+                                            PolyhedralBoundedSolid solidRef)
     {
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            if ( isDrawnAsBoundaryOnly(face) ) {
-                paintFaceBoundary(out, face);
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            if ( isDrawnAsBoundaryOnly(faceRef) ) {
+                paintFaceBoundary(outRef, faceRef);
             }
         }
     }
@@ -235,29 +250,35 @@ public final class PolyhedralBoundedSolidDebugPainter
     Adds the segments of the loops of a face, as the boundary of a face
     drawn as boundary only.
     */
-    public static void paintFaceBoundary(Gizmo3DDrawList out,
-                                         _PolyhedralBoundedSolidFace face)
+    /// BORROW: `outRef`, `faceRef`: valid during the call.
+    public static void paintFaceBoundary(Gizmo3DDrawList outRef,
+                                         _PolyhedralBoundedSolidFace faceRef)
     {
-        if ( face == null ) {
+        if ( faceRef == null ) {
             return;
         }
-        for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
-            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
+        for ( int j = 0; j < faceRef.getBoundariesList().size(); j++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(j);
+            if ( loopRef == null || loopRef.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
-            _PolyhedralBoundedSolidHalfEdge start = he;
+            /// BORROW: `nextRef`, result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`;
+            /// valid in this method.
+            _PolyhedralBoundedSolidHalfEdge heRef = loopRef.getBoundaryStartHalfEdge();
+            /// BORROW: `heRef`; valid in this method.
+            _PolyhedralBoundedSolidHalfEdge startRef = heRef;
             do {
-                _PolyhedralBoundedSolidHalfEdge next = he.next();
-                if ( next == null ) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge nextRef = heRef.next();
+                if ( nextRef == null ) {
                     break;
                 }
-                out.addSegment(he.getStartingVertex().getPosition(),
-                    next.getStartingVertex().getPosition(), DEGENERATE_FACE_COLOR,
+                outRef.addSegment(heRef.getStartingVertex().getPosition(),
+                    nextRef.getStartingVertex().getPosition(), DEGENERATE_FACE_COLOR,
                     DEGENERATE_FACE_LINE_WIDTH, HIGHLIGHT_DEPTH_BIAS);
-                he = next;
-            } while ( he != start );
+                heRef = nextRef;
+            } while ( heRef != startRef );
         }
     }
 
@@ -281,45 +302,53 @@ public final class PolyhedralBoundedSolidDebugPainter
 
     /**
     Adds the half edges of the faces as curved arrows.
-    @param out list receiving the segments
-    @param solid the solid
+    @param outRef list receiving the segments
+    @param solidRef the solid
     @param faceIndex index of the only face to add (`SELECTED_FACE_LINE_WIDTH`
     pixels wide), or -1 for all of them (`FACE_LINE_WIDTH` pixels wide);
     nothing is added for less than -1
     */
-    public static void paintFaceBoundaries(Gizmo3DDrawList out,
-                                           PolyhedralBoundedSolid solid,
+    /// BORROW: `outRef`, `solidRef`: valid during the call.
+    public static void paintFaceBoundaries(Gizmo3DDrawList outRef,
+                                           PolyhedralBoundedSolid solidRef,
                                            int faceIndex)
     {
-        if ( solid == null || solid.getPolygonsList() == null ||
+        if ( solidRef == null || solidRef.getPolygonsList() == null ||
              faceIndex < -1 ) {
             return;
         }
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
             if ( faceIndex > -1 && i != faceIndex ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
             double width = (i == faceIndex) ? SELECTED_FACE_LINE_WIDTH :
                 FACE_LINE_WIDTH;
             ColorRgb color = colorForFaceIndex(i);
 
-            for ( int j = 0; j < face.getBoundariesList().size(); j++ ) {
-                _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(j);
-                if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
+            for ( int j = 0; j < faceRef.getBoundariesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(j);
+                if ( loopRef == null || loopRef.getBoundaryStartHalfEdge() == null ) {
                     continue;
                 }
-                _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
-                _PolyhedralBoundedSolidHalfEdge start = he;
+                /// BORROW: `nextRef`, result of
+                /// `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge heRef = loopRef.getBoundaryStartHalfEdge();
+                /// BORROW: `heRef`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge startRef = heRef;
                 do {
-                    _PolyhedralBoundedSolidHalfEdge next = he.next();
-                    if ( next == null ) {
+                    /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+                    /// method.
+                    _PolyhedralBoundedSolidHalfEdge nextRef = heRef.next();
+                    if ( nextRef == null ) {
                         break;
                     }
-                    addHalfEdgeArrow(out, he, next, j == 0 ? 1.0 : -1.0,
+                    addHalfEdgeArrow(outRef, heRef, nextRef, j == 0 ? 1.0 : -1.0,
                         color, width);
-                    he = next;
-                } while ( he != start );
+                    heRef = nextRef;
+                } while ( heRef != startRef );
             }
         }
     }
@@ -330,42 +359,45 @@ public final class PolyhedralBoundedSolidDebugPainter
     (or of the face, when those are aligned); a straight segment when there
     is no such plane.
     */
-    private static void addHalfEdgeArrow(Gizmo3DDrawList out,
-                                         _PolyhedralBoundedSolidHalfEdge he,
-                                         _PolyhedralBoundedSolidHalfEdge next,
+    /// BORROW: `outRef`, `heRef`, `nextRef`: valid during the call.
+    private static void addHalfEdgeArrow(Gizmo3DDrawList outRef,
+                                         _PolyhedralBoundedSolidHalfEdge heRef,
+                                         _PolyhedralBoundedSolidHalfEdge nextRef,
                                          double invert, ColorRgb color,
                                          double width)
     {
-        if ( he.getStartingVertex() == null || next.getStartingVertex() == null ) {
+        if ( heRef.getStartingVertex() == null || nextRef.getStartingVertex() == null ) {
             return;
         }
-        Vector3Dd startPoint = he.getStartingVertex().getPosition();
-        Vector3Dd endPoint = next.getStartingVertex().getPosition();
-        _PolyhedralBoundedSolidHalfEdge nextNext = next.next();
+        Vector3Dd startPoint = heRef.getStartingVertex().getPosition();
+        Vector3Dd endPoint = nextRef.getStartingVertex().getPosition();
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge nextNextRef = nextRef.next();
 
-        if ( nextNext == null || nextNext.getStartingVertex() == null ) {
-            out.addSegment(startPoint, endPoint, color, width,
+        if ( nextNextRef == null || nextNextRef.getStartingVertex() == null ) {
+            outRef.addSegment(startPoint, endPoint, color, width,
                 HIGHLIGHT_DEPTH_BIAS);
             return;
         }
-        Vector3Dd thirdPoint = nextNext.getStartingVertex().getPosition();
+        Vector3Dd thirdPoint = nextNextRef.getStartingVertex().getPosition();
         Vector3Dd a = endPoint.subtract(startPoint);
         Vector3Dd b = thirdPoint.subtract(startPoint);
         if ( a.length() <= VSDK.EPSILON || b.length() <= VSDK.EPSILON ) {
-            out.addSegment(startPoint, endPoint, color, width,
+            outRef.addSegment(startPoint, endPoint, color, width,
                 HIGHLIGHT_DEPTH_BIAS);
             return;
         }
 
         Vector3Dd planeNormal = a.normalized().crossProduct(b.normalized());
         if ( planeNormal.length() <= VSDK.EPSILON ) {
-            InfinitePlane containingPlane = he.getParentLoop() != null &&
-                he.getParentLoop().getParentFace() != null
-                ? he.getParentLoop().getParentFace().getContainingPlane()
+            /// OWN: used only in this method; released at its end.
+            InfinitePlane containingPlane = heRef.getParentLoop() != null &&
+                heRef.getParentLoop().getParentFace() != null
+                ? heRef.getParentLoop().getParentFace().getContainingPlane()
                 : null;
             if ( containingPlane == null ||
                  containingPlane.getNormal().length() <= VSDK.EPSILON ) {
-                out.addSegment(startPoint, endPoint, color, width,
+                outRef.addSegment(startPoint, endPoint, color, width,
                     HIGHLIGHT_DEPTH_BIAS);
                 return;
             }
@@ -377,7 +409,7 @@ public final class PolyhedralBoundedSolidDebugPainter
             EDGE_ARROW_SIZE, EDGE_ARROW_CURVE_OFFSET);
 
         for ( int i = 0; i + 1 < segments.size(); i += 2 ) {
-            out.addSegment(segments.get(i), segments.get(i + 1), color, width,
+            outRef.addSegment(segments.get(i), segments.get(i + 1), color, width,
                 HIGHLIGHT_DEPTH_BIAS);
         }
     }
@@ -390,42 +422,46 @@ public final class PolyhedralBoundedSolidDebugPainter
     its two faces at its middle and, if it is not hidden, `EDGE_SAMPLES`
     samples along it, `VISIBLE_SAMPLE_COLOR` where its quantitative
     invisibility is 0 and `HIDDEN_SAMPLE_COLOR` elsewhere.
-    @param out list receiving the primitives
-    @param solid the solid
-    @param camera the camera, or null
+    @param outRef list receiving the primitives
+    @param solidRef the solid
+    @param cameraRef the camera, or null
     @param edgeIndex index of the only edge to add, or -1 for all of them;
     nothing is added for less than -1
     */
-    public static void paintEdgeVisibility(Gizmo3DDrawList out,
-                                           PolyhedralBoundedSolid solid,
-                                           Camera camera, int edgeIndex)
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call.
+    public static void paintEdgeVisibility(Gizmo3DDrawList outRef,
+                                           PolyhedralBoundedSolid solidRef,
+                                           Camera cameraRef, int edgeIndex)
     {
-        for ( int i = 0; edgeIndex >= -1 && i < solid.getEdgesList().size();
+        for ( int i = 0; edgeIndex >= -1 && i < solidRef.getEdgesList().size();
               i++ ) {
             if ( i != edgeIndex && edgeIndex > -1 ) {
                 continue;
             }
 
-            _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            if ( edge.getLeftHalf() == null || edge.getRightHalf() == null ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidEdge edgeRef = solidRef.getEdgesList().get(i);
+            if ( edgeRef.getLeftHalf() == null || edgeRef.getRightHalf() == null ) {
                 continue;
             }
-            Vector3Dd start = edge.getRightHalf().getStartingVertex().getPosition();
-            Vector3Dd end = edge.getLeftHalf().getStartingVertex().getPosition();
+            Vector3Dd start = edgeRef.getRightHalf().getStartingVertex().getPosition();
+            Vector3Dd end = edgeRef.getLeftHalf().getStartingVertex().getPosition();
             if ( start == null || end == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace face1 = edge.getLeftHalf().getParentLoop().getParentFace();
-            _PolyhedralBoundedSolidFace face2 = edge.getRightHalf().getParentLoop().getParentFace();
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this method.
+            _PolyhedralBoundedSolidFace face1Ref = edgeRef.getLeftHalf().getParentLoop().getParentFace();
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getParentFace`; valid in this method.
+            _PolyhedralBoundedSolidFace face2Ref = edgeRef.getRightHalf().getParentLoop().getParentFace();
 
             ColorRgb color = VISIBLE_EDGE_COLOR;
             double width = VISIBLE_EDGE_LINE_WIDTH;
             boolean visible = true;
-            if ( camera != null ) {
-                boolean f1 = HiddenLineRenderer.isFaceVisibleFromCamera(face1,
-                    camera) >= 0;
-                boolean f2 = HiddenLineRenderer.isFaceVisibleFromCamera(face2,
-                    camera) >= 0;
+            if ( cameraRef != null ) {
+                boolean f1 = HiddenLineRenderer.isFaceVisibleFromCamera(face1Ref,
+                    cameraRef) >= 0;
+                boolean f2 = HiddenLineRenderer.isFaceVisibleFromCamera(face2Ref,
+                    cameraRef) >= 0;
                 if ( !f1 && !f2 ) {
                     color = HIDDEN_EDGE_COLOR;
                     width = HIDDEN_EDGE_LINE_WIDTH;
@@ -436,16 +472,16 @@ public final class PolyhedralBoundedSolidDebugPainter
                     width = CONTOUR_EDGE_LINE_WIDTH;
                 }
             }
-            out.addSegment(start, end, color, width, HIGHLIGHT_DEPTH_BIAS);
+            outRef.addSegment(start, end, color, width, HIGHLIGHT_DEPTH_BIAS);
 
-            if ( edgeIndex > -1 && camera != null ) {
+            if ( edgeIndex > -1 && cameraRef != null ) {
                 Vector3Dd middle = start.add(end).multiply(0.5);
-                Vector3Dd n1 = face1.getContainingPlane().getNormal();
-                Vector3Dd n2 = face2.getContainingPlane().getNormal();
-                out.addSegment(middle,
+                Vector3Dd n1 = face1Ref.getContainingPlane().getNormal();
+                Vector3Dd n2 = face2Ref.getContainingPlane().getNormal();
+                outRef.addSegment(middle,
                     middle.add(n1.multiply(EDGE_FACE_NORMAL_LENGTH)),
                     EDGE_FACE1_NORMAL_COLOR, 1.0, HIGHLIGHT_DEPTH_BIAS);
-                out.addSegment(middle,
+                outRef.addSegment(middle,
                     middle.add(n2.multiply(EDGE_FACE_NORMAL_LENGTH)),
                     EDGE_FACE2_NORMAL_COLOR, 1.0, HIGHLIGHT_DEPTH_BIAS);
 
@@ -456,14 +492,14 @@ public final class PolyhedralBoundedSolidDebugPainter
                     for ( double t = VSDK.EPSILON; t < length;
                           t += (length / EDGE_SAMPLES) ) {
                         Vector3Dd p = start.add(d.multiply(t));
-                        int qi = solid.computeQuantitativeInvisibility(
-                            camera.getPosition(), p);
+                        int qi = solidRef.computeQuantitativeInvisibility(
+                            cameraRef.getPosition(), p);
                         if ( qi == 0 ) {
-                            out.addPoint(p, VISIBLE_SAMPLE_COLOR,
+                            outRef.addPoint(p, VISIBLE_SAMPLE_COLOR,
                                 VISIBLE_SAMPLE_SIZE, HIGHLIGHT_DEPTH_BIAS);
                         }
                         else {
-                            out.addPoint(p, HIDDEN_SAMPLE_COLOR,
+                            outRef.addPoint(p, HIDDEN_SAMPLE_COLOR,
                                 HIDDEN_SAMPLE_SIZE, HIGHLIGHT_DEPTH_BIAS);
                         }
                     }

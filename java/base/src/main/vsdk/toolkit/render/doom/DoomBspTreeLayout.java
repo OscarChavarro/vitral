@@ -125,9 +125,10 @@ public class DoomBspTreeLayout
     /**
     Lays out the subtree of a box, and gives its contour: for each level from the one of the box, the left end and the
     right end of the subtree, relative to the center of the box
-    @param offsets receives the center of each child relative to the center of its parent
+    @param offsetsRef receives the center of each child relative to the center of its parent
     */
-    private double[][] contourOf(int box, double[] offsets)
+    /// BORROW: `offsetsRef`: valid during the call.
+    private double[][] contourOf(int box, double[] offsetsRef)
     {
         final double half = getWidth(box) / 2.0;
         final int left = leftBoxes[box];
@@ -137,18 +138,18 @@ public class DoomBspTreeLayout
         }
         if ( left == NO_BOX || right == NO_BOX ) {
             final int only = left == NO_BOX ? right : left;
-            offsets[only] = 0.0;
-            return withTop(contourOf(only, offsets), half);
+            offsetsRef[only] = 0.0;
+            return withTop(contourOf(only, offsetsRef), half);
         }
-        final double[][] leftContour = contourOf(left, offsets);
-        final double[][] rightContour = contourOf(right, offsets);
+        final double[][] leftContour = contourOf(left, offsetsRef);
+        final double[][] rightContour = contourOf(right, offsetsRef);
         double distance = 0.0;
         final int common = Math.min(leftContour[0].length, rightContour[0].length);
         for ( int level = 0; level < common; level++ ) {
             distance = Math.max(distance, leftContour[1][level] - rightContour[0][level] + GAP);
         }
-        offsets[left] = -distance / 2.0;
-        offsets[right] = distance / 2.0;
+        offsetsRef[left] = -distance / 2.0;
+        offsetsRef[right] = distance / 2.0;
 
         final int levels = Math.max(leftContour[0].length, rightContour[0].length);
         final double[][] merged = new double[2][levels];
@@ -271,6 +272,8 @@ public class DoomBspTreeLayout
     The color of the box of the right child (side 0) or of the left child (side 1) of a node, or null when the node
     or its child has no box
     */
+    /// BORROW (return): color of the list `colors` of this layout, or null; valid while the layout
+    /// lives.
     public ColorRgb getChildColor(int node, int side)
     {
         final int box = getBoxOfNode(node);

@@ -10,6 +10,7 @@ import vsdk.toolkit.common.logging.Logger;
 
 public class AnimationEventGenerator implements Runnable {
     private final int fps;
+    /// BORROW: elements owned by the caller of `addAnimationListener`; must outlive the run.
     private final ArrayList<AnimationListener> listeners;
     
     public AnimationEventGenerator()
@@ -18,9 +19,11 @@ public class AnimationEventGenerator implements Runnable {
         listeners = new ArrayList<AnimationListener>();
     }
 
-    public void addAnimationListener(AnimationListener l)
+    /// BORROW: `lRef`: listener of the caller; kept in the list; must outlive the run of this
+    /// generator.
+    public void addAnimationListener(AnimationListener lRef)
     {
-        listeners.add(l);
+        listeners.add(lRef);
     }
     
     private void dispatch(AnimationEvent e)

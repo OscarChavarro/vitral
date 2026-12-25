@@ -49,19 +49,20 @@ public class PipeInputStream extends InputStream {
         }
     }
 
+    /// BORROW: `bufferRef`: valid during the call.
     @Override
-    public int read(byte[] buffer, int offset, int length) {
+    public int read(byte[] bufferRef, int offset, int length) {
         if (pipeInput == null) {
             return -1;
         }
-        if (buffer == null || offset < 0 || length < 0 || offset + length > buffer.length) {
+        if (bufferRef == null || offset < 0 || length < 0 || offset + length > bufferRef.length) {
             return -1;
         }
         if (length == 0) {
             return 0;
         }
         try {
-            return pipeInput.read(buffer, offset, length);
+            return pipeInput.read(bufferRef, offset, length);
         }
         catch (IOException ignored) {
             return -1;

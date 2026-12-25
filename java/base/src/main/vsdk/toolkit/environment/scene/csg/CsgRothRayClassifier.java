@@ -22,10 +22,12 @@ public class CsgRothRayClassifier {
         final CsgOperation operation=expression.getOperation();
         boolean result=false;
         for (long i=0;i<expression.getOperandCount();++i) {
-            final CsgOperandView operand=expression.getOperand(i);
-            final CsgExpression child=operand.getChildExpression();
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+            final CsgOperandView operandRef=expression.getOperand(i);
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+            final CsgExpression childRef=operandRef.getChildExpression();
             // Every operand is visited so that the leaf order stays aligned.
-            final boolean inside=child != null ? evaluate(child,states,leafIndex) : states.get((int)(leafIndex[0]++));
+            final boolean inside=childRef != null ? evaluate(childRef,states,leafIndex) : states.get((int)(leafIndex[0]++));
             result=i==0 ? inside : CsgMembershipRule.combine(operation,result,inside);
         }
         return result;

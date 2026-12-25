@@ -30,22 +30,23 @@ class _PolyhedralBoundedSolidIdNamespace
     Initialises the namespace from the current maxima of both operands.
     Must be called <em>after</em> {@code updmaxnames} so that the IDs of
     solidB have already been offset past solidA.
-    @param solidA first boolean operand.
-    @param solidB second boolean operand (IDs already offset by updmaxnames).
+    @param solidARef first boolean operand.
+    @param solidBRef second boolean operand (IDs already offset by updmaxnames).
     */
-    _PolyhedralBoundedSolidIdNamespace(PolyhedralBoundedSolid solidA,
-                                       PolyhedralBoundedSolid solidB)
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call.
+    _PolyhedralBoundedSolidIdNamespace(PolyhedralBoundedSolid solidARef,
+                                       PolyhedralBoundedSolid solidBRef)
     {
         int maxV;
         int maxF;
 
-        maxV = solidA.getMaxVertexId();
-        if ( solidB.getMaxVertexId() > maxV ) {
-            maxV = solidB.getMaxVertexId();
+        maxV = solidARef.getMaxVertexId();
+        if ( solidBRef.getMaxVertexId() > maxV ) {
+            maxV = solidBRef.getMaxVertexId();
         }
-        maxF = solidA.getMaxFaceId();
-        if ( solidB.getMaxFaceId() > maxF ) {
-            maxF = solidB.getMaxFaceId();
+        maxF = solidARef.getMaxFaceId();
+        if ( solidBRef.getMaxFaceId() > maxF ) {
+            maxF = solidBRef.getMaxFaceId();
         }
 
         nextVertexId = maxV + 1;
@@ -56,23 +57,24 @@ class _PolyhedralBoundedSolidIdNamespace
     Returns the next available vertex ID and advances the counter.
     Also updates both solids' stored maximum so that any subsequent Euler
     operator call sees a consistent state.
-    @param solidA first operand to keep in sync.
-    @param solidB second operand to keep in sync.
+    @param solidARef first operand to keep in sync.
+    @param solidBRef second operand to keep in sync.
     @return a vertex ID that is unique within this pipeline invocation.
     */
-    int nextVertexId(PolyhedralBoundedSolid solidA,
-                     PolyhedralBoundedSolid solidB)
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call.
+    int nextVertexId(PolyhedralBoundedSolid solidARef,
+                     PolyhedralBoundedSolid solidBRef)
     {
         int id;
 
         id = nextVertexId;
         nextVertexId++;
 
-        if ( id > solidA.getMaxVertexId() ) {
-            solidA.setMaxVertexId(id);
+        if ( id > solidARef.getMaxVertexId() ) {
+            solidARef.setMaxVertexId(id);
         }
-        if ( id > solidB.getMaxVertexId() ) {
-            solidB.setMaxVertexId(id);
+        if ( id > solidBRef.getMaxVertexId() ) {
+            solidBRef.setMaxVertexId(id);
         }
 
         return id;
@@ -81,23 +83,24 @@ class _PolyhedralBoundedSolidIdNamespace
     /**
     Returns the next available face ID and advances the counter.
     Also updates both solids' stored maximum.
-    @param solidA first operand to keep in sync.
-    @param solidB second operand to keep in sync.
+    @param solidARef first operand to keep in sync.
+    @param solidBRef second operand to keep in sync.
     @return a face ID that is unique within this pipeline invocation.
     */
-    int nextFaceId(PolyhedralBoundedSolid solidA,
-                   PolyhedralBoundedSolid solidB)
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call.
+    int nextFaceId(PolyhedralBoundedSolid solidARef,
+                   PolyhedralBoundedSolid solidBRef)
     {
         int id;
 
         id = nextFaceId;
         nextFaceId++;
 
-        if ( id > solidA.getMaxFaceId() ) {
-            solidA.setMaxFaceId(id);
+        if ( id > solidARef.getMaxFaceId() ) {
+            solidARef.setMaxFaceId(id);
         }
-        if ( id > solidB.getMaxFaceId() ) {
-            solidB.setMaxFaceId(id);
+        if ( id > solidBRef.getMaxFaceId() ) {
+            solidBRef.setMaxFaceId(id);
         }
 
         return id;
@@ -107,18 +110,19 @@ class _PolyhedralBoundedSolidIdNamespace
     Returns the next available face ID using only one solid's context — for
     use in the Finisher where the result solid is independent of the two
     original operands.
-    @param solid the result solid to keep in sync.
+    @param solidRef the result solid to keep in sync.
     @return a face ID unique within this pipeline invocation.
     */
-    int nextFaceId(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    int nextFaceId(PolyhedralBoundedSolid solidRef)
     {
         int id;
 
         id = nextFaceId;
         nextFaceId++;
 
-        if ( id > solid.getMaxFaceId() ) {
-            solid.setMaxFaceId(id);
+        if ( id > solidRef.getMaxFaceId() ) {
+            solidRef.setMaxFaceId(id);
         }
 
         return id;
@@ -145,33 +149,36 @@ class _PolyhedralBoundedSolidIdNamespace
     /**
     Procedure `updmaxnames` functionality is described on section
     [MANT1988].15.4. Increments the face and vertex identifiers of
-    `solidToUpdate` so that they do not overlap with `referenceSolid`
+    `solidToUpdateRef` so that they do not overlap with `referenceSolidRef`
     identifiers. Centralized here in Stage 7 R3 so the ID-renaming policy
     lives in one place; {@link _PolyhedralBoundedSolidSetOperator#updmaxnames}
     delegates to this method.
-    @param solidToUpdate solid whose IDs are offset past the reference.
-    @param referenceSolid solid whose maxima define the offset.
+    @param solidToUpdateRef solid whose IDs are offset past the reference.
+    @param referenceSolidRef solid whose maxima define the offset.
     */
-    static void updmaxnames(PolyhedralBoundedSolid solidToUpdate,
-                            PolyhedralBoundedSolid referenceSolid)
+    /// BORROW: `solidToUpdateRef`, `referenceSolidRef`: valid during the call.
+    static void updmaxnames(PolyhedralBoundedSolid solidToUpdateRef,
+                            PolyhedralBoundedSolid referenceSolidRef)
     {
-        _PolyhedralBoundedSolidVertex v;
-        _PolyhedralBoundedSolidFace f;
+        /// BORROW: result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidVertex vRef;
+        /// BORROW: result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidFace fRef;
         int i;
 
-        for ( i = 0; i < solidToUpdate.getVerticesList().size(); i++ ) {
-            v = solidToUpdate.getVerticesList().get(i);
-            v.setId(v.getId() + referenceSolid.getMaxVertexId());
-            if ( v.getId() > solidToUpdate.getMaxVertexId() ) {
-                solidToUpdate.setMaxVertexId(v.getId());
+        for ( i = 0; i < solidToUpdateRef.getVerticesList().size(); i++ ) {
+            vRef = solidToUpdateRef.getVerticesList().get(i);
+            vRef.setId(vRef.getId() + referenceSolidRef.getMaxVertexId());
+            if ( vRef.getId() > solidToUpdateRef.getMaxVertexId() ) {
+                solidToUpdateRef.setMaxVertexId(vRef.getId());
             }
         }
 
-        for ( i = 0; i < solidToUpdate.getPolygonsList().size(); i++ ) {
-            f = solidToUpdate.getPolygonsList().get(i);
-            f.setId(f.getId() + referenceSolid.getMaxFaceId());
-            if ( f.getId() > solidToUpdate.getMaxFaceId() ) {
-                solidToUpdate.setMaxFaceId(f.getId());
+        for ( i = 0; i < solidToUpdateRef.getPolygonsList().size(); i++ ) {
+            fRef = solidToUpdateRef.getPolygonsList().get(i);
+            fRef.setId(fRef.getId() + referenceSolidRef.getMaxFaceId());
+            if ( fRef.getId() > solidToUpdateRef.getMaxFaceId() ) {
+                solidToUpdateRef.setMaxFaceId(fRef.getId());
             }
         }
     }
@@ -181,23 +188,24 @@ class _PolyhedralBoundedSolidIdNamespace
     falling back to the legacy {@code max(maxVertexId)+1} policy when no
     namespace is active. Centralizes the null-namespace fallback that used
     to live inline in {@link _PolyhedralBoundedSolidSetOperator}.
-    @param current first operand.
-    @param other second operand.
-    @param namespace active namespace, or {@code null} to use the fallback.
+    @param currentRef first operand.
+    @param otherRef second operand.
+    @param namespaceRef active namespace, or {@code null} to use the fallback.
     @return a vertex ID unique within the current pipeline invocation.
     */
-    static int nextVertexId(PolyhedralBoundedSolid current,
-                            PolyhedralBoundedSolid other,
-                            _PolyhedralBoundedSolidIdNamespace namespace)
+    /// BORROW: `currentRef`, `otherRef`, `namespaceRef`: valid during the call.
+    static int nextVertexId(PolyhedralBoundedSolid currentRef,
+                            PolyhedralBoundedSolid otherRef,
+                            _PolyhedralBoundedSolidIdNamespace namespaceRef)
     {
         int a;
         int b;
 
-        if ( namespace != null ) {
-            return namespace.nextVertexId(current, other);
+        if ( namespaceRef != null ) {
+            return namespaceRef.nextVertexId(currentRef, otherRef);
         }
-        a = current.getMaxVertexId();
-        b = other.getMaxVertexId();
+        a = currentRef.getMaxVertexId();
+        b = otherRef.getMaxVertexId();
         return (b > a ? b : a) + 1;
     }
 }

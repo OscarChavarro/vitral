@@ -9,11 +9,13 @@ public final class ShaderSelector {
     {
     }
 
-    public static Shader select(RendererConfiguration qualitySelection)
+    /// BORROW: `qualitySelectionRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Shader select(RendererConfiguration qualitySelectionRef)
     {
-        int shadingType = qualitySelection.getShadingType();
-        boolean textureEnabled = qualitySelection.isTextureSet();
-        boolean bumpMapEnabled = qualitySelection.isBumpMapSet();
+        int shadingType = qualitySelectionRef.getShadingType();
+        boolean textureEnabled = qualitySelectionRef.isTextureSet();
+        boolean bumpMapEnabled = qualitySelectionRef.isBumpMapSet();
 
         if ( shadingType == RendererConfiguration.SHADING_TYPE_NOLIGHT ) {
             if ( textureEnabled ) {
@@ -22,7 +24,7 @@ public final class ShaderSelector {
             return new ConstantShader();
         }
 
-        IndirectIlluminationComposition indirect = IndirectIlluminationSelector.select(qualitySelection);
+        IndirectIlluminationComposition indirect = IndirectIlluminationSelector.select(qualitySelectionRef);
         if ( shadingType == RendererConfiguration.SHADING_TYPE_FLAT ) {
             if ( textureEnabled ) {
                 return new FlatTexturedShader(indirect);

@@ -62,9 +62,12 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
     visualization algorithms :) This method is provided for benchmarking and
     comparison purposes!
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createTestObjectAPPE1967_3()
     {
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid a;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid b;
 
         a = createTestObjectAPPE1967_1();
@@ -78,16 +81,25 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
     a test object similar to the one appearing in the upper part of figure
     [APPE1967].7.
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createTestObjectAPPE1967_2()
     {
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid a;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid b;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid c;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid d;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid ab;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid cd;
+        /// OWN: returned to the caller.
         PolyhedralBoundedSolid abcd;
         Matrix4x4d T;
+        /// OWN: used only in this method; released at its end.
         Box box;
 
         //-----------------------------------------------------------------
@@ -134,24 +146,41 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
     a test object similar to the one appearing in the middle of figure
     [APPE1967].7.
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createTestObjectAPPE1967_1()
     {
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid a;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid b;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid c;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid d;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid e;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid f;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid g;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid h;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid ac;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid bd;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid eg;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid fh;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid abcd;
+        /// OWN: new solid; used only by the union that receives it, and released after it.
         PolyhedralBoundedSolid efgh;
+        /// OWN: returned to the caller.
         PolyhedralBoundedSolid total;
         Matrix4x4d T;
+        /// OWN: used only in this method; released at its end.
         Box box;
 
         //-----------------------------------------------------------------
@@ -242,8 +271,10 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
     Z=0.3 because stress the splitting algorithm to consider multiple vertex
     classification cases.
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createTestObjectMANT1986_1()
     {
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid;
 
         solid = new PolyhedralBoundedSolid();
@@ -280,7 +311,9 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
     public static PolyhedralBoundedSolid[] createTestObjectPairMANT1986_2()
     {
         PolyhedralBoundedSolid[] operands;
+        /// OWN: new solid; handed to `operands`, which the caller holds.
         PolyhedralBoundedSolid a;
+        /// OWN: new solid; handed to `operands`, which the caller holds.
         PolyhedralBoundedSolid b;
 
         operands = new PolyhedralBoundedSolid[2];
@@ -289,6 +322,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         Matrix4x4d R = new Matrix4x4d();
         R = R.translation(0.5, 0.25, 0.3);
 
+        /// OWN: used only in this method; released at its end.
         Box box = new Box(new Vector3Dd(1, 0.5, 0.6));
         a = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(a, R);
@@ -324,7 +358,9 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
     public static PolyhedralBoundedSolid[] createTestObjectPairMANT1988_3()
     {
         PolyhedralBoundedSolid[] operands;
+        /// OWN: handed to list `operands`, handed to `parentSolidRef`.
         PolyhedralBoundedSolid a;
+        /// OWN: new solid; passes to the list of operands, whose caller releases it.
         PolyhedralBoundedSolid b;
 
         operands = new PolyhedralBoundedSolid[2];
@@ -351,6 +387,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
                       0.05 + 0.42/2.0 - 0.42/2.0,
                       0.05 + 0.18/2.0 + 0.18 /*+ 0.0001*/);
 
+        /// OWN: used only in this method; released at its end.
         Box box = new Box(new Vector3Dd(0.58, 0.42, 0.18));
         b = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(b, transformationMatrix);
@@ -377,6 +414,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         operands = new PolyhedralBoundedSolid[2];
 
         //-----------------------------------------------------------------
+        /// OWN: handed to list `operands`, handed to `parentSolidRef`.
         PolyhedralBoundedSolid leftView;
         leftView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(leftView, new Vector3Dd(0, 1, 0), 1, 1);
@@ -392,6 +430,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
             leftView, leftView.findFace(1), T);
 
         //-----------------------------------------------------------------
+        /// OWN: handed to list `operands`, handed to `parentSolidRef`.
         PolyhedralBoundedSolid frontView;
         frontView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(frontView, new Vector3Dd(0, 0, 0), 1, 1);
@@ -432,6 +471,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         operands = new PolyhedralBoundedSolid[2];
 
         //-----------------------------------------------------------------
+        /// OWN: handed to list `operands`, handed to `parentSolidRef`.
         PolyhedralBoundedSolid leftView;
         leftView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(leftView, new Vector3Dd(0, 1, 0), 1, 1);
@@ -448,6 +488,7 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
             leftView, leftView.findFace(1), T);
 
         //-----------------------------------------------------------------
+        /// OWN: handed to list `operands`, handed to `parentSolidRef`.
         PolyhedralBoundedSolid frontView;
         frontView = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(frontView, new Vector3Dd(0, 0, 0), 1, 1);
@@ -487,18 +528,21 @@ public class SimpleTestGeometryLibrary extends ProcessingElement
         operands = new PolyhedralBoundedSolid[2];
 
         //-----------------------------------------------------------------
+        /// OWN: new solid; passes to the list of operands, whose caller releases it.
         PolyhedralBoundedSolid block;
         Matrix4x4d transformationMatrix;
 
         transformationMatrix = new Matrix4x4d();
         transformationMatrix = transformationMatrix.translation(0.25 + 0.1375, 0.5, 0.3);
 
+        /// OWN: used only in this method; released at its end.
         Box box = new Box(new Vector3Dd(0.5, 1, 0.6));
         block = box.exportToPolyhedralBoundedSolid();
         PolyhedralBoundedSolidModeler.applyTransformation(block, transformationMatrix);
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(block, false);
 
         //-----------------------------------------------------------------
+        /// OWN: handed to list `operands`, handed to `parentSolidRef`.
         PolyhedralBoundedSolid wedge;
         double facesModelDelta = 0.05;
 

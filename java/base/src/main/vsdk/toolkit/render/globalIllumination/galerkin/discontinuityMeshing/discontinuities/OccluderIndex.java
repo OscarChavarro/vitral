@@ -30,17 +30,19 @@ public final class OccluderIndex {
     // Patch positions, grouped by leaf
     private final int[] items;
 
-    public OccluderIndex(ArrayList<PatchMesh> meshes) {
-        final int numberOfPatches = meshes.size();
+    /// BORROW: `meshesRef`: valid during the call.
+    public OccluderIndex(ArrayList<PatchMesh> meshesRef) {
+        final int numberOfPatches = meshesRef.size();
         patchBoxes = new double[6 * numberOfPatches];
         items = new int[numberOfPatches];
         nodeBoxesList = new ArrayList<>();
         nodeLinksList = new ArrayList<>();
         final double[] box = new double[6];
         for ( int m = 0; m < numberOfPatches; m++ ) {
-            final PlanarFace patch = meshes.get(m).getFace();
-            for ( int i = 0; i < patch.getNumberOfVertices(); i++ ) {
-                final Vector3Dd p = patch.getPosition(i);
+            /// BORROW: element of `meshesRef`; valid in this method.
+            final PlanarFace patchRef = meshesRef.get(m).getFace();
+            for ( int i = 0; i < patchRef.getNumberOfVertices(); i++ ) {
+                final Vector3Dd p = patchRef.getPosition(i);
                 for ( int k = 0; k < 3; k++ ) {
                     final double c = p.component(k);
                     box[k] = i == 0 || c < box[k] ? c : box[k];
@@ -142,10 +144,11 @@ public final class OccluderIndex {
         return node;
     }
 
-    private static boolean overlaps(double[] box, int offset, Vector3Dd minimum, Vector3Dd maximum, double margin) {
+    /// BORROW: `boxRef`: valid during the call.
+    private static boolean overlaps(double[] boxRef, int offset, Vector3Dd minimum, Vector3Dd maximum, double margin) {
         for ( int k = 0; k < 3; k++ ) {
-            if ( box[offset + 3 + k] < minimum.component(k) - margin
-              || box[offset + k] > maximum.component(k) + margin ) {
+            if ( boxRef[offset + 3 + k] < minimum.component(k) - margin
+              || boxRef[offset + k] > maximum.component(k) + margin ) {
                 return false;
             }
         }
@@ -155,12 +158,15 @@ public final class OccluderIndex {
     /**
     Bottom-up merge sort of the values
     */
-    private static void sortAscending(ArrayList<Integer> values, ArrayList<Integer> buffer) {
-        final int n = values.size();
-        buffer.clear();
-        buffer.addAll(values);
-        ArrayList<Integer> from = values;
-        ArrayList<Integer> to = buffer;
+    /// BORROW: `valuesRef`, `bufferRef`: valid during the call.
+    private static void sortAscending(ArrayList<Integer> valuesRef, ArrayList<Integer> bufferRef) {
+        final int n = valuesRef.size();
+        bufferRef.clear();
+        bufferRef.addAll(valuesRef);
+        /// BORROW: `toRef`, parameter `valuesRef`; valid in this method.
+        ArrayList<Integer> fromRef = valuesRef;
+        /// BORROW: `swapRef`, parameter `bufferRef`; valid in this method.
+        ArrayList<Integer> toRef = bufferRef;
         for ( int width = 1; width < n; width *= 2 ) {
             for ( int low = 0; low < n; low += 2 * width ) {
                 final int middle = low + width < n ? low + width : n;
@@ -168,21 +174,22 @@ public final class OccluderIndex {
                 int i = low;
                 int j = middle;
                 for ( int k = low; k < high; k++ ) {
-                    if ( i < middle && (j >= high || from.get(i).intValue() <= from.get(j).intValue()) ) {
-                        to.set(k, from.get(i++));
+                    if ( i < middle && (j >= high || fromRef.get(i).intValue() <= fromRef.get(j).intValue()) ) {
+                        toRef.set(k, fromRef.get(i++));
                     }
                     else {
-                        to.set(k, from.get(j++));
+                        toRef.set(k, fromRef.get(j++));
                     }
                 }
             }
-            final ArrayList<Integer> swap = from;
-            from = to;
-            to = swap;
+            /// BORROW: `fromRef`; valid in this method.
+            final ArrayList<Integer> swapRef = fromRef;
+            fromRef = toRef;
+            toRef = swapRef;
         }
-        if ( from != values ) {
+        if ( fromRef != valuesRef ) {
             for ( int i = 0; i < n; i++ ) {
-                values.set(i, from.get(i));
+                valuesRef.set(i, fromRef.get(i));
             }
         }
     }
@@ -190,30 +197,31 @@ public final class OccluderIndex {
     /**
     The positions in the patch list of the patches whose box meets the query
     box enlarged by margin, ascending
-    @param buffer scratch space of the caller
+    @param bufferRef scratch space of the caller
     */
+    /// BORROW: `resultRef`, `bufferRef`: valid during the call.
     public void query(
         Vector3Dd minimum,
         Vector3Dd maximum,
         double margin,
-        ArrayList<Integer> result,
-        ArrayList<Integer> buffer) {
-        result.clear();
+        ArrayList<Integer> resultRef,
+        ArrayList<Integer> bufferRef) {
+        resultRef.clear();
         if ( nodeLinks.length == 0 ) {
             return;
         }
         // Depth-first, with the buffer as the stack
-        buffer.clear();
-        buffer.add(0);
-        while ( buffer.size() > 0 ) {
-            final int node = buffer.remove(buffer.size() - 1);
+        bufferRef.clear();
+        bufferRef.add(0);
+        while ( bufferRef.size() > 0 ) {
+            final int node = bufferRef.remove(bufferRef.size() - 1);
             if ( !overlaps(nodeBoxes, 6 * node, minimum, maximum, margin) ) {
                 continue;
             }
             final int left = nodeLinks[4 * node + 2];
             if ( left >= 0 ) {
-                buffer.add(nodeLinks[4 * node + 3]);
-                buffer.add(left);
+                bufferRef.add(nodeLinks[4 * node + 3]);
+                bufferRef.add(left);
                 continue;
             }
             final int first = nodeLinks[4 * node];
@@ -221,10 +229,10 @@ public final class OccluderIndex {
             for ( int i = 0; i < count; i++ ) {
                 final int item = items[first + i];
                 if ( overlaps(patchBoxes, 6 * item, minimum, maximum, margin) ) {
-                    result.add(item);
+                    resultRef.add(item);
                 }
             }
         }
-        sortAscending(result, buffer);
+        sortAscending(resultRef, bufferRef);
     }
 }

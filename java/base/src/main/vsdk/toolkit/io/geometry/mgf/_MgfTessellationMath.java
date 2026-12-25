@@ -71,10 +71,11 @@ public class _MgfTessellationMath {
     Compute u and v given w (normalized)
     @return {u, v}
     */
-    public static Vector3Dd[] mgfMakeAxes(Vector3Dd w, double epsilon)
+    /// BORROW: `wRef`: valid during the call.
+    public static Vector3Dd[] mgfMakeAxes(Vector3Dd wRef, double epsilon)
     {
         double[] vArr = {0.0, 0.0, 0.0};
-        double[] wArr = {w.x(), w.y(), w.z()};
+        double[] wArr = {wRef.x(), wRef.y(), wRef.z()};
         int i;
         for ( i = 0; i < 3; i++ ) {
             if ( wArr[i] > -0.6 && wArr[i] < 0.6 ) {
@@ -85,19 +86,20 @@ public class _MgfTessellationMath {
             vArr[i] = 1.0;
         }
         Vector3Dd v = new Vector3Dd(vArr[0], vArr[1], vArr[2]);
-        Vector3Dd[] u = {v.crossProduct(w)};
+        Vector3Dd[] u = {v.crossProduct(wRef)};
         normalizeAndGivePreviousNorm(u, epsilon);
-        v = w.crossProduct(u[0]);
+        v = wRef.crossProduct(u[0]);
         return new Vector3Dd[] {u[0], v};
     }
 
     /**
     Normalize a vector, return old magnitude
-    @param vector vector[0] is normalized in place
+    @param vectorRef vector[0] is normalized in place
     */
-    public static double normalizeAndGivePreviousNorm(Vector3Dd[] vector, double epsilon)
+    /// BORROW: `vectorRef`: valid during the call.
+    public static double normalizeAndGivePreviousNorm(Vector3Dd[] vectorRef, double epsilon)
     {
-        double len = vector[0].dotProduct(vector[0]); // Note: this starts being length ^ 2
+        double len = vectorRef[0].dotProduct(vectorRef[0]); // Note: this starts being length ^ 2
         if ( len <= 0.0 ) {
             return 0.0;
         }
@@ -108,7 +110,7 @@ public class _MgfTessellationMath {
         else {
             len = Math.sqrt(len);
         }
-        vector[0] = new Vector3Dd(vector[0].x() / len, vector[0].y() / len, vector[0].z() / len);
+        vectorRef[0] = new Vector3Dd(vectorRef[0].x() / len, vectorRef[0].y() / len, vectorRef[0].z() / len);
         return len;
     }
 

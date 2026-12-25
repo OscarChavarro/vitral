@@ -14,11 +14,13 @@ Logger.setOutput; by default they go to System.err.
 */
 public final class LogFile
 {
-    private OutputStream stream;
+    /// BORROW: stream in use, null when the log is not open: made by `open` with a file name and
+    /// held only here, or the one of the caller; closed in `close` in both cases.
+    private OutputStream streamRef;
 
     public LogFile()
     {
-        stream = null;
+        streamRef = null;
     }
 
     /**
@@ -29,12 +31,12 @@ public final class LogFile
     {
         close();
         try {
-            stream = new FileOutputStream(fileName);
+            streamRef = new FileOutputStream(fileName);
         }
         catch ( IOException e ) {
-            stream = null;
+            streamRef = null;
         }
-        return stream != null;
+        return streamRef != null;
     }
 
     /**
@@ -42,16 +44,18 @@ public final class LogFile
     the log closes the stream when it is closed.
     @return false for a null stream
     */
-    public boolean open(OutputStream outputStream)
+    /// BORROW: `outputStreamRef`: stream of the caller; must outlive its use by this log, which
+    /// closes it.
+    public boolean open(OutputStream outputStreamRef)
     {
         close();
-        stream = outputStream;
-        return stream != null;
+        streamRef = outputStreamRef;
+        return streamRef != null;
     }
 
     public boolean isOpen()
     {
-        return stream != null;
+        return streamRef != null;
     }
 
     /**
@@ -59,12 +63,12 @@ public final class LogFile
     */
     public void write(String text)
     {
-        if ( stream == null || text == null || text.length() == 0 ) {
+        if ( streamRef == null || text == null || text.length() == 0 ) {
             return;
         }
         try {
-            stream.write(text.getBytes(StandardCharsets.UTF_8));
-            stream.flush();
+            streamRef.write(text.getBytes(StandardCharsets.UTF_8));
+            streamRef.flush();
         }
         catch ( IOException e ) {
             close();
@@ -73,13 +77,14 @@ public final class LogFile
 
     public void close()
     {
-        if ( stream == null ) {
+        if ( streamRef == null ) {
             return;
         }
-        OutputStream closing = stream;
-        stream = null;
+        /// BORROW: the stream that this log leaves; valid in this method.
+        OutputStream closingRef = streamRef;
+        streamRef = null;
         try {
-            closing.close();
+            closingRef.close();
         }
         catch ( IOException e ) {
             // The log is closed anyway: nothing more is written to it

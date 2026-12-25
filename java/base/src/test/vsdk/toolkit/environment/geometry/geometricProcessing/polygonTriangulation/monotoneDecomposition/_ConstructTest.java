@@ -91,7 +91,7 @@ class _ConstructTest
         _Construct.constructTrapezoids(n);
 
         // Assert
-        long count = _Construct.trapezoids.stream()
+        long count = _Construct.getTrapezoids().stream()
             .filter(Objects::nonNull)
             .filter(t -> t.getStatus() == _Construct.ST_VALID)
             .count();

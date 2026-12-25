@@ -11,23 +11,25 @@ public final class PersistenceLabel implements AutoCloseable
     public static final PersistenceLabel NONE =
         new PersistenceLabel(null, -1, "", "");
 
-    private final PersistenceElement owner;
+    /// BORROW: element that started the label and outlives it, or null.
+    private final PersistenceElement ownerRef;
     private final int id;
     private final String typeName;
     private final String name;
     private String text;
 
     /**
-    @param owner the element that started the label, or null for a label
+    @param ownerRef the element that started the label, or null for a label
     whose end is not reported
     @param id the identifier of the label in its element
     @param typeName the qualified name of the class of the labeled entity
     @param name the role of the labeled data in that entity
     */
-    public PersistenceLabel(PersistenceElement owner, int id,
+    /// BORROW: `ownerRef`: element that starts the label and outlives it, or null.
+    public PersistenceLabel(PersistenceElement ownerRef, int id,
         String typeName, String name)
     {
-        this.owner = owner;
+        this.ownerRef = ownerRef;
         this.id = id;
         this.typeName = typeName;
         this.name = name;
@@ -70,8 +72,8 @@ public final class PersistenceLabel implements AutoCloseable
     @Override
     public void close()
     {
-        if ( owner != null ) {
-            owner.endLabel(this);
+        if ( ownerRef != null ) {
+            ownerRef.endLabel(this);
         }
     }
 }

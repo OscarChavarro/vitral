@@ -18,24 +18,25 @@ public final class PointFormFactor {
     /**
     @param point the receiving point
     @param normal its unit normal
-    @param vertices the triangle
+    @param verticesRef the triangle
     @param sourceNormal the unit normal of the triangle, the side it emits to
     */
+    /// BORROW: `verticesRef`: valid during the call.
     public static double toTriangle(
         Vector3Dd point,
         Vector3Dd normal,
-        Vector3Dd[] vertices,
+        Vector3Dd[] verticesRef,
         Vector3Dd sourceNormal) {
         // The point must be in front of the source
-        if ( sourceNormal.dotProduct(point.subtract(vertices[0])) <= 0.0 ) {
+        if ( sourceNormal.dotProduct(point.subtract(verticesRef[0])) <= 0.0 ) {
             return 0.0;
         }
         // Clip the triangle to the half space in front of the point's tangent plane
         final Vector3Dd[] clipped = new Vector3Dd[MAXIMUM_VERTICES];
         int n = 0;
         for ( int i = 0; i < 3; i++ ) {
-            final Vector3Dd s = vertices[i];
-            final Vector3Dd t = vertices[(i + 1) % 3];
+            final Vector3Dd s = verticesRef[i];
+            final Vector3Dd t = verticesRef[(i + 1) % 3];
             final double fs = normal.dotProduct(s.subtract(point));
             final double ft = normal.dotProduct(t.subtract(point));
             if ( fs >= 0.0 ) {

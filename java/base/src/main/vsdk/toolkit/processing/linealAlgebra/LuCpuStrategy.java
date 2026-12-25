@@ -15,6 +15,7 @@ public class LuCpuStrategy implements DeterminantStrategy, InverseStrategy
     public double determinant(MatrixNxM matrix)
     {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: used only in this method; released at its end.
         LuDecomposition lu = decompose(MatrixAlgorithmsSupport.toArray(matrix));
         if ( lu == null ) {
             return 0.0;

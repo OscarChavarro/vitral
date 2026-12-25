@@ -117,6 +117,7 @@ public class Triangle extends FundamentalEntity
         return intersectRayCore(ray, v0, v1, v2, query.getMinT(), query.getMaxT(), 0, true, true, t, u, v);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public static Intersection doIntersectionWithTriangle(
         Ray ray,
         Vector3Dd v0,
@@ -314,18 +315,19 @@ public class Triangle extends FundamentalEntity
         return Containment.OUTSIDE.value();
     }
 
+    /// BORROW: `mmRef`: valid during the call.
     public static void minMax(
         Vector3Dd p0,
         Vector3Dd p1,
         Vector3Dd p2,
-        double[] mm)
+        double[] mmRef)
     {
-        mm[0] = Math.min(p0.x(), Math.min(p1.x(), p2.x()));
-        mm[1] = Math.min(p0.y(), Math.min(p1.y(), p2.y()));
-        mm[2] = Math.min(p0.z(), Math.min(p1.z(), p2.z()));
-        mm[3] = Math.max(p0.x(), Math.max(p1.x(), p2.x()));
-        mm[4] = Math.max(p0.y(), Math.max(p1.y(), p2.y()));
-        mm[5] = Math.max(p0.z(), Math.max(p1.z(), p2.z()));
+        mmRef[0] = Math.min(p0.x(), Math.min(p1.x(), p2.x()));
+        mmRef[1] = Math.min(p0.y(), Math.min(p1.y(), p2.y()));
+        mmRef[2] = Math.min(p0.z(), Math.min(p1.z(), p2.z()));
+        mmRef[3] = Math.max(p0.x(), Math.max(p1.x(), p2.x()));
+        mmRef[4] = Math.max(p0.y(), Math.max(p1.y(), p2.y()));
+        mmRef[5] = Math.max(p0.z(), Math.max(p1.z(), p2.z()));
     }
 
     /**

@@ -10,12 +10,13 @@ public final class ProjectedAreaAccumulator implements ClusterLeafOperation {
         totalProjectedArea = 0.0;
     }
 
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call.
     @Override
     public void apply(
-        GalerkinElement galerkinElement,
-        GalerkinState galerkinState,
+        GalerkinElement galerkinElementRef,
+        GalerkinState galerkinStateRef,
         double epsilon) {
-        totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon);
+        totalProjectedArea += ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElementRef, epsilon);
     }
 
     public double getTotalProjectedArea() {

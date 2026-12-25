@@ -24,13 +24,14 @@ public class _GeometricPlanarityStrategy
     [MANT1988].10.2.1 and can therefore support the face equation machinery of
     [MANT1988].13.1.
     */
+    /// BORROW: `solidRef`: valid during the call.
     @Override
-    public boolean validate(PolyhedralBoundedSolid solid,
+    public boolean validate(PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
         StringBuilder msg)
     {
         return PolyhedralBoundedSolidGeometricValidator
-            .validateAllFacesPlanarityAndPlanes(solid, numericContext,
+            .validateAllFacesPlanarityAndPlanes(solidRef, numericContext,
                 acceptingFacesWithoutArea, msg);
     }
 }

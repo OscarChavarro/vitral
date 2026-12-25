@@ -17,22 +17,31 @@ public class InstanceRayCrossingBuffer implements RayCrossingSink {
 
     private final ArrayList<RayCrossingKind> kinds = new ArrayList<RayCrossingKind>();
 
+    /// BORROW: bodies of the events received or the body of this buffer, owned by the scene; valid
+    /// during the ray query.
     private final ArrayList<RayCrossingBody> bodies = new ArrayList<RayCrossingBody>();
 
+    /// BORROW: materials of the events received or the one of this buffer, owned by their bodies;
+    /// valid during the ray query.
     private final ArrayList<Material> materials = new ArrayList<Material>();
 
     private final RayInstanceStep instance = new RayInstanceStep();
 
-    private SceneSolid body;
+    /// BORROW: body that emits the crossings; valid during the ray query.
+    private SceneSolid bodyRef;
 
-    private Material material;
+    /// BORROW: material of the body that emits the crossings, may be null; valid during the ray
+    /// query.
+    private Material materialRef;
 
     private boolean failed;
 
-    public InstanceRayCrossingBuffer(RayInstanceStep value, SceneSolid owner, Material appearance) {
+    /// BORROW: `ownerRef`: kept in attribute `bodyRef` (see its owner).
+    /// BORROW: `appearanceRef`: kept in attribute `materialRef` (see its owner).
+    public InstanceRayCrossingBuffer(RayInstanceStep value, SceneSolid ownerRef, Material appearanceRef) {
         instance.assign(value);
-        this.body = owner;
-        this.material = appearance;
+        this.bodyRef = ownerRef;
+        this.materialRef = appearanceRef;
         this.failed = false;}
 
     @Override
@@ -40,7 +49,7 @@ public class InstanceRayCrossingBuffer implements RayCrossingSink {
     if (failed) return;
     RayBoundary boundary = new RayBoundary(event);
     if (!boundary.appendInstance(instance) || !boundaries.add(boundary) || !kinds.add(event.getKind()) ||
-        !bodies.add(event.getBody() != null ? event.getBody() : body) || !materials.add(event.getMaterial() != null ? event.getMaterial() : material))
+        !bodies.add(event.getBody() != null ? event.getBody() : bodyRef) || !materials.add(event.getMaterial() != null ? event.getMaterial() : materialRef))
         failed = true;
 }
 

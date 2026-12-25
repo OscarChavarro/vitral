@@ -17,12 +17,13 @@ public class _GeometricStrictLoopsStrategy
     sense required by [MANT1988].10.2.1 for faces and by chapter [MANT1988].13
     for geometric point-in-polygon style tests.
     */
+    /// BORROW: `solidRef`: valid during the call.
     @Override
-    public boolean validate(PolyhedralBoundedSolid solid,
+    public boolean validate(PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
         StringBuilder msg)
     {
         return PolyhedralBoundedSolidGeometricValidator
-            .validateLoopsStrict(solid, numericContext, msg);
+            .validateLoopsStrict(solidRef, numericContext, msg);
     }
 }

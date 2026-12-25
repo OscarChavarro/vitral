@@ -44,20 +44,21 @@ public class IntegerOption extends CommandLineOption
         minimum = minimumValue;
     }
 
+    /// BORROW: `valuesRef`: valid during the call.
     @Override
-    protected boolean parseValues(String[] values, CommandLineDiagnostics diagnostics)
+    protected boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics)
     {
         int[] parsed = new int[1];
-        if ( !CommandLineValueParser.parseInteger(values[0], parsed) ) {
-            reportValueError(diagnostics, "'" + values[0] + "' is not an integer");
+        if ( !CommandLineValueParser.parseInteger(valuesRef[0], parsed) ) {
+            reportValueError(diagnostics, "'" + valuesRef[0] + "' is not an integer");
             return false;
         }
         if ( ranged && (parsed[0] < minimum || (bounded && parsed[0] > maximum)) ) {
             if ( !bounded ) {
-                reportValueError(diagnostics, values[0] + " is less than " + minimum);
+                reportValueError(diagnostics, valuesRef[0] + " is less than " + minimum);
                 return false;
             }
-            reportValueError(diagnostics, values[0] + " is outside [" + minimum + ", " + maximum + "]");
+            reportValueError(diagnostics, valuesRef[0] + " is outside [" + minimum + ", " + maximum + "]");
             return false;
         }
         value = parsed[0];

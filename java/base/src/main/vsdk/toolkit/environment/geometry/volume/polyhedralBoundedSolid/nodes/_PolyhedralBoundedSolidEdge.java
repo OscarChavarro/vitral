@@ -29,13 +29,15 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
 
     /// Place of this element in the list that holds it, kept up to date by
     /// the list (see `ArrayLinkable`).
-    private Object listOwner;
+    /// BORROW: list that holds this node; only compared, never read.
+    private Object listOwnerRef;
     private int listIndex = -1;
 
+    /// BORROW (return): list that last recorded this element, or null; only to compare it.
     @Override
     public Object getListOwner()
     {
-        return listOwner;
+        return listOwnerRef;
     }
 
     @Override
@@ -44,20 +46,23 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
         return listIndex;
     }
 
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared.
     @Override
-    public void setListSlot(Object owner, int index)
+    public void setListSlot(Object ownerRef, int index)
     {
-        listOwner = owner;
+        listOwnerRef = ownerRef;
         listIndex = index;
     }
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered positively oriented.
-    private _PolyhedralBoundedSolidHalfEdge rightHalf;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    private _PolyhedralBoundedSolidHalfEdge rightHalfRef;
 
     /// Reference to `right` half edge, as defined in [MANT1988].10.2.2.
     /// Note that half edge in this side is considered negatively oriented.
-    private _PolyhedralBoundedSolidHalfEdge leftHalf;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    private _PolyhedralBoundedSolidHalfEdge leftHalfRef;
 
     //
     private int id;
@@ -65,16 +70,18 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
     private static int currentId = 1;
 
     //=================================================================
-    public _PolyhedralBoundedSolidEdge(PolyhedralBoundedSolid parentSolid)
+    /// BORROW: `parentSolidRef`: valid during the call.
+    public _PolyhedralBoundedSolidEdge(PolyhedralBoundedSolid parentSolidRef)
     {
-        init(parentSolid);
+        init(parentSolidRef);
     }
 
-    private void init(PolyhedralBoundedSolid parentSolid)
+    /// BORROW: `parentSolidRef`: valid during the call.
+    private void init(PolyhedralBoundedSolid parentSolidRef)
     {
-        parentSolid.getEdgesList().add(this);
-        rightHalf = null;
-        leftHalf = null;
+        parentSolidRef.getEdgesList().add(this);
+        rightHalfRef = null;
+        leftHalfRef = null;
 
         id = currentId;
         currentId++;
@@ -84,18 +91,18 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
 
     public int getEndingVertexId()
     {
-        if ( leftHalf == null ) {
+        if ( leftHalfRef == null ) {
             return -1;
         }
-        return leftHalf.getStartingVertex().getId();
+        return leftHalfRef.getStartingVertex().getId();
     }
 
     public int getStartingVertexId()
     {
-        if ( rightHalf == null ) {
+        if ( rightHalfRef == null ) {
             return -1;
         }
-        return rightHalf.getStartingVertex().getId();
+        return rightHalfRef.getStartingVertex().getId();
     }
 
     @Override
@@ -103,43 +110,47 @@ public class _PolyhedralBoundedSolidEdge extends FundamentalEntity
     {
         String msg;
         msg = "Edge id " + id + ". Half1: ";
-        if ( leftHalf == null ) {
+        if ( leftHalfRef == null ) {
             msg = msg + "null. ";
         }
         else {
-            msg = msg + "vertex " + leftHalf.getStartingVertex().getId();
+            msg = msg + "vertex " + leftHalfRef.getStartingVertex().getId();
         }
 
         msg = msg + " / Half2: ";
 
-        if ( rightHalf == null ) {
+        if ( rightHalfRef == null ) {
             msg = msg + "null. ";
         }
         else {
-            msg = msg + "vertex " + rightHalf.getStartingVertex().getId();
+            msg = msg + "vertex " + rightHalfRef.getStartingVertex().getId();
         }
 
         return msg;
     }
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge getRightHalf()
     {
-        return rightHalf;
+        return rightHalfRef;
     }
 
-    public void setRightHalf(_PolyhedralBoundedSolidHalfEdge value)
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    public void setRightHalf(_PolyhedralBoundedSolidHalfEdge valueRef)
     {
-        rightHalf = value;
+        rightHalfRef = valueRef;
     }
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge getLeftHalf()
     {
-        return leftHalf;
+        return leftHalfRef;
     }
 
-    public void setLeftHalf(_PolyhedralBoundedSolidHalfEdge value)
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    public void setLeftHalf(_PolyhedralBoundedSolidHalfEdge valueRef)
     {
-        leftHalf = value;
+        leftHalfRef = valueRef;
     }
 
     public int getId()

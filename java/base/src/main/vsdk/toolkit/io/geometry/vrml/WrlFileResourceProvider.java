@@ -16,6 +16,7 @@ or without "file:", a file compressed with gzip is inflated by
 "urn:") give nothing.
 */
 public class WrlFileResourceProvider extends WrlResourceProvider {
+    /// OWN (return): new element, or null when it can not be had; the caller holds it.
     @Override
     public PersistenceElement open(String url)
     {
@@ -23,6 +24,7 @@ public class WrlFileResourceProvider extends WrlResourceProvider {
         if ( path.isEmpty() ) {
             return null;
         }
+        /// OWN: handed to `compressed`, returned to the caller.
         FilePersistenceElement file;
         try {
             file = new FilePersistenceElement(new File(path),
@@ -37,6 +39,7 @@ public class WrlFileResourceProvider extends WrlResourceProvider {
         return GzipPersistenceElement.of(file);
     }
 
+    /// OWN (return): new image, or null when it can not be had; the caller holds it.
     @Override
     public Image readImage(String url)
     {

@@ -13,7 +13,8 @@ sectors and the colors; renderers draw it and
 `PercentageWheelWidgetController` changes its selection.
 */
 public class PercentageWheelWidget extends PresentationElement {
-    private VisualVariableSet dataset;
+    /// BORROW: dataset of the caller; must outlive this widget or be replaced before.
+    private VisualVariableSet datasetRef;
     
     /// A number in the range (0.0, outerRadius)
     private double innerRadius;
@@ -47,9 +48,10 @@ public class PercentageWheelWidget extends PresentationElement {
     private ColorRgb selectedSectorColor;
     private ColorRgb highlightedSectorColor;
 
-    public PercentageWheelWidget(VisualVariableSet dataset)
+    /// BORROW: `datasetRef`: kept in attribute `datasetRef` (see its owner).
+    public PercentageWheelWidget(VisualVariableSet datasetRef)
     {
-        this.dataset = dataset;
+        this.datasetRef = datasetRef;
         innerRadius = 0.2; // 20%
         borderWidth = 0.07; // 7%
         outerRadius = 1.0 - borderWidth;
@@ -150,15 +152,17 @@ public class PercentageWheelWidget extends PresentationElement {
     /**
     @return the dataset
     */
+    /// BORROW (return): attribute `datasetRef`.
     public VisualVariableSet getDataset() {
-        return dataset;
+        return datasetRef;
     }
 
     /**
-    @param dataset the dataset to set
+    @param datasetRef the dataset to set
     */
-    public void setDataset(VisualVariableSet dataset) {
-        this.dataset = dataset;
+    /// BORROW: `datasetRef`: kept in attribute `datasetRef` (see its owner).
+    public void setDataset(VisualVariableSet datasetRef) {
+        this.datasetRef = datasetRef;
     }
 
     /**

@@ -48,20 +48,21 @@ public class CoordinateSystem {
     Creates a coordinate system with the given UNIT direction vector as inZ-axis.
     When inZ is within epsilon of the world Z-axis, world X is taken as X-axis
     */
-    public void setFromZAxis(Vector3Dd inZ, double epsilon) {
-        zAxis = inZ;
+    /// BORROW: `inZRef`: immutable value; kept in attribute `zAxis`.
+    public void setFromZAxis(Vector3Dd inZRef, double epsilon) {
+        zAxis = inZRef;
 
         // Equation [ARVO1995b](6): [x|y] = Normalize(x - (x.y) y).
         // X is a closed-form tangent orthogonal to Z (equivalent to [worldZ|Z], up to sign).
-        double zz = (double)Math.sqrt(1.0 - inZ.z() * inZ.z());
+        double zz = (double)Math.sqrt(1.0 - inZRef.z() * inZRef.z());
         if (zz < epsilon) {
             xAxis = xAxis.withX(1.0);
             xAxis = xAxis.withY(0.0);
             xAxis = xAxis.withZ(0.0);
         }
         else {
-            xAxis = xAxis.withX(inZ.y() / zz);
-            xAxis = xAxis.withY(-inZ.x() / zz);
+            xAxis = xAxis.withX(inZRef.y() / zz);
+            xAxis = xAxis.withY(-inZRef.x() / zz);
             xAxis = xAxis.withZ(0.0);
         }
 
@@ -75,8 +76,9 @@ public class CoordinateSystem {
     epsilon is the length tolerance used to normalize the projection of C onto the
     XY plane
     */
-    public void rectangularToSphericalCoord(Vector3Dd cIn, double[] phi, double[] theta, double epsilon) {
-        if (phi == null || phi.length == 0 || theta == null || theta.length == 0) {
+    /// BORROW: `cIn`, `phiRef`, `thetaRef`: valid during the call.
+    public void rectangularToSphericalCoord(Vector3Dd cIn, double[] phiRef, double[] thetaRef, double epsilon) {
+        if (phiRef == null || phiRef.length == 0 || thetaRef == null || thetaRef.length == 0) {
             throw new IllegalArgumentException("phi/theta output arrays must have length >= 1");
         }
 
@@ -89,7 +91,7 @@ public class CoordinateSystem {
             z = -1.0;
         }
 
-        theta[0] = Math.acos(z);
+        thetaRef[0] = Math.acos(z);
 
         // Equation [ARVO1995b](6): [C|Z] = Normalize(C - (C.Z) Z).
         Vector3Dd c = new Vector3Dd();
@@ -107,16 +109,17 @@ public class CoordinateSystem {
             x = -1.0;
         }
 
-        phi[0] = Math.acos(x);
+        phiRef[0] = Math.acos(x);
         if (y < 0.0) {
-            phi[0] = 2.0 * Math.PI - phi[0];
+            phiRef[0] = 2.0 * Math.PI - phiRef[0];
         }
     }
 
     /**
     Samples the hemisphere according to a cos_theta distribution
     */
-    public Vector3Dd sampleHemisphereCosTheta(double xi1, double xi2, double[] probabilityDensityFunction) {
+    /// BORROW: `probabilityDensityFunctionRef`: valid during the call.
+    public Vector3Dd sampleHemisphereCosTheta(double xi1, double xi2, double[] probabilityDensityFunctionRef) {
         // Section [ARVO1995b].2: map (xi1, xi2) in [0,1]^2 to angular parameters on the sphere.
         double phi = 2.0 * (double)Math.PI * (double)xi1;
         double cosPhi = (double)Math.cos(phi);
@@ -128,8 +131,8 @@ public class CoordinateSystem {
         dir = xAxis.multiply(cosPhi).add(yAxis.multiply(sinPhi));
         dir = dir.multiply(sinTheta).add(zAxis.multiply(cosTheta));
 
-        if (probabilityDensityFunction != null && probabilityDensityFunction.length > 0) {
-            probabilityDensityFunction[0] = cosTheta / Math.PI;
+        if (probabilityDensityFunctionRef != null && probabilityDensityFunctionRef.length > 0) {
+            probabilityDensityFunctionRef[0] = cosTheta / Math.PI;
         }
 
         return dir;
@@ -138,7 +141,8 @@ public class CoordinateSystem {
     /**
     Samples the hemisphere according to a cos_theta ^ n distribution
     */
-    public Vector3Dd sampleHemisphereCosNTheta(double n, double xi1, double xi2, double[] probabilityDensityFunction) {
+    /// BORROW: `probabilityDensityFunctionRef`: valid during the call.
+    public Vector3Dd sampleHemisphereCosNTheta(double n, double xi1, double xi2, double[] probabilityDensityFunctionRef) {
         // Section [ARVO1995b].2: same square-to-sphere mapping pattern with a different radial CDF.
         double phi = 2.0 * (double)Math.PI * (double)xi1;
         double cosPhi = (double)Math.cos(phi);
@@ -150,8 +154,8 @@ public class CoordinateSystem {
         dir = xAxis.multiply(cosPhi).add(yAxis.multiply(sinPhi));
         dir = dir.multiply(sinTheta).add(zAxis.multiply(cosTheta));
 
-        if (probabilityDensityFunction != null && probabilityDensityFunction.length > 0) {
-            probabilityDensityFunction[0] = (n + 1.0) * Math.pow(cosTheta, n) / (2.0 * Math.PI);
+        if (probabilityDensityFunctionRef != null && probabilityDensityFunctionRef.length > 0) {
+            probabilityDensityFunctionRef[0] = (n + 1.0) * Math.pow(cosTheta, n) / (2.0 * Math.PI);
         }
 
         return dir;

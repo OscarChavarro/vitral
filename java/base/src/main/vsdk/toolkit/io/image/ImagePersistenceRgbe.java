@@ -68,7 +68,8 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
     component. Colors whose largest component is at most 1e-32 (black, or with
     all components negative) are stored as zero, and so are negative components.
     */
-    private static void rgbToRgbe(int[] rgbe, int offset, double r, double g, double b)
+    /// BORROW: `rgbeRef`: valid during the call.
+    private static void rgbToRgbe(int[] rgbeRef, int offset, double r, double g, double b)
     {
         double d = r > g ? r : g;
         if ( b > d ) {
@@ -76,10 +77,10 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
         }
 
         if ( !(d > 1e-32) ) {
-            rgbe[offset + RED] = 0;
-            rgbe[offset + GREEN] = 0;
-            rgbe[offset + BLUE] = 0;
-            rgbe[offset + EXPONENT] = 0;
+            rgbeRef[offset + RED] = 0;
+            rgbeRef[offset + GREEN] = 0;
+            rgbeRef[offset + BLUE] = 0;
+            rgbeRef[offset + EXPONENT] = 0;
             return;
         }
 
@@ -88,20 +89,20 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
         int e = Math.getExponent(d);
         if ( e >= 255 - EXPONENT_EXCESS ) {
             // Too large for the exponent byte: the brightest representable value
-            rgbe[offset + RED] = 255;
-            rgbe[offset + GREEN] = 255;
-            rgbe[offset + BLUE] = 255;
-            rgbe[offset + EXPONENT] = 255;
+            rgbeRef[offset + RED] = 255;
+            rgbeRef[offset + GREEN] = 255;
+            rgbeRef[offset + BLUE] = 255;
+            rgbeRef[offset + EXPONENT] = 255;
             return;
         }
         e++;
         double mantissa = Math.scalb(d, -e);
         d = mantissa * 255.9999 / d;
 
-        rgbe[offset + RED] = r > 0.0 ? ((int)(r * d)) & 0xFF : 0;
-        rgbe[offset + GREEN] = g > 0.0 ? ((int)(g * d)) & 0xFF : 0;
-        rgbe[offset + BLUE] = b > 0.0 ? ((int)(b * d)) & 0xFF : 0;
-        rgbe[offset + EXPONENT] = (e + EXPONENT_EXCESS) & 0xFF;
+        rgbeRef[offset + RED] = r > 0.0 ? ((int)(r * d)) & 0xFF : 0;
+        rgbeRef[offset + GREEN] = g > 0.0 ? ((int)(g * d)) & 0xFF : 0;
+        rgbeRef[offset + BLUE] = b > 0.0 ? ((int)(b * d)) & 0xFF : 0;
+        rgbeRef[offset + EXPONENT] = (e + EXPONENT_EXCESS) & 0xFF;
     }
 
     /**
@@ -119,13 +120,14 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
     Writes a scanline of RGBE pixels: run length encoded by component when its
     width allows it, flat otherwise
     */
-    private static void writeScanline(OutputStream os, int[] scanline, int width)
+    /// BORROW: `scanlineRef`: valid during the call.
+    private static void writeScanline(OutputStream os, int[] scanlineRef, int width)
         throws Exception
     {
         if ( width < MINIMUM_ENCODED_SCANLINE_LENGTH || width > MAXIMUM_ENCODED_SCANLINE_LENGTH ) {
             byte[] flat = new byte[BYTES_PER_PIXEL * width];
             for ( int k = 0; k < flat.length; k++ ) {
-                flat[k] = (byte)scanline[k];
+                flat[k] = (byte)scanlineRef[k];
             }
             writeBytes(os, flat);
             return;
@@ -134,6 +136,7 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
         // A component takes at most 2 bytes per pixel plus one: each run (of at
         // least 2 pixels) takes 2 bytes, and each non-run one byte more than its
         // pixels, with at most one non-run more than runs
+        /// OWN: used only in this method; released at its end.
         byte[] encoded = new byte[4 + BYTES_PER_PIXEL * (2 * width + 1)];
         int n = 0;
 
@@ -152,7 +155,7 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
                 for ( begin = j; begin < width; begin += count ) {
                     for ( count = 1;
                           count < 127 && begin + count < width
-                          && scanline[(begin + count) * BYTES_PER_PIXEL + i] == scanline[begin * BYTES_PER_PIXEL + i];
+                          && scanlineRef[(begin + count) * BYTES_PER_PIXEL + i] == scanlineRef[begin * BYTES_PER_PIXEL + i];
                           count++ ) {
                     }
                     if ( count >= MINIMUM_RUN_LENGTH ) {
@@ -163,11 +166,11 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
 
                 if ( begin - j > 1 && begin - j < MINIMUM_RUN_LENGTH ) {
                     int c2 = j + 1;
-                    while ( scanline[(c2++) * BYTES_PER_PIXEL + i] == scanline[j * BYTES_PER_PIXEL + i] ) {
+                    while ( scanlineRef[(c2++) * BYTES_PER_PIXEL + i] == scanlineRef[j * BYTES_PER_PIXEL + i] ) {
                         if ( c2 == begin ) {
                             // Short run
                             encoded[n++] = (byte)(128 + begin - j);
-                            encoded[n++] = (byte)scanline[j * BYTES_PER_PIXEL + i];
+                            encoded[n++] = (byte)scanlineRef[j * BYTES_PER_PIXEL + i];
                             j = begin;
                             break;
                         }
@@ -181,13 +184,13 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
                     }
                     encoded[n++] = (byte)c2;
                     while ( c2-- > 0 ) {
-                        encoded[n++] = (byte)scanline[(j++) * BYTES_PER_PIXEL + i];
+                        encoded[n++] = (byte)scanlineRef[(j++) * BYTES_PER_PIXEL + i];
                     }
                 }
                 if ( count >= MINIMUM_RUN_LENGTH ) {
                     // Run
                     encoded[n++] = (byte)(128 + count);
-                    encoded[n++] = (byte)scanline[begin * BYTES_PER_PIXEL + i];
+                    encoded[n++] = (byte)scanlineRef[begin * BYTES_PER_PIXEL + i];
                 }
                 else {
                     count = 0;
@@ -202,25 +205,27 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
     Writes the image in RGBE format on the given stream (which is not closed).
     Components below zero are written as zero.
     @param os
-    @param image
+    @param imageRef
     @return true if the image could be written, false otherwise
     @throws Exception when the stream fails
     */
-    public static boolean exportRgbe(OutputStream os, RGBImageFloatUncompressed image)
+    /// BORROW: `imageRef`: valid during the call.
+    public static boolean exportRgbe(OutputStream os, RGBImageFloatUncompressed imageRef)
         throws Exception
     {
-        if ( image == null || image.getXSize() <= 0 || image.getYSize() <= 0 ) {
+        if ( imageRef == null || imageRef.getXSize() <= 0 || imageRef.getYSize() <= 0 ) {
             return false;
         }
 
-        int width = image.getXSize();
-        int height = image.getYSize();
+        int width = imageRef.getXSize();
+        int height = imageRef.getYSize();
         writeHeader(os, width, height);
 
+        /// OWN: used only in this method; released at its end.
         int[] scanline = new int[BYTES_PER_PIXEL * width];
         for ( int y = 0; y < height; y++ ) {
             for ( int x = 0; x < width; x++ ) {
-                ColorRgb color = image.getPixel(x, y);
+                ColorRgb color = imageRef.getPixel(x, y);
                 rgbToRgbe(scanline, x * BYTES_PER_PIXEL, color.getR(), color.getG(), color.getB());
             }
             writeScanline(os, scanline, width);
@@ -228,7 +233,8 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
         return true;
     }
 
-    private static boolean readFully(InputStream is, int[] buffer, int offset, int length)
+    /// BORROW: `bufferRef`: valid during the call.
+    private static boolean readFully(InputStream is, int[] bufferRef, int offset, int length)
         throws Exception
     {
         for ( int k = 0; k < length; k++ ) {
@@ -236,7 +242,7 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
             if ( value < 0 ) {
                 return false;
             }
-            buffer[offset + k] = value;
+            bufferRef[offset + k] = value;
         }
         return true;
     }
@@ -359,27 +365,28 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
 
     /**
     Reads the rest of a flat scanline, whose first pixel is already in
-    `scanline`. As in Radiance, a pixel with r = g = b = 1 after the first one is
+    `scanlineRef`. As in Radiance, a pixel with r = g = b = 1 after the first one is
     an "old" run length encoded repeat count of the previous pixel (shifted by 8
     bits for each consecutive count).
     */
-    private static boolean readOldScanline(InputStream is, int[] scanline, int width)
+    /// BORROW: `scanlineRef`: valid during the call.
+    private static boolean readOldScanline(InputStream is, int[] scanlineRef, int width)
         throws Exception
     {
         int shift = 0;
         int x = 1;
         while ( x < width ) {
             int pixel = x * BYTES_PER_PIXEL;
-            if ( !readFully(is, scanline, pixel, BYTES_PER_PIXEL) ) {
+            if ( !readFully(is, scanlineRef, pixel, BYTES_PER_PIXEL) ) {
                 return false;
             }
-            if ( scanline[pixel + RED] == 1 && scanline[pixel + GREEN] == 1 && scanline[pixel + BLUE] == 1 ) {
-                long repeat = ((long)scanline[pixel + EXPONENT]) << shift;
+            if ( scanlineRef[pixel + RED] == 1 && scanlineRef[pixel + GREEN] == 1 && scanlineRef[pixel + BLUE] == 1 ) {
+                long repeat = ((long)scanlineRef[pixel + EXPONENT]) << shift;
                 if ( shift > 24 || repeat > width - x ) {
                     return false;
                 }
                 for ( ; repeat > 0; repeat-- ) {
-                    System.arraycopy(scanline, (x - 1) * BYTES_PER_PIXEL, scanline, x * BYTES_PER_PIXEL, BYTES_PER_PIXEL);
+                    System.arraycopy(scanlineRef, (x - 1) * BYTES_PER_PIXEL, scanlineRef, x * BYTES_PER_PIXEL, BYTES_PER_PIXEL);
                     x++;
                 }
                 shift += 8;
@@ -392,14 +399,15 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
         return true;
     }
 
-    private static boolean readScanline(InputStream is, int[] scanline, int width)
+    /// BORROW: `scanlineRef`: valid during the call.
+    private static boolean readScanline(InputStream is, int[] scanlineRef, int width)
         throws Exception
     {
         if ( width < MINIMUM_ENCODED_SCANLINE_LENGTH || width > MAXIMUM_ENCODED_SCANLINE_LENGTH ) {
-            if ( !readFully(is, scanline, 0, BYTES_PER_PIXEL) ) {
+            if ( !readFully(is, scanlineRef, 0, BYTES_PER_PIXEL) ) {
                 return false;
             }
-            return readOldScanline(is, scanline, width);
+            return readOldScanline(is, scanlineRef, width);
         }
 
         int[] start = new int[BYTES_PER_PIXEL];
@@ -408,8 +416,8 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
         }
         if ( start[0] != 2 || start[1] != 2 || (start[2] & 0x80) != 0 ) {
             // Not run length encoded by component: a flat (or old) scanline
-            System.arraycopy(start, 0, scanline, 0, BYTES_PER_PIXEL);
-            return readOldScanline(is, scanline, width);
+            System.arraycopy(start, 0, scanlineRef, 0, BYTES_PER_PIXEL);
+            return readOldScanline(is, scanlineRef, width);
         }
         if ( ((start[2] << 8) | start[3]) != width ) {
             return false;
@@ -430,7 +438,7 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
                         return false;
                     }
                     for ( int k = 0; k < count; k++ ) {
-                        scanline[(x++) * BYTES_PER_PIXEL + i] = value;
+                        scanlineRef[(x++) * BYTES_PER_PIXEL + i] = value;
                     }
                 }
                 else {
@@ -443,7 +451,7 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
                         if ( value < 0 ) {
                             return false;
                         }
-                        scanline[(x++) * BYTES_PER_PIXEL + i] = value;
+                        scanlineRef[(x++) * BYTES_PER_PIXEL + i] = value;
                     }
                 }
             }
@@ -458,6 +466,7 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
     class can read
     @throws Exception when the stream fails
     */
+    /// OWN (return): new object; the caller holds it.
     public static RGBImageFloatUncompressed importRgbe(InputStream is)
         throws Exception
     {
@@ -468,11 +477,13 @@ public class ImagePersistenceRgbe extends FilePersistenceElement
         int width = size[0];
         int height = size[1];
 
+        /// OWN: used only in this method, returned to the caller.
         RGBImageFloatUncompressed image = new RGBImageFloatUncompressed();
         if ( !image.initNoFill(width, height) ) {
             return null;
         }
 
+        /// OWN: used only in this method; released at its end.
         int[] scanline = new int[BYTES_PER_PIXEL * width];
         for ( int y = 0; y < height; y++ ) {
             if ( !readScanline(is, scanline, width) ) {

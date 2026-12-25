@@ -25,7 +25,8 @@ public interface MidiOutputPort
 
     /**
     Sends a message at a time of the clock, or at once when the time passed
-    @param message its status and its numbers, a byte each
+    @param messageRef its status and its numbers, a byte each
     */
-    void send(byte[] message, double time);
+    /// BORROW: `messageRef`: valid during the call.
+    void send(byte[] messageRef, double time);
 }

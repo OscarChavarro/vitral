@@ -25,16 +25,20 @@ public class _Treap<T> {
     public static class Node<T> {
         private final T value;
         private final int priority;
-        private Node<T> parent;
-        private Node<T> left;
-        private Node<T> right;
+        /// ARENA: node of the same treap; released in `_Treap.remove`.
+        private Node<T> parentRef;
+        /// ARENA: node of the same treap; released in `_Treap.remove`.
+        private Node<T> leftRef;
+        /// ARENA: node of the same treap; released in `_Treap.remove`.
+        private Node<T> rightRef;
 
-        public Node(T value, int priority, Node<T> parent) {
+        /// ARENA: `parentRef`: node of this treap; released with the treap.
+        public Node(T value, int priority, Node<T> parentRef) {
             this.value = value;
             this.priority = priority;
-            this.parent = parent;
-            left = null;
-            right = null;
+            this.parentRef = parentRef;
+            leftRef = null;
+            rightRef = null;
         }
 
         public T getValue() {
@@ -45,31 +49,38 @@ public class _Treap<T> {
             return priority;
         }
 
+        /// ARENA (return): node of the same treap; released in `_Treap.remove`.
         public Node<T> getParent() {
-            return parent;
+            return parentRef;
         }
 
-        public void setParent(Node<T> value) {
-            parent = value;
+        /// ARENA: `valueRef`: node of the same treap; released in `_Treap.remove`.
+        public void setParent(Node<T> valueRef) {
+            parentRef = valueRef;
         }
 
+        /// ARENA (return): node of the same treap; released in `_Treap.remove`.
         public Node<T> getLeft() {
-            return left;
+            return leftRef;
         }
 
-        public void setLeft(Node<T> value) {
-            left = value;
+        /// ARENA: `valueRef`: node of the same treap; released in `_Treap.remove`.
+        public void setLeft(Node<T> valueRef) {
+            leftRef = valueRef;
         }
 
+        /// ARENA (return): node of the same treap; released in `_Treap.remove`.
         public Node<T> getRight() {
-            return right;
+            return rightRef;
         }
 
-        public void setRight(Node<T> value) {
-            right = value;
+        /// ARENA: `valueRef`: node of the same treap; released in `_Treap.remove`.
+        public void setRight(Node<T> valueRef) {
+            rightRef = valueRef;
         }
     }
 
+    /// OWN: root of the tree; every node is released in `remove` or `clear`.
     private Node<T> root;
     private final Random random;
 
@@ -83,18 +94,22 @@ public class _Treap<T> {
     }
 
     /** The sequence must not be empty. */
+    /// ARENA (return): node of this treap, null when there is none; released with the treap.
     public Node<T> first() {
         return leftmost(root);
     }
 
     /** Null for the last node. */
-    public Node<T> next(Node<T> start) {
-        Node<T> node = start;
-        if (node.getRight() != null)
-            return leftmost(node.getRight());
-        while (node.getParent() != null && node == node.getParent().getRight())
-            node = node.getParent();
-        return node.getParent();
+    /// BORROW: `startRef`: valid during the call.
+    /// ARENA (return): node of this treap, null when there is none; released with the treap.
+    public Node<T> next(Node<T> startRef) {
+        /// ARENA: node of this treap; released with the treap.
+        Node<T> nodeRef = startRef;
+        if (nodeRef.getRight() != null)
+            return leftmost(nodeRef.getRight());
+        while (nodeRef.getParent() != null && nodeRef == nodeRef.getParent().getRight())
+            nodeRef = nodeRef.getParent();
+        return nodeRef.getParent();
     }
 
     /**
@@ -102,14 +117,17 @@ public class _Treap<T> {
     end. It must also be true for all the ones that follow it. It is the search of the leaf
     position of section [SEID1996].5.2.
     */
+    /// ARENA (return): node of this treap; released with the treap.
     public Node<T> add(T value, BiPredicate<T, T> goesBefore) {
-        Node<T> parent = null;
+        /// BORROW: `nodeRef`; valid in this method.
+        Node<T> parentRef = null;
         boolean atLeft = false;
-        for (Node<T> node = root; node != null; node = atLeft ? node.getLeft() : node.getRight()) {
-            parent = node;
-            atLeft = goesBefore.test(value, node.getValue());
+        /// ARENA: `nodeRef`: node of this treap; released with the treap.
+        for (Node<T> nodeRef = root; nodeRef != null; nodeRef = atLeft ? nodeRef.getLeft() : nodeRef.getRight()) {
+            parentRef = nodeRef;
+            atLeft = goesBefore.test(value, nodeRef.getValue());
         }
-        return addLeaf(value, parent, atLeft);
+        return addLeaf(value, parentRef, atLeft);
     }
 
     /**
@@ -117,13 +135,16 @@ public class _Treap<T> {
     section [SEID1996].5.3: when the node already has a left subtree, the leaf position is at the
     end of the right spine of that subtree.
     */
-    public Node<T> addBefore(T value, Node<T> position) {
-        if (position.getLeft() == null)
-            return addLeaf(value, position, true);
-        Node<T> previous = position.getLeft();
-        while (previous.getRight() != null)
-            previous = previous.getRight();
-        return addLeaf(value, previous, false);
+    /// ARENA: `positionRef`: node of this treap; released with the treap.
+    /// ARENA (return): node of this treap; released with the treap.
+    public Node<T> addBefore(T value, Node<T> positionRef) {
+        if (positionRef.getLeft() == null)
+            return addLeaf(value, positionRef, true);
+        /// ARENA: node of this treap; released with the treap.
+        Node<T> previousRef = positionRef.getLeft();
+        while (previousRef.getRight() != null)
+            previousRef = previousRef.getRight();
+        return addLeaf(value, previousRef, false);
     }
 
     /**
@@ -131,6 +152,7 @@ public class _Treap<T> {
     is rotated down until it is a leaf, and then it is clipped. At each rotation, the child with
     the larger priority goes up (section [SEID1996].5.2).
     */
+    /// OWN: `node`: released by the callee.
     public void remove(Node<T> node) {
         while (node.getLeft() != null || node.getRight() != null) {
             if (node.getRight() == null || (node.getLeft() != null && node.getLeft().getPriority() > node.getRight().getPriority()))
@@ -141,40 +163,48 @@ public class _Treap<T> {
         replaceChild(node.getParent(), node, null);
     }
 
-    private static <T> Node<T> leftmost(Node<T> start) {
-        Node<T> node = start;
-        while (node.getLeft() != null)
-            node = node.getLeft();
-        return node;
+    /// ARENA: `startRef`: node of this treap; released with the treap.
+    /// ARENA (return): node of this treap; released with the treap.
+    private static <T> Node<T> leftmost(Node<T> startRef) {
+        /// ARENA: node of this treap; released with the treap.
+        Node<T> nodeRef = startRef;
+        while (nodeRef.getLeft() != null)
+            nodeRef = nodeRef.getLeft();
+        return nodeRef;
     }
 
     /**
     Second part of an insertion, from sections [SEID1996].2 and [SEID1996].5.2: the new leaf is
     rotated up while its parent has a smaller priority.
     */
-    private Node<T> addLeaf(T value, Node<T> parent, boolean atLeft) {
-        Node<T> node = new Node<>(value, random.nextInt(), parent);
-        if (parent == null)
+    /// ARENA: `parentRef`: node of this treap; released with the treap.
+    /// ARENA (return): node of this treap; released with the treap.
+    private Node<T> addLeaf(T value, Node<T> parentRef, boolean atLeft) {
+        /// OWN: linked to the tree of this treap; released with the treap.
+        Node<T> node = new Node<>(value, random.nextInt(), parentRef);
+        if (parentRef == null)
             root = node;
         else if (atLeft)
-            parent.setLeft(node);
+            parentRef.setLeft(node);
         else
-            parent.setRight(node);
+            parentRef.setRight(node);
 
         while (node.getParent() != null && node.getParent().getPriority() < node.getPriority())
             rotateUp(node);
         return node;
     }
 
-    private void replaceChild(Node<T> parent, Node<T> child, Node<T> replacement) {
-        if (parent == null)
-            root = replacement;
-        else if (parent.getLeft() == child)
-            parent.setLeft(replacement);
+    /// ARENA: `parentRef`, `replacementRef`: node of this treap; released with the treap.
+    /// BORROW: `childRef`: valid during the call.
+    private void replaceChild(Node<T> parentRef, Node<T> childRef, Node<T> replacementRef) {
+        if (parentRef == null)
+            root = replacementRef;
+        else if (parentRef.getLeft() == childRef)
+            parentRef.setLeft(replacementRef);
         else
-            parent.setRight(replacement);
-        if (replacement != null)
-            replacement.setParent(parent);
+            parentRef.setRight(replacementRef);
+        if (replacementRef != null)
+            replacementRef.setParent(parentRef);
     }
 
     /**
@@ -182,20 +212,23 @@ public class _Treap<T> {
     [SEID1996].1. The nodes have a reference to their parent, that the operations with handles need
     (section [SEID1996].5.3).
     */
-    private void rotateUp(Node<T> node) {
-        Node<T> parent = node.getParent();
-        Node<T> moved = node == parent.getLeft() ? node.getRight() : node.getLeft();
+    /// ARENA: `nodeRef`: node of this treap; released with the treap.
+    private void rotateUp(Node<T> nodeRef) {
+        /// ARENA: node of this treap; released with the treap.
+        Node<T> parentRef = nodeRef.getParent();
+        /// ARENA: node of this treap; released with the treap.
+        Node<T> movedRef = nodeRef == parentRef.getLeft() ? nodeRef.getRight() : nodeRef.getLeft();
 
-        replaceChild(parent.getParent(), parent, node);
-        if (node == parent.getLeft()) {
-            parent.setLeft(moved);
-            node.setRight(parent);
+        replaceChild(parentRef.getParent(), parentRef, nodeRef);
+        if (nodeRef == parentRef.getLeft()) {
+            parentRef.setLeft(movedRef);
+            nodeRef.setRight(parentRef);
         } else {
-            parent.setRight(moved);
-            node.setLeft(parent);
+            parentRef.setRight(movedRef);
+            nodeRef.setLeft(parentRef);
         }
-        if (moved != null)
-            moved.setParent(parent);
-        parent.setParent(node);
+        if (movedRef != null)
+            movedRef.setParent(parentRef);
+        parentRef.setParent(nodeRef);
     }
 }

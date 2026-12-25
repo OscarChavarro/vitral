@@ -82,10 +82,11 @@ public final class Halton
     }
 
     /** Writes the getDimension() coordinates of point index (unsigned 32 bits) into x */
-    public void getPoint(int index, double[] x)
+    /// BORROW: `xRef`: valid during the call.
+    public void getPoint(int index, double[] xRef)
     {
         for ( int i = 0; i < dimension; i++ ) {
-            x[i] = getCoordinate(index, i);
+            xRef[i] = getCoordinate(index, i);
         }
     }
 }

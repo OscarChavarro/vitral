@@ -16,31 +16,32 @@ public class Voxelization {
     (i.e. meshes and polylines) this method is usually inefficient, and
     for that cases voxelization should be explicit, and overload this method.
     Current method is usually well behaved for basic solid models.
-    Note that `reporter` can be null.
+    Note that `reporterRef` can be null.
     @param geometry
     @param vv
     @param M
-    @param reporter
+    @param reporterRef
     */
+    /// BORROW: `reporterRef`: valid during the call.
     public static void doVoxelization(
         Geometry geometry,
         VoxelVolume vv,
         Matrix4x4d M,
-        ProgressMonitor reporter)
+        ProgressMonitor reporterRef)
     {
         if ( geometry instanceof TriangleMesh ) {
             TriangleMeshVoxelization.doVoxelization(
-                (TriangleMesh)geometry, vv, M, reporter);
+                (TriangleMesh)geometry, vv, M, reporterRef);
             return;
         }
         if ( geometry instanceof TriangleMeshGroup ) {
             TriangleMeshGroupVoxelization.doVoxelization(
-                (TriangleMeshGroup)geometry, vv, M, reporter);
+                (TriangleMeshGroup)geometry, vv, M, reporterRef);
             return;
         }
         if ( geometry instanceof FunctionalExplicitSurface ) {
             FunctionalExplicitSurfaceVoxelization.doVoxelization(
-                (FunctionalExplicitSurface)geometry, vv, M, reporter);
+                (FunctionalExplicitSurface)geometry, vv, M, reporterRef);
             return;
         }
 
@@ -48,6 +49,7 @@ public class Voxelization {
         int ny = vv.getYSize();
         int nz = vv.getZSize();
         int nmax;
+        /// OWN: used only in this method; released at its end.
         double minmax[] = geometry.getMinMax();
         double greaterScale, sx, sy, sz;
 
@@ -70,13 +72,13 @@ public class Voxelization {
         Vector3Dd p;
         Vector3Dd transformedP;
 
-        if ( reporter != null ) {
-            reporter.begin();
+        if ( reporterRef != null ) {
+            reporterRef.begin();
         }
         for ( x = 0; x < nx; x++ ) {
             for ( y = 0; y < ny; y++ ) {
-                if ( reporter != null ) {
-                    reporter.update(0, nx*ny, x*ny);
+                if ( reporterRef != null ) {
+                    reporterRef.update(0, nx*ny, x*ny);
                 }
                 for ( z = 0; z < nz; z++ ) {
                     p = vv.getVoxelPosition(x, y, z);
@@ -90,8 +92,8 @@ public class Voxelization {
                 }
             }
         }
-        if ( reporter != null ) {
-            reporter.end();
+        if ( reporterRef != null ) {
+            reporterRef.end();
         }
     }
 }

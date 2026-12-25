@@ -60,14 +60,15 @@ final class _Reader3dsChunk
     static final int ID_COLOR_BYTES = 0x0011;
     static final int ID_PERCENTAGE = 0x0030;
 
-    private final PersistenceElement data;
+    /// BORROW: data of the caller being read; must outlive this chunk.
+    private final PersistenceElement dataRef;
     private final int id;
     /** The position after the chunk, within the chunk that holds it. */
     private final long end;
 
     private _Reader3dsChunk(PersistenceElement data, int id, long end)
     {
-        this.data = data;
+        this.dataRef = data;
         this.id = id;
         this.end = end;
     }
@@ -77,52 +78,59 @@ final class _Reader3dsChunk
     @param limit the position where the chunk that holds it ends: a chunk
     longer than its holder ends with it
     */
-    static _Reader3dsChunk read(PersistenceElement data, long limit)
+    /// BORROW: `dataRef`: data of the caller; the chunk read keeps it, so it must outlive the
+    /// chunk.
+    static _Reader3dsChunk read(PersistenceElement dataRef, long limit)
         throws IOException
     {
-        try ( PersistenceLabel label = data.startLabel(_Reader3dsChunk.TYPE,
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(_Reader3dsChunk.TYPE,
             "header") ) {
-            long start = data.position();
-            int id = data.readUInt16LE();
-            long length = data.readUInt32LE();
+            long start = dataRef.position();
+            int id = dataRef.readUInt16LE();
+            long length = dataRef.readUInt32LE();
             long end = Math.max(start + HEADER_SIZE,
                 Math.min(start + length, limit));
-            return new _Reader3dsChunk(data, id, end);
+            return new _Reader3dsChunk(dataRef, id, end);
         }
     }
 
     /** The chunk at the start of the data, which ends with them. */
-    static _Reader3dsChunk readMain(PersistenceElement data)
+    /// BORROW: `dataRef`: data of the caller; the chunk read keeps it, so it must outlive the
+    /// chunk.
+    static _Reader3dsChunk readMain(PersistenceElement dataRef)
         throws IOException
     {
-        long length = data.length();
-        if ( data.position() != 0 ) {
-            data.seek(0);
+        long length = dataRef.length();
+        if ( dataRef.position() != 0 ) {
+            dataRef.seek(0);
         }
-        return read(data, length < 0 ? Long.MAX_VALUE : length);
+        return read(dataRef, length < 0 ? Long.MAX_VALUE : length);
     }
 
     /** True when the rest of the content holds the header of a sub-chunk. */
     boolean hasSubChunk() throws IOException
     {
-        return data.position() + HEADER_SIZE <= end;
+        return dataRef.position() + HEADER_SIZE <= end;
     }
 
     /** Reads the header of the next sub-chunk. */
     _Reader3dsChunk nextSubChunk() throws IOException
     {
-        return read(data, end);
+        return read(dataRef, end);
     }
 
     /** The number of bytes of the chunk that are still to be read. */
     long remaining() throws IOException
     {
-        return end - data.position();
+        return end - dataRef.position();
     }
 
+    /// BORROW (return): data being read, owned by the caller of the reader.
     public PersistenceElement getData()
     {
-        return data;
+        return dataRef;
     }
 
     public int getId()

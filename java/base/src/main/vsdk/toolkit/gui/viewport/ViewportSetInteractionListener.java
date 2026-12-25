@@ -10,11 +10,12 @@ public interface ViewportSetInteractionListener
     /**
     The user clicked the title of the selected viewport: the menu to change its
     projection location should be presented.
-    @param viewport the viewport whose title was clicked
+    @param viewportRef the viewport whose title was clicked
     @param x horizontal position where the menu should appear, in pixels of
     the viewport set area (origin at its upper left corner)
     @param y vertical position where the menu should appear, in the same
     coordinates: just below the title
     */
-    void projectionLocationMenuRequested(Viewport viewport, int x, int y);
+    /// BORROW: `viewportRef`: valid during the call.
+    void projectionLocationMenuRequested(Viewport viewportRef, int x, int y);
 }

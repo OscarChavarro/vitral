@@ -30,12 +30,13 @@ import vsdk.toolkit.io.geometry.vtk.WriterVtk;
 public class EnvironmentPersistence extends FilePersistenceElement {
 
     /**
-    Sends a warning to `messages`, or to the log when there is no list.
+    Sends a warning to `messagesRef`, or to the log when there is no list.
     */
-    private static void reportWarning(ArrayList<String> messages, String text)
+    /// BORROW: `messagesRef`: valid during the call.
+    private static void reportWarning(ArrayList<String> messagesRef, String text)
     {
-        if ( messages != null ) {
-            messages.add(text);
+        if ( messagesRef != null ) {
+            messagesRef.add(text);
             return;
         }
         Logger.reportMessage("EnvironmentPersistence", Logger.WARNING,
@@ -48,8 +49,10 @@ public class EnvironmentPersistence extends FilePersistenceElement {
     @throws IOException when it cannot be read, or is compressed and
     cannot be inflated
     */
+    /// OWN (return): new element; the caller holds it.
     private static PersistenceElement openWrl(String path) throws IOException
     {
+        /// OWN: used only in this method, handed to `compressed`, returned to the caller.
         FilePersistenceElement file;
         try {
             file = new FilePersistenceElement(new File(path),
@@ -63,6 +66,7 @@ public class EnvironmentPersistence extends FilePersistenceElement {
         }
         // Inflated whole before reading, so a corrupt stream is found before
         // anything is added to the scene
+        /// OWN: used only in this method; released at its end.
         GzipPersistenceElement gzip = GzipPersistenceElement.of(file);
         ByteArrayOutputStream inflated = new ByteArrayOutputStream();
         try {
@@ -87,17 +91,21 @@ public class EnvironmentPersistence extends FilePersistenceElement {
     @throws IOException when it cannot be read or has an error, with the
     first error and its line; nothing is added to the scene then
     */
-    private static void importWrl(File sceneFile, SimpleScene scene,
-        ArrayList<String> messages) throws IOException
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during
+    /// the import.
+    /// BORROW: `messagesRef`: valid during the call.
+    private static void importWrl(File sceneFile, SimpleScene sceneRef,
+        ArrayList<String> messagesRef) throws IOException
     {
         String path = sceneFile.getAbsolutePath();
+        /// OWN: used only in this method after the import.
         PersistenceElement source = openWrl(path);
         WrlFileResourceProvider provider = new WrlFileResourceProvider();
         ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
         boolean read;
         try {
             read = PersistenceWrl.importEnvironment(source, path, provider,
-                scene, diagnostics);
+                sceneRef, diagnostics);
         }
         finally {
             source.close();
@@ -110,7 +118,7 @@ public class EnvironmentPersistence extends FilePersistenceElement {
             }
         }
         for ( int i = 0; i < diagnostics.size(); i++ ) {
-            reportWarning(messages, sceneFile.getName() + ": " +
+            reportWarning(messagesRef, sceneFile.getName() + ": " +
                 diagnostics.get(i).toString());
         }
     }
@@ -118,94 +126,103 @@ public class EnvironmentPersistence extends FilePersistenceElement {
     /**
     As the overload with messages, with the warnings sent to the log
     */
+    /// BORROW: `inoutSceneRef`: scene of the caller, which receives the imported elements; valid
+    /// during the import.
     public static void
-    importEnvironment(File inSceneFileFd, SimpleScene inoutScene)
+    importEnvironment(File inSceneFileFd, SimpleScene inoutSceneRef)
         throws Exception
     {
-        importEnvironment(inSceneFileFd, inoutScene, null);
+        importEnvironment(inSceneFileFd, inoutSceneRef, null);
     }
 
     /**
-    Adds the contents of a scene file to `inoutScene`, by its extension:
+    Adds the contents of a scene file to `inoutSceneRef`, by its extension:
     obj, 3ds, gts, ply, ase, vtk, bin, and VRML 97 (`.wrl`, and `.wrl.gz`
     or `.wrz` compressed with gzip; a `.wrl` compressed with gzip is read
     too).
-    @param messages when not null, receives the warnings of the reading,
+    @param messagesRef when not null, receives the warnings of the reading,
     one per text (VRML: each with its line); when null, they go to the log
     @throws IOException when a VRML file can not be read or has an error;
     the scene is then left as it was
     */
+    /// BORROW: `inoutSceneRef`: scene of the caller, which receives the imported elements; valid
+    /// during the import.
+    /// BORROW: `messagesRef`: valid during the call.
     public static void
-    importEnvironment(File inSceneFileFd, SimpleScene inoutScene,
-        ArrayList<String> messages)
+    importEnvironment(File inSceneFileFd, SimpleScene inoutSceneRef,
+        ArrayList<String> messagesRef)
         throws Exception
     {
         String type = extractExtensionFromFile(inSceneFileFd).toLowerCase();
 
         if ( type.equals("obj") ) {
-            ReaderObj.importEnvironment(inSceneFileFd, inoutScene);
+            ReaderObj.importEnvironment(inSceneFileFd, inoutSceneRef);
         }
         else if ( type.equals("3ds") ) {
             String pathname = inSceneFileFd.getParentFile().getAbsolutePath();
             String sourcename = inSceneFileFd.getName();
+            /// OWN: `source`: used only in this method; released at its end.
             try ( FilePersistenceElement source =
                 new FilePersistenceElement(inSceneFileFd) ) {
                 Reader3ds.importEnvironment(source, pathname, sourcename,
-                    inoutScene);
+                    inoutSceneRef);
             }
         }
         else if ( type.equals("gts") ) {
-            ReaderGts.importEnvironment(inSceneFileFd, inoutScene);
+            ReaderGts.importEnvironment(inSceneFileFd, inoutSceneRef);
         }
         else if ( type.equals("ply") ) {
-            ReaderPly.importEnvironment(inSceneFileFd, inoutScene);
+            ReaderPly.importEnvironment(inSceneFileFd, inoutSceneRef);
         }
         else if ( type.equals("ase") ) {
-            ReaderAse.importEnvironment(inSceneFileFd, inoutScene);
+            ReaderAse.importEnvironment(inSceneFileFd, inoutSceneRef);
         }
         else if ( type.equals("wrl") || type.equals("wrz") ||
                   (type.equals("gz") &&
                    inSceneFileFd.getName().toLowerCase().endsWith(".wrl.gz")) ) {
-            importWrl(inSceneFileFd, inoutScene, messages);
+            importWrl(inSceneFileFd, inoutSceneRef, messagesRef);
         }
         else if ( type.equals("vtk") ) {
-            ReaderVtk.importEnvironment(inSceneFileFd, inoutScene);
+            ReaderVtk.importEnvironment(inSceneFileFd, inoutSceneRef);
         }
         else if ( type.equals("bin") ) {
-            ReaderBinNeedForSpeed.importEnvironment(inSceneFileFd, inoutScene);
+            ReaderBinNeedForSpeed.importEnvironment(inSceneFileFd, inoutSceneRef);
         }
         else {
-            reportWarning(messages, inSceneFileFd.getName() +
+            reportWarning(messagesRef, inSceneFileFd.getName() +
                 ": unsupported scene extension");
         }
     }
 
+    /// BORROW: `inSceneRef`: valid during the call.
     public static void
-    exportEnvironmentObj(OutputStream inOutputStream, SimpleScene inScene)
+    exportEnvironmentObj(OutputStream inOutputStream, SimpleScene inSceneRef)
         throws Exception
     {
-        WriterObj.exportEnvironment(inOutputStream, inScene);
+        WriterObj.exportEnvironment(inOutputStream, inSceneRef);
     }
 
+    /// BORROW: `inSceneRef`: valid during the call.
     public static void
-    exportEnvironmentGts(OutputStream inOutputStream, SimpleScene inScene)
+    exportEnvironmentGts(OutputStream inOutputStream, SimpleScene inSceneRef)
         throws Exception
     {
-        WriterGts.exportEnvironment(inOutputStream, inScene);
+        WriterGts.exportEnvironment(inOutputStream, inSceneRef);
     }
 
     /**
     The scene as VRML 97, with the default `WrlExportConfiguration`; losses
     go to the log
     */
+    /// BORROW: `inSceneRef`: valid during the call.
     public static void
-    exportEnvironmentWrl(OutputStream inOutputStream, SimpleScene inScene)
+    exportEnvironmentWrl(OutputStream inOutputStream, SimpleScene inSceneRef)
         throws Exception
     {
         FilePersistenceElement destination =
             new FilePersistenceElement(inOutputStream);
         ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
-        PersistenceWrl.exportEnvironment(destination, inScene,
+        PersistenceWrl.exportEnvironment(destination, inSceneRef,
             new WrlExportConfiguration(), diagnostics);
         destination.flush();
         for ( int i = 0; i < diagnostics.size(); i++ ) {
@@ -214,10 +231,11 @@ public class EnvironmentPersistence extends FilePersistenceElement {
         }
     }
 
+    /// BORROW: `inSceneRef`: valid during the call.
     public static void
-    exportEnvironmentVtk(OutputStream inOutputStream, SimpleScene inScene)
+    exportEnvironmentVtk(OutputStream inOutputStream, SimpleScene inSceneRef)
         throws Exception
     {
-        WriterVtk.exportEnvironment(inOutputStream, inScene);
+        WriterVtk.exportEnvironment(inOutputStream, inSceneRef);
     }
 }

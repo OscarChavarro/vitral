@@ -111,20 +111,23 @@ public class PolyhedralBoundedSolidNumericPolicy
             coplanarDotTol, unitIntervalTol);
     }
 
-    public static ToleranceContext forSolid(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    public static ToleranceContext forSolid(PolyhedralBoundedSolid solidRef)
     {
-        return fromScale(estimateSolidScale(solid));
+        return fromScale(estimateSolidScale(solidRef));
     }
 
-    public static ToleranceContext forSolids(PolyhedralBoundedSolid a,
-                                             PolyhedralBoundedSolid b)
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    public static ToleranceContext forSolids(PolyhedralBoundedSolid aRef,
+                                             PolyhedralBoundedSolid bRef)
     {
-        return fromScale(Math.max(estimateSolidScale(a), estimateSolidScale(b)));
+        return fromScale(Math.max(estimateSolidScale(aRef), estimateSolidScale(bRef)));
     }
 
-    public static ToleranceContext forFace(_PolyhedralBoundedSolidFace face)
+    /// BORROW: `faceRef`: valid during the call.
+    public static ToleranceContext forFace(_PolyhedralBoundedSolidFace faceRef)
     {
-        return fromScale(estimateFaceScale(face));
+        return fromScale(estimateFaceScale(faceRef));
     }
 
     public static ToleranceContext forPoints(ArrayList<Vector3Dd> points)
@@ -143,13 +146,15 @@ public class PolyhedralBoundedSolidNumericPolicy
         return scale;
     }
 
-    private static double estimateSolidScale(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    private static double estimateSolidScale(PolyhedralBoundedSolid solidRef)
     {
-        if ( solid == null ) {
+        if ( solidRef == null ) {
             return DEFAULT_SCALE;
         }
 
-        double[] minMax = solid.getMinMax();
+        /// OWN: used only in this method; released at its end.
+        double[] minMax = solidRef.getMinMax();
         if ( minMax == null || minMax.length < 6 ) {
             return DEFAULT_SCALE;
         }
@@ -157,9 +162,10 @@ public class PolyhedralBoundedSolidNumericPolicy
                             minMax[3], minMax[4], minMax[5]);
     }
 
-    private static double estimateFaceScale(_PolyhedralBoundedSolidFace face)
+    /// BORROW: `faceRef`: valid during the call.
+    private static double estimateFaceScale(_PolyhedralBoundedSolidFace faceRef)
     {
-        if ( face == null || face.getBoundariesList() == null ) {
+        if ( faceRef == null || faceRef.getBoundariesList() == null ) {
             return DEFAULT_SCALE;
         }
 
@@ -173,17 +179,19 @@ public class PolyhedralBoundedSolidNumericPolicy
 
         int i;
         int j;
-        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
-            if ( loop == null ) {
+        for ( i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(i);
+            if ( loopRef == null ) {
                 continue;
             }
-            for ( j = 0; j < loop.getHalfEdgesList().size(); j++ ) {
-                _PolyhedralBoundedSolidHalfEdge he = loop.getHalfEdgesList().get(j);
-                if ( he == null || he.getStartingVertex() == null ) {
+            for ( j = 0; j < loopRef.getHalfEdgesList().size(); j++ ) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge heRef = loopRef.getHalfEdgesList().get(j);
+                if ( heRef == null || heRef.getStartingVertex() == null ) {
                     continue;
                 }
-                Vector3Dd p = he.getStartingVertex().getPosition();
+                Vector3Dd p = heRef.getStartingVertex().getPosition();
                 if ( p == null ) {
                     continue;
                 }
@@ -280,10 +288,11 @@ public class PolyhedralBoundedSolidNumericPolicy
         return Vector3Dd.distance(a, b) > context.bigEpsilon();
     }
 
-    public static int testPointInside(_PolyhedralBoundedSolidFace face, Vector3Dd point,
+    /// BORROW: `faceRef`: valid during the call.
+    public static int testPointInside(_PolyhedralBoundedSolidFace faceRef, Vector3Dd point,
                                       ToleranceContext context)
     {
-        return face.testPointInside(point, context.bigEpsilon());
+        return faceRef.testPointInside(point, context.bigEpsilon());
     }
 
     public static boolean vectorsColinear(Vector3Dd a, Vector3Dd b,

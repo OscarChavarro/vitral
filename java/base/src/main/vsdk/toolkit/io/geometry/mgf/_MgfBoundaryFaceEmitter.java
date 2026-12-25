@@ -59,13 +59,14 @@ public final class _MgfBoundaryFaceEmitter {
     /**
     Emits a face.
     @param numberOfVertices number of vertices of the face
-    @param localPoints its vertices in the local frame, counterclockwise seen
+    @param localPointsRef its vertices in the local frame, counterclockwise seen
     from the outside of the (not reversed) surface
-    @param mgfNormals vertex normals in MGF coordinates (oriented as the not
+    @param mgfNormalsRef vertex normals in MGF coordinates (oriented as the not
     reversed surface; a null vector for none), or null for no normals
     @return the MGF error code
     */
-    public int emitFace(int numberOfVertices, Vector3Dd[] localPoints, Vector3Dd[] mgfNormals, _MgfReaderState state)
+    /// BORROW: `localPointsRef`, `mgfNormalsRef`, `stateRef`: valid during the call.
+    public int emitFace(int numberOfVertices, Vector3Dd[] localPointsRef, Vector3Dd[] mgfNormalsRef, _MgfReaderState stateRef)
     {
         if ( numberOfVertices < 3 || numberOfVertices > MAXIMUM_FACE_VERTICES ) {
             return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
@@ -90,69 +91,76 @@ public final class _MgfBoundaryFaceEmitter {
             int k = reversed ? numberOfVertices - 1 - i : i;
             String name = "_bv" + i;
             vertexEntity.set(1, name);
-            int errorCode = _MgfEntityControl.mgfHandle(vertexEntity, state);
+            int errorCode = _MgfEntityControl.mgfHandle(vertexEntity, stateRef);
             if ( errorCode != MgfError.MGF_OK ) {
                 return errorCode;
             }
-            Vector3Dd point = toMgfPoint(localPoints[k]);
+            Vector3Dd point = toMgfPoint(localPointsRef[k]);
             pointEntity.set(1, _MgfTessellationMath.formatFloat(point.x()));
             pointEntity.set(2, _MgfTessellationMath.formatFloat(point.y()));
             pointEntity.set(3, _MgfTessellationMath.formatFloat(point.z()));
-            errorCode = _MgfEntityControl.mgfHandle(pointEntity, state);
+            errorCode = _MgfEntityControl.mgfHandle(pointEntity, stateRef);
             if ( errorCode != MgfError.MGF_OK ) {
                 return errorCode;
             }
-            if ( mgfNormals != null && !_MgfTessellationMath.isNull(mgfNormals[k], 0.0) ) {
+            if ( mgfNormalsRef != null && !_MgfTessellationMath.isNull(mgfNormalsRef[k], 0.0) ) {
                 double sign = reversed ? -1.0 : 1.0;
-                normalEntity.set(1, _MgfTessellationMath.formatFloat(sign * mgfNormals[k].x()));
-                normalEntity.set(2, _MgfTessellationMath.formatFloat(sign * mgfNormals[k].y()));
-                normalEntity.set(3, _MgfTessellationMath.formatFloat(sign * mgfNormals[k].z()));
-                errorCode = _MgfEntityControl.mgfHandle(normalEntity, state);
+                normalEntity.set(1, _MgfTessellationMath.formatFloat(sign * mgfNormalsRef[k].x()));
+                normalEntity.set(2, _MgfTessellationMath.formatFloat(sign * mgfNormalsRef[k].y()));
+                normalEntity.set(3, _MgfTessellationMath.formatFloat(sign * mgfNormalsRef[k].z()));
+                errorCode = _MgfEntityControl.mgfHandle(normalEntity, stateRef);
                 if ( errorCode != MgfError.MGF_OK ) {
                     return errorCode;
                 }
             }
             faceEntity.add(name);
         }
-        return _MgfEntityControl.mgfHandle(faceEntity, state);
+        return _MgfEntityControl.mgfHandle(faceEntity, stateRef);
     }
 
     /**
     Collects the vertices of the outer loop of face number `faceIndex` of
-    `solid` (in the list of faces), in their order.
+    `solidRef` (in the list of faces), in their order.
     @return the number of vertices (at most `maximumVertices`), or -1 if the
     face has holes or more vertices
     */
-    public static int faceVertices(PolyhedralBoundedSolid solid, int faceIndex, Vector3Dd[] localPoints, int maximumVertices)
+    /// BORROW: `solidRef`, `localPointsRef`: valid during the call.
+    public static int faceVertices(PolyhedralBoundedSolid solidRef, int faceIndex, Vector3Dd[] localPointsRef, int maximumVertices)
     {
-        _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(faceIndex);
-        if ( face.getBoundariesList().size() != 1 ) {
+        /// BORROW: result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(faceIndex);
+        if ( faceRef.getBoundariesList().size() != 1 ) {
             return -1;
         }
-        _PolyhedralBoundedSolidHalfEdge start = face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
-        _PolyhedralBoundedSolidHalfEdge he = start;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge startRef = faceRef.getBoundariesList().get(0).getBoundaryStartHalfEdge();
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge heRef = startRef;
         int count = 0;
         do {
             if ( count >= maximumVertices ) {
                 return -1;
             }
-            localPoints[count++] = he.getStartingVertex().getPosition();
-            he = he.next();
-        } while ( he != start );
+            localPointsRef[count++] = heRef.getStartingVertex().getPosition();
+            heRef = heRef.next();
+        } while ( heRef != startRef );
         return count;
     }
 
     /**
     @return the normal (Newell's method, not normalized) of a polygon
     */
-    public static Vector3Dd polygonNormal(int numberOfVertices, Vector3Dd[] points)
+    /// BORROW: `pointsRef`: valid during the call.
+    public static Vector3Dd polygonNormal(int numberOfVertices, Vector3Dd[] pointsRef)
     {
         double x = 0.0;
         double y = 0.0;
         double z = 0.0;
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            Vector3Dd a = points[i];
-            Vector3Dd b = points[(i + 1) % numberOfVertices];
+            Vector3Dd a = pointsRef[i];
+            Vector3Dd b = pointsRef[(i + 1) % numberOfVertices];
             x += (a.y() - b.y()) * (a.z() + b.z());
             y += (a.z() - b.z()) * (a.x() + b.x());
             z += (a.x() - b.x()) * (a.y() + b.y());
@@ -161,16 +169,17 @@ public final class _MgfBoundaryFaceEmitter {
     }
 
     /**
-    @return the area of the faces of `solid` that emitSolid emits with
+    @return the area of the faces of `solidRef` that emitSolid emits with
     `model` (in the units of the solid: the frame of the emitter does not
     change areas)
     */
-    public static double emittedArea(PolyhedralBoundedSolid solid, _MgfSurfaceNormalModel model, double epsilon)
+    /// BORROW: `solidRef`: valid during the call.
+    public static double emittedArea(PolyhedralBoundedSolid solidRef, _MgfSurfaceNormalModel model, double epsilon)
     {
         Vector3Dd[] points = new Vector3Dd[MAXIMUM_FACE_VERTICES];
         double area = 0.0;
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            int numberOfVertices = faceVertices(solid, i, points, MAXIMUM_FACE_VERTICES);
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            int numberOfVertices = faceVertices(solidRef, i, points, MAXIMUM_FACE_VERTICES);
             if ( numberOfVertices < 3 ) {
                 continue;
             }
@@ -189,16 +198,17 @@ public final class _MgfBoundaryFaceEmitter {
     }
 
     /**
-    Emits the faces of `solid` selected by `model`, with the vertex normals
+    Emits the faces of `solidRef` selected by `model`, with the vertex normals
     it gives.
     @return the MGF error code
     */
-    public int emitSolid(PolyhedralBoundedSolid solid, _MgfSurfaceNormalModel model, _MgfReaderState state, double epsilon)
+    /// BORROW: `solidRef`, `stateRef`: valid during the call.
+    public int emitSolid(PolyhedralBoundedSolid solidRef, _MgfSurfaceNormalModel model, _MgfReaderState stateRef, double epsilon)
     {
         Vector3Dd[] points = new Vector3Dd[MAXIMUM_FACE_VERTICES];
         Vector3Dd[] normals = new Vector3Dd[MAXIMUM_FACE_VERTICES];
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            int numberOfVertices = faceVertices(solid, i, points, MAXIMUM_FACE_VERTICES);
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            int numberOfVertices = faceVertices(solidRef, i, points, MAXIMUM_FACE_VERTICES);
             if ( numberOfVertices < 3 ) {
                 return MgfError.MGF_ERROR_ILLEGAL_ARGUMENT_VALUE;
             }
@@ -210,14 +220,15 @@ public final class _MgfBoundaryFaceEmitter {
             if ( !model.selectsFace(centroid, polygonNormal(numberOfVertices, points), epsilon) ) {
                 continue;
             }
-            Vector3Dd[] faceNormals = null;
+            /// BORROW: array `normals`; valid in this method.
+            Vector3Dd[] faceNormalsRef = null;
             if ( model.hasVertexNormals() ) {
                 for ( int k = 0; k < numberOfVertices; k++ ) {
                     normals[k] = toMgfDirection(model.vertexNormal(points[k], epsilon));
                 }
-                faceNormals = normals;
+                faceNormalsRef = normals;
             }
-            int errorCode = emitFace(numberOfVertices, points, faceNormals, state);
+            int errorCode = emitFace(numberOfVertices, points, faceNormalsRef, stateRef);
             if ( errorCode != MgfError.MGF_OK ) {
                 return errorCode;
             }

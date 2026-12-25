@@ -249,25 +249,26 @@ public class PolygonMesh extends Surface {
     Point, normal (interpolated from the vertex normals when there are any)
     and texture coordinates of the hit at `t` on face `face`.
     */
-    private void fillDetail(Ray ray, double t, int face, boolean normalReversed, RayHit hit)
+    /// BORROW: `hitRef`: valid during the call.
+    private void fillDetail(Ray ray, double t, int face, boolean normalReversed, RayHit hitRef)
     {
-        if ( hit == null || !hit.needsAnySurfaceData() ) {
+        if ( hitRef == null || !hitRef.needsAnySurfaceData() ) {
             return;
         }
-        hit.beginDetailEvaluation();
+        hitRef.beginDetailEvaluation();
         Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
-        if ( hit.needsPoint() ) {
-            hit.setPoint(p);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if ( hitRef.needsPoint() ) {
+            hitRef.setPoint(p);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         ArrayList<Double> weights = new ArrayList<Double>();
-        boolean interpolate = (hit.needsNormal() && hasNormals()) ||
-            (hit.needsTextureCoordinates() && hasUvs());
+        boolean interpolate = (hitRef.needsNormal() && hasNormals()) ||
+            (hitRef.needsTextureCoordinates() && hasUvs());
         if ( interpolate ) {
             meanValueWeights(face, p, weights);
         }
         ArrayList<Integer> indexes = faces.get(face);
-        if ( hit.needsNormal() ) {
+        if ( hitRef.needsNormal() ) {
             Vector3Dd normal = faceNormals.get(face);
             if ( hasNormals() ) {
                 Vector3Dd sum = new Vector3Dd(0, 0, 0);
@@ -277,11 +278,11 @@ public class PolygonMesh extends Surface {
                 normal = sum.length() > 0 ? sum.normalized() : normal;
             }
             if ( normal.length() > 0 && Double.isFinite(normal.length()) ) {
-                hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
-                hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                hitRef.setNormal(normalReversed ? normal.multiply(-1) : normal);
+                hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
-        if ( hit.needsTextureCoordinates() && hasUvs() ) {
+        if ( hitRef.needsTextureCoordinates() && hasUvs() ) {
             double u = 0;
             double v = 0;
             for ( int i = 0; i < indexes.size(); i++ ) {
@@ -289,9 +290,9 @@ public class PolygonMesh extends Surface {
                 v += uvs.get(indexes.get(i)).y() * weights.get(i);
             }
             if ( Double.isFinite(u) && Double.isFinite(v) ) {
-                hit.setU(u);
-                hit.setV(v);
-                hit.markDetailAvailable(RayHit.DETAIL_UV);
+                hitRef.setU(u);
+                hitRef.setV(v);
+                hitRef.markDetailAvailable(RayHit.DETAIL_UV);
             }
         }
     }
@@ -511,6 +512,7 @@ public class PolygonMesh extends Surface {
         return valid;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry()
     {
@@ -518,26 +520,28 @@ public class PolygonMesh extends Surface {
             solid, creaseAngle);
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         RayHit local = new RayHit();
         RayFirstHitStatus status = queryFirstHit(inRay,
             new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
-            outHit != null ? outHit : local);
+            outHitRef != null ? outHitRef : local);
         return status == RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outHit)
+    public void doExtraInformation(Ray inRay, double inT, RayHit outHitRef)
     {
-        if ( outHit == null || !valid ) {
+        if ( outHitRef == null || !valid ) {
             return;
         }
         double[] t = {0};
         int face = getFaceNear(inRay, inT, t);
         if ( face >= 0 ) {
-            fillDetail(inRay, t[0], face, false, outHit);
+            fillDetail(inRay, t[0], face, false, outHitRef);
         }
     }
 
@@ -607,14 +611,15 @@ public class PolygonMesh extends Surface {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit result, RayBoundary boundary)
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit resultRef, RayBoundary boundaryRef)
     {
-        if ( result != null ) {
-            result.clear();
+        if ( resultRef != null ) {
+            resultRef.clear();
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary());
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary());
         }
         RayFirstHitStatus status = validateQuery(ray, query);
         if ( status != RayFirstHitStatus.Hit ) {
@@ -636,26 +641,27 @@ public class PolygonMesh extends Surface {
         if ( !Double.isFinite(bestT) ) {
             return RayFirstHitStatus.Indeterminate;
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary(bestT, this, false, best));
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary(bestT, this, false, best));
         }
-        if ( result != null ) {
-            result.setHitDistance(bestT);
-            if ( result.shouldStoreRay() ) {
-                result.setRay(ray.withT(bestT));
+        if ( resultRef != null ) {
+            resultRef.setHitDistance(bestT);
+            if ( resultRef.shouldStoreRay() ) {
+                resultRef.setRay(ray.withT(bestT));
             }
-            fillDetail(ray, bestT, best, false, result);
+            fillDetail(ray, bestT, best, false, resultRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit)
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef)
     {
-        if ( hit != null ) {
-            hit.clear();
+        if ( hitRef != null ) {
+            hitRef.clear();
         }
-        if ( hit == null || boundary.getGeometry() != this ||
+        if ( hitRef == null || boundary.getGeometry() != this ||
              boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() >= faces.size() ||
              !Double.isFinite(boundary.getT()) ) {
             return RayFirstHitStatus.InvalidInput;
@@ -673,11 +679,11 @@ public class PolygonMesh extends Surface {
         if ( !faceHit(face, ray, boundary.getT(), boundary.getT(), t) ) {
             return RayFirstHitStatus.Miss;
         }
-        hit.setHitDistance(t[0]);
-        if ( hit.shouldStoreRay() ) {
-            hit.setRay(ray.withT(t[0]));
+        hitRef.setHitDistance(t[0]);
+        if ( hitRef.shouldStoreRay() ) {
+            hitRef.setRay(ray.withT(t[0]));
         }
-        fillDetail(ray, t[0], face, boundary.isNormalReversed(), hit);
+        fillDetail(ray, t[0], face, boundary.isNormalReversed(), hitRef);
         return RayFirstHitStatus.Hit;
     }
 
@@ -696,9 +702,11 @@ public class PolygonMesh extends Surface {
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double[] m = new double[6];
         m[0] = minimum.x();
         m[1] = minimum.y();
@@ -726,6 +734,7 @@ public class PolygonMesh extends Surface {
     not valid, has no faces or is not an oriented 2-manifold (with or
     without border)
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
         if ( !valid || faces.size() == 0 ) {

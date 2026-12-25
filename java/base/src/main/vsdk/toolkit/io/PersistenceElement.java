@@ -80,7 +80,8 @@ public interface PersistenceElement extends AutoCloseable
     /** A byte: false when it is zero. */
     boolean readBoolean() throws IOException;
 
-    void readBytes(byte[] buffer, int offset, int length) throws IOException;
+    /// BORROW: `bufferRef`: valid during the call.
+    void readBytes(byte[] bufferRef, int offset, int length) throws IOException;
 
     /**
     Reads exactly `size` bytes and returns them as text, each byte as the
@@ -105,7 +106,8 @@ public interface PersistenceElement extends AutoCloseable
     The bytes up to the next of the separators (ISO-8859-1). The separator
     is read and dropped.
     */
-    String readAsciiToken(byte[] separators) throws IOException;
+    /// BORROW: `separatorsRef`: valid during the call.
+    String readAsciiToken(byte[] separatorsRef) throws IOException;
 
     void writeInt8(int value) throws IOException;
 
@@ -131,7 +133,8 @@ public interface PersistenceElement extends AutoCloseable
 
     void writeBoolean(boolean value) throws IOException;
 
-    void writeBytes(byte[] buffer, int offset, int length) throws IOException;
+    /// BORROW: `bufferRef`: valid during the call.
+    void writeBytes(byte[] bufferRef, int offset, int length) throws IOException;
 
     /** The UTF-8 encoding of the text and a null character. */
     void writeAsciiString(String text) throws IOException;
@@ -155,6 +158,7 @@ public interface PersistenceElement extends AutoCloseable
     @return the label to give to `endLabel`; `PersistenceLabel.NONE` when
     the implementation ignores labels
     */
+    /// BORROW (return): label owned by this element, or the shared `NONE`; valid until `endLabel`.
     default PersistenceLabel startLabel(Class<?> type, String name)
     {
         return startLabel(type.getTypeName(), name);
@@ -166,13 +170,15 @@ public interface PersistenceElement extends AutoCloseable
     @param typeName the name of the type of the entity: a qualified class
     name, or a name of the file format
     */
+    /// BORROW (return): label owned by this element, or the shared `NONE`; valid until `endLabel`.
     default PersistenceLabel startLabel(String typeName, String name)
     {
         return PersistenceLabel.NONE;
     }
 
     /** Ends a label given by `startLabel`, and the ones started after it. */
-    default void endLabel(PersistenceLabel label)
+    /// BORROW: `labelRef`: valid during the call.
+    default void endLabel(PersistenceLabel labelRef)
     {
     }
 

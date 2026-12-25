@@ -6,12 +6,18 @@ import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.Galerki
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.Interaction;
 
 public final class OrientedGatherer implements ClusterLeafOperation {
-    private Interaction link;
-    private ColorRgbCell[] sourceRadiance;
+    /// ARENA: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
+    private Interaction linkRef;
+    /// BORROW: array of the caller; valid during the cluster traversal.
+    private ColorRgbCell[] sourceRadianceRef;
 
-    public OrientedGatherer(Interaction inLink, ColorRgbCell[] inSourceRadiance) {
-        link = inLink;
-        sourceRadiance = inSourceRadiance;
+    /// ARENA: `inLinkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
+    /// BORROW: `inSourceRadianceRef`: kept in attribute `sourceRadianceRef` (see its owner).
+    public OrientedGatherer(Interaction inLinkRef, ColorRgbCell[] inSourceRadianceRef) {
+        linkRef = inLinkRef;
+        sourceRadianceRef = inSourceRadianceRef;
     }
 
     /**
@@ -21,15 +27,16 @@ surface, taking into account the projected area of the receiver
 towards the midpoint of the source, ignoring visibility in the receiver
 cluster
 */
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call.
     @Override
     public void apply(
-        GalerkinElement galerkinElement,
-        GalerkinState galerkinState,
+        GalerkinElement galerkinElementRef,
+        GalerkinState galerkinStateRef,
         double epsilon)
     {
-        double areaFactor = ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElement, epsilon) /
-                            (0.25 * link.getReceiverElement().getArea());
+        double areaFactor = ClusterTraversalStrategy.surfaceProjectedAreaToSamplePoint(galerkinElementRef, epsilon) /
+                            (0.25 * linkRef.getReceiverElement().getArea());
 
-        ClusterTraversalStrategy.isotropicGatherRadiance(galerkinElement, areaFactor, link, sourceRadiance);
+        ClusterTraversalStrategy.isotropicGatherRadiance(galerkinElementRef, areaFactor, linkRef, sourceRadianceRef);
     }
 }

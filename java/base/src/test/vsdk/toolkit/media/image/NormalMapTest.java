@@ -179,7 +179,7 @@ class NormalMapTest
         for ( int i = 0; i < expected.length; i++ ) {
             assertThat(image.getPixel(i, 0)).hasToString(expected[i]);
             assertThat(imageWithAlpha.getPixelRgb(i, 0)).hasToString(expected[i]);
-            assertThat(imageWithAlpha.getPixel(i, 0).a & 0xFF).isEqualTo(255);
+            assertThat(imageWithAlpha.getPixel(i, 0).getA() & 0xFF).isEqualTo(255);
         }
     }
 
@@ -199,9 +199,9 @@ class NormalMapTest
         // Assert
         for ( int i = 0; i < expected.length; i++ ) {
             final RGBPixel pixel = image.getPixel(i, 0);
-            assertThat((double)(pixel.r & 0xFF)).isCloseTo(expected[i], within(1.0));
-            assertThat(pixel.g).isEqualTo(pixel.r);
-            assertThat(pixel.b).isEqualTo(pixel.r);
+            assertThat((double)(pixel.getR() & 0xFF)).isCloseTo(expected[i], within(1.0));
+            assertThat(pixel.getG()).isEqualTo(pixel.getR());
+            assertThat(pixel.getB()).isEqualTo(pixel.getR());
             assertThat(imageWithAlpha.getPixelRgb(i, 0)).hasToString(pixel.toString());
         }
     }

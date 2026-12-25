@@ -16,9 +16,10 @@ public class WidgetMenuItem extends WidgetMenuElement
         return isSeparatorFlag;
     }
 
-    public WidgetMenuItem(Widget c)
+    /// BORROW: `cRef`: kept in attribute `contextRef` (see its owner).
+    public WidgetMenuItem(Widget cRef)
     {
-        context = c;
+        contextRef = cRef;
         name = null;
         commandName = null;
         isSeparatorFlag = false;

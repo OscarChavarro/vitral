@@ -57,10 +57,13 @@ counterpart.
 */
 public final class GalerkinSolver {
     private final GalerkinState state;
+    /// OWN: part of this object; released with it, or in `GalerkinSolver.deleteGatheringStrategy`.
     private GatheringStrategy gatheringStrategy; // Chosen by initialize from the clustering option
     // The top-level nodes of the cluster and scene hierarchies, as occluder candidates
     private final GalerkinCandidateList clusterWorld;
     private final GalerkinCandidateList sceneWorld;
+    /// OWN: part of this object; released with it, or in
+    /// `GalerkinSolver.deleteVisibilityWorkspace`.
     private GalerkinVisibilityWorkspace visibilityWorkspace; // The serial solver's
     // The direct potentials bound when the caller gives none: zero for every face
     private final GalerkinDirectPotentials noDirectPotentials;
@@ -78,9 +81,8 @@ public final class GalerkinSolver {
     Releases the solve: the counterpart of the C++ destructor
     */
     public void destroy() {
-        if ( state.getClusteringStrategy() == GalerkinClusteringStrategy.Z_VISIBILITY ) {
-            ScratchVisibilityStrategy.scratchTerminate(state);
-        }
+        // Without condition: the strategy can change after `initialize`
+        ScratchVisibilityStrategy.scratchTerminate(state);
         destroyClusters();
         deleteTopLevelElements();
         deleteGatheringStrategy();
@@ -96,15 +98,18 @@ public final class GalerkinSolver {
     and the basis before the first top-level element) and, read only, its
     elements and statistics
     */
+    /// BORROW (return): attribute `state`.
     public GalerkinState getState() {
         return state;
     }
 
     /** Binds the faces of the solve; the table is borrowed */
-    public void setFaces(GalerkinFaceTable faces) {
-        state.setFaces(faces);
+    /// BORROW: `facesRef`: kept in attribute `facesRef` (see its owner).
+    public void setFaces(GalerkinFaceTable facesRef) {
+        state.setFaces(facesRef);
     }
 
+    /// BORROW (return): result of `GalerkinState.getFaces`.
     public GalerkinFaceTable getFaces() {
         return state.getFaces();
     }
@@ -121,14 +126,7 @@ public final class GalerkinSolver {
 
     /** Deletes the top-level element of a face, if it has one */
     public void destroyTopLevelElement(int faceIndex) {
-        if ( faceIndex < 0 || faceIndex >= state.getNumberOfTopLevelElements() ) {
-            return;
-        }
-        GalerkinElement element = state.topLevelElementOrNull(faceIndex);
-        if ( element != null ) {
-            state.setTopLevelElement(faceIndex, null);
-            element.destroy();
-        }
+        state.deleteTopLevelElement(faceIndex);
     }
 
     /**
@@ -142,8 +140,9 @@ public final class GalerkinSolver {
     }
 
     /** Binds the geometry hierarchies, read by initialize; the table is borrowed */
-    public void setGeometries(GalerkinGeometryTable geometries) {
-        state.setGeometries(geometries);
+    /// BORROW: `geometriesRef`: kept in attribute `geometriesRef` (see its owner).
+    public void setGeometries(GalerkinGeometryTable geometriesRef) {
+        state.setGeometries(geometriesRef);
     }
 
     /** The radiometric summary of the faces; may be updated between iterations */
@@ -156,12 +155,13 @@ public final class GalerkinSolver {
     table is borrowed and may be rewritten between iterations. null (the
     default) stands for a zero potential on every face
     */
-    public void setDirectPotentials(GalerkinDirectPotentials directPotentials) {
-        if ( directPotentials == null ) {
+    /// BORROW: `directPotentialsRef`: kept in attribute `directPotentialsRef` (see its owner).
+    public void setDirectPotentials(GalerkinDirectPotentials directPotentialsRef) {
+        if ( directPotentialsRef == null ) {
             bindNoDirectPotentials();
         }
         else {
-            state.setDirectPotentials(directPotentials);
+            state.setDirectPotentials(directPotentialsRef);
         }
     }
 
@@ -170,8 +170,9 @@ public final class GalerkinSolver {
     refinement reads the potentials of every solve, importance-driven or not
     */
     private void bindNoDirectPotentials() {
-        final GalerkinFaceTable faces = state.getFaces();
-        noDirectPotentials.setNumberOfFaces(faces != null ? faces.getNumberOfFaces() : 0);
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+        final GalerkinFaceTable facesRef = state.getFaces();
+        noDirectPotentials.setNumberOfFaces(facesRef != null ? facesRef.getNumberOfFaces() : 0);
         noDirectPotentials.setMaximums(0.0, 0.0);
         state.setDirectPotentials(noDirectPotentials);
     }
@@ -181,14 +182,17 @@ public final class GalerkinSolver {
     solver with it, which the solver owns: null asks the query for a new
     one. The parallel Jacobi workers ask the query for their own
     */
-    public void setVisibility(GalerkinVisibilityQuery visibility, GalerkinVisibilityWorkspace serialWorkspace) {
+    /// BORROW: `visibilityRef`: kept in attribute `visibilityRef` (see its owner).
+    /// OWN: `serialWorkspace`: ownership passes to this solver; released with it, or at once
+    /// when there is no visibility query.
+    public void setVisibility(GalerkinVisibilityQuery visibilityRef, GalerkinVisibilityWorkspace serialWorkspace) {
         state.setVisibility(null, null);
         deleteVisibilityWorkspace();
-        if ( visibility == null ) {
+        if ( visibilityRef == null ) {
             return;
         }
-        visibilityWorkspace = serialWorkspace != null ? serialWorkspace : visibility.newWorkspace();
-        state.setVisibility(visibility, visibilityWorkspace);
+        visibilityWorkspace = serialWorkspace != null ? serialWorkspace : visibilityRef.newWorkspace();
+        state.setVisibility(visibilityRef, visibilityWorkspace);
     }
 
     private void deleteVisibilityWorkspace() {
@@ -210,17 +214,18 @@ public final class GalerkinSolver {
     of an importance-driven one
     */
     private void initializeFace(int faceIndex) {
-        GalerkinElement element = state.topLevelElement(faceIndex);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this method.
+        GalerkinElement elementRef = state.topLevelElement(faceIndex);
         final boolean shooting = state.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL;
         if ( state.getUseConstantRadiance() != 0 ) {
             if ( shooting ) {
-                element.getUnShotRadiance()[0].set(element.getRadiance()[0].subtract(state.getConstantRadiance()));
+                elementRef.getUnShotRadiance()[0].set(elementRef.getRadiance()[0].subtract(state.getConstantRadiance()));
             }
         }
         else {
-            element.getRadiance()[0].set(element.getEd());
+            elementRef.getRadiance()[0].set(elementRef.getEd());
             if ( shooting ) {
-                element.getUnShotRadiance()[0].set(element.getRadiance()[0]);
+                elementRef.getUnShotRadiance()[0].set(elementRef.getRadiance()[0]);
             }
         }
 
@@ -230,11 +235,11 @@ public final class GalerkinSolver {
                 case GAUSS_SEIDEL:
                 case JACOBI:
                 case PARALLEL_JACOBI:
-                    element.setPotential(potential);
+                    elementRef.setPotential(potential);
                     break;
                 case SOUTH_WELL:
-                    element.setPotential(potential);
-                    element.setUnShotPotential(potential);
+                    elementRef.setPotential(potential);
+                    elementRef.setUnShotPotential(potential);
                     break;
                 default:
                     Logger.reportMessage(this, Logger.FATAL_ERROR, "initializeFace", "Invalid iteration method");
@@ -249,13 +254,14 @@ public final class GalerkinSolver {
     private void buildWorlds() {
         clusterWorld.clear();
         sceneWorld.clear();
-        final GalerkinGeometryTable geometries = state.getGeometries();
-        if ( geometries != null ) {
-            final ArrayList<Integer> clusterNodes = geometries.getClusterWorld();
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this method.
+        final GalerkinGeometryTable geometriesRef = state.getGeometries();
+        if ( geometriesRef != null ) {
+            final ArrayList<Integer> clusterNodes = geometriesRef.getClusterWorld();
             for ( int i = 0; i < clusterNodes.size(); i++ ) {
                 clusterWorld.addNode(clusterNodes.get(i));
             }
-            final ArrayList<Integer> sceneNodes = geometries.getSceneWorld();
+            final ArrayList<Integer> sceneNodes = geometriesRef.getSceneWorld();
             for ( int i = 0; i < sceneNodes.size(); i++ ) {
                 sceneWorld.addNode(sceneNodes.get(i));
             }
@@ -264,12 +270,7 @@ public final class GalerkinSolver {
     }
 
     private void destroyClusters() {
-        if ( state.getTopCluster() != null ) {
-            // The whole cluster hierarchy, the top cluster included (not its surface elements)
-            ClusterCreationStrategy.destroyClusterHierarchy(state.getTopCluster());
-            state.setTopCluster(null);
-        }
-        state.clearClusterElements();
+        state.deleteClusters();
     }
 
     /**
@@ -279,8 +280,9 @@ public final class GalerkinSolver {
     order, and chooses the gathering strategy
     */
     public void initialize() {
-        final GalerkinFaceTable faces = state.getFaces();
-        if ( faces == null || state.getVisibility() == null ) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+        final GalerkinFaceTable facesRef = state.getFaces();
+        if ( facesRef == null || state.getVisibility() == null ) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "initialize", "faces and visibility must be bound first");
             return;
         }
@@ -313,8 +315,8 @@ public final class GalerkinSolver {
             state.setAmbientRadiance(new ColorRgb(averageRadiance.getR(), averageRadiance.getG(), averageRadiance.getB()));
         }
 
-        for ( int k = 0; k < faces.getNumberOfOrderedFaces(); k++ ) {
-            final int face = faces.getFaceInOrder(k);
+        for ( int k = 0; k < facesRef.getNumberOfOrderedFaces(); k++ ) {
+            final int face = facesRef.getFaceInOrder(k);
             if ( face >= state.getNumberOfTopLevelElements() || state.topLevelElementOrNull(face) == null ) {
                 createTopLevelElement(face);
             }
@@ -323,9 +325,10 @@ public final class GalerkinSolver {
 
         destroyClusters();
         buildWorlds();
-        final GalerkinGeometryTable geometries = state.getGeometries();
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this method.
+        final GalerkinGeometryTable geometriesRef = state.getGeometries();
         state.setTopCluster(ClusterCreationStrategy.createClusterHierarchy(
-            geometries != null ? geometries.getClusterRoot() : -1, state));
+            geometriesRef != null ? geometriesRef.getClusterRoot() : -1, state));
 
         // A scratch software renderer for the operations on clusters
         if ( state.getClusteringStrategy() == GalerkinClusteringStrategy.Z_VISIBILITY ) {
@@ -378,9 +381,8 @@ public final class GalerkinSolver {
     is destroyed or destroyTopLevelElement
     */
     public void terminate() {
-        if ( state.getClusteringStrategy() == GalerkinClusteringStrategy.Z_VISIBILITY ) {
-            ScratchVisibilityStrategy.scratchTerminate(state);
-        }
+        // Without condition: the strategy can change after `initialize`
+        ScratchVisibilityStrategy.scratchTerminate(state);
         destroyClusters();
         clusterWorld.clear();
         sceneWorld.clear();
@@ -407,6 +409,8 @@ public final class GalerkinSolver {
     }
 
     /** The top-level element of a face, or null */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     public GalerkinElement getTopLevelElement(int faceIndex) {
         if ( faceIndex < 0 || faceIndex >= state.getNumberOfTopLevelElements() ) {
             return null;
@@ -415,6 +419,8 @@ public final class GalerkinSolver {
     }
 
     /** The top cluster of the solve, or null without clusters */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     public GalerkinElement getTopCluster() {
         return state.getTopCluster();
     }
@@ -429,11 +435,12 @@ public final class GalerkinSolver {
     by the face when the ambient option is on (for display only)
     */
     public ColorRgb getDisplayRadiance(int faceIndex) {
-        final GalerkinElement element = state.topLevelElement(faceIndex);
+        /// BORROW: result of `GalerkinState.topLevelElement`; valid in this method.
+        final GalerkinElement elementRef = state.topLevelElement(faceIndex);
         if ( state.getUseAmbientRadiance() != 0 ) {
-            return element.getRd().multiply(state.getAmbientRadiance()).add(element.getRadiance()[0].toColorRgb());
+            return elementRef.getRd().multiply(state.getAmbientRadiance()).add(elementRef.getRadiance()[0].toColorRgb());
         }
-        return element.getRadiance()[0].toColorRgb();
+        return elementRef.getRadiance()[0].toColorRgb();
     }
 
     /**
@@ -453,12 +460,14 @@ public final class GalerkinSolver {
             vv[0] = uv.y();
         }
 
-        final GalerkinElement topLevelElement = GalerkinElement.fromFaceIndex(state, faceIndex);
-        final GalerkinElement leaf = topLevelElement.regularLeafAtPoint(uu, vv);
-        final ColorRgb radiance = GalerkinBasis.radianceAtPoint(leaf, leaf.getRadiance(), uu[0], vv[0]);
+        /// BORROW: result of `GalerkinElement.fromFaceIndex`; valid in this method.
+        final GalerkinElement topLevelElementRef = GalerkinElement.fromFaceIndex(state, faceIndex);
+        /// BORROW: result of `GalerkinElement.regularLeafAtPoint`; valid in this method.
+        final GalerkinElement leafRef = topLevelElementRef.regularLeafAtPoint(uu, vv);
+        final ColorRgb radiance = GalerkinBasis.radianceAtPoint(leafRef, leafRef.getRadiance(), uu[0], vv[0]);
 
         if ( state.getUseAmbientRadiance() != 0 ) {
-            final ColorRgbCell reflectivity = topLevelElement.getRd();
+            final ColorRgbCell reflectivity = topLevelElementRef.getRd();
             final ColorRgb ambient = state.getAmbientRadiance();
             return new ColorRgb(radiance.getR() + reflectivity.getR() * ambient.getR(),
                                 radiance.getG() + reflectivity.getG() * ambient.getG(),

@@ -39,9 +39,10 @@ public class CsgMembershipCode {
         for (long i=0;i<expression.getOperandCount();++i) {
             final int operandDepth=i==0 ? depth : depth+1;
             if (operandDepth>=MAXIMUM_DEPTH) return false;
-            final CsgExpression child=expression.getOperand(i).getChildExpression();
-            if (child != null) {
-                if (!compileNode(child,operandDepth)) return false;
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+            final CsgExpression childRef=expression.getOperand(i).getChildExpression();
+            if (childRef != null) {
+                if (!compileNode(childRef,operandDepth)) return false;
             }
             else addCode(leafCount++);
             if (i>0) addCode(code);

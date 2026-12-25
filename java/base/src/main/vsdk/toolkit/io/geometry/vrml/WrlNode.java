@@ -11,7 +11,8 @@ interface declarations; any node body may hold PROTO and ROUTE statements
 (`USE`): it belongs to the `WrlDocument`, which deletes it.
 */
 public class WrlNode {
-    private WrlNodeType type;
+    /// BORROW: built-in type, or the type inside a `WrlPrototype`, which must outlive this node.
+    private WrlNodeType typeRef;
 
     private String defName;
 
@@ -23,9 +24,11 @@ public class WrlNode {
 
     private int line;
 
-    public WrlNode(WrlNodeType inType, String inDefName, ArrayList<WrlNodeField> inFields, ArrayList<WrlFieldDeclaration> inInterfaceDeclarations, ArrayList<WrlStatement> inStatements, int inLine)
+    /// BORROW: `inTypeRef`: built-in type, or the type inside a `WrlPrototype`; must outlive this
+    /// node.
+    public WrlNode(WrlNodeType inTypeRef, String inDefName, ArrayList<WrlNodeField> inFields, ArrayList<WrlFieldDeclaration> inInterfaceDeclarations, ArrayList<WrlStatement> inStatements, int inLine)
     {
-        this.type = inType;
+        this.typeRef = inTypeRef;
         this.defName = inDefName;
         this.fields = new ArrayList<WrlNodeField>(inFields);
         this.interfaceDeclarations = new ArrayList<WrlFieldDeclaration>(inInterfaceDeclarations);
@@ -34,14 +37,15 @@ public class WrlNode {
         
     }
 
+    /// BORROW (return): built-in type, or the type inside a `WrlPrototype`.
     public WrlNodeType getType()
     {
-        return type;
+        return typeRef;
     }
 
     public String getTypeName()
     {
-        return type.getName();
+        return typeRef.getName();
     }
 
     public boolean hasDefName()
@@ -75,6 +79,7 @@ public class WrlNode {
     /**
     The field written with that name (the last one, if written twice), or nullptr
     */
+    /// BORROW (return): field of this node; valid while it lives; null when not found.
     public WrlNodeField findField(String fieldName)
     {
         for ( int i = fields.size() - 1; i >= 0; i-- ) {
@@ -108,31 +113,43 @@ public class WrlNode {
     /**
     The declaration of a field of the type or of the node's own interface
     */
+    /// BORROW (return): declaration of the node or its type; valid while they live; null when not
+    /// found.
     public WrlFieldDeclaration findDeclaration(String fieldName)
     {
-        WrlFieldDeclaration declaration = type.findDeclaration(fieldName);
-        if ( declaration == null ) {
-            declaration = WrlNodeType.findIn(interfaceDeclarations, fieldName);
+        /// BORROW: result of `WrlNodeType.findDeclaration`, result of `WrlNodeType.findIn`; valid
+        /// in this method.
+        WrlFieldDeclaration declarationRef = typeRef.findDeclaration(fieldName);
+        if ( declarationRef == null ) {
+            declarationRef = WrlNodeType.findIn(interfaceDeclarations, fieldName);
         }
-        return declaration;
+        return declarationRef;
     }
 
+    /// BORROW (return): declaration of the node or its type; valid while they live; null when not
+    /// found.
     public WrlFieldDeclaration findEventIn(String eventName)
     {
-        WrlFieldDeclaration declaration = type.findEventIn(eventName);
-        if ( declaration == null ) {
-            declaration = WrlNodeType.findEventInIn(interfaceDeclarations, eventName);
+        /// BORROW: result of `WrlNodeType.findEventIn`, result of `WrlNodeType.findEventInIn`;
+        /// valid in this method.
+        WrlFieldDeclaration declarationRef = typeRef.findEventIn(eventName);
+        if ( declarationRef == null ) {
+            declarationRef = WrlNodeType.findEventInIn(interfaceDeclarations, eventName);
         }
-        return declaration;
+        return declarationRef;
     }
 
+    /// BORROW (return): declaration of the node or its type; valid while they live; null when not
+    /// found.
     public WrlFieldDeclaration findEventOut(String eventName)
     {
-        WrlFieldDeclaration declaration = type.findEventOut(eventName);
-        if ( declaration == null ) {
-            declaration = WrlNodeType.findEventOutIn(interfaceDeclarations, eventName);
+        /// BORROW: result of `WrlNodeType.findEventOut`, result of `WrlNodeType.findEventOutIn`;
+        /// valid in this method.
+        WrlFieldDeclaration declarationRef = typeRef.findEventOut(eventName);
+        if ( declarationRef == null ) {
+            declarationRef = WrlNodeType.findEventOutIn(interfaceDeclarations, eventName);
         }
-        return declaration;
+        return declarationRef;
     }
 
     /**
@@ -142,13 +159,15 @@ public class WrlNode {
     */
     public WrlFieldValue getValue(String fieldName)
     {
-        WrlNodeField field = findField(fieldName);
-        if ( field != null ) {
-            return field.getValue();
+        /// BORROW: result of `WrlNode.findField`; valid in this method.
+        WrlNodeField fieldRef = findField(fieldName);
+        if ( fieldRef != null ) {
+            return fieldRef.getValue();
         }
-        WrlFieldDeclaration declaration = findDeclaration(fieldName);
-        if ( declaration != null && declaration.hasValue() && !declaration.isMapped() ) {
-            return declaration.getValue();
+        /// BORROW: result of `WrlNode.findDeclaration`; valid in this method.
+        WrlFieldDeclaration declarationRef = findDeclaration(fieldName);
+        if ( declarationRef != null && declarationRef.hasValue() && !declarationRef.isMapped() ) {
+            return declarationRef.getValue();
         }
         return new WrlFieldValue();
     }

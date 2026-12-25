@@ -28,10 +28,10 @@ import vsdk.toolkit.environment.geometry.volume.Sphere;
 import vsdk.toolkit.environment.material.Material;
 
 public abstract class SceneSolid extends Entity implements RayCrossingBody {
+    /// BORROW: geometry that the queries read, or null: held by this body when it was given to
+    /// `setGeometry`, or by the caller of `setGeometryReference`. It has no `Ref` in its name
+    /// because the bodies of the applications (PovRay's `PovrayBody`) read it with this one.
     protected Geometry geometry;
-
-    /// False when the geometry is shared (see `setGeometryReference`)
-    private boolean ownsGeometry;
 
     private boolean geometryIsSphere;
 
@@ -176,11 +176,13 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     return side;
 }
 
-    private GeometryDistanceStatus queryDenotedSphere(Sphere[] sphere, boolean[] inverted, Matrix4x4d[] forward, Matrix4x4d[] inverse) {
-    final Geometry[] intrinsic ={null};
-    if (!queryDenotedSolid(intrinsic,inverted)) return GeometryDistanceStatus.Unsupported;
-    sphere[0]=intrinsic[0] instanceof Sphere ? (Sphere)intrinsic[0] : null;
-    if (sphere[0]==null) return GeometryDistanceStatus.Unsupported;
+    /// BORROW: `sphereRef`: valid during the call.
+    private GeometryDistanceStatus queryDenotedSphere(Sphere[] sphereRef, boolean[] inverted, Matrix4x4d[] forward, Matrix4x4d[] inverse) {
+    /// BORROW: geometry of this body, set by `queryDenotedSolid`; valid during this call.
+    final Geometry[] intrinsicRef ={null};
+    if (!queryDenotedSolid(intrinsicRef,inverted)) return GeometryDistanceStatus.Unsupported;
+    sphereRef[0]=intrinsicRef[0] instanceof Sphere ? (Sphere)intrinsicRef[0] : null;
+    if (sphereRef[0]==null) return GeometryDistanceStatus.Unsupported;
     final AffinePlacementStatus status=queryAffinePlacement(forward,inverse);
     if (status==AffinePlacementStatus.Invalid) return GeometryDistanceStatus.InvalidInput;
     if (status==AffinePlacementStatus.Unsupported) return GeometryDistanceStatus.Unsupported;
@@ -212,10 +214,11 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     equivalence and the boundary distances are computed from it.
     @return false when no such solid exists
     */
-    protected boolean queryDenotedSolid(Geometry[] intrinsic, boolean[] inverted) {
-    intrinsic[0] = null; inverted[0] = false;
+    /// BORROW: `intrinsicRef`: valid during the call.
+    protected boolean queryDenotedSolid(Geometry[] intrinsicRef, boolean[] inverted) {
+    intrinsicRef[0] = null; inverted[0] = false;
     if (!denotesPlacedGeometry() || geometry == null) return false;
-    intrinsic[0] = geometry;
+    intrinsicRef[0] = geometry;
     return true;
 }
 
@@ -253,9 +256,10 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
         !Double.isFinite(point.z()) || !Double.isFinite(tolerance) || tolerance<0)
         return GeometryContainment.InvalidInput;
-    final Sphere sphere =geometry instanceof Sphere ? (Sphere)geometry : null;
-    final GeometryContainment result=sphere!=null ?
-        classifyPlacedSphereCertified(sphere.getRadius(),forward,inverse,point,tolerance,128) :
+    /// BORROW: `geometry`; valid in this method.
+    final Sphere sphereRef =geometry instanceof Sphere ? (Sphere)geometry : null;
+    final GeometryContainment result=sphereRef!=null ?
+        classifyPlacedSphereCertified(sphereRef.getRadius(),forward,inverse,point,tolerance,128) :
         classifyPlacedSolidCertified(geometry,forward,point,tolerance);
     if (inverted && result==GeometryContainment.Inside) return GeometryContainment.Outside;
     if (inverted && result==GeometryContainment.Outside) return GeometryContainment.Inside;
@@ -264,7 +268,6 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     public SceneSolid() {
         this.geometry = null;
-        this.ownsGeometry = true;
         this.geometryIsSphere = false;
         this.geometryTestsBounds = false;
         this.name = "";
@@ -277,6 +280,7 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     public void setName(String n) { name = n; markModified(); }
 
+    /// BORROW (return): attribute `geometry`.
     @Override
     public Geometry getGeometry() { return geometry; }
 
@@ -286,9 +290,11 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     // Borrowed core solid only when scene-specific policies preserve it exactly.
     // Unknown subclasses must opt in explicitly; nullptr means not comparable.
+    /// BORROW (return): local `intrinsicRef`.
     public Geometry getSolidEquivalenceGeometry() {
-    final Geometry[] intrinsic ={null}; boolean[] inverted={false};
-    return queryDenotedSolid(intrinsic,inverted) && !inverted[0] ? intrinsic[0] : null;
+    /// BORROW: geometry of this body, set by `queryDenotedSolid`.
+    final Geometry[] intrinsicRef ={null}; boolean[] inverted={false};
+    return queryDenotedSolid(intrinsicRef,inverted) && !inverted[0] ? intrinsicRef[0] : null;
 }
 
     /**
@@ -296,10 +302,10 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     when replaced).
     @param g new geometry, or null
     */
+    /// OWN: `g`: ownership passes to this body; released when it is replaced, or with it.
     public void setGeometry(Geometry g) {
     // cpp deletes the previously owned geometry here; Java leaves it to the GC.
     geometry = g;
-    ownsGeometry = true;
     geometryIsSphere = geometry instanceof Sphere;
     geometryTestsBounds = SurfaceRayIntersection.testsBounds(geometry);
     markModified();
@@ -307,19 +313,21 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     /**
     Sets a geometry shared with other owners (i.e. a primitive instanced by
-    several bodies): this body does not delete it.
-    @param g shared geometry, or null
+    several bodies): this body does not delete it. If it is the geometry that
+    this body already owns, the body keeps its ownership.
+    @param gRef shared geometry, or null
     */
-    public void setGeometryReference(Geometry g) {
+    /// BORROW: `gRef`: geometry of another owner; must outlive this body or be replaced before.
+    public void setGeometryReference(Geometry gRef) {
     // cpp deletes the previously owned geometry here; Java leaves it to the GC.
-    geometry = g;
-    ownsGeometry = false;
+    geometry = gRef;
     geometryIsSphere = geometry instanceof Sphere;
     geometryTestsBounds = SurfaceRayIntersection.testsBounds(geometry);
     markModified();
 }
 
     /// The material reported with this body's ray crossings, or null
+    /// BORROW (return): material of the subclass; null here.
     public Material getSurfaceMaterial() { return null; }
 
     // Column-vector affine geometry-to-parent placement, including all layers.
@@ -335,10 +343,11 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
 
     // Result is in the parent coordinate system of this body.
     public void getWorldBounds(GeometryBounds result) {
-    Geometry shape = getGeometry();
-    if (shape == null) { result.setEmpty(); return; }
+    /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+    Geometry shapeRef = getGeometry();
+    if (shapeRef == null) { result.setEmpty(); return; }
     GeometryBounds local = new GeometryBounds();
-    shape.getBounds(local);
+    shapeRef.getBounds(local);
     result.assign(local.transformed(getAffinePlacement()));
 }
 
@@ -357,31 +366,37 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     // Inside/Outside only when the whole box lies strictly in the interior or
     // exterior of this body's solid; never Boundary.
     public GeometryContainment classifyWorldBoxCertified(GeometryBounds box) {
-    final Geometry[] intrinsic ={null}; boolean[] inverted={false};
-    if (!queryDenotedSolid(intrinsic,inverted)) return GeometryContainment.Unsupported;
+    /// BORROW: geometry of this body, set by `queryDenotedSolid`; valid during this call.
+    final Geometry[] intrinsicRef ={null}; boolean[] inverted={false};
+    if (!queryDenotedSolid(intrinsicRef,inverted)) return GeometryContainment.Unsupported;
     Matrix4x4d[] forward={new Matrix4x4d()},inverse={new Matrix4x4d()};
     final AffinePlacementStatus placement=queryAffinePlacement(forward,inverse);
     if (placement==AffinePlacementStatus.Invalid) return GeometryContainment.InvalidInput;
     if (placement==AffinePlacementStatus.Unsupported) return GeometryContainment.Unsupported;
     if (placement==AffinePlacementStatus.Indeterminate) return GeometryContainment.Indeterminate;
-    return classifyPlacedBoxCertified(intrinsic[0],inverted[0],inverse[0],box);
+    return classifyPlacedBoxCertified(intrinsicRef[0],inverted[0],inverse[0],box);
 }
 
-    public abstract boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit);
+    /// BORROW: `outHitRef`: valid during the call.
+    public abstract boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef);
 
     /**
     `doIntersectionFirstHit` with the scratch of the calling thread (see
     `Geometry.doIntersectionFirstHit(Ray, RayHit, RayQueryWorkspace)`). The
     default ignores the workspace.
-    @param workspace scratch of the calling thread, or null
+    @param workspaceRef scratch of the calling thread, or null
     */
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit,
-        RayQueryWorkspace workspace)
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call.
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef,
+        RayQueryWorkspace workspaceRef)
     {
-        return doIntersectionFirstHit(inOutRay, outHit);
+        return doIntersectionFirstHit(inOutRay, outHitRef);
     }
 
-    public abstract void doExtraInformation(Ray inRay, double inT, RayHit outData);
+    /// BORROW: `outDataRef`: valid during the call.
+    public abstract void doExtraInformation(Ray inRay, double inT, RayHit outDataRef);
 
     public RayCrossingSupport emitRayCrossings(Ray ray, RayCrossingQuery query, RayCrossingSink sink) {
     if (geometry == null) return RayCrossingSupport.Unsupported;
@@ -431,23 +446,25 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     public GeometryDistanceStatus estimateBoundaryDistance(Vector3Dd point, double[] distance, double[] estimatedError) {
     if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
         !Double.isFinite(point.z())) return GeometryDistanceStatus.InvalidInput;
-    final Sphere[] sphere ={null}; boolean[] inverted={false};
+    /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call.
+    final Sphere[] sphereRef ={null}; boolean[] inverted={false};
     Matrix4x4d[] forward={new Matrix4x4d()},inverse={new Matrix4x4d()};
-    final GeometryDistanceStatus availability=queryDenotedSphere(sphere,inverted,forward,inverse);
+    final GeometryDistanceStatus availability=queryDenotedSphere(sphereRef,inverted,forward,inverse);
     if (availability!=GeometryDistanceStatus.Valid) return availability;
-    return AffineEllipsoidDistance.query(point,sphere[0].getRadius(),forward[0],distance,estimatedError);
+    return AffineEllipsoidDistance.query(point,sphereRef[0].getRadius(),forward[0],distance,estimatedError);
 }
 
     // Certified enclosure for a placed sphere and a nonzero local direction.
     // The lower bound may be zero; all outputs are unchanged on failure.
     public GeometryDistanceStatus encloseBoundaryDistance(Vector3Dd point, Vector3Dd localDirection, GeometryContainment[] side, double[] lower, double[] upper) {
-    final Sphere[] sphere ={null}; boolean[] inverted={false};
+    /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call.
+    final Sphere[] sphereRef ={null}; boolean[] inverted={false};
     Matrix4x4d[] forward={new Matrix4x4d()},inverse={new Matrix4x4d()};
-    final GeometryDistanceStatus availability=queryDenotedSphere(sphere,inverted,forward,inverse);
+    final GeometryDistanceStatus availability=queryDenotedSphere(sphereRef,inverted,forward,inverse);
     if (availability!=GeometryDistanceStatus.Valid) return availability;
     GeometryContainment[] candidateSide={GeometryContainment.Indeterminate};
     double[] candidateLower={0},candidateUpper={0};
-    final GeometryDistanceStatus status=AffineEllipsoidDistanceBounds.query(point,sphere[0].getRadius(),
+    final GeometryDistanceStatus status=AffineEllipsoidDistanceBounds.query(point,sphereRef[0].getRadius(),
         forward[0],localDirection,candidateSide,candidateLower,candidateUpper);
     if (status!=GeometryDistanceStatus.Valid) return status;
     side[0]=orientSide(candidateSide[0],inverted[0]); lower[0]=candidateLower[0]; upper[0]=candidateUpper[0];
@@ -457,13 +474,14 @@ public abstract class SceneSolid extends Entity implements RayCrossingBody {
     // Certified minimum-distance enclosure no wider than maxWidth. Failure
     // leaves all outputs untouched; currently supported for placed spheres.
     public GeometryDistanceStatus encloseMinimumBoundaryDistance(Vector3Dd point, double maxWidth, GeometryContainment[] side, double[] lower, double[] upper) {
-    final Sphere[] sphere ={null}; boolean[] inverted={false};
+    /// BORROW: sphere geometry of this body, set by `queryDenotedSphere`; valid during this call.
+    final Sphere[] sphereRef ={null}; boolean[] inverted={false};
     Matrix4x4d[] forward={new Matrix4x4d()},inverse={new Matrix4x4d()};
-    final GeometryDistanceStatus availability=queryDenotedSphere(sphere,inverted,forward,inverse);
+    final GeometryDistanceStatus availability=queryDenotedSphere(sphereRef,inverted,forward,inverse);
     if (availability!=GeometryDistanceStatus.Valid) return availability;
     GeometryContainment[] candidateSide={GeometryContainment.Indeterminate};
     double[] candidateLower={0},candidateUpper={0};
-    final GeometryDistanceStatus status=AffineEllipsoidMinimumDistance.query(point,sphere[0].getRadius(),
+    final GeometryDistanceStatus status=AffineEllipsoidMinimumDistance.query(point,sphereRef[0].getRadius(),
         forward[0],inverse[0],maxWidth,candidateSide,candidateLower,candidateUpper);
     if (status!=GeometryDistanceStatus.Valid) return status;
     side[0]=orientSide(candidateSide[0],inverted[0]); lower[0]=candidateLower[0]; upper[0]=candidateUpper[0];

@@ -14,32 +14,38 @@ program [MANT1988].15.1.
 public class _PolyhedralBoundedSolidSetOperatorVertexFace
     extends _PolyhedralBoundedSolidOperator
 {
-    private _PolyhedralBoundedSolidVertex v;
-    private _PolyhedralBoundedSolidFace f;
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+    private _PolyhedralBoundedSolidVertex vRef;
+    /// ARENA: face of the solid's `polygonsList`; released with the solid.
+    private _PolyhedralBoundedSolidFace fRef;
 
     public String toString()
     {
-        String msg = "{" + v + " / " + f + "}";
+        String msg = "{" + vRef + " / " + fRef + "}";
         return msg;
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid.
     public _PolyhedralBoundedSolidVertex getV()
     {
-        return v;
+        return vRef;
     }
 
-    public void setV(_PolyhedralBoundedSolidVertex value)
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; released with the solid.
+    public void setV(_PolyhedralBoundedSolidVertex valueRef)
     {
-        v = value;
+        vRef = valueRef;
     }
 
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid.
     public _PolyhedralBoundedSolidFace getF()
     {
-        return f;
+        return fRef;
     }
 
-    public void setF(_PolyhedralBoundedSolidFace value)
+    /// ARENA: `valueRef`: face of the solid's `polygonsList`; released with the solid.
+    public void setF(_PolyhedralBoundedSolidFace valueRef)
     {
-        f = value;
+        fRef = valueRef;
     }
 }

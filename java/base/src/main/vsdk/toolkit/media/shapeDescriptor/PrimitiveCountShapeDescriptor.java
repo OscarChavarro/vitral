@@ -12,6 +12,7 @@ public class PrimitiveCountShapeDescriptor extends ShapeDescriptor
 {
     @Serial private static final long serialVersionUID = 20070523L;
 
+    /// OWN: part of this object; released with it.
     private double featureVector[];
     private static final int numberOfElements = VSDK.PRIMITIVE_TYPE_COUNT;
 
@@ -45,14 +46,16 @@ public class PrimitiveCountShapeDescriptor extends ShapeDescriptor
         return msg;
     }
 
+    /// OWN (return): new array, or null when there is none; the caller holds it.
     @Override
     public double [] getFeatureVector() {
         return featureVector;
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
     @Override
-    public void setFeatureVector(double vector[]) {
-        if ( vector.length != numberOfElements ) {
+    public void setFeatureVector(double vectorRef[]) {
+        if ( vectorRef.length != numberOfElements ) {
             Logger.reportMessage(this, VSDK.ERROR, "setFeatureVector",
                 "Trying to set featurevector from incorrectly sized data!");
             return;
@@ -60,7 +63,7 @@ public class PrimitiveCountShapeDescriptor extends ShapeDescriptor
         featureVector = new double[numberOfElements];
         int i;
         for ( i = 0; i < featureVector.length; i++ ) {
-            featureVector[i] = vector[i];
+            featureVector[i] = vectorRef[i];
         }
     }
 

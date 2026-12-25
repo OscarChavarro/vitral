@@ -72,7 +72,8 @@ public final class ScrambledHalton
     2^32 - 1, f = b^K < 2^35 for every base used, so h and f are exact doubles
     and h < f gives a coordinate in [0, 1)
     */
-    public void getPoint(int index, double[] x)
+    /// BORROW: `xRef`: valid during the call.
+    public void getPoint(int index, double[] xRef)
     {
         for ( int i = 0; i < dimension; i++ ) {
             final long b = PRIMES[i];
@@ -87,7 +88,7 @@ public final class ScrambledHalton
                 f *= b;
                 remaining /= b;
             }
-            x[i] = (double)h / (double)f;
+            xRef[i] = (double)h / (double)f;
         }
     }
 }

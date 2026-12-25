@@ -55,25 +55,27 @@ public final class MediaPlayerBarPainter
     Adds the texts at the right of the view of the scene, centered on its height
     @param measurer measures the text as the backend draws it, to start the texts at the same left side
     */
-    public static void paint(Gizmo2DDrawList out, MediaPlayerBar bar, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, MediaPlayerBar bar, InputGizmo2DPainter.TextMeasurer measurer)
     {
         final double left = bar.getPanelX() + bar.getPanelWidth() + PADDING;
         final double middle = bar.getPanelY() + bar.getPanelHeight() / 2.0;
         final String title = bar.getTitle();
         if ( title.isEmpty() ) {
-            addText(out, measurer, getTimeText(bar), left, middle);
+            addText(outRef, measurer, getTimeText(bar), left, middle);
             return;
         }
-        addText(out, measurer, title, left, middle - LINE_HEIGHT / 2.0);
-        addText(out, measurer, getTimeText(bar), left, middle + LINE_HEIGHT / 2.0);
+        addText(outRef, measurer, title, left, middle - LINE_HEIGHT / 2.0);
+        addText(outRef, measurer, getTimeText(bar), left, middle + LINE_HEIGHT / 2.0);
     }
 
-    private static void addText(Gizmo2DDrawList out, InputGizmo2DPainter.TextMeasurer measurer, String text,
+    /// BORROW: `outRef`: valid during the call.
+    private static void addText(Gizmo2DDrawList outRef, InputGizmo2DPainter.TextMeasurer measurer, String text,
                                 double left, double middle)
     {
         final double x = left + measurer.getTextWidth(text, FONT_SIZE) / 2.0;
-        out.addOverlayLabel(x + SHADOW_OFFSET, middle + SHADOW_OFFSET, text, SHADOW, FONT_SIZE,
+        outRef.addOverlayLabel(x + SHADOW_OFFSET, middle + SHADOW_OFFSET, text, SHADOW, FONT_SIZE,
             Gizmo2DDrawList.Alignment.CENTER);
-        out.addOverlayLabel(x, middle, text, WHITE, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        outRef.addOverlayLabel(x, middle, text, WHITE, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 }

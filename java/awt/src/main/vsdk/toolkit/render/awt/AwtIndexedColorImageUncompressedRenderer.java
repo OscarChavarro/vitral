@@ -22,9 +22,9 @@ public class AwtIndexedColorImageUncompressedRenderer extends AwtRenderer
             for ( x = 0; x < img.getXSize(); x++ ) {
                 pixel = img.getPixelRgb(x, y);
                 dc.setColor(
-                    new Color( VSDK.signedByte2unsignedInteger(pixel.r), 
-                               VSDK.signedByte2unsignedInteger(pixel.g), 
-                               VSDK.signedByte2unsignedInteger(pixel.b) )
+                    new Color( VSDK.signedByte2unsignedInteger(pixel.getR()), 
+                               VSDK.signedByte2unsignedInteger(pixel.getG()), 
+                               VSDK.signedByte2unsignedInteger(pixel.getB()) )
                 );
                 dc.drawLine(x+x0, y+y0, x+x0, y+y0);
             }
@@ -69,12 +69,12 @@ public class AwtIndexedColorImageUncompressedRenderer extends AwtRenderer
                 for ( x = 0; x < w; x++ ) {
                     // Warning: This method call is so slow...
                     pixel = input.getRGB(x, y);
-                    p.r = (byte)((pixel & 0x00FF0000) >> 16);
-                    p.g = (byte)((pixel & 0x0000FF00) >> 8);
-                    p.b = (byte)((pixel & 0x000000FF));
-                    val = VSDK.signedByte2unsignedInteger(p.r);
-                    val += VSDK.signedByte2unsignedInteger(p.g);
-                    val += VSDK.signedByte2unsignedInteger(p.b);
+                    p.setR((byte)((pixel & 0x00FF0000) >> 16));
+                    p.setG((byte)((pixel & 0x0000FF00) >> 8));
+                    p.setB((byte)((pixel & 0x000000FF)));
+                    val = VSDK.signedByte2unsignedInteger(p.getR());
+                    val += VSDK.signedByte2unsignedInteger(p.getG());
+                    val += VSDK.signedByte2unsignedInteger(p.getB());
                     val /= 3;
                     output.putPixel(x, y, val);
                 }

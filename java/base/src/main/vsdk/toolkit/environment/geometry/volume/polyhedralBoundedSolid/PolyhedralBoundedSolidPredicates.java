@@ -87,20 +87,21 @@ public class PolyhedralBoundedSolidPredicates
     is degenerate (the hit lies on a face edge/vertex, classified LIMIT) the
     probe direction is grazing and the next generic direction is used.
 
-    @param solid the solid to test against (object-space geometry)
+    @param solidRef the solid to test against (object-space geometry)
     @param point the query point, in the solid's object space
     @return true if the point is strictly inside the solid
     */
-    public static boolean isPointInside(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    public static boolean isPointInside(PolyhedralBoundedSolid solidRef,
         Vector3Dd point)
     {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context =
-            solid.queryToleranceContext();
+            solidRef.queryToleranceContext();
         double bigEps = context.bigEpsilon();
         double maxT = context.modelScale() * 100.0 + 1.0;
         int lastCrossings = 0;
         for ( int i = 0; i < PROBE_DIRECTIONS.length; i++ ) {
-            int crossings = countBoundaryCrossingsToInfinity(solid, point,
+            int crossings = countBoundaryCrossingsToInfinity(solidRef, point,
                 PROBE_DIRECTIONS[i], maxT, bigEps);
             if ( crossings >= 0 ) {
                 return (crossings & 1) == 1;
@@ -118,35 +119,38 @@ public class PolyhedralBoundedSolidPredicates
     the face, and inside the face polygon with that tolerance), otherwise
     `INSIDE` or `OUTSIDE` as decided by the robust {@link #isPointInside}.
 
-    @param solid the solid to test against (object-space geometry)
+    @param solidRef the solid to test against (object-space geometry)
     @param point the query point, in the solid's object space
     @param distanceTolerance distance to the boundary under which the point
     is classified as `LIMIT` (the numeric tolerance of the solid is used if
     it is larger)
     @return Geometry.INSIDE, Geometry.OUTSIDE or Geometry.LIMIT
     */
-    public static int classifyPoint(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    public static int classifyPoint(PolyhedralBoundedSolid solidRef,
         Vector3Dd point, double distanceTolerance)
     {
         double tolerance = Math.max(distanceTolerance,
-            solid.queryToleranceContext().bigEpsilon());
+            solidRef.queryToleranceContext().bigEpsilon());
 
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            if ( !solid.queryPointNearFace(point, i, tolerance) ) {
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            if ( !solidRef.queryPointNearFace(point, i, tolerance) ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            InfinitePlane plane = solid.cachedFacePlane(i);
-            if ( plane == null ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this method.
+            InfinitePlane planeRef = solidRef.cachedFacePlane(i);
+            if ( planeRef == null ) {
                 continue;
             }
-            if ( Math.abs(plane.pointDistance(point)) <= tolerance &&
-                 face.testPointInside(point, tolerance, plane) !=
+            if ( Math.abs(planeRef.pointDistance(point)) <= tolerance &&
+                 faceRef.testPointInside(point, tolerance, planeRef) !=
                      Geometry.OUTSIDE ) {
                 return Geometry.LIMIT;
             }
         }
-        return isPointInside(solid, point) ? Geometry.INSIDE : Geometry.OUTSIDE;
+        return isPointInside(solidRef, point) ? Geometry.INSIDE : Geometry.OUTSIDE;
     }
 
     // Interval classification of a point on the line of sight.
@@ -177,16 +181,17 @@ public class PolyhedralBoundedSolidPredicates
     the eye to drop the faces incident to the point (a visible point then ends in
     free space; a truly occluded one stays inside the occluding material).
 
-    @param solid the solid (object-space geometry)
+    @param solidRef the solid (object-space geometry)
     @param eye the observer, in the solid's object space
     @param point the surface point being classified, in object space
     @return the quantitative invisibility (0 = visible)
     */
-    public static int quantitativeInvisibility(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    public static int quantitativeInvisibility(PolyhedralBoundedSolid solidRef,
         Vector3Dd eye, Vector3Dd point)
     {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context =
-            solid.queryToleranceContext();
+            solidRef.queryToleranceContext();
         double eps = context.epsilon();
         Vector3Dd direction = point.subtract(eye);
         double distance = direction.length();
@@ -196,7 +201,7 @@ public class PolyhedralBoundedSolidPredicates
         direction = direction.multiply(1.0 / distance);
         double reach = distance - context.bigEpsilon();
 
-        double[] crossings = collectBoundaryCrossings(solid, eye, direction,
+        double[] crossings = collectBoundaryCrossings(solidRef, eye, direction,
             reach, context);
         if ( crossings.length == 0 ) {
             return 0; // the segment never meets the boundary: visible
@@ -208,7 +213,7 @@ public class PolyhedralBoundedSolidPredicates
         for ( int i = 0; i <= crossings.length; i++ ) {
             double upper = i < crossings.length ? crossings[i] : reach;
             if ( upper - previousBound > eps ) {
-                int state = classifyOnSegment(solid,
+                int state = classifyOnSegment(solidRef,
                     eye.add(direction.multiply(previousBound)),
                     eye.add(direction.multiply(upper)), context);
                 boolean interior = state == INTERIOR;
@@ -235,7 +240,8 @@ public class PolyhedralBoundedSolidPredicates
     of sight that meets the face of the point at a grazing angle does next to
     the point, is on the side of that face where the midpoint is.
     */
-    private static int classifyOnSegment(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    private static int classifyOnSegment(PolyhedralBoundedSolid solidRef,
         Vector3Dd from, Vector3Dd to,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context)
     {
@@ -244,25 +250,27 @@ public class PolyhedralBoundedSolidPredicates
         Vector3Dd direction = to.subtract(from).normalized();
         int nearFaces = 0;
         double nearDistance = 0.0;
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            if ( !solid.queryPointNearFace(point, i, bigEps) ) {
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            if ( !solidRef.queryPointNearFace(point, i, bigEps) ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            InfinitePlane plane = solid.cachedFacePlane(i);
-            if ( plane == null ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this method.
+            InfinitePlane planeRef = solidRef.cachedFacePlane(i);
+            if ( planeRef == null ) {
                 continue;
             }
-            double distance = plane.pointDistance(point);
+            double distance = planeRef.pointDistance(point);
             if ( Math.abs(distance) >= bigEps ||
-                 face.testPointInside(point, bigEps, plane) ==
+                 faceRef.testPointInside(point, bigEps, planeRef) ==
                      Geometry.OUTSIDE ) {
                 continue;
             }
-            if ( Math.abs(direction.dotProduct(plane.getNormal())) <
+            if ( Math.abs(direction.dotProduct(planeRef.getNormal())) <
                      context.coplanarDotTolerance() &&
-                 Math.abs(plane.pointDistance(from)) < bigEps &&
-                 Math.abs(plane.pointDistance(to)) < bigEps ) {
+                 Math.abs(planeRef.pointDistance(from)) < bigEps &&
+                 Math.abs(planeRef.pointDistance(to)) < bigEps ) {
                 return ON_SURFACE;
             }
             nearFaces++;
@@ -271,7 +279,7 @@ public class PolyhedralBoundedSolidPredicates
         if ( nearFaces == 1 && nearDistance != 0.0 ) {
             return nearDistance < 0.0 ? INTERIOR : OUTSIDE;
         }
-        return isPointInside(solid, point) ? INTERIOR : OUTSIDE;
+        return isPointInside(solidRef, point) ? INTERIOR : OUTSIDE;
     }
 
     /**
@@ -280,25 +288,28 @@ public class PolyhedralBoundedSolidPredicates
     polygon (INSIDE or, tolerantly, LIMIT on its boundary). These delimit the
     intervals of uniform classification.
     */
-    private static double[] collectBoundaryCrossings(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    private static double[] collectBoundaryCrossings(PolyhedralBoundedSolid solidRef,
         Vector3Dd eye, Vector3Dd direction, double reach,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context)
     {
         Ray ray = new Ray(eye, direction);
         double bigEps = context.bigEpsilon();
         ArrayList<Double> crossings = new ArrayList<Double>();
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            if ( !solid.queryRayReachesFace(eye, direction.x(), direction.y(),
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            if ( !solidRef.queryRayReachesFace(eye, direction.x(), direction.y(),
                     direction.z(), reach, i, bigEps) ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            InfinitePlane plane = solid.cachedFacePlane(i);
-            if ( plane == null ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this method.
+            InfinitePlane planeRef = solidRef.cachedFacePlane(i);
+            if ( planeRef == null ) {
                 continue;
             }
             RayHit planeHit = new RayHit();
-            if ( !plane.doIntersectionFirstHit(ray, planeHit) ) {
+            if ( !planeRef.doIntersectionFirstHit(ray, planeHit) ) {
                 continue;
             }
             Ray hit = planeHit.getRay();
@@ -308,7 +319,7 @@ public class PolyhedralBoundedSolidPredicates
                 continue;
             }
             Vector3Dd pi = hit.getOrigin().add(hit.getDirection().multiply(t));
-            if ( face.testPointInside(pi, bigEps, plane) == Geometry.OUTSIDE ) {
+            if ( faceRef.testPointInside(pi, bigEps, planeRef) == Geometry.OUTSIDE ) {
                 continue;
             }
             if ( !containsApproxDistance(crossings, t, bigEps) ) {
@@ -329,24 +340,27 @@ public class PolyhedralBoundedSolidPredicates
     encoded as {@code -(count+1)}) when a hit is classified LIMIT — signalling
     that the probe direction grazes a face and a different one should be used.
     */
+    /// BORROW: `solidRef`: valid during the call.
     private static int countBoundaryCrossingsToInfinity(
-        PolyhedralBoundedSolid solid, Vector3Dd point, Vector3Dd direction,
+        PolyhedralBoundedSolid solidRef, Vector3Dd point, Vector3Dd direction,
         double maxT, double bigEps)
     {
         Ray ray = new Ray(point, direction);
         ArrayList<Double> crossings = new ArrayList<Double>();
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            if ( !solid.queryRayReachesFace(point, direction.x(), direction.y(),
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            if ( !solidRef.queryRayReachesFace(point, direction.x(), direction.y(),
                     direction.z(), maxT, i, bigEps) ) {
                 continue;
             }
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            InfinitePlane plane = solid.cachedFacePlane(i);
-            if ( plane == null ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            /// BORROW: result of `PolyhedralBoundedSolid.cachedFacePlane`; valid in this method.
+            InfinitePlane planeRef = solidRef.cachedFacePlane(i);
+            if ( planeRef == null ) {
                 continue;
             }
             RayHit planeHit = new RayHit();
-            if ( !plane.doIntersectionFirstHit(ray, planeHit) ) {
+            if ( !planeRef.doIntersectionFirstHit(ray, planeHit) ) {
                 continue;
             }
             Ray hit = planeHit.getRay();
@@ -356,7 +370,7 @@ public class PolyhedralBoundedSolidPredicates
                 continue;
             }
             Vector3Dd pi = hit.getOrigin().add(hit.getDirection().multiply(t));
-            int classification = face.testPointInside(pi, bigEps, plane);
+            int classification = faceRef.testPointInside(pi, bigEps, planeRef);
             if ( classification == Geometry.LIMIT ) {
                 return -(crossings.size() + 1); // grazing: ask for another probe
             }

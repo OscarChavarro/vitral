@@ -4,14 +4,16 @@ import vsdk.toolkit.media.image.Image;
 
 public class WidgetBooleanVariable extends WidgetVariable {
 
-    private Image imageForTrueState;
-    private Image imageForFalseState;
+    /// BORROW: image of the caller, may be null; must outlive this variable.
+    private Image imageForTrueStateRef;
+    /// BORROW: image of the caller, may be null; must outlive this variable.
+    private Image imageForFalseStateRef;
     private int style;
 
     public WidgetBooleanVariable() {
         this.validRange = "false, true";
-        imageForTrueState = null;
-        imageForFalseState = null;
+        imageForTrueStateRef = null;
+        imageForFalseStateRef = null;
     }
 
     @Override
@@ -24,12 +26,14 @@ public class WidgetBooleanVariable extends WidgetVariable {
         return validRange;
     }
     //New Oscar August 13/2014
+     /// BORROW (return): attribute `imageForTrueStateRef`.
      public Image getImageForTrueState() {
-        return imageForTrueState;
+        return imageForTrueStateRef;
     }
 
+    /// BORROW (return): attribute `imageForFalseStateRef`.
     public Image getImageForFalseState() {
-        return imageForFalseState;
+        return imageForFalseStateRef;
     }
 
     @Override
@@ -38,12 +42,14 @@ public class WidgetBooleanVariable extends WidgetVariable {
     }
 
     //New Oscar August 13/2014
-    public void setImageForTrueState(Image imageForTrueState) {
-        this.imageForTrueState = imageForTrueState;
+    /// BORROW: `imageForTrueStateRef`: kept in attribute `imageForTrueStateRef` (see its owner).
+    public void setImageForTrueState(Image imageForTrueStateRef) {
+        this.imageForTrueStateRef = imageForTrueStateRef;
     }
 
-    public void setImageForFalseState(Image imageForFalseState) {
-        this.imageForFalseState = imageForFalseState;
+    /// BORROW: `imageForFalseStateRef`: kept in attribute `imageForFalseStateRef` (see its owner).
+    public void setImageForFalseState(Image imageForFalseStateRef) {
+        this.imageForFalseStateRef = imageForFalseStateRef;
     }
 
 }

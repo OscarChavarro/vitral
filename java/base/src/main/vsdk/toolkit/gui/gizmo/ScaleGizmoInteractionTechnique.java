@@ -37,21 +37,24 @@ public class ScaleGizmoInteractionTechnique {
     /// ratio is not measured (it would be too sensitive, or undefined at 0)
     private static final double MIN_DRAG_DISTANCE = 4.0;
 
-    private final ScaleGizmo gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique.
+    private final ScaleGizmo gizmoRef;
     private boolean active;
 
     // State of the gesture in course (drag of a handle)
-    private Viewport dragViewport;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag.
+    private Viewport dragViewportRef;
     private int dragGroup;
     private Vector3Dd dragStartScale;
     private double dragStartDistance;
 
     /**
-    @param gizmo gizmo manipulated by this technique
+    @param gizmoRef gizmo manipulated by this technique
     */
-    public ScaleGizmoInteractionTechnique(ScaleGizmo gizmo)
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner).
+    public ScaleGizmoInteractionTechnique(ScaleGizmo gizmoRef)
     {
-        this.gizmo = gizmo;
+        this.gizmoRef = gizmoRef;
         active = false;
         endGesture();
     }
@@ -59,9 +62,10 @@ public class ScaleGizmoInteractionTechnique {
     /**
     @return the gizmo manipulated by this technique
     */
+    /// BORROW (return): attribute `gizmoRef`.
     public ScaleGizmo getGizmo()
     {
-        return gizmo;
+        return gizmoRef;
     }
 
     /**
@@ -76,9 +80,10 @@ public class ScaleGizmoInteractionTechnique {
     @return the viewport where the gesture in course started, or null if there
     is no gesture in course, or it was started without a viewport
     */
+    /// BORROW (return): attribute `dragViewportRef`.
     public Viewport getDragViewport()
     {
-        return dragViewport;
+        return dragViewportRef;
     }
 
     /**
@@ -89,7 +94,7 @@ public class ScaleGizmoInteractionTechnique {
     */
     public boolean isInputGizmoKey(KeyEvent keyEvent)
     {
-        return gizmo.getInputGizmo().consumesKey(keyEvent);
+        return gizmoRef.getInputGizmo().consumesKey(keyEvent);
     }
 
     /**
@@ -99,7 +104,7 @@ public class ScaleGizmoInteractionTechnique {
     */
     public boolean processKeyPressedEvent(KeyEvent keyEvent)
     {
-        return gizmo.processKeyPressedEvent(keyEvent);
+        return gizmoRef.processKeyPressedEvent(keyEvent);
     }
 
     public boolean processKeyReleasedEvent(KeyEvent keyEvent)
@@ -112,14 +117,15 @@ public class ScaleGizmoInteractionTechnique {
     given viewport if a handle of the gizmo is selected (that is, if dragging
     is going to scale the gizmo).
     @param e event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed
+    @param viewportRef viewport where the button was pressed
     @return false (a press never changes the gizmo)
     */
-    public boolean processMousePressedEvent(MouseEvent e, Viewport viewport)
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner).
+    public boolean processMousePressedEvent(MouseEvent e, Viewport viewportRef)
     {
         boolean changed = processMousePressedEvent(e);
 
-        dragViewport = isDragging() ? viewport : null;
+        dragViewportRef = isDragging() ? viewportRef : null;
         return changed;
     }
 
@@ -139,9 +145,9 @@ public class ScaleGizmoInteractionTechnique {
         int selection = calculateSelection(e.getX(), e.getY());
 
         if ( selection != ScaleGizmo.NULL_GROUP ) {
-            gizmo.setVolatileSelection(selection);
+            gizmoRef.setVolatileSelection(selection);
             dragGroup = selection;
-            dragStartScale = gizmo.getScale();
+            dragStartScale = gizmoRef.getScale();
             dragStartDistance = distanceToOrigin(e.getX(), e.getY());
         }
         return false;
@@ -169,13 +175,13 @@ public class ScaleGizmoInteractionTechnique {
     */
     public boolean processMouseClickedEvent(MouseEvent e)
     {
-        int previousSelection = gizmo.getCurrentSelection();
+        int previousSelection = gizmoRef.getCurrentSelection();
         int selection = calculateSelection(e.getX(), e.getY());
 
         if ( selection == ScaleGizmo.NULL_GROUP ) {
             selection = previousSelection;
         }
-        gizmo.setPersistentSelection(selection);
+        gizmoRef.setPersistentSelection(selection);
 
         return selection != previousSelection;
     }
@@ -193,10 +199,10 @@ public class ScaleGizmoInteractionTechnique {
             return false;
         }
 
-        int previousSelection = gizmo.getCurrentSelection();
+        int previousSelection = gizmoRef.getCurrentSelection();
         int selection = calculateSelection(e.getX(), e.getY());
 
-        gizmo.setVolatileSelection(selection);
+        gizmoRef.setVolatileSelection(selection);
 
         return selection != previousSelection;
     }
@@ -221,8 +227,8 @@ public class ScaleGizmoInteractionTechnique {
             scaledIfIncluded(1, ratio),
             scaledIfIncluded(2, ratio));
 
-        gizmo.getInputGizmo().cancelEditing();
-        gizmo.setScale(newScale);
+        gizmoRef.getInputGizmo().cancelEditing();
+        gizmoRef.setScale(newScale);
         return true;
     }
 
@@ -244,7 +250,7 @@ public class ScaleGizmoInteractionTechnique {
 
     private void endGesture()
     {
-        dragViewport = null;
+        dragViewportRef = null;
         dragGroup = ScaleGizmo.NULL_GROUP;
         dragStartScale = null;
         dragStartDistance = 0.0;
@@ -258,16 +264,17 @@ public class ScaleGizmoInteractionTechnique {
     */
     private int calculateSelection(int x, int y)
     {
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `ScaleGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
 
-        if ( camera == null ) {
+        if ( cameraRef == null ) {
             active = false;
             return ScaleGizmo.NULL_GROUP;
         }
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
-        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
-        int selection = gizmo.pickElement(ray);
+        Ray ray = new CameraRaySampler(cameraRef).generateRay(x, y);
+        int selection = gizmoRef.pickElement(ray);
 
         active = selection != ScaleGizmo.NULL_GROUP;
 
@@ -280,14 +287,15 @@ public class ScaleGizmoInteractionTechnique {
     */
     private double distanceToOrigin(int x, int y)
     {
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `ScaleGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
 
-        if ( camera == null ) {
+        if ( cameraRef == null ) {
             return 0.0;
         }
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
-        Vector3Dd projected = camera.projectPointUsingRayMethod(gizmo.getPosition());
+        Vector3Dd projected = cameraRef.projectPointUsingRayMethod(gizmoRef.getPosition());
 
         if ( projected == null ) {
             return 0.0;

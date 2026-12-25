@@ -199,9 +199,9 @@ class MyButtonsPanel extends JPanel implements ActionListener
         ySize = img.getYSize();
         for ( y = 0; y < ySize/2; y++ ) {
             for ( x = 0; x < xSize/2; x++ ) {
-                p.r = VSDK.unsigned8BitInteger2signedByte(255);
-                p.g = VSDK.unsigned8BitInteger2signedByte(0);
-                p.b = VSDK.unsigned8BitInteger2signedByte(0);
+                p.setR(VSDK.unsigned8BitInteger2signedByte(255));
+                p.setG(VSDK.unsigned8BitInteger2signedByte(0));
+                p.setB(VSDK.unsigned8BitInteger2signedByte(0));
                 img.putPixelRgb(x, y, p);
             }
         }

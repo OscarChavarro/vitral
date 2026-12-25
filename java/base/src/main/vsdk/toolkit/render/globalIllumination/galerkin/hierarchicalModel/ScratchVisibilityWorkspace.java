@@ -27,7 +27,8 @@ one counting to the next.
 */
 public final class ScratchVisibilityWorkspace {
     private final PolygonVisibilityBuffer<GalerkinElement> buffer;
-    private GalerkinElement lastCluster;
+    /// ARENA: cluster of the last rendering, kept only to compare the reference.
+    private GalerkinElement lastClusterRef;
     private Vector3Dd lastEye;
     private AxisAlignedBoundingBox bounds;
 
@@ -43,7 +44,7 @@ public final class ScratchVisibilityWorkspace {
 
     public ScratchVisibilityWorkspace(int frameBufferSize) {
         buffer = new PolygonVisibilityBuffer<>(frameBufferSize, frameBufferSize, null);
-        lastCluster = null;
+        lastClusterRef = null;
         lastEye = new Vector3Dd();
         bounds = AxisAlignedBoundingBox.empty();
         visibleElements = new ArrayList<>();
@@ -58,12 +59,15 @@ public final class ScratchVisibilityWorkspace {
     }
 
     /** True when the buffer holds the rendering of this cluster seen from exactly this eye */
-    public boolean holdsRendering(GalerkinElement cluster, Vector3Dd eye) {
-        return cluster == lastCluster && eye.x() == lastEye.x() && eye.y() == lastEye.y() && eye.z() == lastEye.z();
+    /// BORROW: `clusterRef`: valid during the call.
+    public boolean holdsRendering(GalerkinElement clusterRef, Vector3Dd eye) {
+        return clusterRef == lastClusterRef && eye.x() == lastEye.x() && eye.y() == lastEye.y() && eye.z() == lastEye.z();
     }
 
-    public void setRendering(GalerkinElement cluster, Vector3Dd eye) {
-        lastCluster = cluster;
+    /// ARENA: `clusterRef`: element of the `GalerkinElementTable` of the state; released with its
+    /// tree by the solver.
+    public void setRendering(GalerkinElement clusterRef, Vector3Dd eye) {
+        lastClusterRef = clusterRef;
         lastEye = eye;
     }
 
@@ -87,7 +91,9 @@ public final class ScratchVisibilityWorkspace {
     }
 
     /** Adds samples to the element of the given id */
-    public void addSamples(GalerkinElement element, int elementId, int samples) {
+    /// ARENA: `elementRef`: element of the `GalerkinElementTable` of the state; released with its
+    /// tree by the solver.
+    public void addSamples(GalerkinElement elementRef, int elementId, int samples) {
         while ( numberOfCountedIds <= elementId ) {
             if ( numberOfCountedIds == countingStamps.length ) {
                 countingStamps = Arrays.copyOf(countingStamps, 2 * numberOfCountedIds);
@@ -103,7 +109,7 @@ public final class ScratchVisibilityWorkspace {
         } else {
             countingStamps[elementId] = countingStamp;
             visibleIndices[elementId] = visibleElements.size();
-            visibleElements.add(new ElementSamples(element, samples));
+            visibleElements.add(new ElementSamples(elementRef, samples));
         }
     }
 

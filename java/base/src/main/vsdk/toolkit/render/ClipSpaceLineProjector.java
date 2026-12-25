@@ -25,23 +25,25 @@ public class ClipSpaceLineProjector
     private final Matrix4x4d projection;
 
     /**
-    @param camera camera whose view is projected; its viewport size must be
+    @param cameraRef camera whose view is projected; its viewport size must be
     already updated (it gives the aspect ratio)
     */
-    public ClipSpaceLineProjector(Camera camera)
+    /// BORROW: `cameraRef`: valid during the call.
+    public ClipSpaceLineProjector(Camera cameraRef)
     {
-        projection = camera.calculateProjectionMatrix();
+        projection = cameraRef.calculateProjectionMatrix();
     }
 
     /**
     Projects a segment given in world coordinates.
-    @param out buffer receiving the projected segment, if any part of it is
+    @param outRef buffer receiving the projected segment, if any part of it is
     inside the view volume
     @param p0 first end point
     @param p1 second end point
     @return true if a segment was added
     */
-    public boolean addSegment(Calligraphic2DBuffer out, Vector3Dd p0, Vector3Dd p1)
+    /// BORROW: `outRef`: valid during the call.
+    public boolean addSegment(Calligraphic2DBuffer outRef, Vector3Dd p0, Vector3Dd p1)
     {
         Vector4Dd[] clipped = HomogeneousClipper.clipSegment(
             projection.multiply(new Vector4Dd(p0)),
@@ -51,32 +53,34 @@ public class ClipSpaceLineProjector
         }
         Vector4Dd ndc0 = clipped[0].dividedByW();
         Vector4Dd ndc1 = clipped[1].dividedByW();
-        out.add2DLine(ndc0.x(), ndc0.y(), ndc1.x(), ndc1.y());
+        outRef.add2DLine(ndc0.x(), ndc0.y(), ndc1.x(), ndc1.y());
         return true;
     }
 
     /**
     Projects a segment given in the coordinates of an object.
-    @param out buffer receiving the projected segment
+    @param outRef buffer receiving the projected segment
     @param transform transformation from object to world coordinates
     @param p0 first end point
     @param p1 second end point
     @return true if a segment was added
     */
-    public boolean addSegment(Calligraphic2DBuffer out, Matrix4x4d transform,
+    /// BORROW: `outRef`: valid during the call.
+    public boolean addSegment(Calligraphic2DBuffer outRef, Matrix4x4d transform,
                               Vector3Dd p0, Vector3Dd p1)
     {
-        return addSegment(out, transform.multiply(p0), transform.multiply(p1));
+        return addSegment(outRef, transform.multiply(p0), transform.multiply(p1));
     }
 
     /**
     Projects a point, given in world coordinates, as a degenerate segment.
-    @param out buffer receiving the projected point, if it is inside the view
+    @param outRef buffer receiving the projected point, if it is inside the view
     volume
     @param p the point
     @return true if the point was added
     */
-    public boolean addPoint(Calligraphic2DBuffer out, Vector3Dd p)
+    /// BORROW: `outRef`: valid during the call.
+    public boolean addPoint(Calligraphic2DBuffer outRef, Vector3Dd p)
     {
         Vector4Dd clip = projection.multiply(new Vector4Dd(p));
 
@@ -84,7 +88,7 @@ public class ClipSpaceLineProjector
             return false;
         }
         Vector4Dd ndc = clip.dividedByW();
-        out.add2DLine(ndc.x(), ndc.y(), ndc.x(), ndc.y());
+        outRef.add2DLine(ndc.x(), ndc.y(), ndc.x(), ndc.y());
         return true;
     }
 }

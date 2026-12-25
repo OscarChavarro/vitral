@@ -124,11 +124,12 @@ public final class ConvexWindowClipper {
     single-plane routine. The polygon must leave room for one more vertex per
     half-space.
     */
+    /// BORROW: `halfSpacesRef`: valid during the call.
     public static ScreenPolygon
-    clipToHalfSpaces(ScreenPolygon polygon, HomogeneousHalfSpace[] halfSpaces, int numberOfHalfSpaces) {
+    clipToHalfSpaces(ScreenPolygon polygon, HomogeneousHalfSpace[] halfSpacesRef, int numberOfHalfSpaces) {
         ScreenPolygon clipped = polygon;
         for ( int i = 0; i < numberOfHalfSpaces; i++ ) {
-            clipped = ConvexWindowClipper.clipToHalfSpace(clipped, halfSpaces[i]);
+            clipped = ConvexWindowClipper.clipToHalfSpace(clipped, halfSpacesRef[i]);
         }
         return clipped;
     }

@@ -19,6 +19,7 @@ public class FourierShapeDescriptor extends ShapeDescriptor
 {
     @Serial private static final long serialVersionUID = 20070523L;
 
+    /// OWN: part of this object; released with it.
     private double featureVector[];
     private static final int numberOfElements = 32;
     private static final int numberOfHarmonics = 16;
@@ -53,14 +54,16 @@ public class FourierShapeDescriptor extends ShapeDescriptor
         return msg;
     }
 
+    /// OWN (return): new array, or null when there is none; the caller holds it.
     @Override
     public double [] getFeatureVector() {
         return featureVector;
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
     @Override
-    public void setFeatureVector(double[] vector) {
-        if ( vector.length != numberOfElements*numberOfHarmonics ) {
+    public void setFeatureVector(double[] vectorRef) {
+        if ( vectorRef.length != numberOfElements*numberOfHarmonics ) {
             Logger.reportMessage(this, VSDK.ERROR, "setFeatureVector",
                 "Trying to set featurevector from incorrectly sized data!");
             return;
@@ -68,7 +71,7 @@ public class FourierShapeDescriptor extends ShapeDescriptor
         featureVector = new double[numberOfElements*numberOfHarmonics];
         int i;
         for ( i = 0; i < featureVector.length; i++ ) {
-            featureVector[i] = vector[i];
+            featureVector[i] = vectorRef[i];
         }
     }
 }

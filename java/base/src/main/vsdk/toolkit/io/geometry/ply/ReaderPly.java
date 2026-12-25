@@ -38,18 +38,35 @@ turns its models: the y axis of the file becomes the z axis.</p>
 */
 public class ReaderPly extends FilePersistenceElement {
     private static class TriangleIndices {
-        int point0;
-        int point1;
-        int point2;
+        private int point0;
+        private int point1;
+        private int point2;
 
         TriangleIndices(int a, int b, int c) {
             this.point0 = a;
             this.point1 = b;
             this.point2 = c;
         }
+
+        int getPoint0()
+        {
+            return point0;
+        }
+
+        int getPoint1()
+        {
+            return point1;
+        }
+
+        int getPoint2()
+        {
+            return point2;
+        }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static SimpleMaterial defaultMaterial() {
+        /// OWN: returned to the caller.
         SimpleMaterial m = new SimpleMaterial();
         m = m.withAmbient(new ColorRgb(0.18, 0.18, 0.18));
         m = m.withDiffuse(new ColorRgb(0.72, 0.76, 0.70));
@@ -58,6 +75,8 @@ public class ReaderPly extends FilePersistenceElement {
         return m;
     }
 
+    /// OWN: `geometry`: ownership passes to `setGeometry`.
+    /// BORROW (return): the new element of `bodies`, or null.
     private static SimpleBody addThing(
         Geometry geometry,
         ArrayList<SimpleBody> bodies)
@@ -66,6 +85,7 @@ public class ReaderPly extends FilePersistenceElement {
             return null;
         }
 
+        /// OWN: handed to list `bodies`, returned to the caller.
         SimpleBody thing = new SimpleBody();
         thing.setGeometry(geometry);
         thing.setPosition(new Vector3Dd());
@@ -108,10 +128,11 @@ public class ReaderPly extends FilePersistenceElement {
     }
 
     /** Adds the triangles of the vertex index lists of a face record. */
+    /// BORROW: `trianglesRef`: valid during the call.
     private static void readFace(
         _ReaderPlyHeader.Element element,
         _ReaderPlyRecords records,
-        ArrayList<TriangleIndices> triangles) throws IOException
+        ArrayList<TriangleIndices> trianglesRef) throws IOException
     {
         for ( _ReaderPlyHeader.Property property : element.getProperties() ) {
             if ( !records.hasMore() ) {
@@ -123,7 +144,7 @@ public class ReaderPly extends FilePersistenceElement {
                 for ( int i = 0; i < count && records.hasMore(); i++ ) {
                     indices.add(records.readInt(property.getType()));
                 }
-                addFaceTriangles(indices, triangles);
+                addFaceTriangles(indices, trianglesRef);
             }
             else if ( property.isList() ) {
                 records.skipList(property);
@@ -135,18 +156,20 @@ public class ReaderPly extends FilePersistenceElement {
     }
 
     /** The fan of triangles of a polygon: (0, i - 1, i) for each i. */
+    /// BORROW: `trianglesRef`: valid during the call.
     private static void addFaceTriangles(
         List<Integer> indices,
-        ArrayList<TriangleIndices> triangles)
+        ArrayList<TriangleIndices> trianglesRef)
     {
         for ( int i = 2; i < indices.size(); i++ ) {
-            triangles.add(new TriangleIndices(
+            trianglesRef.add(new TriangleIndices(
                 indices.get(0),
                 indices.get(i - 1),
                 indices.get(i)));
         }
     }
 
+    /// OWN (return): new mesh, or null without triangles; the caller holds it.
     private static TriangleMesh buildTriangleMesh(
         ArrayList<Vector3Dd> vertices,
         ArrayList<TriangleIndices> triangles) throws Exception
@@ -155,6 +178,7 @@ public class ReaderPly extends FilePersistenceElement {
             return null;
         }
 
+        /// OWN: used only in this method; released at its end.
         ExecutorService executorService = Executors.newFixedThreadPool(2);
         Future<Vertex[]> vertexFuture = executorService.submit(new Callable<Vertex[]>() {
             public Vertex[] call() {
@@ -170,17 +194,19 @@ public class ReaderPly extends FilePersistenceElement {
                 ArrayList<Triangle> out = new ArrayList<Triangle>(triangles.size());
                 int vertexCount = vertices.size();
                 for ( TriangleIndices t : triangles ) {
-                    if ( t.point0 >= 0 && t.point0 < vertexCount &&
-                         t.point1 >= 0 && t.point1 < vertexCount &&
-                         t.point2 >= 0 && t.point2 < vertexCount ) {
-                        out.add(new Triangle(t.point0, t.point1, t.point2));
+                    if ( t.getPoint0() >= 0 && t.getPoint0() < vertexCount &&
+                         t.getPoint1() >= 0 && t.getPoint1() < vertexCount &&
+                         t.getPoint2() >= 0 && t.getPoint2() < vertexCount ) {
+                        out.add(new Triangle(t.getPoint0(), t.getPoint1(), t.getPoint2()));
                     }
                 }
                 return out.toArray(new Triangle[out.size()]);
             }
         });
 
+        /// OWN: list created by the vertex task; used only in this method.
         Vertex[] meshVertices = vertexFuture.get();
+        /// OWN: list created by the triangle task; used only in this method.
         Triangle[] meshTriangles = triangleFuture.get();
         executorService.shutdownNow();
 
@@ -188,6 +214,7 @@ public class ReaderPly extends FilePersistenceElement {
             return null;
         }
 
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         mesh.setName("PLY mesh");
         mesh.setVertexes(meshVertices, false, false, false, false);
@@ -207,6 +234,7 @@ public class ReaderPly extends FilePersistenceElement {
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     public static ReaderPlyResult importGeometry(File inSceneFileFd) throws Exception {
         try ( InputStream is = new BufferedInputStream(
                   new FileInputStream(inSceneFileFd)) ) {
@@ -221,8 +249,10 @@ public class ReaderPly extends FilePersistenceElement {
     @throws IOException when the stream ends before its data, or has a
     malformed header or a type that is not supported
     */
+    /// OWN (return): new object; the caller holds it.
     public static ReaderPlyResult importGeometry(InputStream is) throws Exception {
         _ReaderPlyHeader header = _ReaderPlyHeader.read(is);
+        /// OWN: used only in this method; released at its end.
         _ReaderPlyRecords records = _ReaderPlyRecords.of(header, is);
         ArrayList<Vector3Dd> vertices = new ArrayList<Vector3Dd>();
         ArrayList<TriangleIndices> triangles = new ArrayList<TriangleIndices>();
@@ -247,16 +277,19 @@ public class ReaderPly extends FilePersistenceElement {
 
         rotateLikeObj(vertices);
 
+        /// OWN: returned to the caller.
         ReaderPlyResult result = new ReaderPlyResult();
         result.setPointCloud(vertices);
         result.setTriangleMesh(buildTriangleMesh(vertices, triangles));
         return result;
     }
 
+    /// BORROW: `inoutSimpleSceneRef`: valid during the call.
     public static void importEnvironment(
         File inSceneFileFd,
-        SimpleScene inoutSimpleScene) throws Exception
+        SimpleScene inoutSimpleSceneRef) throws Exception
     {
+        /// OWN: used only in this method; released at its end.
         ReaderPlyResult result = importGeometry(inSceneFileFd);
         if ( result.getTriangleMesh() == null ) {
             Logger.reportMessage(null, VSDK.WARNING,
@@ -264,6 +297,6 @@ public class ReaderPly extends FilePersistenceElement {
                 "PLY file contains no triangle mesh");
             return;
         }
-        addThing(result.getTriangleMesh(), inoutSimpleScene.getSimpleBodies());
+        addThing(result.getTriangleMesh(), inoutSimpleSceneRef.getSimpleBodies());
     }
 }

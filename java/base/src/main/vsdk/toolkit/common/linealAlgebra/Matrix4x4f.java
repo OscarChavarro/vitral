@@ -31,15 +31,18 @@ public final class Matrix4x4f extends FundamentalEntity
         this(Objects.requireNonNull(other, "Matrix to copy cannot be null").m, true);
     }
 
-    public Matrix4x4f(float[][] values) { this(values, true); }
+    /// BORROW: `valuesRef`: valid during the call.
+    public Matrix4x4f(float[][] valuesRef) { this(valuesRef, true); }
 
-    private Matrix4x4f(float[][] values, boolean deepCopy) {
-        validate4x4(values);
-        this.m = deepCopy ? deepCopy(values) : values;
+    /// BORROW: `valuesRef`: copied, or kept in attribute `m` when `deepCopy` is false.
+    private Matrix4x4f(float[][] valuesRef, boolean deepCopy) {
+        validate4x4(valuesRef);
+        this.m = deepCopy ? deepCopy(valuesRef) : valuesRef;
     }
 
     public static Matrix4x4f copyOf(Matrix4x4f other) { return new Matrix4x4f(other); }
-    public static Matrix4x4f copyOf(float[][] values) { return new Matrix4x4f(values); }
+    /// BORROW: `valuesRef`: valid during the call.
+    public static Matrix4x4f copyOf(float[][] valuesRef) { return new Matrix4x4f(valuesRef); }
     public static Matrix4x4f identityMatrix() { return new Matrix4x4f(); }
     public Matrix4x4f identity() { return identityMatrix(); }
 
@@ -52,6 +55,7 @@ public final class Matrix4x4f extends FundamentalEntity
         return new Matrix4x4f(r, false);
     }
 
+    /// OWN (return): new array of rows; the caller holds it.
     public float[][] toArrayCopy() { return deepCopy(m); }
 
     public Matrix4x4f withoutTranslation() {
@@ -288,6 +292,7 @@ public final class Matrix4x4f extends FundamentalEntity
         return msg.toString();
     }
 
+    /// OWN (return): new array; the caller holds it.
     public double[] exportToDoubleArrayRowOrder() {
         double[] array = new double[16];
         for ( int i = 0, k = 0; i < SIZE; i++ ) {
@@ -296,6 +301,7 @@ public final class Matrix4x4f extends FundamentalEntity
         return array;
     }
 
+    /// OWN (return): new array; the caller holds it.
     public float[] exportToFloatArrayRowOrder() {
         float[] array = new float[16];
         for ( int i = 0, k = 0; i < SIZE; i++ ) {
@@ -304,6 +310,7 @@ public final class Matrix4x4f extends FundamentalEntity
         return array;
     }
 
+    /// OWN (return): new array; the caller holds it.
     public double[] exportToDoubleArrayColumnOrder() {
         double[] array = new double[16];
         for ( int j = 0, k = 0; j < SIZE; j++ ) {
@@ -312,6 +319,7 @@ public final class Matrix4x4f extends FundamentalEntity
         return array;
     }
 
+    /// OWN (return): new array; the caller holds it.
     public float[] exportToFloatArrayColumnOrder() {
         float[] array = new float[16];
         for ( int j = 0, k = 0; j < SIZE; j++ ) {

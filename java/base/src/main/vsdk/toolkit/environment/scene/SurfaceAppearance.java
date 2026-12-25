@@ -13,52 +13,64 @@ the same indices.
 It only points to its parts, any of which may be null.
 */
 public final class SurfaceAppearance {
-    private final SimpleMaterial material;
-    private final Image texture;
-    private final NormalMap normalMap;
+    /// BORROW: material of the body described, may be null; valid while the body keeps it.
+    private final SimpleMaterial materialRef;
+    /// BORROW: texture of the body described, may be null; valid while the body keeps it.
+    private final Image textureRef;
+    /// BORROW: normal map of the body described, may be null; valid while the body keeps it.
+    private final NormalMap normalMapRef;
 
     public SurfaceAppearance()
     {
         this(null, null, null);
     }
 
-    public SurfaceAppearance(SimpleMaterial inMaterial)
+    /// BORROW: `inMaterialRef`: kept in attribute `materialRef` (see its owner).
+    public SurfaceAppearance(SimpleMaterial inMaterialRef)
     {
-        this(inMaterial, null, null);
+        this(inMaterialRef, null, null);
     }
 
-    public SurfaceAppearance(SimpleMaterial inMaterial, Image inTexture)
+    /// BORROW: `inMaterialRef`: kept in attribute `materialRef` (see its owner).
+    /// BORROW: `inTextureRef`: kept in attribute `textureRef` (see its owner).
+    public SurfaceAppearance(SimpleMaterial inMaterialRef, Image inTextureRef)
     {
-        this(inMaterial, inTexture, null);
+        this(inMaterialRef, inTextureRef, null);
     }
 
-    public SurfaceAppearance(SimpleMaterial inMaterial, Image inTexture, NormalMap inNormalMap)
+    /// BORROW: `inMaterialRef`: kept in attribute `materialRef` (see its owner).
+    /// BORROW: `inTextureRef`: kept in attribute `textureRef` (see its owner).
+    /// BORROW: `inNormalMapRef`: kept in attribute `normalMapRef` (see its owner).
+    public SurfaceAppearance(SimpleMaterial inMaterialRef, Image inTextureRef, NormalMap inNormalMapRef)
     {
-        material = inMaterial;
-        texture = inTexture;
-        normalMap = inNormalMap;
+        materialRef = inMaterialRef;
+        textureRef = inTextureRef;
+        normalMapRef = inNormalMapRef;
     }
 
+    /// BORROW (return): attribute `materialRef`.
     public SimpleMaterial getMaterial()
     {
-        return material;
+        return materialRef;
     }
 
+    /// BORROW (return): attribute `textureRef`.
     public Image getTexture()
     {
-        return texture;
+        return textureRef;
     }
 
+    /// BORROW (return): attribute `normalMapRef`.
     public NormalMap getNormalMap()
     {
-        return normalMap;
+        return normalMapRef;
     }
 
     /** @return this appearance, with the parts of `other` where it has none */
     public SurfaceAppearance completedWith(SurfaceAppearance other)
     {
-        return new SurfaceAppearance(material != null ? material : other.material,
-            texture != null ? texture : other.texture,
-            normalMap != null ? normalMap : other.normalMap);
+        return new SurfaceAppearance(materialRef != null ? materialRef : other.materialRef,
+            textureRef != null ? textureRef : other.textureRef,
+            normalMapRef != null ? normalMapRef : other.normalMapRef);
     }
 }

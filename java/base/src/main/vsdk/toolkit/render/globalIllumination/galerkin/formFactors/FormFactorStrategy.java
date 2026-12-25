@@ -33,17 +33,18 @@ public class FormFactorStrategy {
     // Start of the search of the minimum and maximum of the kernel over the cubature nodes
     private static final double KERNEL_BOUND_START = 1e30;
 
+    /// BORROW: `shadowCacheRef`, `workspaceRef`, `galerkinStateRef`: valid during the call.
     private static boolean cachedShadowTest(
-        ShadowCache shadowCache,
+        ShadowCache shadowCacheRef,
         Ray ray,
         double shortenedDistance,
         GalerkinRayExclusions exclusions,
-        FormFactorWorkspace workspace,
-        GalerkinState galerkinState,
+        FormFactorWorkspace workspaceRef,
+        GalerkinState galerkinStateRef,
         double epsilon) {
-        double[] distance = workspace.getKernelDistance();
+        double[] distance = workspaceRef.getKernelDistance();
         distance[0] = shortenedDistance;
-        return shadowCache.cacheHit(galerkinState.getFaces(), ray, distance, exclusions, epsilon) >= 0;
+        return shadowCacheRef.cacheHit(galerkinStateRef.getFaces(), ray, distance, exclusions, epsilon) >= 0;
     }
 
     /**
@@ -52,52 +53,55 @@ public class FormFactorStrategy {
     hit face if the ray does intersect one or more geometries. Intersections
     further away than minimumDistance are ignored.
     */
+    /// BORROW: `rayRef`, `candidatesRef`, `visibilityWorkspaceRef`, `shadowCacheRef`,
+    /// `galerkinStateRef`, `workspaceRef`: valid during the call.
     private static int shadowTestDiscretization(
-        Ray ray,
-        GalerkinCandidateList candidates,
-        GalerkinVisibilityWorkspace visibilityWorkspace,
-        ShadowCache shadowCache,
+        Ray rayRef,
+        GalerkinCandidateList candidatesRef,
+        GalerkinVisibilityWorkspace visibilityWorkspaceRef,
+        ShadowCache shadowCacheRef,
         double minimumDistance,
         boolean isSceneGeometry,
         boolean isClusteredGeometry,
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         GalerkinRayExclusions exclusions,
-        FormFactorWorkspace workspace,
+        FormFactorWorkspace workspaceRef,
         double epsilon)
     {
-        RenderRayStatistics shadowStatistics = workspace.getShadowStatistics();
-        shadowStatistics.recordShadowRay();
-        final GalerkinFaceTable faces = galerkinState.getFaces();
-        double[] dist = workspace.getShadowTestDistance();
+        /// BORROW: result of `FormFactorWorkspace.getShadowStatistics`; valid in this method.
+        RenderRayStatistics shadowStatisticsRef = workspaceRef.getShadowStatistics();
+        shadowStatisticsRef.recordShadowRay();
+        final GalerkinFaceTable faces = galerkinStateRef.getFaces();
+        double[] dist = workspaceRef.getShadowTestDistance();
         dist[0] = minimumDistance;
-        int hit = shadowCache.cacheHit(faces, ray, dist, exclusions, epsilon);
+        int hit = shadowCacheRef.cacheHit(faces, rayRef, dist, exclusions, epsilon);
         if ( hit >= 0 ) {
-            shadowStatistics.recordShadowCacheHit();
+            shadowStatisticsRef.recordShadowCacheHit();
             return hit;
         }
 
         if ( !isClusteredGeometry && !isSceneGeometry ) {
             hit = GalerkinOccluderTest.candidatesFirstHit(
                 faces,
-                galerkinState.getGeometries(),
-                candidates,
-                ray,
+                galerkinStateRef.getGeometries(),
+                candidatesRef,
+                rayRef,
                 epsilon * dist[0],
                 dist,
                 exclusions,
                 epsilon);
         }
         else {
-            hit = galerkinState.getVisibility().anyFrontFaceHit(
-                ray,
+            hit = galerkinStateRef.getVisibility().anyFrontFaceHit(
+                rayRef,
                 epsilon * dist[0],
                 dist,
                 exclusions,
-                visibilityWorkspace);
+                visibilityWorkspaceRef);
         }
 
         if ( hit >= 0 ) {
-            shadowCache.addToShadowCache(hit);
+            shadowCacheRef.addToShadowCache(hit);
         }
         return hit;
     }
@@ -105,8 +109,9 @@ public class FormFactorStrategy {
     /**
 Warns that two cubature nodes of an element pair are too close to interact
 */
-    public static void reportNodesTooClose(GalerkinElement receiverElement, GalerkinElement sourceElement) {
-        Logger.reportMessage(null, Logger.WARNING, "evaluatePointsPairKernel", String.format("Nodes too close too each other (receiver id %d, source id %d)", receiverElement.getId(), sourceElement.getId()));
+    /// BORROW: `receiverElementRef`, `sourceElementRef`: valid during the call.
+    public static void reportNodesTooClose(GalerkinElement receiverElementRef, GalerkinElement sourceElementRef) {
+        Logger.reportMessage(null, Logger.WARNING, "evaluatePointsPairKernel", String.format("Nodes too close too each other (receiver id %d, source id %d)", receiverElementRef.getId(), sourceElementRef.getId()));
     }
 
     /**
@@ -115,102 +120,107 @@ and computes the positions on the elements patch that correspond to the nodes
 of the cubature rule on the element. The role (RECEIVER or SOURCE) is only
 relevant for surface elements
 */
+    /// BORROW: `elementRef`, `galerkinStateRef`, `crRef`, `xRef`: valid during the call.
     @SuppressWarnings("unused")
     private static void determineNodes(
-        GalerkinElement element,
+        GalerkinElement elementRef,
         GalerkinRole role,
-        GalerkinState galerkinState,
-        CubatureRule[] cr,
-        Vector3Dd[] x)
+        GalerkinState galerkinStateRef,
+        CubatureRule[] crRef,
+        Vector3Dd[] xRef)
     {
-        if ( element.isCluster() ) {
-            cr[0] = galerkinState.getClusterRule();
+        if ( elementRef.isCluster() ) {
+            crRef[0] = galerkinStateRef.getClusterRule();
             AxisAlignedBoundingBox bb = AxisAlignedBoundingBox.empty();
-            bb = element.bounds(bb);
+            bb = elementRef.bounds(bb);
             double dx = bb.extent(0);
             double dy = bb.extent(1);
             double dz = bb.extent(2);
             double minX = bb.getMin().x();
             double minY = bb.getMin().y();
             double minZ = bb.getMin().z();
-            for ( int k = 0; k < cr[0].getNumberOfNodes(); k++ ) {
-                x[k] = new Vector3Dd(minX + (double)(cr[0].getU(k) * dx), minY + (double)(cr[0].getV(k) * dy), minZ + (double)(cr[0].getT(k) * dz));
+            for ( int k = 0; k < crRef[0].getNumberOfNodes(); k++ ) {
+                xRef[k] = new Vector3Dd(minX + (double)(crRef[0].getU(k) * dx), minY + (double)(crRef[0].getV(k) * dy), minZ + (double)(crRef[0].getT(k) * dz));
             }
             return;
         }
 
-        switch ( element.getFace().getNumberOfVertices() ) {
+        switch ( elementRef.getFace().getNumberOfVertices() ) {
             case 3:
-                cr[0] = (role == GalerkinRole.RECEIVER)
-                    ? galerkinState.getReceiverTriangleCubatureRule()
-                    : galerkinState.getSourceTriangleCubatureRule();
+                crRef[0] = (role == GalerkinRole.RECEIVER)
+                    ? galerkinStateRef.getReceiverTriangleCubatureRule()
+                    : galerkinStateRef.getSourceTriangleCubatureRule();
                 break;
             case 4:
-                cr[0] = (role == GalerkinRole.RECEIVER)
-                    ? galerkinState.getReceiverQuadCubatureRule()
-                    : galerkinState.getSourceQuadCubatureRule();
+                crRef[0] = (role == GalerkinRole.RECEIVER)
+                    ? galerkinStateRef.getReceiverQuadCubatureRule()
+                    : galerkinStateRef.getSourceQuadCubatureRule();
                 break;
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "determineNodes", "Can only handle triangular and quadrilateral patches");
         }
 
-        Matrix2x2 topTransform = element.getTransformToParent() != null ? element.topTransform() : null;
+        Matrix2x2 topTransform = elementRef.getTransformToParent() != null ? elementRef.topTransform() : null;
         boolean hasTopTransform = topTransform != null;
 
-        for ( int k = 0; cr[0] != null && k < cr[0].getNumberOfNodes(); k++ ) {
-            Vector2Dd node = new Vector2Dd((double)cr[0].getU(k), (double)cr[0].getV(k));
+        for ( int k = 0; crRef[0] != null && k < crRef[0].getNumberOfNodes(); k++ ) {
+            Vector2Dd node = new Vector2Dd((double)crRef[0].getU(k), (double)crRef[0].getV(k));
             if ( hasTopTransform ) {
                 node = topTransform.transformPoint(node);
             }
-            x[k] = element.getFace().uniformPointAt(node.x(), node.y());
+            xRef[k] = elementRef.getFace().uniformPointAt(node.x(), node.y());
         }
     }
 
+    /// BORROW: `shadowCacheRef`, `visibilityWorkspaceRef`, `xRef`, `yRef`, `shadowGeometryListRef`,
+    /// `galerkinStateRef`, `workspaceRef`: valid during the call.
+    /// ARENA: `receiverElementRef`, `sourceElementRef`: element of the `GalerkinElementTable` of
+    /// the state; released with its tree by the solver.
     private static double evaluatePointsPairKernel(
-        ShadowCache shadowCache,
-        GalerkinVisibilityWorkspace visibilityWorkspace,
-        Vector3Dd x,
-        Vector3Dd y,
-        GalerkinElement receiverElement,
-        GalerkinElement sourceElement,
-        GalerkinCandidateList shadowGeometryList,
+        ShadowCache shadowCacheRef,
+        GalerkinVisibilityWorkspace visibilityWorkspaceRef,
+        Vector3Dd xRef,
+        Vector3Dd yRef,
+        GalerkinElement receiverElementRef,
+        GalerkinElement sourceElementRef,
+        GalerkinCandidateList shadowGeometryListRef,
         boolean isSceneGeometry,
         boolean isClusteredGeometry,
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         GalerkinRayExclusions exclusions,
-        FormFactorWorkspace workspace,
+        FormFactorWorkspace workspaceRef,
         double epsilon)
     {
         // Trace the ray from source to receiver (y to x) to handle one-sided surfaces correctly
-        Ray ray = Ray.fromAffine(y, x.subtract(y));
+        Ray ray = Ray.fromAffine(yRef, xRef.subtract(yRef));
         double distance = ray.getDirection().length();
 
         // Don't allow too nearby nodes to interact
         if ( distance < epsilon ) {
-            if ( !workspace.deferNodesTooClose(receiverElement, sourceElement) ) {
-                reportNodesTooClose(receiverElement, sourceElement);
+            if ( !workspaceRef.deferNodesTooClose(receiverElementRef, sourceElementRef) ) {
+                reportNodesTooClose(receiverElementRef, sourceElementRef);
             }
             return 0.0;
         }
         ray = ray.withDirection(ray.getDirection().multiplyByInverse((double)distance, epsilon));
 
         double cosThetaY;
-        if ( sourceElement.isCluster() ) {
+        if ( sourceElementRef.isCluster() ) {
             cosThetaY = 0.25;
         }
         else {
-            cosThetaY = ray.getDirection().dotProduct(sourceElement.getFace().getNormal());
+            cosThetaY = ray.getDirection().dotProduct(sourceElementRef.getFace().getNormal());
             if ( cosThetaY <= 0.0 ) {
                 return 0.0;
             }
         }
 
         double cosThetaX;
-        if ( receiverElement.isCluster() ) {
+        if ( receiverElementRef.isCluster() ) {
             cosThetaX = 0.25;
         }
         else {
-            cosThetaX = -ray.getDirection().dotProduct(receiverElement.getFace().getNormal());
+            cosThetaX = -ray.getDirection().dotProduct(receiverElementRef.getFace().getNormal());
             if ( cosThetaX <= 0.0 ) {
                 return 0.0;
             }
@@ -220,73 +230,77 @@ relevant for surface elements
         double shortenedDistance = (double)(distance * (1.0 - epsilon));
 
         double visibilityFactor;
-        if ( shadowGeometryList == null || shadowGeometryList.size() == 0 ) {
+        if ( shadowGeometryListRef == null || shadowGeometryListRef.size() == 0 ) {
             visibilityFactor = 1.0;
         }
-        else if ( galerkinState.getMultiResolutionVisibility() == 0 ) {
+        else if ( galerkinStateRef.getMultiResolutionVisibility() == 0 ) {
             final int h = shadowTestDiscretization(
                 ray,
-                shadowGeometryList,
-                visibilityWorkspace,
-                shadowCache,
+                shadowGeometryListRef,
+                visibilityWorkspaceRef,
+                shadowCacheRef,
                 shortenedDistance,
                 isSceneGeometry,
                 isClusteredGeometry,
-                galerkinState,
+                galerkinStateRef,
                 exclusions,
-                workspace, epsilon);
+                workspaceRef, epsilon);
             visibilityFactor = (h < 0) ? 1.0 : 0.0;
         }
-        else if ( cachedShadowTest(shadowCache, ray, shortenedDistance, exclusions, workspace, galerkinState, epsilon) ) {
+        else if ( cachedShadowTest(shadowCacheRef, ray, shortenedDistance, exclusions, workspaceRef, galerkinStateRef, epsilon) ) {
             visibilityFactor = 0.0;
         }
         else {
             double minimumFeatureSize = 2.0
-                * (double)Math.sqrt(galerkinState.getRadiometry().getTotalArea() * galerkinState.getRelMinElemArea() / Math.PI);
+                * (double)Math.sqrt(galerkinStateRef.getRadiometry().getTotalArea() * galerkinStateRef.getRelMinElemArea() / Math.PI);
             visibilityFactor = FormFactorClusteredStrategy.geomListMultiResolutionVisibility(
-                shadowGeometryList,
-                shadowCache,
+                shadowGeometryListRef,
+                shadowCacheRef,
                 ray,
                 shortenedDistance,
-                sourceElement.getBlockerSize(),
+                sourceElementRef.getBlockerSize(),
                 minimumFeatureSize,
-                galerkinState,
+                galerkinStateRef,
                 exclusions, epsilon);
         }
 
         return formFactorKernelTerm * visibilityFactor;
     }
 
+    /// BORROW: `visibilityWorkspaceRef`, `formFactorWorkspaceRef`, `geometryShadowListRef`,
+    /// `linkRef`, `galerkinStateRef`: valid during the call.
     public static void computeAreaToAreaFormFactorVisibility(
-        GalerkinVisibilityWorkspace visibilityWorkspace,
-        FormFactorWorkspace formFactorWorkspace,
-        GalerkinCandidateList geometryShadowList,
+        GalerkinVisibilityWorkspace visibilityWorkspaceRef,
+        FormFactorWorkspace formFactorWorkspaceRef,
+        GalerkinCandidateList geometryShadowListRef,
         boolean isSceneGeometry,
         boolean isClusteredGeometry,
-        Interaction link,
-        GalerkinState galerkinState,
+        Interaction linkRef,
+        GalerkinState galerkinStateRef,
         double epsilon)
     {
-        GalerkinElement receiverElement = link.getReceiverElement();
-        GalerkinElement sourceElement = link.getSourceElement();
-        if ( receiverElement.isCluster() || sourceElement.isCluster() ) {
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this method.
+        GalerkinElement receiverElementRef = linkRef.getReceiverElement();
+        /// BORROW: result of `Interaction.getSourceElement`; valid in this method.
+        GalerkinElement sourceElementRef = linkRef.getSourceElement();
+        if ( receiverElementRef.isCluster() || sourceElementRef.isCluster() ) {
             AxisAlignedBoundingBox sourceBoundingBox = AxisAlignedBoundingBox.empty();
             AxisAlignedBoundingBox receiverBoundingBox = AxisAlignedBoundingBox.empty();
-            receiverBoundingBox = receiverElement.bounds(receiverBoundingBox);
-            sourceBoundingBox = sourceElement.bounds(sourceBoundingBox);
+            receiverBoundingBox = receiverElementRef.bounds(receiverBoundingBox);
+            sourceBoundingBox = sourceElementRef.bounds(sourceBoundingBox);
             if ( !receiverBoundingBox.isDisjointFrom(sourceBoundingBox) ) {
-                clearK(link);
-                link.setDeltaK(1.0);
-                link.setNumberOfReceiverCubaturePositions((byte)1);
-                link.setVisibility((byte)128);
+                clearK(linkRef);
+                linkRef.setDeltaK(1.0);
+                linkRef.setNumberOfReceiverCubaturePositions((byte)1);
+                linkRef.setVisibility((byte)128);
                 return;
             }
         }
-        else if ( receiverElement == sourceElement ) {
-            clearK(link);
-            link.setDeltaK(0.0);
-            link.setNumberOfReceiverCubaturePositions((byte)1);
-            link.setVisibility((byte)0);
+        else if ( receiverElementRef == sourceElementRef ) {
+            clearK(linkRef);
+            linkRef.setDeltaK(0.0);
+            linkRef.setNumberOfReceiverCubaturePositions((byte)1);
+            linkRef.setVisibility((byte)0);
             return;
         }
 
@@ -294,42 +308,46 @@ relevant for surface elements
         // used on it and the nodes (positions on the patch); same for the source element
         // The cubature rules, nodes and kernel values of the last pair are kept
         // in the form factor workspace
-        Vector3Dd[] cachedX = formFactorWorkspace.getReceiverNodes();
-        Vector3Dd[] cachedY = formFactorWorkspace.getSourceNodes();
-        double[][] cachedGxy = formFactorWorkspace.getKernel();
-        final boolean sameReceiver = receiverElement == formFactorWorkspace.getLastReceiver();
-        final boolean sameSource = sourceElement == formFactorWorkspace.getLastSource();
+        Vector3Dd[] cachedX = formFactorWorkspaceRef.getReceiverNodes();
+        Vector3Dd[] cachedY = formFactorWorkspaceRef.getSourceNodes();
+        double[][] cachedGxy = formFactorWorkspaceRef.getKernel();
+        final boolean sameReceiver = receiverElementRef == formFactorWorkspaceRef.getLastReceiver();
+        final boolean sameSource = sourceElementRef == formFactorWorkspaceRef.getLastSource();
         if ( !sameReceiver ) {
-            CubatureRule[] receiverCubatureRuleRef = new CubatureRule[] {formFactorWorkspace.getReceiverCubatureRule()};
-            determineNodes(receiverElement, GalerkinRole.RECEIVER, galerkinState, receiverCubatureRuleRef, cachedX);
-            formFactorWorkspace.setReceiverCubatureRule(receiverCubatureRuleRef[0]);
+            CubatureRule[] receiverCubatureRuleRef = new CubatureRule[] {formFactorWorkspaceRef.getReceiverCubatureRule()};
+            determineNodes(receiverElementRef, GalerkinRole.RECEIVER, galerkinStateRef, receiverCubatureRuleRef, cachedX);
+            formFactorWorkspaceRef.setReceiverCubatureRule(receiverCubatureRuleRef[0]);
         }
         if ( !sameSource ) {
-            CubatureRule[] sourceCubatureRuleRef = new CubatureRule[] {formFactorWorkspace.getSourceCubatureRule()};
-            determineNodes(sourceElement, GalerkinRole.SOURCE, galerkinState, sourceCubatureRuleRef, cachedY);
-            formFactorWorkspace.setSourceCubatureRule(sourceCubatureRuleRef[0]);
+            CubatureRule[] sourceCubatureRuleRef = new CubatureRule[] {formFactorWorkspaceRef.getSourceCubatureRule()};
+            determineNodes(sourceElementRef, GalerkinRole.SOURCE, galerkinStateRef, sourceCubatureRuleRef, cachedY);
+            formFactorWorkspaceRef.setSourceCubatureRule(sourceCubatureRuleRef[0]);
         }
 
-        CubatureRule receiverCubatureRule = formFactorWorkspace.getReceiverCubatureRule();
-        CubatureRule sourceCubatureRule = formFactorWorkspace.getSourceCubatureRule();
+        /// BORROW: result of `FormFactorWorkspace.getReceiverCubatureRule`; valid in this method.
+        CubatureRule receiverCubatureRuleRef = formFactorWorkspaceRef.getReceiverCubatureRule();
+        /// BORROW: result of `FormFactorWorkspace.getSourceCubatureRule`; valid in this method.
+        CubatureRule sourceCubatureRuleRef = formFactorWorkspaceRef.getSourceCubatureRule();
         // Evaluate the radiosity kernel between each pair of nodes on the source and the
         // receiver element only if at least the receiver or the source changed since last time
         if ( !sameReceiver || !sameSource ) {
             ShadowCache shadowCache = new ShadowCache();
             // Exclude the faces (and their twins) in order to avoid immediate
             // self-intersections, and the faces below a cluster
-            final GalerkinFaceTable faces = galerkinState.getFaces();
-            final GalerkinGeometryTable geometries = galerkinState.getGeometries();
-            final int receiverFace = receiverElement.isCluster() ? -1 : receiverElement.getFaceIndex();
-            final int sourceFace = sourceElement.isCluster() ? -1 : sourceElement.getFaceIndex();
-            final int receiverTwin = receiverFace >= 0 ? faces.getTwin(receiverFace) : -1;
-            final int sourceTwin = sourceFace >= 0 ? faces.getTwin(sourceFace) : -1;
-            final int receiverNode = receiverElement.isCluster() ? receiverElement.getNode() : -1;
-            final int sourceNode = sourceElement.isCluster() ? sourceElement.getNode() : -1;
-            final int receiverFirstFace = receiverNode >= 0 ? geometries.getFirstFace(receiverNode) : 0;
-            final int receiverLastFace = receiverNode >= 0 ? geometries.getLastFace(receiverNode) : -1;
-            final int sourceFirstFace = sourceNode >= 0 ? geometries.getFirstFace(sourceNode) : 0;
-            final int sourceLastFace = sourceNode >= 0 ? geometries.getLastFace(sourceNode) : -1;
+            /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+            final GalerkinFaceTable facesRef = galerkinStateRef.getFaces();
+            /// BORROW: result of `GalerkinState.getGeometries`; valid in this method.
+            final GalerkinGeometryTable geometriesRef = galerkinStateRef.getGeometries();
+            final int receiverFace = receiverElementRef.isCluster() ? -1 : receiverElementRef.getFaceIndex();
+            final int sourceFace = sourceElementRef.isCluster() ? -1 : sourceElementRef.getFaceIndex();
+            final int receiverTwin = receiverFace >= 0 ? facesRef.getTwin(receiverFace) : -1;
+            final int sourceTwin = sourceFace >= 0 ? facesRef.getTwin(sourceFace) : -1;
+            final int receiverNode = receiverElementRef.isCluster() ? receiverElementRef.getNode() : -1;
+            final int sourceNode = sourceElementRef.isCluster() ? sourceElementRef.getNode() : -1;
+            final int receiverFirstFace = receiverNode >= 0 ? geometriesRef.getFirstFace(receiverNode) : 0;
+            final int receiverLastFace = receiverNode >= 0 ? geometriesRef.getLastFace(receiverNode) : -1;
+            final int sourceFirstFace = sourceNode >= 0 ? geometriesRef.getFirstFace(sourceNode) : 0;
+            final int sourceLastFace = sourceNode >= 0 ? geometriesRef.getLastFace(sourceNode) : -1;
             final GalerkinRayExclusions exclusions = new GalerkinRayExclusions(
                 receiverFace,
                 receiverTwin,
@@ -345,21 +363,21 @@ relevant for surface elements
 
             double cachedMaximumKernelValue = 0.0;
             int cachedVisibilityCount = 0;
-            for ( int r = 0; receiverCubatureRule != null && r < receiverCubatureRule.getNumberOfNodes(); r++ ) {
-                for ( int s = 0; sourceCubatureRule != null && s < sourceCubatureRule.getNumberOfNodes(); s++ ) {
+            for ( int r = 0; receiverCubatureRuleRef != null && r < receiverCubatureRuleRef.getNumberOfNodes(); r++ ) {
+                for ( int s = 0; sourceCubatureRuleRef != null && s < sourceCubatureRuleRef.getNumberOfNodes(); s++ ) {
                     cachedGxy[r][s] = evaluatePointsPairKernel(
                         shadowCache,
-                        visibilityWorkspace,
+                        visibilityWorkspaceRef,
                         cachedX[r],
                         cachedY[s],
-                        receiverElement,
-                        sourceElement,
-                        geometryShadowList,
+                        receiverElementRef,
+                        sourceElementRef,
+                        geometryShadowListRef,
                         isSceneGeometry,
                         isClusteredGeometry,
-                        galerkinState,
+                        galerkinStateRef,
                         exclusions,
-                        formFactorWorkspace, epsilon);
+                        formFactorWorkspaceRef, epsilon);
                     if ( cachedGxy[r][s] > cachedMaximumKernelValue ) {
                         cachedMaximumKernelValue = cachedGxy[r][s];
                     }
@@ -369,52 +387,53 @@ relevant for surface elements
                 }
             }
 
-            formFactorWorkspace.setMaximumKernelValue(cachedMaximumKernelValue);
-            formFactorWorkspace.setVisibilityCount(cachedVisibilityCount);
-            boundPointToAreaFormFactors(receiverCubatureRule, sourceCubatureRule, sourceElement.getArea(), cachedGxy);
+            formFactorWorkspaceRef.setMaximumKernelValue(cachedMaximumKernelValue);
+            formFactorWorkspaceRef.setVisibilityCount(cachedVisibilityCount);
+            boundPointToAreaFormFactors(receiverCubatureRuleRef, sourceCubatureRuleRef, sourceElementRef.getArea(), cachedGxy);
         }
 
-        double maximumKernelValue = formFactorWorkspace.getMaximumKernelValue();
+        double maximumKernelValue = formFactorWorkspaceRef.getMaximumKernelValue();
         double[][] Gxy = cachedGxy;
-        int visibilityCount = formFactorWorkspace.getVisibilityCount();
+        int visibilityCount = formFactorWorkspaceRef.getVisibilityCount();
 
         if ( visibilityCount != 0 ) {
-            if ( link.getNumberOfBasisFunctionsOnReceiver() == 1 && link.getNumberOfBasisFunctionsOnSource() == 1 ) {
+            if ( linkRef.getNumberOfBasisFunctionsOnReceiver() == 1 && linkRef.getNumberOfBasisFunctionsOnSource() == 1 ) {
                 FormFactorClusteredStrategy.doConstantAreaToAreaFormFactor(
-                    link, receiverCubatureRule, sourceCubatureRule, Gxy);
+                    linkRef, receiverCubatureRuleRef, sourceCubatureRuleRef, Gxy);
             }
             else {
                 doHigherOrderAreaToAreaFormFactor(
-                    link, receiverCubatureRule, sourceCubatureRule, Gxy, galerkinState);
+                    linkRef, receiverCubatureRuleRef, sourceCubatureRuleRef, Gxy, galerkinStateRef);
             }
         }
 
-        formFactorWorkspace.setLastPair(receiverElement, sourceElement);
+        formFactorWorkspaceRef.setLastPair(receiverElementRef, sourceElementRef);
 
-        if ( galerkinState.getClusteringStrategy() == GalerkinClusteringStrategy.ISOTROPIC
-            && (receiverElement.isCluster() || sourceElement.isCluster()) ) {
-            link.setDeltaK((double)(maximumKernelValue * sourceElement.getArea()));
+        if ( galerkinStateRef.getClusteringStrategy() == GalerkinClusteringStrategy.ISOTROPIC
+            && (receiverElementRef.isCluster() || sourceElementRef.isCluster()) ) {
+            linkRef.setDeltaK((double)(maximumKernelValue * sourceElementRef.getArea()));
         }
 
-        if ( sourceCubatureRule != null && receiverCubatureRule != null ) {
-            link.setVisibility((byte)(int)(255.0 * (double)visibilityCount /
-                (double)(receiverCubatureRule.getNumberOfNodes() * sourceCubatureRule.getNumberOfNodes())));
+        if ( sourceCubatureRuleRef != null && receiverCubatureRuleRef != null ) {
+            linkRef.setVisibility((byte)(int)(255.0 * (double)visibilityCount /
+                (double)(receiverCubatureRuleRef.getNumberOfNodes() * sourceCubatureRuleRef.getNumberOfNodes())));
         }
 
-        if ( galerkinState.getExactVisibility() != 0 && geometryShadowList != null && (link.getVisibility() & 0xFF) == 255 ) {
-            link.setVisibility((byte)254);
+        if ( galerkinStateRef.getExactVisibility() != 0 && geometryShadowListRef != null && (linkRef.getVisibility() & 0xFF) == 255 ) {
+            linkRef.setVisibility((byte)254);
         }
     }
 
     /** Clears the coefficients of the link, as the early returns of C++ do */
-    private static void clearK(Interaction link) {
-        if ( link.getNumberOfBasisFunctionsOnReceiver() == 1 && link.getNumberOfBasisFunctionsOnSource() == 1 ) {
-            link.setK(0, 0.0);
+    /// BORROW: `linkRef`: valid during the call.
+    private static void clearK(Interaction linkRef) {
+        if ( linkRef.getNumberOfBasisFunctionsOnReceiver() == 1 && linkRef.getNumberOfBasisFunctionsOnSource() == 1 ) {
+            linkRef.setK(0, 0.0);
         } else {
             for ( int i = 0;
-                  i < link.getNumberOfBasisFunctionsOnReceiver() * link.getNumberOfBasisFunctionsOnSource();
+                  i < linkRef.getNumberOfBasisFunctionsOnReceiver() * linkRef.getNumberOfBasisFunctionsOnSource();
                   i++ ) {
-                link.setK(i, 0.0);
+                linkRef.setK(i, 0.0);
             }
         }
     }
@@ -437,48 +456,57 @@ relevant for surface elements
     untouched. With nodes on cluster bounding boxes (0.25 cosine terms) the same
     bound holds
     */
+    /// BORROW: `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`: valid during the call.
     static void boundPointToAreaFormFactors(
-        CubatureRule receiverCubatureRule,
-        CubatureRule sourceCubatureRule,
+        CubatureRule receiverCubatureRuleRef,
+        CubatureRule sourceCubatureRuleRef,
         double sourceArea,
-        double[][] Gxy)
+        double[][] GxyRef)
     {
-        for ( int k = 0; receiverCubatureRule != null && sourceCubatureRule != null && k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
+        for ( int k = 0; receiverCubatureRuleRef != null && sourceCubatureRuleRef != null && k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
             double g = 0.0;
-            for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
-                g += sourceCubatureRule.getWeight(l) * Gxy[k][l];
+            for ( int l = 0; l < sourceCubatureRuleRef.getNumberOfNodes(); l++ ) {
+                g += sourceCubatureRuleRef.getWeight(l) * GxyRef[k][l];
             }
             g *= sourceArea;
             if ( g > 1.0 ) {
                 final double scale = 1.0 / g;
-                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
-                    Gxy[k][l] *= scale;
+                for ( int l = 0; l < sourceCubatureRuleRef.getNumberOfNodes(); l++ ) {
+                    GxyRef[k][l] *= scale;
                 }
             }
         }
     }
 
+    /// BORROW: `twoPatchesInteractionRef`, `receiverCubatureRuleRef`, `sourceCubatureRuleRef`,
+    /// `GxyRef`, `galerkinStateRef`: valid during the call.
     @SuppressWarnings("unused")
     private static void doHigherOrderAreaToAreaFormFactor(
-        Interaction twoPatchesInteraction,
-        CubatureRule receiverCubatureRule,
-        CubatureRule sourceCubatureRule,
-        double[][] Gxy,
-        GalerkinState galerkinState)
+        Interaction twoPatchesInteractionRef,
+        CubatureRule receiverCubatureRuleRef,
+        CubatureRule sourceCubatureRuleRef,
+        double[][] GxyRef,
+        GalerkinState galerkinStateRef)
     {
-        GalerkinElement receiverElement = twoPatchesInteraction.getReceiverElement();
-        GalerkinElement sourceElement = twoPatchesInteraction.getSourceElement();
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this method.
+        GalerkinElement receiverElementRef = twoPatchesInteractionRef.getReceiverElement();
+        /// BORROW: result of `Interaction.getSourceElement`; valid in this method.
+        GalerkinElement sourceElementRef = twoPatchesInteractionRef.getSourceElement();
 
-        GalerkinBasis receiverBasis = receiverElement.isCluster()
+        /// BORROW: result of `GalerkinBasis.basisForVertexCount`; valid in this method.
+        GalerkinBasis receiverBasisRef = receiverElementRef.isCluster()
             ? null
-            : GalerkinBasis.basisForVertexCount(receiverElement.getFace().getNumberOfVertices());
-        GalerkinBasis sourceBasis = sourceElement.isCluster()
+            : GalerkinBasis.basisForVertexCount(receiverElementRef.getFace().getNumberOfVertices());
+        /// BORROW: result of `GalerkinBasis.basisForVertexCount`; valid in this method.
+        GalerkinBasis sourceBasisRef = sourceElementRef.isCluster()
             ? null
-            : GalerkinBasis.basisForVertexCount(sourceElement.getFace().getNumberOfVertices());
+            : GalerkinBasis.basisForVertexCount(sourceElementRef.getFace().getNumberOfVertices());
 
-        ColorRgbCell[] sourceRadiance = (galerkinState.getGalerkinIterationMethod() == vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod.SOUTH_WELL)
-            ? sourceElement.getUnShotRadiance()
-            : sourceElement.getRadiance();
+        /// BORROW: result of `GalerkinElement.getRadiance`, result of
+        /// `GalerkinElement.getUnShotRadiance`; valid in this method.
+        ColorRgbCell[] sourceRadianceRef = (galerkinStateRef.getGalerkinIterationMethod() == vsdk.toolkit.render.globalIllumination.galerkin.configuration.GalerkinIterationMethod.SOUTH_WELL)
+            ? sourceElementRef.getUnShotRadiance()
+            : sourceElementRef.getRadiance();
 
         ColorRgb[] deltaRadiance = new ColorRgb[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
         for ( int i = 0; i < deltaRadiance.length; i++ ) {
@@ -488,142 +516,147 @@ relevant for surface elements
         double[] gMax = new double[] {-KERNEL_BOUND_START};
 
         computeInteractionFormFactor(
-            receiverCubatureRule,
-            sourceCubatureRule,
-            Gxy,
-            sourceElement,
-            receiverElement,
-            sourceBasis,
-            receiverBasis,
-            sourceRadiance,
+            receiverCubatureRuleRef,
+            sourceCubatureRuleRef,
+            GxyRef,
+            sourceElementRef,
+            receiverElementRef,
+            sourceBasisRef,
+            receiverBasisRef,
+            sourceRadianceRef,
             gMin,
             gMax,
             deltaRadiance,
-            twoPatchesInteraction);
+            twoPatchesInteractionRef);
 
         computeInteractionError(
-            receiverCubatureRule,
-            receiverElement,
+            receiverCubatureRuleRef,
+            receiverElementRef,
             gMin[0],
             gMax[0],
-            sourceRadiance,
+            sourceRadianceRef,
             deltaRadiance,
-            twoPatchesInteraction);
+            twoPatchesInteractionRef);
     }
 
+    /// BORROW: `receiverCubatureRuleRef`, `receiverElementRef`, `sourceRadianceRef`,
+    /// `deltaRadianceRef`, `linkRef`: valid during the call.
     @SuppressWarnings("unused")
     private static void computeInteractionError(
-        CubatureRule receiverCubatureRule,
-        GalerkinElement receiverElement,
+        CubatureRule receiverCubatureRuleRef,
+        GalerkinElement receiverElementRef,
         double gMin,
         double gMax,
-        ColorRgbCell[] sourceRadiance,
-        ColorRgb[] deltaRadiance,
-        Interaction link)
+        ColorRgbCell[] sourceRadianceRef,
+        ColorRgb[] deltaRadianceRef,
+        Interaction linkRef)
     {
-        if ( sourceRadiance[0].isBlack() ) {
-            double gAverage = link.getK(0) / receiverElement.getArea();
-            link.setDeltaK((double)(gMax - gAverage));
-            if ( gAverage - gMin > link.getDeltaK() ) {
-                link.setDeltaK((double)(gAverage - gMin));
+        if ( sourceRadianceRef[0].isBlack() ) {
+            double gAverage = linkRef.getK(0) / receiverElementRef.getArea();
+            linkRef.setDeltaK((double)(gMax - gAverage));
+            if ( gAverage - gMin > linkRef.getDeltaK() ) {
+                linkRef.setDeltaK((double)(gAverage - gMin));
             }
         }
         else {
-            link.setDeltaK(0.0);
-            for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
-                deltaRadiance[k] = deltaRadiance[k].divide(sourceRadiance[0].toColorRgb());
-                double delta = Math.abs(deltaRadiance[k].maximumComponent());
-                if ( delta > link.getDeltaK() ) {
-                    link.setDeltaK((double)delta);
+            linkRef.setDeltaK(0.0);
+            for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
+                deltaRadianceRef[k] = deltaRadianceRef[k].divide(sourceRadianceRef[0].toColorRgb());
+                double delta = Math.abs(deltaRadianceRef[k].maximumComponent());
+                if ( delta > linkRef.getDeltaK() ) {
+                    linkRef.setDeltaK((double)delta);
                 }
             }
         }
-        link.setNumberOfReceiverCubaturePositions((byte)1);
+        linkRef.setNumberOfReceiverCubaturePositions((byte)1);
     }
 
+    /// BORROW: `receiverCubatureRuleRef`, `sourceCubatureRuleRef`, `GxyRef`, `sourceElementRef`,
+    /// `receiverElementRef`, `sourceBasisRef`, `receiverBasisRef`, `sourceRadianceRef`, `gMinRef`,
+    /// `gMaxRef`, `deltaRadianceRef`, `twoPatchesInteractionRef`: valid during the call.
     @SuppressWarnings("unused")
     private static void computeInteractionFormFactor(
-        CubatureRule receiverCubatureRule,
-        CubatureRule sourceCubatureRule,
-        double[][] Gxy,
-        GalerkinElement sourceElement,
-        GalerkinElement receiverElement,
-        vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinBasis sourceBasis,
-        vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinBasis receiverBasis,
-        ColorRgbCell[] sourceRadiance,
-        double[] gMin,
-        double[] gMax,
-        ColorRgb[] deltaRadiance,
-        Interaction twoPatchesInteraction)
+        CubatureRule receiverCubatureRuleRef,
+        CubatureRule sourceCubatureRuleRef,
+        double[][] GxyRef,
+        GalerkinElement sourceElementRef,
+        GalerkinElement receiverElementRef,
+        vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinBasis sourceBasisRef,
+        vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinBasis receiverBasisRef,
+        ColorRgbCell[] sourceRadianceRef,
+        double[] gMinRef,
+        double[] gMaxRef,
+        ColorRgb[] deltaRadianceRef,
+        Interaction twoPatchesInteractionRef)
     {
         double[][] receiverPhi = new double[GalerkinBasis.MAX_BASIS_SIZE][FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
-        for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
-            if ( receiverElement.isCluster() ) {
-                if ( twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver() != 1 ) {
+        for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
+            if ( receiverElementRef.isCluster() ) {
+                if ( twoPatchesInteractionRef.getNumberOfBasisFunctionsOnReceiver() != 1 ) {
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "doHigherOrderAreaToAreaFormFactor", "non-constant approximation on receiver cluster is not possible");
                 }
                 receiverPhi[0][k] = 1.0;
             }
             else {
-                for ( int alpha = 0; alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver() && receiverBasis != null; alpha++ ) {
-                    receiverPhi[alpha][k] = receiverBasis.getFunction(alpha).evaluate(receiverCubatureRule.getU(k), receiverCubatureRule.getV(k));
+                for ( int alpha = 0; alpha < twoPatchesInteractionRef.getNumberOfBasisFunctionsOnReceiver() && receiverBasisRef != null; alpha++ ) {
+                    receiverPhi[alpha][k] = receiverBasisRef.getFunction(alpha).evaluate(receiverCubatureRuleRef.getU(k), receiverCubatureRuleRef.getV(k));
                 }
             }
         }
 
         double[] sourcePhi = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
-        for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
-            deltaRadiance[k] = new ColorRgb(0.0, 0.0, 0.0);
+        for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
+            deltaRadianceRef[k] = new ColorRgb(0.0, 0.0, 0.0);
         }
 
-        for ( int beta = 0; beta < twoPatchesInteraction.getNumberOfBasisFunctionsOnSource(); beta++ ) {
-            if ( sourceElement.isCluster() ) {
+        for ( int beta = 0; beta < twoPatchesInteractionRef.getNumberOfBasisFunctionsOnSource(); beta++ ) {
+            if ( sourceElementRef.isCluster() ) {
                 if ( beta > 0 ) {
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "doHigherOrderAreaToAreaFormFactor", "non-constant approximation on source cluster is not possible");
                 }
-                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
+                for ( int l = 0; l < sourceCubatureRuleRef.getNumberOfNodes(); l++ ) {
                     sourcePhi[l] = 1.0;
                 }
             }
             else {
-                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes() && sourceBasis != null; l++ ) {
-                    sourcePhi[l] = sourceBasis.getFunction(beta).evaluate(sourceCubatureRule.getU(l), sourceCubatureRule.getV(l));
+                for ( int l = 0; l < sourceCubatureRuleRef.getNumberOfNodes() && sourceBasisRef != null; l++ ) {
+                    sourcePhi[l] = sourceBasisRef.getFunction(beta).evaluate(sourceCubatureRuleRef.getU(l), sourceCubatureRuleRef.getV(l));
                 }
             }
 
             double[] gBeta = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
             double[] deltaBeta = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
-            for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
+            for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
                 gBeta[k] = 0.0;
-                for ( int l = 0; l < sourceCubatureRule.getNumberOfNodes(); l++ ) {
-                    gBeta[k] += sourceCubatureRule.getWeight(l) * Gxy[k][l] * sourcePhi[l];
+                for ( int l = 0; l < sourceCubatureRuleRef.getNumberOfNodes(); l++ ) {
+                    gBeta[k] += sourceCubatureRuleRef.getWeight(l) * GxyRef[k][l] * sourcePhi[l];
                 }
-                gBeta[k] *= sourceElement.getArea();
+                gBeta[k] *= sourceElementRef.getArea();
                 deltaBeta[k] = -gBeta[k];
             }
 
-            for ( int alpha = 0; alpha < twoPatchesInteraction.getNumberOfBasisFunctionsOnReceiver(); alpha++ ) {
+            for ( int alpha = 0; alpha < twoPatchesInteractionRef.getNumberOfBasisFunctionsOnReceiver(); alpha++ ) {
                 double gAlphaBeta = 0.0;
-                for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
-                    gAlphaBeta += receiverCubatureRule.getWeight(k) * receiverPhi[alpha][k] * gBeta[k];
+                for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
+                    gAlphaBeta += receiverCubatureRuleRef.getWeight(k) * receiverPhi[alpha][k] * gBeta[k];
                 }
-                twoPatchesInteraction.setK(alpha * twoPatchesInteraction.getNumberOfBasisFunctionsOnSource() + beta, (double)(receiverElement.getArea() * gAlphaBeta));
-                for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
+                twoPatchesInteractionRef.setK(alpha * twoPatchesInteractionRef.getNumberOfBasisFunctionsOnSource() + beta, (double)(receiverElementRef.getArea() * gAlphaBeta));
+                for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
                     deltaBeta[k] += gAlphaBeta * receiverPhi[alpha][k];
                 }
             }
 
-            for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
-                deltaRadiance[k] = deltaRadiance[k].addScaled((double)deltaBeta[k], sourceRadiance[beta].toColorRgb());
+            for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
+                deltaRadianceRef[k] = deltaRadianceRef[k].addScaled((double)deltaBeta[k], sourceRadianceRef[beta].toColorRgb());
             }
 
             if ( beta == 0 ) {
-                for ( int k = 0; k < receiverCubatureRule.getNumberOfNodes(); k++ ) {
-                    if ( gBeta[k] < gMin[0] ) {
-                        gMin[0] = gBeta[k];
+                for ( int k = 0; k < receiverCubatureRuleRef.getNumberOfNodes(); k++ ) {
+                    if ( gBeta[k] < gMinRef[0] ) {
+                        gMinRef[0] = gBeta[k];
                     }
-                    if ( gBeta[k] > gMax[0] ) {
-                        gMax[0] = gBeta[k];
+                    if ( gBeta[k] > gMaxRef[0] ) {
+                        gMaxRef[0] = gBeta[k];
                     }
                 }
             }

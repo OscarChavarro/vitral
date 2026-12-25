@@ -207,7 +207,7 @@ public class ServletConsole extends HttpServlet {
         for ( yy = y - 1; yy <= y + 1; yy++ ) {
             for ( xx = x - 1; xx <= x + 1; xx++ ) {
                 p = target.getPixelRgb(xx, yy);
-                if ( p.r != 0 || p.g != 0 || p.b != 0 ) {
+                if ( p.getR() != 0 || p.getG() != 0 || p.getB() != 0 ) {
                     return false;
                 }
             }
@@ -234,9 +234,9 @@ public class ServletConsole extends HttpServlet {
 
         ImageProcessing.copy(target, destiny);
 
-        white.r = VSDK.unsigned8BitInteger2signedByte((int)(255));
-        white.g = VSDK.unsigned8BitInteger2signedByte((int)(255));
-        white.b = VSDK.unsigned8BitInteger2signedByte((int)(255));
+        white.setR(VSDK.unsigned8BitInteger2signedByte((int)(255)));
+        white.setG(VSDK.unsigned8BitInteger2signedByte((int)(255)));
+        white.setB(VSDK.unsigned8BitInteger2signedByte((int)(255)));
 
         for ( y = 1; y < target.getYSize()-1; y++ ) {
             for ( x = 1; x < target.getXSize()-1; x++ ) {

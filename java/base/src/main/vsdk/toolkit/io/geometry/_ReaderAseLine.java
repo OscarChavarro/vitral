@@ -10,9 +10,9 @@ Values in double quotes keep their spaces and lose the quotes.
 */
 final class _ReaderAseLine
 {
-    final int number;
+    private final int number;
     private final String key;
-    final ArrayList<String> values;
+    private final ArrayList<String> values;
     private final boolean opensBlock;
 
     private _ReaderAseLine(int number, String key, ArrayList<String> values,

@@ -61,16 +61,17 @@ public final class Md2FrameBuilder
     }
 
     /**
-    @param mesh an animated model
+    @param meshRef an animated model
     @return the key frame of the pose, the next key frame and the fraction
     of the way between them (as a float), as {frame, nextFrame, t}
     */
-    public static float[] selectFrames(Md2Mesh mesh)
+    /// BORROW: `meshRef`: valid during the call.
+    public static float[] selectFrames(Md2Mesh meshRef)
     {
         short[] animStartEnd = new short[2];
 
-        mesh.returnStartEndAnim(mesh.getCurrentAnimationInd(), animStartEnd);
-        float t = mesh.getElapsedTimeSeg() / mesh.getFrameTimeSeg();
+        meshRef.returnStartEndAnim(meshRef.getCurrentAnimationInd(), animStartEnd);
+        float t = meshRef.getElapsedTimeSeg() / meshRef.getFrameTimeSeg();
         int length = (animStartEnd[1] - animStartEnd[0] + 1);
         if ( length <= 0 ) {
             length = 1;
@@ -82,30 +83,32 @@ public final class Md2FrameBuilder
     }
 
     /**
-    @param mesh an animated model
+    @param meshRef an animated model
     @return the triangles of its current pose, or null if it has no frames
     */
-    public static Frame buildFrame(Md2Mesh mesh)
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Frame buildFrame(Md2Mesh meshRef)
     {
-        if ( mesh == null || mesh.getFrameVertices().isEmpty() ||
-             mesh.getFrameNormalIndices().isEmpty() ) {
+        if ( meshRef == null || meshRef.getFrameVertices().isEmpty() ||
+             meshRef.getFrameNormalIndices().isEmpty() ) {
             return null;
         }
-        float[] selection = selectFrames(mesh);
+        float[] selection = selectFrames(meshRef);
         int frame = (int)selection[0];
         int nextFrame = (int)selection[1];
         float t = selection[2];
-        Interpolation in = new Interpolation(mesh.getFrameVertices().get(frame),
-            mesh.getFrameVertices().get(nextFrame),
-            mesh.getFrameNormalIndices().get(frame),
-            mesh.getFrameNormalIndices().get(nextFrame), t,
-            countVertices(mesh));
+        Interpolation in = new Interpolation(meshRef.getFrameVertices().get(frame),
+            meshRef.getFrameVertices().get(nextFrame),
+            meshRef.getFrameNormalIndices().get(frame),
+            meshRef.getFrameNormalIndices().get(nextFrame), t,
+            countVertices(meshRef));
 
-        if ( !mesh.getGlCmdVertIndexStrip().isEmpty() ||
-             !mesh.getGlCmdVertIndexFan().isEmpty() ) {
-            for ( int i = 0; i < mesh.getGlCmdVertIndexStrip().size(); i++ ) {
-                int[] strip = mesh.getGlCmdVertIndexStrip().get(i);
-                float[] uv = mesh.getGlCmdTexCoordsStrip().get(i);
+        if ( !meshRef.getGlCmdVertIndexStrip().isEmpty() ||
+             !meshRef.getGlCmdVertIndexFan().isEmpty() ) {
+            for ( int i = 0; i < meshRef.getGlCmdVertIndexStrip().size(); i++ ) {
+                int[] strip = meshRef.getGlCmdVertIndexStrip().get(i);
+                float[] uv = meshRef.getGlCmdTexCoordsStrip().get(i);
                 for ( int j = 2; j < strip.length; j++ ) {
                     // Every other triangle of a strip is turned around
                     int ia = ((j & 1) == 0) ? j - 2 : j - 1;
@@ -115,9 +118,9 @@ public final class Md2FrameBuilder
                     in.add(strip[j], uv[j * 2], uv[j * 2 + 1]);
                 }
             }
-            for ( int i = 0; i < mesh.getGlCmdVertIndexFan().size(); i++ ) {
-                int[] fan = mesh.getGlCmdVertIndexFan().get(i);
-                float[] uv = mesh.getGlCmdTexCoordsFan().get(i);
+            for ( int i = 0; i < meshRef.getGlCmdVertIndexFan().size(); i++ ) {
+                int[] fan = meshRef.getGlCmdVertIndexFan().get(i);
+                float[] uv = meshRef.getGlCmdTexCoordsFan().get(i);
                 for ( int j = 2; j < fan.length; j++ ) {
                     in.add(fan[0], uv[0], uv[1]);
                     in.add(fan[j - 1], uv[(j - 1) * 2], uv[(j - 1) * 2 + 1]);
@@ -126,12 +129,12 @@ public final class Md2FrameBuilder
             }
         }
         else {
-            for ( int i = 0; i < mesh.getNumTriangles(); i++ ) {
+            for ( int i = 0; i < meshRef.getNumTriangles(); i++ ) {
                 for ( int j = 0; j < 3; j++ ) {
-                    int vIndex = mesh.getTriangles()[i * 2][j];
-                    int tIndex = mesh.getTriangles()[i * 2 + 1][j];
-                    in.add(vIndex, mesh.getTexCoords()[tIndex * 2],
-                        mesh.getTexCoords()[tIndex * 2 + 1]);
+                    int vIndex = meshRef.getTriangles()[i * 2][j];
+                    int tIndex = meshRef.getTriangles()[i * 2 + 1][j];
+                    in.add(vIndex, meshRef.getTexCoords()[tIndex * 2],
+                        meshRef.getTexCoords()[tIndex * 2 + 1]);
                 }
             }
         }
@@ -141,21 +144,22 @@ public final class Md2FrameBuilder
     /**
     @return number of vertices of the triangles of the model
     */
-    private static int countVertices(Md2Mesh mesh)
+    /// BORROW: `meshRef`: valid during the call.
+    private static int countVertices(Md2Mesh meshRef)
     {
         int count = 0;
 
-        if ( !mesh.getGlCmdVertIndexStrip().isEmpty() ||
-             !mesh.getGlCmdVertIndexFan().isEmpty() ) {
-            for ( int[] strip : mesh.getGlCmdVertIndexStrip() ) {
+        if ( !meshRef.getGlCmdVertIndexStrip().isEmpty() ||
+             !meshRef.getGlCmdVertIndexFan().isEmpty() ) {
+            for ( int[] strip : meshRef.getGlCmdVertIndexStrip() ) {
                 count += Math.max(0, strip.length - 2) * 3;
             }
-            for ( int[] fan : mesh.getGlCmdVertIndexFan() ) {
+            for ( int[] fan : meshRef.getGlCmdVertIndexFan() ) {
                 count += Math.max(0, fan.length - 2) * 3;
             }
             return count;
         }
-        return mesh.getNumTriangles() * 3;
+        return meshRef.getNumTriangles() * 3;
     }
 
     /**
@@ -191,14 +195,16 @@ public final class Md2FrameBuilder
         private void add(int vIndex, float u, float v)
         {
             int vi3 = vIndex * 3;
-            float[] normal = Md2Mesh.anorms[normalIdx[vIndex]];
-            float[] normalN = Md2Mesh.anorms[nextNormalIdx[vIndex]];
+            /// BORROW: element of `anorms`; valid in this method.
+            float[] normalRef = Md2Mesh.anorms[normalIdx[vIndex]];
+            /// BORROW: element of `anorms`; valid in this method.
+            float[] normalNRef = Md2Mesh.anorms[nextNormalIdx[vIndex]];
 
             for ( int k = 0; k < 3; k++ ) {
                 positions[addedVertexCount * 3 + k] = verts[vi3 + k] +
                     interpolationFactor * (nextVerts[vi3 + k] - verts[vi3 + k]);
-                normals[addedVertexCount * 3 + k] = normal[k] +
-                    interpolationFactor * (normalN[k] - normal[k]);
+                normals[addedVertexCount * 3 + k] = normalRef[k] +
+                    interpolationFactor * (normalNRef[k] - normalRef[k]);
             }
             uvs[addedVertexCount * 2] = u;
             uvs[addedVertexCount * 2 + 1] = 1.0f - v;

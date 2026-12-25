@@ -70,30 +70,36 @@ final class _PolyhedralBoundedSolidSetIntersector
         }
     }
 
-    private final PolyhedralBoundedSolid[] solids;
+    /// BORROW: operand solid of the caller, edited in place.
+    private final PolyhedralBoundedSolid[] solidsRef;
     private final double reach;
     private final GenerationResult result = new GenerationResult();
 
     /** Vertex or face of the other solid that each vertex touches. */
+    /// ARENA: vertices of an operand solid; released with that solid.
     private final IdentityHashMap<_PolyhedralBoundedSolidVertex,
         _PolyhedralBoundedSolidVertex> vertexContacts =
             new IdentityHashMap<_PolyhedralBoundedSolidVertex,
                 _PolyhedralBoundedSolidVertex>();
+    /// ARENA: faces of an operand solid; released with that solid.
     private final IdentityHashMap<_PolyhedralBoundedSolidVertex,
         _PolyhedralBoundedSolidFace> faceContacts =
             new IdentityHashMap<_PolyhedralBoundedSolidVertex,
                 _PolyhedralBoundedSolidFace>();
 
     /** Elements of each solid that are in the box of the other one. */
+    /// ARENA: vertices of an operand solid; released with that solid.
     private final ArrayList<ArrayList<_PolyhedralBoundedSolidVertex>>
         vertices = new ArrayList<ArrayList<_PolyhedralBoundedSolidVertex>>();
+    /// ARENA: edges of an operand solid; released with that solid.
     private final ArrayList<ArrayList<_PolyhedralBoundedSolidEdge>> edges =
         new ArrayList<ArrayList<_PolyhedralBoundedSolidEdge>>();
 
-    private _PolyhedralBoundedSolidSetIntersector(PolyhedralBoundedSolid a,
-        PolyhedralBoundedSolid b, double reach)
+    /// BORROW: `aRef`, `bRef`: operand solid of the caller, edited in place.
+    private _PolyhedralBoundedSolidSetIntersector(PolyhedralBoundedSolid aRef,
+        PolyhedralBoundedSolid bRef, double reach)
     {
-        solids = new PolyhedralBoundedSolid[] { a, b };
+        solidsRef = new PolyhedralBoundedSolid[] { aRef, bRef };
         this.reach = reach;
     }
 
@@ -106,11 +112,12 @@ final class _PolyhedralBoundedSolidSetIntersector
         return factor * REACH_IN_TOLERANCES * numericContext.bigEpsilon();
     }
 
-    static GenerationResult setOpGenerate(PolyhedralBoundedSolid inSolidA,
-        PolyhedralBoundedSolid inSolidB, double reachFactor)
+    /// BORROW: `inSolidARef`, `inSolidBRef`: operand solid of the caller, edited in place.
+    static GenerationResult setOpGenerate(PolyhedralBoundedSolid inSolidARef,
+        PolyhedralBoundedSolid inSolidBRef, double reachFactor)
     {
         _PolyhedralBoundedSolidSetIntersector intersector =
-            new _PolyhedralBoundedSolidSetIntersector(inSolidA, inSolidB,
+            new _PolyhedralBoundedSolidSetIntersector(inSolidARef, inSolidBRef,
                 reach(reachFactor));
 
         intersector.selectElements();
@@ -129,7 +136,7 @@ final class _PolyhedralBoundedSolidSetIntersector
 
     private void selectElements()
     {
-        Vector3Dd[][] boxes = { box(solids[A]), box(solids[B]) };
+        Vector3Dd[][] boxes = { box(solidsRef[A]), box(solidsRef[B]) };
         int k;
         int i;
 
@@ -140,19 +147,21 @@ final class _PolyhedralBoundedSolidSetIntersector
                 new ArrayList<_PolyhedralBoundedSolidEdge>();
             Vector3Dd[] box = boxes[1 - k];
 
-            for ( i = 0; i < solids[k].getVerticesList().size(); i++ ) {
-                _PolyhedralBoundedSolidVertex v =
-                    solids[k].getVerticesList().get(i);
-                if ( boxesTouch(v.getPosition(), v.getPosition(), box[0], box[1]) ) {
-                    nearVertices.add(v);
+            for ( i = 0; i < solidsRef[k].getVerticesList().size(); i++ ) {
+                /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+                _PolyhedralBoundedSolidVertex vRef =
+                    solidsRef[k].getVerticesList().get(i);
+                if ( boxesTouch(vRef.getPosition(), vRef.getPosition(), box[0], box[1]) ) {
+                    nearVertices.add(vRef);
                 }
             }
-            for ( i = 0; i < solids[k].getEdgesList().size(); i++ ) {
-                _PolyhedralBoundedSolidEdge e =
-                    solids[k].getEdgesList().get(i);
-                if ( boxesTouch(start(e).getPosition(), end(e).getPosition(), box[0],
+            for ( i = 0; i < solidsRef[k].getEdgesList().size(); i++ ) {
+                /// ARENA: edge of the solid's `edgesList`; released with the solid.
+                _PolyhedralBoundedSolidEdge eRef =
+                    solidsRef[k].getEdgesList().get(i);
+                if ( boxesTouch(start(eRef).getPosition(), end(eRef).getPosition(), box[0],
                          box[1]) ) {
-                    nearEdges.add(e);
+                    nearEdges.add(eRef);
                 }
             }
             vertices.add(nearVertices);
@@ -160,9 +169,10 @@ final class _PolyhedralBoundedSolidSetIntersector
         }
     }
 
-    private static Vector3Dd[] box(PolyhedralBoundedSolid solid)
+    /// BORROW: `solidRef`: valid during the call.
+    private static Vector3Dd[] box(PolyhedralBoundedSolid solidRef)
     {
-        double[] minMax = solid.getMinMax();
+        double[] minMax = solidRef.getMinMax();
 
         return new Vector3Dd[] {
             new Vector3Dd(minMax[0], minMax[1], minMax[2]),
@@ -170,16 +180,20 @@ final class _PolyhedralBoundedSolidSetIntersector
         };
     }
 
+    /// BORROW: `eRef`: valid during the call.
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid.
     private static _PolyhedralBoundedSolidVertex start(
-        _PolyhedralBoundedSolidEdge e)
+        _PolyhedralBoundedSolidEdge eRef)
     {
-        return e.getRightHalf().getStartingVertex();
+        return eRef.getRightHalf().getStartingVertex();
     }
 
+    /// BORROW: `eRef`: valid during the call.
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid.
     private static _PolyhedralBoundedSolidVertex end(
-        _PolyhedralBoundedSolidEdge e)
+        _PolyhedralBoundedSolidEdge eRef)
     {
-        return e.getLeftHalf().getStartingVertex();
+        return eRef.getLeftHalf().getStartingVertex();
     }
 
     /** Each box is given by two opposite corners, in any order. */
@@ -202,70 +216,80 @@ final class _PolyhedralBoundedSolidSetIntersector
 
     //= Contacts ============================================================
 
-    private boolean isFree(_PolyhedralBoundedSolidVertex v)
+    /// BORROW: `vRef`: valid during the call.
+    private boolean isFree(_PolyhedralBoundedSolidVertex vRef)
     {
-        return !vertexContacts.containsKey(v) && !faceContacts.containsKey(v);
+        return !vertexContacts.containsKey(vRef) && !faceContacts.containsKey(vRef);
     }
 
     /** True when generate found the vertex in contact with the face. */
-    private boolean touches(_PolyhedralBoundedSolidVertex v,
-        _PolyhedralBoundedSolidFace face)
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; released with the solid.
+    /// BORROW: `faceRef`: valid during the call.
+    private boolean touches(_PolyhedralBoundedSolidVertex vRef,
+        _PolyhedralBoundedSolidFace faceRef)
     {
-        _PolyhedralBoundedSolidVertex other = vertexContacts.get(v);
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex otherRef = vertexContacts.get(vRef);
 
-        if ( other == null ) {
-            return faceContacts.get(v) == face;
+        if ( otherRef == null ) {
+            return faceContacts.get(vRef) == faceRef;
         }
-        _PolyhedralBoundedSolidHalfEdge he = other.getEmanatingHalfEdge();
+        /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+        _PolyhedralBoundedSolidHalfEdge heRef = otherRef.getEmanatingHalfEdge();
         do {
-            if ( he.getParentLoop().getParentFace() == face ) {
+            if ( heRef.getParentLoop().getParentFace() == faceRef ) {
                 return true;
             }
-            he = he.mirrorHalfEdge().next();
-        } while ( he != other.getEmanatingHalfEdge() );
+            heRef = heRef.mirrorHalfEdge().next();
+        } while ( heRef != otherRef.getEmanatingHalfEdge() );
         return false;
     }
 
     /** Puts the vertex of `solid` at the position of the other one. */
-    private void join(int solid, _PolyhedralBoundedSolidVertex v,
-        _PolyhedralBoundedSolidVertex other)
+    /// ARENA: `vRef`, `otherRef`: vertex of the solid's `verticesList`; released with the solid.
+    private void join(int solid, _PolyhedralBoundedSolidVertex vRef,
+        _PolyhedralBoundedSolidVertex otherRef)
     {
         _PolyhedralBoundedSolidSetOperatorVertexVertex contact =
             new _PolyhedralBoundedSolidSetOperatorVertexVertex();
 
-        contact.setVa(solid == A ? v : other);
-        contact.setVb(solid == A ? other : v);
-        v.setPosition(other.getPosition());
-        vertexContacts.put(v, other);
-        vertexContacts.put(other, v);
+        contact.setVa(solid == A ? vRef : otherRef);
+        contact.setVb(solid == A ? otherRef : vRef);
+        vRef.setPosition(otherRef.getPosition());
+        vertexContacts.put(vRef, otherRef);
+        vertexContacts.put(otherRef, vRef);
         result.sonvv.add(contact);
     }
 
-    private void join(int solid, _PolyhedralBoundedSolidVertex v,
-        _PolyhedralBoundedSolidFace face)
+    /// ARENA: `vRef`: vertex of the solid's `verticesList`; released with the solid.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid.
+    private void join(int solid, _PolyhedralBoundedSolidVertex vRef,
+        _PolyhedralBoundedSolidFace faceRef)
     {
         _PolyhedralBoundedSolidSetOperatorVertexFace contact =
             new _PolyhedralBoundedSolidSetOperatorVertexFace();
 
-        contact.setV(v);
-        contact.setF(face);
-        faceContacts.put(v, face);
+        contact.setV(vRef);
+        contact.setF(faceRef);
+        faceContacts.put(vRef, faceRef);
         (solid == A ? result.sonva : result.sonvb).add(contact);
     }
 
     /** Divides the edge; the part after `position` is a new edge. */
+    /// BORROW: `eRef`: valid during the call.
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid.
     private _PolyhedralBoundedSolidVertex divide(int solid,
-        _PolyhedralBoundedSolidEdge e, Vector3Dd position)
+        _PolyhedralBoundedSolidEdge eRef, Vector3Dd position)
     {
-        int id = idNamespace != null ?
-            idNamespace.nextVertexId(solids[solid], solids[1 - solid]) :
-            Math.max(solids[A].getMaxVertexId(), solids[B].getMaxVertexId()) +
+        int id = idNamespaceRef != null ?
+            idNamespaceRef.nextVertexId(solidsRef[solid], solidsRef[1 - solid]) :
+            Math.max(solidsRef[A].getMaxVertexId(), solidsRef[B].getMaxVertexId()) +
                 1;
 
-        PolyhedralBoundedSolidEulerOperators.lmev(solids[solid], e.getRightHalf(),
-            e.getLeftHalf().next(), id, position);
-        edges.get(solid).add(e.getRightHalf().previous().getParentEdge());
-        return e.getRightHalf().getStartingVertex();
+        PolyhedralBoundedSolidEulerOperators.lmev(solidsRef[solid], eRef.getRightHalf(),
+            eRef.getLeftHalf().next(), id, position);
+        edges.get(solid).add(eRef.getRightHalf().previous().getParentEdge());
+        return eRef.getRightHalf().getStartingVertex();
     }
 
     //= Vertices ============================================================
@@ -276,24 +300,27 @@ final class _PolyhedralBoundedSolidSetIntersector
         int j;
 
         for ( i = 0; i < vertices.get(B).size(); i++ ) {
-            _PolyhedralBoundedSolidVertex v = vertices.get(B).get(i);
-            _PolyhedralBoundedSolidVertex nearest = null;
+            /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+            _PolyhedralBoundedSolidVertex vRef = vertices.get(B).get(i);
+            /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+            _PolyhedralBoundedSolidVertex nearestRef = null;
             double best = reach;
             for ( j = 0; j < vertices.get(A).size(); j++ ) {
-                _PolyhedralBoundedSolidVertex other = vertices.get(A).get(j);
-                if ( !boxesTouch(v.getPosition(), v.getPosition(), other.getPosition(),
-                         other.getPosition()) || !isFree(other) ) {
+                /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+                _PolyhedralBoundedSolidVertex otherRef = vertices.get(A).get(j);
+                if ( !boxesTouch(vRef.getPosition(), vRef.getPosition(), otherRef.getPosition(),
+                         otherRef.getPosition()) || !isFree(otherRef) ) {
                     continue;
                 }
-                double distance = v.getPosition().subtract(other.getPosition())
+                double distance = vRef.getPosition().subtract(otherRef.getPosition())
                     .length();
                 if ( distance <= best ) {
                     best = distance;
-                    nearest = other;
+                    nearestRef = otherRef;
                 }
             }
-            if ( nearest != null ) {
-                join(B, v, nearest);
+            if ( nearestRef != null ) {
+                join(B, vRef, nearestRef);
             }
         }
     }
@@ -305,79 +332,87 @@ final class _PolyhedralBoundedSolidSetIntersector
         int j;
 
         for ( i = 0; i < vertices.get(solid).size(); i++ ) {
-            _PolyhedralBoundedSolidVertex v = vertices.get(solid).get(i);
-            _PolyhedralBoundedSolidEdge nearest = null;
+            /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+            _PolyhedralBoundedSolidVertex vRef = vertices.get(solid).get(i);
+            /// ARENA: edge of the solid's `edgesList`; released with the solid.
+            _PolyhedralBoundedSolidEdge nearestRef = null;
             double best = reach;
-            if ( !isFree(v) ) {
+            if ( !isFree(vRef) ) {
                 continue;
             }
             for ( j = 0; j < others.size(); j++ ) {
-                _PolyhedralBoundedSolidEdge e = others.get(j);
-                Vector3Dd p = start(e).getPosition();
-                Vector3Dd q = end(e).getPosition();
-                if ( !boxesTouch(v.getPosition(), v.getPosition(), p, q) ) {
+                /// ARENA: edge of the solid's `edgesList`; released with the solid.
+                _PolyhedralBoundedSolidEdge eRef = others.get(j);
+                Vector3Dd p = start(eRef).getPosition();
+                Vector3Dd q = end(eRef).getPosition();
+                if ( !boxesTouch(vRef.getPosition(), vRef.getPosition(), p, q) ) {
                     continue;
                 }
                 Vector3Dd along = q.subtract(p);
-                double t = v.getPosition().subtract(p).dotProduct(along) /
+                double t = vRef.getPosition().subtract(p).dotProduct(along) /
                     along.dotProduct(along);
                 if ( !(t > 0.0 && t < 1.0) ) {
                     continue;
                 }
                 double distance = p.add(along.multiply(t)).subtract(
-                    v.getPosition()).length();
+                    vRef.getPosition()).length();
                 if ( distance <= best ) {
                     best = distance;
-                    nearest = e;
+                    nearestRef = eRef;
                 }
             }
-            if ( nearest != null ) {
-                join(solid, v, divide(1 - solid, nearest, v.getPosition()));
+            if ( nearestRef != null ) {
+                join(solid, vRef, divide(1 - solid, nearestRef, vRef.getPosition()));
             }
         }
     }
 
     private void joinVerticesWithFaces(int solid)
     {
-        PolyhedralBoundedSolid other = solids[1 - solid];
+        /// BORROW: element of `solidsRef`; valid in this method.
+        PolyhedralBoundedSolid otherRef = solidsRef[1 - solid];
         PolyhedralBoundedSolidFaceGeometry[] faces =
-            PolyhedralBoundedSolidFaceGeometry.of(other);
+            PolyhedralBoundedSolidFaceGeometry.of(otherRef);
         int i;
         int j;
 
         for ( i = 0; i < vertices.get(solid).size(); i++ ) {
-            _PolyhedralBoundedSolidVertex v = vertices.get(solid).get(i);
+            /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+            _PolyhedralBoundedSolidVertex vRef = vertices.get(solid).get(i);
             int nearest = -1;
             double best = reach;
-            if ( !isFree(v) ) {
+            if ( !isFree(vRef) ) {
                 continue;
             }
             for ( j = 0; j < faces.length; j++ ) {
-                InfinitePlane plane = faces[j].getPlane();
-                if ( plane == null ||
-                     Math.abs(plane.pointDistance(v.getPosition())) > best ||
-                     !isInside(other.getPolygonsList().get(j), faces[j],
-                         plane.projectPoint(v.getPosition())) ) {
+                /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this
+                /// method.
+                InfinitePlane planeRef = faces[j].getPlane();
+                if ( planeRef == null ||
+                     Math.abs(planeRef.pointDistance(vRef.getPosition())) > best ||
+                     !isInside(otherRef.getPolygonsList().get(j), faces[j],
+                         planeRef.projectPoint(vRef.getPosition())) ) {
                     continue;
                 }
-                best = Math.abs(plane.pointDistance(v.getPosition()));
+                best = Math.abs(planeRef.pointDistance(vRef.getPosition()));
                 nearest = j;
             }
             if ( nearest >= 0 ) {
-                v.setPosition(faces[nearest].getPlane().projectPoint(
-                    v.getPosition()));
-                join(solid, v, other.getPolygonsList().get(nearest));
+                vRef.setPosition(faces[nearest].getPlane().projectPoint(
+                    vRef.getPosition()));
+                join(solid, vRef, otherRef.getPolygonsList().get(nearest));
             }
         }
     }
 
-    private boolean isInside(_PolyhedralBoundedSolidFace face,
-        PolyhedralBoundedSolidFaceGeometry geometry, Vector3Dd point)
+    /// BORROW: `faceRef`, `geometryRef`: valid during the call.
+    private boolean isInside(_PolyhedralBoundedSolidFace faceRef,
+        PolyhedralBoundedSolidFaceGeometry geometryRef, Vector3Dd point)
     {
-        return !geometry.projectionExcludes(point,
+        return !geometryRef.projectionExcludes(point,
                 numericContext.epsilon()) &&
-            face.testPointInside(point, numericContext.epsilon(),
-                geometry.getPlane()) != Geometry.OUTSIDE;
+            faceRef.testPointInside(point, numericContext.epsilon(),
+                geometryRef.getPlane()) != Geometry.OUTSIDE;
     }
 
     //= Edges ===============================================================
@@ -389,26 +424,29 @@ final class _PolyhedralBoundedSolidSetIntersector
 
         for ( i = 0; i < edges.get(A).size(); i++ ) {
             for ( j = 0; j < edges.get(B).size(); j++ ) {
-                _PolyhedralBoundedSolidEdge a = edges.get(A).get(i);
-                _PolyhedralBoundedSolidEdge b = edges.get(B).get(j);
-                if ( boxesTouch(start(a).getPosition(), end(a).getPosition(),
-                         start(b).getPosition(), end(b).getPosition()) ) {
-                    joinEdges(a, b);
+                /// ARENA: edge of the solid's `edgesList`; released with the solid.
+                _PolyhedralBoundedSolidEdge aRef = edges.get(A).get(i);
+                /// ARENA: edge of the solid's `edgesList`; released with the solid.
+                _PolyhedralBoundedSolidEdge bRef = edges.get(B).get(j);
+                if ( boxesTouch(start(aRef).getPosition(), end(aRef).getPosition(),
+                         start(bRef).getPosition(), end(bRef).getPosition()) ) {
+                    joinEdges(aRef, bRef);
                 }
             }
         }
     }
 
-    private void joinEdges(_PolyhedralBoundedSolidEdge a,
-        _PolyhedralBoundedSolidEdge b)
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    private void joinEdges(_PolyhedralBoundedSolidEdge aRef,
+        _PolyhedralBoundedSolidEdge bRef)
     {
-        if ( shareContact(a, b) ) {
+        if ( shareContact(aRef, bRef) ) {
             return;
         }
-        Vector3Dd p = start(a).getPosition();
-        Vector3Dd q = start(b).getPosition();
-        Vector3Dd alongA = end(a).getPosition().subtract(p);
-        Vector3Dd alongB = end(b).getPosition().subtract(q);
+        Vector3Dd p = start(aRef).getPosition();
+        Vector3Dd q = start(bRef).getPosition();
+        Vector3Dd alongA = end(aRef).getPosition().subtract(p);
+        Vector3Dd alongB = end(bRef).getPosition().subtract(q);
         Vector3Dd normal = alongA.crossProduct(alongB);
         double area = normal.dotProduct(normal);
 
@@ -425,57 +463,64 @@ final class _PolyhedralBoundedSolidSetIntersector
         }
         Vector3Dd position = p.add(alongA.multiply(s)).add(
             q.add(alongB.multiply(t))).multiply(0.5);
-        join(A, divide(A, a, position), divide(B, b, position));
+        join(A, divide(A, aRef, position), divide(B, bRef, position));
     }
 
-    private boolean shareContact(_PolyhedralBoundedSolidEdge a,
-        _PolyhedralBoundedSolidEdge b)
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    private boolean shareContact(_PolyhedralBoundedSolidEdge aRef,
+        _PolyhedralBoundedSolidEdge bRef)
     {
-        _PolyhedralBoundedSolidVertex first = vertexContacts.get(start(a));
-        _PolyhedralBoundedSolidVertex second = vertexContacts.get(end(a));
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex firstRef = vertexContacts.get(start(aRef));
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex secondRef = vertexContacts.get(end(aRef));
 
-        return first != null && (first == start(b) || first == end(b)) ||
-            second != null && (second == start(b) || second == end(b));
+        return firstRef != null && (firstRef == start(bRef) || firstRef == end(bRef)) ||
+            secondRef != null && (secondRef == start(bRef) || secondRef == end(bRef));
     }
 
     private void joinEdgesWithFaces(int solid)
     {
-        PolyhedralBoundedSolid other = solids[1 - solid];
+        /// BORROW: element of `solidsRef`; valid in this method.
+        PolyhedralBoundedSolid otherRef = solidsRef[1 - solid];
         PolyhedralBoundedSolidFaceGeometry[] faces =
-            PolyhedralBoundedSolidFaceGeometry.of(other);
+            PolyhedralBoundedSolidFaceGeometry.of(otherRef);
         int i;
         int j;
 
         for ( i = 0; i < edges.get(solid).size(); i++ ) {
-            _PolyhedralBoundedSolidEdge e = edges.get(solid).get(i);
+            /// ARENA: edge of the solid's `edgesList`; released with the solid.
+            _PolyhedralBoundedSolidEdge eRef = edges.get(solid).get(i);
             for ( j = 0; j < faces.length; j++ ) {
                 if ( faces[j].getPlane() != null &&
-                     !faces[j].segmentSeparatedFrom(start(e).getPosition(),
-                         end(e).getPosition(), reach) ) {
-                    joinEdgeWithFace(solid, e,
-                        other.getPolygonsList().get(j), faces[j]);
+                     !faces[j].segmentSeparatedFrom(start(eRef).getPosition(),
+                         end(eRef).getPosition(), reach) ) {
+                    joinEdgeWithFace(solid, eRef,
+                        otherRef.getPolygonsList().get(j), faces[j]);
                 }
             }
         }
     }
 
-    private void joinEdgeWithFace(int solid, _PolyhedralBoundedSolidEdge e,
-        _PolyhedralBoundedSolidFace face,
-        PolyhedralBoundedSolidFaceGeometry geometry)
+    /// BORROW: `eRef`, `geometryRef`: valid during the call.
+    /// ARENA: `faceRef`: face of the solid's `polygonsList`; released with the solid.
+    private void joinEdgeWithFace(int solid, _PolyhedralBoundedSolidEdge eRef,
+        _PolyhedralBoundedSolidFace faceRef,
+        PolyhedralBoundedSolidFaceGeometry geometryRef)
     {
-        Vector3Dd p = start(e).getPosition();
-        Vector3Dd q = end(e).getPosition();
-        double before = geometry.getPlane().pointDistance(p);
-        double after = geometry.getPlane().pointDistance(q);
+        Vector3Dd p = start(eRef).getPosition();
+        Vector3Dd q = end(eRef).getPosition();
+        double before = geometryRef.getPlane().pointDistance(p);
+        double after = geometryRef.getPlane().pointDistance(q);
 
         if ( !(before < 0.0 && after > 0.0 || before > 0.0 && after < 0.0) ||
-             touches(start(e), face) || touches(end(e), face) ) {
+             touches(start(eRef), faceRef) || touches(end(eRef), faceRef) ) {
             return;
         }
         Vector3Dd position = p.add(q.subtract(p).multiply(
             before / (before - after)));
-        if ( isInside(face, geometry, position) ) {
-            join(solid, divide(solid, e, position), face);
+        if ( isInside(faceRef, geometryRef, position) ) {
+            join(solid, divide(solid, eRef, position), faceRef);
         }
     }
 }

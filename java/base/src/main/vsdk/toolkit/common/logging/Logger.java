@@ -13,7 +13,9 @@ public final class Logger
 
     private static boolean withSystemExit;
     private static boolean withFatalExceptions;
-    private static LogFile output;
+    /// BORROW: log of the program, or null; the program sets null when it ends using the log.
+    /// Thread safety: not protected; set it before starting threads that report.
+    private static LogFile outputRef;
 
     static {
         // The system property lets a test JVM turn process termination off
@@ -22,7 +24,7 @@ public final class Logger
         withSystemExit = !"false".equalsIgnoreCase(
             System.getProperty("vsdk.withSystemExit", "true"));
         withFatalExceptions = true;
-        output = null;
+        outputRef = null;
     }
 
     public static boolean isWithSystemExit()
@@ -41,7 +43,8 @@ public final class Logger
     `withFatalExceptions` both ask for that exception; with both off, the
     report is only logged.
     */
-    private static void processFatalError(String method, String message, Exception cause)
+    /// BORROW: `causeRef`: valid during the call.
+    private static void processFatalError(String method, String message, Exception causeRef)
     {
         if ( !withSystemExit && !withFatalExceptions ) {
             return;
@@ -58,13 +61,14 @@ public final class Logger
             m = m + ": " + message;
         }
 
-        if ( cause != null ) {
-            throw new VSDKFatalException(m, cause);
+        if ( causeRef != null ) {
+            throw new VSDKFatalException(m, causeRef);
         }
         throw new VSDKFatalException(m);
     }
 
-    public static void reportMessageWithException(Object o, int level, String method, String message, Exception ee)
+    /// BORROW: `eeRef`: valid during the call.
+    public static void reportMessageWithException(Object o, int level, String method, String message, Exception eeRef)
     {
         String msg;
         int i;
@@ -81,10 +85,10 @@ public final class Logger
         msg = msg + " - Exception located at method " + method + "\n";
         msg = msg + " - Vitral exception message:\n" + message + "\n";
 
-        if ( ee != null ) {
-            msg = msg + " - Java exception class:\n" + ee.getClass().getName() + "\n";
-            msg = msg + " - Java exception message:\n" + ee.getMessage() + "\n";
-            report = ee.getStackTrace();
+        if ( eeRef != null ) {
+            msg = msg + " - Java exception class:\n" + eeRef.getClass().getName() + "\n";
+            msg = msg + " - Java exception message:\n" + eeRef.getMessage() + "\n";
+            report = eeRef.getStackTrace();
 
             for ( i = 0; i < report.length; i++ ) {
                 msg = msg + report[i] + "\n";
@@ -101,9 +105,9 @@ public final class Logger
         println(msg);
 
         println("---------------------------------------------------------------------------");
-        if ( ee != null ) {
-            println(ee.getMessage());
-            report = ee.getStackTrace();
+        if ( eeRef != null ) {
+            println(eeRef.getMessage());
+            report = eeRef.getStackTrace();
             for ( i = 0; i < report.length; i++ ) {
                 println(report[i]);
             }
@@ -125,7 +129,7 @@ public final class Logger
                 }
             }
 
-            processFatalError(method, message, ee);
+            processFatalError(method, message, eeRef);
         }
     }
 
@@ -181,20 +185,22 @@ public final class Logger
     Where the reports go from now on: an open log, or null (the default) for
     System.err. While the log is closed they go to System.err too.
     */
-    public static void setOutput(LogFile log)
+    /// BORROW: `logRef`: log of the caller, or null; must live until it is replaced.
+    public static void setOutput(LogFile logRef)
     {
-        output = log;
+        outputRef = logRef;
     }
 
+    /// BORROW (return): attribute `outputRef`.
     public static LogFile getOutput()
     {
-        return output;
+        return outputRef;
     }
 
     private static void println(Object line)
     {
-        if ( output != null && output.isOpen() ) {
-            output.write(line + "\n");
+        if ( outputRef != null && outputRef.isOpen() ) {
+            outputRef.write(line + "\n");
         }
         else {
             System.err.println(line);

@@ -53,19 +53,20 @@ public final class SelectionCorners
     /**
     Builds the segments of the mark with the default proportions.
 
-    @param minmax bounding box as given by `Geometry.getMinMax()`:
+    @param minmaxRef bounding box as given by `Geometry.getMinMax()`:
     minimum x, y, z followed by maximum x, y, z
     @return see `buildSegments(double[], double, double)`
     */
-    public static Vector3Dd[] buildSegments(double[] minmax)
+    /// BORROW: `minmaxRef`: valid during the call.
+    public static Vector3Dd[] buildSegments(double[] minmaxRef)
     {
-        return buildSegments(minmax, DEFAULT_BORDER_FRACTION, DEFAULT_LINE_FRACTION);
+        return buildSegments(minmaxRef, DEFAULT_BORDER_FRACTION, DEFAULT_LINE_FRACTION);
     }
 
     /**
     Builds the segments of the mark.
 
-    @param minmax bounding box as given by `Geometry.getMinMax()`:
+    @param minmaxRef bounding box as given by `Geometry.getMinMax()`:
     minimum x, y, z followed by maximum x, y, z
     @param borderFraction fraction of the size of the box the mark is
     enlarged on each side
@@ -75,14 +76,15 @@ public final class SelectionCorners
     of a corner start at the corner and go inside the box, along the X, Y and
     Z axes. It is empty if the bounding box is missing or incomplete.
     */
-    public static Vector3Dd[] buildSegments(double[] minmax, double borderFraction, double lineFraction)
+    /// BORROW: `minmaxRef`: valid during the call.
+    public static Vector3Dd[] buildSegments(double[] minmaxRef, double borderFraction, double lineFraction)
     {
-        if ( minmax == null || minmax.length < 6 ) {
+        if ( minmaxRef == null || minmaxRef.length < 6 ) {
             return new Vector3Dd[0];
         }
 
-        Vector3Dd min = new Vector3Dd(minmax[0], minmax[1], minmax[2]);
-        Vector3Dd max = new Vector3Dd(minmax[3], minmax[4], minmax[5]);
+        Vector3Dd min = new Vector3Dd(minmaxRef[0], minmaxRef[1], minmaxRef[2]);
+        Vector3Dd max = new Vector3Dd(minmaxRef[3], minmaxRef[4], minmaxRef[5]);
         Vector3Dd size = max.subtract(min);
 
         min = min.subtract(size.multiply(borderFraction));

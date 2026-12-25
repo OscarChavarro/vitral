@@ -26,21 +26,22 @@ public final class StereoChannel
     }
 
     /**
-    @param viewport x, y, width, height of the whole viewport
+    @param viewportRef x, y, width, height of the whole viewport
     @param leftEye true for the left eye
     @return x, y, width, height of the half of the viewport for the eye (the
     left half for the left eye), side by side
     */
-    public static int[] calculateSideBySideViewport(int[] viewport,
+    /// BORROW: `viewportRef`: valid during the call.
+    public static int[] calculateSideBySideViewport(int[] viewportRef,
                                                     boolean leftEye)
     {
-        int halfWidth = viewport[2] / 2;
+        int halfWidth = viewportRef[2] / 2;
 
         if ( leftEye ) {
-            return new int[] { viewport[0], viewport[1], halfWidth, viewport[3] };
+            return new int[] { viewportRef[0], viewportRef[1], halfWidth, viewportRef[3] };
         }
-        return new int[] { viewport[0] + halfWidth, viewport[1], halfWidth,
-            viewport[3] };
+        return new int[] { viewportRef[0] + halfWidth, viewportRef[1], halfWidth,
+            viewportRef[3] };
     }
 
     /**

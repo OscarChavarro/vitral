@@ -4,7 +4,7 @@ import java.util.HashMap;
 import vsdk.toolkit.gui.PresentationElement;
 
 public abstract class WidgetCommandExecutor extends PresentationElement {
-    protected HashMap<Integer, String> commandCache;
+    private HashMap<Integer, String> commandCache;
 
     public WidgetCommandExecutor()
     {

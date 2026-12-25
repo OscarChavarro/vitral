@@ -11,6 +11,7 @@ public class ControlledRGBAImageHDRUncompressed extends RGBAImageHDRUncompressed
     private boolean onceFlag;
     private boolean useColorFlag;
     private Vector3Dd imageGradient;
+    /// OWN: part of this object; released with it and when `setIndexedData` replaces it.
     private IndexedColorImageHDRUncompressed indexedData;
 
     public ControlledRGBAImageHDRUncompressed()
@@ -93,11 +94,14 @@ public class ControlledRGBAImageHDRUncompressed extends RGBAImageHDRUncompressed
         imageGradient = v;
     }
 
+    /// BORROW (return): image owned by this one, or null; valid until `setIndexedData` or its end.
     public IndexedColorImageHDRUncompressed getIndexedData()
     {
         return indexedData;
     }
 
+    /// OWN: `v`: ownership passes to this image; released with it; the previous one is not
+    /// released.
     public void setIndexedData(IndexedColorImageHDRUncompressed v)
     {
         indexedData = v;

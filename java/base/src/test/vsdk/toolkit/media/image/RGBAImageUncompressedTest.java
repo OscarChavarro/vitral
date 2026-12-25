@@ -134,15 +134,11 @@ class RGBAImageUncompressedTest
         // 1. Arrange
         final RGBAImageUncompressed image = new RGBAImageUncompressed();
         image.init(WIDTH, HEIGHT);
-        final RGBAPixel pixel = new RGBAPixel();
-        pixel.r = 1;
-        pixel.g = 2;
-        pixel.b = 3;
-        pixel.a = 4;
+        final RGBAPixel pixel = new RGBAPixel((byte)1, (byte)2, (byte)3, (byte)4);
 
         // Action
         image.putPixel(1, 1, pixel);
-        pixel.r = 99;
+        pixel.setR((byte)99);
 
         // Assert
         assertThat(image.getPixel(1, 1)).hasToString("<1, 2, 3 / (4)>");
@@ -170,10 +166,7 @@ class RGBAImageUncompressedTest
         // 1. Arrange
         final RGBAImageUncompressed image = new RGBAImageUncompressed();
         image.init(WIDTH, HEIGHT);
-        final RGBPixel pixel = new RGBPixel();
-        pixel.r = 5;
-        pixel.g = 6;
-        pixel.b = 7;
+        final RGBPixel pixel = new RGBPixel((byte)5, (byte)6, (byte)7);
 
         // Action
         image.putPixelRgb(0, 1, pixel);

@@ -28,17 +28,18 @@ public final class SampledEnvelope
     private final boolean held;
 
     /**
-    @param inLevels the decibels that are lost in each level, from 0 to SILENCE
-    @param inSpeeds the decibels of a second in the way to each level
+    @param inLevelsRef the decibels that are lost in each level, from 0 to SILENCE
+    @param inSpeedsRef the decibels of a second in the way to each level
     */
-    public SampledEnvelope(double[] inLevels, double[] inSpeeds, boolean inHeld)
+    /// BORROW: `inLevelsRef`, `inSpeedsRef`: valid during the call.
+    public SampledEnvelope(double[] inLevelsRef, double[] inSpeedsRef, boolean inHeld)
     {
         levels = new double[LEVELS];
         speeds = new double[LEVELS];
         held = inHeld;
         for ( int i = 0; i < LEVELS; i++ ) {
-            levels[i] = inLevels[i];
-            speeds[i] = inSpeeds[i];
+            levels[i] = inLevelsRef[i];
+            speeds[i] = inSpeedsRef[i];
         }
     }
 

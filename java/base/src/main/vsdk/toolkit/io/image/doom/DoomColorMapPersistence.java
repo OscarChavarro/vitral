@@ -23,21 +23,24 @@ public final class DoomColorMapPersistence
     /**
     The maps of the lump. Throws IOException when the lump can not be read or has no whole map.
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomColorMaps importColorMaps(PersistenceElement in, int length) throws IOException
     {
         final int count = length / DoomColorMaps.COLORS;
         if ( count <= 0 ) {
             throw new IOException("DoomColorMapPersistence: no whole map");
         }
+        /// OWN: used only in this method, returned to the caller.
         DoomColorMaps maps = new DoomColorMaps();
-        PersistenceLabel mapsLabel = in.startLabel(MAPS_TYPE, "colorMaps");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel mapsLabelRef = in.startLabel(MAPS_TYPE, "colorMaps");
         try {
             for ( int k = 0; k < count; k++ ) {
                 maps.add(importColorMap(in));
             }
         }
         finally {
-            in.endLabel(mapsLabel);
+            in.endLabel(mapsLabelRef);
         }
         return maps;
     }
@@ -48,7 +51,8 @@ public final class DoomColorMapPersistence
     private static DoomColorMap importColorMap(PersistenceElement in) throws IOException
     {
         byte[] indexes = new byte[DoomColorMaps.COLORS];
-        PersistenceLabel label = in.startLabel(MAP_TYPE, "colorMap");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(MAP_TYPE, "colorMap");
         try {
             in.readBytes(indexes, 0, indexes.length);
         }
@@ -56,7 +60,7 @@ public final class DoomColorMapPersistence
             throw new IOException("DoomColorMapPersistence: can not read the lump", e);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         return new DoomColorMap(indexes);
     }

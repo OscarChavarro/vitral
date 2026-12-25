@@ -28,7 +28,8 @@ public class DoomLumpBytes
             fail("negative length");
         }
         byte[] data = new byte[length];
-        PersistenceLabel label = in.startLabel(type, name);
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(type, name);
         boolean read = true;
         if ( length != 0 ) {
             try {
@@ -38,7 +39,7 @@ public class DoomLumpBytes
                 read = false;
             }
         }
-        in.endLabel(label);
+        in.endLabel(labelRef);
         if ( !read ) {
             fail("can not read the lump");
         }

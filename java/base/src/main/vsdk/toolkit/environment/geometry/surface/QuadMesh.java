@@ -88,9 +88,9 @@ public class QuadMesh extends Surface {
         vertex.setPosition(vertex.getPosition().withY(vertexPositions[3*i+1]));
         vertex.setPosition(vertex.getPosition().withZ(vertexPositions[3*i+2]));
         if ( vertexNormals != null ) {
-            vertex.normal = vertex.normal.withX(vertexNormals[3*i]);
-            vertex.normal = vertex.normal.withY(vertexNormals[3*i+1]);
-            vertex.normal = vertex.normal.withZ(vertexNormals[3*i+2]);
+            vertex.setUnnormalizedNormal(vertex.getNormal().withX(vertexNormals[3*i]));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withY(vertexNormals[3*i+1]));
+            vertex.setUnnormalizedNormal(vertex.getNormal().withZ(vertexNormals[3*i+2]));
         }
         if ( vertexBinormals != null ) {
             vertex.setBinormal(vertex.getBinormal().withX(vertexBinormals[3*i]));
@@ -166,9 +166,9 @@ public class QuadMesh extends Surface {
             vertexPositions[3*i] = vertexes[i].getPosition().x();
             vertexPositions[3*i+1] = vertexes[i].getPosition().y();
             vertexPositions[3*i+2] = vertexes[i].getPosition().z();
-            vertexNormals[3*i] = vertexes[i].normal.x();
-            vertexNormals[3*i+1] = vertexes[i].normal.y();
-            vertexNormals[3*i+2] = vertexes[i].normal.z();
+            vertexNormals[3*i] = vertexes[i].getNormal().x();
+            vertexNormals[3*i+1] = vertexes[i].getNormal().y();
+            vertexNormals[3*i+2] = vertexes[i].getNormal().z();
             //vertexBinormals[3*i] = vertexes[i].binormal.x();
             //vertexBinormals[3*i+1] = vertexes[i].binormal.y();
             //vertexBinormals[3*i+2] = vertexes[i].binormal.z();
@@ -197,9 +197,9 @@ public class QuadMesh extends Surface {
         vertexPositions[3*i+1] = vertex.getPosition().y();
         vertexPositions[3*i+2] = vertex.getPosition().z();
         if ( vertexNormals != null ) {
-            vertexNormals[3*i] = vertex.normal.x();
-            vertexNormals[3*i+1] = vertex.normal.y();
-            vertexNormals[3*i+2] = vertex.normal.z();
+            vertexNormals[3*i] = vertex.getNormal().x();
+            vertexNormals[3*i+1] = vertex.getNormal().y();
+            vertexNormals[3*i+2] = vertex.getNormal().z();
         }
         if ( vertexBinormals != null ) {
             vertexBinormals[3*i] = vertex.getBinormal().x();
@@ -331,7 +331,9 @@ public class QuadMesh extends Surface {
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */
+    /// OWN (return): new object; the caller holds it.
     private double[] calculateMinMaxPositions() {
+        /// OWN: returned to the caller.
         double[] minMax = new double[6];
 
         double minX = Double.MAX_VALUE;
@@ -373,6 +375,7 @@ public class QuadMesh extends Surface {
     public String toString() {
         String msg;
         int i;
+        /// OWN: used only in this method; released at its end.
         double mm[];
 
         mm = getMinMax();
@@ -395,8 +398,10 @@ public class QuadMesh extends Surface {
     @param inOut_Ray
     @return true if given ray intersects current QuadMesh
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inOut_Ray) {
+        /// OWN: used only in this method; released at its end.
         RayHit hit = new RayHit(RayHit.DETAIL_NONE, true);
         if ( doIntersectionFirstHit(inOut_Ray, hit) ) {
             return hit.getRay();
@@ -404,10 +409,11 @@ public class QuadMesh extends Surface {
         return null;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
-        return exportToTriangleMeshGroup().doIntersectionFirstHit(inRay, outHit);
+        return exportToTriangleMeshGroup().doIntersectionFirstHit(inRay, outHitRef);
     }
 
     /**
@@ -415,13 +421,14 @@ public class QuadMesh extends Surface {
     Geometry.doExtraInformation.
     @param inT
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double inT,
-                                   RayHit outData) {
-        if ( outData == null ) {
+                                   RayHit outDataRef) {
+        if ( outDataRef == null ) {
             return;
         }
-        exportToTriangleMeshGroup().doExtraInformation(inRay, inT, outData);
+        exportToTriangleMeshGroup().doExtraInformation(inRay, inT, outDataRef);
     }
 
     /**
@@ -439,14 +446,17 @@ public class QuadMesh extends Surface {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
         return calculateMinMaxPositions();
     }
 
     // Todo!
+    /// OWN (return): new object; the caller holds it.
     public TriangleMeshGroup exportToTriangleMeshGroup()
     {
+        /// OWN: returned to the caller.
         TriangleMeshGroup group = new TriangleMeshGroup();
 
         int nVertices = getNumVertices();

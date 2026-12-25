@@ -28,22 +28,26 @@ public final class DoomPalettePersistence
     /**
     The first palette; throws IOException for a lump shorter than a palette
     */
+    /// OWN (return): new object; the caller holds it.
     public static RGBColorPalette importPalette(PersistenceElement in, int length) throws IOException
     {
         if ( length < PALETTE_SIZE ) {
             throw new IOException("DoomPalettePersistence: the lump is shorter than a palette");
         }
         // A new palette has 256 gray levels
+        /// OWN: used only in this method, returned to the caller.
         RGBColorPalette palette = new RGBColorPalette();
         palette.init(COLORS);
-        PersistenceLabel label = in.startLabel(PALETTE_TYPE, "palette");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(PALETTE_TYPE, "palette");
         try {
             for ( int i = 0; i < COLORS; i++ ) {
-                PersistenceLabel colorLabel = in.startLabel(COLOR_TYPE, "color");
+                /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+                PersistenceLabel colorLabelRef = in.startLabel(COLOR_TYPE, "color");
                 final int red = in.readUInt8();
                 final int green = in.readUInt8();
                 final int blue = in.readUInt8();
-                in.endLabel(colorLabel);
+                in.endLabel(colorLabelRef);
                 palette.setColorAt(i, red / 255.0, green / 255.0, blue / 255.0);
             }
         }
@@ -51,7 +55,7 @@ public final class DoomPalettePersistence
             throw new IOException("DoomPalettePersistence: can not read the lump", e);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         return palette;
     }
@@ -66,14 +70,15 @@ public final class DoomPalettePersistence
             throw new IOException("DoomPalettePersistence: the lump is shorter than a palette");
         }
         ArrayList<RGBColorPalette> palettes = new ArrayList<RGBColorPalette>();
-        PersistenceLabel label = in.startLabel(PALETTES_TYPE, "palettes");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(PALETTES_TYPE, "palettes");
         try {
             for ( int k = 0; k < count; k++ ) {
                 palettes.add(importPalette(in, PALETTE_SIZE));
             }
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         return palettes;
     }

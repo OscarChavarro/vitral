@@ -11,7 +11,8 @@ public interface SoundSource
     of the device, one after the other. It is called from the thread of the
     device, and has to write every sample, 0 for the silence.
     */
-    void fill(short[] samples, int frames);
+    /// BORROW: `samplesRef`: valid during the call.
+    void fill(short[] samplesRef, int frames);
 
     /**
     Whether what it gives depends on what happens while it is heard, as the

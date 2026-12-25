@@ -168,7 +168,8 @@ public final class Faure
     Coordinates are computed directly from the digits of the index, so any seed
     in [0, getMaximumSeed()] can be requested in any order
     */
-    public void getPoint(int seed, double[] x)
+    /// BORROW: `xRef`: valid during the call.
+    public void getPoint(int seed, double[] xRef)
     {
         if ( seed < 0 || seed > getMaximumSeed() ) {
             Logger.reportMessage(this, Logger.FATAL_ERROR, "getPoint",
@@ -192,7 +193,7 @@ public final class Faure
                 }
                 xx = xx / base + y;
             }
-            x[i] = xx / base;
+            xRef[i] = xx / base;
         }
     }
 

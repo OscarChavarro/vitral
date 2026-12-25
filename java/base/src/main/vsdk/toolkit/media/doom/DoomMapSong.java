@@ -11,9 +11,11 @@ public final class DoomMapSong
 {
     private static final String PREFIX = "D_";
     private static final int REPEATED_EPISODE = 4;
+    /// BORROW: constant.
     private static final String[] SONGS_OF_THE_REPEATED_EPISODE = {
         "E3M4", "E3M2", "E3M3", "E1M5", "E2M7", "E2M4", "E2M6", "E2M5", "E1M9"
     };
+    /// BORROW: constant.
     private static final String[] SONGS_WITHOUT_EPISODES = {
         "RUNNIN", "STALKS", "COUNTD", "BETWEE", "DOOM", "THE_DA", "SHAWN", "DDTBLU",
         "IN_CIT", "DEAD", "STLKS2", "THEDA2", "DOOM2", "DDTBL2", "RUNNI2", "DEAD2",

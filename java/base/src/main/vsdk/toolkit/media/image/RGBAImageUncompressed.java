@@ -71,10 +71,11 @@ public class RGBAImageUncompressed extends Image implements Cloneable
     }
 
     /** Also moves the pixels the image holds to the new allocator */
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image.
     @Override
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        super.setArrayAllocator(inArrayAllocator);
+        super.setArrayAllocator(inArrayAllocatorRef);
         if ( data != null ) {
             ByteBuffer source = data.duplicate();
             ByteBuffer moved = getArrayAllocator().allocateUint8Buffer(source.capacity());
@@ -173,27 +174,29 @@ public class RGBAImageUncompressed extends Image implements Cloneable
         data.put(index+3, a);
     }
 
-    public void putPixel(int x, int y, RGBAPixel p)
+    /// BORROW: `pRef`: valid during the call.
+    public void putPixel(int x, int y, RGBAPixel pRef)
     {
         int index = ((xSize*(ySize-1-y)) + x)*4;
-        data.put(index, p.r);
-        data.put(index+1, p.g);
-        data.put(index+2, p.b);
-        data.put(index+3, p.a);
+        data.put(index, pRef.getR());
+        data.put(index+1, pRef.getG());
+        data.put(index+2, pRef.getB());
+        data.put(index+3, pRef.getA());
     }
 
     /**
     Check the general signature contract in superclass method
     Image.putPixelRgb.
     */
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void putPixelRgb(int x, int y, RGBPixel p)
+    public void putPixelRgb(int x, int y, RGBPixel pRef)
     {
         int index = ((xSize*(ySize-1-y)) + x)*4;
 
-        data.put(index, p.r);
-        data.put(index+1, p.g);
-        data.put(index+2, p.b);
+        data.put(index, pRef.getR());
+        data.put(index+1, pRef.getG());
+        data.put(index+2, pRef.getB());
         data.put(index+3, (byte)-1);
     }
 
@@ -204,15 +207,17 @@ public class RGBAImageUncompressed extends Image implements Cloneable
     @param y
     @return 
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBAPixel getPixel(int x, int y)
     {
+        /// OWN: returned to the caller.
         RGBAPixel p = new RGBAPixel();
         int index = ((xSize*(ySize-1-y)) + x)*4;
 
-        p.r = data.get(index);
-        p.g = data.get(index+1);
-        p.b = data.get(index+2);
-        p.a = data.get(index+3);
+        p.setR(data.get(index));
+        p.setG(data.get(index+1));
+        p.setB(data.get(index+2));
+        p.setA(data.get(index+3));
 
         return p;
     }
@@ -222,41 +227,45 @@ public class RGBAImageUncompressed extends Image implements Cloneable
     Image.getPixelRgb.
     @return 
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBPixel getPixelRgb(int x, int y)
     {
+        /// OWN: returned to the caller.
         RGBPixel p = new RGBPixel();
         int index = ((xSize*(ySize-1-y)) + x)*4;
 
-        p.r = data.get(index);
-        p.g = data.get(index+1);
-        p.b = data.get(index+2);
+        p.setR(data.get(index));
+        p.setG(data.get(index+1));
+        p.setB(data.get(index+2));
 
         return p;
     }
 
-    public void getPixelRgba(int x, int y, RGBAPixel p)
+    /// BORROW: `pRef`: valid during the call.
+    public void getPixelRgba(int x, int y, RGBAPixel pRef)
     {
         int index = ((xSize*(ySize-1-y)) + x)*4;
 
-        p.r = data.get(index);
-        p.g = data.get(index+1);
-        p.b = data.get(index+2);
-        p.a = data.get(index+3);
+        pRef.setR(data.get(index));
+        pRef.setG(data.get(index+1));
+        pRef.setB(data.get(index+2));
+        pRef.setA(data.get(index+3));
     }
 
     /**
     Check the general signature contract in superclass method
     Image.getPixelRgb.
     */
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void getPixelRgb(int x, int y, RGBPixel p)
+    public void getPixelRgb(int x, int y, RGBPixel pRef)
     {
         int index = ((xSize*(ySize-1-y)) + x)*4;
 
-        p.r = data.get(index);
-        p.g = data.get(index+1);
-        p.b = data.get(index+2);
+        pRef.setR(data.get(index));
+        pRef.setG(data.get(index+1));
+        pRef.setB(data.get(index+2));
     }
 
     /**
@@ -286,8 +295,10 @@ public class RGBAImageUncompressed extends Image implements Cloneable
     To avoid the copy, or to modify the image, use `getRawImageDirectBuffer`.
     @return a new array of `getRawImageSizeInBytes` bytes
     */
+    /// OWN (return): new array, or null when it is empty; the caller holds it.
     public byte[] getRawImage()
     {
+        /// OWN: returned to the caller.
         byte[] copy = new byte[getRawImageSizeInBytes()];
         data.duplicate().rewind().get(copy);
         return copy;
@@ -313,18 +324,19 @@ public class RGBAImageUncompressed extends Image implements Cloneable
     order described in the class header.
     @param xSize image width
     @param ySize image height
-    @param data xSize*ySize*4 bytes
+    @param dataRef xSize*ySize*4 bytes
     */
-    public void setRawImage(int xSize, int ySize, byte[] data)
+    /// BORROW: `dataRef`: valid during the call.
+    public void setRawImage(int xSize, int ySize, byte[] dataRef)
     {
-        if ( data.length != xSize*ySize*4 ) {
+        if ( dataRef.length != xSize*ySize*4 ) {
             throw new IllegalArgumentException("Expected " + xSize*ySize*4 +
                 " bytes for a " + xSize + "x" + ySize + " RGBA image, but got " +
-                data.length);
+                dataRef.length);
         }
         initNoFill(xSize, ySize);
         this.data.rewind();
-        this.data.put(data);
+        this.data.put(dataRef);
         this.data.rewind();
     }
     
@@ -333,10 +345,12 @@ public class RGBAImageUncompressed extends Image implements Cloneable
      * @return 
      * @throws java.lang.CloneNotSupportedException
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBAImageUncompressed clone() throws CloneNotSupportedException
     {
         super.clone();
+        /// OWN: returned to the caller.
         RGBAImageUncompressed copy;
         int xxSize = getXSize();
         int yySize = getYSize();
@@ -356,8 +370,10 @@ public class RGBAImageUncompressed extends Image implements Cloneable
     Returns a copy of current image in its own memory 
      * @return 
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed exportToRgbImage()
     {
+        /// OWN: returned to the caller.
         RGBImageUncompressed copy;
         int xxSize = getXSize();
         int yySize = getYSize();
@@ -370,9 +386,9 @@ public class RGBAImageUncompressed extends Image implements Cloneable
         for ( x = 0; x < xxSize; x++ ) {
             for ( y = 0; y < yySize; y++ ) {
                 source = getPixel(x, y);
-                target.r = source.r;
-                target.g = source.g;
-                target.b = source.b;
+                target.setR(source.getR());
+                target.setG(source.getG());
+                target.setB(source.getB());
                 copy.putPixel(x, y, target);
             }
         }

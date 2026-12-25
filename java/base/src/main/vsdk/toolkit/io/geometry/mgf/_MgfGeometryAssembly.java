@@ -5,23 +5,27 @@ Where the geometry read goes: the scene builder, and the surface and object
 being built
 */
 public class _MgfGeometryAssembly {
-    private final MgfSceneBuilder sceneBuilder;
+    /// BORROW: scene builder of the caller of `MgfReader.read`; must outlive the read.
+    private final MgfSceneBuilder sceneBuilderRef;
     private String currentObjectName;
     private boolean inSurface;
     private boolean inComplex;
 
-    public _MgfGeometryAssembly(MgfSceneBuilder inSceneBuilder)
+    /// BORROW: `inSceneBuilderRef`: scene builder of the caller of `MgfReader.read`; must outlive
+    /// the read.
+    public _MgfGeometryAssembly(MgfSceneBuilder inSceneBuilderRef)
     {
-        sceneBuilder = inSceneBuilder;
+        sceneBuilderRef = inSceneBuilderRef;
         currentObjectName = "";
         inSurface = false;
         inComplex = false;
     }
 
     // Receives the vertices, faces, surfaces and objects read (not owned)
+    /// BORROW (return): scene builder of the caller of `MgfReader.read`.
     public MgfSceneBuilder getSceneBuilder()
     {
-        return sceneBuilder;
+        return sceneBuilderRef;
     }
 
     // The name given to the surface being built; empty when there is none

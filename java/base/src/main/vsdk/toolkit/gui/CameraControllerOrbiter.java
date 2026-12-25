@@ -20,15 +20,17 @@ volume.
 */
 public class CameraControllerOrbiter extends CameraController {
 
-    private Camera camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller.
+    private Camera cameraRef;
     private int oldMouseX;
     private int oldMouseY;
     private double deltaMovement;
     private Vector3Dd pointOfInterest;
 
-    public CameraControllerOrbiter(Camera camera)
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public CameraControllerOrbiter(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
         oldMouseX = 0;
         oldMouseY = 0;
         deltaMovement = 0.25;
@@ -72,14 +74,14 @@ public class CameraControllerOrbiter extends CameraController {
     */
     private boolean orbitAroundPointOfInterest(double yawDelta, double pitchDelta)
     {
-        Vector3Dd eyePosition = camera.getPosition();
+        Vector3Dd eyePosition = cameraRef.getPosition();
         Vector3Dd offset = eyePosition.subtract(pointOfInterest);
 
         if ( offset.length() < 1e-9 ) {
             return false;
         }
 
-        Matrix4x4d R = camera.getRotation();
+        Matrix4x4d R = cameraRef.getRotation();
         Vector3Dd axisLeft = axis(R, 1).normalized();
         Vector3Dd axisUp = axis(R, 2).normalized();
 
@@ -95,12 +97,12 @@ public class CameraControllerOrbiter extends CameraController {
         Vector3Dd newEyePosition = pointOfInterest.add(offset);
         Vector3Dd newFrontDirection =
             pointOfInterest.subtract(newEyePosition).normalized();
-        if ( Math.abs(newFrontDirection.dotProduct(camera.getUp())) > 0.99999 ) {
+        if ( Math.abs(newFrontDirection.dotProduct(cameraRef.getUp())) > 0.99999 ) {
             return false;
         }
 
-        camera.setPosition(newEyePosition);
-        camera.setFocusedPositionMaintainingOrthogonality(pointOfInterest);
+        cameraRef.setPosition(newEyePosition);
+        cameraRef.setFocusedPositionMaintainingOrthogonality(pointOfInterest);
         return true;
     }
 
@@ -110,13 +112,13 @@ public class CameraControllerOrbiter extends CameraController {
     */
     private void translateWithPointOfInterest(double dx, double dy, double dz)
     {
-        pointOfInterest = translate(camera, dx, dy, dz);
+        pointOfInterest = translate(cameraRef, dx, dy, dz);
     }
 
     @Override
     public boolean processKeyPressedEvent(KeyEvent keyEvent)
     {
-        double angleStep = angleStepForFov(camera.getFov());
+        double angleStep = angleStepForFov(cameraRef.getFov());
 
         switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_UP:
@@ -128,12 +130,12 @@ public class CameraControllerOrbiter extends CameraController {
           case KeyEvent.KEY_RIGHT:
             return orbitAroundPointOfInterest(-angleStep, 0);
           case KeyEvent.KEY_S:
-            setPose(camera, camera.getPosition(), camera.getFocusedPosition(),
-                turned(camera.getRotation(), 0, 0, -Math.toRadians(5)));
+            setPose(cameraRef, cameraRef.getPosition(), cameraRef.getFocusedPosition(),
+                turned(cameraRef.getRotation(), 0, 0, -Math.toRadians(5)));
             return true;
           case KeyEvent.KEY_s:
-            setPose(camera, camera.getPosition(), camera.getFocusedPosition(),
-                turned(camera.getRotation(), 0, 0, Math.toRadians(5)));
+            setPose(cameraRef, cameraRef.getPosition(), cameraRef.getFocusedPosition(),
+                turned(cameraRef.getRotation(), 0, 0, Math.toRadians(5)));
             return true;
 
           case KeyEvent.KEY_x:
@@ -156,11 +158,11 @@ public class CameraControllerOrbiter extends CameraController {
             return true;
 
           case KeyEvent.KEY_i:
-            System.out.println(camera);
+            System.out.println(cameraRef);
             return false;
 
           default:
-            return changeViewVolumeWithKey(camera, keyEvent.getKeycode());
+            return changeViewVolumeWithKey(cameraRef, keyEvent.getKeycode());
         }
     }
 
@@ -210,11 +212,11 @@ public class CameraControllerOrbiter extends CameraController {
             return orbitAroundPointOfInterest(-0.01 * deltaX, 0.01 * deltaY);
         }
         if ( (modifiers & MouseEvent.BUTTON2_DOWN_MASK) != 0 ) {
-            pointOfInterest = moveWithDrag(camera, deltaX, deltaY, deltaMovement / 5);
+            pointOfInterest = moveWithDrag(cameraRef, deltaX, deltaY, deltaMovement / 5);
             return true;
         }
         if ( (modifiers & MouseEvent.BUTTON3_DOWN_MASK) != 0 ) {
-            advanceWithDrag(camera, deltaX, deltaY, deltaMovement / 5);
+            advanceWithDrag(cameraRef, deltaX, deltaY, deltaMovement / 5);
             return true;
         }
         return false;
@@ -223,19 +225,22 @@ public class CameraControllerOrbiter extends CameraController {
     @Override
     public boolean processMouseWheelEvent(MouseEvent e)
     {
-        changeViewVolume(camera, e.getClicks());
+        changeViewVolume(cameraRef, e.getClicks());
         return e.getClicks() != 0;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller.
     @Override
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before.
     @Override
-    public void setCamera(Camera camera)
+    public void setCamera(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
     }
 }

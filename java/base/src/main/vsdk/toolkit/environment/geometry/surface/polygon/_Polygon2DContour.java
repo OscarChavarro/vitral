@@ -13,13 +13,14 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
     private static final long serialVersionUID = 20260419L;
     private List<Vertex2D> vertices;
     // If this contour is a hole, exteriorContour is the contour that contains it.
-    private _Polygon2DContour exteriorContour;
+    /// ARENA: contour of `Polygon2D.loops`, null for an outer one; released with the polygon.
+    private _Polygon2DContour exteriorContourRef;
     private boolean fleetingFlag; //Caution, not a long term flag.
 
     public _Polygon2DContour()
     {
         vertices = new ArrayList<>();
-        exteriorContour = null;
+        exteriorContourRef = null;
     }
 
     public void addVertex(double x, double y, double r, double g, double b)
@@ -41,8 +42,10 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double minMax[];
         Vertex2D v;
         int i, size;
@@ -98,6 +101,7 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
      */
     public double calcMinMaxArea(boolean modifyState)
     {
+        /// OWN: used only in this method; released at its end.
         double minMax[];
         
         minMax = getMinMax();
@@ -121,34 +125,40 @@ public class _Polygon2DContour extends FundamentalEntity implements Comparable<_
     /**
      * @return the exteriorContour
      */
+    /// ARENA (return): contour of `Polygon2D.loops`, null for an outer one; released with the
+    /// polygon.
     public _Polygon2DContour getExteriorContour() {
-        return exteriorContour;
+        return exteriorContourRef;
     }
 
     /**
-     * @param exteriorContour the exteriorContour to set
+     * @param exteriorContourRef the exteriorContour to set
      */
-    public void setExteriorContour(_Polygon2DContour exteriorContour) {
-        this.exteriorContour = exteriorContour;
+    /// ARENA: `exteriorContourRef`: contour of `Polygon2D.loops`, null for an outer one; released
+    /// with the polygon.
+    public void setExteriorContour(_Polygon2DContour exteriorContourRef) {
+        this.exteriorContourRef = exteriorContourRef;
     }
 
     /**
      * To use it efficiently(specialy, ordering a list of objects of this class),
      * call before CalcMinMaxArea() in both objects.
-     * @param obj
+     * @param objRef
      * @return 
      */
+    /// BORROW: `objRef`: valid during the call.
     @Override
-    public int compareTo(_Polygon2DContour obj)
+    public int compareTo(_Polygon2DContour objRef)
     {
         //if ( ! (obj instanceof _Polygon2DContour) ) {
         //    return -1;
         //}
-        _Polygon2DContour other;
-        other = /*(_Polygon2DContour)*/ obj;
+        /// BORROW: `objRef`; valid in this method.
+        _Polygon2DContour otherRef;
+        otherRef = /*(_Polygon2DContour)*/ objRef;
 
         double area = calcMinMaxArea(false);
-        double otherArea = other.calcMinMaxArea(false);
+        double otherArea = otherRef.calcMinMaxArea(false);
         
         if(area == otherArea)
             return 0;

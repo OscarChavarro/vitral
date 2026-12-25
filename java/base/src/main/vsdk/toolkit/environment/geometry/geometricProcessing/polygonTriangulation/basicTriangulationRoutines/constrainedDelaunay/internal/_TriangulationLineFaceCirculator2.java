@@ -38,7 +38,8 @@ public class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
     public enum State { UNDEFINED, VERTEX_VERTEX, VERTEX_EDGE, EDGE_VERTEX, EDGE_EDGE }
 
     private _DelaunayMeshFaceBase2 pos;
-    private _Triangulation2 triangulation;
+    /// BORROW: triangulation of the caller; must outlive this object.
+    private _Triangulation2 triangulationRef;
     private State state;
     private int vertexIndex;
     private Vector2Dd origin;
@@ -48,29 +49,30 @@ public class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
     Finds the first face with a turn around the vertex: it is the "rotary traversal" of section
     [SHEW2015].3, and the initialization step of section [DEVI2002].3.1.
     */
-    public _TriangulationLineFaceCirculator2(_DelaunayMeshVertexBase2 v, _Triangulation2 tr, Vector2Dd dir) {
+    /// BORROW: `trRef`: kept in attribute `triangulationRef` (see its owner).
+    public _TriangulationLineFaceCirculator2(_DelaunayMeshVertexBase2 v, _Triangulation2 trRef, Vector2Dd dir) {
         // begin at the face incident to v, traversed by the ray from v to
         // dir
         // or null iterator
         pos = null;
-        triangulation = tr;
+        triangulationRef = trRef;
         state = State.UNDEFINED;
         origin = v.point();
         target = new Vector2Dd(dir);
 
         // find a finite vertex to the left of the line
         // if there is no, the line_face_circulator is null
-        _TriangulationDsFaceCirculator2 fc = triangulation.incidentFaces(v);
+        _TriangulationDsFaceCirculator2 fc = triangulationRef.incidentFaces(v);
         _TriangulationDsFaceCirculator2 done = new _TriangulationDsFaceCirculator2(fc);
         int ic = fc.handle().index(v);
         _DelaunayMeshVertexBase2 vt = fc.handle().vertex(cw(ic));
-        while (triangulation.isInfinite(vt) ||
-            triangulation.orientation(origin, target, vt.point()) != _Sign.LEFT_TURN) {
+        while (triangulationRef.isInfinite(vt) ||
+            triangulationRef.orientation(origin, target, vt.point()) != _Sign.LEFT_TURN) {
             fc.increment();
             ic = fc.handle().index(v);
             vt = fc.handle().vertex(cw(ic));
             if (fc.equals(done)) {
-                triangulation = null;
+                triangulationRef = null;
                 return;
             }
         }
@@ -78,8 +80,8 @@ public class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
         // now vt is finite and to the left of the line
         _DelaunayMeshVertexBase2 vr = fc.handle().vertex(ccw(ic));
         int pqr = _Sign.RIGHT_TURN; // warning "pqr might be used uninitialized"
-        while ((!triangulation.isInfinite(vr)) &&
-            (pqr = triangulation.orientation(origin, target, vr.point())) == _Sign.LEFT_TURN) {
+        while ((!triangulationRef.isInfinite(vr)) &&
+            (pqr = triangulationRef.orientation(origin, target, vr.point())) == _Sign.LEFT_TURN) {
             fc.decrement();
             ic = fc.handle().index(v);
             vr = fc.handle().vertex(ccw(ic));
@@ -90,22 +92,22 @@ public class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
         // reset vt and conclude.  vt is still finite and [pqt] still LEFT_TURN
         ic = fc.handle().index(v);
         vt = fc.handle().vertex(cw(ic));
-        if (triangulation.isInfinite(vr)) {
+        if (triangulationRef.isInfinite(vr)) {
             fc.decrement();
             ic = fc.handle().index(v);
             vr = fc.handle().vertex(ccw(ic));
-            pqr = triangulation.orientation(origin, target, vr.point());
+            pqr = triangulationRef.orientation(origin, target, vr.point());
             switch (pqr) {
                 case _Sign.RIGHT_TURN:
                 case _Sign.COLLINEAR:
                     fc.increment();
-                    ic = fc.handle().index(triangulation.infiniteVertex());
+                    ic = fc.handle().index(triangulationRef.infiniteVertex());
                     pos = fc.handle();
                     state = State.VERTEX_VERTEX;
                     vertexIndex = ic;
                     break;
                 case _Sign.LEFT_TURN:
-                    triangulation = null;
+                    triangulationRef = null;
                     break;
             }
         } else if (pqr == _Sign.COLLINEAR) {
@@ -131,12 +133,12 @@ public class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
                 _DelaunayMeshFaceBase2 n = pos.neighbor(cw(vertexIndex));
                 vertexIndex = n.index(pos);
                 pos = n;
-                if (pos.vertex(vertexIndex) == triangulation.infiniteVertex()) {
+                if (pos.vertex(vertexIndex) == triangulationRef.infiniteVertex()) {
                     o = _Sign.COLLINEAR;
                     vertexIndex = cw(vertexIndex);
                     break;
                 }
-                o = triangulation.orientation(origin, target, pos.vertex(vertexIndex).point());
+                o = triangulationRef.orientation(origin, target, pos.vertex(vertexIndex).point());
                 vertexIndex = cw(vertexIndex);
             } while (o == _Sign.LEFT_TURN);
 
@@ -150,9 +152,9 @@ public class _TriangulationLineFaceCirculator2 extends _TriangulationCwCcw2 {
             _DelaunayMeshFaceBase2 n = pos.neighbor(vertexIndex);
             int ni = n.index(pos);
             pos = n;
-            int o = triangulation.isInfinite(pos.vertex(ni)) ?
+            int o = triangulationRef.isInfinite(pos.vertex(ni)) ?
                 _Sign.COLLINEAR :
-                triangulation.orientation(origin, target, pos.vertex(ni).point());
+                triangulationRef.orientation(origin, target, pos.vertex(ni).point());
 
             switch (o) {
                 case _Sign.LEFT_TURN:

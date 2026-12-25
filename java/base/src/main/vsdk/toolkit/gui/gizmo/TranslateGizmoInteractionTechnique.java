@@ -55,14 +55,16 @@ public class TranslateGizmoInteractionTechnique {
     private static final int MOVE_ALONG_AXIS = 1;
     private static final int MOVE_OVER_PLANE = 2;
 
-    private final TranslateGizmo gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique.
+    private final TranslateGizmo gizmoRef;
 
     private Vector3Dd lastDeltaPosition;
     private boolean active;
 
     // State of the gesture in course (drag confined to a viewport)
     private boolean cursorWrapEnabled;
-    private Viewport dragViewport;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag.
+    private Viewport dragViewportRef;
     private int dragSelection;
     private boolean wrappingSuspended;
     private int wrapOffsetX;
@@ -86,11 +88,12 @@ public class TranslateGizmoInteractionTechnique {
     }
 
     /**
-    @param gizmo gizmo manipulated by this technique
+    @param gizmoRef gizmo manipulated by this technique
     */
-    public TranslateGizmoInteractionTechnique(TranslateGizmo gizmo)
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner).
+    public TranslateGizmoInteractionTechnique(TranslateGizmo gizmoRef)
     {
-        this.gizmo = gizmo;
+        this.gizmoRef = gizmoRef;
         lastDeltaPosition = new Vector3Dd();
         active = false;
         cursorWrapEnabled = false;
@@ -100,9 +103,10 @@ public class TranslateGizmoInteractionTechnique {
     /**
     @return the gizmo manipulated by this technique
     */
+    /// BORROW (return): attribute `gizmoRef`.
     public TranslateGizmo getGizmo()
     {
-        return gizmo;
+        return gizmoRef;
     }
 
     /**
@@ -113,7 +117,7 @@ public class TranslateGizmoInteractionTechnique {
     */
     public boolean isInputGizmoKey(KeyEvent keyEvent)
     {
-        return gizmo.getInputGizmo().consumesKey(keyEvent);
+        return gizmoRef.getInputGizmo().consumesKey(keyEvent);
     }
 
     /**
@@ -130,9 +134,10 @@ public class TranslateGizmoInteractionTechnique {
     is no gesture in course, that is, if the button was not pressed over a
     handle of the gizmo or it has been released
     */
+    /// BORROW (return): attribute `dragViewportRef`.
     public Viewport getDragViewport()
     {
-        return dragViewport;
+        return dragViewportRef;
     }
 
     /**
@@ -161,10 +166,11 @@ public class TranslateGizmoInteractionTechnique {
     */
     public CursorWarp consumeCursorWarp()
     {
-        CursorWarp warp = pendingWarp;
+        /// BORROW: `pendingWarp`; valid in this method.
+        CursorWarp warpRef = pendingWarp;
 
         pendingWarp = null;
-        return warp;
+        return warpRef;
     }
 
     public boolean processMouseEvent(MouseEvent mouseEvent)
@@ -176,53 +182,54 @@ public class TranslateGizmoInteractionTechnique {
     {
         boolean updateNeeded = false;
 
-        gizmo.setSelectedResizing(true);
-        gizmo.updateGeometryState();
+        gizmoRef.setSelectedResizing(true);
+        gizmoRef.updateGeometryState();
 
-        InputGizmo inputGizmo = gizmo.getInputGizmo();
+        /// BORROW: result of `TranslateGizmo.getInputGizmo`; valid in this method.
+        InputGizmo inputGizmoRef = gizmoRef.getInputGizmo();
 
-        if ( inputGizmo.processKeyPressedEvent(keyEvent) ) {
-            if ( inputGizmo.consumeCommit() ) {
-                double[] target = inputGizmo.getValuesWithEdits();
+        if ( inputGizmoRef.processKeyPressedEvent(keyEvent) ) {
+            if ( inputGizmoRef.consumeCommit() ) {
+                double[] target = inputGizmoRef.getValuesWithEdits();
 
-                inputGizmo.cancelEditing();
-                gizmo.setPosition(new Vector3Dd(target[0], target[1], target[2]));
+                inputGizmoRef.cancelEditing();
+                gizmoRef.setPosition(new Vector3Dd(target[0], target[1], target[2]));
                 return true;
             }
             return false;
         }
 
         if ( keyEvent.getUnicodeId() != KeyEvent.KEY_NONE ) {
-            Vector3Dd p = gizmo.getPosition();
+            Vector3Dd p = gizmoRef.getPosition();
             boolean isMovementKey = "xXyYzZ".indexOf(keyEvent.getUnicodeId()) >= 0;
 
             if ( isMovementKey ) {
-                gizmo.getInputGizmo().cancelEditing();
+                gizmoRef.getInputGizmo().cancelEditing();
             }
 
             switch ( keyEvent.getUnicodeId() ) {
               case 'x':
-                gizmo.setPosition(new Vector3Dd(p.x() - KEY_MOVEMENT_STEP, p.y(), p.z()));
+                gizmoRef.setPosition(new Vector3Dd(p.x() - KEY_MOVEMENT_STEP, p.y(), p.z()));
                 updateNeeded = true;
                 break;
               case 'X':
-                gizmo.setPosition(new Vector3Dd(p.x() + KEY_MOVEMENT_STEP, p.y(), p.z()));
+                gizmoRef.setPosition(new Vector3Dd(p.x() + KEY_MOVEMENT_STEP, p.y(), p.z()));
                 updateNeeded = true;
                 break;
               case 'y':
-                gizmo.setPosition(new Vector3Dd(p.x(), p.y() - KEY_MOVEMENT_STEP, p.z()));
+                gizmoRef.setPosition(new Vector3Dd(p.x(), p.y() - KEY_MOVEMENT_STEP, p.z()));
                 updateNeeded = true;
                 break;
               case 'Y':
-                gizmo.setPosition(new Vector3Dd(p.x(), p.y() + KEY_MOVEMENT_STEP, p.z()));
+                gizmoRef.setPosition(new Vector3Dd(p.x(), p.y() + KEY_MOVEMENT_STEP, p.z()));
                 updateNeeded = true;
                 break;
               case 'z':
-                gizmo.setPosition(new Vector3Dd(p.x(), p.y(), p.z() - KEY_MOVEMENT_STEP));
+                gizmoRef.setPosition(new Vector3Dd(p.x(), p.y(), p.z() - KEY_MOVEMENT_STEP));
                 updateNeeded = true;
                 break;
               case 'Z':
-                gizmo.setPosition(new Vector3Dd(p.x(), p.y(), p.z() + KEY_MOVEMENT_STEP));
+                gizmoRef.setPosition(new Vector3Dd(p.x(), p.y(), p.z() + KEY_MOVEMENT_STEP));
                 updateNeeded = true;
                 break;
               default:
@@ -243,17 +250,18 @@ public class TranslateGizmoInteractionTechnique {
     given viewport if a handle of the gizmo is selected (that is, if dragging
     is going to move the gizmo).
     @param e event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed
+    @param viewportRef viewport where the button was pressed
     @return false (a press never changes the gizmo)
     */
-    public boolean processMousePressedEvent(MouseEvent e, Viewport viewport)
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner).
+    public boolean processMousePressedEvent(MouseEvent e, Viewport viewportRef)
     {
         boolean changed = processMousePressedEvent(e);
 
-        if ( viewport != null &&
-             gizmo.getCurrentSelection() != TranslateGizmo.NULL_GROUP ) {
-            dragViewport = viewport;
-            dragSelection = gizmo.getCurrentSelection();
+        if ( viewportRef != null &&
+             gizmoRef.getCurrentSelection() != TranslateGizmo.NULL_GROUP ) {
+            dragViewportRef = viewportRef;
+            dragSelection = gizmoRef.getCurrentSelection();
             lastVirtualX = e.getX();
             lastVirtualY = e.getY();
         }
@@ -275,7 +283,7 @@ public class TranslateGizmoInteractionTechnique {
             lastDeltaPosition = new Vector3Dd();
         }
         else {
-            lastDeltaPosition = p.subtract(gizmo.getPosition());
+            lastDeltaPosition = p.subtract(gizmoRef.getPosition());
         }
         return false;
     }
@@ -283,30 +291,30 @@ public class TranslateGizmoInteractionTechnique {
     public boolean processMouseReleasedEvent(MouseEvent e)
     {
         endGesture();
-        gizmo.setSelectedResizing(true);
-        gizmo.updateGeometryState();
+        gizmoRef.setSelectedResizing(true);
+        gizmoRef.updateGeometryState();
         return true;
     }
 
     public boolean processMouseClickedEvent(MouseEvent e)
     {
-        gizmo.setSelectedResizing(true);
-        gizmo.updateGeometryState();
+        gizmoRef.setSelectedResizing(true);
+        gizmoRef.updateGeometryState();
 
-        int previousSelection = gizmo.getCurrentSelection();
+        int previousSelection = gizmoRef.getCurrentSelection();
         int selection = calculateSelection(e.getX(), e.getY());
 
         if ( selection == TranslateGizmo.NULL_GROUP ) {
             selection = previousSelection;
         }
-        gizmo.setPersistentSelection(selection);
+        gizmoRef.setPersistentSelection(selection);
 
         return selection != previousSelection;
     }
 
     public boolean processMouseMovedEvent(MouseEvent e)
     {
-        if ( dragViewport != null ) {
+        if ( dragViewportRef != null ) {
             // The selection of the gizmo is fixed while dragging. Moved events
             // still can come (i.e. when the cursor is placed by the caller)
             // and they inform the cursor arrived to its new position
@@ -314,13 +322,13 @@ public class TranslateGizmoInteractionTechnique {
             return false;
         }
 
-        gizmo.setSelectedResizing(true);
-        gizmo.updateGeometryState();
+        gizmoRef.setSelectedResizing(true);
+        gizmoRef.updateGeometryState();
 
-        int previousSelection = gizmo.getCurrentSelection();
+        int previousSelection = gizmoRef.getCurrentSelection();
         int selection = calculateSelection(e.getX(), e.getY());
 
-        gizmo.setVolatileSelection(selection);
+        gizmoRef.setVolatileSelection(selection);
 
         return selection != previousSelection;
     }
@@ -329,7 +337,7 @@ public class TranslateGizmoInteractionTechnique {
     {
         MouseEvent event = e;
 
-        if ( dragViewport != null ) {
+        if ( dragViewportRef != null ) {
             event = toVirtualEvent(e);
             if ( event == null ) {
                 // Old event, received before the cursor arrives to its new place
@@ -342,9 +350,9 @@ public class TranslateGizmoInteractionTechnique {
             return false;
         }
 
-        gizmo.getInputGizmo().cancelEditing();
-        gizmo.setPosition(p.subtract(lastDeltaPosition));
-        gizmo.setSelectedResizing(false);
+        gizmoRef.getInputGizmo().cancelEditing();
+        gizmoRef.setPosition(p.subtract(lastDeltaPosition));
+        gizmoRef.setSelectedResizing(false);
         return true;
     }
 
@@ -355,7 +363,7 @@ public class TranslateGizmoInteractionTechnique {
 
     private void endGesture()
     {
-        dragViewport = null;
+        dragViewportRef = null;
         dragSelection = TranslateGizmo.NULL_GROUP;
         wrappingSuspended = false;
         wrapOffsetX = 0;
@@ -380,7 +388,7 @@ public class TranslateGizmoInteractionTechnique {
             return true;
         }
         int tolerance = Math.max(MIN_WARP_ARRIVAL_TOLERANCE,
-            Math.min(dragViewport.getPixelSizeX(), dragViewport.getPixelSizeY()) / 4);
+            Math.min(dragViewportRef.getPixelSizeX(), dragViewportRef.getPixelSizeY()) / 4);
 
         if ( Math.abs(x - warpTargetX) <= tolerance &&
              Math.abs(y - warpTargetY) <= tolerance ) {
@@ -401,8 +409,8 @@ public class TranslateGizmoInteractionTechnique {
     {
         int x = e.getX();
         int y = e.getY();
-        int width = dragViewport.getPixelSizeX();
-        int height = dragViewport.getPixelSizeY();
+        int width = dragViewportRef.getPixelSizeX();
+        int height = dragViewportRef.getPixelSizeY();
 
         if ( awaitingWarp ) {
             if ( checkWarpArrival(x, y) ) {
@@ -460,11 +468,12 @@ public class TranslateGizmoInteractionTechnique {
     */
     private int calculateSelection(int x, int y)
     {
-        Camera camera = gizmo.getCamera();
-        ArrayList<SimpleBody> elements = gizmo.getElements();
+        /// BORROW: result of `TranslateGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
+        ArrayList<SimpleBody> elements = gizmoRef.getElements();
 
-        camera.updateVectors();
-        Ray r = new CameraRaySampler(camera).generateRay(x, y);
+        cameraRef.updateVectors();
+        Ray r = new CameraRaySampler(cameraRef).generateRay(x, y);
         double nearestDistance = Double.MAX_VALUE;
         int nearestElement = -1;
         int index = 1;
@@ -473,9 +482,11 @@ public class TranslateGizmoInteractionTechnique {
         for ( int i = 0; index <= TranslateGizmo.XZX_SEGMENT_ELEMENT && i < elements.size();
               index++, i++ ) {
             r = r.withT(Double.MAX_VALUE);
-            SimpleBody element = elements.get(i);
+            /// BORROW: element of `elements`; valid in this method.
+            SimpleBody elementRef = elements.get(i);
 
-            Ray hit = element.getGeometry() != null ? element.doIntersectionFirstHit(r) : null;
+            /// OWN: used only in this method; released at its end.
+            Ray hit = elementRef.getGeometry() != null ? elementRef.doIntersectionFirstHit(r) : null;
             if ( hit != null && hit.getT() < nearestDistance ) {
                 nearestDistance = hit.getT();
                 nearestElement = index;
@@ -510,9 +521,10 @@ public class TranslateGizmoInteractionTechnique {
     */
     private Vector3Dd calculateInteractionPoint(MouseEvent e)
     {
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `TranslateGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
         Vector3Dd v = null;
-        int group = dragViewport != null ? dragSelection : gizmo.getCurrentSelection();
+        int group = dragViewportRef != null ? dragSelection : gizmoRef.getCurrentSelection();
         int technique = switch (group) {
             case TranslateGizmo.X_AXIS_GROUP -> {
                 v = new Vector3Dd(1, 0, 0);
@@ -545,19 +557,20 @@ public class TranslateGizmoInteractionTechnique {
             return null;
         }
 
-        Vector3Dd o = gizmo.getPosition();
+        Vector3Dd o = gizmoRef.getPosition();
         int mouseX = e.getX();
         int mouseY = e.getY();
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         if ( technique == MOVE_OVER_PLANE ) {
-            Ray r = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
+            Ray r = new CameraRaySampler(cameraRef).generateRay(mouseX, mouseY);
 
             if ( r.getDirection().dotProduct(v) > 0 ) {
                 v = v.multiply(-1);
             }
             InfinitePlane plane = new InfinitePlane(v, o);
+            /// OWN: used only in this method; released at its end.
             Ray hit = plane.doIntersectionFirstHit(r);
 
             if ( hit == null ) {
@@ -570,7 +583,7 @@ public class TranslateGizmoInteractionTechnique {
         // projector ray. It depends only on the cursor position (never on its
         // last movement), so it is continuous for perspective and orthogonal
         // cameras alike.
-        Ray r = new CameraRaySampler(camera).generateRay(mouseX, mouseY);
+        Ray r = new CameraRaySampler(cameraRef).generateRay(mouseX, mouseY);
         Vector3Dd axis = v.normalized();
         Vector3Dd rayDirection = r.getDirection().normalized();
         Vector3Dd w0 = o.subtract(r.getOrigin());

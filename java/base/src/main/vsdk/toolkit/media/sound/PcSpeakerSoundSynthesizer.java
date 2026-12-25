@@ -82,6 +82,7 @@ public final class PcSpeakerSoundSynthesizer
     The sound at a positive sample rate: mono, signed samples of 16 bits, one
     run of samplesPerTone(sampleRate) samples for each tone
     */
+    /// OWN (return): new object; the caller holds it.
     public static PcmSound toPcmSound(PcSpeakerSound sound, int sampleRate)
     {
         final int perTone = samplesPerTone(sampleRate);

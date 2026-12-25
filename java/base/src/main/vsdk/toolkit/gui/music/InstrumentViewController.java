@@ -33,8 +33,11 @@ public class InstrumentViewController extends Controller
     private static final double LATENCY = 0.5;
 
     private final InstrumentView view;
-    private final MidiLiveEngine engine;
-    private InstrumentViewListener listener;
+    /// BORROW: engine of the caller, may be null; must outlive this controller.
+    private final MidiLiveEngine engineRef;
+    /// BORROW: listener of the caller, may be null; must outlive this controller or be replaced
+    /// before.
+    private InstrumentViewListener listenerRef;
     private InstrumentViewPart pressed;
     /// The key of the piano under the pointer that presses it, or -1
     private int pointedKey;
@@ -48,14 +51,15 @@ public class InstrumentViewController extends Controller
     private boolean heard;
 
     /**
-    @param inEngine plays the notes, with a synthesizer that has the instruments of the view, or null for a view that is
+    @param inEngineRef plays the notes, with a synthesizer that has the instruments of the view, or null for a view that is
     only seen
     */
-    public InstrumentViewController(InstrumentView inView, MidiLiveEngine inEngine)
+    /// BORROW: `inEngineRef`: kept in attribute `engineRef` (see its owner).
+    public InstrumentViewController(InstrumentView inView, MidiLiveEngine inEngineRef)
     {
         view = inView;
-        engine = inEngine;
-        listener = null;
+        engineRef = inEngineRef;
+        listenerRef = null;
         pressed = InstrumentViewPart.of(InstrumentViewPartKind.NONE, -1);
         pointedKey = -1;
         typedKeys = new int[PianoTypingKeys.getSemitoneCount()];
@@ -74,9 +78,10 @@ public class InstrumentViewController extends Controller
         return view;
     }
 
-    public void setListener(InstrumentViewListener inListener)
+    /// BORROW: `inListenerRef`: kept in attribute `listenerRef` (see its owner).
+    public void setListener(InstrumentViewListener inListenerRef)
     {
-        listener = inListener;
+        listenerRef = inListenerRef;
     }
 
     /**
@@ -90,14 +95,15 @@ public class InstrumentViewController extends Controller
         secondsSincePress += passed;
         view.advanceMonitor(passed);
         heard = false;
-        if ( engine == null ) {
+        if ( engineRef == null ) {
             return;
         }
-        final double[] wave = view.getWave();
-        engine.readWave(wave);
-        view.setWaveRate(engine.getSampleRate());
-        for ( int i = 0; i < wave.length; i++ ) {
-            heard = heard || Math.abs(wave[i]) > SILENT_SAMPLE;
+        /// BORROW: result of `InstrumentView.getWave`; valid in this method.
+        final double[] waveRef = view.getWave();
+        engineRef.readWave(waveRef);
+        view.setWaveRate(engineRef.getSampleRate());
+        for ( int i = 0; i < waveRef.length; i++ ) {
+            heard = heard || Math.abs(waveRef[i]) > SILENT_SAMPLE;
         }
     }
 
@@ -111,8 +117,8 @@ public class InstrumentViewController extends Controller
 
     public void dispose()
     {
-        if ( engine != null ) {
-            engine.stop();
+        if ( engineRef != null ) {
+            engineRef.stop();
         }
     }
 
@@ -130,14 +136,14 @@ public class InstrumentViewController extends Controller
         view.pressKey(key);
         secondsSincePress = 0.0;
         channels[key] = view.isPercussion() ? GeneralMidi.PERCUSSION_CHANNEL : PROGRAM_CHANNEL;
-        if ( engine == null ) {
+        if ( engineRef == null ) {
             return;
         }
         if ( !view.isPercussion() ) {
-            engine.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.PROGRAM_CHANGE, PROGRAM_CHANNEL,
+            engineRef.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.PROGRAM_CHANGE, PROGRAM_CHANNEL,
                 view.getInstrumentIndex(), 0));
         }
-        engine.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_ON, channels[key], key, VELOCITY));
+        engineRef.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_ON, channels[key], key, VELOCITY));
     }
 
     private void releaseKey(int key)
@@ -146,8 +152,8 @@ public class InstrumentViewController extends Controller
             return;
         }
         view.releaseKey(key);
-        if ( engine != null ) {
-            engine.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_OFF, channels[key], key, 0));
+        if ( engineRef != null ) {
+            engineRef.processEvent(MidiEvent.ofChannel(0, MidiEventCommand.NOTE_OFF, channels[key], key, 0));
         }
     }
 
@@ -179,8 +185,8 @@ public class InstrumentViewController extends Controller
             return;
         }
         view.selectElement(instrument, element);
-        if ( listener != null ) {
-            listener.instrumentPartPicked(instrument, element);
+        if ( listenerRef != null ) {
+            listenerRef.instrumentPartPicked(instrument, element);
         }
     }
 

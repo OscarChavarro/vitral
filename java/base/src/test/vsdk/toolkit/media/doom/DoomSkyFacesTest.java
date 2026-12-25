@@ -39,8 +39,8 @@ class DoomSkyFacesTest
     {
         RGBAPixel pixel = new RGBAPixel();
         faces.getFace(face).getPixelRgba(x, y, pixel);
-        expectEq(255, pixel.a & 0xFF);
-        return pixel.r & 0xFF;
+        expectEq(255, pixel.getA() & 0xFF);
+        return pixel.getR() & 0xFF;
     }
 
     @Test

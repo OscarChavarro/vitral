@@ -86,12 +86,14 @@ public abstract class Light extends Entity
     Attenuation contract carried over from the povCpp light hierarchy:
     lightSourceRay direction points from the surface toward the light,
     normalized.
-    @param lightSourceRay surface-to-light ray
+    @param lightSourceRayRef surface-to-light ray
     @return attenuation factor in [0, 1] to multiply into the light's
     contribution
     */
-    public abstract double evaluateLightResponseFactor(Ray lightSourceRay);
+    /// BORROW: `lightSourceRayRef`: valid during the call.
+    public abstract double evaluateLightResponseFactor(Ray lightSourceRayRef);
 
+    /// OWN (return): new object; the caller holds it.
     public abstract Light copy();
 
     public record LightDirection(Vector3Dd direction, double maxShadowDistance)

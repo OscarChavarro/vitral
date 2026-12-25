@@ -30,6 +30,7 @@ public final class NormalMapTexture extends RGBImageUncompressed {
         samples.flip();
     }
 
+    /// BORROW (return): storage of the samples of this texture; valid while it lives.
     public FloatBuffer getFloatSamples() {
         return samples.asReadOnlyBuffer();
     }

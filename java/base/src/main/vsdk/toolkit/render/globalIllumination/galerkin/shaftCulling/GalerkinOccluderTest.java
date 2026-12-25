@@ -28,18 +28,19 @@ public final class GalerkinOccluderTest {
     }
 
     /** The test of a bounding box before the faces or children inside it */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call.
     private static boolean boundsPreTest(
         AxisAlignedBoundingBox bounds,
-        Ray ray,
+        Ray rayRef,
         double minimumDistance,
-        double[] maximumDistance,
+        double[] maximumDistanceRef,
         double epsilon)
     {
-        final Vector3Dd start = ray.getOrigin().add(ray.getDirection().multiply((double)minimumDistance));
+        final Vector3Dd start = rayRef.getOrigin().add(rayRef.getDirection().multiply((double)minimumDistance));
         if ( !bounds.containsPointWithTolerance(start, 0.0) ) {
             final double[] tMinimum = {minimumDistance};
-            final double[] tMaximum = {maximumDistance[0]};
-            if ( !bounds.clipRaySegment(ray, tMinimum, tMaximum, epsilon) ) {
+            final double[] tMaximum = {maximumDistanceRef[0]};
+            if ( !bounds.clipRaySegment(rayRef, tMinimum, tMaximum, epsilon) ) {
                 return false;
             }
         }
@@ -51,14 +52,15 @@ public final class GalerkinOccluderTest {
     from the sides accepted; on a hit maximumDistance[0] becomes its distance.
     An excluded face is never hit.
     */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call.
     public static boolean faceHit(
         GalerkinFaceTable faces,
         int face,
-        Ray ray,
+        Ray rayRef,
         boolean acceptFront,
         boolean acceptBack,
         double minimumDistance,
-        double[] maximumDistance,
+        double[] maximumDistanceRef,
         GalerkinRayExclusions exclusions)
     {
         if ( exclusions.excludesFace(face) ) {
@@ -66,26 +68,27 @@ public final class GalerkinOccluderTest {
         }
         final PlanarFace.RayHit hit = new PlanarFace.RayHit();
         if ( faces.getFace(face).rayHit(
-                ray.getOrigin(), ray.getDirection(), acceptFront, acceptBack, minimumDistance, maximumDistance[0], hit) ) {
-            maximumDistance[0] = hit.getDistance();
+                rayRef.getOrigin(), rayRef.getDirection(), acceptFront, acceptBack, minimumDistance, maximumDistanceRef[0], hit) ) {
+            maximumDistanceRef[0] = hit.getDistance();
             return true;
         }
         return false;
     }
 
     /** The first face of the node faces (a primitive node) hit from the front, or -1 */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call.
     public static int nodeFacesFirstHit(
         GalerkinFaceTable faces,
         GalerkinGeometryTable geometries,
         int node,
-        Ray ray,
+        Ray rayRef,
         double minimumDistance,
-        double[] maximumDistance,
+        double[] maximumDistanceRef,
         GalerkinRayExclusions exclusions)
     {
         for ( int k = 0; k < geometries.getNumberOfItems(node); k++ ) {
             final int face = geometries.getItem(node, k);
-            if ( faceHit(faces, face, ray, true, false, minimumDistance, maximumDistance, exclusions) ) {
+            if ( faceHit(faces, face, rayRef, true, false, minimumDistance, maximumDistanceRef, exclusions) ) {
                 return face;
             }
         }
@@ -97,13 +100,14 @@ public final class GalerkinOccluderTest {
     skipped when excluded or when the ray misses its bounding box; a mesh tests
     its faces directly
     */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call.
     private static int nodeFirstHit(
         GalerkinFaceTable faces,
         GalerkinGeometryTable geometries,
         int node,
-        Ray ray,
+        Ray rayRef,
         double minimumDistance,
-        double[] maximumDistance,
+        double[] maximumDistanceRef,
         GalerkinRayExclusions exclusions,
         double epsilon)
     {
@@ -113,7 +117,7 @@ public final class GalerkinOccluderTest {
                 return -1;
             }
             if ( geometries.isBounded(node)
-              && !boundsPreTest(geometries.getBounds(node), ray, minimumDistance, maximumDistance, epsilon) ) {
+              && !boundsPreTest(geometries.getBounds(node), rayRef, minimumDistance, maximumDistanceRef, epsilon) ) {
                 return -1;
             }
         }
@@ -121,31 +125,32 @@ public final class GalerkinOccluderTest {
         if ( kind == GalerkinGeometryNodeKind.AGGREGATE ) {
             for ( int k = 0; k < geometries.getNumberOfItems(node); k++ ) {
                 final int hit = nodeFirstHit(
-                    faces, geometries, geometries.getItem(node, k), ray, minimumDistance, maximumDistance, exclusions, epsilon);
+                    faces, geometries, geometries.getItem(node, k), rayRef, minimumDistance, maximumDistanceRef, exclusions, epsilon);
                 if ( hit >= 0 ) {
                     return hit;
                 }
             }
             return -1;
         }
-        return nodeFacesFirstHit(faces, geometries, node, ray, minimumDistance, maximumDistance, exclusions);
+        return nodeFacesFirstHit(faces, geometries, node, rayRef, minimumDistance, maximumDistanceRef, exclusions);
     }
 
     /** The first face of the candidate list hit from the front, or -1 */
+    /// BORROW: `candidatesRef`, `rayRef`, `maximumDistanceRef`: valid during the call.
     public static int candidatesFirstHit(
         GalerkinFaceTable faces,
         GalerkinGeometryTable geometries,
-        GalerkinCandidateList candidates,
-        Ray ray,
+        GalerkinCandidateList candidatesRef,
+        Ray rayRef,
         double minimumDistance,
-        double[] maximumDistance,
+        double[] maximumDistanceRef,
         GalerkinRayExclusions exclusions,
         double epsilon)
     {
-        for ( int i = 0; candidates != null && i < candidates.size(); i++ ) {
-            if ( !candidates.isFaceSet(i) ) {
+        for ( int i = 0; candidatesRef != null && i < candidatesRef.size(); i++ ) {
+            if ( !candidatesRef.isFaceSet(i) ) {
                 final int hit = nodeFirstHit(
-                    faces, geometries, candidates.getNode(i), ray, minimumDistance, maximumDistance, exclusions, epsilon);
+                    faces, geometries, candidatesRef.getNode(i), rayRef, minimumDistance, maximumDistanceRef, exclusions, epsilon);
                 if ( hit >= 0 ) {
                     return hit;
                 }
@@ -153,10 +158,10 @@ public final class GalerkinOccluderTest {
             }
 
             // A face set made by shaft culling is never excluded as a whole
-            if ( !boundsPreTest(candidates.getBounds(i), ray, minimumDistance, maximumDistance, epsilon) ) {
+            if ( !boundsPreTest(candidatesRef.getBounds(i), rayRef, minimumDistance, maximumDistanceRef, epsilon) ) {
                 continue;
             }
-            final int hit = faceSetFirstHit(faces, candidates, i, ray, minimumDistance, maximumDistance, exclusions);
+            final int hit = faceSetFirstHit(faces, candidatesRef, i, rayRef, minimumDistance, maximumDistanceRef, exclusions);
             if ( hit >= 0 ) {
                 return hit;
             }
@@ -165,18 +170,19 @@ public final class GalerkinOccluderTest {
     }
 
     /** The first face of a face set of the candidate list hit from the front, or -1 */
+    /// BORROW: `rayRef`, `maximumDistanceRef`: valid during the call.
     public static int faceSetFirstHit(
         GalerkinFaceTable faces,
         GalerkinCandidateList candidates,
         int entry,
-        Ray ray,
+        Ray rayRef,
         double minimumDistance,
-        double[] maximumDistance,
+        double[] maximumDistanceRef,
         GalerkinRayExclusions exclusions)
     {
         for ( int k = 0; k < candidates.getNumberOfFaces(entry); k++ ) {
             final int face = candidates.getFace(entry, k);
-            if ( faceHit(faces, face, ray, true, false, minimumDistance, maximumDistance, exclusions) ) {
+            if ( faceHit(faces, face, rayRef, true, false, minimumDistance, maximumDistanceRef, exclusions) ) {
                 return face;
             }
         }

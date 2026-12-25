@@ -3,5 +3,6 @@ package vsdk.toolkit.gui.widget;
 import vsdk.toolkit.gui.PresentationElement;
 
 public abstract class WidgetElement extends PresentationElement {
-        protected Widget context;
+        /// BORROW: widget that holds this element, may be null; it outlives the element.
+        protected Widget contextRef;
 }

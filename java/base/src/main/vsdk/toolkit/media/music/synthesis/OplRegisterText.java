@@ -6,10 +6,13 @@ that show the bytes of an instrument; `OplRegisters` converts the same registers
 */
 public final class OplRegisterText
 {
+    /// BORROW: constant.
     private static final String[] FACTORS = { "0.5", "1", "2", "3", "4", "5", "6", "7",
                                               "8", "9", "10", "10", "12", "12", "15", "15" };
+    /// BORROW: constant.
     private static final String[] SCALINGS = { "the same in every octave", "-3 dB in each octave",
                                                "-1.5 dB in each octave", "-6 dB in each octave" };
+    /// BORROW: constant.
     private static final String[] WAVEFORMS = { "sine", "half sine", "absolute sine", "quarter sine",
                                                 "double sine", "double absolute sine", "square",
                                                 "logarithmic sawtooth" };

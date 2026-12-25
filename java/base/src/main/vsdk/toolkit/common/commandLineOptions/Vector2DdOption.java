@@ -33,18 +33,19 @@ public class Vector2DdOption extends CommandLineOption
         maximum = maximumValue;
     }
 
+    /// BORROW: `valuesRef`: valid during the call.
     @Override
-    protected boolean parseValues(String[] values, CommandLineDiagnostics diagnostics)
+    protected boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics)
     {
         double[] components = new double[2];
-        final int wrong = CommandLineValueParser.parseDoubles(values, 2, components);
+        final int wrong = CommandLineValueParser.parseDoubles(valuesRef, 2, components);
         if ( wrong >= 0 ) {
-            reportValueError(diagnostics, "'" + values[wrong] + "' is not a number");
+            reportValueError(diagnostics, "'" + valuesRef[wrong] + "' is not a number");
             return false;
         }
         for ( int i = 0; ranged && i < 2; i++ ) {
             if ( components[i] < minimum || components[i] > maximum ) {
-                reportValueError(diagnostics, values[i] + " is outside [" + Double.toString(minimum) + ", "
+                reportValueError(diagnostics, valuesRef[i] + " is outside [" + Double.toString(minimum) + ", "
                     + Double.toString(maximum) + "]");
                 return false;
             }

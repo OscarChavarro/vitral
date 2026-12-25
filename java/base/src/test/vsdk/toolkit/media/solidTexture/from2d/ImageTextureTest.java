@@ -36,11 +36,7 @@ class ImageTextureTest
 
     private static RGBAPixelHDR pixel(int r, int g, int b, int a)
     {
-        final RGBAPixelHDR pixel = new RGBAPixelHDR();
-        pixel.r = (char)r;
-        pixel.g = (char)g;
-        pixel.b = (char)b;
-        pixel.a = (char)a;
+        final RGBAPixelHDR pixel = new RGBAPixelHDR((char)r, (char)g, (char)b, (char)a);
         return pixel;
     }
 

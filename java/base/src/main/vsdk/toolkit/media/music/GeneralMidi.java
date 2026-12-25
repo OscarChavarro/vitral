@@ -30,10 +30,12 @@ public final class GeneralMidi
     public static final int BEND_RANGE = 2;
 
     private static final int KEYS_OF_OCTAVE = 12;
+    /// BORROW: constant.
     private static final String[] KEY_NAMES = {
         "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
     };
 
+    /// BORROW: constant.
     private static final String[] PROGRAM_NAMES = {
         "Acoustic Grand Piano", "Bright Acoustic Piano", "Electric Grand Piano", "Honky-tonk Piano",
         "Electric Piano 1", "Electric Piano 2", "Harpsichord", "Clavinet",
@@ -69,6 +71,7 @@ public final class GeneralMidi
         "Telephone Ring", "Helicopter", "Applause", "Gunshot"
     };
 
+    /// BORROW: constant.
     private static final String[] PERCUSSION_NAMES = {
         "Acoustic Bass Drum", "Bass Drum 1", "Side Stick", "Acoustic Snare",
         "Hand Clap", "Electric Snare", "Low Floor Tom", "Closed Hi-Hat",

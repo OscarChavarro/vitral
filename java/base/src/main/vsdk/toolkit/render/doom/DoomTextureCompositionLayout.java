@@ -26,7 +26,8 @@ public final class DoomTextureCompositionLayout
     public static final int TILE_GAP = 14;
     private static final int SMALLEST_FRACTION = 8;
 
-    private final DoomTextureComposition composition;
+    /// BORROW: composition of the caller; must outlive this layout.
+    private final DoomTextureComposition compositionRef;
     private final int columnWidth;
     private final double[] lineWidths;
     private final double[] numberWidths;
@@ -43,26 +44,27 @@ public final class DoomTextureCompositionLayout
     private int rowsHeight;
 
     /**
-    @param measurer measures the text as the backend draws it
+    @param measurerRef measures the text as the backend draws it
     */
+    /// BORROW: `measurerRef`: valid during the call.
     public DoomTextureCompositionLayout(DoomTextureComposition composition, int viewportWidth, int viewportHeight,
-                                        InputGizmo2DPainter.TextMeasurer measurer)
+                                        InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final int margin = DoomTextureLumpPainter.MARGIN;
         final int count = composition.getPatchCount();
-        this.composition = composition;
+        this.compositionRef = composition;
         double widest = widestOf(DoomTextureCompositionPainter.getLabels(composition),
-            DoomTextureLumpPainter.FONT_SIZE, measurer);
+            DoomTextureLumpPainter.FONT_SIZE, measurerRef);
         lineWidths = new double[count];
         numberWidths = new double[count];
         for ( int p = 0; p < count; p++ ) {
             // The lines of the selected patch are in the column: it does not change of width with the selection
             widest = Math.max(widest, widestOf(DoomTextureCompositionPainter.getPatchLabels(composition, p),
-                DoomTextureLumpPainter.FONT_SIZE, measurer));
+                DoomTextureLumpPainter.FONT_SIZE, measurerRef));
             lineWidths[p] = widestOf(DoomTextureCompositionPainter.getTileLabels(composition, p, true),
-                TILE_FONT_SIZE, measurer);
+                TILE_FONT_SIZE, measurerRef);
             numberWidths[p] = widestOf(DoomTextureCompositionPainter.getTileLabels(composition, p, false),
-                TILE_FONT_SIZE, measurer);
+                TILE_FONT_SIZE, measurerRef);
         }
         columnWidth = (int)Math.ceil(widest);
         roomWidth = Math.max(1, viewportWidth - 2 * margin - columnWidth - DoomTextureLumpPainter.GAP);
@@ -90,18 +92,19 @@ public final class DoomTextureCompositionLayout
         }
     }
 
-    private static double widestOf(ArrayList<String> labels, int fontSize, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `measurerRef`: valid during the call.
+    private static double widestOf(ArrayList<String> labels, int fontSize, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         double width = 0.0;
         for ( int i = 0; i < labels.size(); i++ ) {
-            width = Math.max(width, measurer.getTextWidth(labels.get(i), fontSize));
+            width = Math.max(width, measurerRef.getTextWidth(labels.get(i), fontSize));
         }
         return width;
     }
 
     private void chooseScales()
     {
-        final DoomPicture picture = composition.getTexture();
+        final DoomPicture picture = compositionRef.getTexture();
         final int largest = picture.isEmpty() ? 1 :
             Math.max(1, Math.min(roomWidth / picture.getWidth(), roomHeight / picture.getHeight()));
         for ( int lines = 1; lines >= 0; lines-- ) {
@@ -149,8 +152,8 @@ public final class DoomTextureCompositionLayout
 
     private boolean fits(int scale, double ofPatches, boolean withLines, boolean atTheSide)
     {
-        final int width = scale * composition.getTexture().getWidth();
-        final int height = scale * composition.getTexture().getHeight() + DoomTextureLumpPainter.LINE_HEIGHT;
+        final int width = scale * compositionRef.getTexture().getWidth();
+        final int height = scale * compositionRef.getTexture().getHeight() + DoomTextureLumpPainter.LINE_HEIGHT;
         final int gap = DoomTextureLumpPainter.GAP;
         final int freeWidth = atTheSide ? roomWidth - width - gap : roomWidth;
         final int freeHeight = atTheSide ? roomHeight : roomHeight - height - gap;
@@ -171,8 +174,8 @@ public final class DoomTextureCompositionLayout
         int rowHeight = 0;
         tiles.clear();
         rowsWidth = 0;
-        for ( int p = 0; p < composition.getPatchCount(); p++ ) {
-            final DoomPicture picture = composition.getPatchPicture(p);
+        for ( int p = 0; p < compositionRef.getPatchCount(); p++ ) {
+            final DoomPicture picture = compositionRef.getPatchPicture(p);
             final int pictureWidth = (int)Math.ceil(scale * picture.getWidth());
             final int pictureHeight = (int)Math.ceil(scale * picture.getHeight());
             final int tileWidth =
@@ -229,13 +232,13 @@ public final class DoomTextureCompositionLayout
     /** @return the patch inside the texture, cut to it, or null when it is out of it */
     public int[] getPatchFrame(int patch)
     {
-        final DoomPicture picture = composition.getPatchPicture(patch);
-        final int x = composition.getPlacement(patch).getOriginX();
-        final int y = composition.getPlacement(patch).getOriginY();
+        final DoomPicture picture = compositionRef.getPatchPicture(patch);
+        final int x = compositionRef.getPlacement(patch).getOriginX();
+        final int y = compositionRef.getPlacement(patch).getOriginY();
         final int left = Math.max(0, x);
         final int top = Math.max(0, y);
-        final int right = Math.min(composition.getTexture().getWidth(), x + picture.getWidth());
-        final int bottom = Math.min(composition.getTexture().getHeight(), y + picture.getHeight());
+        final int right = Math.min(compositionRef.getTexture().getWidth(), x + picture.getWidth());
+        final int bottom = Math.min(compositionRef.getTexture().getHeight(), y + picture.getHeight());
         if ( right <= left || bottom <= top ) {
             return null;
         }

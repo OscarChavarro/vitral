@@ -100,6 +100,7 @@ public class Torus extends Solid
     @return the ray with the distance to the nearest hit at its `t`, or null if
     it does not hit the torus ahead of its origin
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray inOut_ray) 
     {
         Vector3Dd origin = inOut_ray.getOrigin();
@@ -260,17 +261,19 @@ public class Torus extends Solid
         return Math.abs(distanceToCircle - minorRadius) <= tolerance;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
+        /// OWN: used only in this method; released at its end.
         Ray hit = doIntersectionFirstHit(inRay);
         if ( hit == null ) {
             return false;
         }
-        if ( outHit != null ) {
-            outHit.setRay(hit);
-            doExtraInformation(hit, hit.getT(), outHit);
-            outHit.setRay(hit);
+        if ( outHitRef != null ) {
+            outHitRef.setRay(hit);
+            doExtraInformation(hit, hit.getT(), outHitRef);
+            outHitRef.setRay(hit);
         }
         return true;
     }
@@ -1413,17 +1416,18 @@ public class Torus extends Solid
     }
     */
     
+    /// BORROW: `outDataRef`: valid during the call.
     public void doExtraInformation(
-        Ray inRay, double intT, RayHit outData) 
+        Ray inRay, double intT, RayHit outDataRef) 
     {
-        if ( outData == null ) {
+        if ( outDataRef == null ) {
             return;
         }
         Vector3Dd hitPoint = new Vector3Dd(
             inRay.getOrigin().x() + intT*inRay.getDirection().x(),
             inRay.getOrigin().y() + intT*inRay.getDirection().y(),
             inRay.getOrigin().z() + intT*inRay.getDirection().z());
-        outData.setPoint(hitPoint);
+        outDataRef.setPoint(hitPoint);
         double r2=minorRadius*minorRadius;
         double R2=majorRadius*majorRadius;
         double hitNormSquared =
@@ -1431,13 +1435,15 @@ public class Torus extends Solid
             hitPoint.y()*hitPoint.y() +
             hitPoint.z()*hitPoint.z();
      
-        outData.setNormal(new Vector3Dd(
+        outDataRef.setNormal(new Vector3Dd(
             4 * hitPoint.x() * (hitNormSquared - r2 - R2),
             4 * hitPoint.y() * (hitNormSquared - r2 - R2),
             4 * hitPoint.z() * (hitNormSquared - r2 - R2) + 8 * R2 * hitPoint.z()
         ).normalized());
     }
 
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -1452,6 +1458,7 @@ public class Torus extends Solid
     (at least 3)
     @return a new polyhedral approximation of current torus
     */
+    /// OWN (return): new solid; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(
         int majorDivisions, int minorDivisions)
     {
@@ -1489,9 +1496,11 @@ public class Torus extends Solid
     of a section and their rotated copies, an isosceles trapezoid symmetric
     about the bisector plane of both sections.
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid(
         int majorDivisions, int minorDivisions)
     {
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid;
         Matrix4x4d T;
         Matrix4x4d R;
@@ -1522,10 +1531,12 @@ public class Torus extends Solid
         }
 
         //- Close the ring: glue the swept face to the starting one -------
-        _PolyhedralBoundedSolidFace headFace = solid.findFace(2);
-        _PolyhedralBoundedSolidFace tailFace = solid.findFace(1);
-        PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headFace, tailFace);
-        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFace.getId());
+        /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this method.
+        _PolyhedralBoundedSolidFace headFaceRef = solid.findFace(2);
+        /// BORROW: result of `PolyhedralBoundedSolid.findFace`; valid in this method.
+        _PolyhedralBoundedSolidFace tailFaceRef = solid.findFace(1);
+        PolyhedralBoundedSolidEulerOperators.lkfmrh(solid, headFaceRef, tailFaceRef);
+        PolyhedralBoundedSolidTopologyEditing.loopGlue(solid, headFaceRef.getId());
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
 
         return solid;
@@ -1535,6 +1546,7 @@ public class Torus extends Solid
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
         double [] minmax = new double[6];

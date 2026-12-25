@@ -103,12 +103,12 @@ class ZBufferTest
         // Assert
         for ( int i = 0; i < DEPTHS.length; i++ ) {
             final RGBPixel pixel = opaque.getPixel(i % 3, i / 3);
-            assertThat((double)(pixel.r & 0xFF))
+            assertThat((double)(pixel.getR() & 0xFF))
                 .isCloseTo(127.5 * (1 - exported(i)), within(1.0));
-            assertThat(pixel.g).isZero();
-            assertThat((double)(pixel.b & 0xFF)).isCloseTo(127.5 * exported(i), within(1.0));
+            assertThat(pixel.getG()).isZero();
+            assertThat((double)(pixel.getB() & 0xFF)).isCloseTo(127.5 * exported(i), within(1.0));
             assertThat(withAlpha.getPixelRgb(i % 3, i / 3)).hasToString(pixel.toString());
-            assertThat(withAlpha.getPixel(i % 3, i / 3).a & 0xFF).isEqualTo(255);
+            assertThat(withAlpha.getPixel(i % 3, i / 3).getA() & 0xFF).isEqualTo(255);
         }
     }
 

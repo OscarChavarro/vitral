@@ -143,14 +143,15 @@ public class CubatureRule
             rule.weights);
     }
 
+    /// BORROW: `inNodeURef`, `inNodeVRef`, `inNodeTRef`, `inWeightsRef`: valid during the call.
     private void copyNodes(
         String inDescription,
         int inDegree,
         int inNumberOfNodes,
-        double[] inNodeU,
-        double[] inNodeV,
-        double[] inNodeT,
-        double[] inWeights)
+        double[] inNodeURef,
+        double[] inNodeVRef,
+        double[] inNodeTRef,
+        double[] inWeightsRef)
     {
         description = inDescription;
         degree = inDegree;
@@ -162,10 +163,10 @@ public class CubatureRule
         }
         numberOfNodes = inNumberOfNodes;
         for ( int k = 0; k < numberOfNodes; k++ ) {
-            nodeU[k] = inNodeU[k];
-            nodeV[k] = inNodeV[k];
-            nodeT[k] = inNodeT[k];
-            weights[k] = inWeights[k];
+            nodeU[k] = inNodeURef[k];
+            nodeV[k] = inNodeVRef[k];
+            nodeT[k] = inNodeTRef[k];
+            weights[k] = inWeightsRef[k];
         }
     }
 

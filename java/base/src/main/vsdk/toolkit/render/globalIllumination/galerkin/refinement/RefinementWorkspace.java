@@ -39,35 +39,51 @@ final class RefinementEvent {
     }
 
     private final Kind kind;
-    private final GalerkinElement receiver;
-    private final GalerkinElement source;
-    private final Interaction link;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private final GalerkinElement receiverRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private final GalerkinElement sourceRef;
+    /// ARENA: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
+    private final Interaction linkRef;
     private final long task;
 
+    /// ARENA: `inReceiverRef`, `inSourceRef`: element of the `GalerkinElementTable` of the state;
+    /// released with its tree by the solver.
+    /// ARENA: `inLinkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
     private RefinementEvent(
         Kind inKind,
-        GalerkinElement inReceiver,
-        GalerkinElement inSource,
-        Interaction inLink,
+        GalerkinElement inReceiverRef,
+        GalerkinElement inSourceRef,
+        Interaction inLinkRef,
         long inTask)
     {
         kind = inKind;
-        receiver = inReceiver;
-        source = inSource;
-        link = inLink;
+        receiverRef = inReceiverRef;
+        sourceRef = inSourceRef;
+        linkRef = inLinkRef;
         task = inTask;
     }
 
-    static RefinementEvent subdivision(GalerkinElement element) {
-        return new RefinementEvent(Kind.SUBDIVISION, element, null, null, 0);
+    /// ARENA: `elementRef`: element of the `GalerkinElementTable` of the state; released with its
+    /// tree by the solver.
+    static RefinementEvent subdivision(GalerkinElement elementRef) {
+        return new RefinementEvent(Kind.SUBDIVISION, elementRef, null, null, 0);
     }
 
-    static RefinementEvent nodesTooClose(GalerkinElement receiver, GalerkinElement source) {
-        return new RefinementEvent(Kind.NODES_TOO_CLOSE, receiver, source, null, 0);
+    /// ARENA: `receiverRef`, `sourceRef`: element of the `GalerkinElementTable` of the state;
+    /// released with its tree by the solver.
+    static RefinementEvent nodesTooClose(GalerkinElement receiverRef, GalerkinElement sourceRef) {
+        return new RefinementEvent(Kind.NODES_TOO_CLOSE, receiverRef, sourceRef, null, 0);
     }
 
-    static RefinementEvent newLink(Interaction link) {
-        return new RefinementEvent(Kind.LINK, null, null, link, 0);
+    /// ARENA: `linkRef`: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
+    static RefinementEvent newLink(Interaction linkRef) {
+        return new RefinementEvent(Kind.LINK, null, null, linkRef, 0);
     }
 
     static RefinementEvent fork(long task) {
@@ -79,16 +95,22 @@ final class RefinementEvent {
     }
 
     /** The subdivided element, or the receiver of the warning */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     GalerkinElement getReceiver() {
-        return receiver;
+        return receiverRef;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     GalerkinElement getSource() {
-        return source;
+        return sourceRef;
     }
 
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
     Interaction getLink() {
-        return link;
+        return linkRef;
     }
 
     long getTask() {
@@ -102,13 +124,17 @@ the worker refined them
 */
 final class RefinementRecord {
     private final ArrayList<RefinementEvent> events = new ArrayList<>();
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
     private final ArrayList<GalerkinElement> nodesTooClose = new ArrayList<>();
 
+    /// BORROW (return): attribute `events`.
     ArrayList<RefinementEvent> getEvents() {
         return events;
     }
 
     /** Pairs of the "nodes too close" warnings not yet turned into events */
+    /// BORROW (return): attribute `nodesTooClose`.
     ArrayList<GalerkinElement> getNodesTooClose() {
         return nodesTooClose;
     }
@@ -123,35 +149,47 @@ run by a worker, the result: whether a top-level interaction was refined
 its events in the record of that worker
 */
 final class RefinementTask {
-    private final Interaction interaction;
-    private final GalerkinElement receiver;
-    private final GalerkinElement source;
-    private final GalerkinCandidateList candidatesList;
+    /// ARENA: link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
+    private final Interaction interactionRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private final GalerkinElement receiverRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private final GalerkinElement sourceRef;
+    /// BORROW: candidate list of the state; valid during the iteration.
+    private final GalerkinCandidateList candidatesListRef;
     private int worker;
     private long firstEvent;
     private long endEvent;
     private boolean refined;
 
-    RefinementTask(Interaction inInteraction) {
-        interaction = inInteraction;
-        receiver = null;
-        source = null;
-        candidatesList = null;
+    /// ARENA: `inInteractionRef`: link of the `GalerkinLinkTable` of the state; its row is given
+    /// back with `Interaction.release`.
+    RefinementTask(Interaction inInteractionRef) {
+        interactionRef = inInteractionRef;
+        receiverRef = null;
+        sourceRef = null;
+        candidatesListRef = null;
         worker = -1;
         firstEvent = 0;
         endEvent = 0;
         refined = false;
     }
 
+    /// ARENA: `inReceiverRef`, `inSourceRef`: element of the `GalerkinElementTable` of the state;
+    /// released with its tree by the solver.
+    /// BORROW: `inCandidatesListRef`: kept in attribute `candidatesListRef` (see its owner).
     RefinementTask(
-        GalerkinElement inReceiver,
-        GalerkinElement inSource,
-        GalerkinCandidateList inCandidatesList)
+        GalerkinElement inReceiverRef,
+        GalerkinElement inSourceRef,
+        GalerkinCandidateList inCandidatesListRef)
     {
-        interaction = null;
-        receiver = inReceiver;
-        source = inSource;
-        candidatesList = inCandidatesList;
+        interactionRef = null;
+        receiverRef = inReceiverRef;
+        sourceRef = inSourceRef;
+        candidatesListRef = inCandidatesListRef;
         worker = -1;
         firstEvent = 0;
         endEvent = 0;
@@ -159,20 +197,27 @@ final class RefinementTask {
     }
 
     /** null for a sub-interaction */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
     Interaction getInteraction() {
-        return interaction;
+        return interactionRef;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     GalerkinElement getReceiver() {
-        return receiver;
+        return receiverRef;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     GalerkinElement getSource() {
-        return source;
+        return sourceRef;
     }
 
+    /// BORROW (return): attribute `candidatesListRef`.
     GalerkinCandidateList getCandidatesList() {
-        return candidatesList;
+        return candidatesListRef;
     }
 
     int getWorker() {
@@ -212,12 +257,15 @@ The results a worker sets in its tasks are read by the commit after the
 workers are joined (Thread.join orders them before it).
 */
 final class RefinementScheduler {
+    /// OWN: part of this object; released with it.
     private final ArrayList<RefinementTask> items;
     private final long numberOfItems;
     private final AtomicLong nextItem;
     private final long chunk;
     private final ReentrantLock lock;
+    /// OWN: part of this object; released with it.
     private final Condition condition;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<RefinementTask> forked;
     private final ArrayList<Integer> pending; // Indices of forked tasks
     private final AtomicLong pendingCount;
@@ -230,6 +278,7 @@ final class RefinementScheduler {
     @param inChunk number of items handed out at once
     @param inForkThreshold sub-interactions are forked while fewer tasks wait
     */
+    /// OWN: `inItems`: list and its tasks; ownership passes to this scheduler; released with it.
     RefinementScheduler(ArrayList<RefinementTask> inItems, long inChunk, long inForkThreshold) {
         items = inItems;
         numberOfItems = inItems.size();
@@ -262,6 +311,7 @@ final class RefinementScheduler {
         return true;
     }
 
+    /// BORROW (return): element of `items`.
     RefinementTask getItem(long index) {
         return items.get((int)index);
     }
@@ -273,6 +323,7 @@ final class RefinementScheduler {
     /**
     @return the index of the new forked task
     */
+    /// OWN: `task`: ownership passes to `forked`; released with this object.
     long fork(RefinementTask task) {
         lock.lock();
         try {
@@ -293,15 +344,17 @@ final class RefinementScheduler {
     all items were handed out, and done() after running the task)
     @return the task, or null when all are done (or a worker failed)
     */
+    /// BORROW (return): local `taskRef`.
     RefinementTask takeForked() {
         lock.lock();
         try {
             while ( pending.isEmpty() && running > 0 && !failed ) {
                 condition.awaitUninterruptibly();
             }
-            RefinementTask task = null;
+            /// BORROW: element of `forked`; valid in this method.
+            RefinementTask taskRef = null;
             if ( !pending.isEmpty() && !failed ) {
-                task = forked.get(pending.get(pending.size() - 1));
+                taskRef = forked.get(pending.get(pending.size() - 1));
                 pending.remove(pending.size() - 1);
                 pendingCount.decrementAndGet();
                 running++;
@@ -309,7 +362,7 @@ final class RefinementScheduler {
             else {
                 condition.signalAll();
             }
-            return task;
+            return taskRef;
         }
         finally {
             lock.unlock();
@@ -366,6 +419,7 @@ final class RefinementScheduler {
     }
 
     /** After the workers ended */
+    /// BORROW (return): element of `forked`.
     RefinementTask getForked(long index) {
         return forked.get((int)index);
     }
@@ -377,18 +431,24 @@ tasks are numberOfItems consecutive ones from firstItem, in the order of its
 interaction list when the iteration starts
 */
 final class RefinementGroup {
-    private final GalerkinElement element;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private final GalerkinElement elementRef;
     private final long firstItem;
     private final long numberOfItems;
 
-    RefinementGroup(GalerkinElement inElement, long inFirstItem, long inNumberOfItems) {
-        element = inElement;
+    /// ARENA: `inElementRef`: element of the `GalerkinElementTable` of the state; released with its
+    /// tree by the solver.
+    RefinementGroup(GalerkinElement inElementRef, long inFirstItem, long inNumberOfItems) {
+        elementRef = inElementRef;
         firstItem = inFirstItem;
         numberOfItems = inNumberOfItems;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     GalerkinElement getElement() {
-        return element;
+        return elementRef;
     }
 
     long getFirstItem() {
@@ -411,54 +471,75 @@ by the workers for regular subdivision and the scheduler of their tasks.
 Nothing is owned.
 */
 public final class RefinementWorkspace {
-    private final GalerkinVisibilityWorkspace visibilityWorkspace;
-    private final FormFactorWorkspace formFactorWorkspace;
-    private final ScratchVisibilityWorkspace scratchVisibilityWorkspace;
-    private final RefinementRecord record;
-    private final ReentrantLock subdivisionLock;
-    private final RefinementScheduler scheduler;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it.
+    private final GalerkinVisibilityWorkspace visibilityWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it.
+    private final FormFactorWorkspace formFactorWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it.
+    private final ScratchVisibilityWorkspace scratchVisibilityWorkspaceRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it.
+    private final RefinementRecord recordRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it.
+    private final ReentrantLock subdivisionLockRef;
+    /// BORROW: owned by the state or by the worker that made this workspace; must outlive it.
+    private final RefinementScheduler schedulerRef;
 
+    /// BORROW: `inVisibilityWorkspaceRef`: kept in attribute `visibilityWorkspaceRef` (see its
+    /// owner).
+    /// BORROW: `inFormFactorWorkspaceRef`: kept in attribute `formFactorWorkspaceRef` (see its
+    /// owner).
+    /// BORROW: `inScratchVisibilityWorkspaceRef`: kept in attribute `scratchVisibilityWorkspaceRef`
+    /// (see its owner).
+    /// BORROW: `inRecordRef`: kept in attribute `recordRef` (see its owner).
+    /// BORROW: `inSubdivisionLockRef`: kept in attribute `subdivisionLockRef` (see its owner).
+    /// BORROW: `inSchedulerRef`: kept in attribute `schedulerRef` (see its owner).
     RefinementWorkspace(
-        GalerkinVisibilityWorkspace inVisibilityWorkspace,
-        FormFactorWorkspace inFormFactorWorkspace,
-        ScratchVisibilityWorkspace inScratchVisibilityWorkspace,
-        RefinementRecord inRecord,
-        ReentrantLock inSubdivisionLock,
-        RefinementScheduler inScheduler)
+        GalerkinVisibilityWorkspace inVisibilityWorkspaceRef,
+        FormFactorWorkspace inFormFactorWorkspaceRef,
+        ScratchVisibilityWorkspace inScratchVisibilityWorkspaceRef,
+        RefinementRecord inRecordRef,
+        ReentrantLock inSubdivisionLockRef,
+        RefinementScheduler inSchedulerRef)
     {
-        visibilityWorkspace = inVisibilityWorkspace;
-        formFactorWorkspace = inFormFactorWorkspace;
-        scratchVisibilityWorkspace = inScratchVisibilityWorkspace;
-        record = inRecord;
-        subdivisionLock = inSubdivisionLock;
-        scheduler = inScheduler;
+        visibilityWorkspaceRef = inVisibilityWorkspaceRef;
+        formFactorWorkspaceRef = inFormFactorWorkspaceRef;
+        scratchVisibilityWorkspaceRef = inScratchVisibilityWorkspaceRef;
+        recordRef = inRecordRef;
+        subdivisionLockRef = inSubdivisionLockRef;
+        schedulerRef = inSchedulerRef;
     }
 
+    /// BORROW (return): attribute `visibilityWorkspaceRef`.
     GalerkinVisibilityWorkspace getVisibilityWorkspace() {
-        return visibilityWorkspace;
+        return visibilityWorkspaceRef;
     }
 
+    /// BORROW (return): attribute `formFactorWorkspaceRef`.
     FormFactorWorkspace getFormFactorWorkspace() {
-        return formFactorWorkspace;
+        return formFactorWorkspaceRef;
     }
 
     /** null unless the clustering strategy is Z-visibility */
+    /// BORROW (return): attribute `scratchVisibilityWorkspaceRef`.
     ScratchVisibilityWorkspace getScratchVisibilityWorkspace() {
-        return scratchVisibilityWorkspace;
+        return scratchVisibilityWorkspaceRef;
     }
 
     /** null for the serial solver */
+    /// BORROW (return): attribute `recordRef`.
     RefinementRecord getRecord() {
-        return record;
+        return recordRef;
     }
 
     /** null for the serial solver */
+    /// BORROW (return): attribute `subdivisionLockRef`.
     ReentrantLock getSubdivisionLock() {
-        return subdivisionLock;
+        return subdivisionLockRef;
     }
 
     /** null for the serial solver */
+    /// BORROW (return): attribute `schedulerRef`.
     RefinementScheduler getScheduler() {
-        return scheduler;
+        return schedulerRef;
     }
 }

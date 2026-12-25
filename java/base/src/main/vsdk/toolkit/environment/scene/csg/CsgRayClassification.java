@@ -58,6 +58,7 @@ public class CsgRayClassification {
         return end-ownerStarts.get((int)boundaryIndex);
     }
 
+    /// BORROW (return): element of `owners`.
     public CsgRayEventReference getOwner(long boundaryIndex, long ownerIndex)
     {
         if (ownerIndex<0 || ownerIndex>=getOwnerCount(boundaryIndex)) return null;

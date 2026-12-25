@@ -59,15 +59,17 @@ public final class CommandLineChoiceTable
         out.append('\n');
     }
 
+    /// BORROW: `choicesRef`: valid during the call.
     public static void append(
         StringBuilder out,
         String indent,
         boolean markdown,
-        CommandLineChoice[] choices)
+        CommandLineChoice[] choicesRef)
     {
         int width = 0;
-        for ( CommandLineChoice choice : choices ) {
-            final int length = choice.getName().length();
+        /// BORROW: element of `choicesRef`; valid in this loop.
+        for ( CommandLineChoice choiceRef : choicesRef ) {
+            final int length = choiceRef.getName().length();
             if ( length > width ) {
                 width = length;
             }
@@ -78,13 +80,14 @@ public final class CommandLineChoiceTable
         if ( underName ) {
             descriptionColumn = indent.length() + DESCRIPTION_UNDER_NAME_INDENT;
         }
-        for ( CommandLineChoice choice : choices ) {
-            final String description = choice.getDescription();
+        /// BORROW: element of `choicesRef`; valid in this loop.
+        for ( CommandLineChoice choiceRef : choicesRef ) {
+            final String description = choiceRef.getDescription();
             final boolean described = description != null && !description.isEmpty();
             out.append(indent);
             if ( markdown ) {
                 out.append('`');
-                out.append(choice.getName());
+                out.append(choiceRef.getName());
                 out.append('`');
                 if ( described ) {
                     out.append(": ");
@@ -93,7 +96,7 @@ public final class CommandLineChoiceTable
                 out.append('\n');
                 continue;
             }
-            out.append(choice.getName());
+            out.append(choiceRef.getName());
             if ( !described ) {
                 out.append('\n');
             }
@@ -105,7 +108,7 @@ public final class CommandLineChoiceTable
                 appendDescription(out, description, descriptionColumn, descriptionColumn);
             }
             else {
-                for ( int pad = choice.getName().length(); pad < width + 2; pad++ ) {
+                for ( int pad = choiceRef.getName().length(); pad < width + 2; pad++ ) {
                     out.append(' ');
                 }
                 appendDescription(out, description, descriptionColumn, descriptionColumn);

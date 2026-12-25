@@ -118,13 +118,18 @@ public class RotateGizmo extends Gizmo {
     };
 
     private Matrix4x4d transformationMatrix;
-    private Camera camera;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before.
+    private Camera cameraRef;
 
     /// Geometric model based in primitive instancing: one torus for each ring
-    private final Torus[] ringModels;
+    /// BORROW: geometries owned by the bodies of `ringInstances`; released with them.
+    private final Torus[] ringModelsRef;
+    /// OWN: part of this object; released with it.
     private final SimpleBody[] ringInstances;
     private final ColorRgb[] axisColors;
-    private final Torus cameraRingModel;
+    /// BORROW: geometry owned by the body `cameraRingInstance`; released with it.
+    private final Torus cameraRingModelRef;
+    /// OWN: part of this object; released with it.
     private final SimpleBody cameraRingInstance;
 
     /// Apparent size (in legacy resolution pixels) the user has chosen
@@ -153,9 +158,10 @@ public class RotateGizmo extends Gizmo {
     private int volatileSelection;
 
     /**
-    @param cam camera the gizmo is seen from
+    @param camRef camera the gizmo is seen from
     */
-    public RotateGizmo(Camera cam)
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner).
+    public RotateGizmo(Camera camRef)
     {
         transformationMatrix = new Matrix4x4d();
         baseApparentSizeInPixels = DEFAULT_APPARENT_SIZE_IN_PIXELS;
@@ -168,7 +174,7 @@ public class RotateGizmo extends Gizmo {
         ReferenceFrameGizmo axisColorSource = new ReferenceFrameGizmo();
 
         axisColors = new ColorRgb[RING_COUNT];
-        ringModels = new Torus[RING_COUNT];
+        ringModelsRef = new Torus[RING_COUNT];
         ringInstances = new SimpleBody[RING_COUNT];
         baseRingLineWidths = new double[RING_COUNT];
         ringLineWidths = new double[RING_COUNT];
@@ -178,31 +184,33 @@ public class RotateGizmo extends Gizmo {
         for ( int ring = 0; ring < RING_COUNT; ring++ ) {
             axisColors[ring] = axisColorSource.getAxisColor(ring);
             inputGizmo.setFieldColor(ring, axisColors[ring]);
-            ringModels[ring] = new Torus(RING_RADIUS, PICK_TOLERANCE);
+            ringModelsRef[ring] = new Torus(RING_RADIUS, PICK_TOLERANCE);
             ringInstances[ring] = new SimpleBody();
-            ringInstances[ring].setGeometry(ringModels[ring]);
+            ringInstances[ring].setGeometry(ringModelsRef[ring]);
             baseRingLineWidths[ring] = DEFAULT_LINE_WIDTH;
             ringLineWidths[ring] = DEFAULT_LINE_WIDTH;
         }
         inputGizmo.setFieldColor(CAMERA_INPUT_FIELD_INDEX, CAMERA_RING_COLOR);
         baseCameraRingLineWidth = DEFAULT_LINE_WIDTH;
         cameraRingLineWidth = DEFAULT_LINE_WIDTH;
-        cameraRingModel = new Torus(RING_RADIUS * CAMERA_RING_RADIUS_FACTOR, PICK_TOLERANCE);
+        cameraRingModelRef = new Torus(RING_RADIUS * CAMERA_RING_RADIUS_FACTOR, PICK_TOLERANCE);
         cameraRingInstance = new SimpleBody();
-        cameraRingInstance.setGeometry(cameraRingModel);
-        setCamera(cam);
+        cameraRingInstance.setGeometry(cameraRingModelRef);
+        setCamera(camRef);
     }
 
     //= Camera, size and line widths ======================================
 
-    public final void setCamera(Camera cam)
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner).
+    public final void setCamera(Camera camRef)
     {
-        camera = cam;
+        cameraRef = camRef;
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
     public int getApparentSizeInPixels()
@@ -331,18 +339,19 @@ public class RotateGizmo extends Gizmo {
     scaler. The new size is used by the gizmo the next time its
     transformation is set.
 
-    @param scaler scaler informed of the resolution of the screen
+    @param scalerRef scaler informed of the resolution of the screen
     */
-    public void applyScale(ViewportElementScaler scaler)
+    /// BORROW: `scalerRef`: valid during the call.
+    public void applyScale(ViewportElementScaler scalerRef)
     {
-        if ( scaler == null ) {
+        if ( scalerRef == null ) {
             return;
         }
-        setApparentSizeInPixels(scaler.scaleSize(baseApparentSizeInPixels));
+        setApparentSizeInPixels(scalerRef.scaleSize(baseApparentSizeInPixels));
         for ( int ring = 0; ring < RING_COUNT; ring++ ) {
-            ringLineWidths[ring] = scaler.scaleLength(baseRingLineWidths[ring]);
+            ringLineWidths[ring] = scalerRef.scaleLength(baseRingLineWidths[ring]);
         }
-        cameraRingLineWidth = scaler.scaleLength(baseCameraRingLineWidth);
+        cameraRingLineWidth = scalerRef.scaleLength(baseCameraRingLineWidth);
     }
 
     /**
@@ -436,13 +445,14 @@ public class RotateGizmo extends Gizmo {
             double tubeRadius = Math.max(PICK_TOLERANCE * currentScale,
                 getRingLineWidthInWorldUnits(ring) / 2);
 
-            ringModels[ring].setMajorRadius(ringRadius);
-            ringModels[ring].setMinorRadius(
+            ringModelsRef[ring].setMajorRadius(ringRadius);
+            ringModelsRef[ring].setMinorRadius(
                 Math.min(tubeRadius, ringRadius * MAX_TUBE_TO_RING_RADIUS_RATIO));
 
-            double[] tilt = RING_TILT[ring];
+            /// BORROW: element of `RING_TILT`; valid in this method.
+            double[] tiltRef = RING_TILT[ring];
             Matrix4x4d ringRotation = rotation.multiply(
-                new Matrix4x4d().axisRotation(tilt[0], tilt[1], tilt[2], tilt[3]));
+                new Matrix4x4d().axisRotation(tiltRef[0], tiltRef[1], tiltRef[2], tiltRef[3]));
 
             ringInstances[ring].setRotation(ringRotation);
             ringInstances[ring].setPosition(position);
@@ -457,8 +467,8 @@ public class RotateGizmo extends Gizmo {
         Vector3Dd up = getCameraPlaneUpDirection();
         Vector3Dd front = getCameraAxisDirection();
 
-        cameraRingModel.setMajorRadius(cameraRingRadius);
-        cameraRingModel.setMinorRadius(
+        cameraRingModelRef.setMajorRadius(cameraRingRadius);
+        cameraRingModelRef.setMinorRadius(
             Math.min(cameraTubeRadius, cameraRingRadius * MAX_TUBE_TO_RING_RADIUS_RATIO));
         cameraRingInstance.setRotation(rotationFromBasis(right, up, front));
         cameraRingInstance.setPosition(position);
@@ -471,12 +481,12 @@ public class RotateGizmo extends Gizmo {
     */
     private void updateScale()
     {
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         Vector3Dd p = getPosition();
-        Vector3Dd right = camera.getLeft().multiply(-1).normalized();
-        Vector3Dd a = camera.projectPointUsingRayMethod(p);
-        Vector3Dd b = camera.projectPointUsingRayMethod(p.add(right));
+        Vector3Dd right = cameraRef.getLeft().multiply(-1).normalized();
+        Vector3Dd a = cameraRef.projectPointUsingRayMethod(p);
+        Vector3Dd b = cameraRef.projectPointUsingRayMethod(p.add(right));
 
         if ( a != null && b != null ) {
             double factor = Vector3Dd.distance(a, b);
@@ -494,10 +504,11 @@ public class RotateGizmo extends Gizmo {
     @return the internal model of the ring, whose axis is the local Z axis of
     its instance (see `getRingInstance`)
     */
+    /// BORROW (return): element of `ringModelsRef`.
     public Torus getRingModel(int ring)
     {
         checkRing(ring);
-        return ringModels[ring];
+        return ringModelsRef[ring];
     }
 
     /**
@@ -505,6 +516,7 @@ public class RotateGizmo extends Gizmo {
     @return the instance of the model of the ring, with its position and
     orientation in world space; it is used to point at the ring with the mouse
     */
+    /// BORROW (return): element of `ringInstances`.
     public SimpleBody getRingInstance(int ring)
     {
         checkRing(ring);
@@ -515,15 +527,17 @@ public class RotateGizmo extends Gizmo {
     @return the internal model of the camera ring, whose axis is the local Z
     axis of its instance (see `getCameraRingInstance`)
     */
+    /// BORROW (return): attribute `cameraRingModelRef`.
     public Torus getCameraRingModel()
     {
-        return cameraRingModel;
+        return cameraRingModelRef;
     }
 
     /**
     @return the instance of the model of the camera ring, with its position
     and orientation in world space; it is used to point at it with the mouse
     */
+    /// BORROW (return): attribute `cameraRingInstance`.
     public SimpleBody getCameraRingInstance()
     {
         return cameraRingInstance;
@@ -545,11 +559,11 @@ public class RotateGizmo extends Gizmo {
     /**
     @return the direction, in world space, of the axis of the camera ring:
     the front vector of the camera that views the gizmo
-    PRE: `camera.updateVectors()` has been called (i.e. via `updateGeometryState`)
+    PRE: `cameraRef.updateVectors()` has been called (i.e. via `updateGeometryState`)
     */
     public Vector3Dd getCameraAxisDirection()
     {
-        return camera.getFront().normalized();
+        return cameraRef.getFront().normalized();
     }
 
     /**
@@ -562,12 +576,12 @@ public class RotateGizmo extends Gizmo {
     quaternion): a basis with determinant -1 (i.e. a reflection, which is what
     the camera's own left/up/front can be, depending on its convention) would
     silently become a different, wrong rotation
-    PRE: `camera.updateVectors()` has been called
+    PRE: `cameraRef.updateVectors()` has been called
     */
     public Vector3Dd getCameraPlaneRightDirection()
     {
         Vector3Dd front = getCameraAxisDirection();
-        Vector3Dd approximateUp = camera.getUp().normalized();
+        Vector3Dd approximateUp = cameraRef.getUp().normalized();
 
         return approximateUp.crossProduct(front).normalized();
     }
@@ -576,7 +590,7 @@ public class RotateGizmo extends Gizmo {
     @return the direction, in world space, that goes up the screen, as seen
     from the camera of the gizmo; the other axis of the plane of the camera
     ring (see `getCameraPlaneRightDirection`)
-    PRE: `camera.updateVectors()` has been called
+    PRE: `cameraRef.updateVectors()` has been called
     */
     public Vector3Dd getCameraPlaneUpDirection()
     {
@@ -601,8 +615,8 @@ public class RotateGizmo extends Gizmo {
     */
     private boolean needsHemisphereClipping(Vector3Dd axis, Vector3Dd center)
     {
-        Vector3Dd viewDirection = camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ?
-            camera.getFront() : center.subtract(camera.getPosition()).normalized();
+        Vector3Dd viewDirection = cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ?
+            cameraRef.getFront() : center.subtract(cameraRef.getPosition()).normalized();
 
         return Math.abs(axis.normalized().dotProduct(viewDirection)) < AXIS_VIEW_ALIGNMENT_THRESHOLD;
     }
@@ -624,8 +638,8 @@ public class RotateGizmo extends Gizmo {
         }
         normal = normal.multiply(1.0 / length);
 
-        Vector3Dd viewDirection = camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ?
-            camera.getFront() : point.subtract(camera.getPosition()).normalized();
+        Vector3Dd viewDirection = cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ?
+            cameraRef.getFront() : point.subtract(cameraRef.getPosition()).normalized();
 
         return normal.dotProduct(viewDirection);
     }
@@ -820,11 +834,11 @@ public class RotateGizmo extends Gizmo {
     {
         Vector3Dd view;
 
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            view = camera.getFront();
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
+            view = cameraRef.getFront();
         }
         else {
-            view = point.subtract(camera.getPosition());
+            view = point.subtract(cameraRef.getPosition());
         }
 
         Vector3Dd side = tangent.crossProduct(view);
@@ -877,6 +891,7 @@ public class RotateGizmo extends Gizmo {
         Vector3Dd center = getPosition();
 
         for ( int ring = 0; ring < RING_COUNT; ring++ ) {
+            /// OWN: used only in this method; released at its end.
             Ray hit = ringInstances[ring].doIntersectionFirstHit(ray.withT(Double.MAX_VALUE));
 
             if ( hit == null || hit.getT() >= nearestDistance ) {
@@ -893,6 +908,7 @@ public class RotateGizmo extends Gizmo {
             nearestRing = groupOfRing(ring);
         }
 
+        /// OWN: used only in this method; released at its end.
         Ray cameraHit = cameraRingInstance.doIntersectionFirstHit(ray.withT(Double.MAX_VALUE));
 
         if ( cameraHit != null && cameraHit.getT() < nearestDistance ) {
@@ -1135,6 +1151,7 @@ public class RotateGizmo extends Gizmo {
     gizmo (see `extractAnglesInDegrees`); the fourth is always 0, and is used
     to type a relative angle to rotate around the camera axis
     */
+    /// BORROW (return): attribute `inputGizmo`.
     public InputGizmo getInputGizmo()
     {
         double[] angles = extractAnglesInDegrees(transformationMatrix);

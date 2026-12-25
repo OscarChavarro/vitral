@@ -13,32 +13,38 @@ program [MANT1988].15.1.
 public class _PolyhedralBoundedSolidSetOperatorVertexVertex
     extends _PolyhedralBoundedSolidOperator
 {
-    private _PolyhedralBoundedSolidVertex va;
-    private _PolyhedralBoundedSolidVertex vb;
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+    private _PolyhedralBoundedSolidVertex vaRef;
+    /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+    private _PolyhedralBoundedSolidVertex vbRef;
 
     public String toString()
     {
-        String msg = "(" + va + ") / (" + vb + "}";
+        String msg = "(" + vaRef + ") / (" + vbRef + "}";
         return msg;
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid.
     public _PolyhedralBoundedSolidVertex getVa()
     {
-        return va;
+        return vaRef;
     }
 
-    public void setVa(_PolyhedralBoundedSolidVertex value)
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; released with the solid.
+    public void setVa(_PolyhedralBoundedSolidVertex valueRef)
     {
-        va = value;
+        vaRef = valueRef;
     }
 
+    /// ARENA (return): vertex of the solid's `verticesList`; released with the solid.
     public _PolyhedralBoundedSolidVertex getVb()
     {
-        return vb;
+        return vbRef;
     }
 
-    public void setVb(_PolyhedralBoundedSolidVertex value)
+    /// ARENA: `valueRef`: vertex of the solid's `verticesList`; released with the solid.
+    public void setVb(_PolyhedralBoundedSolidVertex valueRef)
     {
-        vb = value;
+        vbRef = valueRef;
     }
 }

@@ -10,20 +10,23 @@ bump map and the shadows. T (or t) also toggles the texture.
 */
 public class RendererConfigurationController extends Controller {
 
-    private RendererConfiguration qualitySelection;
+    /// BORROW: configuration of the caller, may be null; must outlive this controller.
+    private RendererConfiguration qualitySelectionRef;
 
     public RendererConfigurationController()
     {
     }
 
-    public RendererConfigurationController(RendererConfiguration qualitySelection)
+    /// BORROW: `qualitySelectionRef`: kept in attribute `qualitySelectionRef` (see its owner).
+    public RendererConfigurationController(RendererConfiguration qualitySelectionRef)
     {
-        this.qualitySelection = qualitySelection;
+        this.qualitySelectionRef = qualitySelectionRef;
     }
 
-    public void setRendererConfiguration(RendererConfiguration q)
+    /// BORROW: `qRef`: kept in attribute `qualitySelectionRef` (see its owner).
+    public void setRendererConfiguration(RendererConfiguration qRef)
     {
-        qualitySelection = q;
+        qualitySelectionRef = qRef;
     }
 
     /**
@@ -52,43 +55,43 @@ public class RendererConfigurationController extends Controller {
     */
     public boolean processKeyPressedEvent(KeyEvent keyEvent)
     {
-        if ( qualitySelection == null ) {
+        if ( qualitySelectionRef == null ) {
             return false;
         }
 
         switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_F1:
-            qualitySelection.changePoints();
+            qualitySelectionRef.changePoints();
             return true;
           case KeyEvent.KEY_F2:
-            qualitySelection.changeWires();
+            qualitySelectionRef.changeWires();
             return true;
           case KeyEvent.KEY_F3:
-            qualitySelection.changeSurfaces();
+            qualitySelectionRef.changeSurfaces();
             return true;
           case KeyEvent.KEY_F4:
-            qualitySelection.changeBoundingVolume();
+            qualitySelectionRef.changeBoundingVolume();
             return true;
           case KeyEvent.KEY_F5:
-            qualitySelection.changeNormals();
+            qualitySelectionRef.changeNormals();
             return true;
           case KeyEvent.KEY_F6:
-            qualitySelection.changeTrianglesNormals();
+            qualitySelectionRef.changeTrianglesNormals();
             return true;
           case KeyEvent.KEY_F7:
-            qualitySelection.setShadingType(
-                nextShadingType(qualitySelection.getShadingType()));
+            qualitySelectionRef.setShadingType(
+                nextShadingType(qualitySelectionRef.getShadingType()));
             return true;
           case KeyEvent.KEY_F8:
           case KeyEvent.KEY_t:
           case KeyEvent.KEY_T:
-            qualitySelection.changeTexture();
+            qualitySelectionRef.changeTexture();
             return true;
           case KeyEvent.KEY_F9:
-            qualitySelection.changeBumpMap();
+            qualitySelectionRef.changeBumpMap();
             return true;
           case KeyEvent.KEY_F10:
-            qualitySelection.changeWithShadows();
+            qualitySelectionRef.changeWithShadows();
             return true;
           default:
             return false;

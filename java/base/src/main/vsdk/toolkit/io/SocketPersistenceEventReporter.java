@@ -63,6 +63,7 @@ public class SocketPersistenceEventReporter implements AutoCloseable
     {
         try {
             while ( true ) {
+                /// OWN: taken out of `source`; released in each step; may be null.
                 PersistenceEvent event = source.poll(POLL_MILLISECONDS,
                     TimeUnit.MILLISECONDS);
                 if ( event != null ) {

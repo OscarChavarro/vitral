@@ -27,13 +27,15 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
 
     /// Place of this element in the list that holds it, kept up to date by
     /// the list (see `ArrayLinkable`).
-    private Object listOwner;
+    /// BORROW: list that holds this node; only compared, never read.
+    private Object listOwnerRef;
     private int listIndex = -1;
 
+    /// BORROW (return): list that last recorded this element, or null; only to compare it.
     @Override
     public Object getListOwner()
     {
-        return listOwner;
+        return listOwnerRef;
     }
 
     @Override
@@ -42,47 +44,55 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
         return listIndex;
     }
 
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared.
     @Override
-    public void setListSlot(Object owner, int index)
+    public void setListSlot(Object ownerRef, int index)
     {
-        listOwner = owner;
+        listOwnerRef = ownerRef;
         listIndex = index;
     }
 
     /// Defined as presented in [MANT1988].10.2.1
-    private _PolyhedralBoundedSolidFace parentFace;
+    /// ARENA: face of the solid's `polygonsList`; released with the solid.
+    private _PolyhedralBoundedSolidFace parentFaceRef;
 
     /// As noted in [MANT1988].10.2.3, consider that there is a special
     /// case for empty loops. Note that this case doesn't affect this
     /// reference.
-    private _PolyhedralBoundedSolidHalfEdge boundaryStartHalfEdge;
+    /// ARENA: half-edge of `halfEdgesList`; released with this loop.
+    private _PolyhedralBoundedSolidHalfEdge boundaryStartHalfEdgeRef;
 
+    /// OWN: the elements belong to this object; released with it of the loop.
     private CircularArrayList<_PolyhedralBoundedSolidHalfEdge> halfEdgesList;
 
     //=================================================================
-    public _PolyhedralBoundedSolidLoop(_PolyhedralBoundedSolidFace parent)
+    /// ARENA: `parentRef`: face of the solid's `polygonsList`; released with the solid.
+    public _PolyhedralBoundedSolidLoop(_PolyhedralBoundedSolidFace parentRef)
     {
-        init(parent);
+        init(parentRef);
     }
 
-    private void init(_PolyhedralBoundedSolidFace parent)
+    /// ARENA: `parentRef`: face of the solid's `polygonsList`; released with the solid.
+    private void init(_PolyhedralBoundedSolidFace parentRef)
     {
-        parentFace = parent;
-        parentFace.getBoundariesList().add(this);
+        parentFaceRef = parentRef;
+        parentFaceRef.getBoundariesList().add(this);
         halfEdgesList =
             new CircularArrayList<_PolyhedralBoundedSolidHalfEdge>();
     }
 
-    public void unlistHalfEdge(_PolyhedralBoundedSolidHalfEdge he)
+    /// ARENA: `heRef`: half-edge of `halfEdgesList`; only taken out: the caller retires it in the
+    /// solid or puts it in a loop.
+    public void unlistHalfEdge(_PolyhedralBoundedSolidHalfEdge heRef)
     {
-        if ( halfEdgesList.locateWindowAtElem(he) ) {
+        if ( halfEdgesList.locateWindowAtElem(heRef) ) {
             halfEdgesList.removeElemAtWindow();
         }
         if ( halfEdgesList.size() > 0  ) {
-            boundaryStartHalfEdge = halfEdgesList.get(0);
+            boundaryStartHalfEdgeRef = halfEdgesList.get(0);
         }
         else {
-            boundaryStartHalfEdge = null;
+            boundaryStartHalfEdgeRef = null;
         }
     }
 
@@ -93,47 +103,55 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
     @param b
     @return requested halfedge
     */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge halfEdgeVertices(int a, int b)
     {
-        _PolyhedralBoundedSolidHalfEdge he;
-        _PolyhedralBoundedSolidHalfEdge oldhe;
-        he = boundaryStartHalfEdge;
+        /// BORROW: `boundaryStartHalfEdgeRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`;
+        /// valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
+        /// BORROW: `heRef`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge oldheRef;
+        heRef = boundaryStartHalfEdgeRef;
         do {
-            oldhe = he;
-            he = he.next();
-            if ( he == null ) {
+            oldheRef = heRef;
+            heRef = heRef.next();
+            if ( heRef == null ) {
                 // Loop is not closed!
                 break;
             }
 
-            if ( oldhe.getStartingVertex().getId() == a && he.getStartingVertex().getId() == b) {
-                return oldhe;
+            if ( oldheRef.getStartingVertex().getId() == a && heRef.getStartingVertex().getId() == b) {
+                return oldheRef;
             }
 
-        } while( he != boundaryStartHalfEdge );
+        } while( heRef != boundaryStartHalfEdgeRef );
         return null;
     }
 
     /** Locates a half edge that goes from vertex with id `a` to vertex with
     id `b`.  Returns null if no such half edge exists in this loop. */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge firstHalfEdgeAtVertex(int a)
     {
-        _PolyhedralBoundedSolidHalfEdge he;
-        _PolyhedralBoundedSolidHalfEdge oldhe;
-        he = boundaryStartHalfEdge;
+        /// BORROW: `boundaryStartHalfEdgeRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`;
+        /// valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
+        /// BORROW: `heRef`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge oldheRef;
+        heRef = boundaryStartHalfEdgeRef;
         do {
-            oldhe = he;
-            he = he.next();
-            if ( he == null ) {
+            oldheRef = heRef;
+            heRef = heRef.next();
+            if ( heRef == null ) {
                 // Loop is not closed!
                 break;
             }
 
-            if ( oldhe.getStartingVertex().getId() == a ) {
-                return oldhe;
+            if ( oldheRef.getStartingVertex().getId() == a ) {
+                return oldheRef;
             }
 
-        } while( he != boundaryStartHalfEdge );
+        } while( heRef != boundaryStartHalfEdgeRef );
         return null;
     }
 
@@ -144,9 +162,11 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
         }
 
         //-----------------------------------------------------------------
-        _PolyhedralBoundedSolidHalfEdge he;
+        /// BORROW: result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
         _PolyhedralBoundedSolidEdge edges[];
-        _PolyhedralBoundedSolidEdge elast;
+        /// ARENA: edge of the solid's `edgesList`; released with the solid.
+        _PolyhedralBoundedSolidEdge elastRef;
         boolean sides[];
         boolean slast;
         int i;
@@ -155,15 +175,15 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
         sides = new boolean[halfEdgesList.size()];
 
         for ( i = 0; i < halfEdgesList.size(); i++ ) {
-            he = halfEdgesList.get(i);
+            heRef = halfEdgesList.get(i);
             // Degenerate loops can be left behind transiently after lkemr
             // during boolean finishing. They are not traversable via an edge.
-            if ( he.getParentEdge() == null ) {
+            if ( heRef.getParentEdge() == null ) {
                 return;
             }
-            edges[i] = he.getParentEdge();
+            edges[i] = heRef.getParentEdge();
             sides[i] = false;
-            if ( he.getParentEdge().getRightHalf() == he ) {
+            if ( heRef.getParentEdge().getRightHalf() == heRef ) {
                 sides[i] = true;
             }
         }
@@ -194,29 +214,33 @@ public class _PolyhedralBoundedSolidLoop extends FundamentalEntity
     {
         String msg;
 
-        msg = "Loop, parent face " + parentFace.getId();
+        msg = "Loop, parent face " + parentFaceRef.getId();
 
         return msg;
     }
 
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid.
     public _PolyhedralBoundedSolidFace getParentFace()
     {
-        return parentFace;
+        return parentFaceRef;
     }
 
-    public void setParentFace(_PolyhedralBoundedSolidFace value)
+    /// ARENA: `valueRef`: face of the solid's `polygonsList`; released with the solid.
+    public void setParentFace(_PolyhedralBoundedSolidFace valueRef)
     {
-        parentFace = value;
+        parentFaceRef = valueRef;
     }
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge getBoundaryStartHalfEdge()
     {
-        return boundaryStartHalfEdge;
+        return boundaryStartHalfEdgeRef;
     }
 
-    public void setBoundaryStartHalfEdge(_PolyhedralBoundedSolidHalfEdge value)
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    public void setBoundaryStartHalfEdge(_PolyhedralBoundedSolidHalfEdge valueRef)
     {
-        boundaryStartHalfEdge = value;
+        boundaryStartHalfEdgeRef = valueRef;
     }
 
     public CircularArrayList<_PolyhedralBoundedSolidHalfEdge> getHalfEdgesList()

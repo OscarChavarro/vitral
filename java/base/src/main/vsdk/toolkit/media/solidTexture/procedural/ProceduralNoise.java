@@ -16,24 +16,42 @@ public final class ProceduralNoise
     private static final int MAXSIZE = 267;
     private static final double REAL_SCALE = 2.0 / 65535.0;
 
+    /// OWN: part of this object; released with it, in `reset`, or when `initialize` makes it again.
     private short[] permutationTable;
+    /// OWN: part of this object; released with it, in `reset`, or when `initialize` makes it again.
     private double[] rTable;
     private final LookUpTableSine sineLookUpTable;
     private final LookUpTableChecksum16 checksumLookUpTable;
-    private final SolidTextureStatistics solidTextureStatistics;
+    /// BORROW: counters of the caller, or null; must outlive this object.
+    private SolidTextureStatistics solidTextureStatisticsRef;
 
     public ProceduralNoise()
     {
         this(null);
     }
 
-    public ProceduralNoise(SolidTextureStatistics solidTextureStatistics)
+    /// BORROW: `inSolidTextureStatisticsRef`: counters of the caller, or null; must outlive the
+    /// noise that keeps them.
+    public ProceduralNoise(SolidTextureStatistics inSolidTextureStatisticsRef)
     {
         permutationTable = null;
         rTable = null;
         sineLookUpTable = new LookUpTableSine(11);
         checksumLookUpTable = new LookUpTableChecksum16();
-        this.solidTextureStatistics = solidTextureStatistics;
+        solidTextureStatisticsRef = inSolidTextureStatisticsRef;
+    }
+
+    /**
+    Leaves the noise as a new one, without tables until `initialize`, so that
+    the objects that refer to it stay valid.
+    */
+    /// BORROW: `inSolidTextureStatisticsRef`: counters of the caller, or null; must outlive the
+    /// noise that keeps them.
+    public void reset(SolidTextureStatistics inSolidTextureStatisticsRef)
+    {
+        permutationTable = null;
+        rTable = null;
+        solidTextureStatisticsRef = inSolidTextureStatisticsRef;
     }
 
     public void initialize()
@@ -73,30 +91,30 @@ public final class ProceduralNoise
     public double noise(double x, double y, double z)
     {
         ensureInitialized();
-        if ( solidTextureStatistics != null ) {
-            solidTextureStatistics.setCallsToNoise(solidTextureStatistics.getCallsToNoise() + 1);
+        if ( solidTextureStatisticsRef != null ) {
+            solidTextureStatisticsRef.setCallsToNoise(solidTextureStatisticsRef.getCallsToNoise() + 1);
         }
 
         Lattice l = setupLattice(x, y, z);
         double sum;
         short m;
 
-        m = (short)(hash3d(l.lowerCellX, l.lowerCellY, l.lowerCellZ) & 0xff);
-        sum = incrSum(m, l.lowerWeightX * l.lowerWeightY * l.lowerWeightZ, l.x - l.lowerCellX, l.y - l.lowerCellY, l.z - l.lowerCellZ);
-        m = (short)(hash3d(l.upperCellX, l.lowerCellY, l.lowerCellZ) & 0xff);
-        sum += incrSum(m, l.upperWeightX * l.lowerWeightY * l.lowerWeightZ, l.x - l.upperCellX, l.y - l.lowerCellY, l.z - l.lowerCellZ);
-        m = (short)(hash3d(l.lowerCellX, l.upperCellY, l.lowerCellZ) & 0xff);
-        sum += incrSum(m, l.lowerWeightX * l.upperWeightY * l.lowerWeightZ, l.x - l.lowerCellX, l.y - l.upperCellY, l.z - l.lowerCellZ);
-        m = (short)(hash3d(l.upperCellX, l.upperCellY, l.lowerCellZ) & 0xff);
-        sum += incrSum(m, l.upperWeightX * l.upperWeightY * l.lowerWeightZ, l.x - l.upperCellX, l.y - l.upperCellY, l.z - l.lowerCellZ);
-        m = (short)(hash3d(l.lowerCellX, l.lowerCellY, l.upperCellZ) & 0xff);
-        sum += incrSum(m, l.lowerWeightX * l.lowerWeightY * l.upperWeightZ, l.x - l.lowerCellX, l.y - l.lowerCellY, l.z - l.upperCellZ);
-        m = (short)(hash3d(l.upperCellX, l.lowerCellY, l.upperCellZ) & 0xff);
-        sum += incrSum(m, l.upperWeightX * l.lowerWeightY * l.upperWeightZ, l.x - l.upperCellX, l.y - l.lowerCellY, l.z - l.upperCellZ);
-        m = (short)(hash3d(l.lowerCellX, l.upperCellY, l.upperCellZ) & 0xff);
-        sum += incrSum(m, l.lowerWeightX * l.upperWeightY * l.upperWeightZ, l.x - l.lowerCellX, l.y - l.upperCellY, l.z - l.upperCellZ);
-        m = (short)(hash3d(l.upperCellX, l.upperCellY, l.upperCellZ) & 0xff);
-        sum += incrSum(m, l.upperWeightX * l.upperWeightY * l.upperWeightZ, l.x - l.upperCellX, l.y - l.upperCellY, l.z - l.upperCellZ);
+        m = (short)(hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff);
+        sum = incrSum(m, l.getLowerWeightX() * l.getLowerWeightY() * l.getLowerWeightZ(), l.getX() - l.getLowerCellX(), l.getY() - l.getLowerCellY(), l.getZ() - l.getLowerCellZ());
+        m = (short)(hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff);
+        sum += incrSum(m, l.getUpperWeightX() * l.getLowerWeightY() * l.getLowerWeightZ(), l.getX() - l.getUpperCellX(), l.getY() - l.getLowerCellY(), l.getZ() - l.getLowerCellZ());
+        m = (short)(hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff);
+        sum += incrSum(m, l.getLowerWeightX() * l.getUpperWeightY() * l.getLowerWeightZ(), l.getX() - l.getLowerCellX(), l.getY() - l.getUpperCellY(), l.getZ() - l.getLowerCellZ());
+        m = (short)(hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff);
+        sum += incrSum(m, l.getUpperWeightX() * l.getUpperWeightY() * l.getLowerWeightZ(), l.getX() - l.getUpperCellX(), l.getY() - l.getUpperCellY(), l.getZ() - l.getLowerCellZ());
+        m = (short)(hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff);
+        sum += incrSum(m, l.getLowerWeightX() * l.getLowerWeightY() * l.getUpperWeightZ(), l.getX() - l.getLowerCellX(), l.getY() - l.getLowerCellY(), l.getZ() - l.getUpperCellZ());
+        m = (short)(hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff);
+        sum += incrSum(m, l.getUpperWeightX() * l.getLowerWeightY() * l.getUpperWeightZ(), l.getX() - l.getUpperCellX(), l.getY() - l.getLowerCellY(), l.getZ() - l.getUpperCellZ());
+        m = (short)(hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff);
+        sum += incrSum(m, l.getLowerWeightX() * l.getUpperWeightY() * l.getUpperWeightZ(), l.getX() - l.getLowerCellX(), l.getY() - l.getUpperCellY(), l.getZ() - l.getUpperCellZ());
+        m = (short)(hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff);
+        sum += incrSum(m, l.getUpperWeightX() * l.getUpperWeightY() * l.getUpperWeightZ(), l.getX() - l.getUpperCellX(), l.getY() - l.getUpperCellY(), l.getZ() - l.getUpperCellZ());
 
         sum += 0.5;
         if ( sum < 0.0 ) sum = 0.0;
@@ -107,65 +125,65 @@ public final class ProceduralNoise
     public Vector3Dd differentialNoise(double x, double y, double z)
     {
         ensureInitialized();
-        if ( solidTextureStatistics != null ) {
-            solidTextureStatistics.setCallsToDNoise(solidTextureStatistics.getCallsToDNoise() + 1);
+        if ( solidTextureStatisticsRef != null ) {
+            solidTextureStatisticsRef.setCallsToDNoise(solidTextureStatisticsRef.getCallsToDNoise() + 1);
         }
 
         Lattice l = setupLattice(x, y, z);
-        double px = l.x - l.lowerCellX;
-        double py = l.y - l.lowerCellY;
-        double pz = l.z - l.lowerCellZ;
-        double s = l.lowerWeightX * l.lowerWeightY * l.lowerWeightZ;
-        short m = (short)(hash3d(l.lowerCellX, l.lowerCellY, l.lowerCellZ) & 0xff);
+        double px = l.getX() - l.getLowerCellX();
+        double py = l.getY() - l.getLowerCellY();
+        double pz = l.getZ() - l.getLowerCellZ();
+        double s = l.getLowerWeightX() * l.getLowerWeightY() * l.getLowerWeightZ();
+        short m = (short)(hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff);
         double rx = incrSum(m, s, px, py, pz);
         double ry = incrSum(m + 4, s, px, py, pz);
         double rz = incrSum(m + 8, s, px, py, pz);
 
-        m = (short)(hash3d(l.upperCellX, l.lowerCellY, l.lowerCellZ) & 0xff);
-        px = l.x - l.upperCellX;
-        s = l.upperWeightX * l.lowerWeightY * l.lowerWeightZ;
+        m = (short)(hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getLowerCellZ()) & 0xff);
+        px = l.getX() - l.getUpperCellX();
+        s = l.getUpperWeightX() * l.getLowerWeightY() * l.getLowerWeightZ();
         rx += incrSum(m, s, px, py, pz);
         ry += incrSum(m + 4, s, px, py, pz);
         rz += incrSum(m + 8, s, px, py, pz);
 
-        m = (short)(hash3d(l.upperCellX, l.upperCellY, l.lowerCellZ) & 0xff);
-        py = l.y - l.upperCellY;
-        s = l.upperWeightX * l.upperWeightY * l.lowerWeightZ;
+        m = (short)(hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff);
+        py = l.getY() - l.getUpperCellY();
+        s = l.getUpperWeightX() * l.getUpperWeightY() * l.getLowerWeightZ();
         rx += incrSum(m, s, px, py, pz);
         ry += incrSum(m + 4, s, px, py, pz);
         rz += incrSum(m + 8, s, px, py, pz);
 
-        m = (short)(hash3d(l.lowerCellX, l.upperCellY, l.lowerCellZ) & 0xff);
-        px = l.x - l.lowerCellX;
-        s = l.lowerWeightX * l.upperWeightY * l.lowerWeightZ;
+        m = (short)(hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getLowerCellZ()) & 0xff);
+        px = l.getX() - l.getLowerCellX();
+        s = l.getLowerWeightX() * l.getUpperWeightY() * l.getLowerWeightZ();
         rx += incrSum(m, s, px, py, pz);
         ry += incrSum(m + 4, s, px, py, pz);
         rz += incrSum(m + 8, s, px, py, pz);
 
-        m = (short)(hash3d(l.lowerCellX, l.upperCellY, l.upperCellZ) & 0xff);
-        pz = l.z - l.upperCellZ;
-        s = l.lowerWeightX * l.upperWeightY * l.upperWeightZ;
+        m = (short)(hash3d(l.getLowerCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff);
+        pz = l.getZ() - l.getUpperCellZ();
+        s = l.getLowerWeightX() * l.getUpperWeightY() * l.getUpperWeightZ();
         rx += incrSum(m, s, px, py, pz);
         ry += incrSum(m + 4, s, px, py, pz);
         rz += incrSum(m + 8, s, px, py, pz);
 
-        m = (short)(hash3d(l.upperCellX, l.upperCellY, l.upperCellZ) & 0xff);
-        px = l.x - l.upperCellX;
-        s = l.upperWeightX * l.upperWeightY * l.upperWeightZ;
+        m = (short)(hash3d(l.getUpperCellX(), l.getUpperCellY(), l.getUpperCellZ()) & 0xff);
+        px = l.getX() - l.getUpperCellX();
+        s = l.getUpperWeightX() * l.getUpperWeightY() * l.getUpperWeightZ();
         rx += incrSum(m, s, px, py, pz);
         ry += incrSum(m + 4, s, px, py, pz);
         rz += incrSum(m + 8, s, px, py, pz);
 
-        m = (short)(hash3d(l.upperCellX, l.lowerCellY, l.upperCellZ) & 0xff);
-        py = l.y - l.lowerCellY;
-        s = l.upperWeightX * l.lowerWeightY * l.upperWeightZ;
+        m = (short)(hash3d(l.getUpperCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff);
+        py = l.getY() - l.getLowerCellY();
+        s = l.getUpperWeightX() * l.getLowerWeightY() * l.getUpperWeightZ();
         rx += incrSum(m, s, px, py, pz);
         ry += incrSum(m + 4, s, px, py, pz);
         rz += incrSum(m + 8, s, px, py, pz);
 
-        m = (short)(hash3d(l.lowerCellX, l.lowerCellY, l.upperCellZ) & 0xff);
-        px = l.x - l.lowerCellX;
-        s = l.lowerWeightX * l.lowerWeightY * l.upperWeightZ;
+        m = (short)(hash3d(l.getLowerCellX(), l.getLowerCellY(), l.getUpperCellZ()) & 0xff);
+        px = l.getX() - l.getLowerCellX();
+        s = l.getLowerWeightX() * l.getLowerWeightY() * l.getUpperWeightZ();
         rx += incrSum(m, s, px, py, pz);
         ry += incrSum(m + 4, s, px, py, pz);
         rz += incrSum(m + 8, s, px, py, pz);
@@ -173,9 +191,10 @@ public final class ProceduralNoise
         return new Vector3Dd(rx, ry, rz);
     }
 
-    public void differentialNoise(Vector3Dd[] result, double x, double y, double z)
+    /// BORROW: `resultRef`: valid during the call.
+    public void differentialNoise(Vector3Dd[] resultRef, double x, double y, double z)
     {
-        result[0] = differentialNoise(x, y, z);
+        resultRef[0] = differentialNoise(x, y, z);
     }
 
     public double turbulence(double x, double y, double z, int octaves)
@@ -203,12 +222,14 @@ public final class ProceduralNoise
         return new Vector3Dd(rx, ry, rz);
     }
 
-    public void differentialTurbulence(Vector3Dd[] result, double x, double y, double z,
+    /// BORROW: `resultRef`: valid during the call.
+    public void differentialTurbulence(Vector3Dd[] resultRef, double x, double y, double z,
                                        int octaves)
     {
-        result[0] = differentialTurbulence(x, y, z, octaves);
+        resultRef[0] = differentialTurbulence(x, y, z, octaves);
     }
 
+    /// BORROW (return): table of this object; valid while it lives.
     public short[] hashTable()
     {
         return permutationTable;
@@ -276,21 +297,21 @@ public final class ProceduralNoise
     private Lattice setupLattice(double x, double y, double z)
     {
         Lattice l = new Lattice();
-        l.x = x - MIN_X;
-        l.y = y - MIN_Y;
-        l.z = z - MIN_Z;
-        l.lowerCellX = (long)l.x;
-        l.lowerCellY = (long)l.y;
-        l.lowerCellZ = (long)l.z;
-        l.upperCellX = l.lowerCellX + 1;
-        l.upperCellY = l.lowerCellY + 1;
-        l.upperCellZ = l.lowerCellZ + 1;
-        l.upperWeightX = sCurve(l.x - l.lowerCellX);
-        l.upperWeightY = sCurve(l.y - l.lowerCellY);
-        l.upperWeightZ = sCurve(l.z - l.lowerCellZ);
-        l.lowerWeightX = 1.0 - l.upperWeightX;
-        l.lowerWeightY = 1.0 - l.upperWeightY;
-        l.lowerWeightZ = 1.0 - l.upperWeightZ;
+        l.setX(x - MIN_X);
+        l.setY(y - MIN_Y);
+        l.setZ(z - MIN_Z);
+        l.setLowerCellX((long)l.getX());
+        l.setLowerCellY((long)l.getY());
+        l.setLowerCellZ((long)l.getZ());
+        l.setUpperCellX(l.getLowerCellX() + 1);
+        l.setUpperCellY(l.getLowerCellY() + 1);
+        l.setUpperCellZ(l.getLowerCellZ() + 1);
+        l.setUpperWeightX(sCurve(l.getX() - l.getLowerCellX()));
+        l.setUpperWeightY(sCurve(l.getY() - l.getLowerCellY()));
+        l.setUpperWeightZ(sCurve(l.getZ() - l.getLowerCellZ()));
+        l.setLowerWeightX(1.0 - l.getUpperWeightX());
+        l.setLowerWeightY(1.0 - l.getUpperWeightY());
+        l.setLowerWeightZ(1.0 - l.getUpperWeightZ());
         return l;
     }
 
@@ -301,21 +322,171 @@ public final class ProceduralNoise
 
     private static final class Lattice
     {
-        double x;
-        double y;
-        double z;
-        long lowerCellX;
-        long lowerCellY;
-        long lowerCellZ;
-        long upperCellX;
-        long upperCellY;
-        long upperCellZ;
-        double upperWeightX;
-        double upperWeightY;
-        double upperWeightZ;
-        double lowerWeightX;
-        double lowerWeightY;
-        double lowerWeightZ;
+        private double x;
+        private double y;
+        private double z;
+        private long lowerCellX;
+        private long lowerCellY;
+        private long lowerCellZ;
+        private long upperCellX;
+        private long upperCellY;
+        private long upperCellZ;
+        private double upperWeightX;
+        private double upperWeightY;
+        private double upperWeightZ;
+        private double lowerWeightX;
+        private double lowerWeightY;
+        private double lowerWeightZ;
+
+        double getX()
+        {
+            return x;
+        }
+
+        void setX(double x)
+        {
+            this.x = x;
+        }
+
+        double getY()
+        {
+            return y;
+        }
+
+        void setY(double y)
+        {
+            this.y = y;
+        }
+
+        double getZ()
+        {
+            return z;
+        }
+
+        void setZ(double z)
+        {
+            this.z = z;
+        }
+
+        long getLowerCellX()
+        {
+            return lowerCellX;
+        }
+
+        void setLowerCellX(long lowerCellX)
+        {
+            this.lowerCellX = lowerCellX;
+        }
+
+        long getLowerCellY()
+        {
+            return lowerCellY;
+        }
+
+        void setLowerCellY(long lowerCellY)
+        {
+            this.lowerCellY = lowerCellY;
+        }
+
+        long getLowerCellZ()
+        {
+            return lowerCellZ;
+        }
+
+        void setLowerCellZ(long lowerCellZ)
+        {
+            this.lowerCellZ = lowerCellZ;
+        }
+
+        long getUpperCellX()
+        {
+            return upperCellX;
+        }
+
+        void setUpperCellX(long upperCellX)
+        {
+            this.upperCellX = upperCellX;
+        }
+
+        long getUpperCellY()
+        {
+            return upperCellY;
+        }
+
+        void setUpperCellY(long upperCellY)
+        {
+            this.upperCellY = upperCellY;
+        }
+
+        long getUpperCellZ()
+        {
+            return upperCellZ;
+        }
+
+        void setUpperCellZ(long upperCellZ)
+        {
+            this.upperCellZ = upperCellZ;
+        }
+
+        double getUpperWeightX()
+        {
+            return upperWeightX;
+        }
+
+        void setUpperWeightX(double upperWeightX)
+        {
+            this.upperWeightX = upperWeightX;
+        }
+
+        double getUpperWeightY()
+        {
+            return upperWeightY;
+        }
+
+        void setUpperWeightY(double upperWeightY)
+        {
+            this.upperWeightY = upperWeightY;
+        }
+
+        double getUpperWeightZ()
+        {
+            return upperWeightZ;
+        }
+
+        void setUpperWeightZ(double upperWeightZ)
+        {
+            this.upperWeightZ = upperWeightZ;
+        }
+
+        double getLowerWeightX()
+        {
+            return lowerWeightX;
+        }
+
+        void setLowerWeightX(double lowerWeightX)
+        {
+            this.lowerWeightX = lowerWeightX;
+        }
+
+        double getLowerWeightY()
+        {
+            return lowerWeightY;
+        }
+
+        void setLowerWeightY(double lowerWeightY)
+        {
+            this.lowerWeightY = lowerWeightY;
+        }
+
+        double getLowerWeightZ()
+        {
+            return lowerWeightZ;
+        }
+
+        void setLowerWeightZ(double lowerWeightZ)
+        {
+            this.lowerWeightZ = lowerWeightZ;
+        }
     }
 
     private static final class CRandom

@@ -77,9 +77,10 @@ public final class DoomMapMediaPersistence
         seekLump(wad, directory.getLump(pnames));
         final DoomPatchNames patchNames =
             DoomTextureDefinitionPersistence.importPatchNames(wad, directory.getLump(pnames).getSize());
-        final String[] lumps = { "TEXTURE1", "TEXTURE2" };
+        /// BORROW: constant.
+        final String[] lumpsRef = { "TEXTURE1", "TEXTURE2" };
         for ( int l = 0; l < 2; l++ ) {
-            final int index = directory.findLump(lumps[l]);
+            final int index = directory.findLump(lumpsRef[l]);
             if ( index < 0 ) {
                 continue;
             }
@@ -192,11 +193,12 @@ public final class DoomMapMediaPersistence
                 places.put(name, i);
             }
         }
-        final DoomPictureAnimationRange[] ranges = DoomPictureAnimationRange.values();
-        for ( int i = 0; i < ranges.length; i++ ) {
-            if ( !ranges[i].isFlat() ) {
-                addAnimation(animations, false, names, places.getOrDefault(ranges[i].getFirstName(), -1),
-                    places.getOrDefault(ranges[i].getLastName(), -1), textureNames);
+        /// BORROW: result of `DoomPictureAnimationRange.values`; valid in this method.
+        final DoomPictureAnimationRange[] rangesRef = DoomPictureAnimationRange.values();
+        for ( int i = 0; i < rangesRef.length; i++ ) {
+            if ( !rangesRef[i].isFlat() ) {
+                addAnimation(animations, false, names, places.getOrDefault(rangesRef[i].getFirstName(), -1),
+                    places.getOrDefault(rangesRef[i].getLastName(), -1), textureNames);
             }
         }
     }
@@ -211,11 +213,12 @@ public final class DoomMapMediaPersistence
         for ( int i = 0; i < directory.getLumpCount(); i++ ) {
             names.add(directory.getLump(i).getName());
         }
-        final DoomPictureAnimationRange[] ranges = DoomPictureAnimationRange.values();
-        for ( int i = 0; i < ranges.length; i++ ) {
-            if ( ranges[i].isFlat() ) {
-                addAnimation(animations, true, names, flatIndex.getOrDefault(ranges[i].getFirstName(), -1),
-                    flatIndex.getOrDefault(ranges[i].getLastName(), -1), flatNames);
+        /// BORROW: result of `DoomPictureAnimationRange.values`; valid in this method.
+        final DoomPictureAnimationRange[] rangesRef = DoomPictureAnimationRange.values();
+        for ( int i = 0; i < rangesRef.length; i++ ) {
+            if ( rangesRef[i].isFlat() ) {
+                addAnimation(animations, true, names, flatIndex.getOrDefault(rangesRef[i].getFirstName(), -1),
+                    flatIndex.getOrDefault(rangesRef[i].getLastName(), -1), flatNames);
             }
         }
     }
@@ -223,6 +226,7 @@ public final class DoomMapMediaPersistence
     /**
     The media of the map
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomMapMedia importMedia(PersistenceElement wad, WadDirectory directory, DoomMap map)
         throws IOException
     {
@@ -232,6 +236,7 @@ public final class DoomMapMediaPersistence
     /**
     The same, with the textures of the sides and the other textures given
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomMapMedia importMedia(PersistenceElement wad, WadDirectory directory, DoomMap map,
                                            ArrayList<String> otherTextureNames) throws IOException
     {
@@ -240,6 +245,7 @@ public final class DoomMapMediaPersistence
             throw new IOException("DoomMapMediaPersistence: the WAD has no PLAYPAL");
         }
         seekLump(wad, directory.getLump(playpal));
+        /// OWN: used only in this method, handed to `palette`.
         RGBColorPalette palette = DoomPalettePersistence.importPalette(wad, directory.getLump(playpal).getSize());
         ArrayList<String> textureNames = new ArrayList<String>();
         for ( int i = 0; i < map.getLineSides().size(); i++ ) {

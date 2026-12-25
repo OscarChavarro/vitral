@@ -10,7 +10,8 @@ equal to their default are left out when asked. Private to the package:
 the exporters use it.
 */
 public class _WrlNodeBuilder {
-    private WrlNodeType type;
+    /// BORROW: built-in type of `WrlBuiltInNodeTypes`, or null; valid until the program ends.
+    private WrlNodeType typeRef;
 
     private String defName;
 
@@ -18,9 +19,11 @@ public class _WrlNodeBuilder {
 
     private boolean omittingDefaults;
 
+    /// BORROW (return): declaration of the built-in type; valid until the program ends; null when
+    /// not found.
     private WrlFieldDeclaration declarationOf(String field)
     {
-        return type == null ? null : type.findDeclaration(field);
+        return typeRef == null ? null : typeRef.findDeclaration(field);
     }
 
     /**
@@ -28,7 +31,7 @@ public class _WrlNodeBuilder {
     */
     public _WrlNodeBuilder(String typeName, boolean inOmittingDefaults)
     {
-        this.type = WrlBuiltInNodeTypes.find(typeName);
+        this.typeRef = WrlBuiltInNodeTypes.find(typeName);
         this.defName = new String();
         this.fields = new ArrayList<WrlNodeField>();
         this.omittingDefaults = inOmittingDefaults;
@@ -44,8 +47,9 @@ public class _WrlNodeBuilder {
     */
     public void addValue(String field, WrlFieldValue value)
     {
-        WrlFieldDeclaration declaration = declarationOf(field);
-        if ( declaration == null ) {
+        /// BORROW: result of `_WrlNodeBuilder.declarationOf`; valid in this method.
+        WrlFieldDeclaration declarationRef = declarationOf(field);
+        if ( declarationRef == null ) {
             return;
         }
         WrlFieldValue typed = new WrlFieldValue();
@@ -54,21 +58,21 @@ public class _WrlNodeBuilder {
             for ( int i = 0; i < value.getNodeCount(); i++ ) {
                 nodes.add(value.getNode(i));
             }
-            typed = WrlFieldValue.ofNodes(declaration.getType(), nodes);
+            typed = WrlFieldValue.ofNodes(declarationRef.getType(), nodes);
         } else if ( value.getStringCount() > 0 ) {
             ArrayList<String> strings = new ArrayList<String>();
             for ( int i = 0; i < value.getStringCount(); i++ ) {
                 strings.add(value.getString(i));
             }
-            typed = WrlFieldValue.ofStrings(declaration.getType(), strings);
+            typed = WrlFieldValue.ofStrings(declarationRef.getType(), strings);
         } else {
             ArrayList<Double> numbers = new ArrayList<Double>();
             for ( int i = 0; i < value.getNumberCount(); i++ ) {
                 numbers.add(value.getNumber(i));
             }
-            typed = WrlFieldValue.ofNumbers(declaration.getType(), numbers);
+            typed = WrlFieldValue.ofNumbers(declarationRef.getType(), numbers);
         }
-        if ( omittingDefaults && declaration.hasValue() && declaration.getValue().equals(typed) ) {
+        if ( omittingDefaults && declarationRef.hasValue() && declarationRef.getValue().equals(typed) ) {
             return;
         }
         fields.add(new WrlNodeField(String.valueOf(field), typed));
@@ -127,11 +131,13 @@ public class _WrlNodeBuilder {
     /**
     Nothing for a null node
     */
-    public void addNode(String field, WrlNode node)
+    /// ARENA: `nodeRef`: node of the `nodes` list; released with the exported document; may be
+    /// null.
+    public void addNode(String field, WrlNode nodeRef)
     {
-        if ( node != null ) {
+        if ( nodeRef != null ) {
             ArrayList<WrlNode> nodes = new ArrayList<WrlNode>();
-            nodes.add(node);
+            nodes.add(nodeRef);
             addValue(field, WrlFieldValue.ofNodes(WrlFieldTypeId.WRL_SFNODE, nodes));
         }
     }
@@ -146,11 +152,14 @@ public class _WrlNodeBuilder {
     /**
     The node, added to the list that owns it
     */
-    public WrlNode build(ArrayList<WrlNode> owner)
+    /// BORROW: `ownerRef`: valid during the call.
+    /// ARENA (return): new node of the list given; released by the owner of that list.
+    public WrlNode build(ArrayList<WrlNode> ownerRef)
     {
-        WrlNode node = new WrlNode(type, defName, fields, new ArrayList<WrlFieldDeclaration>(),
+        /// OWN: handed to list `ownerRef`, returned to the caller.
+        WrlNode node = new WrlNode(typeRef, defName, fields, new ArrayList<WrlFieldDeclaration>(),
             new ArrayList<WrlStatement>(), 0);
-        owner.add(node);
+        ownerRef.add(node);
         return node;
     }
 }

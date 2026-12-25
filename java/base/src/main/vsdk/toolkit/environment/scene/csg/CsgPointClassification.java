@@ -59,9 +59,10 @@ public class CsgPointClassification {
         return result;
     }
 
+    /// BORROW: `witnessRef`, `proofRef`, `attributionRef`: valid during the call.
     private static GeometryContainment classifyExpression(CsgExpression expression, Vector3Dd point,
-        double tolerance, ArrayList<CsgExpression> path, CsgPointWitness witness, CsgPointProof proof,
-        CsgPointAttribution attribution)
+        double tolerance, ArrayList<CsgExpression> path, CsgPointWitness witnessRef, CsgPointProof proofRef,
+        CsgPointAttribution attributionRef)
     {
         if (path.contains(expression)) return GeometryContainment.InvalidInput;
         final long count = expression.getOperandCount();
@@ -81,19 +82,21 @@ public class CsgPointClassification {
         boolean subtractsSelf=false, hasConflict=false;
         ArrayList<CsgPointCandidate> candidates = new ArrayList<CsgPointCandidate>();
         for (long i = 0; i < count; ++i) {
-            final CsgOperandView operand = expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+            final CsgOperandView operandRef = expression.getOperand(i);
             GeometryContainment result = GeometryContainment.InvalidInput;
             CsgPointWitness candidate = new CsgPointWitness();
             CsgPointProof candidateProof = new CsgPointProof();
             CsgPointAttribution candidateAttribution = new CsgPointAttribution();
-            if (operand != null) {
-                final CsgExpression child = operand.getChildExpression();
-                if (child != null && (!operand.isStructuralTraversalSafe() || !child.isStructuralTraversalSafe())) {
+            if (operandRef != null) {
+                /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+                final CsgExpression childRef = operandRef.getChildExpression();
+                if (childRef != null && (!operandRef.isStructuralTraversalSafe() || !childRef.isStructuralTraversalSafe())) {
                     result=GeometryContainment.Unsupported;
                 }
-                else if (child != null) {
+                else if (childRef != null) {
                     Matrix4x4d[] forward = {new Matrix4x4d()}, inverse = {new Matrix4x4d()};
-                    final AffinePlacementStatus placement = operand.queryAffinePlacement(forward, inverse);
+                    final AffinePlacementStatus placement = operandRef.queryAffinePlacement(forward, inverse);
                     if (placement == AffinePlacementStatus.Invalid) result = GeometryContainment.InvalidInput;
                     else if (placement == AffinePlacementStatus.Unsupported) result = GeometryContainment.Unsupported;
                     else if (placement != AffinePlacementStatus.Valid) result = GeometryContainment.Indeterminate;
@@ -101,7 +104,7 @@ public class CsgPointClassification {
                         boolean identity = true;
                         for (int row = 0; row < 4; ++row) for (int column = 0; column < 4; ++column)
                             if (forward[0].get(row,column) != (row == column ? 1.0 : 0.0)) identity = false;
-                        if (identity) result=classifyExpression(child,point,tolerance,path,candidate,candidateProof,candidateAttribution);
+                        if (identity) result=classifyExpression(childRef,point,tolerance,path,candidate,candidateProof,candidateAttribution);
                         else {
                             Vector3Dd[] childPoint = {new Vector3Dd()};
                             double[] childTolerance={0}, childInnerTolerance={-1};
@@ -111,7 +114,7 @@ public class CsgPointClassification {
                             else if (mapped==AffinePlacementStatus.Unsupported) result=GeometryContainment.Unsupported;
                             else if (mapped!=AffinePlacementStatus.Valid) result=GeometryContainment.Indeterminate;
                             else {
-                                result=classifyExpression(child,childPoint[0],childTolerance[0],path,candidate,candidateProof,candidateAttribution);
+                                result=classifyExpression(childRef,childPoint[0],childTolerance[0],path,candidate,candidateProof,candidateAttribution);
                                 // An outer-ball boundary is insufficient. A boundary
                                 // within the certified inner ball is also within the
                                 // original parent-space tolerance ball.
@@ -123,7 +126,7 @@ public class CsgPointClassification {
                                         CsgPointWitness innerWitness = new CsgPointWitness();
                                         CsgPointProof innerProof = new CsgPointProof();
                                         CsgPointAttribution innerAttribution = new CsgPointAttribution();
-                                        final GeometryContainment inner=classifyExpression(child,childPoint[0],
+                                        final GeometryContainment inner=classifyExpression(childRef,childPoint[0],
                                             childInnerTolerance[0],path,innerWitness,innerProof,innerAttribution);
                                         if (inner==GeometryContainment.Boundary) {
                                             result=inner;
@@ -145,12 +148,12 @@ public class CsgPointClassification {
                     // Conservative culling: a solid whose certified bounds miss the
                     // tolerance ball is outside; uncertain bounds never cull.
                     GeometryBounds bounds = new GeometryBounds();
-                    operand.getSolidBounds(bounds);
+                    operandRef.getSolidBounds(bounds);
                     result = bounds.excludesBall(point,tolerance) ? GeometryContainment.Outside :
-                        operand.classifyPointCertified(point,tolerance);
+                        operandRef.classifyPointCertified(point,tolerance);
                     if (result==GeometryContainment.Inside || result==GeometryContainment.Outside ||
                         result==GeometryContainment.Boundary) {
-                        if (candidate.prepend(operand)) {
+                        if (candidate.prepend(operandRef)) {
                             candidateProof.begin();
                             candidateProof.add(new CsgPointEvidence(candidate,result,point,tolerance));
                             if (result==GeometryContainment.Boundary) {
@@ -159,9 +162,9 @@ public class CsgPointClassification {
                         }
                     }
                 }
-                if (child != null && candidate.isAvailable() && !candidate.prepend(operand)) candidate.clear();
-                if (child != null && candidateProof.isAvailable() && !candidateProof.prepend(operand)) candidateProof.clear();
-                if (child != null && candidateAttribution.isComplete() && !candidateAttribution.prepend(operand)) candidateAttribution.clear();
+                if (childRef != null && candidate.isAvailable() && !candidate.prepend(operandRef)) candidate.clear();
+                if (childRef != null && candidateProof.isAvailable() && !candidateProof.prepend(operandRef)) candidateProof.clear();
+                if (childRef != null && candidateAttribution.isComplete() && !candidateAttribution.prepend(operandRef)) candidateAttribution.clear();
             }
             if (result != GeometryContainment.Inside && result != GeometryContainment.Outside &&
                 result != GeometryContainment.Boundary && result != GeometryContainment.Unsupported &&
@@ -178,24 +181,28 @@ public class CsgPointClassification {
         // must be independently resolved. Invalid or opaque views are never used.
         for (long i=0;i<count;++i) {
             CsgPointCandidate target=candidates.get((int)i);
-            final CsgOperandView destination=expression.getOperand(i);
-            if ((target.getResult()!=GeometryContainment.Unsupported && target.getResult()!=GeometryContainment.Indeterminate) || destination == null) continue;
-            final CsgExpression destinationChild=destination.getChildExpression();
-            if (destinationChild != null ? (!destination.isStructuralTraversalSafe() || !destinationChild.isStructuralTraversalSafe()) : destination.getGeometry() == null) continue;
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+            final CsgOperandView destinationRef=expression.getOperand(i);
+            if ((target.getResult()!=GeometryContainment.Unsupported && target.getResult()!=GeometryContainment.Indeterminate) || destinationRef == null) continue;
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+            final CsgExpression destinationChildRef=destinationRef.getChildExpression();
+            if (destinationChildRef != null ? (!destinationRef.isStructuralTraversalSafe() || !destinationChildRef.isStructuralTraversalSafe()) : destinationRef.getGeometry() == null) continue;
             for (long j=0;j<count;++j) {
-                final CsgOperandView source=expression.getOperand(j);
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+                final CsgOperandView sourceRef=expression.getOperand(j);
                 final CsgPointCandidate known=candidates.get((int)j);
-                if (i==j || source == null || (known.getResult()!=GeometryContainment.Inside && known.getResult()!=GeometryContainment.Outside &&
+                if (i==j || sourceRef == null || (known.getResult()!=GeometryContainment.Inside && known.getResult()!=GeometryContainment.Outside &&
                      known.getResult()!=GeometryContainment.Boundary) || !known.getProof().isAvailable() ||
-                    !destination.isSameSolid(source) || !source.isSameSolid(destination)) continue;
-                final CsgExpression sourceChild=source.getChildExpression();
-                if (sourceChild != null ? (!source.isStructuralTraversalSafe() || !sourceChild.isStructuralTraversalSafe()) : source.getGeometry() == null) continue;
+                    !destinationRef.isSameSolid(sourceRef) || !sourceRef.isSameSolid(destinationRef)) continue;
+                /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+                final CsgExpression sourceChildRef=sourceRef.getChildExpression();
+                if (sourceChildRef != null ? (!sourceRef.isStructuralTraversalSafe() || !sourceChildRef.isStructuralTraversalSafe()) : sourceRef.getGeometry() == null) continue;
                 CsgPointWitness sourceView = new CsgPointWitness(), recipient = new CsgPointWitness();
-                if (!sourceView.prepend(source) || !recipient.prepend(destination)) break;
+                if (!sourceView.prepend(sourceRef) || !recipient.prepend(destinationRef)) break;
                 target.getProof().assign(known.getProof());
                 if (!target.getProof().add(new CsgPointEvidence(sourceView,recipient,point,tolerance))) { target.getProof().clear(); break; }
                 target.setResult(known.getResult());
-                if (destinationChild == null) {
+                if (destinationChildRef == null) {
                     target.getWitness().assign(recipient);
                     if (target.getResult()==GeometryContainment.Boundary) {
                         target.getAttribution().begin(); target.getAttribution().add(recipient);
@@ -205,7 +212,8 @@ public class CsgPointClassification {
             }
         }
         for (long i=0;i<count;++i) {
-            final CsgOperandView operand=expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+            final CsgOperandView operandRef=expression.getOperand(i);
             GeometryContainment result=candidates.get((int)i).getResult();
             CsgPointWitness candidate=new CsgPointWitness(candidates.get((int)i).getWitness());
             CsgPointProof candidateProof=new CsgPointProof(candidates.get((int)i).getProof());
@@ -213,8 +221,9 @@ public class CsgPointClassification {
             if (i == 0) { first = result; firstWitness.assign(candidate); firstProof.assign(candidateProof); firstAttribution.assign(candidateAttribution); }
             boolean samePriorBoundary=false, matchesFirst=false;
             for (long j=0;j<i;++j) {
-                final CsgOperandView earlier=expression.getOperand(j);
-                if (operand != null && earlier != null && operand.isSameSolid(earlier) && earlier.isSameSolid(operand)) {
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+                final CsgOperandView earlierRef=expression.getOperand(j);
+                if (operandRef != null && earlierRef != null && operandRef.isSameSolid(earlierRef) && earlierRef.isSameSolid(operandRef)) {
                     if (priorResults.get((int)j)!=result) hasConflict=true;
                     if (result==GeometryContainment.Boundary && priorResults.get((int)j)==result) samePriorBoundary=true;
                     if (operation==CsgOperation.DIFFERENCE && j==0 && priorResults.get((int)j)==result &&
@@ -260,23 +269,23 @@ public class CsgPointClassification {
         path.remove(path.size()-1);
         if (hasInvalid) return GeometryContainment.InvalidInput;
         if (hasConflict) return GeometryContainment.Indeterminate;
-        if (subtractsSelf) { if (proof != null && selfProof.isAvailable()) proof.assign(selfProof); return GeometryContainment.Outside; }
+        if (subtractsSelf) { if (proofRef != null && selfProof.isAvailable()) proofRef.assign(selfProof); return GeometryContainment.Outside; }
         if (count == 1) {
-            if (witness != null) witness.assign(firstWitness);
-            if (proof != null) proof.assign(firstProof);
-            if (attribution != null && first==GeometryContainment.Boundary) attribution.assign(firstAttribution);
+            if (witnessRef != null) witnessRef.assign(firstWitness);
+            if (proofRef != null) proofRef.assign(firstProof);
+            if (attributionRef != null && first==GeometryContainment.Boundary) attributionRef.assign(firstAttribution);
             return first;
         }
         // A definite result requires a full tolerance ball in or out of the solid.
         // A boundary of one operand need not be a boundary of the composition.
         if (operation == CsgOperation.UNION && hasInside) {
-            if (witness != null) witness.assign(decisiveWitness);
-            if (proof != null) proof.assign(decisiveProof);
+            if (witnessRef != null) witnessRef.assign(decisiveWitness);
+            if (proofRef != null) proofRef.assign(decisiveProof);
             return GeometryContainment.Inside;
         }
         if (operation != CsgOperation.UNION && hasOutside) {
-            if (witness != null) witness.assign(decisiveWitness);
-            if (proof != null) proof.assign(decisiveProof);
+            if (witnessRef != null) witnessRef.assign(decisiveWitness);
+            if (proofRef != null) proofRef.assign(decisiveProof);
             return GeometryContainment.Outside;
         }
         if (hasUnsupported) return GeometryContainment.Unsupported;
@@ -286,13 +295,13 @@ public class CsgPointClassification {
         // boundary is exposed in the composite. Multiple boundaries can coincide
         // or hide one another, so their combination remains indeterminate.
         if (boundaryCount==1) {
-            if (witness != null) witness.assign(boundaryWitness);
-            if (proof != null) proof.assign(allProof);
-            if (attribution != null) attribution.assign(boundaryAttribution);
+            if (witnessRef != null) witnessRef.assign(boundaryWitness);
+            if (proofRef != null) proofRef.assign(allProof);
+            if (attributionRef != null) attributionRef.assign(boundaryAttribution);
             return GeometryContainment.Boundary;
         }
         if (boundaryCount>1) return GeometryContainment.Indeterminate;
-        if (proof != null) proof.assign(allProof);
+        if (proofRef != null) proofRef.assign(allProof);
         return operation == CsgOperation.UNION ? GeometryContainment.Outside : GeometryContainment.Inside;
     }
 
@@ -331,17 +340,19 @@ public class CsgPointClassification {
     }
 
     // Mirrors the operand step of classifyExpression.
-    private static GeometryContainment containmentOfOperand(CsgOperandView operand, Vector3Dd point,
+    /// BORROW: `operandRef`: valid during the call.
+    private static GeometryContainment containmentOfOperand(CsgOperandView operandRef, Vector3Dd point,
         double tolerance, CsgPointWorkspace workspace)
     {
-        if (operand == null) return GeometryContainment.InvalidInput;
+        if (operandRef == null) return GeometryContainment.InvalidInput;
         GeometryContainment result=GeometryContainment.InvalidInput;
-        final CsgExpression child=operand.getChildExpression();
-        if (child != null && (!operand.isStructuralTraversalSafe() || !child.isStructuralTraversalSafe()))
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+        final CsgExpression childRef=operandRef.getChildExpression();
+        if (childRef != null && (!operandRef.isStructuralTraversalSafe() || !childRef.isStructuralTraversalSafe()))
             result=GeometryContainment.Unsupported;
-        else if (child != null) {
+        else if (childRef != null) {
             Matrix4x4d[] forward = {new Matrix4x4d()}, inverse = {new Matrix4x4d()};
-            final AffinePlacementStatus placement=operand.queryAffinePlacement(forward,inverse);
+            final AffinePlacementStatus placement=operandRef.queryAffinePlacement(forward,inverse);
             if (placement==AffinePlacementStatus.Invalid) result=GeometryContainment.InvalidInput;
             else if (placement==AffinePlacementStatus.Unsupported) result=GeometryContainment.Unsupported;
             else if (placement!=AffinePlacementStatus.Valid) result=GeometryContainment.Indeterminate;
@@ -349,7 +360,7 @@ public class CsgPointClassification {
                 boolean identity=true;
                 for (int row=0;row<4;++row) for (int column=0;column<4;++column)
                     if (forward[0].get(row,column)!=(row==column ? 1.0 : 0.0)) identity=false;
-                if (identity) result=containmentOfExpression(child,point,tolerance,workspace);
+                if (identity) result=containmentOfExpression(childRef,point,tolerance,workspace);
                 else {
                     Vector3Dd[] childPoint = {new Vector3Dd()};
                     double[] childTolerance={0}, childInnerTolerance={-1};
@@ -359,12 +370,12 @@ public class CsgPointClassification {
                     else if (mapped==AffinePlacementStatus.Unsupported) result=GeometryContainment.Unsupported;
                     else if (mapped!=AffinePlacementStatus.Valid) result=GeometryContainment.Indeterminate;
                     else {
-                        result=containmentOfExpression(child,childPoint[0],childTolerance[0],workspace);
+                        result=containmentOfExpression(childRef,childPoint[0],childTolerance[0],workspace);
                         // Only a boundary within the certified inner ball is a
                         // boundary within the parent-space tolerance ball.
                         if (result==GeometryContainment.Boundary || result==GeometryContainment.Indeterminate) {
                             if (childInnerTolerance[0]>0) {
-                                final GeometryContainment inner=containmentOfExpression(child,childPoint[0],
+                                final GeometryContainment inner=containmentOfExpression(childRef,childPoint[0],
                                     childInnerTolerance[0],workspace);
                                 if (inner==GeometryContainment.Boundary || inner==GeometryContainment.InvalidInput ||
                                     inner==GeometryContainment.Unsupported) result=inner;
@@ -378,9 +389,9 @@ public class CsgPointClassification {
         }
         else {
             GeometryBounds bounds = new GeometryBounds();
-            operand.getSolidBounds(bounds);
+            operandRef.getSolidBounds(bounds);
             result=bounds.excludesBall(point,tolerance) ? GeometryContainment.Outside :
-                operand.classifyPointCertified(point,tolerance);
+                operandRef.classifyPointCertified(point,tolerance);
         }
         if (result!=GeometryContainment.Inside && result!=GeometryContainment.Outside &&
             result!=GeometryContainment.Boundary && result!=GeometryContainment.Unsupported &&
@@ -412,18 +423,22 @@ public class CsgPointClassification {
         ArrayList<GeometryContainment> results=workspace.getResults();
         for (int i=0;i<count;++i) {
             final GeometryContainment target=results.get(base+i);
-            final CsgOperandView destination=expression.getOperand(i);
-            if ((target!=GeometryContainment.Unsupported && target!=GeometryContainment.Indeterminate) || destination == null) continue;
-            final CsgExpression destinationChild=destination.getChildExpression();
-            if (destinationChild != null ? (!destination.isStructuralTraversalSafe() || !destinationChild.isStructuralTraversalSafe()) : destination.getGeometry() == null) continue;
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+            final CsgOperandView destinationRef=expression.getOperand(i);
+            if ((target!=GeometryContainment.Unsupported && target!=GeometryContainment.Indeterminate) || destinationRef == null) continue;
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+            final CsgExpression destinationChildRef=destinationRef.getChildExpression();
+            if (destinationChildRef != null ? (!destinationRef.isStructuralTraversalSafe() || !destinationChildRef.isStructuralTraversalSafe()) : destinationRef.getGeometry() == null) continue;
             for (int j=0;j<count;++j) {
-                final CsgOperandView source=expression.getOperand(j);
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+                final CsgOperandView sourceRef=expression.getOperand(j);
                 final GeometryContainment known=results.get(base+j);
-                if (i==j || source == null || (known!=GeometryContainment.Inside && known!=GeometryContainment.Outside &&
+                if (i==j || sourceRef == null || (known!=GeometryContainment.Inside && known!=GeometryContainment.Outside &&
                      known!=GeometryContainment.Boundary) ||
-                    !destination.isSameSolid(source) || !source.isSameSolid(destination)) continue;
-                final CsgExpression sourceChild=source.getChildExpression();
-                if (sourceChild != null ? (!source.isStructuralTraversalSafe() || !sourceChild.isStructuralTraversalSafe()) : source.getGeometry() == null) continue;
+                    !destinationRef.isSameSolid(sourceRef) || !sourceRef.isSameSolid(destinationRef)) continue;
+                /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+                final CsgExpression sourceChildRef=sourceRef.getChildExpression();
+                if (sourceChildRef != null ? (!sourceRef.isStructuralTraversalSafe() || !sourceChildRef.isStructuralTraversalSafe()) : sourceRef.getGeometry() == null) continue;
                 results.set(base+i, known);
                 break;
             }
@@ -433,13 +448,15 @@ public class CsgPointClassification {
         long boundaryCount=0;
         final GeometryContainment first=results.get(base);
         for (int i=0;i<count;++i) {
-            final CsgOperandView operand=expression.getOperand(i);
+            /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+            final CsgOperandView operandRef=expression.getOperand(i);
             GeometryContainment result=results.get(base+i);
             boolean samePriorBoundary=false;
             for (int j=0;j<i;++j) {
-                final CsgOperandView earlier=expression.getOperand(j);
+                /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+                final CsgOperandView earlierRef=expression.getOperand(j);
                 final GeometryContainment prior=results.get(base+j);
-                if (operand != null && earlier != null && operand.isSameSolid(earlier) && earlier.isSameSolid(operand)) {
+                if (operandRef != null && earlierRef != null && operandRef.isSameSolid(earlierRef) && earlierRef.isSameSolid(operandRef)) {
                     if (prior!=result) hasConflict=true;
                     if (result==GeometryContainment.Boundary && prior==result) samePriorBoundary=true;
                     if (operation==CsgOperation.DIFFERENCE && j==0 && prior==result &&

@@ -86,7 +86,7 @@ class ParallelRaytracerStressTest
             for ( int x = 0; x < WIDTH; x++ ) {
                 RGBPixel a = expected.getPixelRgb(x, y);
                 RGBPixel b = actual.getPixelRgb(x, y);
-                if ( a.r != b.r || a.g != b.g || a.b != b.b ) {
+                if ( a.getR() != b.getR() || a.getG() != b.getG() || a.getB() != b.getB() ) {
                     differentPixels++;
                 }
             }
@@ -101,8 +101,8 @@ class ParallelRaytracerStressTest
         for ( int y = 0; y < HEIGHT; y++ ) {
             for ( int x = 0; x < WIDTH; x++ ) {
                 RGBPixel p = image.getPixelRgb(x, y);
-                if ( p.r != backgroundPixel.r || p.g != backgroundPixel.g ||
-                     p.b != backgroundPixel.b ) {
+                if ( p.getR() != backgroundPixel.getR() || p.getG() != backgroundPixel.getG() ||
+                     p.getB() != backgroundPixel.getB() ) {
                     objectPixels++;
                 }
             }

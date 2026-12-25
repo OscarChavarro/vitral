@@ -31,39 +31,45 @@ controls are removed and an "Entity deleted" message is shown.
 */
 public abstract class GenericEditor implements EntityListener
 {
-    protected Entity entity;
+    /// BORROW: edited entity, of the application; set to null when the entity is released.
+    protected Entity entityRef;
+    /// OWN: the elements belong to this object; released with it.
     protected final List<ControlSpecification> specifications;
-    private GenericEditorListener listener;
+    /// BORROW: listener of the application, may be null; must outlive this editor or be replaced
+    /// before.
+    private GenericEditorListener listenerRef;
     private boolean entityDeleted;
 
     protected GenericEditor()
     {
-        entity = null;
+        entityRef = null;
         specifications = new ArrayList<ControlSpecification>();
-        listener = null;
+        listenerRef = null;
         entityDeleted = false;
     }
 
     /**
-    @param listener object notified after each accepted change, may be null
+    @param listenerRef object notified after each accepted change, may be null
     */
-    public void setListener(GenericEditorListener listener)
+    /// BORROW: `listenerRef`: kept in attribute `listenerRef` (see its owner).
+    public void setListener(GenericEditorListener listenerRef)
     {
-        this.listener = listener;
+        this.listenerRef = listenerRef;
     }
 
     /**
     Builds the editor for the given entity: one control per supported control
     specification, or a message when there is nothing to edit.
-    @param entity the entity to edit
+    @param entityRef the entity to edit
     */
-    public final void build(Entity entity)
+    /// BORROW: `entityRef`: kept in attribute `entityRef` (see its owner).
+    public final void build(Entity entityRef)
     {
         detach();
-        this.entity = entity;
+        this.entityRef = entityRef;
         specifications.clear();
 
-        if ( entity == null ) {
+        if ( entityRef == null ) {
             Logger.reportMessage(this, VSDK.WARNING, "GenericEditor.build",
                 "Null entity received, building an empty editor.");
             beginBuild("");
@@ -72,10 +78,11 @@ public abstract class GenericEditor implements EntityListener
             return;
         }
 
-        entity.addEntityListener(this);
-        beginBuild(entity.getClass().getSimpleName());
+        entityRef.addEntityListener(this);
+        beginBuild(entityRef.getClass().getSimpleName());
 
-        for ( String text : entity.getControlSpecifications() ) {
+        for ( String text : entityRef.getControlSpecifications() ) {
+            /// OWN: handed to list `specifications`, used only in this method.
             ControlSpecification specification;
             specification = ControlSpecification.parse(text);
             if ( specification == null ) {
@@ -85,7 +92,7 @@ public abstract class GenericEditor implements EntityListener
                 Logger.reportMessage(this, VSDK.WARNING, "GenericEditor.build",
                     "Unsupported type \"" + specification.getType() +
                     "\" in control specification \"" + text + "\" of class " +
-                    entity.getClass().getName() + ", control skipped.");
+                    entityRef.getClass().getName() + ", control skipped.");
                 continue;
             }
             String value = readValue(specification);
@@ -98,7 +105,7 @@ public abstract class GenericEditor implements EntityListener
 
         if ( specifications.isEmpty() ) {
             showValidationMessage("No editable attributes for " +
-                entity.getClass().getName());
+                entityRef.getClass().getName());
         }
         else {
             showValidationMessage(null);
@@ -112,10 +119,10 @@ public abstract class GenericEditor implements EntityListener
     */
     public void detach()
     {
-        if ( entity != null ) {
-            entity.removeEntityListener(this);
+        if ( entityRef != null ) {
+            entityRef.removeEntityListener(this);
         }
-        entity = null;
+        entityRef = null;
         entityDeleted = false;
     }
 
@@ -135,22 +142,23 @@ public abstract class GenericEditor implements EntityListener
     @Override
     public void notifyEntityEvent(EntityEvent event)
     {
-        if ( event == null || event.getSource() != entity ) {
+        if ( event == null || event.getSource() != entityRef ) {
             return;
         }
         if ( event.getType() == EntityEvent.Type.DELETED ) {
-            String className = entity.getClass().getSimpleName();
-            entity.removeEntityListener(this);
-            entity = null;
+            String className = entityRef.getClass().getSimpleName();
+            entityRef.removeEntityListener(this);
+            entityRef = null;
             specifications.clear();
             entityDeleted = true;
             clearControls("Entity deleted (" + className + ").");
         }
         else if ( event.getType() == EntityEvent.Type.UPDATED ) {
-            for ( ControlSpecification specification : specifications ) {
-                String value = readValue(specification);
+            /// BORROW: element of `specifications`; valid in this loop.
+            for ( ControlSpecification specificationRef : specifications ) {
+                String value = readValue(specificationRef);
                 if ( value != null ) {
-                    setControlValue(specification, value);
+                    setControlValue(specificationRef, value);
                 }
             }
         }
@@ -159,9 +167,10 @@ public abstract class GenericEditor implements EntityListener
     /**
     @return the entity under edition, or null
     */
+    /// BORROW (return): attribute `entityRef`.
     public Entity getEntity()
     {
-        return entity;
+        return entityRef;
     }
 
     /**
@@ -171,16 +180,17 @@ public abstract class GenericEditor implements EntityListener
     */
     public String readValue(ControlSpecification specification)
     {
-        Method getter = findGetter(specification);
-        if ( getter == null ) {
+        /// BORROW: result of `GenericEditor.findGetter`; valid in this method.
+        Method getterRef = findGetter(specification);
+        if ( getterRef == null ) {
             return null;
         }
         try {
-            return String.valueOf(getter.invoke(entity));
+            return String.valueOf(getterRef.invoke(entityRef));
         }
         catch ( IllegalAccessException | InvocationTargetException e ) {
             Logger.reportMessage(this, VSDK.WARNING, "GenericEditor.readValue",
-                "Cannot call " + getter + ": " + e);
+                "Cannot call " + getterRef + ": " + e);
             return null;
         }
     }
@@ -189,55 +199,58 @@ public abstract class GenericEditor implements EntityListener
     Validates a value typed by the user and, if valid, writes it to the
     entity through its setter and notifies the listener. On failure, the
     reason is presented with `showValidationMessage`.
-    @param specification the attribute to change
+    @param specificationRef the attribute to change
     @param text the new value as typed by the user
     @return true if the value was accepted and written
     */
-    public boolean updateValue(ControlSpecification specification, String text)
+    /// BORROW: `specificationRef`: valid during the call.
+    public boolean updateValue(ControlSpecification specificationRef, String text)
     {
-        if ( entity == null || specification == null || text == null ) {
+        if ( entityRef == null || specificationRef == null || text == null ) {
             return false;
         }
 
         Object value;
         try {
-            value = parseValue(specification.getType(), text.trim());
+            value = parseValue(specificationRef.getType(), text.trim());
         }
         catch ( NumberFormatException e ) {
-            showValidationMessage(specification.getLabel() + ": \"" + text +
-                "\" is not a valid " + specification.getType() + ".");
+            showValidationMessage(specificationRef.getLabel() + ": \"" + text +
+                "\" is not a valid " + specificationRef.getType() + ".");
             return false;
         }
 
         double numeric = ((Number)value).doubleValue();
-        if ( !specification.contains(numeric) ) {
-            showValidationMessage(specification.getLabel() +
-                " must be in " + specification.getIntervalText() + ".");
+        if ( !specificationRef.contains(numeric) ) {
+            showValidationMessage(specificationRef.getLabel() +
+                " must be in " + specificationRef.getIntervalText() + ".");
             return false;
         }
 
-        Method setter = findSetter(specification);
-        if ( setter == null ) {
-            showValidationMessage(specification.getLabel() +
+        /// BORROW: result of `GenericEditor.findSetter`; valid in this method.
+        Method setterRef = findSetter(specificationRef);
+        if ( setterRef == null ) {
+            showValidationMessage(specificationRef.getLabel() +
                 " cannot be changed.");
             return false;
         }
         try {
-            setter.invoke(entity, value);
+            setterRef.invoke(entityRef, value);
         }
         catch ( IllegalAccessException | InvocationTargetException e ) {
             Logger.reportMessage(this, VSDK.WARNING,
-                "GenericEditor.updateValue", "Cannot call " + setter + ": " + e);
-            showValidationMessage(specification.getLabel() +
+                "GenericEditor.updateValue", "Cannot call " + setterRef + ": " + e);
+            showValidationMessage(specificationRef.getLabel() +
                 " could not be changed.");
             return false;
         }
 
         showValidationMessage(null);
-        Entity changed = entity;
-        changed.update();
-        if ( listener != null ) {
-            listener.notifyEntityChanged(changed);
+        /// BORROW: `entityRef`; valid in this method.
+        Entity changedRef = entityRef;
+        changedRef.update();
+        if ( listenerRef != null ) {
+            listenerRef.notifyEntityChanged(changedRef);
         }
         return true;
     }
@@ -251,10 +264,11 @@ public abstract class GenericEditor implements EntityListener
     /**
     Adds the control for one attribute. When the user confirms a new value,
     the subclass must call `updateValue(specification, text)`.
-    @param specification the attribute presented by the control
+    @param specificationRef the attribute presented by the control
     @param value current value as text
     */
-    protected abstract void addControl(ControlSpecification specification,
+    /// BORROW: `specificationRef`: valid during the call.
+    protected abstract void addControl(ControlSpecification specificationRef,
         String value);
 
     /**
@@ -271,10 +285,11 @@ public abstract class GenericEditor implements EntityListener
     /**
     Shows a new value in the control of one attribute, after the entity
     emitted `UPDATED`.
-    @param specification the attribute whose control must change
+    @param specificationRef the attribute whose control must change
     @param value current value as text
     */
-    protected abstract void setControlValue(ControlSpecification specification,
+    /// BORROW: `specificationRef`: valid during the call.
+    protected abstract void setControlValue(ControlSpecification specificationRef,
         String value);
 
     /**
@@ -321,11 +336,12 @@ public abstract class GenericEditor implements EntityListener
         }
     }
 
+    /// BORROW (return): accessor kept by the edited entity, or null; valid while the entity lives.
     private Method findGetter(ControlSpecification specification)
     {
         String methodName = "get" + specification.getLabel();
         try {
-            Method getter = entity.getClass().getMethod(methodName);
+            Method getter = entityRef.getClass().getMethod(methodName);
             if ( getter.getReturnType() != accessorType(specification.getType()) ) {
                 reportMissingAccessor(specification, methodName + "() returning " +
                     specification.getType());
@@ -339,11 +355,12 @@ public abstract class GenericEditor implements EntityListener
         }
     }
 
+    /// BORROW (return): accessor kept by the edited entity, or null; valid while the entity lives.
     private Method findSetter(ControlSpecification specification)
     {
         String methodName = "set" + specification.getLabel();
         try {
-            return entity.getClass().getMethod(methodName,
+            return entityRef.getClass().getMethod(methodName,
                 accessorType(specification.getType()));
         }
         catch ( NoSuchMethodException e ) {
@@ -357,7 +374,7 @@ public abstract class GenericEditor implements EntityListener
         String accessor)
     {
         Logger.reportMessage(this, VSDK.WARNING, "GenericEditor",
-            "Class " + entity.getClass().getName() + " declares control \"" +
+            "Class " + entityRef.getClass().getName() + " declares control \"" +
             specification.getName() + "\" but has no public " + accessor +
             "; add it or fix the control specification.");
     }

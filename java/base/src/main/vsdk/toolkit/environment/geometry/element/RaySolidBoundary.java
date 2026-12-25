@@ -9,8 +9,12 @@ so this subclass adds nothing and RaySolidClassification stores RayBoundary.
 */
 public class RaySolidBoundary extends RayBoundary {
     public RaySolidBoundary() { super(); }
-    public RaySolidBoundary(RayBoundary other) { super(other); }
-    public RaySolidBoundary(double t, Geometry geometry) { super(t, geometry); }
-    public RaySolidBoundary(double t, Geometry geometry, boolean normalReversed) { super(t, geometry, normalReversed); }
-    public RaySolidBoundary(double t, Geometry geometry, boolean normalReversed, long surfaceIndex) { super(t, geometry, normalReversed, surfaceIndex); }
+    /// BORROW: `otherRef`: valid during the call.
+    public RaySolidBoundary(RayBoundary otherRef) { super(otherRef); }
+    /// BORROW: `geometryRef`: valid during the call.
+    public RaySolidBoundary(double t, Geometry geometryRef) { super(t, geometryRef); }
+    /// BORROW: `geometryRef`: valid during the call.
+    public RaySolidBoundary(double t, Geometry geometryRef, boolean normalReversed) { super(t, geometryRef, normalReversed); }
+    /// BORROW: `geometryRef`: valid during the call.
+    public RaySolidBoundary(double t, Geometry geometryRef, boolean normalReversed, long surfaceIndex) { super(t, geometryRef, normalReversed, surfaceIndex); }
 }

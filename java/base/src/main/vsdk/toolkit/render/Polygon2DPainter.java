@@ -43,22 +43,23 @@ public final class Polygon2DPainter
     /**
     Adds the contours, if the configuration asks for wires, and then the
     vertices, if it asks for points.
-    @param out list receiving the primitives
-    @param polygon the polygon
-    @param quality the configuration
+    @param outRef list receiving the primitives
+    @param polygonRef the polygon
+    @param qualityRef the configuration
     @param color color of the lines and points
     */
-    public static void paint(Gizmo3DDrawList out, Polygon2D polygon,
-                             RendererConfiguration quality, ColorRgb color)
+    /// BORROW: `outRef`, `polygonRef`, `qualityRef`: valid during the call.
+    public static void paint(Gizmo3DDrawList outRef, Polygon2D polygonRef,
+                             RendererConfiguration qualityRef, ColorRgb color)
     {
-        if ( out == null || polygon == null || quality == null ) {
+        if ( outRef == null || polygonRef == null || qualityRef == null ) {
             return;
         }
-        if ( quality.isWiresSet() ) {
-            paintContours(out, polygon, color);
+        if ( qualityRef.isWiresSet() ) {
+            paintContours(outRef, polygonRef, color);
         }
-        if ( quality.isPointsSet() ) {
-            paintVertices(out, polygon, color);
+        if ( qualityRef.isPointsSet() ) {
+            paintVertices(outRef, polygonRef, color);
         }
     }
 
@@ -66,24 +67,26 @@ public final class Polygon2DPainter
     Adds the segments of each contour of more than one vertex, from each
     vertex to the next one, and from the last one to the first one.
     */
-    public static void paintContours(Gizmo3DDrawList out, Polygon2D polygon,
+    /// BORROW: `outRef`, `polygonRef`: valid during the call.
+    public static void paintContours(Gizmo3DDrawList outRef, Polygon2D polygonRef,
                                      ColorRgb color)
     {
-        if ( polygon.getLoops() == null ) {
+        if ( polygonRef.getLoops() == null ) {
             return;
         }
-        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
-            _Polygon2DContour contour = polygon.getLoops().get(i);
-            if ( contour.getVertices() == null || contour.getVertices().size() < 2 ) {
+        for ( int i = 0; i < polygonRef.getLoops().size(); i++ ) {
+            /// BORROW: element of a list; valid in this method.
+            _Polygon2DContour contourRef = polygonRef.getLoops().get(i);
+            if ( contourRef.getVertices() == null || contourRef.getVertices().size() < 2 ) {
                 continue;
             }
-            int n = contour.getVertices().size();
+            int n = contourRef.getVertices().size();
             for ( int j = 0; j < n; j++ ) {
                 int next = (j + 1) % n;
-                out.addSegment(
-                    toSpace(contour.getVertices().get(j).getX(), contour.getVertices().get(j).getY()),
-                    toSpace(contour.getVertices().get(next).getX(),
-                        contour.getVertices().get(next).getY()),
+                outRef.addSegment(
+                    toSpace(contourRef.getVertices().get(j).getX(), contourRef.getVertices().get(j).getY()),
+                    toSpace(contourRef.getVertices().get(next).getX(),
+                        contourRef.getVertices().get(next).getY()),
                     color, CONTOUR_LINE_WIDTH, 0.0);
             }
         }
@@ -92,20 +95,22 @@ public final class Polygon2DPainter
     /**
     Adds the vertices of every contour.
     */
-    public static void paintVertices(Gizmo3DDrawList out, Polygon2D polygon,
+    /// BORROW: `outRef`, `polygonRef`: valid during the call.
+    public static void paintVertices(Gizmo3DDrawList outRef, Polygon2D polygonRef,
                                      ColorRgb color)
     {
-        if ( polygon.getLoops() == null ) {
+        if ( polygonRef.getLoops() == null ) {
             return;
         }
-        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
-            _Polygon2DContour contour = polygon.getLoops().get(i);
-            if ( contour.getVertices() == null ) {
+        for ( int i = 0; i < polygonRef.getLoops().size(); i++ ) {
+            /// BORROW: element of a list; valid in this method.
+            _Polygon2DContour contourRef = polygonRef.getLoops().get(i);
+            if ( contourRef.getVertices() == null ) {
                 continue;
             }
-            for ( int j = 0; j < contour.getVertices().size(); j++ ) {
-                out.addPoint(toSpace(contour.getVertices().get(j).getX(),
-                    contour.getVertices().get(j).getY()), color, VERTEX_POINT_SIZE, 0.0);
+            for ( int j = 0; j < contourRef.getVertices().size(); j++ ) {
+                outRef.addPoint(toSpace(contourRef.getVertices().get(j).getX(),
+                    contourRef.getVertices().get(j).getY()), color, VERTEX_POINT_SIZE, 0.0);
             }
         }
     }

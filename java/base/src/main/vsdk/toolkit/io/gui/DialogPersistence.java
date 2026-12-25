@@ -15,8 +15,9 @@ public final class DialogPersistence {
     private static final ObjectMapper JSON = new ObjectMapper();
     private DialogPersistence() { }
 
-    public static void importDialogs(InputStream source, Widget widget) throws Exception {
-        JsonNode root = JSON.readTree(source);
+    /// BORROW: `sourceRef`, `widgetRef`: valid during the call.
+    public static void importDialogs(InputStream sourceRef, Widget widgetRef) throws Exception {
+        JsonNode root = JSON.readTree(sourceRef);
         if (root == null || root.path("schemaVersion").asInt(-1) != 1)
             throw new IllegalArgumentException("dialogs.json: unsupported schemaVersion");
         JsonNode dialogs = root.path("dialogs");
@@ -26,8 +27,9 @@ public final class DialogPersistence {
             String path = "dialogs[" + i + "]";
             JsonNode node = dialogs.get(i);
             String id = required(node, "id", path);
-            if (!ids.add(id) || widget.getDialogById(id) != null)
+            if (!ids.add(id) || widgetRef.getDialogById(id) != null)
                 throw new IllegalArgumentException(path + ": duplicate dialog id " + id);
+            /// OWN: handed to list `dialogList`.
             WidgetDialog dialog = new WidgetDialog();
             dialog.setId(id);
             dialog.setTitleKey(required(node, "titleKey", path));
@@ -37,7 +39,7 @@ public final class DialogPersistence {
             Set<String> elementIds = new HashSet<String>();
             for (int j = 0; j < content.size(); j++)
                 dialog.addElement(element(content.get(j), path + ".content[" + j + "]", elementIds));
-            widget.addDialog(dialog);
+            widgetRef.addDialog(dialog);
         }
     }
 
@@ -69,8 +71,9 @@ public final class DialogPersistence {
         return value;
     }
     private static String optional(JsonNode node, String field) {
-        JsonNode value = node.get(field);
-        if (value == null || !value.isTextual() || value.asText().isBlank()) return null;
-        return value.asText();
+        /// BORROW: element of `node`; valid in this method.
+        JsonNode valueRef = node.get(field);
+        if (valueRef == null || !valueRef.isTextual() || valueRef.asText().isBlank()) return null;
+        return valueRef.asText();
     }
 }

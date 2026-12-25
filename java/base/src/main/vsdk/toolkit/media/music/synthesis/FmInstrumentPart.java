@@ -20,6 +20,7 @@ public final class FmInstrumentPart
     /// No voice, and the two voices
     private static final int PLACES_OF_VOICE = 3;
 
+    /// BORROW: constant.
     private static final String[] FIELD_NAMES = {
         "tremoloVibrato", "attackDecay", "sustainRelease", "waveform", "scale", "level"
     };

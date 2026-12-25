@@ -18,22 +18,27 @@ skipped; malformed values and structure stop the parse.
 public class _WrlParser {
     private _WrlTokenizer tokenizer;
 
-    private ArrayList<WrlDiagnostic> diagnostics;
+    /// BORROW: list of the caller, where the problems are added; may be null.
+    private ArrayList<WrlDiagnostic> diagnosticsRef;
 
     private boolean failed;
 
+    /// OWN: elements handed by `parseDocument` to the new document; else released in `deleteOwned`.
     private ArrayList<WrlNode> nodes;
 
+    /// OWN: elements handed by `parseDocument` to the new document; else released in `deleteOwned`.
     private ArrayList<WrlPrototype> prototypes;
 
+    /// OWN: elements handed by `parseDocument` to the new document; else released in `deleteOwned`.
     private ArrayList<WrlRoute> routes;
 
+    /// OWN: the elements belong to this object; released with it.
     private ArrayList<_WrlScope> scopes;
 
     private void report(WrlDiagnosticSeverity severity, int line, String message)
     {
-        if ( diagnostics != null ) {
-            diagnostics.add(new WrlDiagnostic(severity, line, message));
+        if ( diagnosticsRef != null ) {
+            diagnosticsRef.add(new WrlDiagnostic(severity, line, message));
         }
     }
 
@@ -64,34 +69,40 @@ public class _WrlParser {
         return false;
     }
 
-    private boolean expectWord(String[] word, String what)
+    /// BORROW: `wordRef`: valid during the call.
+    private boolean expectWord(String[] wordRef, String what)
     {
         _WrlToken token = tokenizer.next();
         if ( token.getKind() == _WrlTokenKind.WRL_TOKEN_WORD ) {
-            word[0] = token.getText();
+            wordRef[0] = token.getText();
             return true;
         }
         failAt(token, String.valueOf(what) + " expected");
         return false;
     }
 
+    /// BORROW (return): built-in type, or the type inside a prototype of this parser; null when not
+    /// found.
     private WrlNodeType findType(String name)
     {
         for ( int i = scopes.size() - 1; i >= 0; i-- ) {
-            WrlNodeType type = scopes.get(i).findType(name);
-            if ( type != null ) {
-                return type;
+            /// BORROW: result of `_WrlScope.findType`; valid in this method.
+            WrlNodeType typeRef = scopes.get(i).findType(name);
+            if ( typeRef != null ) {
+                return typeRef;
             }
         }
         return WrlBuiltInNodeTypes.find(name);
     }
 
+    /// BORROW (return): last scope of the `scopes` list; valid until it is removed.
     private _WrlScope currentScope()
     {
         return scopes.get(scopes.size() - 1);
     }
 
-    private void parseStatements(ArrayList<WrlStatement> statements, boolean inProtoBody)
+    /// BORROW: `statementsRef`: valid during the call.
+    private void parseStatements(ArrayList<WrlStatement> statementsRef, boolean inProtoBody)
     {
         while ( !failed ) {
             _WrlToken token = tokenizer.peek();
@@ -107,37 +118,41 @@ public class _WrlParser {
                 }
                 return;
             }
-            parseStatement(statements);
+            parseStatement(statementsRef);
         }
     }
 
-    private void parseStatement(ArrayList<WrlStatement> statements)
+    /// BORROW: `statementsRef`: valid during the call.
+    private void parseStatement(ArrayList<WrlStatement> statementsRef)
     {
         _WrlToken token = tokenizer.peek();
         if ( token.is("PROTO") ) {
             tokenizer.next();
-            parseProto(token.getLine(), statements);
+            parseProto(token.getLine(), statementsRef);
         } else if ( token.is("EXTERNPROTO") ) {
             tokenizer.next();
-            parseExternProto(token.getLine(), statements);
+            parseExternProto(token.getLine(), statementsRef);
         } else if ( token.is("ROUTE") ) {
             tokenizer.next();
-            parseRoute(token.getLine(), statements);
+            parseRoute(token.getLine(), statementsRef);
         } else {
-            WrlNode[] node = {null};
-            if ( parseNodeStatement(node) && node[0] != null ) {
-                statements.add(WrlStatement.ofNode(node[0]));
+            /// ARENA: node of the `nodes` list of this parser; released with the document; null if
+            /// skipped.
+            WrlNode[] nodeRef = {null};
+            if ( parseNodeStatement(nodeRef) && nodeRef[0] != null ) {
+                statementsRef.add(WrlStatement.ofNode(nodeRef[0]));
             }
         }
     }
 
     /**
-    `node`, `DEF name node` or `USE name`. *node is nullptr (and true is
+    `nodeRef`, `DEF name node` or `USE name`. *node is nullptr (and true is
     returned) for a node that was reported and skipped
     */
-    private boolean parseNodeStatement(WrlNode[] node)
+    /// BORROW: `nodeRef`: valid during the call.
+    private boolean parseNodeStatement(WrlNode[] nodeRef)
     {
-        node[0] = null;
+        nodeRef[0] = null;
         _WrlToken token = tokenizer.next();
         if ( token.is("DEF") ) {
             String[] name = {""};
@@ -145,11 +160,11 @@ public class _WrlParser {
                 return false;
             }
             _WrlToken typeToken = tokenizer.next();
-            if ( !parseNode(name[0], typeToken, node) ) {
+            if ( !parseNode(name[0], typeToken, nodeRef) ) {
                 return false;
             }
-            if ( node[0] != null ) {
-                currentScope().define(name[0], node[0]);
+            if ( nodeRef[0] != null ) {
+                currentScope().define(name[0], nodeRef[0]);
             }
             return true;
         }
@@ -158,27 +173,29 @@ public class _WrlParser {
             if ( !expectWord(name, "a name after USE") ) {
                 return false;
             }
-            node[0] = currentScope().findName(name[0]);
-            if ( node[0] == null ) {
+            nodeRef[0] = currentScope().findName(name[0]);
+            if ( nodeRef[0] == null ) {
                 report(WrlDiagnosticSeverity.WRL_ERROR, token.getLine(), String.valueOf("USE of the undefined name ") + name[0]);
             }
             return true;
         }
-        return parseNode("", token, node);
+        return parseNode("", token, nodeRef);
     }
 
-    private boolean parseNode(String defName, _WrlToken typeToken, WrlNode[] node)
+    /// BORROW: `nodeRef`: valid during the call.
+    private boolean parseNode(String defName, _WrlToken typeToken, WrlNode[] nodeRef)
     {
-        node[0] = null;
+        nodeRef[0] = null;
         if ( typeToken.getKind() != _WrlTokenKind.WRL_TOKEN_WORD || typeToken.is("NULL") || typeToken.is("IS") ) {
             failAt(typeToken, String.valueOf("a node expected"));
             return false;
         }
-        WrlNodeType type = findType(typeToken.getText());
+        /// BORROW: result of `_WrlParser.findType`; valid in this method.
+        WrlNodeType typeRef = findType(typeToken.getText());
         if ( !expect("{", "after the node type") ) {
             return false;
         }
-        if ( type == null ) {
+        if ( typeRef == null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, typeToken.getLine(), String.valueOf("unknown node type ") + typeToken.getText());
             skipBlock("{", "}");
             return !failed;
@@ -194,50 +211,55 @@ public class _WrlParser {
                 break;
             }
             if ( token.getKind() == _WrlTokenKind.WRL_TOKEN_END ) {
-                fail(token.getLine(), String.valueOf("end of file inside the node ") + type.getName());
+                fail(token.getLine(), String.valueOf("end of file inside the node ") + typeRef.getName());
                 break;
             }
-            parseNodeBodyElement(type, fields, interfaceDeclarations, statements);
+            parseNodeBodyElement(typeRef, fields, interfaceDeclarations, statements);
         }
         if ( failed ) {
             return false;
         }
-        WrlNode created = new WrlNode(type, defName, fields, interfaceDeclarations, statements,
+        /// OWN: ownership passes to the `nodes` list, and then to the document.
+        WrlNode created = new WrlNode(typeRef, defName, fields, interfaceDeclarations, statements,
             typeToken.getLine());
         nodes.add(created);
-        node[0] = created;
+        nodeRef[0] = created;
         return true;
     }
 
-    private void parseNodeBodyElement(WrlNodeType type, ArrayList<WrlNodeField> fields, ArrayList<WrlFieldDeclaration> interfaceDeclarations, ArrayList<WrlStatement> statements)
+    /// BORROW: `typeRef`, `fieldsRef`, `interfaceDeclarationsRef`, `statementsRef`: valid during
+    /// the call.
+    private void parseNodeBodyElement(WrlNodeType typeRef, ArrayList<WrlNodeField> fieldsRef, ArrayList<WrlFieldDeclaration> interfaceDeclarationsRef, ArrayList<WrlStatement> statementsRef)
     {
         _WrlToken token = tokenizer.next();
         if ( token.getKind() != _WrlTokenKind.WRL_TOKEN_WORD ) {
-            failAt(token, String.valueOf("a field of ") + type.getName() + " expected");
+            failAt(token, String.valueOf("a field of ") + typeRef.getName() + " expected");
             return;
         }
         if ( token.is("PROTO") ) {
-            parseProto(token.getLine(), statements);
+            parseProto(token.getLine(), statementsRef);
             return;
         }
         if ( token.is("EXTERNPROTO") ) {
-            parseExternProto(token.getLine(), statements);
+            parseExternProto(token.getLine(), statementsRef);
             return;
         }
         if ( token.is("ROUTE") ) {
-            parseRoute(token.getLine(), statements);
+            parseRoute(token.getLine(), statementsRef);
             return;
         }
         WrlFieldAccess[] access = {null};
-        if ( type.isScript() && accessFromName(token.getText(), access) ) {
-            parseDeclaration(token, interfaceDeclarations, true, true, false);
+        if ( typeRef.isScript() && accessFromName(token.getText(), access) ) {
+            parseDeclaration(token, interfaceDeclarationsRef, true, true, false);
             return;
         }
 
         String name = token.getText();
-        WrlFieldDeclaration declaration = type.findDeclaration(name);
-        if ( declaration == null ) {
-            declaration = WrlNodeType.findIn(interfaceDeclarations, name);
+        /// BORROW: result of `WrlNodeType.findDeclaration`, result of `WrlNodeType.findEventIn`,
+        /// result of `WrlNodeType.findEventOut`; valid in this method.
+        WrlFieldDeclaration declarationRef = typeRef.findDeclaration(name);
+        if ( declarationRef == null ) {
+            declarationRef = WrlNodeType.findIn(interfaceDeclarationsRef, name);
         }
         if ( tokenizer.peek().is("IS") ) {
             tokenizer.next();
@@ -245,41 +267,41 @@ public class _WrlParser {
             if ( !expectWord(target, "an interface name after IS") ) {
                 return;
             }
-            if ( declaration == null ) {
-                declaration = type.findEventIn(name);
+            if ( declarationRef == null ) {
+                declarationRef = typeRef.findEventIn(name);
             }
-            if ( declaration == null ) {
-                declaration = type.findEventOut(name);
+            if ( declarationRef == null ) {
+                declarationRef = typeRef.findEventOut(name);
             }
-            if ( declaration == null ) {
-                report(WrlDiagnosticSeverity.WRL_ERROR, token.getLine(), type.getName() + " has no field or event " + name);
-            } else if ( checkIsTarget(declaration, name, token.getLine(), target[0]) ) {
-                fields.add(new WrlNodeField(name, target[0]));
+            if ( declarationRef == null ) {
+                report(WrlDiagnosticSeverity.WRL_ERROR, token.getLine(), typeRef.getName() + " has no field or event " + name);
+            } else if ( checkIsTarget(declarationRef, name, token.getLine(), target[0]) ) {
+                fieldsRef.add(new WrlNodeField(name, target[0]));
             }
             return;
         }
-        if ( declaration == null ) {
-            report(WrlDiagnosticSeverity.WRL_ERROR, token.getLine(), type.getName() + " has no field " + name);
+        if ( declarationRef == null ) {
+            report(WrlDiagnosticSeverity.WRL_ERROR, token.getLine(), typeRef.getName() + " has no field " + name);
             skipValue();
             return;
         }
-        if ( !declaration.holdsValue() ) {
-            fail(token.getLine(), String.valueOf(WrlFieldDeclaration.getAccessName(declaration.getAccess())) +
-                " " + name + " of " + type.getName() + " can not have a value");
+        if ( !declarationRef.holdsValue() ) {
+            fail(token.getLine(), String.valueOf(WrlFieldDeclaration.getAccessName(declarationRef.getAccess())) +
+                " " + name + " of " + typeRef.getName() + " can not have a value");
             return;
         }
         WrlFieldValue[] value = {new WrlFieldValue()};
-        if ( !parseValue(declaration.getType(), value) ) {
+        if ( !parseValue(declarationRef.getType(), value) ) {
             return;
         }
-        for ( int i = 0; i < fields.size(); i++ ) {
-            if ( fields.get(i).getName().equals(name) ) {
+        for ( int i = 0; i < fieldsRef.size(); i++ ) {
+            if ( fieldsRef.get(i).getName().equals(name) ) {
                 report(WrlDiagnosticSeverity.WRL_WARNING, token.getLine(), String.valueOf("field ") + name +
                     " is written twice; the last value is used");
                 break;
             }
         }
-        fields.add(new WrlNodeField(name, value[0]));
+        fieldsRef.add(new WrlNodeField(name, value[0]));
     }
 
     /**
@@ -287,7 +309,8 @@ public class _WrlParser {
     name value`, `eventIn type name`, and in a Script inside a PROTO body
     `... IS name`
     */
-    private boolean parseDeclaration(_WrlToken accessToken, ArrayList<WrlFieldDeclaration> declarations, boolean withValues, boolean mayMap, boolean exposedAllowed)
+    /// BORROW: `declarationsRef`: valid during the call.
+    private boolean parseDeclaration(_WrlToken accessToken, ArrayList<WrlFieldDeclaration> declarationsRef, boolean withValues, boolean mayMap, boolean exposedAllowed)
     {
         WrlFieldAccess[] accessOut = {null};
         if ( accessToken.getKind() != _WrlTokenKind.WRL_TOKEN_WORD || !accessFromName(accessToken.getText(), accessOut) ) {
@@ -311,7 +334,7 @@ public class _WrlParser {
         if ( !expectWord(name, "a field name") ) {
             return false;
         }
-        if ( WrlNodeType.findIn(declarations, name[0]) != null ) {
+        if ( WrlNodeType.findIn(declarationsRef, name[0]) != null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, accessToken.getLine(), String.valueOf("the interface declares ") + name[0] + " twice");
         }
         if ( mayMap && tokenizer.peek().is("IS") ) {
@@ -322,7 +345,7 @@ public class _WrlParser {
             }
             WrlFieldDeclaration inner = new WrlFieldDeclaration(access, type, name[0], false, new WrlFieldValue(), "");
             if ( checkIsTarget(inner, name[0], accessToken.getLine(), target[0]) ) {
-                declarations.add(new WrlFieldDeclaration(access, type, name[0], false, new WrlFieldValue(), target[0]));
+                declarationsRef.add(new WrlFieldDeclaration(access, type, name[0], false, new WrlFieldValue(), target[0]));
             }
             return !failed;
         }
@@ -334,7 +357,7 @@ public class _WrlParser {
             }
             hasValue = true;
         }
-        declarations.add(new WrlFieldDeclaration(access, type, name[0], hasValue, value[0], ""));
+        declarationsRef.add(new WrlFieldDeclaration(access, type, name[0], hasValue, value[0], ""));
         return true;
     }
 
@@ -343,34 +366,37 @@ public class _WrlParser {
     */
     private boolean checkIsTarget(WrlFieldDeclaration inner, String innerName, int line, String target)
     {
-        ArrayList<WrlFieldDeclaration> interfaceDeclarations =
+        /// BORROW: result of `_WrlScope.getInterfaceDeclarations`; valid in this method.
+        ArrayList<WrlFieldDeclaration> interfaceDeclarationsRef =
             currentScope().getInterfaceDeclarations();
-        if ( interfaceDeclarations == null ) {
+        if ( interfaceDeclarationsRef == null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("IS outside a PROTO body"));
             return false;
         }
-        WrlFieldDeclaration outer = WrlNodeType.findIn(interfaceDeclarations, target);
-        if ( outer == null ) {
+        /// BORROW: result of `WrlNodeType.findIn`; valid in this method.
+        WrlFieldDeclaration outerRef = WrlNodeType.findIn(interfaceDeclarationsRef, target);
+        if ( outerRef == null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("IS refers to ") + target +
                 ", which the PROTO interface does not declare");
             return false;
         }
-        if ( outer.getType() != inner.getType() ) {
+        if ( outerRef.getType() != inner.getType() ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("IS maps ") + WrlFieldType.getName(inner.getType()) + " " +
-                innerName + " to the " + WrlFieldType.getName(outer.getType()) + " " +
-                WrlFieldDeclaration.getAccessName(outer.getAccess()) + " " + target);
+                innerName + " to the " + WrlFieldType.getName(outerRef.getType()) + " " +
+                WrlFieldDeclaration.getAccessName(outerRef.getAccess()) + " " + target);
             return false;
         }
-        if ( !isMappable(inner.getAccess(), outer.getAccess()) ) {
+        if ( !isMappable(inner.getAccess(), outerRef.getAccess()) ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("IS can not map the ") +
                 WrlFieldDeclaration.getAccessName(inner.getAccess()) + " " + innerName + " to the " +
-                WrlFieldDeclaration.getAccessName(outer.getAccess()) + " " + target);
+                WrlFieldDeclaration.getAccessName(outerRef.getAccess()) + " " + target);
             return false;
         }
         return true;
     }
 
-    private void parseProto(int line, ArrayList<WrlStatement> statements)
+    /// BORROW: `statementsRef`: valid during the call.
+    private void parseProto(int line, ArrayList<WrlStatement> statementsRef)
     {
         String[] name = {""};
         if ( !expectWord(name, "a PROTO name") || !expect("[", "after the PROTO name") ) {
@@ -385,6 +411,7 @@ public class _WrlParser {
              !expect("{", "at the start of the PROTO body") ) {
             return;
         }
+        /// OWN: handed to list `scopes`, used only in this method.
         _WrlScope scope = new _WrlScope(declarations);
         scopes.add(scope);
         ArrayList<WrlStatement> body = new ArrayList<WrlStatement>();
@@ -402,13 +429,15 @@ public class _WrlParser {
         if ( !hasNode ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("the PROTO ") + name[0] + " has no node in its body");
         }
+        /// OWN: handed to list `prototypes`, handed to `prototype`.
         WrlPrototype prototype = new WrlPrototype(name[0], declarations, body, line);
         prototypes.add(prototype);
         currentScope().declareType(prototype.getNodeType());
-        statements.add(WrlStatement.ofPrototype(prototype));
+        statementsRef.add(WrlStatement.ofPrototype(prototype));
     }
 
-    private void parseExternProto(int line, ArrayList<WrlStatement> statements)
+    /// BORROW: `statementsRef`: valid during the call.
+    private void parseExternProto(int line, ArrayList<WrlStatement> statementsRef)
     {
         String[] name = {""};
         if ( !expectWord(name, "an EXTERNPROTO name") || !expect("[", "after the EXTERNPROTO name") ) {
@@ -430,13 +459,15 @@ public class _WrlParser {
         for ( int i = 0; i < urls[0].getStringCount(); i++ ) {
             urlList.add(urls[0].getString(i));
         }
+        /// OWN: handed to list `prototypes`, handed to `prototype`.
         WrlPrototype prototype = WrlPrototype.ofExternal(name[0], declarations, urlList, line);
         prototypes.add(prototype);
         currentScope().declareType(prototype.getNodeType());
-        statements.add(WrlStatement.ofPrototype(prototype));
+        statementsRef.add(WrlStatement.ofPrototype(prototype));
     }
 
-    private void parseRoute(int line, ArrayList<WrlStatement> statements)
+    /// BORROW: `statementsRef`: valid during the call.
+    private void parseRoute(int line, ArrayList<WrlStatement> statementsRef)
     {
         String[] fromName = {""};
         String[] fromEvent = {""};
@@ -448,41 +479,47 @@ public class _WrlParser {
              !expectWord(toEvent, "an eventIn name") ) {
             return;
         }
-        WrlNode from = currentScope().findName(fromName[0]);
-        WrlNode to = currentScope().findName(toName[0]);
-        if ( from == null ) {
+        /// BORROW: result of `_WrlScope.findName`; valid in this method.
+        WrlNode fromRef = currentScope().findName(fromName[0]);
+        /// BORROW: result of `_WrlScope.findName`; valid in this method.
+        WrlNode toRef = currentScope().findName(toName[0]);
+        if ( fromRef == null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("ROUTE from the undefined node ") + fromName[0]);
         }
-        if ( to == null ) {
+        if ( toRef == null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("ROUTE to the undefined node ") + toName[0]);
         }
-        if ( from == null || to == null ) {
+        if ( fromRef == null || toRef == null ) {
             return;
         }
-        WrlFieldDeclaration out = from.findEventOut(fromEvent[0]);
-        WrlFieldDeclaration in = to.findEventIn(toEvent[0]);
-        if ( out == null ) {
+        /// BORROW: result of `WrlNode.findEventOut`; valid in this method.
+        WrlFieldDeclaration outRef = fromRef.findEventOut(fromEvent[0]);
+        /// BORROW: result of `WrlNode.findEventIn`; valid in this method.
+        WrlFieldDeclaration inRef = toRef.findEventIn(toEvent[0]);
+        if ( outRef == null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("ROUTE from ") + fromName[0] + "." + fromEvent[0] +
-                ", which is not an eventOut of " + from.getTypeName());
+                ", which is not an eventOut of " + fromRef.getTypeName());
         }
-        if ( in == null ) {
+        if ( inRef == null ) {
             report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("ROUTE to ") + toName[0] + "." + toEvent[0] +
-                ", which is not an eventIn of " + to.getTypeName());
+                ", which is not an eventIn of " + toRef.getTypeName());
         }
-        if ( out == null || in == null ) {
+        if ( outRef == null || inRef == null ) {
             return;
         }
-        if ( out.getType() != in.getType() ) {
-            report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("ROUTE from ") + WrlFieldType.getName(out.getType()) +
-                " to " + WrlFieldType.getName(in.getType()));
+        if ( outRef.getType() != inRef.getType() ) {
+            report(WrlDiagnosticSeverity.WRL_ERROR, line, String.valueOf("ROUTE from ") + WrlFieldType.getName(outRef.getType()) +
+                " to " + WrlFieldType.getName(inRef.getType()));
             return;
         }
-        WrlRoute route = new WrlRoute(from, fromEvent[0], to, toEvent[0], line);
+        /// OWN: handed to list `routes`, handed to `route`.
+        WrlRoute route = new WrlRoute(fromRef, fromEvent[0], toRef, toEvent[0], line);
         routes.add(route);
-        statements.add(WrlStatement.ofRoute(route));
+        statementsRef.add(WrlStatement.ofRoute(route));
     }
 
-    private boolean parseValue(WrlFieldTypeId type, WrlFieldValue[] value)
+    /// BORROW: `valueRef`: valid during the call.
+    private boolean parseValue(WrlFieldTypeId type, WrlFieldValue[] valueRef)
     {
         ArrayList<Double> numbers = new ArrayList<Double>();
         ArrayList<String> strings = new ArrayList<String>();
@@ -510,11 +547,12 @@ public class _WrlParser {
         } else if ( !parseSingle(type, numbers, strings, nodeList, false) ) {
             return false;
         }
-        value[0] = new WrlFieldValue(type, numbers, strings, nodeList);
+        valueRef[0] = new WrlFieldValue(type, numbers, strings, nodeList);
         return !failed;
     }
 
-    private boolean parseSingle(WrlFieldTypeId single, ArrayList<Double> numbers, ArrayList<String> strings, ArrayList<WrlNode> nodeList, boolean inList)
+    /// BORROW: `numbersRef`, `stringsRef`, `nodeListRef`: valid during the call.
+    private boolean parseSingle(WrlFieldTypeId single, ArrayList<Double> numbersRef, ArrayList<String> stringsRef, ArrayList<WrlNode> nodeListRef, boolean inList)
     {
         String typeName = WrlFieldType.getName(single);
         double[] number = {0.0};
@@ -522,7 +560,7 @@ public class _WrlParser {
           case WRL_SFBOOL: {
             _WrlToken token = tokenizer.next();
             if ( token.is("TRUE") || token.is("FALSE") ) {
-                numbers.add(token.is("TRUE") ? 1.0 : 0.0);
+                numbersRef.add(token.is("TRUE") ? 1.0 : 0.0);
                 return true;
             }
             failAt(token, String.valueOf("SFBool value expected (TRUE or FALSE)"));
@@ -531,7 +569,7 @@ public class _WrlParser {
           case WRL_SFSTRING: {
             _WrlToken token = tokenizer.next();
             if ( token.getKind() == _WrlTokenKind.WRL_TOKEN_STRING ) {
-                strings.add(token.getText());
+                stringsRef.add(token.getText());
                 return true;
             }
             failAt(token, String.valueOf("SFString value expected"));
@@ -545,12 +583,14 @@ public class _WrlParser {
                 }
                 return true;
             }
-            WrlNode[] node = {null};
-            if ( !parseNodeStatement(node) ) {
+            /// ARENA: node of the `nodes` list of this parser; released with the document; null if
+            /// skipped.
+            WrlNode[] nodeRef = {null};
+            if ( !parseNodeStatement(nodeRef) ) {
                 return false;
             }
-            if ( node[0] != null ) {
-                nodeList.add(node[0]);
+            if ( nodeRef[0] != null ) {
+                nodeListRef.add(nodeRef[0]);
             }
             return true;
           }
@@ -562,7 +602,7 @@ public class _WrlParser {
                     return false;
                 }
                 size[i] = number[0];
-                numbers.add(size[i]);
+                numbersRef.add(size[i]);
             }
             if ( size[0] < 0 || size[1] < 0 || size[2] < 0 || size[2] > 4 ) {
                 fail(line, String.valueOf("SFImage needs a width, a height and 0 to 4 components"));
@@ -580,7 +620,7 @@ public class _WrlParser {
                 if ( !parseNumber(true, typeName, number) ) {
                     return false;
                 }
-                numbers.add(number[0]);
+                numbersRef.add(number[0]);
             }
             return true;
           }
@@ -588,23 +628,24 @@ public class _WrlParser {
             if ( !parseNumber(true, typeName, number) ) {
                 return false;
             }
-            numbers.add(number[0]);
+            numbersRef.add(number[0]);
             return true;
           default:
             for ( int i = 0; i < WrlFieldType.getComponents(single); i++ ) {
                 if ( !parseNumber(false, typeName, number) ) {
                     return false;
                 }
-                numbers.add(number[0]);
+                numbersRef.add(number[0]);
             }
             return true;
         }
     }
 
-    private boolean parseNumber(boolean integer, String typeName, double[] value)
+    /// BORROW: `valueRef`: valid during the call.
+    private boolean parseNumber(boolean integer, String typeName, double[] valueRef)
     {
         _WrlToken token = tokenizer.next();
-        if ( token.getKind() == _WrlTokenKind.WRL_TOKEN_NUMBER && convertNumber(token.getText(), integer, value) ) {
+        if ( token.getKind() == _WrlTokenKind.WRL_TOKEN_NUMBER && convertNumber(token.getText(), integer, valueRef) ) {
             return true;
         }
         failAt(token, String.valueOf(typeName) + " value expected");
@@ -679,10 +720,12 @@ public class _WrlParser {
         prototypes.clear();
     }
 
-    public _WrlParser(PersistenceElement source, ArrayList<WrlDiagnostic> inDiagnostics)
+    /// BORROW: `sourceRef`: data of the caller; must outlive this parser.
+    /// BORROW: `inDiagnosticsRef`: list of the caller, where the problems are added; may be null.
+    public _WrlParser(PersistenceElement sourceRef, ArrayList<WrlDiagnostic> inDiagnosticsRef)
     {
-        this.tokenizer = new _WrlTokenizer(source);
-        this.diagnostics = inDiagnostics;
+        this.tokenizer = new _WrlTokenizer(sourceRef);
+        this.diagnosticsRef = inDiagnosticsRef;
         this.failed = false;
         this.nodes = new ArrayList<WrlNode>();
         this.prototypes = new ArrayList<WrlPrototype>();
@@ -695,6 +738,7 @@ public class _WrlParser {
     /**
     A whole file; nullptr when an error stopped the parse
     */
+    /// OWN (return): new document, or null when an error stops the parse; the caller holds it.
     public WrlDocument parseDocument()
     {
         String header = tokenizer.readFirstLine();
@@ -717,6 +761,7 @@ public class _WrlParser {
             deleteOwned();
             return null;
         }
+        /// OWN: returned to the caller.
         WrlDocument document = new WrlDocument(header, statements, nodes, prototypes, routes);
         nodes.clear();
         prototypes.clear();
@@ -728,7 +773,8 @@ public class _WrlParser {
     A list of node interfaces, `Name [ declarations ]`, as the built-in
     table writes them. The types are new and belong to the caller.
     */
-    public boolean parseInterfaceTable(ArrayList<WrlNodeType> types)
+    /// BORROW: `typesRef`: valid during the call.
+    public boolean parseInterfaceTable(ArrayList<WrlNodeType> typesRef)
     {
         scopes.add(new _WrlScope(null));
         while ( !failed && tokenizer.peek().getKind() != _WrlTokenKind.WRL_TOKEN_END ) {
@@ -742,7 +788,7 @@ public class _WrlParser {
                 parseDeclaration(access, declarations, true, false, true);
             }
             if ( !failed && expect("]", "at the end of the interface") ) {
-                types.add(new WrlNodeType(name[0], declarations, null, name[0].equals("Script")));
+                typesRef.add(new WrlNodeType(name[0], declarations, null, name[0].equals("Script")));
             }
         }
         deleteOwned();
@@ -752,7 +798,8 @@ public class _WrlParser {
     /**
     Text of a number as VRML writes it (Annex A.4): float, or int32 when `integer`
     */
-    public static boolean convertNumber(String text, boolean integer, double[] value)
+    /// BORROW: `valueRef`: valid during the call.
+    public static boolean convertNumber(String text, boolean integer, double[] valueRef)
     {
         String s = text;
         int n = s.length();
@@ -777,7 +824,7 @@ public class _WrlParser {
             if ( digits == 0 || i != n ) {
                 return false;
             }
-            value[0] = negative ? -accumulated : accumulated;
+            valueRef[0] = negative ? -accumulated : accumulated;
             return true;
         }
         int digits = 0;
@@ -810,7 +857,7 @@ public class _WrlParser {
         }
         // The text is checked above: Double.parseDouble reads all of it, and
         // rounds correctly as strtod does
-        value[0] = Double.parseDouble(s);
+        valueRef[0] = Double.parseDouble(s);
         return true;
     }
 
@@ -848,12 +895,13 @@ public class _WrlParser {
         return inner == outer;
     }
 
-    private static boolean accessFromName(String name, WrlFieldAccess[] access)
+    /// BORROW: `accessRef`: valid during the call.
+    private static boolean accessFromName(String name, WrlFieldAccess[] accessRef)
     {
         for ( int i = WrlFieldAccess.WRL_FIELD.ordinal(); i <= WrlFieldAccess.WRL_EVENT_OUT.ordinal(); i++ ) {
             WrlFieldAccess candidate = WrlFieldAccess.values()[i];
             if ( name.equals(WrlFieldDeclaration.getAccessName(candidate)) ) {
-                access[0] = candidate;
+                accessRef[0] = candidate;
                 return true;
             }
         }

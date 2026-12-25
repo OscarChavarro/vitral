@@ -79,10 +79,10 @@ public class Prism extends Solid {
     */
     private static final class Interval
     {
-        double start;
-        double end;
-        int startSurface;
-        int endSurface;
+        private double start;
+        private double end;
+        private int startSurface;
+        private int endSurface;
 
         Interval()
         {
@@ -101,18 +101,68 @@ public class Prism extends Solid {
         {
             this(other.start, other.startSurface, other.end, other.endSurface);
         }
+
+        double getStart()
+        {
+            return start;
+        }
+
+        void setStart(double start)
+        {
+            this.start = start;
+        }
+
+        double getEnd()
+        {
+            return end;
+        }
+
+        void setEnd(double end)
+        {
+            this.end = end;
+        }
+
+        int getStartSurface()
+        {
+            return startSurface;
+        }
+
+        void setStartSurface(int startSurface)
+        {
+            this.startSurface = startSurface;
+        }
+
+        int getEndSurface()
+        {
+            return endSurface;
+        }
+
+        void setEndSurface(int endSurface)
+        {
+            this.endSurface = endSurface;
+        }
     }
 
     /** A crossing of a line with an edge of the base, on the plane z = 0. */
     private static final class EdgeCrossing
     {
-        double lineParameter;
-        int edge;
+        private double lineParameter;
+        private int edge;
 
         EdgeCrossing(double t, int edge)
         {
             this.lineParameter = t;
             this.edge = edge;
+        }
+
+        double getLineParameter()
+        {
+            return lineParameter;
+        }
+
+        int getEdge()
+        {
+            return edge;
         }
     }
 
@@ -170,6 +220,7 @@ public class Prism extends Solid {
         getControlSpecifications().add("double;height;(0, INFINITE)");
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry()
     {
@@ -615,26 +666,26 @@ public class Prism extends Solid {
                 // Insertion in increasing order of t
                 int position = crossings.size();
                 crossings.add(new EdgeCrossing(t, i));
-                while ( position > 0 && crossings.get(position - 1).lineParameter > t ) {
+                while ( position > 0 && crossings.get(position - 1).getLineParameter() > t ) {
                     crossings.set(position, crossings.get(position - 1));
                     position--;
                 }
                 crossings.set(position, new EdgeCrossing(t, i));
             }
             for ( int i = 0; i + 1 < crossings.size(); i += 2 ) {
-                double start = crossings.get(i).lineParameter;
-                double end = crossings.get(i + 1).lineParameter;
+                double start = crossings.get(i).getLineParameter();
+                double end = crossings.get(i + 1).getLineParameter();
                 if ( !(start < end) ) {
                     // The line only touches a vertex
                     continue;
                 }
-                int startSurface = SURFACE_FIRST_WALL + crossings.get(i).edge;
-                int endSurface = SURFACE_FIRST_WALL + crossings.get(i + 1).edge;
+                int startSurface = SURFACE_FIRST_WALL + crossings.get(i).getEdge();
+                int endSurface = SURFACE_FIRST_WALL + crossings.get(i + 1).getEdge();
                 if ( planar.size() > 0 &&
-                     planar.get(planar.size() - 1).end == start ) {
+                     planar.get(planar.size() - 1).getEnd() == start ) {
                     // The line goes through a reflex vertex: no boundary there
-                    planar.get(planar.size() - 1).end = end;
-                    planar.get(planar.size() - 1).endSurface = endSurface;
+                    planar.get(planar.size() - 1).setEnd(end);
+                    planar.get(planar.size() - 1).setEndSurface(endSurface);
                 }
                 else {
                     planar.add(new Interval(start, startSurface, end, endSurface));
@@ -645,15 +696,15 @@ public class Prism extends Solid {
         //- Slab intersected with the planar intervals -------------------
         for ( int i = 0; i < planar.size(); i++ ) {
             Interval body = new Interval(planar.get(i));
-            if ( slab.start > body.start ) {
-                body.start = slab.start;
-                body.startSurface = slab.startSurface;
+            if ( slab.getStart() > body.getStart() ) {
+                body.setStart(slab.getStart());
+                body.setStartSurface(slab.getStartSurface());
             }
-            if ( slab.end < body.end ) {
-                body.end = slab.end;
-                body.endSurface = slab.endSurface;
+            if ( slab.getEnd() < body.getEnd() ) {
+                body.setEnd(slab.getEnd());
+                body.setEndSurface(slab.getEndSurface());
             }
-            if ( body.start < body.end ) {
+            if ( body.getStart() < body.getEnd() ) {
                 if ( slabOnCap ) {
                     // The line lies on the plane of a cap, over the base
                     welldefined = false;
@@ -682,13 +733,13 @@ public class Prism extends Solid {
         overlap[0] = !computeInteriorIntervals(ray.getOrigin(),
             ray.getDirection(), intervals);
         for ( int i = 0; i < intervals.size(); i++ ) {
-            if ( intervals.get(i).start > minT ) {
-                surface[0] = intervals.get(i).startSurface;
-                return intervals.get(i).start;
+            if ( intervals.get(i).getStart() > minT ) {
+                surface[0] = intervals.get(i).getStartSurface();
+                return intervals.get(i).getStart();
             }
-            if ( intervals.get(i).end > minT ) {
-                surface[0] = intervals.get(i).endSurface;
-                return intervals.get(i).end;
+            if ( intervals.get(i).getEnd() > minT ) {
+                surface[0] = intervals.get(i).getEndSurface();
+                return intervals.get(i).getEnd();
             }
         }
         return Double.NaN;
@@ -703,6 +754,7 @@ public class Prism extends Solid {
     @return the ray with the distance to the hit, or null if the ray does not
     hit current Prism
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray inOutRay)
     {
         RayHit hit = new RayHit();
@@ -712,8 +764,9 @@ public class Prism extends Solid {
         return null;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef)
     {
         if ( !hasValidParameters() ) {
             return false;
@@ -725,15 +778,15 @@ public class Prism extends Solid {
         if ( Double.isNaN(t) ) {
             return false;
         }
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
-                outHit.setRay(inOutRay.withT(t));
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData() ) {
+                outHitRef.setRay(inOutRay.withT(t));
             }
             else {
-                outHit.setHitDistance(t);
+                outHitRef.setHitDistance(t);
             }
-            if ( outHit.needsAnySurfaceData() ) {
-                fillSurfaceData(inOutRay, t, surface[0], outHit);
+            if ( outHitRef.needsAnySurfaceData() ) {
+                fillSurfaceData(inOutRay, t, surface[0], outHitRef);
             }
         }
         return true;
@@ -744,16 +797,17 @@ public class Prism extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outData)
+    public void doExtraInformation(Ray inRay, double inT, RayHit outDataRef)
     {
-        if ( outData == null ) {
+        if ( outDataRef == null ) {
             return;
         }
         Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
-        fillSurfaceData(inRay, inT, surfaceAt(p), outData);
+        fillSurfaceData(inRay, inT, surfaceAt(p), outDataRef);
     }
 
     /**
@@ -778,10 +832,11 @@ public class Prism extends Solid {
         return surface;
     }
 
+    /// BORROW: `outDataRef`: valid during the call.
     private void fillSurfaceData(Ray ray, double t, int surface,
-        RayHit outData)
+        RayHit outDataRef)
     {
-        outData.beginDetailEvaluation();
+        outDataRef.beginDetailEvaluation();
         Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
         Vector3Dd normal;
         Vector3Dd tangent;
@@ -816,22 +871,22 @@ public class Prism extends Solid {
             v = height > 0 ? p.z() / height : 0;
         }
 
-        if ( outData.needsPoint() ) {
-            outData.setPoint(p);
-            outData.markDetailAvailable(RayHit.DETAIL_POINT);
+        if ( outDataRef.needsPoint() ) {
+            outDataRef.setPoint(p);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if ( outData.needsNormal() ) {
-            outData.setNormal(normal);
-            outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if ( outDataRef.needsNormal() ) {
+            outDataRef.setNormal(normal);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
-        if ( outData.needsTangent() ) {
-            outData.setTangent(tangent);
-            outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
+        if ( outDataRef.needsTangent() ) {
+            outDataRef.setTangent(tangent);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
-        if ( outData.needsTextureCoordinates() ) {
-            outData.setU(u);
-            outData.setV(v);
-            outData.markDetailAvailable(RayHit.DETAIL_UV);
+        if ( outDataRef.needsTextureCoordinates() ) {
+            outDataRef.setU(u);
+            outDataRef.setV(v);
+            outDataRef.markDetailAvailable(RayHit.DETAIL_UV);
         }
     }
 
@@ -886,39 +941,40 @@ public class Prism extends Solid {
             return RayCrossingSupport.Indeterminate;
         }
         for ( int i = 0; i < intervals.size(); i++ ) {
-            if ( !Double.isFinite(intervals.get(i).start) ||
-                 !Double.isFinite(intervals.get(i).end) ) {
+            if ( !Double.isFinite(intervals.get(i).getStart()) ||
+                 !Double.isFinite(intervals.get(i).getEnd()) ) {
                 return RayCrossingSupport.Indeterminate;
             }
         }
         for ( int i = 0; i < intervals.size(); i++ ) {
-            double entry = intervals.get(i).start;
-            double exit = intervals.get(i).end;
+            double entry = intervals.get(i).getStart();
+            double exit = intervals.get(i).getEnd();
             if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
                 RayCrossing crossing = new RayCrossing(entry, this,
                     RayCrossingKind.Entering);
-                crossing.setSurfaceIndex(intervals.get(i).startSurface);
+                crossing.setSurfaceIndex(intervals.get(i).getStartSurface());
                 sink.crossing(crossing);
             }
             if ( exit >= query.getMinT() && exit <= query.getMaxT() ) {
                 RayCrossing crossing = new RayCrossing(exit, this,
                     RayCrossingKind.Leaving);
-                crossing.setSurfaceIndex(intervals.get(i).endSurface);
+                crossing.setSurfaceIndex(intervals.get(i).getEndSurface());
                 sink.crossing(crossing);
             }
         }
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
     public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query,
-        RayHit result, RayBoundary boundary)
+        RayHit resultRef, RayBoundary boundaryRef)
     {
-        if ( result != null ) {
-            result.clear();
+        if ( resultRef != null ) {
+            resultRef.clear();
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary());
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary());
         }
         RayFirstHitStatus invalid = validateQuery(ray, query);
         if ( invalid != null ) {
@@ -938,29 +994,30 @@ public class Prism extends Solid {
         if ( Double.isNaN(t) || t > query.getMaxT() ) {
             return RayFirstHitStatus.Miss;
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary(t, this, false, surface[0]));
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary(t, this, false, surface[0]));
         }
-        if ( result != null ) {
-            result.setHitDistance(t);
-            if ( result.shouldStoreRay() ) {
-                result.setRay(ray.withT(t));
+        if ( resultRef != null ) {
+            resultRef.setHitDistance(t);
+            if ( resultRef.shouldStoreRay() ) {
+                resultRef.setRay(ray.withT(t));
             }
-            if ( result.needsAnySurfaceData() ) {
-                fillSurfaceData(ray, t, surface[0], result);
+            if ( resultRef.needsAnySurfaceData() ) {
+                fillSurfaceData(ray, t, surface[0], resultRef);
             }
         }
         return RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary,
-        RayHit hit)
+        RayHit hitRef)
     {
-        if ( hit != null ) {
-            hit.clear();
+        if ( hitRef != null ) {
+            hitRef.clear();
         }
-        if ( hit == null || boundary.getGeometry() != this ||
+        if ( hitRef == null || boundary.getGeometry() != this ||
              !Double.isFinite(boundary.getT()) ) {
             return RayFirstHitStatus.InvalidInput;
         }
@@ -973,17 +1030,17 @@ public class Prism extends Solid {
         if ( status != RayFirstHitStatus.Hit ) {
             return status;
         }
-        hit.setHitDistance(boundary.getT());
-        if ( hit.shouldStoreRay() ) {
-            hit.setRay(ray.withT(boundary.getT()));
+        hitRef.setHitDistance(boundary.getT());
+        if ( hitRef.shouldStoreRay() ) {
+            hitRef.setRay(ray.withT(boundary.getT()));
         }
         int surface = boundary.getSurfaceIndex() >= SURFACE_BOTTOM &&
             boundary.getSurfaceIndex() < SURFACE_FIRST_WALL + base.size() ?
             (int)boundary.getSurfaceIndex() : (int)found.getSurfaceIndex();
-        fillSurfaceData(ray, boundary.getT(), surface, hit);
-        if ( boundary.isNormalReversed() && hit.needsNormal() &&
-             (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0 ) {
-            hit.setNormal(hit.getNormal().multiply(-1));
+        fillSurfaceData(ray, boundary.getT(), surface, hitRef);
+        if ( boundary.isNormalReversed() && hitRef.needsNormal() &&
+             (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0 ) {
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -1018,8 +1075,8 @@ public class Prism extends Solid {
         boolean startsInside = false;
 
         for ( int i = 0; i < intervals.size(); i++ ) {
-            if ( query.getMinT() > intervals.get(i).start &&
-                 query.getMinT() <= intervals.get(i).end ) {
+            if ( query.getMinT() > intervals.get(i).getStart() &&
+                 query.getMinT() <= intervals.get(i).getEnd() ) {
                 startsInside = true;
             }
         }
@@ -1027,11 +1084,11 @@ public class Prism extends Solid {
             return RaySolidQueryStatus.Indeterminate;
         }
         for ( int i = 0; i < intervals.size(); i++ ) {
-            double entry = intervals.get(i).start;
-            double exit = intervals.get(i).end;
+            double entry = intervals.get(i).getStart();
+            double exit = intervals.get(i).getEnd();
             if ( entry >= query.getMinT() && entry <= query.getMaxT() ) {
                 if ( !result.getBoundaries().add(new RaySolidBoundary(entry, this,
-                         false, intervals.get(i).startSurface)) ||
+                         false, intervals.get(i).getStartSurface())) ||
                      !result.getInsideSegments().add(true) ) {
                     result.clear();
                     return RaySolidQueryStatus.Indeterminate;
@@ -1039,7 +1096,7 @@ public class Prism extends Solid {
             }
             if ( exit >= query.getMinT() && exit <= query.getMaxT() ) {
                 if ( !result.getBoundaries().add(new RaySolidBoundary(exit, this,
-                         false, intervals.get(i).endSurface)) ||
+                         false, intervals.get(i).getEndSurface())) ||
                      !result.getInsideSegments().add(false) ) {
                     result.clear();
                     return RaySolidQueryStatus.Indeterminate;
@@ -1119,9 +1176,11 @@ public class Prism extends Solid {
             new Vector3Dd(maxX, maxY, height));
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double[] minmax = new double[6];
 
         minmax[0] = minX;
@@ -1141,14 +1200,18 @@ public class Prism extends Solid {
     whose face 1 (looking to +Z) is swept `height` units along +Z.
     @return a new boundary representation of the prism
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
         return buildPolyhedralBoundedSolid();
     }
 
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid()
     {
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
         int n = base.size();
         int i;

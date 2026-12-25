@@ -43,8 +43,9 @@ public class GlslFolderSourceReader implements GlslSourceReader {
         }
     }
 
+    /// BORROW: `outSourceRef`: valid during the call.
     @Override
-    public boolean read(String name, String[] outSource)
+    public boolean read(String name, String[] outSourceRef)
     {
         for ( int i = 0; i < folders.size(); i++ ) {
             Path path = Paths.get(folders.get(i) + name);
@@ -52,7 +53,7 @@ public class GlslFolderSourceReader implements GlslSourceReader {
                 continue;
             }
             try {
-                outSource[0] = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
+                outSourceRef[0] = new String(Files.readAllBytes(path), StandardCharsets.UTF_8);
                 return true;
             }
             catch ( IOException e ) {

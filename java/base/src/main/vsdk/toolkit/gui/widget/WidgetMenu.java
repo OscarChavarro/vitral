@@ -3,14 +3,17 @@ package vsdk.toolkit.gui.widget;
 import java.util.ArrayList;
 
 public class WidgetMenu extends WidgetMenuElement{
+    /// ARENA: nodes of the menu tree of the `Widget` that holds this menu; released with that
+    /// widget.
     private ArrayList <WidgetMenuElement> children;
     private String name;
     private char mnemonic;
     private String accelerator;
 
-    public WidgetMenu(Widget c)
+    /// BORROW: `cRef`: kept in attribute `contextRef` (see its owner).
+    public WidgetMenu(Widget cRef)
     {
-        context = c;
+        contextRef = cRef;
         children = new ArrayList<WidgetMenuElement>();
         name = null;
     }
@@ -27,9 +30,10 @@ public class WidgetMenu extends WidgetMenuElement{
         accelerator = processAccelerator(n);
     }
 
-    public void addChild(WidgetMenuElement i)
+    /// ARENA: `iRef`: added to `children`; released with the widget that holds this menu.
+    public void addChild(WidgetMenuElement iRef)
     {
-        children.add(i);
+        children.add(iRef);
     }
 
     @Override

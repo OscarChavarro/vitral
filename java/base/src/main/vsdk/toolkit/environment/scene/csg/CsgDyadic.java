@@ -44,17 +44,18 @@ public class CsgDyadic {
         return true;
     }
 
-    /** `result` is an output array of at least CAPACITY limbs. */
-    private static boolean shifted(CsgDyadic value, int targetExponent, int[] result) {
+    /** `resultRef` is an output array of at least CAPACITY limbs. */
+    /// BORROW: `resultRef`: valid during the call.
+    private static boolean shifted(CsgDyadic value, int targetExponent, int[] resultRef) {
         final long difference=(long)value.exponent-targetExponent;
         if (difference<0) return false;
         final long words=difference/32; final int bits=(int)(difference%32);
         if (value.length != 0 && (words>=CAPACITY || words+value.length+(bits != 0?1:0)>CAPACITY)) return false;
-        for (int i=0;i<CAPACITY;++i) result[i]=0;
+        for (int i=0;i<CAPACITY;++i) resultRef[i]=0;
         for (int i=0;i<value.length;++i) {
             final long part=toUnsigned(value.limbs[i])<<bits;
-            result[(int)words+i] |= (int)(part&0xffffffffL);
-            if (bits != 0) result[(int)words+i+1] |= (int)(part>>>32);
+            resultRef[(int)words+i] |= (int)(part&0xffffffffL);
+            if (bits != 0) resultRef[(int)words+i+1] |= (int)(part>>>32);
         }
         return true;
     }
@@ -115,10 +116,11 @@ public class CsgDyadic {
             int comparison=0;
             for (int i=CAPACITY-1;i>=0;--i) if (x[i]!=y[i]) { comparison=Integer.compareUnsigned(x[i],y[i])>0 ? 1 : -1; break; }
             if (comparison == 0) { result.assign(candidate); return true; }
-            final int[] large=comparison>0?x:y; final int[] small=comparison>0?y:x;
+            /// BORROW: array `x`, array `y`; valid in this method.
+            final int[] largeRef=comparison>0?x:y; final int[] small=comparison>0?y:x;
             long borrow=0;
             for (int i=0;i<CAPACITY;++i) {
-                final long lhs=toUnsigned(large[i]), rhs=toUnsigned(small[i])+borrow;
+                final long lhs=toUnsigned(largeRef[i]), rhs=toUnsigned(small[i])+borrow;
                 candidate.limbs[i]=(int)((lhs-rhs)&0xffffffffL); borrow=lhs<rhs ? 1 : 0;
             }
             candidate.sign=comparison>0 ? a.sign : b.sign;

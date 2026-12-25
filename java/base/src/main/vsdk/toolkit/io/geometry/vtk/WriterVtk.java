@@ -17,13 +17,14 @@ import vsdk.toolkit.io.FilePersistenceElement;
 
 public class WriterVtk extends FilePersistenceElement {
 
+    /// BORROW: `meshRef`: valid during the call.
     private static void
-    exportMesh(OutputStream inOutputStream, TriangleMesh mesh)
+    exportMesh(OutputStream inOutputStream, TriangleMesh meshRef)
         throws Exception
     {
-        double v[] = mesh.getVertexPositions();
-        double n[] = mesh.getVertexNormals();
-        int t[] = mesh.getTriangleIndexes();
+        double v[] = meshRef.getVertexPositions();
+        double n[] = meshRef.getVertexNormals();
+        int t[] = meshRef.getTriangleIndexes();
 
         String line;
         writeAsciiLine(inOutputStream, "DATASET POLYDATA");
@@ -72,8 +73,9 @@ public class WriterVtk extends FilePersistenceElement {
         inOutputStream.close();
     }
 
+    /// BORROW: `inSceneRef`: valid during the call.
     public static void
-    exportEnvironment(OutputStream inOutputStream, SimpleScene inScene)
+    exportEnvironment(OutputStream inOutputStream, SimpleScene inSceneRef)
         throws Exception
     {
         BufferedOutputStream bos;
@@ -91,33 +93,35 @@ public class WriterVtk extends FilePersistenceElement {
 
         //-----------------------------------------------------------------
         ArrayList<SimpleBody> objs;
-        Geometry g;
-        TriangleMesh mesh;
+        /// BORROW: geometry of an element of `objs`; valid in this method.
+        Geometry gRef;
+        /// BORROW: `gRef` or its internal mesh; null for other geometries; valid in this method.
+        TriangleMesh meshRef;
         boolean exported = false;
 
-        objs = inScene.getSimpleBodies();
+        objs = inSceneRef.getSimpleBodies();
         long baseVertexStart = 0;
 
         int i;
         for ( i = 0; i < objs.size(); i++ ) {
 
             //-----------------------------------------------------------------
-            g = objs.get(i).getGeometry();
-            mesh = null;
-            if ( g instanceof FunctionalExplicitSurface ) {
-                mesh = ((FunctionalExplicitSurface)g).getInternalTriangleMesh();
+            gRef = objs.get(i).getGeometry();
+            meshRef = null;
+            if ( gRef instanceof FunctionalExplicitSurface ) {
+                meshRef = ((FunctionalExplicitSurface)gRef).getInternalTriangleMesh();
             }
-            else if ( g instanceof TriangleMesh ) {
-                mesh = (TriangleMesh)g;
+            else if ( gRef instanceof TriangleMesh ) {
+                meshRef = (TriangleMesh)gRef;
             }
             else {
                 Logger.reportMessage(null, VSDK.WARNING, "WriterVtk.exportEnvironment", "Current writer implementation only supports writing of triangle meshes. Object skipped.");
             }
 
             //-----------------------------------------------------------------
-            if ( mesh != null ) {
+            if ( meshRef != null ) {
                 if ( !exported ) {
-                    exportMesh(bos, mesh);
+                    exportMesh(bos, meshRef);
                     exported = true;
                 }
                 else {

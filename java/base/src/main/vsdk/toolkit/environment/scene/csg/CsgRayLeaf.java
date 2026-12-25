@@ -39,14 +39,18 @@ public class CsgRayLeaf {
 
     public CsgPointWitness getPath() { return path; }
     public RaySolidClassification getClassification() { return classification; }
-    public boolean prependOperand(CsgOperandView operand) { return path.prepend(operand); }
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in `path`; the
+    /// expression must outlive this leaf.
+    public boolean prependOperand(CsgOperandView operandRef) { return path.prepend(operandRef); }
 
     /** Parent placements are ordered from the leaf outwards. */
-    public boolean appendPlacement(CsgOperandView operand, Matrix4x4d forward, Matrix4x4d inverse)
-    { return operand != null && placements.add(new CsgRayPlacement(operand,forward,inverse)); }
+    /// BORROW: `operandRef`: kept in attribute `operandRef` (see its owner).
+    public boolean appendPlacement(CsgOperandView operandRef, Matrix4x4d forward, Matrix4x4d inverse)
+    { return operandRef != null && placements.add(new CsgRayPlacement(operandRef,forward,inverse)); }
 
     public long getPlacementCount() { return placements.size(); }
 
+    /// BORROW (return): element of a list of this object.
     public CsgRayPlacement getPlacement(long index)
     { return index>=0 && index<placements.size() ? placements.get((int)index) : null; }
 

@@ -35,10 +35,11 @@ final class _BinnedSahQueryVisitor<T extends PrimitiveRayTest> implements Binned
         return false;
     }
 
+    /// BORROW: `orderRef`: primitive order array of the hierarchy; valid during the call.
     @Override
-    public boolean visitLeaf(int[] order, int first, int count, double[] inOutBestT, long[] entryTests)
+    public boolean visitLeaf(int[] orderRef, int first, int count, double[] inOutBestT, long[] entryTests)
     {
-        return BinnedSahTraversal.visitPrimitives(this, order, first, count, inOutBestT, entryTests);
+        return BinnedSahTraversal.visitPrimitives(this, orderRef, first, count, inOutBestT, entryTests);
     }
 
     SpatialQueryResult getResult()

@@ -18,43 +18,52 @@ points to them.
 Immutable value.
 */
 public final class IndirectIlluminationQuery {
-    private final List<Light> lights;
-    private final RayHit hit;
+    /// BORROW: of the shader that makes the query; valid during the shading call.
+    private final List<Light> lightsRef;
+    /// BORROW: of the shader that makes the query; valid during the shading call.
+    private final RayHit hitRef;
     private final Vector3Dd shadingNormal;
-    private final SimpleMaterial material;
-    private final Image texture;
+    /// BORROW: of the shader that makes the query; valid during the shading call.
+    private final SimpleMaterial materialRef;
+    /// BORROW: of the shader that makes the query; valid during the shading call.
+    private final Image textureRef;
 
+    /// BORROW: `hitRef`, `materialRef`: valid during the call.
     public IndirectIlluminationQuery(
         List<Light> lights,
-        RayHit hit,
+        RayHit hitRef,
         Vector3Dd shadingNormal,
-        SimpleMaterial material)
+        SimpleMaterial materialRef)
     {
-        this(lights, hit, shadingNormal, material, null);
+        this(lights, hitRef, shadingNormal, materialRef, null);
     }
 
+    /// BORROW: `hitRef`: kept in attribute `hitRef` (see its owner).
+    /// BORROW: `materialRef`: kept in attribute `materialRef` (see its owner).
+    /// BORROW: `textureRef`: kept in attribute `textureRef` (see its owner).
     public IndirectIlluminationQuery(
         List<Light> lights,
-        RayHit hit,
+        RayHit hitRef,
         Vector3Dd shadingNormal,
-        SimpleMaterial material,
-        Image texture)
+        SimpleMaterial materialRef,
+        Image textureRef)
     {
-        this.lights = lights;
-        this.hit = hit;
+        this.lightsRef = lights;
+        this.hitRef = hitRef;
         this.shadingNormal = shadingNormal;
-        this.material = material;
-        this.texture = texture;
+        this.materialRef = materialRef;
+        this.textureRef = textureRef;
     }
 
     public List<Light> getLights()
     {
-        return lights;
+        return lightsRef;
     }
 
+    /// BORROW (return): attribute `hitRef`.
     public RayHit getHit()
     {
-        return hit;
+        return hitRef;
     }
 
     public Vector3Dd getShadingNormal()
@@ -62,13 +71,15 @@ public final class IndirectIlluminationQuery {
         return shadingNormal;
     }
 
+    /// BORROW (return): attribute `materialRef`.
     public SimpleMaterial getMaterial()
     {
-        return material;
+        return materialRef;
     }
 
+    /// BORROW (return): attribute `textureRef`.
     public Image getTexture()
     {
-        return texture;
+        return textureRef;
     }
 }

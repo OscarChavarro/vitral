@@ -109,8 +109,9 @@ public class HomogeneousClipper
         return result;
     }
 
+    /// BORROW: `planeRef`: valid during the call.
     private static List<Vector4Dd> clipPolygonByPlane(List<Vector4Dd> polygon,
-                                                      double[] plane)
+                                                      double[] planeRef)
     {
         List<Vector4Dd> result = new ArrayList<Vector4Dd>(polygon.size() + 2);
         int n = polygon.size();
@@ -118,8 +119,8 @@ public class HomogeneousClipper
         for ( int i = 0; i < n; i++ ) {
             Vector4Dd current = polygon.get(i);
             Vector4Dd next = polygon.get((i + 1) % n);
-            double dc = evaluate(plane, current);
-            double dn = evaluate(plane, next);
+            double dc = evaluate(planeRef, current);
+            double dn = evaluate(planeRef, next);
 
             if ( dc >= 0.0 ) {
                 result.add(current);
@@ -136,9 +137,10 @@ public class HomogeneousClipper
         return a.multiply(1.0 - t).add(b.multiply(t));
     }
 
-    private static double evaluate(double[] plane, Vector4Dd point)
+    /// BORROW: `planeRef`: valid during the call.
+    private static double evaluate(double[] planeRef, Vector4Dd point)
     {
-        return plane[0] * point.x() + plane[1] * point.y() +
-            plane[2] * point.z() + plane[3] * point.w();
+        return planeRef[0] * point.x() + planeRef[1] * point.y() +
+            planeRef[2] * point.z() + planeRef[3] * point.w();
     }
 }

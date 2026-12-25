@@ -91,7 +91,8 @@ public final class ScatteringFrame {
     Direction distributed as cos(theta) around Z, from variates xi1 (azimuth)
     and xi2 (polar); its density cos(theta) / pi goes to density[0]
     */
-    public Vector3Dd sampleCosine(double xi1, double xi2, double[] density)
+    /// BORROW: `densityRef`: valid during the call.
+    public Vector3Dd sampleCosine(double xi1, double xi2, double[] densityRef)
     {
         // [ARVO1995b] section 2: (xi1, xi2) in [0,1]^2 mapped to azimuth and polar angle
         final double phi = 2.0 * Math.PI * (double)xi1;
@@ -101,7 +102,7 @@ public final class ScatteringFrame {
         final double sinTheta = Math.sqrt(xi2);
 
         final Vector3Dd planar = combine(cosPhi, x, sinPhi, y);
-        density[0] = cosTheta / Math.PI;
+        densityRef[0] = cosTheta / Math.PI;
         return combine(sinTheta, planar, cosTheta, z);
     }
 
@@ -110,7 +111,8 @@ public final class ScatteringFrame {
     (n + 1) cos(theta)^n / (2 pi), computed in double precision, goes to
     density[0]
     */
-    public Vector3Dd samplePhong(double n, double xi1, double xi2, double[] density)
+    /// BORROW: `densityRef`: valid during the call.
+    public Vector3Dd samplePhong(double n, double xi1, double xi2, double[] densityRef)
     {
         // [ARVO1995b] section 2: the same mapping with the radial distribution of cos^n
         final double phi = 2.0 * Math.PI * (double)xi1;
@@ -120,7 +122,7 @@ public final class ScatteringFrame {
         final double sinTheta = Math.sqrt(1.0 - cosTheta * cosTheta);
 
         final Vector3Dd planar = combine(cosPhi, x, sinPhi, y);
-        density[0] = (n + 1.0) * Math.pow((double)cosTheta, n) / (2.0 * Math.PI);
+        densityRef[0] = (n + 1.0) * Math.pow((double)cosTheta, n) / (2.0 * Math.PI);
         return combine(sinTheta, planar, cosTheta, z);
     }
 
@@ -140,22 +142,23 @@ public final class ScatteringFrame {
     the side of `in` and beyond; on total internal reflection
     totalInternalReflection[0] is set and the mirror direction is returned
     */
+    /// BORROW: `totalInternalReflectionRef`: valid during the call.
     public static Vector3Dd idealRefraction(
         Vector3Dd in,
         Vector3Dd normal,
         double inIndex,
         double outIndex,
-        boolean[] totalInternalReflection)
+        boolean[] totalInternalReflectionRef)
     {
         // [GLAS1989]: real part of the indices only
         final double ratio = inIndex / outIndex;
         final double cosIncident = -dot(in, normal);
         final double cosTransmitted2 = 1 + ratio * ratio * (cosIncident * cosIncident - 1);
         if ( cosTransmitted2 < 0 ) {
-            totalInternalReflection[0] = true;
+            totalInternalReflectionRef[0] = true;
             return idealReflection(in, normal);
         }
-        totalInternalReflection[0] = false;
+        totalInternalReflectionRef[0] = false;
         final double cosTransmitted = Math.sqrt(cosTransmitted2);
         final double normalScale = ratio * cosIncident - cosTransmitted;
         final Vector3Dd scaled = scale(ratio, in);

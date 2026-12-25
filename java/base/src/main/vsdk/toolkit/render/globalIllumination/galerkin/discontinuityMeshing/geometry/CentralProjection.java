@@ -16,13 +16,14 @@ public final class CentralProjection {
     }
 
     /** Keeps the part of the convex polygon where n . p + c >= minimumDistance */
+    /// BORROW: `clippedRef`: valid during the call.
     public static void clipByPlane(
         ArrayList<Vector3Dd> polygon,
         Vector3Dd normal,
         double constant,
         double minimumDistance,
-        ArrayList<Vector3Dd> clipped) {
-        clipped.clear();
+        ArrayList<Vector3Dd> clippedRef) {
+        clippedRef.clear();
         final int n = polygon.size();
         for ( int i = 0; i < n; i++ ) {
             final Vector3Dd s = polygon.get(i);
@@ -30,11 +31,11 @@ public final class CentralProjection {
             final double fs = normal.dotProduct(s) + constant - minimumDistance;
             final double ft = normal.dotProduct(t) + constant - minimumDistance;
             if ( fs >= 0.0 ) {
-                clipped.add(s);
+                clippedRef.add(s);
             }
             if ( (fs >= 0.0) != (ft >= 0.0) ) {
                 final double u = fs / (fs - ft);
-                clipped.add(s.add(t.subtract(s).multiply(u)));
+                clippedRef.add(s.add(t.subtract(s).multiply(u)));
             }
         }
     }

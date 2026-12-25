@@ -129,7 +129,8 @@ public class FmSynthesizerVoice extends FmPlayedVoice
     /**
     Adds a block of samples of the note to the ones of both sides
     */
-    public void addTo(double[] leftSide, double[] rightSide, int samples, double left, double right, double tremolo,
+    /// BORROW: `leftSideRef`, `rightSideRef`: valid during the call.
+    public void addTo(double[] leftSideRef, double[] rightSideRef, int samples, double left, double right, double tremolo,
                       double vibrato)
     {
         modulator.startBlock(samples, tremolo);
@@ -140,8 +141,8 @@ public class FmSynthesizerVoice extends FmPlayedVoice
             last = moved;
             final double sample = added ? moved + carrier.nextSample(0.0, vibrato) :
                 carrier.nextSample(moved * MODULATION_DEPTH, vibrato);
-            leftSide[i] += sample * left;
-            rightSide[i] += sample * right;
+            leftSideRef[i] += sample * left;
+            rightSideRef[i] += sample * right;
         }
         if ( carrier.isOff() && (!added || modulator.isOff()) ) {
             active = false;

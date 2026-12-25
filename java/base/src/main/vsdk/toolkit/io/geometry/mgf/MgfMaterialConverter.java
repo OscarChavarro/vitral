@@ -85,10 +85,11 @@ public class MgfMaterialConverter {
         mgfNotesPhongExponent = value;
     }
 
-    private static void warn(MgfWarningReporter warnings, String message)
+    /// BORROW: `warningsRef`: valid during the call.
+    private static void warn(MgfWarningReporter warningsRef, String message)
     {
-        if ( warnings != null ) {
-            warnings.warning(message);
+        if ( warningsRef != null ) {
+            warningsRef.warning(message);
         }
     }
 
@@ -96,13 +97,14 @@ public class MgfMaterialConverter {
     Returns true if the color was desaturated during clipping against the
     monitor gamut
     */
-    private static boolean clipGamut(double[] rgb)
+    /// BORROW: `rgbRef`: valid during the call.
+    private static boolean clipGamut(double[] rgbRef)
     {
         // Really SHOULD desaturate instead of just clipping!
         boolean desaturated = false;
         for ( int i = 0; i < 3; i++ ) {
-            if ( rgb[i] < 0.0 ) {
-                rgb[i] = 0.0;
+            if ( rgbRef[i] < 0.0 ) {
+                rgbRef[i] = 0.0;
                 desaturated = true;
             }
         }
@@ -144,14 +146,15 @@ public class MgfMaterialConverter {
     /**
     Lumens per watt of an emittance of the given color
     */
-    private double edEfficacyInLumensPerWatt(MgfColor color, MgfWarningReporter warnings)
+    /// BORROW: `warningsRef`: valid during the call.
+    private double edEfficacyInLumensPerWatt(MgfColor color, MgfWarningReporter warningsRef)
     {
         if ( !emittanceByColorEfficacy ) {
             return colorSpace.getEfficacyInLumensPerWatt();
         }
         double efficacyInLumensPerWatt = color.withRepresentation(MgfColor.EFFICACY_IS_SET).getEfficacyInLumensPerWatt();
         if ( efficacyInLumensPerWatt <= epsilon ) {
-            warn(warnings, "emittance color without luminous efficacy ... using the color space's");
+            warn(warningsRef, "emittance color without luminous efficacy ... using the color space's");
             return colorSpace.getEfficacyInLumensPerWatt();
         }
         return efficacyInLumensPerWatt;
@@ -160,7 +163,8 @@ public class MgfMaterialConverter {
     /**
     The RGB of an MGF color of the given value
     */
-    private ColorRgb convertColor(MgfColor color, double intensity, MgfWarningReporter warnings)
+    /// BORROW: `warningsRef`: valid during the call.
+    private ColorRgb convertColor(MgfColor color, double intensity, MgfWarningReporter warningsRef)
     {
         double[] xyz = new double[3];
         double[] rgb = new double[3];
@@ -171,13 +175,13 @@ public class MgfMaterialConverter {
             xyz[2] = (1.0 - xy.getChromaticityX() - xy.getChromaticityY()) / xy.getChromaticityY() * intensity;
         }
         else {
-            warn(warnings, "invalid color specification (Y<=0) ... setting to black");
+            warn(warningsRef, "invalid color specification (Y<=0) ... setting to black");
             xyz[0] = 0.0;
             xyz[1] = 0.0;
             xyz[2] = 0.0;
         }
         if ( xyz[0] < 0.0 || xyz[1] < 0.0 || xyz[2] < 0.0 ) {
-            warn(warnings, "invalid color specification (negative CIE XYZ components) ... clipping to zero");
+            warn(warningsRef, "invalid color specification (negative CIE XYZ components) ... clipping to zero");
             for ( int i = 0; i < 3; i++ ) {
                 if ( xyz[i] < 0.0 ) {
                     xyz[i] = 0.0;
@@ -186,7 +190,7 @@ public class MgfMaterialConverter {
         }
         colorSpace.transformColorFromXYZ2RGB(xyz, rgb);
         if ( clipGamut(rgb) ) {
-            warn(warnings, "color desaturated during gamut clipping");
+            warn(warningsRef, "color desaturated during gamut clipping");
         }
         return new ColorRgb(rgb[0], rgb[1], rgb[2]);
     }
@@ -198,28 +202,30 @@ public class MgfMaterialConverter {
     }
 
     // The new material is the caller's. warnings may be null
-    public PhongMaterial convert(MgfMaterialDefinition definition, MgfWarningReporter warnings)
+    /// BORROW: `definitionRef`, `warningsRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public PhongMaterial convert(MgfMaterialDefinition definitionRef, MgfWarningReporter warningsRef)
     {
-        MgfMaterial material = definition.getMaterial();
+        MgfMaterial material = definitionRef.getMaterial();
         // Intensities and chromaticities to RGB: "ed" is in lumens / m^2, the
         // reflectances and transmittances have no units
-        ColorRgb edInLumensPerSquareMeter = convertColor(material.getDiffuseEmission().getColor(), material.getDiffuseEmission().getValue(), warnings);
-        ColorRgb Rd = convertColor(material.getDiffuseReflection().getColor(), material.getDiffuseReflection().getValue(), warnings);
-        ColorRgb Td = convertColor(material.getDiffuseTransmission().getColor(), material.getDiffuseTransmission().getValue(), warnings);
-        ColorRgb Rs = convertColor(material.getSpecularReflection().getColor(), material.getSpecularReflection().getValue(), warnings);
-        ColorRgb Ts = convertColor(material.getSpecularTransmission().getColor(), material.getSpecularTransmission().getValue(), warnings);
+        ColorRgb edInLumensPerSquareMeter = convertColor(material.getDiffuseEmission().getColor(), material.getDiffuseEmission().getValue(), warningsRef);
+        ColorRgb Rd = convertColor(material.getDiffuseReflection().getColor(), material.getDiffuseReflection().getValue(), warningsRef);
+        ColorRgb Td = convertColor(material.getDiffuseTransmission().getColor(), material.getDiffuseTransmission().getValue(), warningsRef);
+        ColorRgb Rs = convertColor(material.getSpecularReflection().getColor(), material.getSpecularReflection().getValue(), warningsRef);
+        ColorRgb Ts = convertColor(material.getSpecularTransmission().getColor(), material.getSpecularTransmission().getValue(), warningsRef);
 
         // Check/correct range of reflectances and transmittances
         double a = colorMax(Rd.add(Rs));
         if ( a > 1.0 - epsilon ) {
-            warn(warnings, "invalid material specification: total reflectance shall be < 1");
+            warn(warningsRef, "invalid material specification: total reflectance shall be < 1");
             a = (1.0 - epsilon) / a;
             Rd = Rd.multiply(a);
             Rs = Rs.multiply(a);
         }
         a = colorMax(Td.add(Ts));
         if ( a > 1.0 - epsilon ) {
-            warn(warnings, "invalid material specification: total transmittance shall be < 1");
+            warn(warningsRef, "invalid material specification: total transmittance shall be < 1");
             a = (1.0 - epsilon) / a;
             Td = Td.multiply(a);
             Ts = Ts.multiply(a);
@@ -227,7 +233,7 @@ public class MgfMaterialConverter {
 
         // Convert lumen / m^2 to W / m^2
         ColorRgb edInWattsPerSquareMeter = edInLumensPerSquareMeter.multiply(
-            1.0 / edEfficacyInLumensPerWatt(material.getDiffuseEmission().getColor(), warnings));
+            1.0 / edEfficacyInLumensPerWatt(material.getDiffuseEmission().getColor(), warningsRef));
         ColorRgb esInWattsPerSquareMeter = new ColorRgb(0.0, 0.0, 0.0);
 
         if ( monochrome ) {
@@ -239,14 +245,17 @@ public class MgfMaterialConverter {
             Ts = grayOf(Ts);
         }
 
+        /// OWN: handed to `emission`.
         PhongLobe emission = null;
         if ( !edInWattsPerSquareMeter.isBlack() || !esInWattsPerSquareMeter.isBlack() ) {
             emission = new PhongLobe(edInWattsPerSquareMeter, esInWattsPerSquareMeter, 0.0);
         }
+        /// OWN: handed to `reflection`.
         PhongLobe reflection = null;
         if ( !Rd.isBlack() || !Rs.isBlack() ) {
             reflection = new PhongLobe(Rd, Rs, phongExponent(material.getSpecularReflection().getRoughness()));
         }
+        /// OWN: handed to `transmission`.
         PhongLobe transmission = null;
         double refractionIndexReal = 1.0;
         double refractionIndexImaginary = 0.0;
@@ -256,12 +265,12 @@ public class MgfMaterialConverter {
             refractionIndexImaginary = material.getRefractionIndexImaginary();
         }
         return new PhongMaterial(
-            definition.getName(),
+            definitionRef.getName(),
             reflection,
             transmission,
             emission,
             null,
-            definition.isSided(),
+            definitionRef.isSided(),
             refractionIndexReal,
             refractionIndexImaginary);
     }

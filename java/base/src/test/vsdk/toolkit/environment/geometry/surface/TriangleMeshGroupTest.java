@@ -196,7 +196,10 @@ class TriangleMeshGroupTest
         // And a pointer to each one, of up to 8 bytes
         assertThat(size).isGreaterThan(2*meshSize).isLessThanOrEqualTo(2*(meshSize + 8));
         assertThat(group.toString()).isEqualTo("TriangleMeshGroup < #Mesh: 2 >");
-        assertThat(group.exportToTriangleMeshGroup()).isSameAs(group);
+        TriangleMeshGroup exported = group.exportToTriangleMeshGroup();
+        assertThat(exported).isNotSameAs(group);
+        assertThat(exported.getMeshes()).hasSize(2);
+        assertThat(exported.toString()).isEqualTo(group.toString());
     }
 
     @Test

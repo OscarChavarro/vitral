@@ -21,8 +21,10 @@ Java port note: the C++ port inflates with zlib, when VITRAL is built with
 it; here the inflation is the JDK's `GZIPInputStream`, always available.
 */
 public class GzipPersistenceElement extends FilePersistenceElement {
+    /// OWN: part of this object; released with it.
     private final _InflatedInputStream inflater;
 
+    /// OWN: `inflater`: ownership passes to this element; released with it.
     private GzipPersistenceElement(_InflatedInputStream inflater)
         throws IOException
     {
@@ -48,33 +50,34 @@ public class GzipPersistenceElement extends FilePersistenceElement {
     }
 
     /**
-    @param source a seekable element, at the start of the data to check
+    @param sourceRef a seekable element, at the start of the data to check
     @return true when the next bytes are the gzip magic number (0x1f 0x8b);
     the position of the source does not change
     */
-    public static boolean startsWithGzipMagic(PersistenceElement source)
+    /// BORROW: `sourceRef`: valid during the call.
+    public static boolean startsWithGzipMagic(PersistenceElement sourceRef)
     {
-        if ( source == null ) {
+        if ( sourceRef == null ) {
             return false;
         }
         long here;
         try {
-            here = source.position();
+            here = sourceRef.position();
         }
         catch ( IOException e ) {
             return false;
         }
         boolean magic;
         try {
-            int first = source.readUInt8();
-            int second = source.readUInt8();
+            int first = sourceRef.readUInt8();
+            int second = sourceRef.readUInt8();
             magic = first == 0x1f && second == 0x8b;
         }
         catch ( IOException e ) {
             magic = false;
         }
         try {
-            source.seek(here);
+            sourceRef.seek(here);
         }
         catch ( IOException e ) {
             return false;
@@ -87,6 +90,9 @@ public class GzipPersistenceElement extends FilePersistenceElement {
     owns: closing the new element closes it
     @return an element reading the inflated bytes; null for a null source
     */
+    /// OWN: `compressed`: ownership passes to the new element, which holds it when closed; released
+    /// here when there is no zlib.
+    /// OWN (return): new object, or null when there is no zlib; the caller holds it.
     public static GzipPersistenceElement of(PersistenceElement compressed)
     {
         if ( compressed == null ) {
@@ -201,8 +207,9 @@ public class GzipPersistenceElement extends FilePersistenceElement {
             return count <= 0 ? -1 : one[0] & 0xFF;
         }
 
+        /// BORROW: `bufferRef`: valid during the call.
         @Override
-        public int read(byte[] buffer, int offset, int length)
+        public int read(byte[] bufferRef, int offset, int length)
         {
             if ( length == 0 ) {
                 return 0;
@@ -211,7 +218,7 @@ public class GzipPersistenceElement extends FilePersistenceElement {
                 return -1;
             }
             try {
-                int count = inflater.read(buffer, offset, length);
+                int count = inflater.read(bufferRef, offset, length);
                 if ( count < 0 ) {
                     ended = true;
                 }

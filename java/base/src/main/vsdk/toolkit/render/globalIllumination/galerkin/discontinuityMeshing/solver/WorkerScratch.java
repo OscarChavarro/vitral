@@ -21,8 +21,11 @@ source cubature nodes), so that the hot loops do not allocate them.
 public final class WorkerScratch {
     private static final int MAXIMUM_SOURCE_NODES = 20;
 
+    /// OWN: part of this object; released with it.
     private final GalerkinVisibilityWorkspace visibilityWorkspace;
     private final WeilerAthertonPolygonClipper clipper;
+    /// ARENA: elements of the patch meshes; valid during one refinement round; released with their
+    /// patch mesh.
     private final ArrayList<TriangleElement> splitRequests;
     private long shadowRays;
     private long linksToRefine;
@@ -30,8 +33,9 @@ public final class WorkerScratch {
     private final double[] visibleKernel;
     private final Vector3Dd[] sourceNodes;
 
-    public WorkerScratch(GalerkinVisibilityQuery visibilityQuery) {
-        visibilityWorkspace = visibilityQuery.newWorkspace();
+    /// BORROW: `visibilityQueryRef`: valid during the call.
+    public WorkerScratch(GalerkinVisibilityQuery visibilityQueryRef) {
+        visibilityWorkspace = visibilityQueryRef.newWorkspace();
         clipper = new WeilerAthertonPolygonClipper();
         splitRequests = new ArrayList<>();
         shadowRays = 0;
@@ -41,14 +45,17 @@ public final class WorkerScratch {
         sourceNodes = new Vector3Dd[MAXIMUM_SOURCE_NODES];
     }
 
+    /// BORROW (return): attribute `visibilityWorkspace`.
     public GalerkinVisibilityWorkspace getVisibilityWorkspace() {
         return visibilityWorkspace;
     }
 
+    /// BORROW (return): attribute `clipper`.
     public WeilerAthertonPolygonClipper getClipper() {
         return clipper;
     }
 
+    /// BORROW (return): attribute `splitRequests`.
     public ArrayList<TriangleElement> getSplitRequests() {
         return splitRequests;
     }

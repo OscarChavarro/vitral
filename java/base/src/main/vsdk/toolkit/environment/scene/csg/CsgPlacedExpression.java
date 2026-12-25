@@ -29,6 +29,8 @@ public class CsgPlacedExpression implements CsgOperandView {
     @Override
     public boolean isSameSolid(CsgOperandView other) { return CsgExpressionEquivalence.same(this,other); }
 
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while
+    /// the operand lives.
     @Override
     public Geometry getGeometry() { return null; }
 
@@ -38,6 +40,7 @@ public class CsgPlacedExpression implements CsgOperandView {
     @Override
     public AffinePlacementStatus queryAffinePlacement(Matrix4x4d[] forward, Matrix4x4d[] inverse) { forward[0]=placement.getForward(); inverse[0]=placement.getInverse(); return placement.getStatus(); }
 
+    /// BORROW (return): nested expression, or null for a leaf; valid while the operand lives.
     @Override
     public CsgExpression getChildExpression() { return child; }
 

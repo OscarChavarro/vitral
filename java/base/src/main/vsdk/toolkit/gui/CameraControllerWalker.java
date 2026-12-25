@@ -41,8 +41,10 @@ public class CameraControllerWalker extends CameraController
     private static final int[] ANGLE_TURNS = { 640, 1280, 320 };
     private static final int SLOW_TURN = 2;
 
-    private Camera camera;
-    private final SceneWalker walker;
+    /// BORROW: controlled camera, of the caller; must outlive this controller.
+    private Camera cameraRef;
+    /// BORROW: walker of the caller; must outlive this controller.
+    private final SceneWalker walkerRef;
 
     // The camera while the one who walks has no ground
     private final CameraControllerAquynza flying;
@@ -64,16 +66,20 @@ public class CameraControllerWalker extends CameraController
     private boolean started;
     private double startTime;
     private long ticsDone;
-    private WalkCommandSource commandSource;
+    /// BORROW: command source of the caller, null for the keys and the mouse; must outlive its use
+    /// here.
+    private WalkCommandSource commandSourceRef;
 
     /**
     The controller of the camera of the one who walks, which must outlive it
     */
-    public CameraControllerWalker(Camera inCamera, SceneWalker inWalker)
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner).
+    /// BORROW: `inWalkerRef`: kept in attribute `walkerRef` (see its owner).
+    public CameraControllerWalker(Camera inCameraRef, SceneWalker inWalkerRef)
     {
-        camera = inCamera;
-        walker = inWalker;
-        flying = new CameraControllerAquynza(inCamera);
+        cameraRef = inCameraRef;
+        walkerRef = inWalkerRef;
+        flying = new CameraControllerAquynza(inCameraRef);
         forward = false;
         backward = false;
         turnLeft = false;
@@ -91,17 +97,18 @@ public class CameraControllerWalker extends CameraController
         started = false;
         startTime = 0.0;
         ticsDone = 0;
-        commandSource = null;
+        commandSourceRef = null;
         updateCamera();
     }
 
     /**
-    @param source where the commands of the next tics come from, or null for
+    @param sourceRef where the commands of the next tics come from, or null for
     the keys and the mouse
     */
-    public void setCommandSource(WalkCommandSource source)
+    /// BORROW: `sourceRef`: kept in attribute `commandSourceRef` (see its owner).
+    public void setCommandSource(WalkCommandSource sourceRef)
     {
-        commandSource = source;
+        commandSourceRef = sourceRef;
     }
 
     private static int clampMove(int move)
@@ -117,20 +124,23 @@ public class CameraControllerWalker extends CameraController
 
     private boolean isFlying()
     {
-        return walker.getStatus() == SceneWalker.NO_GROUND;
+        return walkerRef.getStatus() == SceneWalker.NO_GROUND;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller.
     @Override
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
+    /// BORROW: `inCameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before.
     @Override
-    public void setCamera(Camera inCamera)
+    public void setCamera(Camera inCameraRef)
     {
-        camera = inCamera;
-        flying.setCamera(inCamera);
+        cameraRef = inCameraRef;
+        flying.setCamera(inCameraRef);
         updateCamera();
     }
 
@@ -334,7 +344,7 @@ public class CameraControllerWalker extends CameraController
             ticsDone = 0;
             return;
         }
-        final long due = (long)((inCurrentTime - startTime) * walker.getTicsPerSecond());
+        final long due = (long)((inCurrentTime - startTime) * walkerRef.getTicsPerSecond());
         if ( due - ticsDone > MAXIMUM_TICS_PER_TICK ) {
             ticsDone = due - MAXIMUM_TICS_PER_TICK;
         }
@@ -342,25 +352,26 @@ public class CameraControllerWalker extends CameraController
             return;
         }
         // The tics stop at the one that stops the one who walks (the player leaves the map)
-        for ( ; ticsDone < due && walker.getStatus() == SceneWalker.WALKING; ticsDone++ ) {
-            final WalkCommand command = commandSource == null ? buildCommand() : commandSource.nextCommand();
-            if ( command == null ) {
+        for ( ; ticsDone < due && walkerRef.getStatus() == SceneWalker.WALKING; ticsDone++ ) {
+            /// BORROW: result of `WalkCommandSource.nextCommand`; valid in this method.
+            final WalkCommand commandRef = commandSourceRef == null ? buildCommand() : commandSourceRef.nextCommand();
+            if ( commandRef == null ) {
                 break;
             }
-            walker.tic(command);
+            walkerRef.tic(commandRef);
         }
         updateCamera();
     }
 
     private void updateCamera()
     {
-        if ( camera == null || isFlying() ) {
+        if ( cameraRef == null || isFlying() ) {
             return;
         }
-        final Vector3Dd eye = walker.getEyePosition();
-        final double yaw = walker.getYaw();
-        camera.setUpDirect(new Vector3Dd(0, 0, 1));
-        camera.setPosition(eye);
-        camera.setFocusedPositionMaintainingOrthogonality(eye.add(new Vector3Dd(Math.cos(yaw), Math.sin(yaw), 0.0)));
+        final Vector3Dd eye = walkerRef.getEyePosition();
+        final double yaw = walkerRef.getYaw();
+        cameraRef.setUpDirect(new Vector3Dd(0, 0, 1));
+        cameraRef.setPosition(eye);
+        cameraRef.setFocusedPositionMaintainingOrthogonality(eye.add(new Vector3Dd(Math.cos(yaw), Math.sin(yaw), 0.0)));
     }
 }

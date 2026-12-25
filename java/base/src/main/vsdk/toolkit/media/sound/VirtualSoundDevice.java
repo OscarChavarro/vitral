@@ -14,7 +14,8 @@ public class VirtualSoundDevice implements SoundDevice, SoundSource
 {
     private final SoundMixer mixer;
     /// The source, or null when the device is closed
-    private SoundSource source;
+    /// BORROW: source of the caller; must live until `close`; null when closed.
+    private SoundSource sourceRef;
     /**
     The format of the mixer when the device was opened: to ask for it again
     would take the lock of the mixer, which its thread has while it waits for
@@ -47,8 +48,9 @@ public class VirtualSoundDevice implements SoundDevice, SoundSource
     /**
     False when the mixer is closed or the source is not stereo
     */
+    /// BORROW: `inSourceRef`: source of the caller; must live until `close`.
     @Override
-    public boolean open(int rate, int channels, int periodFrames, SoundSource inSource)
+    public boolean open(int rate, int channels, int periodFrames, SoundSource inSourceRef)
     {
         close();
         if ( !mixer.isOpen() || channels != SoundMixer.STEREO ) {
@@ -56,7 +58,7 @@ public class VirtualSoundDevice implements SoundDevice, SoundSource
         }
         sampleRate = mixer.getSampleRate();
         framesPerPeriod = mixer.getFramesPerPeriod();
-        source = inSource;
+        sourceRef = inSourceRef;
         mixer.addEffect(this);
         return true;
     }
@@ -64,16 +66,16 @@ public class VirtualSoundDevice implements SoundDevice, SoundSource
     @Override
     public void close()
     {
-        if ( source != null ) {
+        if ( sourceRef != null ) {
             mixer.removeEffect(this);
-            source = null;
+            sourceRef = null;
         }
     }
 
     @Override
     public boolean isOpen()
     {
-        return source != null;
+        return sourceRef != null;
     }
 
     @Override
@@ -94,11 +96,12 @@ public class VirtualSoundDevice implements SoundDevice, SoundSource
         return framesPerPeriod;
     }
 
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public void fill(short[] samples, int frames)
+    public void fill(short[] samplesRef, int frames)
     {
-        source.fill(samples, frames);
-        SoundMixer.scale(samples, frames * SoundMixer.STEREO, volume);
+        sourceRef.fill(samplesRef, frames);
+        SoundMixer.scale(samplesRef, frames * SoundMixer.STEREO, volume);
     }
 
     /**

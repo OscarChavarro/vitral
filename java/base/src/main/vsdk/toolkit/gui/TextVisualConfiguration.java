@@ -14,6 +14,7 @@ public class TextVisualConfiguration extends PresentationElement {
     private ColorRgb foregroundColor;
     private ColorRgb backgroundColor;
     private int borderSize;
+    /// BORROW: images of whoever puts them in the map, who releases them.
     private final HashMap<String, RGBAImageUncompressed> characterSprites;
 
     public TextVisualConfiguration()

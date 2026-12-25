@@ -65,17 +65,19 @@ public class StepReader extends FilePersistenceElement {
     Reads a STEP file from the file system and returns a reconstructed
     `PolyhedralBoundedSolid`.
 
-    @param stepFile the `.step` file to read.
+    @param stepFileRef the `.step` file to read.
     @return the reconstructed solid.
     @throws Exception on I/O errors or malformed STEP content.
     */
-    public static PolyhedralBoundedSolid readSolid(File stepFile)
+    /// BORROW: `stepFileRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static PolyhedralBoundedSolid readSolid(File stepFileRef)
         throws Exception
     {
-        if ( stepFile == null ) {
+        if ( stepFileRef == null ) {
             throw new IllegalArgumentException("stepFile is null");
         }
-        try ( InputStream in = new FileInputStream(stepFile) ) {
+        try ( InputStream in = new FileInputStream(stepFileRef) ) {
             return readSolid(in);
         }
     }
@@ -84,19 +86,22 @@ public class StepReader extends FilePersistenceElement {
     Reads a STEP file from an input stream and returns a reconstructed
     `PolyhedralBoundedSolid`. The stream is not closed by this method.
 
-    @param in input stream for the STEP file.
+    @param inRef input stream for the STEP file.
     @return the reconstructed solid.
     @throws Exception on I/O errors or malformed STEP content.
     */
-    public static PolyhedralBoundedSolid readSolid(InputStream in)
+    /// BORROW: `inRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static PolyhedralBoundedSolid readSolid(InputStream inRef)
         throws Exception
     {
-        if ( in == null ) {
+        if ( inRef == null ) {
             throw new IllegalArgumentException("input stream is null");
         }
 
-        Map<Integer, _StepEntity> entities = _StepTokenizer.parse(in);
+        Map<Integer, _StepEntity> entities = _StepTokenizer.parse(inRef);
 
+        /// OWN: returned to the caller.
         PolyhedralBoundedSolid solid = _StepSolidBuilder.build(entities);
 
         if ( !PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false) ) {

@@ -26,63 +26,84 @@ public class FormFactorWorkspace {
     // cubature rule the solver may use (GalerkinState checks its rules)
     public static final int MAXIMUM_CUBATURE_NODES = 20;
 
-    private GalerkinElement lastReceiver;
-    private GalerkinElement lastSource;
-    private CubatureRule receiverCubatureRule;
-    private CubatureRule sourceCubatureRule;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private GalerkinElement lastReceiverRef;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private GalerkinElement lastSourceRef;
+    /// BORROW: cubature rule of the state; outlives this workspace.
+    private CubatureRule receiverCubatureRuleRef;
+    /// BORROW: cubature rule of the state; outlives this workspace.
+    private CubatureRule sourceCubatureRuleRef;
     private final Vector3Dd[] receiverNodes = new Vector3Dd[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
     private final Vector3Dd[] sourceNodes = new Vector3Dd[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
     private final double[][] kernel = new double[FormFactorWorkspace.MAXIMUM_CUBATURE_NODES][FormFactorWorkspace.MAXIMUM_CUBATURE_NODES];
     private double maximumKernelValue;
     private int visibilityCount; // Number of rays that "pass" occluders
-    private final RenderRayStatistics shadowStatistics; // Not owned
-    private ArrayList<GalerkinElement> deferredNodesTooClose; // Not owned; null to report at once
+    /// BORROW: counters of the state or of a worker; must outlive this workspace.
+    private final RenderRayStatistics shadowStatisticsRef; // Not owned
+    /// BORROW: list in the record of the worker, or null to report at once.
+    private ArrayList<GalerkinElement> deferredNodesTooCloseRef; // Not owned; null to report at once
 
     private final double[] kernelDistance = new double[1];
     private final double[] shadowTestDistance = new double[1];
 
-    public FormFactorWorkspace(RenderRayStatistics inShadowStatistics) {
-        shadowStatistics = inShadowStatistics;
-        deferredNodesTooClose = null;
+    /// BORROW: `inShadowStatisticsRef`: kept in attribute `shadowStatisticsRef` (see its owner).
+    public FormFactorWorkspace(RenderRayStatistics inShadowStatisticsRef) {
+        shadowStatisticsRef = inShadowStatisticsRef;
+        deferredNodesTooCloseRef = null;
         for ( int i = 0; i < FormFactorWorkspace.MAXIMUM_CUBATURE_NODES; i++ ) {
             receiverNodes[i] = new Vector3Dd();
             sourceNodes[i] = new Vector3Dd();
         }
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     public GalerkinElement getLastReceiver() {
-        return lastReceiver;
+        return lastReceiverRef;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     public GalerkinElement getLastSource() {
-        return lastSource;
+        return lastSourceRef;
     }
 
-    public void setLastPair(GalerkinElement receiver, GalerkinElement source) {
-        lastReceiver = receiver;
-        lastSource = source;
+    /// ARENA: `receiverRef`, `sourceRef`: element of the `GalerkinElementTable` of the state;
+    /// released with its tree by the solver.
+    public void setLastPair(GalerkinElement receiverRef, GalerkinElement sourceRef) {
+        lastReceiverRef = receiverRef;
+        lastSourceRef = sourceRef;
     }
 
+    /// BORROW (return): attribute `receiverCubatureRuleRef`.
     public CubatureRule getReceiverCubatureRule() {
-        return receiverCubatureRule;
+        return receiverCubatureRuleRef;
     }
 
+    /// BORROW (return): attribute `sourceCubatureRuleRef`.
     public CubatureRule getSourceCubatureRule() {
-        return sourceCubatureRule;
+        return sourceCubatureRuleRef;
     }
 
-    public void setReceiverCubatureRule(CubatureRule rule) {
-        receiverCubatureRule = rule;
+    /// BORROW: `ruleRef`: kept in attribute `receiverCubatureRuleRef` (see its owner).
+    public void setReceiverCubatureRule(CubatureRule ruleRef) {
+        receiverCubatureRuleRef = ruleRef;
     }
 
-    public void setSourceCubatureRule(CubatureRule rule) {
-        sourceCubatureRule = rule;
+    /// BORROW: `ruleRef`: kept in attribute `sourceCubatureRuleRef` (see its owner).
+    public void setSourceCubatureRule(CubatureRule ruleRef) {
+        sourceCubatureRuleRef = ruleRef;
     }
 
+    /// BORROW (return): attribute `receiverNodes`.
     public Vector3Dd[] getReceiverNodes() {
         return receiverNodes;
     }
 
+    /// BORROW (return): attribute `sourceNodes`.
     public Vector3Dd[] getSourceNodes() {
         return sourceNodes;
     }
@@ -115,26 +136,30 @@ public class FormFactorWorkspace {
         return shadowTestDistance;
     }
 
+    /// BORROW (return): attribute `shadowStatisticsRef`.
     public RenderRayStatistics getShadowStatistics() {
-        return shadowStatistics;
+        return shadowStatisticsRef;
     }
 
     /**
-    @param pairs list receiving (receiver, source) pairs, or null to report the warning at once
+    @param pairsRef list receiving (receiver, source) pairs, or null to report the warning at once
     */
-    public void setDeferredNodesTooClose(ArrayList<GalerkinElement> pairs) {
-        deferredNodesTooClose = pairs;
+    /// BORROW: `pairsRef`: kept in attribute `deferredNodesTooCloseRef` (see its owner).
+    public void setDeferredNodesTooClose(ArrayList<GalerkinElement> pairsRef) {
+        deferredNodesTooCloseRef = pairsRef;
     }
 
     /**
     @return true when the warning was kept for a later report, false when it is to be reported now
     */
-    public boolean deferNodesTooClose(GalerkinElement receiver, GalerkinElement source) {
-        if ( deferredNodesTooClose == null ) {
+    /// ARENA: `receiverRef`, `sourceRef`: element of the `GalerkinElementTable` of the state;
+    /// released with its tree by the solver.
+    public boolean deferNodesTooClose(GalerkinElement receiverRef, GalerkinElement sourceRef) {
+        if ( deferredNodesTooCloseRef == null ) {
             return false;
         }
-        deferredNodesTooClose.add(receiver);
-        deferredNodesTooClose.add(source);
+        deferredNodesTooCloseRef.add(receiverRef);
+        deferredNodesTooCloseRef.add(sourceRef);
         return true;
     }
 }

@@ -19,7 +19,9 @@ public class Arrow extends Solid {
     private double baseRadius;
     private double headRadius;
 
+    /// OWN: part of this object; released with it.
     private Cone baseCylinder;
+    /// OWN: part of this object; released with it.
     private Cone headCone;
 
     private static final int DEFAULT_CIRCUMFERENCE_DIVISIONS = 36/4;
@@ -91,6 +93,7 @@ public class Arrow extends Solid {
     @param inOutRay
     @return true if given ray intersects current Arrow
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inOutRay) {
         Vector3Dd tr = new Vector3Dd(0, 0, -baseLength);
@@ -98,7 +101,9 @@ public class Arrow extends Solid {
         Ray headRay = new Ray(inOutRay.getOrigin().add(tr), inOutRay.getDirection());
         Ray baseRay = new Ray(inOutRay);
 
+        /// OWN: used only in this method; released at its end.
         Ray baseHit = baseCylinder.doIntersectionFirstHit(baseRay);
+        /// OWN: used only in this method; released at its end.
         Ray headHit = headCone.doIntersectionFirstHit(headRay);
 
         // On a tie the head wins, as in the other methods
@@ -112,7 +117,8 @@ public class Arrow extends Solid {
         return null;
     }
 
-    private boolean doIntersectionDistanceOnly(Ray inRay, RayHit outHit)
+    /// BORROW: `outHitRef`: valid during the call.
+    private boolean doIntersectionDistanceOnly(Ray inRay, RayHit outHitRef)
     {
         Vector3Dd shiftedHeadOrigin = new Vector3Dd(
             inRay.getOrigin().x(),
@@ -121,27 +127,28 @@ public class Arrow extends Solid {
         Ray shiftedHeadRay =
             new Ray(shiftedHeadOrigin, inRay.getDirection(), inRay.getT());
 
-        RayHit candidateHit;
+        /// BORROW: parameter `outHitRef`, `localHit`; valid in this method.
+        RayHit candidateHitRef;
         boolean shouldStoreRay = false;
-        if ( outHit != null ) {
-            candidateHit = outHit;
-            shouldStoreRay = outHit.shouldStoreRay();
+        if ( outHitRef != null ) {
+            candidateHitRef = outHitRef;
+            shouldStoreRay = outHitRef.shouldStoreRay();
         }
         else {
-            candidateHit = new RayHit(RayHit.DETAIL_NONE, false);
+            candidateHitRef = new RayHit(RayHit.DETAIL_NONE, false);
         }
-        candidateHit.setStoreRay(false);
+        candidateHitRef.setStoreRay(false);
 
         double baseT = NO_HIT;
-        candidateHit.resetForDistanceOnly();
-        if ( baseCylinder.doIntersectionFirstHit(inRay, candidateHit) ) {
-            baseT = candidateHit.getHitDistance();
+        candidateHitRef.resetForDistanceOnly();
+        if ( baseCylinder.doIntersectionFirstHit(inRay, candidateHitRef) ) {
+            baseT = candidateHitRef.getHitDistance();
         }
 
         double headT = NO_HIT;
-        candidateHit.resetForDistanceOnly();
-        if ( headCone.doIntersectionFirstHit(shiftedHeadRay, candidateHit) ) {
-            headT = candidateHit.getHitDistance();
+        candidateHitRef.resetForDistanceOnly();
+        if ( headCone.doIntersectionFirstHit(shiftedHeadRay, candidateHitRef) ) {
+            headT = candidateHitRef.getHitDistance();
         }
 
         double winnerT = baseT < headT ? baseT : headT;
@@ -149,30 +156,31 @@ public class Arrow extends Solid {
             return false;
         }
 
-        if ( outHit != null ) {
+        if ( outHitRef != null ) {
             if ( shouldStoreRay ) {
-                outHit.setRay(inRay.withT(winnerT));
+                outHitRef.setRay(inRay.withT(winnerT));
             }
             else {
-                outHit.setHitDistance(winnerT);
+                outHitRef.setHitDistance(winnerT);
             }
-            outHit.setStoreRay(shouldStoreRay);
+            outHitRef.setStoreRay(shouldStoreRay);
         }
         return true;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
-        if ( outHit == null || !outHit.needsAnySurfaceData() ) {
-            return doIntersectionDistanceOnly(inRay, outHit);
+        if ( outHitRef == null || !outHitRef.needsAnySurfaceData() ) {
+            return doIntersectionDistanceOnly(inRay, outHitRef);
         }
 
         Vector3Dd tr = new Vector3Dd(0, 0, -baseLength);
         Ray shiftedHeadRay = new Ray(inRay.getOrigin().add(tr), inRay.getDirection(), inRay.getT());
 
-        RayHit baseHit = new RayHit(outHit.getRequiredDetailMask());
-        RayHit headHit = new RayHit(outHit.getRequiredDetailMask());
+        RayHit baseHit = new RayHit(outHitRef.getRequiredDetailMask());
+        RayHit headHit = new RayHit(outHitRef.getRequiredDetailMask());
         boolean hasBase = baseCylinder.doIntersectionFirstHit(inRay, baseHit);
         boolean hasHead = headCone.doIntersectionFirstHit(shiftedHeadRay, headHit);
 
@@ -188,14 +196,14 @@ public class Arrow extends Solid {
             NO_HIT;
 
         if ( hasBase && (!hasHead || baseT < headT) ) {
-            outHit.clone(baseHit);
-            outHit.setRay(inRay.withT(baseT));
+            outHitRef.clone(baseHit);
+            outHitRef.setRay(inRay.withT(baseT));
         }
         else {
-            outHit.clone(headHit);
-            outHit.setRay(inRay.withT(headT));
-            if ( outHit.getPoint() != null ) {
-                outHit.setPoint(new Vector3Dd(outHit.getPoint().x(), outHit.getPoint().y(), outHit.getPoint().z() + baseLength));
+            outHitRef.clone(headHit);
+            outHitRef.setRay(inRay.withT(headT));
+            if ( outHitRef.getPoint() != null ) {
+                outHitRef.setPoint(new Vector3Dd(outHitRef.getPoint().x(), outHitRef.getPoint().y(), outHitRef.getPoint().z() + baseLength));
             }
         }
         return true;
@@ -206,12 +214,13 @@ public class Arrow extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double inT, 
-           RayHit outData) {
-        if ( outData == null ) {
+           RayHit outDataRef) {
+        if ( outDataRef == null ) {
             return;
         }
         // The distance may be that of any surface that the ray crosses: the
@@ -220,14 +229,14 @@ public class Arrow extends Solid {
         Vector3Dd tr = new Vector3Dd(0, 0, -baseLength);
         Vector3Dd p = inRay.getOrigin().add(inRay.getDirection().multiply(inT));
         if ( baseCylinder.distanceToSurface(p) < headCone.distanceToSurface(p.add(tr)) ) {
-            baseCylinder.doExtraInformation(inRay, inT, outData);
+            baseCylinder.doExtraInformation(inRay, inT, outDataRef);
             return;
         }
         headCone.doExtraInformation(
-            new Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outData);
-        outData.setRay(inRay.withT(inT));
-        if ( outData.needsPoint() && outData.getPoint() != null ) {
-            outData.setPoint(new Vector3Dd(outData.getPoint().x(), outData.getPoint().y(), outData.getPoint().z() + baseLength));
+            new Ray(inRay.getOrigin().add(tr), inRay.getDirection()), inT, outDataRef);
+        outDataRef.setRay(inRay.withT(inT));
+        if ( outDataRef.needsPoint() && outDataRef.getPoint() != null ) {
+            outDataRef.setPoint(new Vector3Dd(outDataRef.getPoint().x(), outDataRef.getPoint().y(), outDataRef.getPoint().z() + baseLength));
         }
     }
 
@@ -235,6 +244,7 @@ public class Arrow extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
@@ -251,6 +261,8 @@ public class Arrow extends Solid {
         return minmax;
     }
 
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -258,6 +270,7 @@ public class Arrow extends Solid {
             DEFAULT_CIRCUMFERENCE_DIVISIONS, DEFAULT_HEIGHT_DIVISIONS);
     }
 
+    /// OWN (return): new solid; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(
         int circumferenceDivisions, int heightDivisions)
     {
@@ -282,9 +295,11 @@ public class Arrow extends Solid {
     cylinder is built upon a circular lamina base and an extrusion 
     (translational sweep) operation. The cone case is done manually,
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid(int nsides,
         int heightDivisions)
     {
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid;
         Matrix4x4d T, S, M;
 

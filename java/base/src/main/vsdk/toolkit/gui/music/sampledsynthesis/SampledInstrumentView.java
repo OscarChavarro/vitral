@@ -53,7 +53,9 @@ public class SampledInstrumentView extends InstrumentView
     private static final double LOWEST_KEY = 12.0;
     private static final double HIGHEST_KEY = 120.0;
     private static final double SMALLEST_REGION = 6.0;
+    /// BORROW: constant.
     private static final String[] COLUMN_TITLES = {"Recording", "Along the note", "Sound of the key"};
+    /// BORROW: constant.
     private static final String[][] LINE_TITLES = {
         {"Recorded", "Samples", "Rate", "Loop", "Loop pitch"},
         {"Attack", "Held", "Release", "Tremolo", "Vibrato"},
@@ -153,6 +155,8 @@ public class SampledInstrumentView extends InstrumentView
     /**
     The instrument of a file that was missing
     */
+    /// OWN: `instrument`: ownership passes to `bank`; released here when the bank already has the
+    /// file, or with the bank.
     public void addInstrument(String file, SampledInstrument instrument)
     {
         if ( bank.hasFile(file) ) {
@@ -214,14 +218,17 @@ public class SampledInstrumentView extends InstrumentView
     public String getInstrumentTitle()
     {
         final String file = getFile(getInstrumentIndex());
-        final SampledInstrument shown = getInstrument();
-        return super.getInstrumentTitle() + (file.isEmpty() ? "" : ": " + file + extension) + (shown == null ? "" :
-            ", " + shown.getRegionCount() + (shown.getRegionCount() == 1 ? " sound" : " sounds"));
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this method.
+        final SampledInstrument shownRef = getInstrument();
+        return super.getInstrumentTitle() + (file.isEmpty() ? "" : ": " + file + extension) + (shownRef == null ? "" :
+            ", " + shownRef.getRegionCount() + (shownRef.getRegionCount() == 1 ? " sound" : " sounds"));
     }
 
     /**
     The instrument shown, or null when its file is not there
     */
+    /// BORROW (return): result of `SampledInstrumentBank.getProgram`, result of
+    /// `SampledInstrumentBank.getPercussion`.
     public SampledInstrument getInstrument()
     {
         return isPercussion() ? bank.getPercussion(getPercussionKey()) : bank.getProgram(getInstrumentIndex());
@@ -248,8 +255,9 @@ public class SampledInstrumentView extends InstrumentView
     protected void showInstrument()
     {
         monitor.stop();
-        final SampledInstrument shown = getInstrument();
-        regionIndex = shown == null ? 0 : shown.getRegionIndexOfKey(getShownKey());
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this method.
+        final SampledInstrument shownRef = getInstrument();
+        regionIndex = shownRef == null ? 0 : shownRef.getRegionIndexOfKey(getShownKey());
     }
 
     /**
@@ -264,15 +272,16 @@ public class SampledInstrumentView extends InstrumentView
     protected void showElement(int element)
     {
         selected = SampledInstrumentPart.ofNumber(element);
-        final SampledInstrument shown = getInstrument();
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this method.
+        final SampledInstrument shownRef = getInstrument();
         final int region = selected.getRegion();
-        if ( shown == null || region < 0 || region >= shown.getRegionCount() || region == regionIndex ) {
+        if ( shownRef == null || region < 0 || region >= shownRef.getRegionCount() || region == regionIndex ) {
             return;
         }
         regionIndex = region;
         monitor.stop();
-        if ( !isPercussion() && shown.getRegionIndexOfKey(getShownKey()) != region ) {
-            final SampledRegion chosen = shown.getRegion(region);
+        if ( !isPercussion() && shownRef.getRegionIndexOfKey(getShownKey()) != region ) {
+            final SampledRegion chosen = shownRef.getRegion(region);
             final double pitch = Math.max(Math.ceil(chosen.getLowPitch()),
                 Math.min(Math.floor(chosen.getHighPitch()), Math.round(chosen.getRootPitch())));
             setShownKey((int)Math.max(0.0, Math.min(GeneralMidi.KEYS - 1.0, pitch)));
@@ -295,10 +304,12 @@ public class SampledInstrumentView extends InstrumentView
     /**
     The region shown, or null when its file is not there
     */
+    /// BORROW (return): attribute `getRegion`.
     public SampledRegion getRegion()
     {
-        final SampledInstrument shown = getInstrument();
-        return shown == null ? null : shown.getRegion(regionIndex);
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this method.
+        final SampledInstrument shownRef = getInstrument();
+        return shownRef == null ? null : shownRef.getRegion(regionIndex);
     }
 
     @Override
@@ -335,11 +346,12 @@ public class SampledInstrumentView extends InstrumentView
     @Override
     protected void startMonitor(int key)
     {
-        final SampledInstrument shown = getInstrument();
-        if ( shown == null ) {
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this method.
+        final SampledInstrument shownRef = getInstrument();
+        if ( shownRef == null ) {
             return;
         }
-        final int played = shown.getRegionIndexOfKey(key);
+        final int played = shownRef.getRegionIndexOfKey(key);
         if ( played != regionIndex ) {
             regionIndex = played;
             selected = SampledInstrumentPart.ofInstrument();
@@ -482,11 +494,12 @@ public class SampledInstrumentView extends InstrumentView
     @Override
     protected int findElement(double x, double y)
     {
-        final SampledInstrument shown = getInstrument();
-        if ( shown == null ) {
+        /// BORROW: result of `SampledInstrumentView.getInstrument`; valid in this method.
+        final SampledInstrument shownRef = getInstrument();
+        if ( shownRef == null ) {
             return WHOLE_INSTRUMENT;
         }
-        for ( int i = 0; i < shown.getRegionCount(); i++ ) {
+        for ( int i = 0; i < shownRef.getRegionCount(); i++ ) {
             if ( getRegionBox(i).contains(x, y) ) {
                 return new SampledInstrumentPart(SampledInstrumentSection.REGION, i).getNumber();
             }

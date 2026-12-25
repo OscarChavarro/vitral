@@ -106,33 +106,35 @@ public final class DoomSectorFlatsPainter
     /**
     Adds what is behind the images of the flats
     */
-    public static void paintBackground(Gizmo2DDrawList out, int viewportWidth, int viewportHeight)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintBackground(Gizmo2DDrawList outRef, int viewportWidth, int viewportHeight)
     {
         for ( int flat = CEILING; flat <= FLOOR; flat++ ) {
             final double[] r = calculateRectangle(flat, viewportWidth, viewportHeight);
-            out.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], MISSING);
+            outRef.addOverlayRectangle(r[0], r[1], r[2] - r[0], r[3] - r[1], MISSING);
         }
     }
 
     /**
     Adds the frame of each flat, with its name over it
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
-    public static void paintFrame(Gizmo2DDrawList out, DoomSector sector, DoomSkyBackground sky, int viewportWidth,
-                                  int viewportHeight, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    public static void paintFrame(Gizmo2DDrawList outRef, DoomSector sector, DoomSkyBackground sky, int viewportWidth,
+                                  int viewportHeight, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         for ( int flat = CEILING; flat <= FLOOR; flat++ ) {
             final double[] r = calculateRectangle(flat, viewportWidth, viewportHeight);
-            out.addOverlayLine(r[0], r[1], r[2], r[1], YELLOW, FRAME_WIDTH);
-            out.addOverlayLine(r[2], r[1], r[2], r[3], YELLOW, FRAME_WIDTH);
-            out.addOverlayLine(r[2], r[3], r[0], r[3], YELLOW, FRAME_WIDTH);
-            out.addOverlayLine(r[0], r[3], r[0], r[1], YELLOW, FRAME_WIDTH);
+            outRef.addOverlayLine(r[0], r[1], r[2], r[1], YELLOW, FRAME_WIDTH);
+            outRef.addOverlayLine(r[2], r[1], r[2], r[3], YELLOW, FRAME_WIDTH);
+            outRef.addOverlayLine(r[2], r[3], r[0], r[3], YELLOW, FRAME_WIDTH);
+            outRef.addOverlayLine(r[0], r[3], r[0], r[1], YELLOW, FRAME_WIDTH);
             final String label = getLabel(sector, flat, sky);
-            final double width = measurer.getTextWidth(label, FONT_SIZE);
+            final double width = measurerRef.getTextWidth(label, FONT_SIZE);
             final double center = r[1] - NAME_HEIGHT / 2.0;
-            out.addOverlayRectangle(r[0] - 4.0, center - (NAME_HEIGHT - 6) / 2.0, width + 8.0, NAME_HEIGHT - 6,
+            outRef.addOverlayRectangle(r[0] - 4.0, center - (NAME_HEIGHT - 6) / 2.0, width + 8.0, NAME_HEIGHT - 6,
                 BLACK);
-            out.addOverlayLabel(r[0] + width / 2.0, center, label, YELLOW, FONT_SIZE,
+            outRef.addOverlayLabel(r[0] + width / 2.0, center, label, YELLOW, FONT_SIZE,
                 Gizmo2DDrawList.Alignment.CENTER);
         }
     }

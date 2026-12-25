@@ -27,7 +27,9 @@ public class TriangleStripMesh extends Surface {
     }
 
     /** Needed for supplying the Geometry.getMinMax operation */
+    /// OWN (return): new object; the caller holds it.
     private double[] calculateMinMaxPositions() {
+        /// OWN: returned to the caller.
         double[] minMax = new double[6];
 
         double minX = Double.MAX_VALUE;
@@ -65,6 +67,7 @@ public class TriangleStripMesh extends Surface {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
         return calculateMinMaxPositions();
@@ -101,11 +104,13 @@ public class TriangleStripMesh extends Surface {
     @return a new mesh with positions and triangles only, or null if there
     are no vertexes or strips
     */
+    /// OWN (return): new object; the caller holds it.
     public TriangleMesh exportToTriangleMesh()
     {
         if ( vertexes == null || strips == null ) {
             return null;
         }
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         double[] positions;
         int[] indexes;
@@ -229,6 +234,7 @@ public class TriangleStripMesh extends Surface {
     @param inOut_Ray
     @return the ray with the distance of the hit, or null if there is none
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inOut_Ray) {
         RayHit hit = new RayHit();
@@ -238,8 +244,9 @@ public class TriangleStripMesh extends Surface {
         return null;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         double[] bestT = {0};
         Vector3Dd[] bestN = {null};
@@ -247,18 +254,18 @@ public class TriangleStripMesh extends Surface {
         if ( !findTriangle(inRay, 0, bestT, bestN) ) {
             return false;
         }
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
-                outHit.setRay(inRay.withT(bestT[0]));
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData() ) {
+                outHitRef.setRay(inRay.withT(bestT[0]));
             }
             else {
-                outHit.setHitDistance(bestT[0]);
+                outHitRef.setHitDistance(bestT[0]);
             }
-            if ( outHit.needsPoint() ) {
-                outHit.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT[0])));
+            if ( outHitRef.needsPoint() ) {
+                outHitRef.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(bestT[0])));
             }
-            if ( outHit.needsNormal() ) {
-                outHit.setNormal(bestN[0]);
+            if ( outHitRef.needsNormal() ) {
+                outHitRef.setNormal(bestN[0]);
             }
         }
         return true;
@@ -269,19 +276,20 @@ public class TriangleStripMesh extends Surface {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double inT,
-                                   RayHit outData) {
-        if ( outData == null ) {
+                                   RayHit outDataRef) {
+        if ( outDataRef == null ) {
             return;
         }
-        outData.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
+        outDataRef.setPoint(inRay.getOrigin().add(inRay.getDirection().multiply(inT)));
         double[] t = {0};
         Vector3Dd[] normal = {null};
-        if ( outData.needsNormal() && findTriangle(inRay, inT, t, normal) ) {
-            outData.setNormal(normal[0]);
+        if ( outDataRef.needsNormal() && findTriangle(inRay, inT, t, normal) ) {
+            outDataRef.setNormal(normal[0]);
         }
     }
 }

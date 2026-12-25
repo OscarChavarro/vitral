@@ -11,6 +11,7 @@ public final class TraceWorkspace {
 
     private final RayHit traversalCandidateHit;
     private final RayHit nearestHit;
+    /// OWN: part of this object; released with it.
     private final RayHit shadowCandidateHit;
     private final RayHit[] reflectionHits;
     private final RayHit[] shadingHits;
@@ -48,6 +49,7 @@ public final class TraceWorkspace {
         }
     }
 
+    /// BORROW (return): attribute `shadowCandidateHit`.
     public RayHit shadowCandidateHit()
     {
         return shadowCandidateHit;

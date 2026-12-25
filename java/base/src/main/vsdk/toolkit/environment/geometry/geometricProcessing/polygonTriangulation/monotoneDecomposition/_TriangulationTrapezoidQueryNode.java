@@ -10,34 +10,41 @@ final class _TriangulationTrapezoidQueryNode {
     private int segmentIndex;
     private Vector2Dd splitPoint = new Vector2Dd();
     private int trapezoidIndex;
-    private _TriangulationTrapezoidQueryNode parent;
-    private _TriangulationTrapezoidQueryNode leftChild;
-    private _TriangulationTrapezoidQueryNode rightChild;
+    /// ARENA: node of `_Construct.queryNodes`; released in `_Construct.resetTrapezoidQueryNodes`.
+    private _TriangulationTrapezoidQueryNode parentRef;
+    /// ARENA: node of `_Construct.queryNodes`; released in `_Construct.resetTrapezoidQueryNodes`.
+    private _TriangulationTrapezoidQueryNode leftChildRef;
+    /// ARENA: node of `_Construct.queryNodes`; released in `_Construct.resetTrapezoidQueryNodes`.
+    private _TriangulationTrapezoidQueryNode rightChildRef;
 
     /**
     A vertex of T(S) belongs to several trapezoids: the one that is found is the
     one where the segment to the other point starts.
     */
-    int locateEndpoint(Vector2Dd queryPoint, Vector2Dd otherPoint) {
-        _TriangulationTrapezoidQueryNode node = this;
-        while (node.queryNodeType != _Construct.T_SINK) {
-            Vector2Dd point = queryPoint;
+    /// BORROW: `queryPointRef`, `otherPointRef`: valid during the call.
+    int locateEndpoint(Vector2Dd queryPointRef, Vector2Dd otherPointRef) {
+        /// BORROW: `leftChildRef`, `rightChildRef`, this object; valid in this method.
+        _TriangulationTrapezoidQueryNode nodeRef = this;
+        while (nodeRef.queryNodeType != _Construct.T_SINK) {
+            /// BORROW: parameter `queryPointRef`, parameter `otherPointRef`; valid in this method.
+            Vector2Dd pointRef = queryPointRef;
             boolean isRight;
-            if (node.queryNodeType == _Construct.T_Y) {
-                if (_Construct.equalTo(queryPoint, node.splitPoint)) point = otherPoint;
-                isRight = _Construct.greaterThan(point, node.splitPoint);
+            if (nodeRef.queryNodeType == _Construct.T_Y) {
+                if (_Construct.equalTo(queryPointRef, nodeRef.splitPoint)) pointRef = otherPointRef;
+                isRight = _Construct.greaterThan(pointRef, nodeRef.splitPoint);
             }
             else {
-                _TriangulationSegment key = _Construct.segmentAt(node.segmentIndex);
-                if (_Construct.equalTo(queryPoint, key.getStartPoint())
-                    || _Construct.equalTo(queryPoint, key.getEndPoint())) {
-                    point = otherPoint;
+                /// BORROW: result of `_Construct.segmentAt`; valid in this method.
+                _TriangulationSegment keyRef = _Construct.segmentAt(nodeRef.segmentIndex);
+                if (_Construct.equalTo(queryPointRef, keyRef.getStartPoint())
+                    || _Construct.equalTo(queryPointRef, keyRef.getEndPoint())) {
+                    pointRef = otherPointRef;
                 }
-                isRight = !_Construct.isLeftOf(node.segmentIndex, point);
+                isRight = !_Construct.isLeftOf(nodeRef.segmentIndex, pointRef);
             }
-            node = isRight ? node.rightChild : node.leftChild;
+            nodeRef = isRight ? nodeRef.rightChildRef : nodeRef.leftChildRef;
         }
-        return node.trapezoidIndex;
+        return nodeRef.trapezoidIndex;
     }
 
     public int getQueryNodeType() {
@@ -68,27 +75,39 @@ final class _TriangulationTrapezoidQueryNode {
         trapezoidIndex = value;
     }
 
+    /// ARENA (return): node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
     public _TriangulationTrapezoidQueryNode getParent() {
-        return parent;
+        return parentRef;
     }
 
-    public void setParent(_TriangulationTrapezoidQueryNode value) {
-        parent = value;
+    /// ARENA: `valueRef`: node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
+    public void setParent(_TriangulationTrapezoidQueryNode valueRef) {
+        parentRef = valueRef;
     }
 
+    /// ARENA (return): node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
     public _TriangulationTrapezoidQueryNode getLeftChild() {
-        return leftChild;
+        return leftChildRef;
     }
 
-    public void setLeftChild(_TriangulationTrapezoidQueryNode value) {
-        leftChild = value;
+    /// ARENA: `valueRef`: node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
+    public void setLeftChild(_TriangulationTrapezoidQueryNode valueRef) {
+        leftChildRef = valueRef;
     }
 
+    /// ARENA (return): node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
     public _TriangulationTrapezoidQueryNode getRightChild() {
-        return rightChild;
+        return rightChildRef;
     }
 
-    public void setRightChild(_TriangulationTrapezoidQueryNode value) {
-        rightChild = value;
+    /// ARENA: `valueRef`: node of `_Construct.queryNodes`; released in
+    /// `_Construct.resetTrapezoidQueryNodes`.
+    public void setRightChild(_TriangulationTrapezoidQueryNode valueRef) {
+        rightChildRef = valueRef;
     }
 }

@@ -29,35 +29,40 @@ public final class DialogFormLayout
     }
 
     /**
-    @param definition a form dialog
+    @param definitionRef a form dialog
     @return its text inputs and buttons, depth first in the order of the
     definition (the children of rows and columns in place of them)
     @throws IllegalArgumentException for an element of another kind
     ("Unsupported form element: " + kind)
     */
+    /// BORROW: `definitionRef`: valid during the call.
     public static List<WidgetDialog.Element> flattenFormElements(
-        WidgetDialog definition)
+        WidgetDialog definitionRef)
     {
         ArrayList<WidgetDialog.Element> leaves =
             new ArrayList<WidgetDialog.Element>();
 
-        for ( WidgetDialog.Element element : definition.getElements() ) {
-            addFormElement(element, leaves);
+        /// BORROW: element of the list of `definition.getElements`; valid in this loop.
+        for ( WidgetDialog.Element elementRef : definitionRef.getElements() ) {
+            addFormElement(elementRef, leaves);
         }
         return leaves;
     }
 
-    private static void addFormElement(WidgetDialog.Element element,
+    /// BORROW: `elementRef`: element of the dialog definition, added to `leaves`; valid while the
+    /// definition lives.
+    private static void addFormElement(WidgetDialog.Element elementRef,
                                        ArrayList<WidgetDialog.Element> leaves)
     {
-        String kind = element.getKind();
+        String kind = elementRef.getKind();
 
         if ( KIND_TEXT_INPUT.equals(kind) || KIND_BUTTON.equals(kind) ) {
-            leaves.add(element);
+            leaves.add(elementRef);
         }
         else if ( KIND_ROW.equals(kind) || KIND_COLUMN.equals(kind) ) {
-            for ( WidgetDialog.Element child : element.getChildren() ) {
-                addFormElement(child, leaves);
+            /// BORROW: element of the list of `element.getChildren`; valid in this loop.
+            for ( WidgetDialog.Element childRef : elementRef.getChildren() ) {
+                addFormElement(childRef, leaves);
             }
         }
         else {
@@ -67,16 +72,17 @@ public final class DialogFormLayout
     }
 
     /**
-    @param definition a file dialog
+    @param definitionRef a file dialog
     @return the filters (`fileFilter` children of its top level
     `fileChooser` elements), in order
     */
+    /// BORROW: `definitionRef`: valid during the call.
     public static List<DialogFileFilter> collectFileFilters(
-        WidgetDialog definition)
+        WidgetDialog definitionRef)
     {
         ArrayList<DialogFileFilter> filters = new ArrayList<DialogFileFilter>();
 
-        for ( WidgetDialog.Element element : definition.getElements() ) {
+        for ( WidgetDialog.Element element : definitionRef.getElements() ) {
             if ( !KIND_FILE_CHOOSER.equals(element.getKind()) ) {
                 continue;
             }

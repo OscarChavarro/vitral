@@ -20,14 +20,15 @@ public final class QuadraticTriangle {
     @param a the first vertex in the frame of the patch, counter clockwise
     @param b the second vertex
     @param c the third vertex
-    @param values the 6 node values: the vertices, then the edge midpoints
+    @param valuesRef the 6 node values: the vertices, then the edge midpoints
     */
-    public QuadraticTriangle(Vector2Dd a, Vector2Dd b, Vector2Dd c, ColorRgb[] values) {
+    /// BORROW: `valuesRef`: valid during the call.
+    public QuadraticTriangle(Vector2Dd a, Vector2Dd b, Vector2Dd c, ColorRgb[] valuesRef) {
         doubleArea = (b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y());
         vertex = new Vector2Dd[] {a, b, c};
         node = new ColorRgb[NUMBER_OF_NODES];
         for ( int i = 0; i < NUMBER_OF_NODES; i++ ) {
-            node[i] = values[i];
+            node[i] = valuesRef[i];
         }
     }
 
@@ -36,31 +37,33 @@ public final class QuadraticTriangle {
     }
 
     /** The barycentric coordinates of the point; returns the smallest one (negative outside) */
-    public double barycentric(Vector2Dd point, double[] lambda) {
+    /// BORROW: `lambdaRef`: valid during the call.
+    public double barycentric(Vector2Dd point, double[] lambdaRef) {
         if ( doubleArea <= 0.0 ) {
-            lambda[0] = 1.0 / 3.0;
-            lambda[1] = 1.0 / 3.0;
-            lambda[2] = 1.0 / 3.0;
+            lambdaRef[0] = 1.0 / 3.0;
+            lambdaRef[1] = 1.0 / 3.0;
+            lambdaRef[2] = 1.0 / 3.0;
             return -1.0;
         }
         double smallest = 1.0;
         for ( int i = 0; i < 3; i++ ) {
             final Vector2Dd p = vertex[(i + 1) % 3];
             final Vector2Dd q = vertex[(i + 2) % 3];
-            lambda[i] = ((q.x() - p.x()) * (point.y() - p.y()) - (point.x() - p.x()) * (q.y() - p.y())) / doubleArea;
-            if ( lambda[i] < smallest ) {
-                smallest = lambda[i];
+            lambdaRef[i] = ((q.x() - p.x()) * (point.y() - p.y()) - (point.x() - p.x()) * (q.y() - p.y())) / doubleArea;
+            if ( lambdaRef[i] < smallest ) {
+                smallest = lambdaRef[i];
             }
         }
         return smallest;
     }
 
     /** The interpolated radiance at the barycentric coordinates, clamped to zero below */
-    public ColorRgb valueAt(double[] lambda) {
+    /// BORROW: `lambdaRef`: valid during the call.
+    public ColorRgb valueAt(double[] lambdaRef) {
         ColorRgb value = new ColorRgb(0.0, 0.0, 0.0);
         for ( int i = 0; i < 3; i++ ) {
-            value = value.addScaled(lambda[i] * (2.0 * lambda[i] - 1.0), node[i]);
-            value = value.addScaled(4.0 * lambda[i] * lambda[(i + 1) % 3], node[3 + i]);
+            value = value.addScaled(lambdaRef[i] * (2.0 * lambdaRef[i] - 1.0), node[i]);
+            value = value.addScaled(4.0 * lambdaRef[i] * lambdaRef[(i + 1) % 3], node[3 + i]);
         }
         return new ColorRgb(
             value.getR() > 0.0 ? value.getR() : 0.0,

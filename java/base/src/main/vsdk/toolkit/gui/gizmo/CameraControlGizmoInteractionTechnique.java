@@ -45,8 +45,11 @@ public class CameraControlGizmoInteractionTechnique
     /// Maximum elevation of the camera while orbiting freely
     public static final double MAX_ELEVATION = Math.toRadians(89.0);
 
-    private final CameraControlGizmo gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique.
+    private final CameraControlGizmo gizmoRef;
     private double animationDurationInSeconds;
+    /// OWN: part of this object; released with it, or in
+    /// `CameraControlGizmoInteractionTechnique.cancelAnimation`.
     private CameraControlGizmoAnimation animation;
 
     // State of the gesture in course
@@ -55,6 +58,8 @@ public class CameraControlGizmoInteractionTechnique
     private int pressRegion;
     private int pressX;
     private int pressY;
+    /// OWN: part of this object; released with it, or in
+    /// `CameraControlGizmoInteractionTechnique.endGesture`.
     private Camera pressHudCamera;
     private Matrix4x4d pressRotation;
     private Vector3Dd pressPivot;
@@ -62,20 +67,22 @@ public class CameraControlGizmoInteractionTechnique
     private double pressCompassAngle;
 
     /**
-    @param gizmo gizmo used by this technique; its camera (see
+    @param gizmoRef gizmo used by this technique; its camera (see
     `CameraControlGizmo.setCamera`) is the one controlled
     */
-    public CameraControlGizmoInteractionTechnique(CameraControlGizmo gizmo)
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner).
+    public CameraControlGizmoInteractionTechnique(CameraControlGizmo gizmoRef)
     {
-        this.gizmo = gizmo;
+        this.gizmoRef = gizmoRef;
         animationDurationInSeconds = CameraControlGizmoAnimation.DEFAULT_DURATION_IN_SECONDS;
         animation = null;
         endGesture();
     }
 
+    /// BORROW (return): attribute `gizmoRef`.
     public CameraControlGizmo getGizmo()
     {
-        return gizmo;
+        return gizmoRef;
     }
 
     public double getAnimationDurationInSeconds()
@@ -94,7 +101,7 @@ public class CameraControlGizmoInteractionTechnique
     */
     public boolean isActive()
     {
-        return gizmo.isActive() || gestureInCourse;
+        return gizmoRef.isActive() || gestureInCourse;
     }
 
     /**
@@ -124,7 +131,7 @@ public class CameraControlGizmoInteractionTechnique
             return false;
         }
         boolean changed = animation.advance(nanoTime);
-        gizmo.updateHudCamera();
+        gizmoRef.updateHudCamera();
         return changed;
     }
 
@@ -146,18 +153,19 @@ public class CameraControlGizmoInteractionTechnique
     */
     public boolean animateToRegion(int region)
     {
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `CameraControlGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
 
-        if ( camera == null || region < 0 ||
+        if ( cameraRef == null || region < 0 ||
              region >= CameraControlGizmo.NUMBER_OF_CUBE_REGIONS ) {
             return false;
         }
         cancelAnimation();
-        Matrix4x4d target = gizmo.calculateViewRotation(region, camera.getRotation());
+        Matrix4x4d target = gizmoRef.calculateViewRotation(region, cameraRef.getRotation());
         if ( target == null ) {
             return false;
         }
-        animation = new CameraControlGizmoAnimation(camera, target,
+        animation = new CameraControlGizmoAnimation(cameraRef, target,
             animationDurationInSeconds);
         return true;
     }
@@ -186,10 +194,10 @@ public class CameraControlGizmoInteractionTechnique
         if ( gestureInCourse ) {
             return false;
         }
-        boolean changed = gizmo.isActive() ||
-            gizmo.getVolatileSelection() != CameraControlGizmo.NO_REGION;
-        gizmo.setActive(false);
-        gizmo.setVolatileSelection(CameraControlGizmo.NO_REGION);
+        boolean changed = gizmoRef.isActive() ||
+            gizmoRef.getVolatileSelection() != CameraControlGizmo.NO_REGION;
+        gizmoRef.setActive(false);
+        gizmoRef.setVolatileSelection(CameraControlGizmo.NO_REGION);
         return changed;
     }
 
@@ -203,24 +211,25 @@ public class CameraControlGizmoInteractionTechnique
     public boolean processMousePressedEvent(MouseEvent e)
     {
         endGesture();
-        if ( !gizmo.containsPixel(e.getX(), e.getY()) ||
-             gizmo.getCamera() == null ) {
+        if ( !gizmoRef.containsPixel(e.getX(), e.getY()) ||
+             gizmoRef.getCamera() == null ) {
             return false;
         }
         updateHover(e.getX(), e.getY());
         cancelAnimation();
 
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `CameraControlGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
         gestureInCourse = true;
-        pressRegion = gizmo.pickRegion(e.getX(), e.getY());
+        pressRegion = gizmoRef.pickRegion(e.getX(), e.getY());
         pressX = e.getX();
         pressY = e.getY();
-        pressHudCamera = new Camera(gizmo.getHudCamera());
-        pressRotation = camera.getRotation().withoutTranslation();
-        pressPivot = camera.getFocusedPosition();
-        pressDistance = pressPivot.subtract(camera.getPosition()).length();
+        pressHudCamera = new Camera(gizmoRef.getHudCamera());
+        pressRotation = cameraRef.getRotation().withoutTranslation();
+        pressPivot = cameraRef.getFocusedPosition();
+        pressDistance = pressPivot.subtract(cameraRef.getPosition()).length();
         pressCompassAngle = CameraControlGizmo.compassAngleAt(
-            e.getX() - gizmo.getHudX(), e.getY() - gizmo.getHudY(), pressHudCamera);
+            e.getX() - gizmoRef.getHudX(), e.getY() - gizmoRef.getHudY(), pressHudCamera);
         return true;
     }
 
@@ -293,7 +302,7 @@ public class CameraControlGizmoInteractionTechnique
     private Matrix4x4d orbitRotation(int dx, int dy)
     {
         double scale = ORBIT_RADIANS_PER_PIXEL *
-            ((double)gizmo.getBaseSizeInPixels() / Math.max(1, gizmo.getSizeInPixels()));
+            ((double)gizmoRef.getBaseSizeInPixels() / Math.max(1, gizmoRef.getSizeInPixels()));
         Vector3Dd front = new Vector3Dd(pressRotation.get(0, 0),
             pressRotation.get(1, 0), pressRotation.get(2, 0)).normalized();
         double elevation = Math.asin(Math.max(-1.0, Math.min(1.0, front.z())));
@@ -323,8 +332,8 @@ public class CameraControlGizmoInteractionTechnique
         if ( Double.isNaN(pressCompassAngle) ) {
             return null;
         }
-        double angle = CameraControlGizmo.compassAngleAt(x - gizmo.getHudX(),
-            y - gizmo.getHudY(), pressHudCamera);
+        double angle = CameraControlGizmo.compassAngleAt(x - gizmoRef.getHudX(),
+            y - gizmoRef.getHudY(), pressHudCamera);
         if ( Double.isNaN(angle) ) {
             return null;
         }
@@ -336,27 +345,28 @@ public class CameraControlGizmoInteractionTechnique
 
     private void applyRotation(Matrix4x4d rotation)
     {
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `CameraControlGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
         Vector3Dd front = new Vector3Dd(rotation.get(0, 0), rotation.get(1, 0),
             rotation.get(2, 0)).normalized();
 
-        camera.setRotation(rotation);
-        camera.setPosition(pressPivot.subtract(front.multiply(pressDistance)));
-        camera.updateVectors();
-        gizmo.updateHudCamera();
+        cameraRef.setRotation(rotation);
+        cameraRef.setPosition(pressPivot.subtract(front.multiply(pressDistance)));
+        cameraRef.updateVectors();
+        gizmoRef.updateHudCamera();
     }
 
     private boolean updateHover(int x, int y)
     {
-        boolean wasActive = gizmo.isActive();
-        int previous = gizmo.getVolatileSelection();
-        boolean inside = gizmo.containsPixel(x, y);
+        boolean wasActive = gizmoRef.isActive();
+        int previous = gizmoRef.getVolatileSelection();
+        boolean inside = gizmoRef.containsPixel(x, y);
 
-        gizmo.setActive(inside);
-        gizmo.setVolatileSelection(inside ? gizmo.pickRegion(x, y) :
+        gizmoRef.setActive(inside);
+        gizmoRef.setVolatileSelection(inside ? gizmoRef.pickRegion(x, y) :
             CameraControlGizmo.NO_REGION);
-        return wasActive != gizmo.isActive() ||
-            previous != gizmo.getVolatileSelection();
+        return wasActive != gizmoRef.isActive() ||
+            previous != gizmoRef.getVolatileSelection();
     }
 
     private void endGesture()

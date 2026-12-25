@@ -49,10 +49,11 @@ public class PointCloud extends Geometry implements _RayPickVolumes {
         return (int)points.size();
     }
 
+    /// BORROW: `startRef`, `endRef`: valid during the call.
     @Override
-    public boolean pickInterval(int index, Ray ray, double[] start, double[] end)
+    public boolean pickInterval(int index, Ray ray, double[] startRef, double[] endRef)
     {
-        return _RayPickIntervals.sphere(ray, points.get(index), pickRadius, start, end);
+        return _RayPickIntervals.sphere(ray, points.get(index), pickRadius, startRef, endRef);
     }
 
     @Override
@@ -120,20 +121,22 @@ public class PointCloud extends Geometry implements _RayPickVolumes {
         return valid;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         RayHit local = new RayHit();
         return queryFirstHit(inRay,
             new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
-            outHit != null ? outHit : local) == RayFirstHitStatus.Hit;
+            outHitRef != null ? outHitRef : local) == RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outHit)
+    public void doExtraInformation(Ray inRay, double inT, RayHit outHitRef)
     {
-        if ( outHit != null ) {
-            queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHit);
+        if ( outHitRef != null ) {
+            queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHitRef);
         }
     }
 
@@ -143,16 +146,18 @@ public class PointCloud extends Geometry implements _RayPickVolumes {
         return emitPickCrossings(this, ray, query, sink);
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit result, RayBoundary boundary)
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit resultRef, RayBoundary boundaryRef)
     {
-        return queryPickFirstHit(this, ray, query, result, boundary);
+        return queryPickFirstHit(this, ray, query, resultRef, boundaryRef);
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit)
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef)
     {
-        return queryPickSurfaceDetail(this, ray, boundary, hit);
+        return queryPickSurfaceDetail(this, ray, boundary, hitRef);
     }
 
     @Override
@@ -163,9 +168,11 @@ public class PointCloud extends Geometry implements _RayPickVolumes {
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double[] m = new double[6];
         m[0] = minimum.x();
         m[1] = minimum.y();
@@ -176,6 +183,7 @@ public class PointCloud extends Geometry implements _RayPickVolumes {
         return m;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry()
     {
@@ -186,11 +194,13 @@ public class PointCloud extends Geometry implements _RayPickVolumes {
     @return the boundary representation (see the class), owned by the
     caller, or nullptr when the cloud is not valid
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
         if ( !valid ) {
             return null;
         }
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
         for ( int i = 0; i < (int)points.size(); i++ ) {
             PolyhedralBoundedSolidEulerOperators.mvfs(solid, points.get(i), i + 1, i + 1);

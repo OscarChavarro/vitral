@@ -26,7 +26,9 @@ public class TriangleMeshGroup extends Surface {
     // preparedMeshCount == meshes.size(); -1 when there is none.
     private BinnedSahHierarchy meshHierarchy;
     // Allocates the arrays of the mesh hierarchy (null: the heap)
-    private transient ArrayAllocator arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object.
+    private transient ArrayAllocator arrayAllocatorRef;
     private long preparedMeshCount;
     private final double[] preparedBounds = new double[6];
 
@@ -45,7 +47,7 @@ public class TriangleMeshGroup extends Surface {
     public TriangleMeshGroup(TriangleMeshGroup group) {
         this.meshes = group.getMeshes();
         meshHierarchy = new BinnedSahHierarchy(group.meshHierarchy);
-        arrayAllocator = group.arrayAllocator;
+        arrayAllocatorRef = group.arrayAllocatorRef;
         preparedMeshCount = group.preparedMeshCount;
         for ( int i = 0; i < 6; i++ ) preparedBounds[i] = group.preparedBounds[i];
     }
@@ -66,15 +68,17 @@ public class TriangleMeshGroup extends Surface {
     */
     /** The allocator of the arrays of the mesh hierarchy built from now on
     (each mesh has its own, `TriangleMesh.setArrayAllocator`) */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner).
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        arrayAllocator = inArrayAllocator;
+        arrayAllocatorRef = inArrayAllocatorRef;
     }
 
     /** @return the allocator of the group, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`.
     public ArrayAllocator getArrayAllocator()
     {
-        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+        return arrayAllocatorRef != null ? arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -97,9 +101,10 @@ public class TriangleMeshGroup extends Surface {
     {
         boolean changed = false;
         for ( int i = 0; i < meshes.size(); i++ ) {
-            final TriangleAccelerationStructure before = meshes.get(i).getAccelerationStructure();
+            /// BORROW: result of `TriangleMesh.getAccelerationStructure`; valid in this method.
+            final TriangleAccelerationStructure beforeRef = meshes.get(i).getAccelerationStructure();
             meshes.get(i).prepareAccelerationStructure(method);
-            if ( meshes.get(i).getAccelerationStructure() != before ) changed = true;
+            if ( meshes.get(i).getAccelerationStructure() != beforeRef ) changed = true;
         }
         if ( method == TriangleMeshAccelerationMethod.BRUTE_FORCE ) {
             if ( preparedMeshCount != -1 ) preparedMeshCount = -1;
@@ -135,6 +140,7 @@ public class TriangleMeshGroup extends Surface {
     /**
     @return top level hierarchy over the meshes, or null when not prepared
     */
+    /// BORROW (return): attribute `meshHierarchy`.
     public BinnedSahHierarchy getMeshHierarchy()
     {
         return preparedMeshCount == meshes.size() ? meshHierarchy : null;
@@ -142,13 +148,14 @@ public class TriangleMeshGroup extends Surface {
 
     /**
     `getMinMax` from the prepared structures, when every mesh has one.
-    @param outMinMax six values array to fill
-    @return true when `outMinMax` was written
+    @param outMinMaxRef six values array to fill
+    @return true when `outMinMaxRef` was written
     */
-    public boolean getPreparedMinMax(double[] outMinMax)
+    /// BORROW: `outMinMaxRef`: valid during the call.
+    public boolean getPreparedMinMax(double[] outMinMaxRef)
     {
         if ( preparedMeshCount >= 0 && preparedMeshCount == meshes.size() ) {
-            for ( int k = 0; k < 6; k++ ) outMinMax[k] = preparedBounds[k];
+            for ( int k = 0; k < 6; k++ ) outMinMaxRef[k] = preparedBounds[k];
             return true;
         }
         // Same combination as computeMinMaxPositions, from cached mesh bounds.
@@ -168,8 +175,8 @@ public class TriangleMeshGroup extends Surface {
             if ( mm[4] > maxY ) maxY = mm[4];
             if ( mm[5] > maxZ ) maxZ = mm[5];
         }
-        outMinMax[0] = minX; outMinMax[1] = minY; outMinMax[2] = minZ;
-        outMinMax[3] = maxX; outMinMax[4] = maxY; outMinMax[5] = maxZ;
+        outMinMaxRef[0] = minX; outMinMaxRef[1] = minY; outMinMaxRef[2] = minZ;
+        outMinMaxRef[3] = maxX; outMinMaxRef[4] = maxY; outMinMaxRef[5] = maxZ;
         return true;
     }
 
@@ -191,6 +198,7 @@ public class TriangleMeshGroup extends Surface {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
         return computeMinMaxPositions();
@@ -211,7 +219,9 @@ public class TriangleMeshGroup extends Surface {
         computeMinMaxPositions();
     }
 
+    /// OWN (return): new object; the caller holds it.
     private double[] computeMinMaxPositions() {
+        /// OWN: returned to the caller.
         double[] minMax = new double[6];
 
         boolean first = true;
@@ -275,6 +285,7 @@ public class TriangleMeshGroup extends Surface {
     @param inOut_Ray
     @return true if given ray intersects current TriangleMeshGroup
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray inOut_Ray) {
         RayHit hit = new RayHit(RayHit.DETAIL_NONE, true);
         if ( doIntersectionFirstHit(inOut_Ray, hit) ) {
@@ -288,75 +299,80 @@ public class TriangleMeshGroup extends Surface {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(
         Ray inRay, 
         double inT,
-        RayHit outData) {
-        if ( outData == null ) {
+        RayHit outDataRef) {
+        if ( outDataRef == null ) {
             return;
         }
         // The mesh of the first-hit query, when outData carries it: only that
         // mesh is asked (TriangleMesh.doExtraInformation then tests only the
         // triangle), as the closest hit visitor would have filled it
-        int mesh = outData.getMeshIndex();
+        int mesh = outDataRef.getMeshIndex();
         if ( mesh >= 0 && mesh < meshes.size() ) {
             RayHit meshHit = new RayHit();
-            meshHit.setTriangleIndex(outData.getTriangleIndex());
+            meshHit.setTriangleIndex(outDataRef.getTriangleIndex());
             meshes.get(mesh).doExtraInformation(inRay, inT, meshHit);
             if ( meshHit.getRay() != null && meshHit.getTriangleIndex() >= 0 ) {
-                outData.clone(meshHit);
-                outData.setMeshIndex(mesh);
+                outDataRef.clone(meshHit);
+                outDataRef.setMeshIndex(mesh);
                 return;
             }
         }
-        doIntersectionFirstHit(inRay.withT(inT), outData);
+        doIntersectionFirstHit(inRay.withT(inT), outDataRef);
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
-        return doIntersectionFirstHit(inRay, outHit, null);
+        return doIntersectionFirstHit(inRay, outHitRef, null);
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner).
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit,
-        RayQueryWorkspace workspace)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef,
+        RayQueryWorkspace workspaceRef)
     {
-        final RayQueryWorkspace scratch =
-            workspace != null ? workspace : new RayQueryWorkspace();
-        TriangleMeshGroupClosestHit closest = scratch.getMeshGroupClosestHit();
-        closest.reset(meshes, inRay, scratch);
+        /// BORROW: parameter `workspaceRef`, or a new one when it is null; valid in this method.
+        final RayQueryWorkspace scratchRef =
+            workspaceRef != null ? workspaceRef : new RayQueryWorkspace();
+        TriangleMeshGroupClosestHit closest = scratchRef.getMeshGroupClosestHit();
+        closest.reset(meshes, inRay, scratchRef);
         double[] minT = {1e308};
         boolean traversed = false;
         if ( preparedMeshCount >= 0 && preparedMeshCount == meshes.size() ) {
             traversed = meshHierarchy.traverseClosest(inRay, closest, minT,
-                scratch.getBinnedSah(), BinnedSahTraversalWorkspace.MESH_LEVEL);
+                scratchRef.getBinnedSah(), BinnedSahTraversalWorkspace.MESH_LEVEL);
             if ( !traversed ) closest.clearBest();  // stack overflow: linear loop below
         }
         if ( !traversed ) {
             minT[0] = 1e308;
             for ( int i = 0; i < meshes.size(); i++ ) closest.visit(i, minT);
         }
-        if ( workspace == null ) {
+        if ( workspaceRef == null ) {
             // The counts of a temporary workspace reach the totals now
-            RaytraceStatistics.merge(scratch.getStatistics());
+            RaytraceStatistics.merge(scratchRef.getStatistics());
         }
 
         if ( !closest.hasBestHit() ) {
-            if ( outHit != null ) {
-                outHit.setMeshIndex(-1);
-                outHit.setTriangleIndex(-1);
+            if ( outHitRef != null ) {
+                outHitRef.setMeshIndex(-1);
+                outHitRef.setTriangleIndex(-1);
             }
             return false;
         }
 
-        if ( outHit != null ) {
-            outHit.clone(closest.getBestHit());
-            outHit.setMeshIndex(closest.getBestMesh());
-            outHit.setTriangleIndex(closest.getBestTriangle());
+        if ( outHitRef != null ) {
+            outHitRef.clone(closest.getBestHit());
+            outHitRef.setMeshIndex(closest.getBestMesh());
+            outHitRef.setTriangleIndex(closest.getBestTriangle());
         }
         return true;
     }
@@ -373,14 +389,15 @@ public class TriangleMeshGroup extends Surface {
     @Override
     public int doContainmentTest(Vector3Dd p, double distanceTolerance)
     {
-        TriangleMesh mesh;
+        /// BORROW: element of `meshes`; valid in this method.
+        TriangleMesh meshRef;
         int status;
         int i;
 
         // Chain of responsability behavior design pattern with TriangleMesh
         for ( i= 0; i< meshes.size(); i++ ) {
-            mesh = meshes.get(i);
-            status = mesh.doContainmentTest(p, distanceTolerance);
+            meshRef = meshes.get(i);
+            status = meshRef.doContainmentTest(p, distanceTolerance);
             if ( status != OUTSIDE ) {
                 return status;
             }
@@ -399,9 +416,11 @@ public class TriangleMeshGroup extends Surface {
         return "TriangleMeshGroup < #Mesh: " + this.meshes.size() + " >";
     }
 
+    /** A copy of this group, which refers to the same list of meshes (see the copy constructor) */
+    /// OWN (return): new object, as in the other surfaces; the caller holds it.
     public TriangleMeshGroup exportToTriangleMeshGroup()
     {
-        return this;
+        return new TriangleMeshGroup(this);
     }
 
 }

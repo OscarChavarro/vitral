@@ -55,21 +55,23 @@ final class _PolyhedralBoundedSolidSetOperandAligner
     }
 
     /**
-    Moves `solidB` so that its faces inside the band of a parallel face of
-    `solidA` lie on that face's plane.
+    Moves `solidBRef` so that its faces inside the band of a parallel face of
+    `solidARef` lie on that face's plane.
     @return the displacement applied, or null when nothing was moved
     */
-    static Vector3Dd align(PolyhedralBoundedSolid solidA,
-        PolyhedralBoundedSolid solidB)
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    static Vector3Dd align(PolyhedralBoundedSolid solidARef,
+        PolyhedralBoundedSolid solidBRef)
     {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext context =
-            PolyhedralBoundedSolidNumericPolicy.forSolids(solidA, solidB);
+            PolyhedralBoundedSolidNumericPolicy.forSolids(solidARef, solidBRef);
         double tolerance = context.bigEpsilon();
         double band = BAND_IN_TOLERANCES * tolerance;
         PolyhedralBoundedSolidFaceGeometry[] facesA =
-            PolyhedralBoundedSolidFaceGeometry.of(solidA);
+            PolyhedralBoundedSolidFaceGeometry.of(solidARef);
         PolyhedralBoundedSolidFaceGeometry[] facesB =
-            PolyhedralBoundedSolidFaceGeometry.of(solidB);
+            PolyhedralBoundedSolidFaceGeometry.of(solidBRef);
         ArrayList<Vector3Dd> basis = new ArrayList<Vector3Dd>();
         Vector3Dd displacement = new Vector3Dd(0, 0, 0);
         boolean found = false;
@@ -78,21 +80,25 @@ final class _PolyhedralBoundedSolidSetOperandAligner
         int k;
 
         for ( i = 0; i < facesA.length; i++ ) {
-            InfinitePlane planeA = facesA[i].getPlane();
-            Vector3Dd pointA = firstVertex(solidA.getPolygonsList().get(i));
-            if ( planeA == null || pointA == null ) {
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this
+            /// method.
+            InfinitePlane planeARef = facesA[i].getPlane();
+            Vector3Dd pointA = firstVertex(solidARef.getPolygonsList().get(i));
+            if ( planeARef == null || pointA == null ) {
                 continue;
             }
-            Vector3Dd normalA = unit(planeA.getNormal());
+            Vector3Dd normalA = unit(planeARef.getNormal());
             for ( j = 0; j < facesB.length; j++ ) {
-                InfinitePlane planeB = facesB[j].getPlane();
+                /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this
+                /// method.
+                InfinitePlane planeBRef = facesB[j].getPlane();
                 Vector3Dd pointB =
-                    firstVertex(solidB.getPolygonsList().get(j));
-                if ( planeB == null || pointB == null ||
+                    firstVertex(solidBRef.getPolygonsList().get(j));
+                if ( planeBRef == null || pointB == null ||
                      facesA[i].boxSeparatedFrom(facesB[j], band) ) {
                     continue;
                 }
-                Vector3Dd normalB = unit(planeB.getNormal());
+                Vector3Dd normalB = unit(planeBRef.getNormal());
                 if ( normalA.crossProduct(normalB).length() >
                      context.unitVectorTolerance() ) {
                     continue;
@@ -130,21 +136,23 @@ final class _PolyhedralBoundedSolidSetOperandAligner
         if ( !found ) {
             return null;
         }
-        for ( i = 0; i < solidB.getVerticesList().size(); i++ ) {
-            _PolyhedralBoundedSolidVertex vertex =
-                solidB.getVerticesList().get(i);
-            vertex.setPosition(vertex.getPosition().add(displacement));
+        for ( i = 0; i < solidBRef.getVerticesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidVertex vertexRef =
+                solidBRef.getVerticesList().get(i);
+            vertexRef.setPosition(vertexRef.getPosition().add(displacement));
         }
         return displacement;
     }
 
-    private static Vector3Dd firstVertex(_PolyhedralBoundedSolidFace face)
+    /// BORROW: `faceRef`: valid during the call.
+    private static Vector3Dd firstVertex(_PolyhedralBoundedSolidFace faceRef)
     {
-        if ( face.getBoundariesList().size() < 1 ||
-             face.getBoundariesList().get(0).getBoundaryStartHalfEdge() == null ) {
+        if ( faceRef.getBoundariesList().size() < 1 ||
+             faceRef.getBoundariesList().get(0).getBoundaryStartHalfEdge() == null ) {
             return null;
         }
-        return face.getBoundariesList().get(0).getBoundaryStartHalfEdge()
+        return faceRef.getBoundariesList().get(0).getBoundaryStartHalfEdge()
             .getStartingVertex().getPosition();
     }
 

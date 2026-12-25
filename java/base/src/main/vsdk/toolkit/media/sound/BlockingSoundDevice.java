@@ -21,9 +21,11 @@ public abstract class BlockingSoundDevice implements SoundDevice, Runnable
     private int channels;
     private int framesPerPeriod;
     private short[] period;
-    private SoundSource source;
+    /// BORROW: source of the caller; must live until `close`; null when closed.
+    private SoundSource sourceRef;
     /// 1 while the thread must go on
     private final AtomicLong running;
+    /// OWN: joined in `close`; released with this object.
     private Thread thread;
 
     protected BlockingSoundDevice()
@@ -41,7 +43,8 @@ public abstract class BlockingSoundDevice implements SoundDevice, Runnable
     Writes frames to the line, waiting while its buffer is full; it gives up
     when `isOpen` is false. False when the line failed and can not go on.
     */
-    protected abstract boolean writeToLine(short[] samples, int frames);
+    /// BORROW: `samplesRef`: valid during the call.
+    protected abstract boolean writeToLine(short[] samplesRef, int frames);
 
     protected abstract void closeLine();
 
@@ -61,15 +64,16 @@ public abstract class BlockingSoundDevice implements SoundDevice, Runnable
         framesPerPeriod = inFramesPerPeriod;
     }
 
+    /// BORROW: `inSourceRef`: source of the caller; must live until `close`.
     @Override
-    public boolean open(int inSampleRate, int inChannels, int inFramesPerPeriod, SoundSource inSource)
+    public boolean open(int inSampleRate, int inChannels, int inFramesPerPeriod, SoundSource inSourceRef)
     {
         close();
         if ( !openLine(inSampleRate, inChannels, inFramesPerPeriod) ) {
             return false;
         }
         period = new short[framesPerPeriod * channels];
-        source = inSource;
+        sourceRef = inSourceRef;
         running.set(1);
         thread = new Thread(this);
         thread.setName("SoundDevice");
@@ -93,7 +97,7 @@ public abstract class BlockingSoundDevice implements SoundDevice, Runnable
         }
         thread = null;
         closeLine();
-        source = null;
+        sourceRef = null;
         period = null;
     }
 
@@ -134,7 +138,7 @@ public abstract class BlockingSoundDevice implements SoundDevice, Runnable
     public void run()
     {
         final long start = System.nanoTime();
-        final long allowed = waitsWhenFull() && !source.isLive() ? MOST_NANOSECONDS_AHEAD : 0;
+        final long allowed = waitsWhenFull() && !sourceRef.isLive() ? MOST_NANOSECONDS_AHEAD : 0;
         long framesWritten = 0;
         while ( isOpen() ) {
             final long ahead = (framesWritten - (long)BUFFERED_PERIODS * framesPerPeriod) * NANOSECONDS / sampleRate -
@@ -142,7 +146,7 @@ public abstract class BlockingSoundDevice implements SoundDevice, Runnable
             if ( ahead > 0 ) {
                 sleep(ahead / NANOSECONDS_OF_MILLISECOND + 1);
             }
-            source.fill(period, framesPerPeriod);
+            sourceRef.fill(period, framesPerPeriod);
             framesWritten += framesPerPeriod;
             if ( !writeToLine(period, framesPerPeriod) ) {
                 running.set(0);

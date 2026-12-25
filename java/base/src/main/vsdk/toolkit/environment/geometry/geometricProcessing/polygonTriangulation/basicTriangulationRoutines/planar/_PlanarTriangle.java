@@ -21,6 +21,7 @@ public class _PlanarTriangle {
         return false;
     }
 
+    /// BORROW (return): attribute `corners`.
     public Vector2Dd[] getCorners() {
         return corners;
     }

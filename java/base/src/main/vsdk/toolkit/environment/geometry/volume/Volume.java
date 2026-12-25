@@ -13,6 +13,8 @@ public abstract class Volume extends Geometry {
     @return a new PolyhedralBoundedSolid representing the surface of current
     Geometry when possible, null if not possible
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
         return null;

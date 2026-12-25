@@ -57,6 +57,7 @@ public class QueuePersistenceEventSink implements PersistenceEventSink
         this.policy = policy;
     }
 
+    /// OWN: `event`: ownership passes to `queue`; released here when it is dropped.
     @Override
     public void accept(PersistenceEvent event)
     {
@@ -75,6 +76,7 @@ public class QueuePersistenceEventSink implements PersistenceEventSink
     }
 
     /** The next event, or null when the queue is empty. */
+    /// OWN (return): event taken out of `queue`, or null; the caller holds it.
     public PersistenceEvent poll()
     {
         return queue.poll();
@@ -84,6 +86,7 @@ public class QueuePersistenceEventSink implements PersistenceEventSink
     The next event, waiting for one up to the timeout.
     @return null when no event came in time
     */
+    /// OWN (return): event taken out of `queue`, or null; the caller holds it.
     public PersistenceEvent poll(long timeout, TimeUnit unit)
         throws InterruptedException
     {
@@ -91,6 +94,7 @@ public class QueuePersistenceEventSink implements PersistenceEventSink
             return blocking.poll(timeout, unit);
         }
         long deadline = System.nanoTime() + unit.toNanos(timeout);
+        /// OWN: taken out of `queue`; returned to the caller; may be null.
         PersistenceEvent event = queue.poll();
         while ( event == null && System.nanoTime() < deadline ) {
             Thread.sleep(1);

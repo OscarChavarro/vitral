@@ -51,19 +51,20 @@ public final class WeightedChoice {
     }
 
     /**
-    @param inOutVariate one-element holder, uniform in [0, 1]; on return it
+    @param inOutVariateRef one-element holder, uniform in [0, 1]; on return it
     holds a new uniform variate, that the caller can use to sample the chosen
     element
-    @param outProbability one-element holder of the one of the chosen element
+    @param outProbabilityRef one-element holder of the one of the chosen element
     @return the chosen element, or -1 (and nothing changes) if there is none
     */
-    public int sample(double[] inOutVariate, double[] outProbability)
+    /// BORROW: `inOutVariateRef`, `outProbabilityRef`: valid during the call.
+    public int sample(double[] inOutVariateRef, double[] outProbabilityRef)
     {
         final int n = size();
         if ( n == 0 ) {
             return -1;
         }
-        final double target = inOutVariate[0] * total;
+        final double target = inOutVariateRef[0] * total;
         int i = 0;
         double sum = weights[0];
         // The last element also takes the rounding error of the sums
@@ -72,8 +73,8 @@ public final class WeightedChoice {
             sum += weights[i];
         }
         final double probability = weights[i] / total;
-        inOutVariate[0] = (inOutVariate[0] - (sum - weights[i]) / total) / probability;
-        outProbability[0] = probability;
+        inOutVariateRef[0] = (inOutVariateRef[0] - (sum - weights[i]) / total) / probability;
+        outProbabilityRef[0] = probability;
         return i;
     }
 }

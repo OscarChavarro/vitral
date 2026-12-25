@@ -28,8 +28,9 @@ the mesh has them.</p>
 */
 public class WriterObj extends FilePersistenceElement
 {
+    /// BORROW: `inSceneRef`: valid during the call.
     public static void
-    exportEnvironment(OutputStream inOutputStream, SimpleScene inScene)
+    exportEnvironment(OutputStream inOutputStream, SimpleScene inSceneRef)
         throws Exception
     {
         writeAsciiLine(inOutputStream, "# OBJ File generated with VitralSDK.");
@@ -37,23 +38,30 @@ public class WriterObj extends FilePersistenceElement
             "# http://sophia.javeriana.edu.co/~ochavarr");
 
         long verticesBefore = 0;
-        for ( SimpleBody body : inScene.getSimpleBodies() ) {
-            TriangleMesh mesh = meshOf(body.getGeometry());
-            if ( mesh != null ) {
-                exportMesh(inOutputStream, mesh, verticesBefore);
-                verticesBefore += mesh.getNumVertices();
+        /// BORROW: element of the list of `inScene.getSimpleBodies`; valid in this loop.
+        for ( SimpleBody bodyRef : inSceneRef.getSimpleBodies() ) {
+            /// BORROW: result of `WriterObj.meshOf`; valid in this method.
+            TriangleMesh meshRef = meshOf(bodyRef.getGeometry());
+            if ( meshRef != null ) {
+                exportMesh(inOutputStream, meshRef, verticesBefore);
+                verticesBefore += meshRef.getNumVertices();
             }
         }
     }
 
     /** The triangle mesh that a geometry is or has, or null. */
-    private static TriangleMesh meshOf(Geometry geometry)
+    /// BORROW: `geometryRef`: valid during the call.
+    /// BORROW (return): result of `FunctionalExplicitSurface.getInternalTriangleMesh`, or
+    /// `geometryRef` with its type.
+    private static TriangleMesh meshOf(Geometry geometryRef)
     {
-        if ( geometry instanceof FunctionalExplicitSurface surface ) {
-            return surface.getInternalTriangleMesh();
+        /// BORROW: `surfaceRef`: `geometryRef` with its type; valid in this method.
+        if ( geometryRef instanceof FunctionalExplicitSurface surfaceRef ) {
+            return surfaceRef.getInternalTriangleMesh();
         }
-        if ( geometry instanceof TriangleMesh mesh ) {
-            return mesh;
+        /// BORROW: `meshRef`: `geometryRef` with its type; valid in this method.
+        if ( geometryRef instanceof TriangleMesh meshRef ) {
+            return meshRef;
         }
         return null;
     }
@@ -62,16 +70,17 @@ public class WriterObj extends FilePersistenceElement
     Writes the vertices of the mesh and its object, whose vertex numbers
     start after `verticesBefore`.
     */
+    /// BORROW: `meshRef`: valid during the call.
     private static void
-    exportMesh(OutputStream out, TriangleMesh mesh, long verticesBefore)
+    exportMesh(OutputStream out, TriangleMesh meshRef, long verticesBefore)
         throws Exception
     {
-        int numVertices = mesh.getNumVertices();
-        int numTriangles = mesh.getNumTriangles();
-        double[] positions = mesh.getVertexPositions();
-        double[] normals = mesh.getVertexNormals();
-        double[] uvs = mesh.getVertexUvs();
-        int[] triangles = mesh.getTriangleIndexes();
+        int numVertices = meshRef.getNumVertices();
+        int numTriangles = meshRef.getNumTriangles();
+        double[] positions = meshRef.getVertexPositions();
+        double[] normals = meshRef.getVertexNormals();
+        double[] uvs = meshRef.getVertexUvs();
+        int[] triangles = meshRef.getTriangleIndexes();
         int i;
 
         writeAsciiLine(out, "# " + numVertices + " vertex positions");

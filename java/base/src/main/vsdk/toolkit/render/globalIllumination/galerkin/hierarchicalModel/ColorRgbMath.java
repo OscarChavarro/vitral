@@ -12,25 +12,29 @@ public final class ColorRgbMath {
     private ColorRgbMath() {
     }
 
-    public static void arrayCopy(ColorRgbCell[] dest, ColorRgbCell[] src, int count) {
+    /// BORROW: `destRef`, `srcRef`: valid during the call.
+    public static void arrayCopy(ColorRgbCell[] destRef, ColorRgbCell[] srcRef, int count) {
         for ( int i = 0; i < count; i++ ) {
-            dest[i].set(src[i]);
+            destRef[i].set(srcRef[i]);
         }
     }
 
-    public static void arrayAdd(ColorRgbCell[] dest, ColorRgbCell[] src, int count) {
+    /// BORROW: `destRef`, `srcRef`: valid during the call.
+    public static void arrayAdd(ColorRgbCell[] destRef, ColorRgbCell[] srcRef, int count) {
         for ( int i = 0; i < count; i++ ) {
-            dest[i].set(dest[i].add(src[i]));
+            destRef[i].set(destRef[i].add(srcRef[i]));
         }
     }
 
-    public static void arrayClear(ColorRgbCell[] dest, int count) {
-        arrayClear(dest, 0, count);
+    /// BORROW: `destRef`: valid during the call.
+    public static void arrayClear(ColorRgbCell[] destRef, int count) {
+        arrayClear(destRef, 0, count);
     }
 
-    public static void arrayClear(ColorRgbCell[] dest, int first, int count) {
+    /// BORROW: `destRef`: valid during the call.
+    public static void arrayClear(ColorRgbCell[] destRef, int first, int count) {
         for ( int i = 0; i < count; i++ ) {
-            dest[first + i].clear();
+            destRef[first + i].clear();
         }
     }
 }

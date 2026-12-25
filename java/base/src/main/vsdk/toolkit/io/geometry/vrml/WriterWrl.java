@@ -31,7 +31,8 @@ public class WriterWrl {
 
     private static final int VALUES_PER_LINE = 8;
 
-    private PersistenceElement target;
+    /// BORROW: destination of the caller of `writeDocument`; valid during the write.
+    private PersistenceElement targetRef;
 
     private int significantDigits;
 
@@ -41,23 +42,28 @@ public class WriterWrl {
 
     private boolean failed;
 
+    /// ARENA: the keys are nodes of the document that is written; released with it.
     private IdentityHashMap<WrlNode, Integer> references;
 
+    /// ARENA: the keys are nodes of the document that is written; released with it.
     private IdentityHashMap<WrlNode, String> assignedNames;
 
+    /// ARENA: node of the document tables; released with its `WrlDocument`.
     private HashMap<String, WrlNode> usedNames;
 
+    /// ARENA: the keys are nodes of the document that is written; released with it.
     private IdentityHashMap<WrlNode, Boolean> written;
 
     private int generatedCount;
 
-    private WriterWrl(PersistenceElement inTarget, int inSignificantDigits)
+    /// BORROW: `inTargetRef`: destination of the caller of `writeDocument`; valid during the write.
+    private WriterWrl(PersistenceElement inTargetRef, int inSignificantDigits)
     {
-        this.target = inTarget;
+        this.targetRef = inTargetRef;
         this.significantDigits = inSignificantDigits;
         this.text = new StringBuilder();
         this.indentation = 0;
-        this.failed = inTarget == null;
+        this.failed = inTargetRef == null;
         this.references = new IdentityHashMap<WrlNode, Integer>();
         this.assignedNames = new IdentityHashMap<WrlNode, String>();
         this.usedNames = new HashMap<String, WrlNode>();
@@ -72,7 +78,7 @@ public class WriterWrl {
         }
         byte[] chunk = text.toString().getBytes(StandardCharsets.UTF_8);
         try {
-            target.writeBytes(chunk, 0, chunk.length);
+            targetRef.writeBytes(chunk, 0, chunk.length);
         }
         catch ( IOException e ) {
             failed = true;
@@ -87,28 +93,29 @@ public class WriterWrl {
         }
     }
 
-    private void countReferences(WrlNode node)
+    /// ARENA: `nodeRef`: node of the document tables; released with its `WrlDocument`.
+    private void countReferences(WrlNode nodeRef)
     {
-        Integer count = references.get(node);
+        Integer count = references.get(nodeRef);
         if ( count != null ) {
-            references.put(node, count + 1);
+            references.put(nodeRef, count + 1);
             return;
         }
-        references.put(node, 1);
-        for ( int i = 0; i < node.getFieldCount(); i++ ) {
-            WrlFieldValue value = node.getField(i).getValue();
+        references.put(nodeRef, 1);
+        for ( int i = 0; i < nodeRef.getFieldCount(); i++ ) {
+            WrlFieldValue value = nodeRef.getField(i).getValue();
             for ( int j = 0; j < value.getNodeCount(); j++ ) {
                 countReferences(value.getNode(j));
             }
         }
-        for ( int i = 0; i < node.getInterfaceDeclarationCount(); i++ ) {
-            WrlFieldValue value = node.getInterfaceDeclaration(i).getValue();
+        for ( int i = 0; i < nodeRef.getInterfaceDeclarationCount(); i++ ) {
+            WrlFieldValue value = nodeRef.getInterfaceDeclaration(i).getValue();
             for ( int j = 0; j < value.getNodeCount(); j++ ) {
                 countReferences(value.getNode(j));
             }
         }
-        for ( int i = 0; i < node.getStatementCount(); i++ ) {
-            countStatementReferences(node.getStatement(i));
+        for ( int i = 0; i < nodeRef.getStatementCount(); i++ ) {
+            countStatementReferences(nodeRef.getStatement(i));
         }
     }
 
@@ -117,16 +124,18 @@ public class WriterWrl {
         if ( statement.getKind() == WrlStatementKind.WRL_NODE_STATEMENT ) {
             countReferences(statement.getNode());
         } else if ( statement.getKind() == WrlStatementKind.WRL_PROTO_STATEMENT ) {
-            WrlPrototype prototype = statement.getPrototype();
-            WrlNodeType type = prototype.getNodeType();
-            for ( int i = 0; i < type.getDeclarationCount(); i++ ) {
-                WrlFieldValue value = type.getDeclaration(i).getValue();
+            /// BORROW: result of `WrlStatement.getPrototype`; valid in this method.
+            WrlPrototype prototypeRef = statement.getPrototype();
+            /// BORROW: result of `WrlPrototype.getNodeType`; valid in this method.
+            WrlNodeType typeRef = prototypeRef.getNodeType();
+            for ( int i = 0; i < typeRef.getDeclarationCount(); i++ ) {
+                WrlFieldValue value = typeRef.getDeclaration(i).getValue();
                 for ( int j = 0; j < value.getNodeCount(); j++ ) {
                     countReferences(value.getNode(j));
                 }
             }
-            for ( int i = 0; i < prototype.getBodyStatementCount(); i++ ) {
-                countStatementReferences(prototype.getBodyStatement(i));
+            for ( int i = 0; i < prototypeRef.getBodyStatementCount(); i++ ) {
+                countStatementReferences(prototypeRef.getBodyStatement(i));
             }
         } else {
             // A route names its nodes, which need a DEF name
@@ -140,20 +149,21 @@ public class WriterWrl {
     one when it is used more than once; empty if it needs none. It is fixed
     when the node is first written, before any USE or ROUTE names it
     */
-    private String nameOf(WrlNode node)
+    /// ARENA: `nodeRef`: node of the document tables; released with its `WrlDocument`.
+    private String nameOf(WrlNode nodeRef)
     {
-        String assigned = assignedNames.get(node);
+        String assigned = assignedNames.get(nodeRef);
         if ( assigned != null ) {
             return assigned;
         }
         String name = "";
-        if ( node.hasDefName() ) {
-            name = node.getDefName();
+        if ( nodeRef.hasDefName() ) {
+            name = nodeRef.getDefName();
             for ( int suffix = 2; usedNames.containsKey(name); suffix++ ) {
-                name = node.getDefName() + "_" + String.valueOf(suffix);
+                name = nodeRef.getDefName() + "_" + String.valueOf(suffix);
             }
         } else {
-            Integer count = references.get(node);
+            Integer count = references.get(nodeRef);
             if ( count == null || count < 2 ) {
                 return "";
             }
@@ -162,8 +172,8 @@ public class WriterWrl {
                 name = String.valueOf("_") + String.valueOf(generatedCount);
             } while ( usedNames.containsKey(name) );
         }
-        assignedNames.put(node, name);
-        usedNames.put(name, node);
+        assignedNames.put(nodeRef, name);
+        usedNames.put(name, nodeRef);
         return name;
     }
 
@@ -182,35 +192,36 @@ public class WriterWrl {
         }
     }
 
-    private void writeNode(WrlNode node)
+    /// ARENA: `nodeRef`: node of the document tables; released with its `WrlDocument`.
+    private void writeNode(WrlNode nodeRef)
     {
-        String name = nameOf(node);
-        if ( written.containsKey(node) ) {
+        String name = nameOf(nodeRef);
+        if ( written.containsKey(nodeRef) ) {
             text.append("USE ");
             text.append(name);
             return;
         }
-        written.put(node, true);
+        written.put(nodeRef, true);
         if ( !name.isEmpty() ) {
             text.append("DEF ");
             text.append(name);
             text.append(' ');
         }
-        text.append(node.getTypeName());
-        if ( node.getFieldCount() == 0 && node.getInterfaceDeclarationCount() == 0 &&
-             node.getStatementCount() == 0 ) {
+        text.append(nodeRef.getTypeName());
+        if ( nodeRef.getFieldCount() == 0 && nodeRef.getInterfaceDeclarationCount() == 0 &&
+             nodeRef.getStatementCount() == 0 ) {
             text.append(" { }");
             return;
         }
         text.append(" {\n");
         indentation++;
-        for ( int i = 0; i < node.getInterfaceDeclarationCount(); i++ ) {
+        for ( int i = 0; i < nodeRef.getInterfaceDeclarationCount(); i++ ) {
             newLine();
-            writeDeclaration(node.getInterfaceDeclaration(i));
+            writeDeclaration(nodeRef.getInterfaceDeclaration(i));
             text.append('\n');
         }
-        for ( int i = 0; i < node.getFieldCount(); i++ ) {
-            WrlNodeField field = node.getField(i);
+        for ( int i = 0; i < nodeRef.getFieldCount(); i++ ) {
+            WrlNodeField field = nodeRef.getField(i);
             newLine();
             text.append(field.getName());
             if ( field.isMapped() ) {
@@ -222,9 +233,9 @@ public class WriterWrl {
             }
             text.append('\n');
         }
-        for ( int i = 0; i < node.getStatementCount(); i++ ) {
+        for ( int i = 0; i < nodeRef.getStatementCount(); i++ ) {
             newLine();
-            writeStatement(node.getStatement(i));
+            writeStatement(nodeRef.getStatement(i));
             text.append('\n');
         }
         indentation--;
@@ -232,25 +243,27 @@ public class WriterWrl {
         text.append('}');
     }
 
-    private void writePrototype(WrlPrototype prototype)
+    /// BORROW: `prototypeRef`: valid during the call.
+    private void writePrototype(WrlPrototype prototypeRef)
     {
-        WrlNodeType type = prototype.getNodeType();
-        text.append(prototype.isExternal() ? "EXTERNPROTO " : "PROTO ");
-        text.append(prototype.getName());
+        /// BORROW: result of `WrlPrototype.getNodeType`; valid in this method.
+        WrlNodeType typeRef = prototypeRef.getNodeType();
+        text.append(prototypeRef.isExternal() ? "EXTERNPROTO " : "PROTO ");
+        text.append(prototypeRef.getName());
         text.append(" [\n");
         indentation++;
-        for ( int i = 0; i < type.getDeclarationCount(); i++ ) {
+        for ( int i = 0; i < typeRef.getDeclarationCount(); i++ ) {
             newLine();
-            writeDeclaration(type.getDeclaration(i));
+            writeDeclaration(typeRef.getDeclaration(i));
             text.append('\n');
         }
         indentation--;
         newLine();
         text.append(']');
-        if ( prototype.isExternal() ) {
+        if ( prototypeRef.isExternal() ) {
             ArrayList<String> urls = new ArrayList<String>();
-            for ( int i = 0; i < prototype.getUrlCount(); i++ ) {
-                urls.add(prototype.getUrl(i));
+            for ( int i = 0; i < prototypeRef.getUrlCount(); i++ ) {
+                urls.add(prototypeRef.getUrl(i));
             }
             text.append(' ');
             writeValue(WrlFieldValue.ofStrings(WrlFieldTypeId.WRL_MFSTRING, urls));
@@ -258,9 +271,9 @@ public class WriterWrl {
         }
         text.append(" {\n");
         indentation++;
-        for ( int i = 0; i < prototype.getBodyStatementCount(); i++ ) {
+        for ( int i = 0; i < prototypeRef.getBodyStatementCount(); i++ ) {
             newLine();
-            writeStatement(prototype.getBodyStatement(i));
+            writeStatement(prototypeRef.getBodyStatement(i));
             text.append('\n');
         }
         indentation--;
@@ -268,16 +281,17 @@ public class WriterWrl {
         text.append('}');
     }
 
-    private void writeRoute(WrlRoute route)
+    /// BORROW: `routeRef`: valid during the call.
+    private void writeRoute(WrlRoute routeRef)
     {
         text.append("ROUTE ");
-        text.append(nameOf(route.getFromNode()));
+        text.append(nameOf(routeRef.getFromNode()));
         text.append('.');
-        text.append(route.getFromEvent());
+        text.append(routeRef.getFromEvent());
         text.append(" TO ");
-        text.append(nameOf(route.getToNode()));
+        text.append(nameOf(routeRef.getToNode()));
         text.append('.');
-        text.append(route.getToEvent());
+        text.append(routeRef.getToEvent());
     }
 
     private void writeDeclaration(WrlFieldDeclaration declaration)
@@ -427,9 +441,10 @@ public class WriterWrl {
     As the overload with significant digits, with the shortest texts (0).
     C++ port note: a default argument there
     */
-    public static boolean writeDocument(WrlDocument document, PersistenceElement target)
+    /// BORROW: `targetRef`: destination of the caller; valid during the write.
+    public static boolean writeDocument(WrlDocument document, PersistenceElement targetRef)
     {
-        return writeDocument(document, target, 0);
+        return writeDocument(document, targetRef, 0);
     }
 
     /**
@@ -437,9 +452,10 @@ public class WriterWrl {
     same number, else 1 to 17 digits
     @return true when every byte was written
     */
-    public static boolean writeDocument(WrlDocument document, PersistenceElement target, int significantDigits)
+    /// BORROW: `targetRef`: destination of the caller; valid during the write.
+    public static boolean writeDocument(WrlDocument document, PersistenceElement targetRef, int significantDigits)
     {
-        WriterWrl writer = new WriterWrl(target, significantDigits);
+        WriterWrl writer = new WriterWrl(targetRef, significantDigits);
         for ( int i = 0; i < document.getStatementCount(); i++ ) {
             writer.countStatementReferences(document.getStatement(i));
         }

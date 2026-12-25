@@ -23,22 +23,26 @@ public class CsgSolidBounds {
     final long used=operation==CsgOperation.DIFFERENCE ? 1 : count;
     GeometryBounds combined = new GeometryBounds();
     for (long i=0;i<used;++i) {
-        final CsgOperandView operand =expression.getOperand(i);
+        /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+        final CsgOperandView operandRef =expression.getOperand(i);
         GeometryBounds bounds = new GeometryBounds();
-        final CsgExpression child = operand == null ? null : operand.getChildExpression();
-        if (operand == null) bounds.setIndeterminate();
-        else if (child != null) {
+        /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+        final CsgExpression childRef = operandRef == null ? null : operandRef.getChildExpression();
+        if (operandRef == null) bounds.setIndeterminate();
+        else if (childRef != null) {
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
             Matrix4x4d[] forward = {new Matrix4x4d()};
+            /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
             Matrix4x4d[] inverse = {new Matrix4x4d()};
-            if (!operand.isStructuralTraversalSafe() || !child.isStructuralTraversalSafe()) bounds.setUnsupported();
-            else if (operand.queryAffinePlacement(forward,inverse)!=AffinePlacementStatus.Valid) bounds.setIndeterminate();
+            if (!operandRef.isStructuralTraversalSafe() || !childRef.isStructuralTraversalSafe()) bounds.setUnsupported();
+            else if (operandRef.queryAffinePlacement(forward,inverse)!=AffinePlacementStatus.Valid) bounds.setIndeterminate();
             else {
                 GeometryBounds local = new GeometryBounds();
-                queryExpression(child,path,local);
+                queryExpression(childRef,path,local);
                 bounds=local.transformed(forward[0]);
             }
         }
-        else operand.getSolidBounds(bounds);
+        else operandRef.getSolidBounds(bounds);
         if (i==0) combined=bounds;
         else combined=operation==CsgOperation.UNION ? combined.enclosing(bounds) : combined.intersecting(bounds);
     }

@@ -240,6 +240,7 @@ public class Cone extends Solid {
     @param inOutRay
     @return true if given ray intersects current Cone
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inOutRay) {
         RayHit hit = new RayHit();
@@ -287,8 +288,9 @@ public class Cone extends Solid {
     The normal always points out of the solid, also in the hits of the rays
     which start inside it.
     */
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef)
     {
         if ( !(height > 0) || !(bottomRadius >= 0) || !(topRadius >= 0) ) {
             return false;
@@ -300,44 +302,45 @@ public class Cone extends Solid {
         if ( t >= NO_HIT ) {
             return false;
         }
-        if ( outHit == null ) {
+        if ( outHitRef == null ) {
             return true;
         }
-        if ( !outHit.needsAnySurfaceData() && !outHit.shouldStoreRay() ) {
-            outHit.setHitDistance(t);
+        if ( !outHitRef.needsAnySurfaceData() && !outHitRef.shouldStoreRay() ) {
+            outHitRef.setHitDistance(t);
             return true;
         }
-        outHit.setRay(inOutRay.withT(t));
-        if ( outHit.needsAnySurfaceData() ) {
-            setHitData(inOutRay, t, part[0], outHit);
+        outHitRef.setRay(inOutRay.withT(t));
+        if ( outHitRef.needsAnySurfaceData() ) {
+            setHitData(inOutRay, t, part[0], outHitRef);
         }
         return true;
     }
 
     /** Data of the point at distance `t` of the ray, which is on `part` */
-    private void setHitData(Ray ray, double t, int part, RayHit outHit)
+    /// BORROW: `outHitRef`: valid during the call.
+    private void setHitData(Ray ray, double t, int part, RayHit outHitRef)
     {
         double x = ray.getOrigin().x() + ray.getDirection().x()*t;
         double y = ray.getOrigin().y() + ray.getDirection().y()*t;
         double z = ray.getOrigin().z() + ray.getDirection().z()*t;
         if ( part == PART_BOTTOM ) {
-            outHit.setPoint(new Vector3Dd(x, y, 0));
-            outHit.setNormal(new Vector3Dd(0, 0, -1));
+            outHitRef.setPoint(new Vector3Dd(x, y, 0));
+            outHitRef.setNormal(new Vector3Dd(0, 0, -1));
         }
         else if ( part == PART_TOP ) {
-            outHit.setPoint(new Vector3Dd(x, y, height));
-            outHit.setNormal(new Vector3Dd(0, 0, 1));
+            outHitRef.setPoint(new Vector3Dd(x, y, height));
+            outHitRef.setNormal(new Vector3Dd(0, 0, 1));
         }
         else {
             double slope = (topRadius - bottomRadius) / height;
-            outHit.setPoint(new Vector3Dd(x, y, z));
-            outHit.setNormal(
+            outHitRef.setPoint(new Vector3Dd(x, y, z));
+            outHitRef.setNormal(
                 new Vector3Dd(x, y, -slope*(bottomRadius + slope*z)).normalized());
         }
-        outHit.setTangent(new Vector3Dd(0, 0, 0));
-        outHit.setU(0);
-        outHit.setV(0);
-        outHit.setMaterialIndex(-1);
+        outHitRef.setTangent(new Vector3Dd(0, 0, 0));
+        outHitRef.setU(0);
+        outHitRef.setV(0);
+        outHitRef.setMaterialIndex(-1);
     }
 
     /**
@@ -393,13 +396,14 @@ public class Cone extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double inT, 
-                                  RayHit outData)
+                                  RayHit outDataRef)
     {
-        if ( outData == null ) {
+        if ( outDataRef == null ) {
             return;
         }
         // The distance may be that of any surface that the ray crosses, not
@@ -412,7 +416,7 @@ public class Cone extends Solid {
         RayHit hit = new RayHit();
         hit.setRay(inRay.withT(inT));
         setHitData(inRay, inT, part[0], hit);
-        outData.clone(hit);
+        outDataRef.clone(hit);
     }
 
     /**
@@ -469,11 +473,12 @@ public class Cone extends Solid {
 
     /**
     Point and normal of the hit at `t` on the given part, marked as
-    available in `hit`.
+    available in `hitRef`.
     */
-    private void fillSurfaceData(Ray ray, double t, int part, RayHit hit)
+    /// BORROW: `hitRef`: valid during the call.
+    private void fillSurfaceData(Ray ray, double t, int part, RayHit hitRef)
     {
-        hit.beginDetailEvaluation();
+        hitRef.beginDetailEvaluation();
         Vector3Dd p = ray.getOrigin().add(ray.getDirection().multiply(t));
         Vector3Dd normal;
         if ( part == PART_BOTTOM ) {
@@ -489,14 +494,14 @@ public class Cone extends Solid {
             normal = new Vector3Dd(p.x(), p.y(),
                 -slope*(bottomRadius + slope*p.z()));
         }
-        if ( hit.needsPoint() ) {
-            hit.setPoint(p);
-            hit.markDetailAvailable(RayHit.DETAIL_POINT);
+        if ( hitRef.needsPoint() ) {
+            hitRef.setPoint(p);
+            hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
         // The apex has no normal
-        if ( hit.needsNormal() && normal.length() > 0 ) {
-            hit.setNormal(normal.normalized());
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if ( hitRef.needsNormal() && normal.length() > 0 ) {
+            hitRef.setNormal(normal.normalized());
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 
@@ -632,10 +637,11 @@ public class Cone extends Solid {
     /**
     Parameters of the hits of the line of the ray with the parts that are
     present, sorted and without repetitions.
-    @param hits receives them, with room for 4
+    @param hitsRef receives them, with room for 4
     @return how many there are, at most 4
     */
-    private int surfaceHits(Ray ray, double[] hits)
+    /// BORROW: `hitsRef`: valid during the call.
+    private int surfaceHits(Ray ray, double[] hitsRef)
     {
         final double infinity = Double.POSITIVE_INFINITY;
         double oz = ray.getOrigin().z();
@@ -675,7 +681,7 @@ public class Cone extends Solid {
                 double z = oz + dz*roots[i];
                 if ( z >= 0 && z <= height && roots[i] > -infinity &&
                      roots[i] < infinity ) {
-                    hits[count++] = roots[i];
+                    hitsRef[count++] = roots[i];
                 }
             }
         }
@@ -691,29 +697,29 @@ public class Cone extends Solid {
             double x = ray.getOrigin().x() + ray.getDirection().x()*t;
             double y = ray.getOrigin().y() + ray.getDirection().y()*t;
             if ( VSDK.square(x) + VSDK.square(y) <= VSDK.square(caps[i][2]) ) {
-                hits[count++] = t;
+                hitsRef[count++] = t;
             }
         }
 
         // Insertion sort, dropping repeated parameters (a rim hit twice)
         int unique = 0;
         for ( int i = 0; i < count; i++ ) {
-            double t = hits[i];
+            double t = hitsRef[i];
             int j = unique;
             boolean repeated = false;
             for ( int k = 0; k < unique; k++ ) {
-                if ( hits[k] == t ) {
+                if ( hitsRef[k] == t ) {
                     repeated = true;
                 }
             }
             if ( repeated ) {
                 continue;
             }
-            while ( j > 0 && hits[j - 1] > t ) {
-                hits[j] = hits[j - 1];
+            while ( j > 0 && hitsRef[j - 1] > t ) {
+                hitsRef[j] = hitsRef[j - 1];
                 j--;
             }
-            hits[j] = t;
+            hitsRef[j] = t;
             unique++;
         }
         return unique;
@@ -776,15 +782,16 @@ public class Cone extends Solid {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
     public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query,
-        RayHit result, RayBoundary boundary)
+        RayHit resultRef, RayBoundary boundaryRef)
     {
-        if ( result != null ) {
-            result.clear();
+        if ( resultRef != null ) {
+            resultRef.clear();
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary());
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary());
         }
         RayFirstHitStatus invalid = validateQuery(ray, query);
         if ( invalid != null ) {
@@ -799,29 +806,30 @@ public class Cone extends Solid {
         if ( t >= NO_HIT || t > query.getMaxT() ) {
             return RayFirstHitStatus.Miss;
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary(t, this));
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary(t, this));
         }
-        if ( result != null ) {
-            result.setHitDistance(t);
-            if ( result.shouldStoreRay() ) {
-                result.setRay(ray.withT(t));
+        if ( resultRef != null ) {
+            resultRef.setHitDistance(t);
+            if ( resultRef.shouldStoreRay() ) {
+                resultRef.setRay(ray.withT(t));
             }
-            if ( result.needsAnySurfaceData() ) {
-                fillSurfaceData(ray, t, part[0], result);
+            if ( resultRef.needsAnySurfaceData() ) {
+                fillSurfaceData(ray, t, part[0], resultRef);
             }
         }
         return RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary,
-        RayHit hit)
+        RayHit hitRef)
     {
-        if ( hit != null ) {
-            hit.clear();
+        if ( hitRef != null ) {
+            hitRef.clear();
         }
-        if ( hit == null || boundary.getGeometry() != this ||
+        if ( hitRef == null || boundary.getGeometry() != this ||
              !Double.isFinite(boundary.getT()) ) {
             return RayFirstHitStatus.InvalidInput;
         }
@@ -839,14 +847,14 @@ public class Cone extends Solid {
         if ( t != boundary.getT() ) {
             return RayFirstHitStatus.Miss;
         }
-        hit.setHitDistance(t);
-        if ( hit.shouldStoreRay() ) {
-            hit.setRay(ray.withT(t));
+        hitRef.setHitDistance(t);
+        if ( hitRef.shouldStoreRay() ) {
+            hitRef.setRay(ray.withT(t));
         }
-        fillSurfaceData(ray, t, part[0], hit);
-        if ( boundary.isNormalReversed() && hit.needsNormal() &&
-             (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0 ) {
-            hit.setNormal(hit.getNormal().multiply(-1));
+        fillSurfaceData(ray, t, part[0], hitRef);
+        if ( boundary.isNormalReversed() && hitRef.needsNormal() &&
+             (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0 ) {
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         }
         return RayFirstHitStatus.Hit;
     }
@@ -934,6 +942,7 @@ public class Cone extends Solid {
         result.setFinite(new Vector3Dd(-r,-r,0), new Vector3Dd(r,r,height));
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
@@ -956,6 +965,8 @@ public class Cone extends Solid {
     @return a new boundary representation of the cone with the default
     divisions
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -970,6 +981,7 @@ public class Cone extends Solid {
     @param heightDivisions vertical subdivisions (at least 1)
     @return a new boundary representation of the cone
     */
+    /// OWN (return): new object; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(
         int circumferenceDivisions, int heightDivisions)
     {
@@ -1029,6 +1041,7 @@ public class Cone extends Solid {
     @param withCaps true for the parts of the cone, false for its side only
     @return a new boundary representation of the cone
     */
+    /// OWN (return): new object; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(
         int circumferenceDivisions, int heightDivisions, boolean withCaps)
     {
@@ -1062,10 +1075,11 @@ public class Cone extends Solid {
     towards a new vertex at (0, 0, `apexZ`); the face keeps one of the
     triangles.
     */
-    private static void closeFaceToApex(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: solid of the caller, read or edited in place.
+    private static void closeFaceToApex(PolyhedralBoundedSolid solidRef,
         int faceId, double apexZ)
     {
-        Tube.splitFaceIntoFan(solid, faceId, new Vector3Dd(0.0, 0.0, apexZ));
+        Tube.splitFaceIntoFan(solidRef, faceId, new Vector3Dd(0.0, 0.0, apexZ));
     }
 
     /**
@@ -1074,6 +1088,7 @@ public class Cone extends Solid {
     cylinder is built upon a circular lamina base and an extrusion
     (translational sweep) operation. The cone case is done manually.
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid(int nsides,
         int heightDivisions)
     {
@@ -1083,6 +1098,7 @@ public class Cone extends Solid {
         // The only disk of a cone with its apex below is the one at the top
         double diskRadius = hasApex && apexIsBelow ? topRadius : bottomRadius;
         double diskZ = hasApex && apexIsBelow ? height : 0.0;
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid;
         Matrix4x4d T, S, M;
 
@@ -1136,8 +1152,10 @@ public class Cone extends Solid {
     Open lamina of the lateral surface (see `exportToPolyhedralBoundedSolid`
     with `withCaps` false).
     */
+    /// OWN (return): new object; the caller holds it.
     private PolyhedralBoundedSolid buildOpenLamina(int nsides)
     {
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid;
         int k;
 
@@ -1166,11 +1184,13 @@ public class Cone extends Solid {
             nsides, true);
         double scale = topRadius / bottomRadius;
         for ( k = 0; k < nsides; k++ ) {
-            _PolyhedralBoundedSolidVertex bottom = solid.findVertex(k + 1);
-            _PolyhedralBoundedSolidVertex top =
+            /// BORROW: result of `PolyhedralBoundedSolid.findVertex`; valid in this method.
+            _PolyhedralBoundedSolidVertex bottomRef = solid.findVertex(k + 1);
+            /// BORROW: result of `PolyhedralBoundedSolid.findVertex`; valid in this method.
+            _PolyhedralBoundedSolidVertex topRef =
                 solid.findVertex(nsides + 1 + ((nsides - k) % nsides));
-            top.setPosition(new Vector3Dd(bottom.getPosition().x() * scale,
-                bottom.getPosition().y() * scale, height));
+            topRef.setPosition(new Vector3Dd(bottomRef.getPosition().x() * scale,
+                bottomRef.getPosition().y() * scale, height));
         }
         PolyhedralBoundedSolidValidationEngine.validateIntermediate(solid, false);
         return solid;
@@ -1181,11 +1201,13 @@ public class Cone extends Solid {
     whose rim is at the end without disk (see
     `exportToPolyhedralBoundedSolid`).
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildCupLamina(int nsides, boolean bottomDisk)
     {
         double rimRadius = bottomDisk ? topRadius : bottomRadius;
         double rimZ = bottomDisk ? height : 0.0;
         double diskRadius = bottomDisk ? bottomRadius : topRadius;
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
                 0.0, 0.0, rimRadius, rimZ, nsides);
@@ -1211,12 +1233,14 @@ public class Cone extends Solid {
     Circular laminae of the disks, one shell each, in a new solid (empty
     without disks).
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildDiskLaminae(int nsides,
         boolean bottomDisk, boolean topDisk)
     {
         if ( !bottomDisk && !topDisk ) {
             return new PolyhedralBoundedSolid();
         }
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid =
             PolyhedralBoundedSolidEulerConstructions.createCircularLamina(
                 0.0, 0.0, bottomDisk ? bottomRadius : topRadius,

@@ -16,56 +16,64 @@ public class _PolyhedralBoundedSolidFaceValidator
     {
     }
 
+    /// BORROW: `faceRef`: valid during the call.
     public static boolean isSurfaceDegenerate(
-        _PolyhedralBoundedSolidFace face)
+        _PolyhedralBoundedSolidFace faceRef)
     {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
-            PolyhedralBoundedSolidNumericPolicy.forFace(face);
+            PolyhedralBoundedSolidNumericPolicy.forFace(faceRef);
         ArrayList<Vector3Dd> points =
-            PolyhedralBoundedSolidGeometricValidator.extractPointsFromFace(face);
+            PolyhedralBoundedSolidGeometricValidator.extractPointsFromFace(faceRef);
         if ( points == null ||
              !PolyhedralBoundedSolidGeometricValidator
                  .validateFacePointsAreCoplanar(points, numericContext) ) {
             return true;
         }
-        if ( faceArea(face) <= numericContext.bigEpsilon() *
+        if ( faceArea(faceRef) <= numericContext.bigEpsilon() *
              numericContext.bigEpsilon() ) {
             return true;
         }
-        return hasCloseNonAdjacentEdges(face, numericContext);
+        return hasCloseNonAdjacentEdges(faceRef, numericContext);
     }
 
-    public static double faceArea(_PolyhedralBoundedSolidFace face)
+    /// BORROW: `faceRef`: valid during the call.
+    public static double faceArea(_PolyhedralBoundedSolidFace faceRef)
     {
         double area = 0.0;
-        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
-            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
-            if ( he == null ) {
+        for ( int i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(i);
+            /// BORROW: `nextRef`, result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`;
+            /// valid in this method.
+            _PolyhedralBoundedSolidHalfEdge heRef = loopRef.getBoundaryStartHalfEdge();
+            if ( heRef == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge start = he;
+            /// BORROW: `heRef`; valid in this method.
+            _PolyhedralBoundedSolidHalfEdge startRef = heRef;
             Vector3Dd vectorArea = new Vector3Dd();
             do {
-                _PolyhedralBoundedSolidHalfEdge next = he.next();
-                if ( next == null ) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge nextRef = heRef.next();
+                if ( nextRef == null ) {
                     break;
                 }
                 vectorArea = vectorArea.add(
-                    he.getStartingVertex().getPosition().crossProduct(
-                        next.getStartingVertex().getPosition()));
-                he = next;
-            } while ( he != start );
+                    heRef.getStartingVertex().getPosition().crossProduct(
+                        nextRef.getStartingVertex().getPosition()));
+                heRef = nextRef;
+            } while ( heRef != startRef );
             area += 0.5 * vectorArea.length();
         }
         return area;
     }
 
+    /// BORROW: `faceRef`: valid during the call.
     public static boolean hasCloseNonAdjacentEdges(
-        _PolyhedralBoundedSolidFace face,
+        _PolyhedralBoundedSolidFace faceRef,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext)
     {
-        ArrayList<FaceSegment> segments = collectFaceSegments(face);
+        ArrayList<FaceSegment> segments = collectFaceSegments(faceRef);
         double tolerance = Math.max(numericContext.bigEpsilon() * 10.0,
             numericContext.modelScale() * 1.0e-5);
         for ( int i = 0; i < segments.size(); i++ ) {
@@ -84,26 +92,32 @@ public class _PolyhedralBoundedSolidFaceValidator
         return false;
     }
 
+    /// BORROW: `faceRef`: valid during the call.
     private static ArrayList<FaceSegment> collectFaceSegments(
-        _PolyhedralBoundedSolidFace face)
+        _PolyhedralBoundedSolidFace faceRef)
     {
         ArrayList<FaceSegment> segments = new ArrayList<FaceSegment>();
-        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
-            _PolyhedralBoundedSolidHalfEdge he = loop.getBoundaryStartHalfEdge();
-            if ( he == null ) {
+        for ( int i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(i);
+            /// BORROW: `nextRef`, result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`;
+            /// valid in this method.
+            _PolyhedralBoundedSolidHalfEdge heRef = loopRef.getBoundaryStartHalfEdge();
+            if ( heRef == null ) {
                 continue;
             }
-            _PolyhedralBoundedSolidHalfEdge start = he;
+            /// BORROW: `heRef`; valid in this method.
+            _PolyhedralBoundedSolidHalfEdge startRef = heRef;
             do {
-                _PolyhedralBoundedSolidHalfEdge next = he.next();
-                if ( next == null ) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this method.
+                _PolyhedralBoundedSolidHalfEdge nextRef = heRef.next();
+                if ( nextRef == null ) {
                     break;
                 }
-                segments.add(new FaceSegment(he.getStartingVertex().getPosition(),
-                    next.getStartingVertex().getPosition()));
-                he = next;
-            } while ( he != start );
+                segments.add(new FaceSegment(heRef.getStartingVertex().getPosition(),
+                    nextRef.getStartingVertex().getPosition()));
+                heRef = nextRef;
+            } while ( heRef != startRef );
         }
         return segments;
     }

@@ -100,28 +100,31 @@ public class DoomMapLinePicker
     }
 
     /**
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the nearest line to the pointer, or null when none is near
     */
-    public DoomMapLinePick pick(Camera camera, double x, double y)
+    /// BORROW: `cameraRef`: valid during the call.
+    public DoomMapLinePick pick(Camera cameraRef, double x, double y)
     {
-        return pickWith(camera, x, y, PREFERENCE);
+        return pickWith(cameraRef, x, y, PREFERENCE);
     }
 
     /**
     As pick, but an edge of the model is picked only where no line of the map is near
     */
-    public DoomMapLinePick pickSide(Camera camera, double x, double y)
+    /// BORROW: `cameraRef`: valid during the call.
+    public DoomMapLinePick pickSide(Camera cameraRef, double x, double y)
     {
-        return pickWith(camera, x, y, GRAVITY);
+        return pickWith(cameraRef, x, y, GRAVITY);
     }
 
-    private DoomMapLinePick pickWith(Camera camera, double x, double y, double preference)
+    /// BORROW: `cameraRef`: valid during the call.
+    private DoomMapLinePick pickWith(Camera cameraRef, double x, double y, double preference)
     {
-        camera.updateVectors();
-        final CameraRaySampler sampler = new CameraRaySampler(camera);
+        cameraRef.updateVectors();
+        final CameraRaySampler sampler = new CameraRaySampler(cameraRef);
         final Ray ray = sampler.generateRay(x, y);
         DoomMapLinePick picked = null;
         double nearest = GRAVITY;

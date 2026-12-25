@@ -61,14 +61,14 @@ class ImagePersistenceTest
     private static String rgb(RGBImageUncompressed image, int x, int y)
     {
         RGBPixel p = image.getPixelRgb(x, y);
-        return (p.r & 0xff) + " " + (p.g & 0xff) + " " + (p.b & 0xff);
+        return (p.getR() & 0xff) + " " + (p.getG() & 0xff) + " " + (p.getB() & 0xff);
     }
 
     private static String rgba(RGBAImageUncompressed image, int x, int y)
     {
         RGBAPixel p = new RGBAPixel();
         image.getPixelRgba(x, y, p);
-        return (p.r & 0xff) + " " + (p.g & 0xff) + " " + (p.b & 0xff) + " " + (p.a & 0xff);
+        return (p.getR() & 0xff) + " " + (p.getG() & 0xff) + " " + (p.getB() & 0xff) + " " + (p.getA() & 0xff);
     }
 
     /// A targa header: no identification text unless given, no color map

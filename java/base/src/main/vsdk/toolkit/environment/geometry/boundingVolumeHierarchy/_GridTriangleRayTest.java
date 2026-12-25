@@ -18,7 +18,7 @@ class _GridTriangleRayTest implements PrimitiveRayTest {
     private final double[] u = new double[1];
     private final double[] v = new double[1];
 
-    int best;
+    private int best;
     private double bestU;
     private double bestV;
 
@@ -43,8 +43,9 @@ class _GridTriangleRayTest implements PrimitiveRayTest {
         bestV = 0;
     }
 
+    /// BORROW: `hitTRef`: valid during the call.
     @Override
-    public boolean test(int primitive, double minimumT, double maximumT, double[] hitT)
+    public boolean test(int primitive, double minimumT, double maximumT, double[] hitTRef)
     {
         if ( !TriangleAccelerationStructure.testTriangle(ray, positions, indexes, primitive, rayParameter, u, v) ) {
             return false;
@@ -58,7 +59,7 @@ class _GridTriangleRayTest implements PrimitiveRayTest {
         best = primitive;
         bestU = u[0];
         bestV = v[0];
-        hitT[0] = rayParameter[0];
+        hitTRef[0] = rayParameter[0];
         return true;
     }
 

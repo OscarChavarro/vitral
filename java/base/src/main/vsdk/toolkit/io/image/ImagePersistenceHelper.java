@@ -61,53 +61,63 @@ public abstract class ImagePersistenceHelper extends  FilePersistenceElement
         return false;
     }
 
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed importRGB(File inImageFd) throws ImageNotRecognizedException, Exception
     {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed importRGB(InputStream is) throws ImageNotRecognizedException, Exception
     {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public RGBAImageUncompressed importRGBA(InputStream is) throws ImageNotRecognizedException, Exception
     {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public RGBAImageUncompressed importRGBA(File inImageFd) throws ImageNotRecognizedException, Exception
     {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public IndexedColorImageUncompressed importIndexedColor(File inImageFd) throws ImageNotRecognizedException, Exception
     {
         throw new ImageNotRecognizedException("Not implemented in helper", null);
     }
 
-    public boolean exportGIF(File fd, Image img) {
+    /// BORROW: `imgRef`: valid during the call.
+    public boolean exportGIF(File fd, Image imgRef) {
         return false;
     }
 
-    public void exportJPG(OutputStream os, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public void exportJPG(OutputStream os, Image imgRef)
         throws Exception
     {
         throw new Exception("No helper supported");
     }
 
-    public boolean exportPNG(File fd, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public boolean exportPNG(File fd, Image imgRef)
     {
         return false;
     }
 
-    public void exportPNG_24bitRgb(OutputStream os, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public void exportPNG_24bitRgb(OutputStream os, Image imgRef)
         throws Exception
     {
         throw new Exception("No helper supported");
     }
 
-    public void exportPNG(OutputStream os, Image img)
+    /// BORROW: `imgRef`: valid during the call.
+    public void exportPNG(OutputStream os, Image imgRef)
         throws Exception
     {
         throw new Exception("No helper supported");

@@ -23,6 +23,7 @@ public class MidiPlayer
     private final int[] volumes;
     private final int[] pans;
     private final boolean[] audible;
+    /// OWN: part of this object; released with it, or in `MidiPlayer.setOutput`.
     private MidiEngine engine;
     private MidiPlayerState state;
     /// The second where it plays from when it does not play

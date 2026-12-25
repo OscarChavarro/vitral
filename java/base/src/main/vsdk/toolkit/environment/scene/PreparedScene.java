@@ -35,6 +35,8 @@ public final class PreparedScene {
     private int[] firstMaterialIndices;
     private int numberOfPrimitives; // Rows used of the arrays above
     private SceneIndexMethod indexMethod;
+    /// OWN: part of this object; released with it, or in `PreparedScene.buildGridIndex`,
+    /// `PreparedScene.buildIndex`.
     private SpatialIndex index; // Null for BRUTE_FORCE, which needs none
     private int[] unboundedPrimitives; // Out of a VOXEL_GRID: tested first
 
@@ -55,13 +57,14 @@ public final class PreparedScene {
 
     /**
     @param type tag of the integrator for the kind of primitive
-    @param box minimum x, y, z and maximum x, y, z of a box that contains
+    @param boxRef minimum x, y, z and maximum x, y, z of a box that contains
     every hit the exact test may accept, or null when it is not bounded
     @param firstMaterialIndex material index of the primitive, or the first
     one when it has several
     @return the index of the primitive
     */
-    public int addPrimitive(int type, double[] box, int firstMaterialIndex)
+    /// BORROW: `boxRef`: valid during the call.
+    public int addPrimitive(int type, double[] boxRef, int firstMaterialIndex)
     {
         if ( numberOfPrimitives == types.length ) {
             final int capacity = numberOfPrimitives > 0 ? 2 * numberOfPrimitives : 16;
@@ -71,9 +74,9 @@ public final class PreparedScene {
             firstMaterialIndices = Arrays.copyOf(firstMaterialIndices, capacity);
         }
         for ( int i = 0; i < 6; i++ ) {
-            bounds[6 * numberOfPrimitives + i] = box != null ? box[i] : 0.0;
+            bounds[6 * numberOfPrimitives + i] = boxRef != null ? boxRef[i] : 0.0;
         }
-        bounded[numberOfPrimitives] = box != null;
+        bounded[numberOfPrimitives] = boxRef != null;
         types[numberOfPrimitives] = type;
         firstMaterialIndices[numberOfPrimitives] = firstMaterialIndex;
         numberOfPrimitives++;
@@ -208,6 +211,7 @@ public final class PreparedScene {
     }
 
     /** @return a copy of the six values of the box; zeros when it is not bounded */
+    /// BORROW (return): element of a list of this object.
     public double[] getBounds(int primitive)
     {
         return Arrays.copyOfRange(bounds, 6 * primitive, 6 * primitive + 6);
@@ -218,6 +222,7 @@ public final class PreparedScene {
         return indexMethod;
     }
 
+    /// BORROW (return): attribute `index`.
     public SpatialIndex getIndex()
     {
         return index;

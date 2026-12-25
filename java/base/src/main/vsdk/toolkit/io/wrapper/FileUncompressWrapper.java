@@ -15,6 +15,7 @@ POSIX shell, with the name of the file quoted.
 */
 public class FileUncompressWrapper {
     /// Extension, program that reads and program that writes
+    /// BORROW: constant.
     private static final String[][] COMPRESSORS = {
         {".gz", "gunzip", "gzip"},
         {".Z", "uncompress", "compress"},
@@ -24,17 +25,20 @@ public class FileUncompressWrapper {
 
     /**
     @param fileName name of the file, or `|command`
-    @param isPipe if not null, its first element is set to 1 when the stream
+    @param isPipeRef if not null, its first element is set to 1 when the stream
     is the output of a program, and to 0 otherwise
     @return the stream, or null if it can not be opened
     */
-    public static InputStream openInputStreamCompressWrapper(String fileName, int[] isPipe) {
-        setPipeFlag(isPipe, false);
+    /// BORROW: `isPipeRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static InputStream openInputStreamCompressWrapper(String fileName, int[] isPipeRef) {
+        setPipeFlag(isPipeRef, false);
         if ( isInvalidFileName(fileName) ) {
             return null;
         }
 
         String command = pipeCommand(fileName, StreamOpenMode.READ);
+        /// OWN: returned to the caller.
         InputStream stream = null;
         if ( command != null ) {
             stream = openPipeInputStream(command);
@@ -55,23 +59,26 @@ public class FileUncompressWrapper {
             reportOpenFailure(fileName, "reading");
             return null;
         }
-        setPipeFlag(isPipe, command != null);
+        setPipeFlag(isPipeRef, command != null);
         return stream;
     }
 
     /**
     @param fileName name of the file, or `|command`
-    @param isPipe if not null, its first element is set to 1 when the stream
+    @param isPipeRef if not null, its first element is set to 1 when the stream
     is the input of a program, and to 0 otherwise
     @return the stream, or null if it can not be opened
     */
-    public static OutputStream openOutputStreamCompressWrapper(String fileName, int[] isPipe) {
-        setPipeFlag(isPipe, false);
+    /// BORROW: `isPipeRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static OutputStream openOutputStreamCompressWrapper(String fileName, int[] isPipeRef) {
+        setPipeFlag(isPipeRef, false);
         if ( isInvalidFileName(fileName) ) {
             return null;
         }
 
         String command = pipeCommand(fileName, StreamOpenMode.WRITE);
+        /// OWN: returned to the caller.
         OutputStream stream = null;
         if ( command != null ) {
             stream = openPipeOutputStream(command);
@@ -89,10 +96,11 @@ public class FileUncompressWrapper {
             reportOpenFailure(fileName, "writing");
             return null;
         }
-        setPipeFlag(isPipe, command != null);
+        setPipeFlag(isPipeRef, command != null);
         return stream;
     }
 
+    /// OWN: `stream`: released by the callee.
     public static void closeInputStream(InputStream stream) {
         if ( stream == null ) {
             return;
@@ -104,6 +112,7 @@ public class FileUncompressWrapper {
         }
     }
 
+    /// OWN: `stream`: released by the callee.
     public static void closeOutputStream(OutputStream stream) {
         if ( stream == null ) {
             return;
@@ -115,9 +124,10 @@ public class FileUncompressWrapper {
         }
     }
 
-    private static void setPipeFlag(int[] isPipe, boolean pipe) {
-        if ( isPipe != null && isPipe.length > 0 ) {
-            isPipe[0] = pipe ? 1 : 0;
+    /// BORROW: `isPipeRef`: valid during the call.
+    private static void setPipeFlag(int[] isPipeRef, boolean pipe) {
+        if ( isPipeRef != null && isPipeRef.length > 0 ) {
+            isPipeRef[0] = pipe ? 1 : 0;
         }
     }
 
@@ -154,7 +164,9 @@ public class FileUncompressWrapper {
         return "'" + text.replace("'", "'\\''") + "'";
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static InputStream openPipeInputStream(String command) {
+        /// OWN: used only in this method, returned to the caller.
         PipeInputStream pipeStream = new PipeInputStream(command);
         if ( !pipeStream.isOpen() ) {
             return null;
@@ -162,7 +174,9 @@ public class FileUncompressWrapper {
         return pipeStream;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static OutputStream openPipeOutputStream(String command) {
+        /// OWN: used only in this method, returned to the caller.
         PipeOutputStream pipeStream = new PipeOutputStream(command);
         if ( !pipeStream.isOpen() ) {
             return null;

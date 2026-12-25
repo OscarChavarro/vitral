@@ -52,8 +52,10 @@ public class CsgPointEvidence {
     public boolean isEquivalence() { return equivalence; }
     public CsgPointWitness getEquivalentPath() { return equivalentPath; }
 
-    public boolean prepend(CsgOperandView operand)
-    { return path.prepend(operand) && (!equivalence || equivalentPath.prepend(operand)); }
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of this
+    /// evidence; the expression must outlive it.
+    public boolean prepend(CsgOperandView operandRef)
+    { return path.prepend(operandRef) && (!equivalence || equivalentPath.prepend(operandRef)); }
 
     public void reverseOrientation()
     { path.reverseOrientation(); if (equivalence) equivalentPath.reverseOrientation(); }

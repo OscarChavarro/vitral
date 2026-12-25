@@ -77,6 +77,7 @@ public class ParallelHiddenLineRenderer
     private static final int MINIMUM_EDGES_PER_BLOCK = 16;
 
     private final int numberOfThreads;
+    /// OWN: part of this object; released with it, or in `ParallelHiddenLineRenderer.dispose`.
     private ExecutorService executorService;
     /// Edges per block, or 0 to choose them from the scene
     private int edgesPerBlock;
@@ -200,15 +201,21 @@ public class ParallelHiddenLineRenderer
     of lines of the bodies as seen by the camera, appended to the given
     buffers.
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner).
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner).
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner).
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner).
     public void executeAppelAlgorithm(
         List<SimpleBody> inSimpleBodyArray,
-        Camera inCamera,
-        Calligraphic2DBuffer outVisibleContourLineSet,
-        Calligraphic2DBuffer outVisibleNonContourLineSet,
-        Calligraphic2DBuffer outHiddenLineSet)
+        Camera inCameraRef,
+        Calligraphic2DBuffer outVisibleContourLineSetRef,
+        Calligraphic2DBuffer outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer outHiddenLineSetRef)
     {
-        execute(inSimpleBodyArray, inCamera, outVisibleContourLineSet,
-            outVisibleNonContourLineSet, outHiddenLineSet, false,
+        execute(inSimpleBodyArray, inCameraRef, outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef, outHiddenLineSetRef, false,
             null, null, null);
     }
 
@@ -217,12 +224,18 @@ public class ParallelHiddenLineRenderer
     are not edges of the solids, hidden by them; they are processed on the
     caller's thread, after the edges.
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner).
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner).
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner).
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner).
     public void executeAppelAlgorithm(
         List<SimpleBody> inSimpleBodyArray,
-        Camera inCamera,
-        Calligraphic2DBuffer outVisibleContourLineSet,
-        Calligraphic2DBuffer outVisibleNonContourLineSet,
-        Calligraphic2DBuffer outHiddenLineSet,
+        Camera inCameraRef,
+        Calligraphic2DBuffer outVisibleContourLineSetRef,
+        Calligraphic2DBuffer outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer outHiddenLineSetRef,
         List<Calligraphic3DBuffer> inFreeLineSets,
         List<Calligraphic2DBuffer> outVisibleFreeLineSets,
         List<Calligraphic2DBuffer> outHiddenFreeLineSets)
@@ -231,8 +244,8 @@ public class ParallelHiddenLineRenderer
              outHiddenFreeLineSets == null ) {
             throw new IllegalArgumentException("Null free line sets");
         }
-        execute(inSimpleBodyArray, inCamera, outVisibleContourLineSet,
-            outVisibleNonContourLineSet, outHiddenLineSet, false,
+        execute(inSimpleBodyArray, inCameraRef, outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef, outHiddenLineSetRef, false,
             inFreeLineSets, outVisibleFreeLineSets, outHiddenFreeLineSets);
     }
 
@@ -241,34 +254,48 @@ public class ParallelHiddenLineRenderer
     @return the diagnostics of every edge, in the order of the serial
     renderer
     */
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner).
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner).
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner).
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner).
     public HiddenLineRenderer.AppelAlgorithmDump
     executeAppelAlgorithmWithDiagnostics(
         List<SimpleBody> inSimpleBodyArray,
-        Camera inCamera,
-        Calligraphic2DBuffer outVisibleContourLineSet,
-        Calligraphic2DBuffer outVisibleNonContourLineSet,
-        Calligraphic2DBuffer outHiddenLineSet)
+        Camera inCameraRef,
+        Calligraphic2DBuffer outVisibleContourLineSetRef,
+        Calligraphic2DBuffer outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer outHiddenLineSetRef)
     {
-        return execute(inSimpleBodyArray, inCamera, outVisibleContourLineSet,
-            outVisibleNonContourLineSet, outHiddenLineSet, true,
+        return execute(inSimpleBodyArray, inCameraRef, outVisibleContourLineSetRef,
+            outVisibleNonContourLineSetRef, outHiddenLineSetRef, true,
             null, null, null);
     }
 
+    /// BORROW: `inCameraRef`: kept in attribute `cameraRef` (see its owner).
+    /// BORROW: `outVisibleContourLineSetRef`: kept in attribute `visibleContourLinesRef` (see its
+    /// owner).
+    /// BORROW: `outVisibleNonContourLineSetRef`: kept in attribute `visibleNonContourLinesRef` (see
+    /// its owner).
+    /// BORROW: `outHiddenLineSetRef`: kept in attribute `hiddenLinesRef` (see its owner).
+    /// BORROW: `inFreeLineSetsRef`, `outVisibleFreeLineSetsRef`, `outHiddenFreeLineSetsRef`: valid
+    /// during the call.
     private HiddenLineRenderer.AppelAlgorithmDump execute(
         List<SimpleBody> inSimpleBodyArray,
-        Camera inCamera,
-        Calligraphic2DBuffer outVisibleContourLineSet,
-        Calligraphic2DBuffer outVisibleNonContourLineSet,
-        Calligraphic2DBuffer outHiddenLineSet,
+        Camera inCameraRef,
+        Calligraphic2DBuffer outVisibleContourLineSetRef,
+        Calligraphic2DBuffer outVisibleNonContourLineSetRef,
+        Calligraphic2DBuffer outHiddenLineSetRef,
         boolean collectDiagnostics,
-        List<Calligraphic3DBuffer> inFreeLineSets,
-        List<Calligraphic2DBuffer> outVisibleFreeLineSets,
-        List<Calligraphic2DBuffer> outHiddenFreeLineSets)
+        List<Calligraphic3DBuffer> inFreeLineSetsRef,
+        List<Calligraphic2DBuffer> outVisibleFreeLineSetsRef,
+        List<Calligraphic2DBuffer> outHiddenFreeLineSetsRef)
     {
         //- 1. Validate input ---------------------------------------------
-        if ( inSimpleBodyArray == null || inCamera == null ||
-             outVisibleContourLineSet == null ||
-             outVisibleNonContourLineSet == null || outHiddenLineSet == null ) {
+        if ( inSimpleBodyArray == null || inCameraRef == null ||
+             outVisibleContourLineSetRef == null ||
+             outVisibleNonContourLineSetRef == null || outHiddenLineSetRef == null ) {
             throw new IllegalArgumentException(
                 "Null bodies, camera or output buffers");
         }
@@ -285,7 +312,7 @@ public class ParallelHiddenLineRenderer
         _AppelRenderGeneration generation =
             HiddenLineRenderer.prepareGeneration(
                 new ArrayList<SimpleBody>(inSimpleBodyArray),
-                inCamera, collectDiagnostics);
+                inCameraRef, collectDiagnostics);
         HiddenLineRenderer.AppelAlgorithmDump dump =
             new HiddenLineRenderer.AppelAlgorithmDump();
         List<PolyhedralBoundedSolid> querySolids =
@@ -308,8 +335,8 @@ public class ParallelHiddenLineRenderer
                  numberOfBlocks < 2 ) {
                 // Mixed geometry or a small scene: on this thread
                 _AppelEdgeOutput output = new _AppelEdgeOutput(
-                    outVisibleContourLineSet, outVisibleNonContourLineSet,
-                    outHiddenLineSet);
+                    outVisibleContourLineSetRef, outVisibleNonContourLineSetRef,
+                    outHiddenLineSetRef);
                 output.setEdgeDumps(collectDiagnostics ? dump.getEdges() : null);
                 HiddenLineRenderer.processEdgeRange(generation, 0,
                     numberOfEdges, output);
@@ -325,15 +352,16 @@ public class ParallelHiddenLineRenderer
                 //- 6. Merge the blocks in their order ----------------------
                 long mergeStart = System.nanoTime();
                 for ( int i = 0; i < numberOfBlocks; i++ ) {
-                    _AppelEdgeOutput block = results[i];
-                    outVisibleContourLineSet.append(block.getVisibleContourLines());
-                    outVisibleNonContourLineSet.append(
-                        block.getVisibleNonContourLines());
-                    outHiddenLineSet.append(block.getHiddenLines());
+                    /// BORROW: element of `results`; valid in this method.
+                    _AppelEdgeOutput blockRef = results[i];
+                    outVisibleContourLineSetRef.append(blockRef.getVisibleContourLines());
+                    outVisibleNonContourLineSetRef.append(
+                        blockRef.getVisibleNonContourLines());
+                    outHiddenLineSetRef.append(blockRef.getHiddenLines());
                     if ( collectDiagnostics ) {
-                        dump.getEdges().addAll(block.getEdgeDumps());
+                        dump.getEdges().addAll(blockRef.getEdgeDumps());
                     }
-                    for ( String message : block.getDebugMessages() ) {
+                    for ( String message : blockRef.getDebugMessages() ) {
                         System.out.println(message);
                     }
                 }
@@ -341,11 +369,11 @@ public class ParallelHiddenLineRenderer
             }
 
             //- Free lines, on this thread --------------------------------
-            if ( inFreeLineSets != null ) {
+            if ( inFreeLineSetsRef != null ) {
                 long freeStart = System.nanoTime();
                 HiddenLineRenderer.processFreeLineSets(generation,
-                    inFreeLineSets, outVisibleFreeLineSets,
-                    outHiddenFreeLineSets);
+                    inFreeLineSetsRef, outVisibleFreeLineSetsRef,
+                    outHiddenFreeLineSetsRef);
                 callTimings.setFreeLinesNanoseconds(
                     System.nanoTime() - freeStart);
             }
@@ -476,6 +504,7 @@ public class ParallelHiddenLineRenderer
     Takes pending blocks until there are none (or the call is cancelled),
     processing the edges of each one, in order, into a result of its own.
     */
+    /// BORROW: `generation`, `results`: of the parallel call, which waits for its workers.
     private record BlockWorker(
         _AppelRenderGeneration generation,
         ConcurrentLinkedQueue<Integer> pendingBlocks,
@@ -497,6 +526,7 @@ public class ParallelHiddenLineRenderer
                     firstEdge + blockSize);
                 // Room for about two segments per edge before growing
                 int initialLines = 2 * (endEdge - firstEdge);
+                /// OWN: handed to `results`; not kept when the block fails.
                 _AppelEdgeOutput output = new _AppelEdgeOutput(
                     new Calligraphic2DBuffer(initialLines),
                     new Calligraphic2DBuffer(initialLines),

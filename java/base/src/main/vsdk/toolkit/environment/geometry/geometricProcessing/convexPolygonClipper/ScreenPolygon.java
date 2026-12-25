@@ -27,7 +27,8 @@ public final class ScreenPolygon {
     }
 
     /** Copies the first inNumberOfVertices vertices of inVertices */
-    public ScreenPolygon(int inNumberOfVertices, long inMask, PolygonVertex[] inVertices) {
+    /// BORROW: `inVerticesRef`: valid during the call.
+    public ScreenPolygon(int inNumberOfVertices, long inMask, PolygonVertex[] inVerticesRef) {
         numberOfVertices = inNumberOfVertices;
         mask = inMask;
         vertices = newEmptyVertices();
@@ -38,7 +39,7 @@ public final class ScreenPolygon {
                 inNumberOfVertices, MAXIMUM_SIDES_PER_POLYGON));
         }
         for ( int i = 0; i < inNumberOfVertices; i++ ) {
-            vertices[i] = inVertices[i];
+            vertices[i] = inVerticesRef[i];
         }
     }
 

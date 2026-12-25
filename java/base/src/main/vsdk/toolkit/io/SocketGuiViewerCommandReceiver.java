@@ -26,36 +26,44 @@ public class SocketGuiViewerCommandReceiver implements AutoCloseable
 {
     private static final long CLOSE_WAIT_MILLISECONDS = 1000;
 
-    private final GuiViewerCommandQueue target;
+    /// BORROW: queue of the caller; must outlive this receiver.
+    private final GuiViewerCommandQueue targetRef;
     private final InputStream stream;
     private final BufferedReader input;
-    private final Socket socket;
+    /// BORROW: socket of the caller, or null; must outlive this receiver, which closes it.
+    private final Socket socketRef;
     private final Thread thread;
     private volatile boolean stopping;
     private volatile IOException failure;
     private volatile long receivedCount;
 
-    public SocketGuiViewerCommandReceiver(GuiViewerCommandQueue target,
-        Socket socket) throws IOException
+    /// BORROW: `targetRef`: queue of the caller; must outlive this receiver.
+    /// BORROW: `socketRef`: socket of the caller; must outlive this receiver, which closes it.
+    public SocketGuiViewerCommandReceiver(GuiViewerCommandQueue targetRef,
+        Socket socketRef) throws IOException
     {
-        this(target, socket.getInputStream(), socket);
+        this(targetRef, socketRef.getInputStream(), socketRef);
     }
 
     /** Reads from a stream, which `close()` closes. */
-    public SocketGuiViewerCommandReceiver(GuiViewerCommandQueue target,
-        InputStream input)
+    /// BORROW: `targetRef`: queue of the caller; must outlive this receiver.
+    /// BORROW: `inputRef`: stream of the caller; must outlive this receiver.
+    public SocketGuiViewerCommandReceiver(GuiViewerCommandQueue targetRef,
+        InputStream inputRef)
     {
-        this(target, input, null);
+        this(targetRef, inputRef, null);
     }
 
-    private SocketGuiViewerCommandReceiver(GuiViewerCommandQueue target,
-        InputStream input, Socket socket)
+    /// BORROW: `targetRef`: queue of the caller; must outlive this receiver.
+    /// BORROW: `inputRef`: stream of the caller; must outlive this receiver.
+    private SocketGuiViewerCommandReceiver(GuiViewerCommandQueue targetRef,
+        InputStream inputRef, Socket socket)
     {
-        this.target = target;
-        this.stream = input;
-        this.input = new BufferedReader(new InputStreamReader(input,
+        this.targetRef = targetRef;
+        this.stream = inputRef;
+        this.input = new BufferedReader(new InputStreamReader(inputRef,
             StandardCharsets.UTF_8));
-        this.socket = socket;
+        this.socketRef = socket;
         thread = new Thread(this::run, "GuiViewerCommandReceiver");
         thread.setDaemon(true);
     }
@@ -74,9 +82,10 @@ public class SocketGuiViewerCommandReceiver implements AutoCloseable
                 if ( line.isBlank() ) {
                     continue;
                 }
+                /// OWN: used only in this method; released at its end.
                 GuiViewerCommand command = GuiViewerCommand.fromJson(line);
                 if ( command != null ) {
-                    target.push(command);
+                    targetRef.push(command);
                     receivedCount++;
                 }
             }
@@ -123,8 +132,8 @@ public class SocketGuiViewerCommandReceiver implements AutoCloseable
         try {
             // The stream, not the reader: the reader is locked while the
             // thread waits in readLine
-            if ( socket != null ) {
-                socket.close();
+            if ( socketRef != null ) {
+                socketRef.close();
             }
             else {
                 stream.close();

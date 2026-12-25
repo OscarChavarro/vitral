@@ -17,6 +17,8 @@ A borrowed operand view; its geometry, child expression and placement live
 at least as long as the expression that references this view.
 */
 public interface CsgOperandView {
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while
+    /// the operand lives.
     Geometry getGeometry();
 
     Matrix4x4d getAffinePlacement();
@@ -24,6 +26,7 @@ public interface CsgOperandView {
     // Output matrices are usable only when the returned status is Valid.
     default AffinePlacementStatus queryAffinePlacement(Matrix4x4d[] forward, Matrix4x4d[] inverse) { return AffinePlacementStatus.Indeterminate; }
 
+    /// BORROW (return): nested expression, or null for a leaf; valid while the operand lives.
     default CsgExpression getChildExpression() {
     return getGeometry() instanceof CsgExpression e ? e : null;
 }

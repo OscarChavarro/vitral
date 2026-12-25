@@ -52,7 +52,9 @@ public class HeightFieldSolid extends Solid {
 
     private float[] heights;
     // Allocates `heights` (null: the heap)
-    private transient ArrayAllocator arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object.
+    private transient ArrayAllocator arrayAllocatorRef;
 
     private Vector3Dd minimum;
 
@@ -78,6 +80,7 @@ public class HeightFieldSolid extends Solid {
 
     private double heightAt(int x, int z) { return (double)heights[(int)((long)z*columns + x)]; }
 
+    /// BORROW (return): element of `blocks`.
     private HeightFieldBlock blockAt(int x, int z) {
     if (x < 0 || z < 0 || x >= blockColumns || z >= blockRows) return null;
     return blocks.get((int)((long)x*blockRows + z));
@@ -197,8 +200,9 @@ public class HeightFieldSolid extends Solid {
     return 1;
 }
 
-    private int intersectSubBlock(HeightFieldBlock block, Vector3Dd origin, Vector3Dd direction, HeightFieldTraversal state, Vector3Dd start, Vector3Dd end) {
-    if (block == null) {
+    /// BORROW: `blockRef`, `startRef`, `endRef`: valid during the call.
+    private int intersectSubBlock(HeightFieldBlock blockRef, Vector3Dd origin, Vector3Dd direction, HeightFieldTraversal state, Vector3Dd startRef, Vector3Dd endRef) {
+    if (blockRef == null) {
         return 0;
     }
     double y1;
@@ -214,19 +218,19 @@ public class HeightFieldSolid extends Solid {
     int length;
     int i;
 
-    if (minValue(start.y(), end.y()) > block.getMaximumHeight()) {
+    if (minValue(startRef.y(), endRef.y()) > blockRef.getMaximumHeight()) {
         return 0;
     }
 
-    if (maxValue(start.y(), end.y()) < block.getMinimumHeight()) {
+    if (maxValue(startRef.y(), endRef.y()) < blockRef.getMinimumHeight()) {
         return 0;
     }
 
-    sx = start.x();
-    sy = start.y();
-    sz = start.z();
-    ex = end.x();
-    ez = end.z();
+    sx = startRef.x();
+    sy = startRef.y();
+    sz = startRef.z();
+    ex = endRef.x();
+    ez = endRef.z();
 
     if (state.getXDom()) {
         if (state.getIsdx() >= 0) {
@@ -335,7 +339,8 @@ public class HeightFieldSolid extends Solid {
     return 0;
 }
 
-    private int intersectHfNode(Vector3Dd origin, Vector3Dd direction, HeightFieldTraversal state, Vector3Dd start, Vector3Dd end) {
+    /// BORROW: `startRef`, `endRef`: valid during the call.
+    private int intersectHfNode(Vector3Dd origin, Vector3Dd direction, HeightFieldTraversal state, Vector3Dd startRef, Vector3Dd endRef) {
     // cpp swaps pointers to two Vector3Dd values; Java swaps one-element holders.
     Vector3Dd[] curr;
     Vector3Dd[] next;
@@ -362,12 +367,12 @@ public class HeightFieldSolid extends Solid {
     int length;
     int i;
 
-    x = sx = start.x();
-    y = sy = start.y();
-    z = sz = start.z();
-    ex = end.x();
-    ey = end.y();
-    ez = end.z();
+    x = sx = startRef.x();
+    y = sy = startRef.y();
+    z = sz = startRef.z();
+    ex = endRef.x();
+    ey = endRef.y();
+    ez = endRef.z();
 
     blockSize = this.blockSize;
     invBlkSize = this.inverseBlockSize;
@@ -720,7 +725,7 @@ public class HeightFieldSolid extends Solid {
         super();
         this.columns = other.columns;
         this.rows = other.rows;
-        arrayAllocator = other.arrayAllocator;
+        arrayAllocatorRef = other.arrayAllocatorRef;
         heights = copyOf(getArrayAllocator(), other.heights);
         this.minimum = other.minimum;
         this.maximum = other.maximum;
@@ -737,7 +742,7 @@ public class HeightFieldSolid extends Solid {
     if (this != other) {
         columns = other.columns;
         rows = other.rows;
-        arrayAllocator = other.arrayAllocator;
+        arrayAllocatorRef = other.arrayAllocatorRef;
         heights = copyOf(getArrayAllocator(), other.heights);
         minimum = other.minimum;
         maximum = other.maximum;
@@ -757,14 +762,16 @@ public class HeightFieldSolid extends Solid {
     allocator now (the constructors allocate them, with the heap), and copies
     of this field use it too.
     */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator) {
-        arrayAllocator = inArrayAllocator;
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner).
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef) {
+        arrayAllocatorRef = inArrayAllocatorRef;
         heights = copyOf(getArrayAllocator(), heights);
     }
 
     /** @return the allocator of the heights, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`.
     public ArrayAllocator getArrayAllocator() {
-        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+        return arrayAllocatorRef != null ? arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -780,8 +787,9 @@ public class HeightFieldSolid extends Solid {
             2 * VECTOR3D_SIZE_IN_BYTES + 3 * POINTER_SIZE_IN_BYTES + BYTE_SIZE_IN_BYTES;
     }
 
-    private static float[] copyOf(ArrayAllocator allocator, float[] values) {
-        float[] copy = allocator.allocateFloat32(values.length);
+    /// BORROW: `allocatorRef`: valid during the call.
+    private static float[] copyOf(ArrayAllocator allocatorRef, float[] values) {
+        float[] copy = allocatorRef.allocateFloat32(values.length);
         System.arraycopy(values, 0, copy, 0, values.length);
         return copy;
     }
@@ -960,6 +968,7 @@ public class HeightFieldSolid extends Solid {
     return HeightFieldTraceResult.MissedSurface;
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry() { return new HeightFieldSolid(this); }
 
@@ -1116,10 +1125,11 @@ public class HeightFieldSolid extends Solid {
     return RayCrossingSupport.Supported;
 }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hit, RayBoundary boundary) {
-    if (hit != null) hit.clear();
-    if (boundary != null) boundary.assign(new RayBoundary());
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hitRef, RayBoundary boundaryRef) {
+    if (hitRef != null) hitRef.clear();
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
     if (!Double.isNaN(query.getMinT()) && query.getMinT() == query.getMaxT()) return RayFirstHitStatus.Unsupported;
     RaySolidClassification classification = new RaySolidClassification();
     final RaySolidQueryStatus status = classifyRay(ray, query, classification);
@@ -1127,21 +1137,22 @@ public class HeightFieldSolid extends Solid {
     if (status == RaySolidQueryStatus.Unsupported) return RayFirstHitStatus.Unsupported;
     if (status != RaySolidQueryStatus.Supported) return RayFirstHitStatus.Indeterminate;
     if (classification.getBoundaries().isEmpty()) return RayFirstHitStatus.Miss;
-    final RayBoundary first = classification.getBoundaries().get((int)(0));
-    if (boundary != null) boundary.assign(first);
-    if (hit != null) {
-        hit.setHitDistance(first.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(first.getT()));
-        if (hit.needsAnySurfaceData()) {
-            hit.beginDetailEvaluation();
-            final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(first.getT()));
-            if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
-            if (hit.needsNormal()) {
-                final Vector3Dd normal = surfaceNormal(point, first.getSurfaceIndex());
+    /// BORROW: element of the list of `getBoundaries`; valid in this method.
+    final RayBoundary firstRef = classification.getBoundaries().get((int)(0));
+    if (boundaryRef != null) boundaryRef.assign(firstRef);
+    if (hitRef != null) {
+        hitRef.setHitDistance(firstRef.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(firstRef.getT()));
+        if (hitRef.needsAnySurfaceData()) {
+            hitRef.beginDetailEvaluation();
+            final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(firstRef.getT()));
+            if (hitRef.needsPoint()) { hitRef.setPoint(point); hitRef.markDetailAvailable(RayHit.DETAIL_POINT); }
+            if (hitRef.needsNormal()) {
+                final Vector3Dd normal = surfaceNormal(point, firstRef.getSurfaceIndex());
                 final double length = normal.length();
                 if (Double.isFinite(length) && length > 0) {
-                    hit.setNormal(normal.multiply(1.0/length));
-                    hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+                    hitRef.setNormal(normal.multiply(1.0/length));
+                    hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
                 }
             }
         }
@@ -1149,47 +1160,50 @@ public class HeightFieldSolid extends Solid {
     return RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
-    if (hit != null) hit.clear();
-    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()) ||
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef) {
+    if (hitRef != null) hitRef.clear();
+    if (hitRef == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()) ||
         boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() > 6)
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
-    hit.setHitDistance(boundary.getT());
-    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-    hit.beginDetailEvaluation();
+    hitRef.setHitDistance(boundary.getT());
+    if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+    hitRef.beginDetailEvaluation();
     final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(boundary.getT()));
-    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
-    if (hit.needsNormal()) {
+    if (hitRef.needsPoint()) { hitRef.setPoint(point); hitRef.markDetailAvailable(RayHit.DETAIL_POINT); }
+    if (hitRef.needsNormal()) {
         final Vector3Dd normal = surfaceNormal(point, boundary.getSurfaceIndex());
         final double length = normal.length();
         if (Double.isFinite(length) && length > 0) {
-            hit.setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0)/length));
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normal.multiply((boundary.isNormalReversed() ? -1.0 : 1.0)/length));
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
     return RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray ray, RayHit hit) {
-    return queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hit) ==
+    public boolean doIntersectionFirstHit(Ray ray, RayHit hitRef) {
+    return queryFirstHit(ray, new RayCrossingQuery(1e-9, Double.POSITIVE_INFINITY), hitRef) ==
         RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray ray, double t, RayHit hit) {
-    if (hit == null) return;
-    hit.beginDetailEvaluation();
+    public void doExtraInformation(Ray ray, double t, RayHit hitRef) {
+    if (hitRef == null) return;
+    hitRef.beginDetailEvaluation();
     final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
-    if (hit.needsPoint()) { hit.setPoint(point); hit.markDetailAvailable(RayHit.DETAIL_POINT); }
-    if (hit.needsNormal()) {
+    if (hitRef.needsPoint()) { hitRef.setPoint(point); hitRef.markDetailAvailable(RayHit.DETAIL_POINT); }
+    if (hitRef.needsNormal()) {
         final Vector3Dd normal = surfaceNormal(point, nearestSurface(point));
         final double length = normal.length();
         if (Double.isFinite(length) && length > 0) {
-            hit.setNormal(normal.multiply(1.0/length));
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normal.multiply(1.0/length));
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 }
@@ -1204,6 +1218,7 @@ public class HeightFieldSolid extends Solid {
     throw new IllegalStateException("Height field containment cannot be represented by the legacy integer result");
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
     GeometryBounds bounds = new GeometryBounds();
@@ -1229,6 +1244,8 @@ public class HeightFieldSolid extends Solid {
     of the box where the solid is empty is approximated by a thin layer.
     @return a new polyhedral solid, or null if the height field is not valid
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {

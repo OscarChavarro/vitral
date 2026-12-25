@@ -23,13 +23,15 @@ public class _PolyhedralBoundedSolidVertex extends FundamentalEntity
 
     /// Place of this element in the list that holds it, kept up to date by
     /// the list (see `ArrayLinkable`).
-    private Object listOwner;
+    /// BORROW: list that holds this node; only compared, never read.
+    private Object listOwnerRef;
     private int listIndex = -1;
 
+    /// BORROW (return): list that last recorded this element, or null; only to compare it.
     @Override
     public Object getListOwner()
     {
-        return listOwner;
+        return listOwnerRef;
     }
 
     @Override
@@ -38,10 +40,11 @@ public class _PolyhedralBoundedSolidVertex extends FundamentalEntity
         return listIndex;
     }
 
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared.
     @Override
-    public void setListSlot(Object owner, int index)
+    public void setListSlot(Object ownerRef, int index)
     {
-        listOwner = owner;
+        listOwnerRef = ownerRef;
         listIndex = index;
     }
 
@@ -52,24 +55,27 @@ public class _PolyhedralBoundedSolidVertex extends FundamentalEntity
     private Vector3Dd position;
 
     /// Defined as presented in [MANT1988].10.2.2
-    private _PolyhedralBoundedSolidHalfEdge emanatingHalfEdge;
+    /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    private _PolyhedralBoundedSolidHalfEdge emanatingHalfEdgeRef;
 
     private ColorRgb debugColor;
 
     //=================================================================
-    public _PolyhedralBoundedSolidVertex(PolyhedralBoundedSolid parentSolid,
+    /// BORROW: `parentSolidRef`: valid during the call.
+    public _PolyhedralBoundedSolidVertex(PolyhedralBoundedSolid parentSolidRef,
                                          Vector3Dd position, int id)
     {
-        init(parentSolid, position, id);
+        init(parentSolidRef, position, id);
     }
 
+    /// BORROW: `parentSolidRef`: valid during the call.
     private void
-    init(PolyhedralBoundedSolid parentSolid, Vector3Dd position, int id)
+    init(PolyhedralBoundedSolid parentSolidRef, Vector3Dd position, int id)
     {
         this.id = id;
-        emanatingHalfEdge = null;
+        emanatingHalfEdgeRef = null;
         this.position = new Vector3Dd(position);
-        parentSolid.getVerticesList().add(this);
+        parentSolidRef.getVerticesList().add(this);
         debugColor = new ColorRgb(1, 0, 0);
     }
 
@@ -78,11 +84,11 @@ public class _PolyhedralBoundedSolidVertex extends FundamentalEntity
     {
         String msg;
         msg = "vertex id " + id + ". Position " + position + ". ";
-        if ( emanatingHalfEdge == null ) {
+        if ( emanatingHalfEdgeRef == null ) {
             msg = msg + "No associated half-edge.";
         }
         else {
-            msg = msg + "H.E. " + emanatingHalfEdge.getId();
+            msg = msg + "H.E. " + emanatingHalfEdgeRef.getId();
         }
         return msg;
     }
@@ -107,14 +113,16 @@ public class _PolyhedralBoundedSolidVertex extends FundamentalEntity
         position = value;
     }
 
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge getEmanatingHalfEdge()
     {
-        return emanatingHalfEdge;
+        return emanatingHalfEdgeRef;
     }
 
-    public void setEmanatingHalfEdge(_PolyhedralBoundedSolidHalfEdge value)
+    /// ARENA: `valueRef`: half-edge of the `halfEdgesList` of its loop; released with the solid.
+    public void setEmanatingHalfEdge(_PolyhedralBoundedSolidHalfEdge valueRef)
     {
-        emanatingHalfEdge = value;
+        emanatingHalfEdgeRef = valueRef;
     }
 
     public ColorRgb getDebugColor()

@@ -8,6 +8,8 @@ import vsdk.toolkit.media.MediaEntity;
 
 public class RGBAColorPalette extends MediaEntity
 {
+    /// OWN: the elements belong to this object; released with it and in `init`, and in `setColorAt`
+    /// when they are replaced.
     private final ArrayList<ColorRgba> colors;
     private final ArrayList<Double> positions;
 
@@ -36,6 +38,7 @@ public class RGBAColorPalette extends MediaEntity
         return !positions.isEmpty();
     }
 
+    /// OWN (return): new object; the caller holds it.
     public ColorRgba getColorAt(int i)
     {
         if ( i < 0 || i >= colors.size() ) {
@@ -84,6 +87,7 @@ public class RGBAColorPalette extends MediaEntity
         positions.add(position);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public ColorRgba evalNearest(double t)
     {
         t = clamp01(t);
@@ -101,6 +105,7 @@ public class RGBAColorPalette extends MediaEntity
         return new ColorRgba(colors.get(i));
     }
 
+    /// OWN (return): new object; the caller holds it.
     public ColorRgba evalLinear(double t)
     {
         t = clamp01(t);

@@ -11,6 +11,8 @@ before each iteration.
 Data: written by the host between iterations, read by the solver.
 */
 public final class GalerkinDirectPotentials {
+    /// OWN: part of this object; released with it, or in
+    /// `GalerkinDirectPotentials.setNumberOfFaces`.
     private double[] potentials; // numberOfFaces entries
     private int numberOfFaces;
     private double maximumPotential;

@@ -26,16 +26,25 @@ public final class SimpleSceneSnapshot extends Entity
 {
     @Serial private static final long serialVersionUID = 20260421L;
 
+    /// ARENA: bodies of the list given to the constructor, owned by its scene; they must outlive
+    /// this snapshot.
     private final List<SimpleBody> simpleBodies;
+    /// BORROW: lights of the list given to the constructor, owned by its scene; they must outlive
+    /// this snapshot.
     private final List<Light> lights;
-    private final Background background;
+    /// BORROW: background of the scene; must outlive this snapshot.
+    private final Background backgroundRef;
+    /// OWN: part of this object; released with it.
     private final CameraSnapshot cameraSnapshot;
+    /// OWN: part of this object; released with it, or in `SimpleSceneSnapshot.prepare`.
     private transient PreparedSimpleScene preparedScene; // Null until prepared
 
+    /// BORROW: `backgroundRef`: kept in attribute `backgroundRef` (see its owner).
+    /// OWN: `cameraSnapshot`: ownership passes to this snapshot; released with it.
     public SimpleSceneSnapshot(
         List<SimpleBody> simpleBodies,
         List<Light> lights,
-        Background background,
+        Background backgroundRef,
         CameraSnapshot cameraSnapshot)
     {
         this.simpleBodies = Collections.unmodifiableList(
@@ -48,8 +57,8 @@ public final class SimpleSceneSnapshot extends Entity
                 Objects.requireNonNull(
                     lights,
                     "lights cannot be null")));
-        this.background =
-            Objects.requireNonNull(background, "background cannot be null");
+        this.backgroundRef =
+            Objects.requireNonNull(backgroundRef, "background cannot be null");
         this.cameraSnapshot =
             Objects.requireNonNull(cameraSnapshot, "cameraSnapshot cannot be null");
     }
@@ -64,11 +73,13 @@ public final class SimpleSceneSnapshot extends Entity
         return lights;
     }
 
+    /// BORROW (return): attribute `backgroundRef`.
     public Background getBackground()
     {
-        return background;
+        return backgroundRef;
     }
 
+    /// BORROW (return): attribute `cameraSnapshot`.
     public CameraSnapshot getCameraSnapshot()
     {
         return cameraSnapshot;
@@ -87,6 +98,7 @@ public final class SimpleSceneSnapshot extends Entity
     }
 
     /** @return the tables, or null if they are missing or out of date */
+    /// BORROW (return): attribute `preparedScene`.
     public PreparedSimpleScene getPreparedScene()
     {
         return preparedScene != null && preparedScene.isUpToDate(simpleBodies) ? preparedScene : null;

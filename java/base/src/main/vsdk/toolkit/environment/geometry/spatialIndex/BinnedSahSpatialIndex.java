@@ -67,16 +67,17 @@ public final class BinnedSahSpatialIndex extends SpatialIndex {
     maximumLeafSize)`
     @param inUnboundedPrimitives ids of the primitives without a box
     @param maximumLeafSize as in `BinnedSahHierarchy.build`
-    @param inArrayAllocator allocator of the arrays of the hierarchy
+    @param inArrayAllocatorRef allocator of the arrays of the hierarchy
     */
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner).
     public BinnedSahSpatialIndex(
         ArrayList<Double> boxes,
         ArrayList<Integer> inUnboundedPrimitives,
         int maximumLeafSize,
-        ArrayAllocator inArrayAllocator)
+        ArrayAllocator inArrayAllocatorRef)
     {
         hierarchy = new BinnedSahHierarchy();
-        hierarchy.setArrayAllocator(inArrayAllocator);
+        hierarchy.setArrayAllocator(inArrayAllocatorRef);
         unboundedPrimitives = new ArrayList<>();
         unbounded = new ArrayList<>();
         numberOfPrimitives = boxes.size() / 6;

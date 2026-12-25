@@ -98,29 +98,33 @@ public final class PolyhedralBoundedSolidTopologySummary
     private final int invalidEdgeAdjacencyCount;
     private final List<Shell> shells;
 
+    /// BORROW: `solidRef`: valid during the call.
     private PolyhedralBoundedSolidTopologySummary(
-        PolyhedralBoundedSolid solid)
+        PolyhedralBoundedSolid solidRef)
     {
-        faceCount = solid.getPolygonsList().size();
-        edgeCount = solid.getEdgesList().size();
-        vertexCount = solid.getVerticesList().size();
+        faceCount = solidRef.getPolygonsList().size();
+        edgeCount = solidRef.getEdgesList().size();
+        vertexCount = solidRef.getVerticesList().size();
 
         IdentityHashMap<_PolyhedralBoundedSolidFace, Integer> faceIndexes =
             new IdentityHashMap<_PolyhedralBoundedSolidFace, Integer>();
         int i;
         for ( i = 0; i < faceCount; i++ ) {
-            faceIndexes.put(solid.getPolygonsList().get(i),
+            faceIndexes.put(solidRef.getPolygonsList().get(i),
                 Integer.valueOf(i));
         }
 
         DisjointSet components = new DisjointSet(faceCount);
         int invalidAdjacencies = 0;
         for ( i = 0; i < edgeCount; i++ ) {
-            _PolyhedralBoundedSolidEdge edge = solid.getEdgesList().get(i);
-            _PolyhedralBoundedSolidFace leftFace = faceOf(edge.getLeftHalf());
-            _PolyhedralBoundedSolidFace rightFace = faceOf(edge.getRightHalf());
-            Integer leftIndex = faceIndexes.get(leftFace);
-            Integer rightIndex = faceIndexes.get(rightFace);
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidEdge edgeRef = solidRef.getEdgesList().get(i);
+            /// BORROW: result of `faceOf`; valid in this method.
+            _PolyhedralBoundedSolidFace leftFaceRef = faceOf(edgeRef.getLeftHalf());
+            /// BORROW: result of `faceOf`; valid in this method.
+            _PolyhedralBoundedSolidFace rightFaceRef = faceOf(edgeRef.getRightHalf());
+            Integer leftIndex = faceIndexes.get(leftFaceRef);
+            Integer rightIndex = faceIndexes.get(rightFaceRef);
             if ( leftIndex == null || rightIndex == null ) {
                 invalidAdjacencies++;
                 continue;
@@ -141,7 +145,7 @@ public final class PolyhedralBoundedSolidTopologySummary
                 faces = new ArrayList<_PolyhedralBoundedSolidFace>();
                 componentFaces.put(Integer.valueOf(root), faces);
             }
-            faces.add(solid.getPolygonsList().get(i));
+            faces.add(solidRef.getPolygonsList().get(i));
             reachedFaces++;
         }
         everyFaceReachedExactlyOnce =
@@ -169,32 +173,36 @@ public final class PolyhedralBoundedSolidTopologySummary
             int adjustedFaceTerm = 0;
             boolean closed = true;
 
-            for ( _PolyhedralBoundedSolidFace face : faces ) {
-                adjustedFaceTerm += 2 - face.getBoundariesList().size();
-                collectFaceVertices(face, shellVertices);
+            /// ARENA: face of the solid's `polygonsList`; released with the solid.
+            for ( _PolyhedralBoundedSolidFace faceRef : faces ) {
+                adjustedFaceTerm += 2 - faceRef.getBoundariesList().size();
+                collectFaceVertices(faceRef, shellVertices);
             }
             totalAdjustedFaceTerm += adjustedFaceTerm;
 
-            for ( i = 0; i < solid.getEdgesList().size(); i++ ) {
-                _PolyhedralBoundedSolidEdge edge =
-                    solid.getEdgesList().get(i);
-                _PolyhedralBoundedSolidFace leftFace =
-                    faceOf(edge.getLeftHalf());
-                _PolyhedralBoundedSolidFace rightFace =
-                    faceOf(edge.getRightHalf());
-                boolean touchesShell = faceSet.contains(leftFace) ||
-                    faceSet.contains(rightFace);
+            for ( i = 0; i < solidRef.getEdgesList().size(); i++ ) {
+                /// BORROW: result of `CircularArrayList.get`; valid in this method.
+                _PolyhedralBoundedSolidEdge edgeRef =
+                    solidRef.getEdgesList().get(i);
+                /// BORROW: result of `faceOf`; valid in this method.
+                _PolyhedralBoundedSolidFace leftFaceRef =
+                    faceOf(edgeRef.getLeftHalf());
+                /// BORROW: result of `faceOf`; valid in this method.
+                _PolyhedralBoundedSolidFace rightFaceRef =
+                    faceOf(edgeRef.getRightHalf());
+                boolean touchesShell = faceSet.contains(leftFaceRef) ||
+                    faceSet.contains(rightFaceRef);
                 if ( !touchesShell ) {
                     continue;
                 }
-                shellEdges.add(edge);
-                if ( leftFace == null || rightFace == null ||
-                     !faceSet.contains(leftFace) ||
-                     !faceSet.contains(rightFace) ) {
+                shellEdges.add(edgeRef);
+                if ( leftFaceRef == null || rightFaceRef == null ||
+                     !faceSet.contains(leftFaceRef) ||
+                     !faceSet.contains(rightFaceRef) ) {
                     closed = false;
                 }
-                collectVertex(edge.getLeftHalf(), shellVertices);
-                collectVertex(edge.getRightHalf(), shellVertices);
+                collectVertex(edgeRef.getLeftHalf(), shellVertices);
+                collectVertex(edgeRef.getRightHalf(), shellVertices);
             }
 
             int chi = shellVertices.size() - shellEdges.size() +
@@ -207,13 +215,14 @@ public final class PolyhedralBoundedSolidTopologySummary
             vertexCount - edgeCount + totalAdjustedFaceTerm;
     }
 
+    /// BORROW: `solidRef`: valid during the call.
     public static PolyhedralBoundedSolidTopologySummary from(
-        PolyhedralBoundedSolid solid)
+        PolyhedralBoundedSolid solidRef)
     {
-        if ( solid == null ) {
+        if ( solidRef == null ) {
             throw new IllegalArgumentException("solid must not be null");
         }
-        return new PolyhedralBoundedSolidTopologySummary(solid);
+        return new PolyhedralBoundedSolidTopologySummary(solidRef);
     }
 
     public int getFaceCount()
@@ -284,36 +293,40 @@ public final class PolyhedralBoundedSolidTopologySummary
             ", perShell=" + shells + "}";
     }
 
+    /// BORROW: `halfEdgeRef`: valid during the call.
+    /// ARENA (return): face of the solid's `polygonsList`; released with the solid.
     private static _PolyhedralBoundedSolidFace faceOf(
-        _PolyhedralBoundedSolidHalfEdge halfEdge)
+        _PolyhedralBoundedSolidHalfEdge halfEdgeRef)
     {
-        if ( halfEdge == null || halfEdge.getParentLoop() == null ) {
+        if ( halfEdgeRef == null || halfEdgeRef.getParentLoop() == null ) {
             return null;
         }
-        return halfEdge.getParentLoop().getParentFace();
+        return halfEdgeRef.getParentLoop().getParentFace();
     }
 
+    /// BORROW: `halfEdgeRef`: valid during the call.
     private static void collectVertex(
-        _PolyhedralBoundedSolidHalfEdge halfEdge,
+        _PolyhedralBoundedSolidHalfEdge halfEdgeRef,
         Set<_PolyhedralBoundedSolidVertex> vertices)
     {
-        if ( halfEdge != null && halfEdge.getStartingVertex() != null ) {
-            vertices.add(halfEdge.getStartingVertex());
+        if ( halfEdgeRef != null && halfEdgeRef.getStartingVertex() != null ) {
+            vertices.add(halfEdgeRef.getStartingVertex());
         }
     }
 
+    /// BORROW: `faceRef`: valid during the call.
     private static void collectFaceVertices(
-        _PolyhedralBoundedSolidFace face,
+        _PolyhedralBoundedSolidFace faceRef,
         Set<_PolyhedralBoundedSolidVertex> vertices)
     {
         int i;
         int j;
-        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
+        for ( i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
             for ( j = 0;
-                  j < face.getBoundariesList().get(i).getHalfEdgesList().size();
+                  j < faceRef.getBoundariesList().get(i).getHalfEdgesList().size();
                   j++ ) {
                 collectVertex(
-                    face.getBoundariesList().get(i).getHalfEdgesList().get(j),
+                    faceRef.getBoundariesList().get(i).getHalfEdgesList().get(j),
                     vertices);
             }
         }

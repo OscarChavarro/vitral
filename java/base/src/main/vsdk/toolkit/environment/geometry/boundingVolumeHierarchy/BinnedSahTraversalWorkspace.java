@@ -38,7 +38,8 @@ public final class BinnedSahTraversalWorkspace {
     private final _BinnedSahNeverStoppingVisitor[] neverStoppingVisitors;
     private final _BinnedSahStoppingVisitor[] stoppingVisitors;
     private final _BinnedSahInstanceAdapter[] instanceAdapters;
-    private final RaytraceCounters statistics;
+    /// BORROW: counters of the `RayQueryWorkspace` that holds this object, may be null.
+    private final RaytraceCounters statisticsRef;
 
     /** A workspace whose traversals report to `RaytraceStatistics` (a
     temporary one, or one kept by a `SpatialIndexWorkspace`) */
@@ -48,12 +49,13 @@ public final class BinnedSahTraversalWorkspace {
     }
 
     /**
-    @param inStatistics counters the traversals report to (those of the
+    @param inStatisticsRef counters the traversals report to (those of the
     owning `RayQueryWorkspace`), or null for `RaytraceStatistics`
     */
-    public BinnedSahTraversalWorkspace(RaytraceCounters inStatistics)
+    /// BORROW: `inStatisticsRef`: kept in attribute `statisticsRef` (see its owner).
+    public BinnedSahTraversalWorkspace(RaytraceCounters inStatisticsRef)
     {
-        statistics = inStatistics;
+        statisticsRef = inStatisticsRef;
         nodeStacks = new int[LEVELS][];
         distanceStacks = new double[LEVELS][];
         slabs = new BinnedSahHierarchy.RaySlab[LEVELS];
@@ -65,12 +67,14 @@ public final class BinnedSahTraversalWorkspace {
     }
 
     /** @return counters of the traversals, or null for `RaytraceStatistics` */
+    /// BORROW (return): attribute `statisticsRef`.
     public RaytraceCounters getStatistics()
     {
-        return statistics;
+        return statisticsRef;
     }
 
     /** @return the node stack of a level (`STACK_SIZE` entries) */
+    /// BORROW (return): element of `nodeStacks`.
     public int[] getNodeStack(int level)
     {
         if ( nodeStacks[level] == null ) {
@@ -80,6 +84,7 @@ public final class BinnedSahTraversalWorkspace {
     }
 
     /** @return the distance stack of a level (`STACK_SIZE` entries) */
+    /// BORROW (return): element of `distanceStacks`.
     public double[] getDistanceStack(int level)
     {
         if ( distanceStacks[level] == null ) {

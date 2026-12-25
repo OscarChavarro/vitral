@@ -79,20 +79,23 @@ public final class WavPersistence
     WAVE, a chunk goes past their end, or they have no `fmt ` or no `data`
     chunk.
     */
+    /// OWN (return): new object; the caller holds it.
     public static PcmSound importWav(PersistenceElement in, int length) throws IOException
     {
         if ( length < RIFF_HEADER_SIZE ) {
             throw new IOException("WavPersistence: no RIFF header");
         }
-        PersistenceLabel label = in.startLabel(SOUND_TYPE, "wave");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(SOUND_TYPE, "wave");
         try {
             return importFields(in, length);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static PcmSound importFields(PersistenceElement in, int length) throws IOException
     {
         final String riff = in.readFixedSizeAsciiString(4);
@@ -106,7 +109,8 @@ public final class WavPersistence
         WavFormat format = null;
         byte[] samples = null;
         while ( remaining >= CHUNK_HEADER_SIZE ) {
-            PersistenceLabel chunkLabel = in.startLabel(CHUNK_TYPE, "chunk");
+            /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+            PersistenceLabel chunkLabelRef = in.startLabel(CHUNK_TYPE, "chunk");
             try {
                 final String chunkId = in.readFixedSizeAsciiString(4);
                 final long chunkSize = in.readUInt32LE();
@@ -130,7 +134,7 @@ public final class WavPersistence
                 }
             }
             finally {
-                in.endLabel(chunkLabel);
+                in.endLabel(chunkLabelRef);
             }
         }
         skipTheRest(in, length - (end - remaining));
@@ -164,12 +168,13 @@ public final class WavPersistence
     private static byte[] importSamples(PersistenceElement in, int count) throws IOException
     {
         final byte[] samples = new byte[count];
-        PersistenceLabel label = in.startLabel(BYTES_TYPE, "samples");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(BYTES_TYPE, "samples");
         try {
             in.readBytes(samples, 0, count);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         return samples;
     }

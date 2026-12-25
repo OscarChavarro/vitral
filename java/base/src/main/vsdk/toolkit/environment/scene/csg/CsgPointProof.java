@@ -47,11 +47,13 @@ public class CsgPointProof {
         return true;
     }
 
-    public boolean prepend(CsgOperandView operand)
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of
+    /// `evidence`; the expression must outlive them.
+    public boolean prepend(CsgOperandView operandRef)
     {
         if (!available) return false;
         for (int i=0;i<evidence.size();++i)
-            if (!evidence.get(i).prepend(operand)) { clear(); return false; }
+            if (!evidence.get(i).prepend(operandRef)) { clear(); return false; }
         return true;
     }
 
@@ -61,6 +63,7 @@ public class CsgPointProof {
     public boolean isAvailable() { return available && evidence.size()>0; }
     public long getCount() { return isAvailable() ? evidence.size() : 0; }
 
+    /// BORROW (return): element of a list of this object.
     public CsgPointEvidence getEvidence(long index)
     { return isAvailable() && index>=0 && index<evidence.size() ? evidence.get((int)index) : null; }
 

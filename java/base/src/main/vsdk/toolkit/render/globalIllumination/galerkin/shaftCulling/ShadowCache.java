@@ -28,9 +28,10 @@ public class ShadowCache {
     [epsilon * distance[0], distance[0]], or -1; on a hit distance[0] becomes
     its distance
     */
-    public int cacheHit(GalerkinFaceTable faces, Ray ray, double[] distance, GalerkinRayExclusions exclusions, double epsilon) {
+    /// BORROW: `rayRef`, `distanceRef`: valid during the call.
+    public int cacheHit(GalerkinFaceTable faces, Ray rayRef, double[] distanceRef, GalerkinRayExclusions exclusions, double epsilon) {
         for ( int i = 0; i < numberOfCachedFaces; i++ ) {
-            if ( GalerkinOccluderTest.faceHit(faces, faceCache[i], ray, true, false, epsilon * distance[0], distance, exclusions) ) {
+            if ( GalerkinOccluderTest.faceHit(faces, faceCache[i], rayRef, true, false, epsilon * distanceRef[0], distanceRef, exclusions) ) {
                 return faceCache[i];
             }
         }

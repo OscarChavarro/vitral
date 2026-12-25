@@ -93,12 +93,12 @@ class ParallelRaytracerTest
             for ( int x = 0; x < width; x++ ) {
                 RGBPixel expected = serialImage.getPixelRgb(x, y);
                 RGBPixel actual = parallelImage.getPixelRgb(x, y);
-                if ( expected.r != actual.r || expected.g != actual.g ||
-                     expected.b != actual.b ) {
+                if ( expected.getR() != actual.getR() || expected.getG() != actual.getG() ||
+                     expected.getB() != actual.getB() ) {
                     differentPixels++;
                 }
-                if ( expected.r != backgroundPixel.r || expected.g != backgroundPixel.g ||
-                     expected.b != backgroundPixel.b ) {
+                if ( expected.getR() != backgroundPixel.getR() || expected.getG() != backgroundPixel.getG() ||
+                     expected.getB() != backgroundPixel.getB() ) {
                     objectPixels++;
                 }
             }
@@ -277,8 +277,8 @@ class ParallelRaytracerTest
             for ( int x = 0; x < width; x++ ) {
                 silent.getPixelRgb(x, y, expected);
                 reported.getPixelRgb(x, y, actual);
-                assertThat(new byte[] {actual.r, actual.g, actual.b})
-                    .containsExactly(expected.r, expected.g, expected.b);
+                assertThat(new byte[] {actual.getR(), actual.getG(), actual.getB()})
+                    .containsExactly(expected.getR(), expected.getG(), expected.getB());
             }
         }
     }

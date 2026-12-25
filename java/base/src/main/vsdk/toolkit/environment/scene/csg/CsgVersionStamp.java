@@ -11,14 +11,17 @@ through the scene and CSG APIs; geometry parameters changed behind a body's
 back are not observed. Storage is reused across captures.
 */
 public class CsgVersionStamp {
+    /// BORROW: nodes of the captured CSG expression, which must outlive this stamp.
     private final ArrayList<CsgExpression> expressions = new ArrayList<CsgExpression>();
 
     private final ArrayList<Long> expressionVersions = new ArrayList<Long>();
 
+    /// BORROW: operands of the captured CSG expression, which must outlive this stamp.
     private final ArrayList<CsgOperandView> operands = new ArrayList<CsgOperandView>();
 
     private final ArrayList<Long> operandVersions = new ArrayList<Long>();
 
+    /// BORROW: expressions being visited; valid during `capture`.
     private final ArrayList<CsgExpression> path = new ArrayList<CsgExpression>();
 
     private boolean complete;
@@ -31,12 +34,13 @@ public class CsgVersionStamp {
     if (!expression.queryStructureVersion(version)) complete=false;
     if (!expressions.add(expression) || !expressionVersions.add(version[0])) return false;
     for (long i=0;i<expression.getOperandCount();++i) {
-        final CsgOperandView operand =expression.getOperand(i);
-        if (operand == null) { complete=false; continue; }
+        /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+        final CsgOperandView operandRef =expression.getOperand(i);
+        if (operandRef == null) { complete=false; continue; }
         long[] operandVersion = {0};
-        if (!operand.queryModificationVersion(operandVersion)) complete=false;
-        if (!operands.add(operand) || !operandVersions.add(operandVersion[0])) return false;
-        final CsgExpression child =operand.getChildExpression();
+        if (!operandRef.queryModificationVersion(operandVersion)) complete=false;
+        if (!operands.add(operandRef) || !operandVersions.add(operandVersion[0])) return false;
+        final CsgExpression child =operandRef.getChildExpression();
         if (child != null && !record(child)) return false;
     }
     path.remove(path.size()-1);

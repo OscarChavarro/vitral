@@ -60,11 +60,14 @@ warning on the line of its node.
 public class WrlSceneImporter {
     private static final int MAXIMUM_INLINE_DEPTH = 32;
 
-    private SimpleScene scene;
+    /// BORROW: scene of the caller, which owns what is imported; must outlive this importer.
+    private SimpleScene sceneRef;
 
-    private ArrayList<WrlDiagnostic> diagnostics;
+    /// BORROW: list of the caller, where the problems are added; may be null.
+    private ArrayList<WrlDiagnostic> diagnosticsRef;
 
-    private WrlResourceProvider provider;
+    /// BORROW: provider of the caller, or null; must outlive this importer.
+    private WrlResourceProvider providerRef;
 
     /**
     The URL of the document whose nodes are being imported
@@ -79,6 +82,7 @@ public class WrlSceneImporter {
     /**
     The expanded Inline documents, kept until the end: their nodes are keys of `geometries` and `images`
     */
+    /// OWN: the elements belong to this object; released with it.
     private ArrayList<WrlDocument> inlineDocuments;
 
     /**
@@ -86,17 +90,23 @@ public class WrlSceneImporter {
     */
     private int inlineLine;
 
+    /// BORROW: elements owned by the scene; null for a geometry that is not imported.
     private IdentityHashMap<WrlNode, Geometry> geometries;
 
+    /// BORROW: elements owned by the scene; null for an image that is not imported.
     private IdentityHashMap<WrlNode, Image> images;
 
     private boolean backgroundFound;
 
-    private WrlSceneImporter(SimpleScene inScene, ArrayList<WrlDiagnostic> inDiagnostics, WrlResourceProvider inProvider, String inBaseUrl)
+    /// BORROW: `inSceneRef`: scene of the caller, which owns what is imported; must outlive this
+    /// importer.
+    /// BORROW: `inDiagnosticsRef`: list of the caller, where the problems are added; may be null.
+    /// BORROW: `inProviderRef`: provider of the caller, or null; must outlive this importer.
+    private WrlSceneImporter(SimpleScene inSceneRef, ArrayList<WrlDiagnostic> inDiagnosticsRef, WrlResourceProvider inProviderRef, String inBaseUrl)
     {
-        this.scene = inScene;
-        this.diagnostics = inDiagnostics;
-        this.provider = inProvider;
+        this.sceneRef = inSceneRef;
+        this.diagnosticsRef = inDiagnosticsRef;
+        this.providerRef = inProviderRef;
         this.baseUrl = inBaseUrl;
         this.inlineUrls = new ArrayList<String>();
         this.inlineDocuments = new ArrayList<WrlDocument>();
@@ -111,64 +121,67 @@ public class WrlSceneImporter {
     /**
     Inside an Inline, on the line of the outermost Inline, with the file and line of the node
     */
-    private void report(WrlNode node, String message)
+    /// BORROW: `nodeRef`: valid during the call.
+    private void report(WrlNode nodeRef, String message)
     {
-        if ( diagnostics == null ) {
+        if ( diagnosticsRef == null ) {
             return;
         }
         if ( inlineUrls.size() > 1 ) {
-            diagnostics.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, inlineLine, String.valueOf("in \"") + baseUrl + "\", line " +
-                String.valueOf(node.getLine()) + ": " + message));
+            diagnosticsRef.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, inlineLine, String.valueOf("in \"") + baseUrl + "\", line " +
+                String.valueOf(nodeRef.getLine()) + ": " + message));
         } else {
-            diagnostics.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, node.getLine(), message));
+            diagnosticsRef.add(new WrlDiagnostic(WrlDiagnosticSeverity.WRL_WARNING, nodeRef.getLine(), message));
         }
     }
 
-    private void importNode(WrlNode node, Matrix4x4d placement, boolean topLevel)
+    /// BORROW: `nodeRef`: valid during the call.
+    private void importNode(WrlNode nodeRef, Matrix4x4d placement, boolean topLevel)
     {
-        String type = node.getTypeName();
+        String type = nodeRef.getTypeName();
         if ( type.equals("Transform") ) {
-            importChildren(node, "children", placement.multiply(transformOf(node)));
+            importChildren(nodeRef, "children", placement.multiply(transformOf(nodeRef)));
         } else if ( type.equals("Group") || type.equals("Anchor") || type.equals("Collision") ) {
-            importChildren(node, "children", placement);
+            importChildren(nodeRef, "children", placement);
         } else if ( type.equals("Billboard") ) {
-            report(node, String.valueOf("Billboard keeps its children in their initial orientation"));
-            importChildren(node, "children", placement);
+            report(nodeRef, String.valueOf("Billboard keeps its children in their initial orientation"));
+            importChildren(nodeRef, "children", placement);
         } else if ( type.equals("Switch") ) {
-            WrlFieldValue choices = node.getValue("choice");
-            int which = (int)(numberOf(node, "whichChoice"));
+            WrlFieldValue choices = nodeRef.getValue("choice");
+            int which = (int)(numberOf(nodeRef, "whichChoice"));
             if ( which >= 0 && which < choices.getNodeCount() ) {
                 importNode(choices.getNode(which), placement, false);
             }
         } else if ( type.equals("LOD") ) {
-            WrlFieldValue levels = node.getValue("level");
+            WrlFieldValue levels = nodeRef.getValue("level");
             if ( levels.getNodeCount() > 0 ) {
                 importNode(levels.getNode(0), placement, false);
             }
             if ( levels.getNodeCount() > 1 ) {
-                report(node, String.valueOf("LOD gives only its most detailed level"));
+                report(nodeRef, String.valueOf("LOD gives only its most detailed level"));
             }
         } else if ( type.equals("Shape") ) {
-            importShape(node, placement);
+            importShape(nodeRef, placement);
         } else if ( type.equals("PointLight") || type.equals("SpotLight") || type.equals("DirectionalLight") ) {
-            importLight(node, placement, topLevel);
+            importLight(nodeRef, placement, topLevel);
         } else if ( type.equals("Viewpoint") ) {
-            importViewpoint(node, placement);
+            importViewpoint(nodeRef, placement);
         } else if ( type.equals("Background") ) {
-            importBackground(node);
+            importBackground(nodeRef);
         } else if ( type.equals("Inline") ) {
-            importInline(node, placement);
+            importInline(nodeRef, placement);
         } else if ( type.equals("Fog") ) {
-            report(node, String.valueOf("Fog has no VITRAL equivalent and is left out"));
+            report(nodeRef, String.valueOf("Fog has no VITRAL equivalent and is left out"));
         } else if ( type.equals("Sound") ) {
-            report(node, String.valueOf("Sound is left out"));
+            report(nodeRef, String.valueOf("Sound is left out"));
         }
         // Sensors, interpolators, scripts, WorldInfo and NavigationInfo have no effect on the scene
     }
 
-    private void importChildren(WrlNode node, String field, Matrix4x4d placement)
+    /// BORROW: `nodeRef`: valid during the call.
+    private void importChildren(WrlNode nodeRef, String field, Matrix4x4d placement)
     {
-        WrlFieldValue children = node.getValue(field);
+        WrlFieldValue children = nodeRef.getValue(field);
         for ( int i = 0; i < children.getNodeCount(); i++ ) {
             importNode(children.getNode(i), placement, false);
         }
@@ -179,29 +192,32 @@ public class WrlSceneImporter {
     imported in place of the Inline (6.25). Its problems are reported on the
     line of the Inline, with their own line in the inlined file
     */
-    private void importInline(WrlNode node, Matrix4x4d placement)
+    /// BORROW: `nodeRef`: valid during the call.
+    private void importInline(WrlNode nodeRef, Matrix4x4d placement)
     {
-        WrlFieldValue urls = node.getValue("url");
-        if ( provider == null ) {
-            report(node, String.valueOf("Inline is left out: there is no resource provider"));
+        WrlFieldValue urls = nodeRef.getValue("url");
+        if ( providerRef == null ) {
+            report(nodeRef, String.valueOf("Inline is left out: there is no resource provider"));
             return;
         }
         boolean unreadable = false;
         for ( int i = 0; i < urls.getStringCount(); i++ ) {
             String url = WrlResourceProvider.resolve(urls.getString(i), baseUrl);
             if ( isBeingInlined(url) ) {
-                report(node, String.valueOf("Inline \"") + url + "\" includes itself and is left out");
+                report(nodeRef, String.valueOf("Inline \"") + url + "\" includes itself and is left out");
                 return;
             }
             if ( inlineUrls.size() > MAXIMUM_INLINE_DEPTH ) {
-                report(node, String.valueOf("Inline \"") + url + "\" is nested too deep and is left out");
+                report(nodeRef, String.valueOf("Inline \"") + url + "\" is nested too deep and is left out");
                 return;
             }
-            PersistenceElement source = provider.open(url);
+            /// OWN: closed and used only in this method after the read.
+            PersistenceElement source = providerRef.open(url);
             if ( source == null ) {
                 continue;
             }
             ArrayList<WrlDiagnostic> found = new ArrayList<WrlDiagnostic>();
+            /// OWN: used only in this method; released at its end.
             WrlDocument document = ReaderWrl.readDocument(source, found);
             try {
                 source.close();
@@ -209,9 +225,10 @@ public class WrlSceneImporter {
             catch ( IOException e ) {
                 // The document is read already
             }
+            /// OWN: handed to list `inlineDocuments`.
             WrlDocument expanded = null;
             if ( document != null && !ReaderWrl.hasErrors(found) ) {
-                expanded = WrlPrototypeExpander.expand(document, url, provider, found);
+                expanded = WrlPrototypeExpander.expand(document, url, providerRef, found);
             }
             if ( expanded == null ) {
                 // As a missing file: the next URL is tried (4.5.2)
@@ -221,16 +238,16 @@ public class WrlSceneImporter {
                         reason = found.get(j).toString();
                     }
                 }
-                report(node, String.valueOf("Inline \"") + url + "\" is not read as VRML 97 (" + reason + ")");
+                report(nodeRef, String.valueOf("Inline \"") + url + "\" is not read as VRML 97 (" + reason + ")");
                 unreadable = true;
                 continue;
             }
             for ( int j = 0; j < found.size(); j++ ) {
-                report(node, String.valueOf("in Inline \"") + url + "\", " + found.get(j).toString());
+                report(nodeRef, String.valueOf("in Inline \"") + url + "\", " + found.get(j).toString());
             }
             inlineDocuments.add(expanded);
             if ( inlineUrls.size() == 1 ) {
-                inlineLine = node.getLine();
+                inlineLine = nodeRef.getLine();
             }
             String outerUrl = baseUrl;
             baseUrl = url;
@@ -243,7 +260,7 @@ public class WrlSceneImporter {
             baseUrl = outerUrl;
             return;
         }
-        report(node, String.valueOf(unreadable ? "Inline is left out: none of its URLs can be read" :
+        report(nodeRef, String.valueOf(unreadable ? "Inline is left out: none of its URLs can be read" :
             "Inline is left out: none of its URLs can be opened"));
     }
 
@@ -257,120 +274,128 @@ public class WrlSceneImporter {
         return false;
     }
 
-    private void importShape(WrlNode shape, Matrix4x4d placement)
+    /// BORROW: `shapeRef`: valid during the call.
+    private void importShape(WrlNode shapeRef, Matrix4x4d placement)
     {
-        WrlNode geometryNode = nodeOf(shape, "geometry");
-        if ( geometryNode == null ) {
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this method.
+        WrlNode geometryNodeRef = nodeOf(shapeRef, "geometry");
+        if ( geometryNodeRef == null ) {
             return;
         }
         Matrix4x4d[] localOut = {new Matrix4x4d()};
-        boolean shared = geometries.containsKey(geometryNode);
-        Geometry geometry = importGeometry(geometryNode, localOut);
+        /// BORROW: result of `importGeometry`; valid in this method.
+        Geometry geometryRef = importGeometry(geometryNodeRef, localOut);
         Matrix4x4d local = localOut[0];
-        if ( geometry == null ) {
+        if ( geometryRef == null ) {
             return;
         }
-        Image texture = importTexture(shape);
-        boolean faceSet = geometryNode.getTypeName().equals("IndexedFaceSet");
-        if ( texture != null && faceSet && nodeOf(geometryNode, "texCoord") == null ) {
-            report(geometryNode, String.valueOf("IndexedFaceSet without texCoord has no texture coordinates: "
+        /// BORROW: image owned by the scene, or null.
+        Image textureRef = importTexture(shapeRef);
+        boolean faceSet = geometryNodeRef.getTypeName().equals("IndexedFaceSet");
+        if ( textureRef != null && faceSet && nodeOf(geometryNodeRef, "texCoord") == null ) {
+            report(geometryNodeRef, String.valueOf("IndexedFaceSet without texCoord has no texture coordinates: "
                 + "VRML's default mapping is not generated yet"));
-        } else if ( texture != null && (geometryNode.getTypeName().equals("Box") ||
-                    geometryNode.getTypeName().equals("Cone") || geometryNode.getTypeName().equals("Cylinder")) ) {
-            report(geometryNode, geometryNode.getTypeName() +
+        } else if ( textureRef != null && (geometryNodeRef.getTypeName().equals("Box") ||
+                    geometryNodeRef.getTypeName().equals("Cone") || geometryNodeRef.getTypeName().equals("Cylinder")) ) {
+            report(geometryNodeRef, geometryNodeRef.getTypeName() +
                 " takes its texture with VITRAL's texture coordinates, which differ from VRML's");
         }
 
+        /// OWN: handed to list `simpleBodies`, used only in this method.
         SimpleBody body = new SimpleBody();
-        if ( shared ) {
-            body.setGeometryReference(geometry);
-        } else {
-            body.setGeometry(geometry);
-        }
         Matrix4x4d forward = placement.multiply(local);
         // A zero scale in VRML is legal, and makes the shape vanish
         if ( !forward.isInvertible() ||
              body.setAffinePlacement(forward, affineInverse(forward)) != AffinePlacementStatus.Valid ) {
-            report(shape, String.valueOf("the Shape has a singular placement and is left out"));
+            report(shapeRef, String.valueOf("the Shape has a singular placement and is left out"));
             return;
         }
-        body.setName(shape.hasDefName() ? shape.getDefName() : geometryNode.getDefName());
-        boolean unlit = geometryNode.getTypeName().equals("IndexedLineSet") || geometryNode.getTypeName().equals("PointSet");
-        body.setMaterial(new SimpleMaterial(importMaterial(shape, texture != null, unlit)));
-        if ( texture != null ) {
-            body.setTextureReference(texture);
+        body.setGeometryReference(geometryRef);
+        body.setName(shapeRef.hasDefName() ? shapeRef.getDefName() : geometryNodeRef.getDefName());
+        boolean unlit = geometryNodeRef.getTypeName().equals("IndexedLineSet") || geometryNodeRef.getTypeName().equals("PointSet");
+        body.setMaterial(new SimpleMaterial(importMaterial(shapeRef, textureRef != null, unlit)));
+        if ( textureRef != null ) {
+            body.setTextureReference(textureRef);
         }
-        scene.addBody(body);
+        sceneRef.addBody(body);
     }
 
     /**
-    The geometry of a geometry node, once per node; `local` takes it from the
+    The geometry of a geometry node, given to the scene once per node; `localRef` takes it from the
     VITRAL primitive to the VRML one (axis and texture conventions)
     */
-    private Geometry importGeometry(WrlNode node, Matrix4x4d[] local)
+    /// ARENA: `nodeRef`: node of the expanded document; also a key of the geometry map during the
+    /// import.
+    /// BORROW: `localRef`: valid during the call.
+    /// BORROW (return): geometry of the scene, the same for each call with a node; may be null.
+    private Geometry importGeometry(WrlNode nodeRef, Matrix4x4d[] localRef)
     {
-        String type = node.getTypeName();
+        String type = nodeRef.getTypeName();
         // Java port note: a node whose geometry is not imported maps to null,
         // so the key, not the value, tells it was already seen
-        boolean known = geometries.containsKey(node);
-        Geometry geometry = geometries.get(node);
+        boolean known = geometries.containsKey(nodeRef);
+        /// OWN: new geometry handed to the scene, or a known one, which the scene holds already.
+        Geometry geometry = geometries.get(nodeRef);
         if ( type.equals("Sphere") ) {
             // VITRAL's poles are on Z and VRML's on Y; VITRAL's meridians start at +X and VRML's at -Z,
             // which is a quarter turn about the poles
-            local[0] = new Matrix4x4d().axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
+            localRef[0] = new Matrix4x4d().axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
                 .multiply(new Matrix4x4d().axisRotation(Math.PI / 2.0, new Vector3Dd(0, 0, 1)));
             if ( geometry == null ) {
-                geometry = new Sphere(numberOf(node, "radius"));
+                geometry = new Sphere(numberOf(nodeRef, "radius"));
             }
         } else if ( type.equals("Box") ) {
-            local[0] = new Matrix4x4d();
+            localRef[0] = new Matrix4x4d();
             if ( geometry == null ) {
-                geometry = new Box(vectorOf(node, "size"));
+                geometry = new Box(vectorOf(nodeRef, "size"));
             }
         } else if ( type.equals("Cylinder") || type.equals("Cone") ) {
             boolean cylinder = type.equals("Cylinder");
-            double height = numberOf(node, "height");
+            double height = numberOf(nodeRef, "height");
             // VITRAL's Cone stands on z = 0 along +Z; VRML's is centred on the origin along +Y
-            local[0] = new Matrix4x4d().axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
+            localRef[0] = new Matrix4x4d().axisRotation(-Math.PI / 2.0, new Vector3Dd(1, 0, 0))
                 .multiply(new Matrix4x4d().translation(0, 0, -height / 2.0));
             if ( geometry == null ) {
-                double bottom = numberOf(node, cylinder ? "radius" : "bottomRadius");
+                double bottom = numberOf(nodeRef, cylinder ? "radius" : "bottomRadius");
                 // VRML's bottom is at -h/2, which the placement takes to VITRAL's z = 0; a cone has no top
-                geometry = new Cone(bottom, cylinder ? bottom : 0.0, height, node.getValue("side").getBoolean(),
-                    node.getValue("bottom").getBoolean(), cylinder && node.getValue("top").getBoolean());
+                geometry = new Cone(bottom, cylinder ? bottom : 0.0, height, nodeRef.getValue("side").getBoolean(),
+                    nodeRef.getValue("bottom").getBoolean(), cylinder && nodeRef.getValue("top").getBoolean());
             }
         } else if ( type.equals("IndexedFaceSet") || type.equals("ElevationGrid") || type.equals("Extrusion") ||
                     type.equals("IndexedLineSet") || type.equals("PointSet") ) {
-            local[0] = new Matrix4x4d();
+            localRef[0] = new Matrix4x4d();
             if ( !known ) {
                 ArrayList<String> losses = new ArrayList<String>();
                 if ( type.equals("IndexedFaceSet") ) {
-                    geometry = _WrlGeometryNodeImporter.importFaceSet(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importFaceSet(nodeRef, losses);
                 } else if ( type.equals("ElevationGrid") ) {
-                    geometry = _WrlGeometryNodeImporter.importElevationGrid(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importElevationGrid(nodeRef, losses);
                 } else if ( type.equals("IndexedLineSet") ) {
-                    geometry = _WrlGeometryNodeImporter.importLineSet(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importLineSet(nodeRef, losses);
                 } else if ( type.equals("PointSet") ) {
-                    geometry = _WrlGeometryNodeImporter.importPointSet(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importPointSet(nodeRef, losses);
                 } else {
-                    geometry = _WrlGeometryNodeImporter.importExtrusion(node, losses);
+                    geometry = _WrlGeometryNodeImporter.importExtrusion(nodeRef, losses);
                 }
                 for ( int i = 0; i < losses.size(); i++ ) {
-                    report(node, losses.get(i));
+                    report(nodeRef, losses.get(i));
                 }
                 if ( geometry == null ) {
-                    geometries.put(node, null);
+                    geometries.put(nodeRef, null);
                     return null;
                 }
             }
         } else {
             if ( !known ) {
-                report(node, type + " is not imported yet");
-                geometries.put(node, null);
+                report(nodeRef, type + " is not imported yet");
+                geometries.put(nodeRef, null);
             }
             return null;
         }
-        geometries.put(node, geometry);
+        if ( !known ) {
+            sceneRef.addGeometry(geometry);
+            geometries.put(nodeRef, geometry);
+        }
         return geometry;
     }
 
@@ -395,33 +420,36 @@ public class WrlSceneImporter {
     Material of a Shape (6.27, 4.14): lit when it has a Material, else unlit white or textured. Lines and points
     (`unlit`) are never lit: they take only the emissiveColor of their Material (4.14.2)
     */
-    private SimpleMaterial importMaterial(WrlNode shape, boolean textured, boolean unlit)
+    /// BORROW: `shapeRef`: valid during the call.
+    private SimpleMaterial importMaterial(WrlNode shapeRef, boolean textured, boolean unlit)
     {
-        WrlNode appearance = nodeOf(shape, "appearance");
-        WrlNode material = appearance == null ? null : nodeOf(appearance, "material");
-        if ( material == null ) {
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this method.
+        WrlNode appearanceRef = nodeOf(shapeRef, "appearance");
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this method.
+        WrlNode materialRef = appearanceRef == null ? null : nodeOf(appearanceRef, "material");
+        if ( materialRef == null ) {
             if ( textured ) {
-                report(shape, String.valueOf("an unlit texture is imported as a lit diffuse one"));
+                report(shapeRef, String.valueOf("an unlit texture is imported as a lit diffuse one"));
                 return new SimpleMaterial();
             }
             ColorRgb black = new ColorRgb(0, 0, 0);
             return new SimpleMaterial().withAmbient(black).withDiffuse(black).withSpecular(black)
                 .withEmission(new ColorRgb(1, 1, 1));
         }
-        double transparency = numberOf(material, "transparency");
+        double transparency = numberOf(materialRef, "transparency");
         if ( unlit ) {
             ColorRgb black = new ColorRgb(0, 0, 0);
-            return new SimpleMaterial().withName(material.getDefName()).withAmbient(black).withDiffuse(black)
-                .withSpecular(black).withEmission(colorOf(material, "emissiveColor", 1.0))
+            return new SimpleMaterial().withName(materialRef.getDefName()).withAmbient(black).withDiffuse(black)
+                .withSpecular(black).withEmission(colorOf(materialRef, "emissiveColor", 1.0))
                 .withOpacity(1.0 - transparency);
         }
         return new SimpleMaterial()
-            .withName(material.getDefName())
-            .withAmbient(colorOf(material, "diffuseColor", numberOf(material, "ambientIntensity")))
-            .withDiffuse(colorOf(material, "diffuseColor", 1.0))
-            .withSpecular(colorOf(material, "specularColor", 1.0))
-            .withEmission(colorOf(material, "emissiveColor", 1.0))
-            .withPhongExponent(numberOf(material, "shininess") * 128.0)
+            .withName(materialRef.getDefName())
+            .withAmbient(colorOf(materialRef, "diffuseColor", numberOf(materialRef, "ambientIntensity")))
+            .withDiffuse(colorOf(materialRef, "diffuseColor", 1.0))
+            .withSpecular(colorOf(materialRef, "specularColor", 1.0))
+            .withEmission(colorOf(materialRef, "emissiveColor", 1.0))
+            .withPhongExponent(numberOf(materialRef, "shininess") * 128.0)
             .withOpacity(1.0 - transparency);
     }
 
@@ -430,49 +458,55 @@ public class WrlSceneImporter {
     nullptr if none can be had. `images` also marks the TextureTransforms
     already reported
     */
-    private Image importTexture(WrlNode shape)
+    /// BORROW: `shapeRef`: valid during the call.
+    /// BORROW (return): image owned by the scene, or null.
+    private Image importTexture(WrlNode shapeRef)
     {
-        WrlNode appearance = nodeOf(shape, "appearance");
-        if ( appearance == null ) {
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this method.
+        WrlNode appearanceRef = nodeOf(shapeRef, "appearance");
+        if ( appearanceRef == null ) {
             return null;
         }
-        WrlNode texture = nodeOf(appearance, "texture");
-        WrlNode transform = nodeOf(appearance, "textureTransform");
-        if ( transform != null && !images.containsKey(transform) ) {
-            images.put(transform, null);
-            report(transform, String.valueOf("TextureTransform is not applied"));
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this method.
+        WrlNode textureRef = nodeOf(appearanceRef, "texture");
+        /// BORROW: result of `WrlSceneImporter.nodeOf`; valid in this method.
+        WrlNode transformRef = nodeOf(appearanceRef, "textureTransform");
+        if ( transformRef != null && !images.containsKey(transformRef) ) {
+            images.put(transformRef, null);
+            report(transformRef, String.valueOf("TextureTransform is not applied"));
         }
-        if ( texture == null ) {
+        if ( textureRef == null ) {
             return null;
         }
-        if ( images.containsKey(texture) ) {
-            return images.get(texture);
+        if ( images.containsKey(textureRef) ) {
+            return images.get(textureRef);
         }
-        images.put(texture, null);
-        if ( !texture.getValue("repeatS").getBoolean() || !texture.getValue("repeatT").getBoolean() ) {
-            report(texture, String.valueOf("texture clamping (repeatS or repeatT FALSE) is not applied"));
+        images.put(textureRef, null);
+        if ( !textureRef.getValue("repeatS").getBoolean() || !textureRef.getValue("repeatT").getBoolean() ) {
+            report(textureRef, String.valueOf("texture clamping (repeatS or repeatT FALSE) is not applied"));
         }
-        if ( texture.getTypeName().equals("ImageTexture") ) {
-            Image image = readImage(texture.getValue("url"));
+        if ( textureRef.getTypeName().equals("ImageTexture") ) {
+            /// OWN: handed to list `images`, returned to the caller.
+            Image image = readImage(textureRef.getValue("url"));
             if ( image == null ) {
-                report(texture, String.valueOf("the image of ImageTexture can not be read") +
-                    (provider == null ? String.valueOf(": there is no resource provider") : ""));
+                report(textureRef, String.valueOf("the image of ImageTexture can not be read") +
+                    (providerRef == null ? String.valueOf(": there is no resource provider") : ""));
                 return null;
             }
             // As decoded: VITRAL images have their top row first, and the
             // shaders sample row 0 at v = 1, the top of a VRML texture
-            scene.addImage(image);
-            images.put(texture, image);
+            sceneRef.addImage(image);
+            images.put(textureRef, image);
             return image;
         }
-        if ( !texture.getTypeName().equals("PixelTexture") ) {
-            report(texture, texture.getTypeName() + " is not decoded");
+        if ( !textureRef.getTypeName().equals("PixelTexture") ) {
+            report(textureRef, textureRef.getTypeName() + " is not decoded");
             return null;
         }
 
         // SFImage (5.5): width, height, components, then pixels from the lower
         // left corner, row by row; VITRAL images have their top row first
-        WrlFieldValue value = texture.getValue("image");
+        WrlFieldValue value = textureRef.getValue("image");
         int width = (int)(value.getNumber(0));
         int height = (int)(value.getNumber(1));
         int components = (int)(value.getNumber(2));
@@ -480,8 +514,11 @@ public class WrlSceneImporter {
             return null;
         }
         boolean alpha = components == 2 || components == 4;
+        /// OWN: handed to list `images`, returned to the caller.
         RGBImageUncompressed rgb = alpha ? null : new RGBImageUncompressed();
+        /// OWN: handed to list `images`, returned to the caller.
         RGBAImageUncompressed rgba = alpha ? new RGBAImageUncompressed() : null;
+        /// OWN: handed to list `images`, returned to the caller.
         Image image = alpha ? (Image)(rgba) : (Image)(rgb);
         image.init(width, height);
         for ( int y = 0; y < height; y++ ) {
@@ -511,21 +548,23 @@ public class WrlSceneImporter {
                 }
             }
         }
-        scene.addImage(image);
-        images.put(texture, image);
+        sceneRef.addImage(image);
+        images.put(textureRef, image);
         return image;
     }
 
     /**
     The first image that the provider gives for the URLs, as decoded; nullptr when none
     */
+    /// OWN (return): new image, or null when none can be read; the caller holds it.
     private Image readImage(WrlFieldValue urls)
     {
-        if ( provider == null ) {
+        if ( providerRef == null ) {
             return null;
         }
         for ( int i = 0; i < urls.getStringCount(); i++ ) {
-            Image image = provider.readImage(WrlResourceProvider.resolve(urls.getString(i), baseUrl));
+            /// OWN: used only in this method, returned to the caller.
+            Image image = providerRef.readImage(WrlResourceProvider.resolve(urls.getString(i), baseUrl));
             if ( image != null && image.getXSize() > 0 && image.getYSize() > 0 ) {
                 return image;
             }
@@ -539,45 +578,57 @@ public class WrlSceneImporter {
     turned to VITRAL's Z up, the VRML faces fall on the VITRAL faces of the same
     name: front (-Z) on front (+Y), top (+Y) on up (+Z), and so on
     */
-    private Background importPanorama(WrlNode node)
+    /// BORROW: `nodeRef`: valid during the call.
+    /// OWN (return): new background, or null; the caller gives it to the scene; its images belong
+    /// to the scene.
+    private Background importPanorama(WrlNode nodeRef)
     {
         // In the order of the CubemapBackground constructor: front, right, back, left, down, up
-        String[] urls = { "frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl" };
+        /// BORROW: constant.
+        String[] urlsRef = { "frontUrl", "rightUrl", "backUrl", "leftUrl", "bottomUrl", "topUrl" };
         int given = 0;
         for ( int i = 0; i < 6; i++ ) {
-            given += node.getValue(urls[i]).getStringCount() > 0 ? 1 : 0;
+            given += nodeRef.getValue(urlsRef[i]).getStringCount() > 0 ? 1 : 0;
         }
         if ( given == 0 ) {
             return null;
         }
         if ( given < 6 ) {
-            report(node, String.valueOf("a Background panorama with fewer than six images is left out"));
+            report(nodeRef, String.valueOf("a Background panorama with fewer than six images is left out"));
             return null;
         }
+        /// OWN: ownership of the images passes to the scene with `addImage`; released here if one
+        /// can not be read.
         RGBAImageUncompressed[] faces = new RGBAImageUncompressed[6];
         for ( int i = 0; i < 6; i++ ) {
-            Image image = readImage(node.getValue(urls[i]));
+            /// OWN: used only in this method, returned to the caller.
+            Image image = readImage(nodeRef.getValue(urlsRef[i]));
             if ( image == null ) {
-                report(node, String.valueOf("the Background panorama is left out: its ") + urls[i] +
+                report(nodeRef, String.valueOf("the Background panorama is left out: its ") + urlsRef[i] +
                     " image can not be read" +
-                    (provider == null ? String.valueOf(" (there is no resource provider)") : ""));
+                    (providerRef == null ? String.valueOf(" (there is no resource provider)") : ""));
                 return null;
             }
             faces[i] = withAlpha(image);
         }
         for ( int i = 0; i < 6; i++ ) {
-            scene.addImage(faces[i]);
+            sceneRef.addImage(faces[i]);
         }
         // The camera is only kept by the cube map; getActiveCamera does not check for an empty list
-        Camera camera = scene.getCameras().isEmpty() ? null : scene.getActiveCamera();
-        return new CubemapBackground(camera, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
+        /// BORROW: result of `SimpleScene.getActiveCamera`; valid in this method.
+        Camera cameraRef = sceneRef.getCameras().isEmpty() ? null : sceneRef.getActiveCamera();
+        return new CubemapBackground(cameraRef, faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]);
     }
 
     /**
     The image with an alpha channel: itself, or an opaque copy that replaces it (deleted)
     */
+    /// OWN: `image`: ownership passes to this method, which returns it or releases it after the
+    /// copy.
+    /// OWN (return): the image given or its new copy; the caller owns it.
     private static RGBAImageUncompressed withAlpha(Image image)
     {
+        /// OWN: the same image or its new copy; returned to the caller, which owns it.
         RGBAImageUncompressed rgba = (image instanceof RGBAImageUncompressed ? (RGBAImageUncompressed)(image) : null);
         if ( rgba != null ) {
             return rgba;
@@ -588,132 +639,145 @@ public class WrlSceneImporter {
         for ( int y = 0; y < image.getYSize(); y++ ) {
             for ( int x = 0; x < image.getXSize(); x++ ) {
                 image.getPixelRgb(x, y, pixel);
-                rgba.putPixel(x, y, pixel.r, pixel.g, pixel.b, (byte)(255));
+                rgba.putPixel(x, y, pixel.getR(), pixel.getG(), pixel.getB(), (byte)(255));
             }
         }
         return rgba;
     }
 
-    private void importLight(WrlNode node, Matrix4x4d placement, boolean topLevel)
+    /// BORROW: `nodeRef`: valid during the call.
+    private void importLight(WrlNode nodeRef, Matrix4x4d placement, boolean topLevel)
     {
-        if ( !node.getValue("on").getBoolean() ) {
+        if ( !nodeRef.getValue("on").getBoolean() ) {
             return;
         }
-        ColorRgb emission = colorOf(node, "color", numberOf(node, "intensity"));
-        if ( numberOf(node, "ambientIntensity") > 0.0 ) {
-            report(node, String.valueOf("the ambientIntensity of a light is left out"));
+        ColorRgb emission = colorOf(nodeRef, "color", numberOf(nodeRef, "intensity"));
+        if ( numberOf(nodeRef, "ambientIntensity") > 0.0 ) {
+            report(nodeRef, String.valueOf("the ambientIntensity of a light is left out"));
         }
+        /// OWN: handed to list `lights`.
         Light light = null;
-        String type = node.getTypeName();
+        String type = nodeRef.getTypeName();
         if ( type.equals("DirectionalLight") ) {
             if ( !topLevel ) {
-                report(node, String.valueOf("DirectionalLight lights the whole scene, not only its siblings"));
+                report(nodeRef, String.valueOf("DirectionalLight lights the whole scene, not only its siblings"));
             }
-            Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(node, "direction")).normalized();
+            Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(nodeRef, "direction")).normalized();
             light = new DirectionalLight(direction, emission);
         } else {
-            Vector3Dd attenuation = vectorOf(node, "attenuation");
+            Vector3Dd attenuation = vectorOf(nodeRef, "attenuation");
             if ( attenuation.x() != 1.0 || attenuation.y() != 0.0 || attenuation.z() != 0.0 ) {
-                report(node, String.valueOf("the attenuation of a light is left out"));
+                report(nodeRef, String.valueOf("the attenuation of a light is left out"));
             }
-            Vector3Dd position = placement.multiply(vectorOf(node, "location"));
+            Vector3Dd position = placement.multiply(vectorOf(nodeRef, "location"));
             if ( type.equals("PointLight") ) {
                 light = new PointLight(position, emission);
             } else {
                 // Full light inside beamWidth, none outside cutOffAngle; VITRAL blends the two with a smooth step
-                Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(node, "direction"));
-                double cutOff = numberOf(node, "cutOffAngle");
-                double beam = numberOf(node, "beamWidth");
+                Vector3Dd direction = placement.withoutTranslation().multiply(vectorOf(nodeRef, "direction"));
+                double cutOff = numberOf(nodeRef, "cutOffAngle");
+                double beam = numberOf(nodeRef, "beamWidth");
                 light = new SpotLight(position, position.add(direction), emission, 0.0,
                     Math.cos(beam < cutOff ? beam : cutOff), Math.cos(cutOff));
             }
         }
-        light.setName(node.getDefName());
-        light.setId((int)(scene.getLights().size()));
-        scene.addLight(light);
+        light.setName(nodeRef.getDefName());
+        light.setId((int)(sceneRef.getLights().size()));
+        sceneRef.addLight(light);
     }
 
-    private void importViewpoint(WrlNode node, Matrix4x4d placement)
+    /// BORROW: `nodeRef`: valid during the call.
+    private void importViewpoint(WrlNode nodeRef, Matrix4x4d placement)
     {
-        WrlFieldValue orientation = node.getValue("orientation");
+        WrlFieldValue orientation = nodeRef.getValue("orientation");
+        /// OWN: handed to list `cameras`.
         Camera camera = new Camera();
-        WrlCameraMapping.applyViewpoint(vectorOf(node, "position"),
+        WrlCameraMapping.applyViewpoint(vectorOf(nodeRef, "position"),
             new Vector3Dd(orientation.getNumber(0), orientation.getNumber(1), orientation.getNumber(2)),
-            orientation.getNumber(3), numberOf(node, "fieldOfView"), placement, camera);
-        WrlFieldValue description = node.getValue("description");
-        camera.setName(node.hasDefName() ? node.getDefName() :
+            orientation.getNumber(3), numberOf(nodeRef, "fieldOfView"), placement, camera);
+        WrlFieldValue description = nodeRef.getValue("description");
+        camera.setName(nodeRef.hasDefName() ? nodeRef.getDefName() :
             (description.getStringCount() > 0 ? description.getString(0) : ""));
-        scene.addCamera(camera);
+        sceneRef.addCamera(camera);
     }
 
     /**
     The first Background is bound (4.6.10); VITRAL takes only one color
     */
-    private void importBackground(WrlNode node)
+    /// BORROW: `nodeRef`: valid during the call.
+    private void importBackground(WrlNode nodeRef)
     {
         if ( backgroundFound ) {
             return;
         }
         backgroundFound = true;
-        WrlFieldValue sky = node.getValue("skyColor");
-        if ( sky.getNumberCount() > 3 || node.getValue("groundColor").getNumberCount() > 0 ) {
-            report(node, String.valueOf("the sky and ground gradients of Background give only the first sky color"));
+        WrlFieldValue sky = nodeRef.getValue("skyColor");
+        if ( sky.getNumberCount() > 3 || nodeRef.getValue("groundColor").getNumberCount() > 0 ) {
+            report(nodeRef, String.valueOf("the sky and ground gradients of Background give only the first sky color"));
         }
-        Background background = importPanorama(node);
+        /// OWN: handed to list `backgrounds`.
+        Background background = importPanorama(nodeRef);
         if ( background == null ) {
+            /// OWN: handed to list `backgrounds`.
             SimpleBackground color = new SimpleBackground();
             color.setColor(sky.getNumber(0), sky.getNumber(1), sky.getNumber(2));
             background = color;
         }
-        scene.addBackground(background);
-        scene.setActiveBackgroundIndex((int)(scene.getBackgrounds().size()) - 1);
+        sceneRef.addBackground(background);
+        sceneRef.setActiveBackgroundIndex((int)(sceneRef.getBackgrounds().size()) - 1);
     }
 
     /**
     The matrix of a Transform (6.52): T x C x R x SR x S x -SR x -C
     */
-    private static Matrix4x4d transformOf(WrlNode transform)
+    /// BORROW: `transformRef`: valid during the call.
+    private static Matrix4x4d transformOf(WrlNode transformRef)
     {
-        WrlFieldValue rotation = transform.getValue("rotation");
-        WrlFieldValue scaleOrientation = transform.getValue("scaleOrientation");
-        Vector3Dd center = vectorOf(transform, "center");
+        WrlFieldValue rotation = transformRef.getValue("rotation");
+        WrlFieldValue scaleOrientation = transformRef.getValue("scaleOrientation");
+        Vector3Dd center = vectorOf(transformRef, "center");
         Matrix4x4d r = new Matrix4x4d().axisRotation(rotation.getNumber(3),
             rotation.getNumber(0), rotation.getNumber(1), rotation.getNumber(2));
         Matrix4x4d sr = new Matrix4x4d().axisRotation(scaleOrientation.getNumber(3),
             scaleOrientation.getNumber(0), scaleOrientation.getNumber(1), scaleOrientation.getNumber(2));
-        return new Matrix4x4d().translation(vectorOf(transform, "translation"))
+        return new Matrix4x4d().translation(vectorOf(transformRef, "translation"))
             .multiply(new Matrix4x4d().translation(center))
             .multiply(r)
             .multiply(sr)
-            .multiply(new Matrix4x4d().scale(vectorOf(transform, "scale")))
+            .multiply(new Matrix4x4d().scale(vectorOf(transformRef, "scale")))
             .multiply(sr.transpose())
             .multiply(new Matrix4x4d().translation(center.multiply(-1.0)));
     }
 
-    private static Vector3Dd vectorOf(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static Vector3Dd vectorOf(WrlNode nodeRef, String field)
     {
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         if ( value.getNumberCount() < 3 ) {
             return new Vector3Dd(0, 0, 0);
         }
         return new Vector3Dd(value.getNumber(0), value.getNumber(1), value.getNumber(2));
     }
 
-    private static ColorRgb colorOf(WrlNode node, String field, double factor)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static ColorRgb colorOf(WrlNode nodeRef, String field, double factor)
     {
-        Vector3Dd color = vectorOf(node, field);
+        Vector3Dd color = vectorOf(nodeRef, field);
         return new ColorRgb(color.x() * factor, color.y() * factor, color.z() * factor);
     }
 
-    private static double numberOf(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    private static double numberOf(WrlNode nodeRef, String field)
     {
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         return value.getNumberCount() > 0 ? value.getNumber(0) : 0.0;
     }
 
-    private static WrlNode nodeOf(WrlNode node, String field)
+    /// BORROW: `nodeRef`: valid during the call.
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`; may be null.
+    private static WrlNode nodeOf(WrlNode nodeRef, String field)
     {
-        WrlFieldValue value = node.getValue(field);
+        WrlFieldValue value = nodeRef.getValue(field);
         return value.getNodeCount() > 0 ? value.getNode(0) : null;
     }
 
@@ -721,14 +785,19 @@ public class WrlSceneImporter {
     Adds the bodies, lights, cameras, background and images of the
     document to the scene, which owns them.
     @param baseUrl the URL of the document, for the URLs it names
-    @param provider gives the files and images the document names; may be
+    @param providerRef gives the files and images the document names; may be
     nullptr: then they are reported and left out
-    @param diagnostics where losses and problems are added; may be nullptr
+    @param diagnosticsRef where losses and problems are added; may be nullptr
     */
-    public static void importScene(WrlDocument document, String baseUrl, WrlResourceProvider provider, SimpleScene scene, ArrayList<WrlDiagnostic> diagnostics)
+    /// BORROW: `providerRef`: provider of the caller, or null; valid during the import.
+    /// BORROW: `sceneRef`: scene of the caller, which receives the imported elements; valid during
+    /// the import.
+    /// BORROW: `diagnosticsRef`: list of the caller, where the problems are added; may be null.
+    public static void importScene(WrlDocument document, String baseUrl, WrlResourceProvider providerRef, SimpleScene sceneRef, ArrayList<WrlDiagnostic> diagnosticsRef)
     {
-        WrlDocument expanded = WrlPrototypeExpander.expand(document, baseUrl, provider, diagnostics);
-        WrlSceneImporter importer = new WrlSceneImporter(scene, diagnostics, provider, baseUrl);
+        /// OWN: used only in this method; released at its end.
+        WrlDocument expanded = WrlPrototypeExpander.expand(document, baseUrl, providerRef, diagnosticsRef);
+        WrlSceneImporter importer = new WrlSceneImporter(sceneRef, diagnosticsRef, providerRef, baseUrl);
         ArrayList<WrlNode> roots = expanded.getRootNodes();
         for ( int i = 0; i < roots.size(); i++ ) {
             importer.importNode(roots.get(i), getYUpToZUp(), true);

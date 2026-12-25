@@ -16,6 +16,7 @@ the rest.
 public class WrlBuiltInNodeTypes {
     private static WrlBuiltInNodeTypes instance;
 
+    /// BORROW: constant.
     private static final String[] INTERFACES = {
     "Anchor [",
     "  eventIn MFNode addChildren",
@@ -440,6 +441,7 @@ public class WrlBuiltInNodeTypes {
     null
 };
 
+    /// OWN: the elements belong to this object; released with it.
     private ArrayList<WrlNodeType> types;
 
     private WrlBuiltInNodeTypes()
@@ -451,6 +453,7 @@ public class WrlBuiltInNodeTypes {
             text.append('\n');
         }
         String table = text.toString();
+        /// OWN: used only in this method, handed to `source`.
         FilePersistenceElement source = FilePersistenceElement.ofBytes(
             table.getBytes(StandardCharsets.UTF_8));
         ArrayList<WrlDiagnostic> diagnostics = new ArrayList<WrlDiagnostic>();
@@ -477,6 +480,7 @@ public class WrlBuiltInNodeTypes {
     /**
     The built-in type of that name, or nullptr
     */
+    /// BORROW (return): type of the built-in table, or null; valid until the program ends.
     public static WrlNodeType find(String name)
     {
         WrlBuiltInNodeTypes table = getInstance();
@@ -493,6 +497,7 @@ public class WrlBuiltInNodeTypes {
         return (int)(getInstance().types.size());
     }
 
+    /// BORROW (return): type of the built-in table; valid until the program ends.
     public static WrlNodeType get(int index)
     {
         return getInstance().types.get(index);

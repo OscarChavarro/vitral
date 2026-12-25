@@ -49,30 +49,31 @@ public class InputGizmo2DPainter
     }
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo to present
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo to present
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
-    @param scaler sizes of the elements for the resolution of the screen
+    @param scalerRef sizes of the elements for the resolution of the screen
     @param measurer measures the texts as the backend draws them
     */
-    public static void paint(Gizmo2DDrawList out, InputGizmo gizmo,
+    /// BORROW: `outRef`, `gizmoRef`, `scalerRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, InputGizmo gizmoRef,
                              int viewportWidth, int viewportHeight,
-                             ViewportElementScaler scaler, TextMeasurer measurer)
+                             ViewportElementScaler scalerRef, TextMeasurer measurer)
     {
-        if ( out == null || gizmo == null || gizmo.getNumberOfFields() <= 0 ) {
+        if ( outRef == null || gizmoRef == null || gizmoRef.getNumberOfFields() <= 0 ) {
             return;
         }
-        int count = gizmo.getNumberOfFields();
-        int fontSize = scaler.scaleSize(BASE_FONT_SIZE);
-        int margin = scaler.scaleSize(BASE_MARGIN);
-        int gap = scaler.scaleSize(BASE_GAP);
-        int paddingX = scaler.scaleSize(BASE_PADDING_X);
-        int paddingY = scaler.scaleSize(BASE_PADDING_Y);
-        int frameThickness = Math.max(1, scaler.scaleSize(BASE_FRAME_THICKNESS));
-        int underlineDistance = scaler.scaleSize(BASE_UNDERLINE_DISTANCE);
-        int underlineThickness = Math.max(1, scaler.scaleSize(BASE_UNDERLINE_THICKNESS));
-        int referenceWidth = measurer.getTextWidth(gizmo.getReferenceText(), fontSize);
+        int count = gizmoRef.getNumberOfFields();
+        int fontSize = scalerRef.scaleSize(BASE_FONT_SIZE);
+        int margin = scalerRef.scaleSize(BASE_MARGIN);
+        int gap = scalerRef.scaleSize(BASE_GAP);
+        int paddingX = scalerRef.scaleSize(BASE_PADDING_X);
+        int paddingY = scalerRef.scaleSize(BASE_PADDING_Y);
+        int frameThickness = Math.max(1, scalerRef.scaleSize(BASE_FRAME_THICKNESS));
+        int underlineDistance = scalerRef.scaleSize(BASE_UNDERLINE_DISTANCE);
+        int underlineThickness = Math.max(1, scalerRef.scaleSize(BASE_UNDERLINE_THICKNESS));
+        int referenceWidth = measurer.getTextWidth(gizmoRef.getReferenceText(), fontSize);
         int textHeight = measurer.getTextHeight(fontSize);
 
         //-----------------------------------------------------------------
@@ -83,9 +84,9 @@ public class InputGizmo2DPainter
         int totalWidth = (count - 1) * gap;
 
         for ( int i = 0; i < count; i++ ) {
-            colors[i] = gizmo.getFieldDisplayColor(i);
+            colors[i] = gizmoRef.getFieldDisplayColor(i);
             // An empty text (i.e. all its characters deleted) is a blank box
-            texts[i] = gizmo.getDisplayText(i).isEmpty() ? " " : gizmo.getDisplayText(i);
+            texts[i] = gizmoRef.getDisplayText(i).isEmpty() ? " " : gizmoRef.getDisplayText(i);
             textWidths[i] = measurer.getTextWidth(texts[i], fontSize);
             frameWidths[i] = Math.max(referenceWidth, textWidths[i]) +
                 2*(paddingX + frameThickness);
@@ -97,25 +98,26 @@ public class InputGizmo2DPainter
         int top = viewportHeight - margin - frameHeight;
 
         for ( int i = 0; i < count; i++ ) {
-            addFrame(out, x, top, frameWidths[i], frameHeight, frameThickness, colors[i]);
-            if ( i == gizmo.getSelectedField() ) {
-                out.addOverlayRectangle(x, top + frameHeight + underlineDistance,
+            addFrame(outRef, x, top, frameWidths[i], frameHeight, frameThickness, colors[i]);
+            if ( i == gizmoRef.getSelectedField() ) {
+                outRef.addOverlayRectangle(x, top + frameHeight + underlineDistance,
                     frameWidths[i], underlineThickness, colors[i]);
             }
-            out.addOverlayLabel(x + (frameWidths[i] - textWidths[i]) / 2,
+            outRef.addOverlayLabel(x + (frameWidths[i] - textWidths[i]) / 2,
                 top + frameHeight - frameThickness - paddingY, texts[i], colors[i],
                 fontSize, Gizmo2DDrawList.Alignment.LOWER_LEFT);
             x += frameWidths[i] + gap;
         }
     }
 
-    private static void addFrame(Gizmo2DDrawList out, int x, int y, int width,
+    /// BORROW: `outRef`: valid during the call.
+    private static void addFrame(Gizmo2DDrawList outRef, int x, int y, int width,
                                  int height, int thickness, ColorRgb c)
     {
-        out.addOverlayRectangle(x, y, width, thickness, c);
-        out.addOverlayRectangle(x, y + height - thickness, width, thickness, c);
-        out.addOverlayRectangle(x, y + thickness, thickness, height - 2*thickness, c);
-        out.addOverlayRectangle(x + width - thickness, y + thickness, thickness,
+        outRef.addOverlayRectangle(x, y, width, thickness, c);
+        outRef.addOverlayRectangle(x, y + height - thickness, width, thickness, c);
+        outRef.addOverlayRectangle(x, y + thickness, thickness, height - 2*thickness, c);
+        outRef.addOverlayRectangle(x + width - thickness, y + thickness, thickness,
             height - 2*thickness, c);
     }
 }

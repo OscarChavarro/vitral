@@ -198,7 +198,8 @@ public abstract class CommandLineOption
     @return false, with an error in the diagnostics, when the values do
     not fit the option
     */
-    public boolean parse(String[] values, int count, CommandLineDiagnostics diagnostics)
+    /// BORROW: `valuesRef`: valid during the call.
+    public boolean parse(String[] valuesRef, int count, CommandLineDiagnostics diagnostics)
     {
         present = true;
         if ( count < minimumValueCount || count > valueCount ) {
@@ -206,11 +207,12 @@ public abstract class CommandLineOption
                 + " (" + valueNames + ")");
             return false;
         }
-        String[] complete = values;
+        /// OWN: used only in this method; released at its end.
+        String[] complete = valuesRef;
         if ( count < valueCount ) {
             complete = new String[valueCount];
             for ( int i = 0; i < valueCount; i++ ) {
-                complete[i] = i < count ? values[i] : impliedValue;
+                complete[i] = i < count ? valuesRef[i] : impliedValue;
             }
         }
         if ( !parseValues(complete, diagnostics) ) {
@@ -295,5 +297,6 @@ public abstract class CommandLineOption
     /**
     Parses exactly `getValueCount()` values (`parse` checks the count)
     */
-    protected abstract boolean parseValues(String[] values, CommandLineDiagnostics diagnostics);
+    /// BORROW: `valuesRef`: valid during the call.
+    protected abstract boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics);
 }

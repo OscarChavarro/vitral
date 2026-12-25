@@ -15,11 +15,13 @@ the first one falls back to a scan, so correctness never depends on it.</p>
 public interface ArrayLinkable
 {
     /** List that last recorded this element, or null. */
+    /// BORROW (return): list that last recorded this element, or null; only to compare it.
     Object getListOwner();
 
     /** Index recorded by {@link #getListOwner()}; meaningless without it. */
     int getListIndex();
 
     /** Called by the list only. */
-    void setListSlot(Object owner, int index);
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared.
+    void setListSlot(Object ownerRef, int index);
 }

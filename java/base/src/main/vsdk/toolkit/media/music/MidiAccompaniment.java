@@ -7,6 +7,7 @@ each time it ends.
 */
 public class MidiAccompaniment
 {
+    /// OWN: part of this object; released with it.
     private final MidiPlayer player;
     /// Whether it goes with the other one, though nothing could play it
     private boolean going;
@@ -14,6 +15,7 @@ public class MidiAccompaniment
     /**
     The player is of this accompaniment, which disposes it
     */
+    /// OWN: `inPlayer`: ownership passes to this object; released with it.
     public MidiAccompaniment(MidiPlayer inPlayer)
     {
         player = inPlayer;

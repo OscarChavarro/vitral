@@ -38,6 +38,7 @@ public class InfinitePlaneGizmo extends Gizmo {
         }
     }
 
+    /// OWN: part of this object; released with it, or in `InfinitePlaneGizmo.setPlane`.
     private final AtomicReference<PlaneSnapshot> pendingSnapshot = new AtomicReference<>(null);
 
     private InfinitePlane currentPlane;
@@ -80,7 +81,10 @@ public class InfinitePlaneGizmo extends Gizmo {
         setPlane(new InfinitePlane(normal, point), point, normal);
     }
 
+    /// BORROW (return): `currentSnapshot`, or null when there is no new one; valid until the next
+    /// snapshot is acquired or this gizmo ends.
     public PlaneSnapshot acquireSnapshot() {
+        /// OWN: taken from `pendingSnapshot`; handed to `currentSnapshot`.
         PlaneSnapshot snap = pendingSnapshot.getAndSet(null);
         if ( snap == null ) {
             return null;
@@ -152,22 +156,23 @@ public class InfinitePlaneGizmo extends Gizmo {
     and sized so it covers a fixed fraction of the area of the viewport (the
     more the plane is seen edge-on, the larger it is, up to a limit).
 
-    @param camera camera that views the gizmo; its vectors are updated
+    @param cameraRef camera that views the gizmo; its vectors are updated
     @return the 4 corners of the frame, in the order they are drawn as a
     closed contour, or null if the plane is degenerate
     */
-    public Vector3Dd[] buildFrameCorners(Camera camera) {
-        if ( camera == null || currentPoint == null || currentNormal == null ||
+    /// BORROW: `cameraRef`: valid during the call.
+    public Vector3Dd[] buildFrameCorners(Camera cameraRef) {
+        if ( cameraRef == null || currentPoint == null || currentNormal == null ||
              currentNormal.length() < VSDK.EPSILON ) {
             return null;
         }
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         Vector3Dd n = currentNormal.normalized();
-        Vector3Dd u = buildTangent(n, camera);
+        Vector3Dd u = buildTangent(n, cameraRef);
         Vector3Dd v = n.crossProduct(u).normalized();
-        double halfSide = calculateHalfSide(camera, currentPoint, n);
+        double halfSide = calculateHalfSide(cameraRef, currentPoint, n);
 
         return new Vector3Dd[] {
             currentPoint.add(u.multiply(-halfSide)).add(v.multiply(-halfSide)),
@@ -179,18 +184,19 @@ public class InfinitePlaneGizmo extends Gizmo {
 
     /**
     @param normal normal of the plane, normalized
-    @param camera camera that views the gizmo
+    @param cameraRef camera that views the gizmo
     @return a unit vector contained in the plane, as aligned with the screen
     as the orientation of the plane allows
     */
-    private static Vector3Dd buildTangent(Vector3Dd normal, Camera camera) {
-        Vector3Dd tangent = normal.crossProduct(camera.getFront());
+    /// BORROW: `cameraRef`: valid during the call.
+    private static Vector3Dd buildTangent(Vector3Dd normal, Camera cameraRef) {
+        Vector3Dd tangent = normal.crossProduct(cameraRef.getFront());
 
         if ( tangent.length() < VSDK.EPSILON ) {
-            tangent = normal.crossProduct(camera.getUp());
+            tangent = normal.crossProduct(cameraRef.getUp());
         }
         if ( tangent.length() < VSDK.EPSILON ) {
-            tangent = normal.crossProduct(camera.getLeft());
+            tangent = normal.crossProduct(cameraRef.getLeft());
         }
         if ( tangent.length() < VSDK.EPSILON ) {
             tangent = new Vector3Dd(1, 0, 0);
@@ -199,28 +205,29 @@ public class InfinitePlaneGizmo extends Gizmo {
     }
 
     /**
-    @param camera camera that views the gizmo, with its vectors updated
+    @param cameraRef camera that views the gizmo, with its vectors updated
     @param center center of the frame
     @param normal normal of the plane, normalized
     @return half of the length of the side of the frame
     */
-    private static double calculateHalfSide(Camera camera, Vector3Dd center, Vector3Dd normal) {
-        double aspect = Math.max(1.0e-6, camera.getViewportXSize() / camera.getViewportYSize());
+    /// BORROW: `cameraRef`: valid during the call.
+    private static double calculateHalfSide(Camera cameraRef, Vector3Dd center, Vector3Dd normal) {
+        double aspect = Math.max(1.0e-6, cameraRef.getViewportXSize() / cameraRef.getViewportYSize());
         double visibleHeight;
         double visibleWidth;
 
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            visibleHeight = 2.0 / Math.max(camera.getOrthogonalZoom(), 1.0e-6);
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
+            visibleHeight = 2.0 / Math.max(cameraRef.getOrthogonalZoom(), 1.0e-6);
         }
         else {
-            double depth = center.subtract(camera.getPosition()).dotProduct(camera.getFront());
+            double depth = center.subtract(cameraRef.getPosition()).dotProduct(cameraRef.getFront());
 
-            depth = Math.max(camera.getNearPlaneDistance(), Math.abs(depth));
-            visibleHeight = 2.0 * depth * Math.tan(Math.toRadians(camera.getFov()) / 2.0);
+            depth = Math.max(cameraRef.getNearPlaneDistance(), Math.abs(depth));
+            visibleHeight = 2.0 * depth * Math.tan(Math.toRadians(cameraRef.getFov()) / 2.0);
         }
         visibleWidth = visibleHeight * aspect;
 
-        double projectedCosine = Math.abs(normal.dotProduct(camera.getFront().normalized()));
+        double projectedCosine = Math.abs(normal.dotProduct(cameraRef.getFront().normalized()));
 
         projectedCosine = Math.max(MIN_PROJECTED_COSINE, projectedCosine);
 

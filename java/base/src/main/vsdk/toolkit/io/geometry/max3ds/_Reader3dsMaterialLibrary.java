@@ -25,9 +25,12 @@ time a mesh uses them.
 final class _Reader3dsMaterialLibrary
 {
     private final Function<String, Image> textureImages;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<SimpleMaterial> materials =
         new ArrayList<SimpleMaterial>();
     private final ArrayList<String> textureFilenames = new ArrayList<String>();
+    /// BORROW: elements owned by the scene that received them with `addImage`; null for an image
+    /// not found.
     private final HashMap<String, Image> images = new HashMap<String, Image>();
     private boolean bumpMapReported = false;
     private boolean secondTextureReported = false;
@@ -57,6 +60,7 @@ final class _Reader3dsMaterialLibrary
                 Logger.reportMessage(null, VSDK.WARNING, "Reader3ds.loadImage",
                     "Cannot read the image \"" + path +
                     "\", using a test pattern: " + e);
+                /// OWN: returned to the caller.
                 RGBImageUncompressed pattern = new RGBImageUncompressed();
                 pattern.init(64, 64);
                 pattern.createTestPattern();
@@ -69,12 +73,17 @@ final class _Reader3dsMaterialLibrary
     {
         SimpleMaterial material = new SimpleMaterial().withDoubleSided(false);
         String textureFilename = null;
-        PersistenceElement data = materialChunk.getData();
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = materialChunk.getData();
 
-        try ( PersistenceLabel label = data.startLabel(
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(
             SimpleMaterial.class, "material") ) {
             while ( materialChunk.hasSubChunk() ) {
-                try ( PersistenceLabel chunkLabel = data.startLabel(
+                /// BORROW: `chunkLabelRef`: label of the persistence element; valid until
+                /// `endLabel`, which releases it.
+                try ( PersistenceLabel chunkLabelRef = dataRef.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = materialChunk.nextSubChunk();
                     switch ( chunk.getId() ) {
@@ -124,7 +133,7 @@ final class _Reader3dsMaterialLibrary
                     }
                     long rest = chunk.remaining();
                     if ( rest > 0 ) {
-                        data.skip(rest);
+                        dataRef.skip(rest);
                     }
                 }
             }
@@ -134,6 +143,7 @@ final class _Reader3dsMaterialLibrary
     }
 
     /** The material with the name, or the default material. */
+    /// OWN (return): new object; the caller holds it.
     SimpleMaterial material(String name)
     {
         int index = indexOf(name);
@@ -142,6 +152,7 @@ final class _Reader3dsMaterialLibrary
     }
 
     /** The texture image of the material with the name, or null. */
+    /// BORROW (return): image owned by the scene, or null.
     Image texture(String name)
     {
         int index = indexOf(name);
@@ -177,7 +188,9 @@ final class _Reader3dsMaterialLibrary
 
     private static String readName(_Reader3dsChunk chunk) throws IOException
     {
-        try ( PersistenceLabel label = chunk.getData().startLabel(String.class,
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = chunk.getData().startLabel(String.class,
             "name") ) {
             return chunk.getData().readAsciiString();
         }
@@ -188,35 +201,44 @@ final class _Reader3dsMaterialLibrary
         throws IOException
     {
         ColorRgb color = new ColorRgb();
-        PersistenceElement data = colorChunk.getData();
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = colorChunk.getData();
 
-        try ( PersistenceLabel label = data.startLabel(ColorRgb.class,
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(ColorRgb.class,
             role) ) {
             while ( colorChunk.hasSubChunk() ) {
-                try ( PersistenceLabel chunkLabel = data.startLabel(
+                /// BORROW: `chunkLabelRef`: label of the persistence element; valid until
+                /// `endLabel`, which releases it.
+                try ( PersistenceLabel chunkLabelRef = dataRef.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = colorChunk.nextSubChunk();
                     if ( chunk.getId() == _Reader3dsChunk.ID_COLOR_BYTES ) {
-                        try ( PersistenceLabel l = data.startLabel(
+                        /// BORROW: `lRef`: label of the persistence element; valid until
+                        /// `endLabel`, which releases it.
+                        try ( PersistenceLabel lRef = dataRef.startLabel(
                             ColorRgb.class, "color") ) {
-                            double r = data.readUInt8() / 255.0;
-                            double g = data.readUInt8() / 255.0;
-                            double b = data.readUInt8() / 255.0;
+                            double r = dataRef.readUInt8() / 255.0;
+                            double g = dataRef.readUInt8() / 255.0;
+                            double b = dataRef.readUInt8() / 255.0;
                             color = new ColorRgb(r, g, b);
                         }
                     }
                     else if ( chunk.getId() == _Reader3dsChunk.ID_COLOR_FLOAT ) {
-                        try ( PersistenceLabel l = data.startLabel(
+                        /// BORROW: `lRef`: label of the persistence element; valid until
+                        /// `endLabel`, which releases it.
+                        try ( PersistenceLabel lRef = dataRef.startLabel(
                             ColorRgb.class, "color") ) {
-                            double r = data.readFloat32LE();
-                            double g = data.readFloat32LE();
-                            double b = data.readFloat32LE();
+                            double r = dataRef.readFloat32LE();
+                            double g = dataRef.readFloat32LE();
+                            double b = dataRef.readFloat32LE();
                             color = new ColorRgb(r, g, b);
                         }
                     }
                     long rest = chunk.remaining();
                     if ( rest > 0 ) {
-                        data.skip(rest);
+                        dataRef.skip(rest);
                     }
                 }
             }
@@ -229,23 +251,30 @@ final class _Reader3dsMaterialLibrary
         String role) throws IOException
     {
         int percentage = 0;
-        PersistenceElement data = percentageChunk.getData();
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = percentageChunk.getData();
 
-        try ( PersistenceLabel label = data.startLabel(
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(
             Integer.class, role) ) {
             while ( percentageChunk.hasSubChunk() ) {
-                try ( PersistenceLabel chunkLabel = data.startLabel(
+                /// BORROW: `chunkLabelRef`: label of the persistence element; valid until
+                /// `endLabel`, which releases it.
+                try ( PersistenceLabel chunkLabelRef = dataRef.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = percentageChunk.nextSubChunk();
                     if ( chunk.getId() == _Reader3dsChunk.ID_PERCENTAGE ) {
-                        try ( PersistenceLabel l = data.startLabel(
+                        /// BORROW: `lRef`: label of the persistence element; valid until
+                        /// `endLabel`, which releases it.
+                        try ( PersistenceLabel lRef = dataRef.startLabel(
                             Integer.class, "percentage") ) {
-                            percentage = data.readUInt16LE();
+                            percentage = dataRef.readUInt16LE();
                         }
                     }
                     long rest = chunk.remaining();
                     if ( rest > 0 ) {
-                        data.skip(rest);
+                        dataRef.skip(rest);
                     }
                 }
             }
@@ -257,24 +286,31 @@ final class _Reader3dsMaterialLibrary
         throws IOException
     {
         String filename = null;
-        PersistenceElement data = mapChunk.getData();
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = mapChunk.getData();
 
-        try ( PersistenceLabel label = data.startLabel(Image.class,
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(Image.class,
             "textureMap") ) {
             while ( mapChunk.hasSubChunk() ) {
-                try ( PersistenceLabel chunkLabel = data.startLabel(
+                /// BORROW: `chunkLabelRef`: label of the persistence element; valid until
+                /// `endLabel`, which releases it.
+                try ( PersistenceLabel chunkLabelRef = dataRef.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = mapChunk.nextSubChunk();
                     if ( chunk.getId() ==
                          _Reader3dsChunk.ID_MATERIAL_MAP_FILENAME ) {
-                        try ( PersistenceLabel l = data.startLabel(
+                        /// BORROW: `lRef`: label of the persistence element; valid until
+                        /// `endLabel`, which releases it.
+                        try ( PersistenceLabel lRef = dataRef.startLabel(
                             String.class, "filename") ) {
-                            filename = data.readAsciiString();
+                            filename = dataRef.readAsciiString();
                         }
                     }
                     long rest = chunk.remaining();
                     if ( rest > 0 ) {
-                        data.skip(rest);
+                        dataRef.skip(rest);
                     }
                 }
             }

@@ -22,19 +22,26 @@ import vsdk.toolkit.gui.viewport.ViewportElementScaler;
 public class TranslateGizmo extends Gizmo {
     /// Internal transformation state
     private Matrix4x4d transformationMatrix;
-    private Camera camera;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before.
+    private Camera cameraRef;
 
     /// Geometric model based in primitive instancing: primitive concretions
+    /// OWN: part of this object; released with it.
     private final Arrow arrowModel;
+    /// OWN: part of this object; released with it.
     private final Cone cylinderModel;
+    /// OWN: part of this object; released with it.
     private final Box boxModel;
+    /// OWN: part of this object; released with it.
     private final Cone coneModel;
 
     /// Geometric model based in primitive instancing: primitive instances
     /// This list is always of size 12, and its elements follow the order 
     /// indicated in the values of the *_ELEMENT constants of this class.
-    ArrayList<SimpleBody> elements;
-    ArrayList<SimpleBody> elementInstances3dsmax;
+    /// OWN: the elements belong to this object; released with it.
+    private ArrayList<SimpleBody> elements;
+    /// OWN: the elements belong to this object; released with it.
+    private ArrayList<SimpleBody> elementInstances3dsmax;
 
     /// Internal element selection state
     public static final int X_AXIS_ELEMENT = 1;
@@ -83,7 +90,8 @@ public class TranslateGizmo extends Gizmo {
     private boolean selectedResizing;
     private double currentScale;
 
-    public TranslateGizmo(Camera cam)
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner).
+    public TranslateGizmo(Camera camRef)
     {
         baseApparentSizeInPixels = DEFAULT_APPARENT_SIZE_IN_PIXELS;
         apparentSizeInPixels = DEFAULT_APPARENT_SIZE_IN_PIXELS;
@@ -106,17 +114,19 @@ public class TranslateGizmo extends Gizmo {
 
         elements = new ArrayList<>();
         for ( int i = 0; i < 12; i++ ) {
+            /// OWN: handed to list `elements`.
             SimpleBody r = new SimpleBody();
             elements.add(r);
         }
 
         elementInstances3dsmax = new ArrayList<>();
         for ( int i = 0; i < 15; i++ ) {
+            /// OWN: handed to list `elementInstances3dsmax`.
             SimpleBody r = new SimpleBody();
             elementInstances3dsmax.add(r);
         }
 
-        setCamera(cam);
+        setCamera(camRef);
         selectedResizing = true;
         currentScale = 1.0;
     }
@@ -179,15 +189,16 @@ public class TranslateGizmo extends Gizmo {
     scaler. The new size is used by the gizmo the next time its
     transformation is set.
 
-    @param scaler scaler informed of the resolution of the screen
+    @param scalerRef scaler informed of the resolution of the screen
     */
-    public void applyScale(ViewportElementScaler scaler)
+    /// BORROW: `scalerRef`: valid during the call.
+    public void applyScale(ViewportElementScaler scalerRef)
     {
-        if ( scaler == null ) {
+        if ( scalerRef == null ) {
             return;
         }
-        setApparentSizeInPixels(scaler.scaleSize(baseApparentSizeInPixels));
-        setLineWidth(scaler.scaleLength(DEFAULT_LINE_WIDTH));
+        setApparentSizeInPixels(scalerRef.scaleSize(baseApparentSizeInPixels));
+        setLineWidth(scalerRef.scaleLength(DEFAULT_LINE_WIDTH));
     }
 
     /**
@@ -214,24 +225,26 @@ public class TranslateGizmo extends Gizmo {
         ArrayList<TranslateGizmoLineSegment> segments = new ArrayList<TranslateGizmoLineSegment>();
         Vector3Dd zAxis = new Vector3Dd(0, 0, 1);
 
-        for ( SimpleBody element : elements ) {
-            Geometry g = element.getGeometry();
+        /// BORROW: element of `elements`; valid in this method.
+        for ( SimpleBody elementRef : elements ) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+            Geometry gRef = elementRef.getGeometry();
             double length;
 
-            if ( g == arrowModel ) {
+            if ( gRef == arrowModel ) {
                 length = currentScale*0.5* ARROW_LENGTH;
             }
-            else if ( g == cylinderModel ) {
+            else if ( gRef == cylinderModel ) {
                 length = currentScale* SEGMENT_LENGTH;
             }
             else {
                 continue;
             }
 
-            Vector3Dd start = element.getPosition();
-            Vector3Dd end = start.add(element.getRotation().multiply(zAxis).multiply(length));
+            Vector3Dd start = elementRef.getPosition();
+            Vector3Dd end = start.add(elementRef.getRotation().multiply(zAxis).multiply(length));
 
-            segments.add(new TranslateGizmoLineSegment(start, end, element.getMaterial().getDiffuse()));
+            segments.add(new TranslateGizmoLineSegment(start, end, elementRef.getMaterial().getDiffuse()));
         }
         return segments;
     }
@@ -260,18 +273,18 @@ public class TranslateGizmo extends Gizmo {
         // Direction from the eye to the line, to face the camera
         Vector3Dd view;
 
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            view = camera.getFront();
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
+            view = cameraRef.getFront();
         }
         else {
-            view = segment.start().add(segment.end()).multiply(0.5).subtract(camera.getPosition());
+            view = segment.start().add(segment.end()).multiply(0.5).subtract(cameraRef.getPosition());
         }
 
         Vector3Dd side = direction.crossProduct(view);
 
         if ( side.length() < VSDK.EPSILON ) {
             // Line pointing to the viewer: any direction in screen is valid
-            side = camera.getUp();
+            side = cameraRef.getUp();
         }
 
         double halfWidth = getLineWidthInWorldUnits()/2;
@@ -297,14 +310,16 @@ public class TranslateGizmo extends Gizmo {
         return currentScale;
     }
 
-    public final void setCamera(Camera cam)
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner).
+    public final void setCamera(Camera camRef)
     {
-        camera = cam;
+        cameraRef = camRef;
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
     public ArrayList<SimpleBody> getElements()
@@ -315,8 +330,11 @@ public class TranslateGizmo extends Gizmo {
     public ArrayList<SimpleBody> getElements3dsmax()
     {
         int i;
-        SimpleBody r, o, r2;
-        Geometry g;
+        /// BORROW: `rRef`, `r2Ref`: element of `elementInstances3dsmax`; valid in this method.
+        /// BORROW: `oRef`: element of `elements`; valid in this method.
+        SimpleBody rRef, oRef, r2Ref;
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+        Geometry gRef;
         SimpleMaterial red = createMaterial(0.78, 0, 0);
         SimpleMaterial green = createMaterial(0, 0.61, 0);
         SimpleMaterial blue = createMaterial(0, 0, 0.76);
@@ -332,7 +350,9 @@ public class TranslateGizmo extends Gizmo {
         boxModel.setSize(currentScale*(BOX_SIDE+0.025), currentScale*(BOX_SIDE+0.025), currentScale*BOX_HEIGHT);
 
         //-----------------------------------------------------------------
+        /// OWN: handed to a `SimpleBody`.
         ParametricCurve lineModel;
+        /// OWN: handed to a `SimpleBody`.
         ParametricCurve segmentModel;
 
         lineModel = CurveModeler.createLine(0, 0, 0,
@@ -343,75 +363,75 @@ public class TranslateGizmo extends Gizmo {
 
         //-----------------------------------------------------------------
         for ( i = 0; i < elements.size(); i++ ) {
-            r = elementInstances3dsmax.get(i);
-            o = elements.get(i);
+            rRef = elementInstances3dsmax.get(i);
+            oRef = elements.get(i);
 
-            r.setMaterial(o.getMaterial()); 
-            r.setRotation(o.getRotation());
-            r.setRotationInverse(o.getRotationInverse());
+            rRef.setMaterial(oRef.getMaterial()); 
+            rRef.setRotation(oRef.getRotation());
+            rRef.setRotationInverse(oRef.getRotationInverse());
 
-            g = o.getGeometry();
-            if ( g != null && g instanceof Arrow ) {
-                r.setGeometry(coneModel);
+            gRef = oRef.getGeometry();
+            if ( gRef != null && gRef instanceof Arrow ) {
+                rRef.setGeometry(coneModel);
                 switch ( i ) {
                   case 0:
                     // Rotation
                     subR = subR.axisRotation(Math.toRadians(90.0), 0, 1, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, currentScale*0.7* ARROW_LENGTH);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
-                    r.setMaterial(red); 
+                    rRef.setPosition(eleP);
+                    rRef.setMaterial(red); 
                     break;
                   case 1:
                     // Rotation
                     subR = subR.axisRotation(Math.toRadians(90.0), -1, 0, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, currentScale*0.7* ARROW_LENGTH);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
-                    r.setMaterial(green); 
+                    rRef.setPosition(eleP);
+                    rRef.setMaterial(green); 
                     break;
                   case 2:
                     // Rotation
                     subR = new Matrix4x4d();
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, currentScale*0.7* ARROW_LENGTH);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
-                    r.setMaterial(blue); 
+                    rRef.setPosition(eleP);
+                    rRef.setMaterial(blue); 
                     break;
                 }
 
-                r2 = elementInstances3dsmax.get(i+12);
-                r2.setMaterial(o.getMaterial()); 
-                r2.setRotation(o.getRotation());
-                r2.setRotationInverse(o.getRotationInverse());
-                r2.setPosition(o.getPosition());
-                r2.setGeometry(lineModel);
+                r2Ref = elementInstances3dsmax.get(i+12);
+                r2Ref.setMaterial(oRef.getMaterial()); 
+                r2Ref.setRotation(oRef.getRotation());
+                r2Ref.setRotationInverse(oRef.getRotationInverse());
+                r2Ref.setPosition(oRef.getPosition());
+                r2Ref.setGeometry(lineModel);
             }
-            else if ( g != null && g instanceof Cone ) {
-                r.setPosition(o.getPosition());
-                r.setGeometry(segmentModel);
+            else if ( gRef != null && gRef instanceof Cone ) {
+                rRef.setPosition(oRef.getPosition());
+                rRef.setGeometry(segmentModel);
             }
             else {
-                r.setPosition(o.getPosition());
-                r.setGeometry(g);
+                rRef.setPosition(oRef.getPosition());
+                rRef.setGeometry(gRef);
             }
         }
 
@@ -444,11 +464,12 @@ public class TranslateGizmo extends Gizmo {
       @param rotation
       @param autosize
       @param initialdu
-      @param camera
+      @param cameraRef
     */
+    /// BORROW: `cameraRef`: valid during the call.
     public void calculateGeometryState(Vector3Dd translation, Matrix4x4d rotation,
                                        boolean autosize, int initialdu,
-                                       Camera camera)
+                                       Camera cameraRef)
     {
         //-----------------------------------------------------------------
         int i;
@@ -474,15 +495,15 @@ public class TranslateGizmo extends Gizmo {
         Vector3Dd subP;
         Vector3Dd eleP;
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         if ( selectedResizing ) {
             Vector3Dd p = getPosition();
-            Vector3Dd right = camera.getLeft().multiply(-1);
+            Vector3Dd right = cameraRef.getLeft().multiply(-1);
 
             right = right.normalized();
-            Vector3Dd a = camera.projectPointUsingRayMethod(p);
-            Vector3Dd b = camera.projectPointUsingRayMethod(p.add(right));
+            Vector3Dd a = cameraRef.projectPointUsingRayMethod(p);
+            Vector3Dd b = cameraRef.projectPointUsingRayMethod(p.add(right));
 
             // Keeps the last scale if the size in pixels can not be measured
             if ( a != null && b != null ) {
@@ -505,7 +526,7 @@ public class TranslateGizmo extends Gizmo {
         boxModel.setSize(scale*BOX_SIDE, scale*BOX_SIDE, scale*BOX_HEIGHT);
 
         //-----------------------------------------------------------------
-        Vector3Dd front = camera.getFront();
+        Vector3Dd front = cameraRef.getFront();
         Vector3Dd axisI = new Vector3Dd(1, 0, 0);
         Vector3Dd axisJ = new Vector3Dd(0, 1, 0);
         Vector3Dd axisK = new Vector3Dd(0, 0, 1);
@@ -514,7 +535,7 @@ public class TranslateGizmo extends Gizmo {
         boolean jPar;
         boolean kPar;
 
-        orthogonalCamera = (camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL);
+        orthogonalCamera = (cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL);
         iPar = (Math.abs(front.dotProduct(axisI)) > 1.0-VSDK.EPSILON);
         jPar = (Math.abs(front.dotProduct(axisJ)) > 1.0-VSDK.EPSILON);
         kPar = (Math.abs(front.dotProduct(axisK)) > 1.0-VSDK.EPSILON);
@@ -523,292 +544,293 @@ public class TranslateGizmo extends Gizmo {
         for ( i = 0, index = 1;
               index <= 12 && i < elements.size();
               index++, i++ ) {
-            SimpleBody r = elements.get(i);
-            r.setGeometry(null);
+            /// BORROW: element of `elements`; valid in this method.
+            SimpleBody rRef = elements.get(i);
+            rRef.setGeometry(null);
             switch ( index ) {
               case X_AXIS_ELEMENT:
                 if ( !(orthogonalCamera && iPar) ) {
                     // Basic model
-                    r.setGeometry(arrowModel);
+                    rRef.setGeometry(arrowModel);
                     if ( currentSelection == X_AXIS_GROUP ||
                          currentSelection == XY_PLANE_GROUP ||
                          currentSelection == XZ_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(red);
+                        rRef.setMaterial(red);
                     }
                     // Rotation
                     subR = subR.axisRotation(Math.toRadians(90.0), 0, 1, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, scale*0.2* ARROW_LENGTH);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case Y_AXIS_ELEMENT:
                   if ( !(orthogonalCamera && jPar) ) {
                     // Basic model
-                    r.setGeometry(arrowModel);
+                    rRef.setGeometry(arrowModel);
                     if ( currentSelection == Y_AXIS_GROUP ||
                          currentSelection == XY_PLANE_GROUP ||
                          currentSelection == YZ_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(green);
+                        rRef.setMaterial(green);
                     }
                     // Rotation
                     subR = subR.axisRotation(Math.toRadians(90.0), -1, 0, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, scale*0.2* ARROW_LENGTH);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case Z_AXIS_ELEMENT:
                 if ( !(orthogonalCamera && kPar) ) {
                     // Basic model
-                    r.setGeometry(arrowModel);
+                    rRef.setGeometry(arrowModel);
                     if ( currentSelection == Z_AXIS_GROUP ||
                          currentSelection == YZ_PLANE_GROUP ||
                          currentSelection == XZ_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(blue);
+                        rRef.setMaterial(blue);
                     }
                     // Rotation
                     subR = new Matrix4x4d();
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, scale*0.2* ARROW_LENGTH);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case XYY_SEGMENT_ELEMENT:
                 if ( !(orthogonalCamera && (iPar || jPar)) ) {
                     // Basic model
-                    r.setGeometry(cylinderModel);
+                    rRef.setGeometry(cylinderModel);
                     if ( currentSelection == XY_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(green);
+                        rRef.setMaterial(green);
                     }
                     // Rotation
                     subR = new Matrix4x4d();
                     subR = subR.axisRotation(Math.toRadians(90.0), 0, 1, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, scale* SEGMENT_LENGTH, 0);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case XYX_SEGMENT_ELEMENT:
                 if ( !(orthogonalCamera && (iPar || jPar)) ) {
                     // Basic model
-                    r.setGeometry(cylinderModel);
+                    rRef.setGeometry(cylinderModel);
                     if ( currentSelection == XY_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(red);
+                        rRef.setMaterial(red);
                     }
                     // Rotation
                     subR = new Matrix4x4d();
                     subR = subR.axisRotation(Math.toRadians(90.0), -1, 0, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(scale* SEGMENT_LENGTH, 0, 0);
                     eleP = eleR.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case YZZ_SEGMENT_ELEMENT:
                 // Basic model
                 if ( !(orthogonalCamera && (jPar || kPar)) ) {
-                    r.setGeometry(cylinderModel);
+                    rRef.setGeometry(cylinderModel);
                     if ( currentSelection == YZ_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(blue);
+                        rRef.setMaterial(blue);
                     }
                     // Rotation
                     subR = new Matrix4x4d();
                     subR = subR.axisRotation(Math.toRadians(90.0), -1, 0, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, scale* SEGMENT_LENGTH);
                     eleP = R.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case YZY_SEGMENT_ELEMENT:
                 if ( !(orthogonalCamera && (jPar || kPar)) ) {
                     // Basic model
-                    r.setGeometry(cylinderModel);
+                    rRef.setGeometry(cylinderModel);
                     if ( currentSelection == YZ_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(green);
+                        rRef.setMaterial(green);
                     }
                     // Rotation
                     subR = new Matrix4x4d();
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, scale* SEGMENT_LENGTH, 0);
                     eleP = R.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case XZZ_SEGMENT_ELEMENT:
                 if ( !(orthogonalCamera && (iPar || kPar)) ) {
                     // Basic model
-                    r.setGeometry(cylinderModel);
+                    rRef.setGeometry(cylinderModel);
                     if ( currentSelection == XZ_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(blue);
+                        rRef.setMaterial(blue);
                     }
                     // Rotation
                     subR = new Matrix4x4d();
                     subR = subR.axisRotation(Math.toRadians(90.0), 0, 1, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, 0, scale* SEGMENT_LENGTH);
                     eleP = R.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case XZX_SEGMENT_ELEMENT:
                 if ( !(orthogonalCamera && (iPar || kPar)) ) {
                     // Basic model
-                    r.setGeometry(cylinderModel);
+                    rRef.setGeometry(cylinderModel);
                     if ( currentSelection == XZ_PLANE_GROUP ) {
-                        r.setMaterial(yellow); 
+                        rRef.setMaterial(yellow); 
                     }
                     else {
-                        r.setMaterial(red);
+                        rRef.setMaterial(red);
                     }
                     // Rotation
                     subR = new Matrix4x4d();
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(scale* SEGMENT_LENGTH, 0, 0);
                     eleP = R.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case XY_BOX_ELEMENT:
                 if ( !(orthogonalCamera && (iPar || jPar)) ) {
                     // Basic model
-                    r.setGeometry(null);
+                    rRef.setGeometry(null);
                     if ( currentSelection != XY_PLANE_GROUP ) {
                         break;
                     }
-                    r.setGeometry(boxModel);
-                    r.setMaterial(yellowTransparent); 
+                    rRef.setGeometry(boxModel);
+                    rRef.setMaterial(yellowTransparent); 
                     // Rotation
                     subR = new Matrix4x4d();
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(scale*BOX_SIDE/2, scale*BOX_SIDE/2, 0);
                     eleP = R.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case YZ_BOX_ELEMENT:
                 if ( !(orthogonalCamera && (jPar || kPar)) ) {
                     // Basic model
-                    r.setGeometry(null);
+                    rRef.setGeometry(null);
                     if ( currentSelection != YZ_PLANE_GROUP ) {
                         break;
                     }
-                    r.setGeometry(boxModel);
-                    r.setMaterial(yellowTransparent); 
+                    rRef.setGeometry(boxModel);
+                    rRef.setMaterial(yellowTransparent); 
                     // Rotation
                     subR = new Matrix4x4d();
                     subR = subR.axisRotation(Math.toRadians(90.0), 0, 1, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(0, scale*BOX_SIDE/2, scale*BOX_SIDE/2);
                     eleP = R.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
               case XZ_BOX_ELEMENT:
                 if ( !(orthogonalCamera && (iPar || kPar)) ) {
                     // Basic model
-                    r.setGeometry(null);
+                    rRef.setGeometry(null);
                     if ( currentSelection != XZ_PLANE_GROUP ) {
                         break;
                     }
-                    r.setGeometry(boxModel);
-                    r.setMaterial(yellowTransparent); 
+                    rRef.setGeometry(boxModel);
+                    rRef.setMaterial(yellowTransparent); 
                     // Rotation
                     subR = new Matrix4x4d();
                     subR = subR.axisRotation(Math.toRadians(90.0), 1, 0, 0);
                     eleR = R.multiply(subR);
-                    r.setRotation(eleR);
+                    rRef.setRotation(eleR);
                     eleRi = new Matrix4x4d(eleR);
                     eleRi = eleRi.invert();
-                    r.setRotationInverse(eleRi);
+                    rRef.setRotationInverse(eleRi);
                     // Translation
                     subP = new Vector3Dd(scale*BOX_SIDE/2, 0, scale*BOX_SIDE/2);
                     eleP = R.multiply(subP).add(getPosition());
-                    r.setPosition(eleP);
+                    rRef.setPosition(eleP);
                 }
                 break;
             }
@@ -832,7 +854,7 @@ public class TranslateGizmo extends Gizmo {
         Matrix4x4d R = new Matrix4x4d(transformationMatrix).withoutTranslation();
         calculateGeometryState(getPosition(), 
                                R, selectedResizing, apparentSizeInPixels,
-                               camera);
+                               cameraRef);
     }
 
     public Matrix4x4d getTransformationMatrix()
@@ -850,7 +872,7 @@ public class TranslateGizmo extends Gizmo {
         Matrix4x4d R = new Matrix4x4d(transformationMatrix).withoutTranslation();
 
         calculateGeometryState(getPosition(), R, selectedResizing,
-            apparentSizeInPixels, camera);
+            apparentSizeInPixels, cameraRef);
     }
 
     /**
@@ -907,6 +929,7 @@ public class TranslateGizmo extends Gizmo {
     coordinates of this gizmo, updated with its current position and highlighted
     axes
     */
+    /// BORROW (return): attribute `inputGizmo`.
     public InputGizmo getInputGizmo()
     {
         if ( transformationMatrix != null ) {

@@ -65,6 +65,7 @@ public final class DoomTextureLumpPersistence
     @param directory its directory
     @param lump the index of the lump in the directory
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomTextureLump importTextureLump(PersistenceElement wad, WadDirectory directory, int lump)
         throws IOException
     {
@@ -96,6 +97,7 @@ public final class DoomTextureLumpPersistence
     A texture without an animation: its only frame is the picture of the lump
     @param kind the kind of the DoomTextureLump
     */
+    /// OWN (return): new object; the caller holds it.
     private static DoomTextureLump importStillTexture(PersistenceElement wad, WadDirectory directory, int lump,
                                                       int kind) throws IOException
     {
@@ -108,6 +110,7 @@ public final class DoomTextureLumpPersistence
             new ArrayList<String>(), frames, 0);
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static DoomTextureLump importFlat(PersistenceElement wad, WadDirectory directory,
                                               ArrayList<Integer> kinds, int lump) throws IOException
     {
@@ -115,9 +118,10 @@ public final class DoomTextureLumpPersistence
         final HashMap<String, Integer> flatIndex = DoomMapMediaPersistence.indexFlats(directory);
         ArrayList<String> names = new ArrayList<String>();
         ArrayList<DoomPicture> frames = new ArrayList<DoomPicture>();
-        final DoomPictureAnimationRange[] ranges = DoomPictureAnimationRange.values();
-        for ( int r = 0; r < ranges.length; r++ ) {
-            final DoomPictureAnimationRange range = ranges[r];
+        /// BORROW: result of `DoomPictureAnimationRange.values`; valid in this method.
+        final DoomPictureAnimationRange[] rangesRef = DoomPictureAnimationRange.values();
+        for ( int r = 0; r < rangesRef.length; r++ ) {
+            final DoomPictureAnimationRange range = rangesRef[r];
             final int first = flatIndex.getOrDefault(range.getFirstName(), -1);
             final int last = flatIndex.getOrDefault(range.getLastName(), -1);
             if ( !range.isFlat() || first < 0 || last <= first || lump < first || lump > last ) {
@@ -140,6 +144,7 @@ public final class DoomTextureLumpPersistence
         return importStillTexture(wad, directory, lump, DoomTextureLump.FLAT);
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static DoomTextureLump importWallPatch(PersistenceElement wad, WadDirectory directory, int lump)
         throws IOException
     {
@@ -152,9 +157,10 @@ public final class DoomTextureLumpPersistence
                 places.put(definitionName, i);
             }
         }
-        final DoomPictureAnimationRange[] ranges = DoomPictureAnimationRange.values();
-        for ( int r = 0; r < ranges.length; r++ ) {
-            final DoomPictureAnimationRange range = ranges[r];
+        /// BORROW: result of `DoomPictureAnimationRange.values`; valid in this method.
+        final DoomPictureAnimationRange[] rangesRef = DoomPictureAnimationRange.values();
+        for ( int r = 0; r < rangesRef.length; r++ ) {
+            final DoomPictureAnimationRange range = rangesRef[r];
             final int first = places.getOrDefault(range.getFirstName(), -1);
             final int last = places.getOrDefault(range.getLastName(), -1);
             if ( range.isFlat() || first < 0 || last <= first ) {
@@ -178,6 +184,7 @@ public final class DoomTextureLumpPersistence
     @param own the frame of the texture that has the patch
     @param place the place of the patch among the patches of that texture
     */
+    /// OWN (return): new object; the caller holds it.
     private static DoomTextureLump importWallAnimation(PersistenceElement wad, WadDirectory directory, int lump,
                                                        DoomPictureAnimationRange range,
                                                        ArrayList<DoomTextureDefinition> definitions, int first,
@@ -211,6 +218,7 @@ public final class DoomTextureLumpPersistence
         return digit >= '0' && digit <= '8' ? digit - '0' : -1;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static DoomTextureLump importSprite(PersistenceElement wad, WadDirectory directory,
                                                 ArrayList<Integer> kinds, int lump) throws IOException
     {

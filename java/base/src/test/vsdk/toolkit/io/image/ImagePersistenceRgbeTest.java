@@ -129,14 +129,14 @@ class ImagePersistenceRgbeTest
         assertThat(color.getR()).isEqualTo(1500.25);
         assertThat(color.getG()).isEqualTo(-3.0);
         assertThat(color.getB()).isEqualTo(0.5);
-        assertThat(pixel.r & 0xFF).isEqualTo(255);
-        assertThat(pixel.g & 0xFF).isEqualTo(0);
-        assertThat(pixel.b & 0xFF).isEqualTo(127);
+        assertThat(pixel.getR() & 0xFF).isEqualTo(255);
+        assertThat(pixel.getG() & 0xFF).isEqualTo(0);
+        assertThat(pixel.getB() & 0xFF).isEqualTo(127);
 
         // Action
-        pixel.r = (byte)255;
-        pixel.g = 0;
-        pixel.b = (byte)51;
+        pixel.setR((byte)255);
+        pixel.setG((byte)0);
+        pixel.setB((byte)51);
         image.putPixelRgb(1, 0, pixel);
 
         // Assert

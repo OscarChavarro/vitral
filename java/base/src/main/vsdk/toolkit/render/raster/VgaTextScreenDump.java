@@ -106,9 +106,11 @@ public class VgaTextScreenDump
     characters that blink are not shown, only their background
     @return a new image of getImageWidth(font) x getImageHeight(font) pixels
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed computeImage(VgaFont font, boolean blinkingShown)
     {
         final int glyphHeight = font.getGlyphHeight();
+        /// OWN: returned to the caller.
         RGBImageUncompressed image = new RGBImageUncompressed();
         image.init(getImageWidth(font), getImageHeight(font));
         for ( int row = 0; row < ROWS; row++ ) {

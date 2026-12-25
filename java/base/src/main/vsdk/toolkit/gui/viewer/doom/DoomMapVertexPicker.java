@@ -65,23 +65,24 @@ public class DoomMapVertexPicker
     }
 
     /**
-    @param camera the camera that shows the map
+    @param cameraRef the camera that shows the map
     @param x the pointer in the viewport of the camera, in pixels from its left
     @param y the pointer in the viewport of the camera, in pixels from its top
     @return the nearest vertex to the pointer, or null when none is near
     */
-    public DoomMapVertexPick pick(Camera camera, double x, double y)
+    /// BORROW: `cameraRef`: valid during the call.
+    public DoomMapVertexPick pick(Camera cameraRef, double x, double y)
     {
         DoomMapVertexPick picked = null;
         double nearest = GRAVITY * GRAVITY;
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
         for ( int i = 0; i < columns.size(); i++ ) {
             final DoomMapVertexColumn column = columns.get(i);
             for ( int j = column.getHeightCount() - 1; j >= 0; j-- ) {
                 final Vector3Dd position =
                     new Vector3Dd(column.getPosition().x(), column.getPosition().y(), column.getHeight(j));
-                final double distance = squaredDistance(camera, position, x, y);
+                final double distance = squaredDistance(cameraRef, position, x, y);
                 if ( distance < nearest ) {
                     nearest = distance;
                     picked = new DoomMapVertexPick(DoomMapVertexPick.MAP_VERTEX, column.getIndex(), position);
@@ -89,7 +90,7 @@ public class DoomMapVertexPicker
             }
         }
         for ( int i = 0; i < modelVertices.size(); i++ ) {
-            final double distance = squaredDistance(camera, modelVertices.get(i).getPosition(), x, y);
+            final double distance = squaredDistance(cameraRef, modelVertices.get(i).getPosition(), x, y);
             if ( distance < nearest ) {
                 nearest = distance;
                 picked = modelVertices.get(i);
@@ -98,9 +99,10 @@ public class DoomMapVertexPicker
         return picked;
     }
 
-    private static double squaredDistance(Camera camera, Vector3Dd position, double x, double y)
+    /// BORROW: `cameraRef`: valid during the call.
+    private static double squaredDistance(Camera cameraRef, Vector3Dd position, double x, double y)
     {
-        final Vector3Dd pixel = camera.projectPoint(position);
+        final Vector3Dd pixel = cameraRef.projectPoint(position);
         if ( pixel == null ) {
             return Double.MAX_VALUE;
         }

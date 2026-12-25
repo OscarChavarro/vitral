@@ -51,8 +51,9 @@ public class ReaderVtk extends FilePersistenceElement
     @throws IOException when the file is not binary VTK polygonal data or has
     a section this reader does not know
     */
+    /// BORROW: `inoutSimpleSceneRef`: valid during the call.
     public static void
-    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
+    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleSceneRef)
         throws Exception
     {
         try ( DataInputStream input = new DataInputStream(new BufferedInputStream(
@@ -62,7 +63,7 @@ public class ReaderVtk extends FilePersistenceElement
             while ( input.available() > 0 ) {
                 reader.readSection(readAsciiLine(input));
             }
-            reader.addBodies(inoutSimpleScene);
+            reader.addBodies(inoutSimpleSceneRef);
         }
     }
 
@@ -159,21 +160,26 @@ public class ReaderVtk extends FilePersistenceElement
         return values;
     }
 
-    private void addBodies(SimpleScene scene)
+    /// BORROW: `sceneRef`: valid during the call.
+    private void addBodies(SimpleScene sceneRef)
     {
         if ( strips != null ) {
+            /// OWN: handed to `body`.
             TriangleStripMesh mesh = new TriangleStripMesh();
             mesh.setVertexes(vertices());
             mesh.setStrips(cells(strips));
-            scene.getSimpleBodies().add(body(mesh));
+            sceneRef.getSimpleBodies().add(body(mesh));
         }
         if ( polygons != null ) {
-            scene.getSimpleBodies().add(body(triangleMesh()));
+            sceneRef.getSimpleBodies().add(body(triangleMesh()));
         }
     }
 
+    /// OWN: `geometry`: ownership passes to `setGeometry`.
+    /// OWN (return): new object; the caller holds it.
     private static SimpleBody body(Geometry geometry)
     {
+        /// OWN: returned to the caller.
         SimpleBody body = new SimpleBody();
 
         body.setGeometry(geometry);
@@ -215,8 +221,10 @@ public class ReaderVtk extends FilePersistenceElement
         return cells;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private TriangleMesh triangleMesh()
     {
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         ArrayListOfInts triangles = new ArrayListOfInts(
             Math.max(polygons.length, 1));

@@ -197,6 +197,7 @@ public class RayHit extends FundamentalEntity {
         return requiredDetailMask != DETAIL_NONE;
     }
 
+    /// BORROW (return): attribute `ray`.
     public Ray getRay()
     {
         return ray;

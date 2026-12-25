@@ -4,5 +4,6 @@ import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.Galerki
 import vsdk.toolkit.render.globalIllumination.galerkin.hierarchicalModel.GalerkinState;
 
 public interface ClusterLeafOperation {
-    void apply(GalerkinElement galerkinElement, GalerkinState galerkinState, double epsilon);
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call.
+    void apply(GalerkinElement galerkinElementRef, GalerkinState galerkinStateRef, double epsilon);
 }

@@ -40,7 +40,8 @@ public class PolygonalSurface extends Surface {
     Changes the detail of a hit on polygon `face` after the mesh filled it.
     The default changes nothing.
     */
-    protected void refineDetail(int face, boolean normalReversed, RayHit hit)
+    /// BORROW: `hitRef`: valid during the call.
+    protected void refineDetail(int face, boolean normalReversed, RayHit hitRef)
     {
         
     }
@@ -51,22 +52,24 @@ public class PolygonalSurface extends Surface {
         return mesh.getFaceCount();
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         RayHit local = new RayHit();
         return queryFirstHit(inRay,
             new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
-            outHit != null ? outHit : local) == RayFirstHitStatus.Hit;
+            outHitRef != null ? outHitRef : local) == RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outHit)
+    public void doExtraInformation(Ray inRay, double inT, RayHit outHitRef)
     {
-        if ( outHit != null ) {
+        if ( outHitRef != null ) {
             double[] t = {inT};
             mesh.getFaceNear(inRay, inT, t);
-            queryFirstHit(inRay, new RayCrossingQuery(t[0], t[0]), outHit);
+            queryFirstHit(inRay, new RayCrossingQuery(t[0], t[0]), outHitRef);
         }
     }
 
@@ -82,40 +85,42 @@ public class PolygonalSurface extends Surface {
         return mesh.emitRayCrossings(ray, query, owned);
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit result, RayBoundary boundary)
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit resultRef, RayBoundary boundaryRef)
     {
         RayBoundary inner = new RayBoundary();
-        RayFirstHitStatus status = mesh.queryFirstHit(ray, query, result, inner);
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary());
+        RayFirstHitStatus status = mesh.queryFirstHit(ray, query, resultRef, inner);
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary());
         }
         if ( status != RayFirstHitStatus.Hit ) {
             return status;
         }
-        if ( boundary != null ) {
-            boundary.assign(new RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex()));
+        if ( boundaryRef != null ) {
+            boundaryRef.assign(new RayBoundary(inner.getT(), this, false, inner.getSurfaceIndex()));
         }
-        if ( result != null && result.needsAnySurfaceData() ) {
-            refineDetail((int)inner.getSurfaceIndex(), false, result);
+        if ( resultRef != null && resultRef.needsAnySurfaceData() ) {
+            refineDetail((int)inner.getSurfaceIndex(), false, resultRef);
         }
         return status;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit)
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef)
     {
         if ( boundary.getGeometry() != this ) {
-            if ( hit != null ) {
-                hit.clear();
+            if ( hitRef != null ) {
+                hitRef.clear();
             }
             return RayFirstHitStatus.InvalidInput;
         }
         RayBoundary inner = new RayBoundary(boundary);
         inner.setGeometry(mesh);
-        RayFirstHitStatus status = mesh.querySurfaceDetail(ray, inner, hit);
+        RayFirstHitStatus status = mesh.querySurfaceDetail(ray, inner, hitRef);
         if ( status == RayFirstHitStatus.Hit ) {
-            refineDetail((int)boundary.getSurfaceIndex(), boundary.isNormalReversed(), hit);
+            refineDetail((int)boundary.getSurfaceIndex(), boundary.isNormalReversed(), hitRef);
         }
         return status;
     }
@@ -126,6 +131,7 @@ public class PolygonalSurface extends Surface {
         mesh.getBounds(result);
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
@@ -137,6 +143,7 @@ public class PolygonalSurface extends Surface {
     `PolygonMesh.exportToPolyhedralBoundedSolid`), owned by the caller, or
     nullptr
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
         return mesh.exportToPolyhedralBoundedSolid();

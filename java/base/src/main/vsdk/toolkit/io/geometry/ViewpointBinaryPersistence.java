@@ -31,9 +31,10 @@ public class ViewpointBinaryPersistence extends FilePersistenceElement
     @throws IOException when the geometry is not a quad mesh of version 0,
     or a stream ends before its data
     */
+    /// BORROW: `inoutSceneRef`: valid during the call.
     public static void
     importViewpointPolygonBinary(InputStream inGeometryFd,
-        InputStream inColorFd, SimpleScene inoutScene)
+        InputStream inColorFd, SimpleScene inoutSceneRef)
         throws Exception
     {
         DataInputStream geometry =
@@ -55,6 +56,7 @@ public class ViewpointBinaryPersistence extends FilePersistenceElement
         geometry.readInt();
         int numVertices = geometry.readInt();
 
+        /// OWN: handed to the new body.
         QuadMesh mesh = new QuadMesh();
         mesh.initVertexPositionsArray(numVertices);
         mesh.initVertexNormalsArray();
@@ -68,7 +70,7 @@ public class ViewpointBinaryPersistence extends FilePersistenceElement
         }
         readFloats(colors, mesh.getVertexColors(), 4);
 
-        inoutScene.getSimpleBodies().add(
+        inoutSceneRef.getSimpleBodies().add(
             _ImportedBody.create(mesh, _ImportedBody.defaultMaterial(true)));
     }
 

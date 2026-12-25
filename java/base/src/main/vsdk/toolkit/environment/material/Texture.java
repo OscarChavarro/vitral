@@ -11,6 +11,7 @@ public final class Texture {
     private final int width;
     private final int height;
     private final int channels;
+    /// OWN: part of this object; released with it.
     private final byte[] data; // First bytes correspond to bottom-left pixel (as in OpenGL)
 
     public Texture()
@@ -21,19 +22,20 @@ public final class Texture {
         data = null;
     }
 
-    /** @param inData unsigned bytes (cpp `unsigned char`), copied */
-    public Texture(int inWidth, int inHeight, int inChannels, byte[] inData)
+    /** @param inDataRef unsigned bytes (cpp `unsigned char`), copied */
+    /// BORROW: `inDataRef`: valid during the call.
+    public Texture(int inWidth, int inHeight, int inChannels, byte[] inDataRef)
     {
         width = inWidth;
         height = inHeight;
         channels = inChannels;
         final long byteCount = (long)width * (long)height * (long)channels;
-        if ( byteCount <= 0 || inData == null ) {
+        if ( byteCount <= 0 || inDataRef == null ) {
             data = null;
             return;
         }
         data = new byte[(int)byteCount];
-        System.arraycopy(inData, 0, data, 0, (int)byteCount);
+        System.arraycopy(inDataRef, 0, data, 0, (int)byteCount);
     }
 
     public int getWidth()
@@ -51,6 +53,7 @@ public final class Texture {
         return channels;
     }
 
+    /// BORROW (return): attribute `data`.
     public byte[] getData()
     {
         return data;

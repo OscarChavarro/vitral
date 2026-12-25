@@ -86,6 +86,7 @@ public final class ImagePersistencePcx
 
         bytes.add(PALETTE_MARKER);
         for ( int i = 0; i < COLORS; i++ ) {
+            /// OWN: used only in this method; released at its end.
             final ColorRgb color = palette.getColorAt(i);
             bytes.add(color != null ? toByte(color.r()) : 0);
             bytes.add(color != null ? toByte(color.g()) : 0);

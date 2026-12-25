@@ -34,6 +34,8 @@ public class ReaderBinNeedForSpeed extends FilePersistenceElement
     private static final long HEADER_SIZE = 128;
     private static final int MISSING_TEXTURE_SIZE = 64;
 
+    /// BORROW: images of the caller of `setTextures`; must outlive the next imports. Not protected
+    /// between threads.
     private static ArrayList<RGBAImageUncompressed> images = null;
     private static ArrayList<Long> ids = null;
 
@@ -59,28 +61,29 @@ public class ReaderBinNeedForSpeed extends FilePersistenceElement
         byte max = (byte)0xFF;
         byte min = (byte)0x00;
 
-        p.r = max;
-        p.g = max;
-        p.b = max;
-        p.a = max;
+        p.setR(max);
+        p.setG(max);
+        p.setB(max);
+        p.setA(max);
         if ( id == 0x5DD503ADL ) {
-            p.r = min;
-            p.b = min;
+            p.setR(min);
+            p.setB(min);
         }
         else if ( id == 0x96D34D66L ) {
-            p.r = min;
-            p.g = min;
+            p.setR(min);
+            p.setG(min);
         }
         else if ( id == 0x18E440E0L || id == 0xA2BF8E18L ) {
-            p.b = min;
+            p.setB(min);
         }
         else if ( id == 0x71ABC1B9L ) {
-            p.r = min;
+            p.setR(min);
         }
         return p;
     }
 
     /** The image that `setTextures` gave for the identifier, or a color. */
+    /// BORROW (return): element of `images`, or a new image when it is missing.
     static Image texture(long id)
     {
         int index = ids == null ? -1 : ids.indexOf(id);
@@ -88,6 +91,7 @@ public class ReaderBinNeedForSpeed extends FilePersistenceElement
         if ( index >= 0 ) {
             return images.get(index);
         }
+        /// OWN: returned to the caller.
         RGBAImageUncompressed image = new RGBAImageUncompressed();
         image.init(MISSING_TEXTURE_SIZE, MISSING_TEXTURE_SIZE);
         RGBAPixel color = classifyTextureColor(id);
@@ -104,8 +108,9 @@ public class ReaderBinNeedForSpeed extends FilePersistenceElement
     its header or to the end of the file.
     @throws IOException when the header or a part is not as expected
     */
+    /// BORROW: `inoutSimpleSceneRef`: valid during the call.
     public static void
-    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
+    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleSceneRef)
         throws Exception
     {
         try ( InputStream file = new BufferedInputStream(
@@ -114,7 +119,7 @@ public class ReaderBinNeedForSpeed extends FilePersistenceElement
                 new _ReaderBinNeedForSpeedStream(file);
             long numParts = readHeader(in);
             for ( long i = 0; i < numParts && in.skipUntil(MAGIC_PART); i++ ) {
-                inoutSimpleScene.getSimpleBodies().add(
+                inoutSimpleSceneRef.getSimpleBodies().add(
                     _ReaderBinNeedForSpeedPart.read(in));
             }
         }

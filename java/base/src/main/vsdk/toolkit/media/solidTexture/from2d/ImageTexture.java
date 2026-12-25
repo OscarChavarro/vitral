@@ -10,33 +10,36 @@ public final class ImageTexture
 {
     private static final int MAX_PTS = 4;
 
-    public void imageMap(double x, double y, double z, ControlledRGBAImageHDRUncompressed image,
-                         ColorRgba color, double smallTolerance)
+    /// BORROW: `imageRef`, `colorRef`: valid during the call.
+    public void imageMap(double x, double y, double z, ControlledRGBAImageHDRUncompressed imageRef,
+                         ColorRgba colorRef, double smallTolerance)
     {
         SolidTextureCoordinateMapper mapper = new SolidTextureCoordinateMapper();
         double[] xc = {0.0};
         double[] yc = {0.0};
         int[] regNumber = {0};
-        if ( mapper.map(x, y, z, image, xc, yc, smallTolerance) ) {
-            color.setR(1.0);
-            color.setG(1.0);
-            color.setB(1.0);
-            color.setA(1.0);
+        if ( mapper.map(x, y, z, imageRef, xc, yc, smallTolerance) ) {
+            colorRef.setR(1.0);
+            colorRef.setG(1.0);
+            colorRef.setB(1.0);
+            colorRef.setA(1.0);
             return;
         }
-        imageColorAt(image, xc[0], yc[0], color, regNumber);
+        imageColorAt(imageRef, xc[0], yc[0], colorRef, regNumber);
     }
 
-    public int materialMap(Vector3Dd intersectionPoint, Matrix4x4d textureTransformationInverse,
-                           ControlledRGBAImageHDRUncompressed materialImage,
+    /// BORROW: `intersectionPointRef`, `textureTransformationInverseRef`, `materialImageRef`: valid
+    /// during the call.
+    public int materialMap(Vector3Dd intersectionPointRef, Matrix4x4d textureTransformationInverseRef,
+                           ControlledRGBAImageHDRUncompressed materialImageRef,
                            int numberOfMaterials, double smallTolerance)
     {
         Vector3Dd transformedPoint;
-        if ( textureTransformationInverse != null ) {
-            transformedPoint = textureTransformationInverse.transpose().multiply(intersectionPoint);
+        if ( textureTransformationInverseRef != null ) {
+            transformedPoint = textureTransformationInverseRef.transpose().multiply(intersectionPointRef);
         }
         else {
-            transformedPoint = intersectionPoint;
+            transformedPoint = intersectionPointRef;
         }
 
         SolidTextureCoordinateMapper mapper = new SolidTextureCoordinateMapper();
@@ -45,13 +48,13 @@ public final class ImageTexture
         int[] regNumber = {0};
         int materialNumber;
         if ( mapper.map(transformedPoint.x(), transformedPoint.y(), transformedPoint.z(),
-                        materialImage, xc, yc, smallTolerance) ) {
+                        materialImageRef, xc, yc, smallTolerance) ) {
             materialNumber = 0;
         }
         else {
             ColorRgba color = new ColorRgba();
-            imageColorAt(materialImage, xc[0], yc[0], color, regNumber);
-            if ( materialImage.getIndexedData() == null ) {
+            imageColorAt(materialImageRef, xc[0], yc[0], color, regNumber);
+            if ( materialImageRef.getIndexedData() == null ) {
                 materialNumber = (int)(color.getR() * 255.0 + 0.5);
             }
             else {
@@ -67,14 +70,15 @@ public final class ImageTexture
         return -1;
     }
 
-    public Vector3Dd bumpMap(double x, double y, double z, ControlledRGBAImageHDRUncompressed bumpImage,
-                             double bumpAmount, Vector3Dd normal, double smallTolerance)
+    /// BORROW: `bumpImageRef`, `normalRef`: valid during the call.
+    public Vector3Dd bumpMap(double x, double y, double z, ControlledRGBAImageHDRUncompressed bumpImageRef,
+                             double bumpAmount, Vector3Dd normalRef, double smallTolerance)
     {
         SolidTextureCoordinateMapper mapper = new SolidTextureCoordinateMapper();
         double[] xc = {0.0};
         double[] yc = {0.0};
-        if ( mapper.map(x, y, z, bumpImage, xc, yc, smallTolerance) ) {
-            return normal;
+        if ( mapper.map(x, y, z, bumpImageRef, xc, yc, smallTolerance) ) {
+            return normalRef;
         }
 
         int[] index = {0};
@@ -83,21 +87,21 @@ public final class ImageTexture
         ColorRgba color = new ColorRgba();
         ColorRgba color2 = new ColorRgba();
         ColorRgba color3 = new ColorRgba();
-        imageColorAt(bumpImage, xc[0], yc[0], color, index);
+        imageColorAt(bumpImageRef, xc[0], yc[0], color, index);
 
         xc[0]--;
         yc[0]++;
-        wrap(bumpImage, xc, yc);
-        imageColorAt(bumpImage, xc[0], yc[0], color2, index2);
+        wrap(bumpImageRef, xc, yc);
+        imageColorAt(bumpImageRef, xc[0], yc[0], color2, index2);
 
         xc[0] += 2.0;
-        wrap(bumpImage, xc, yc);
-        imageColorAt(bumpImage, xc[0], yc[0], color3, index3);
+        wrap(bumpImageRef, xc, yc);
+        imageColorAt(bumpImageRef, xc[0], yc[0], color3, index3);
 
         Vector3Dd p1;
         Vector3Dd p2;
         Vector3Dd p3;
-        if ( bumpImage.getIndexedData() == null || bumpImage.getUseColorFlag() ) {
+        if ( bumpImageRef.getIndexedData() == null || bumpImageRef.getUseColorFlag() ) {
             p1 = new Vector3Dd(0.0, bumpAmount * luminance(color), 0.0);
             p2 = new Vector3Dd(0.0, bumpAmount * luminance(color2), 1.0);
             p3 = new Vector3Dd(1.0, bumpAmount * luminance(color3), 1.0);
@@ -112,12 +116,12 @@ public final class ImageTexture
         Vector3Dd yPrime = p3.subtract(p2);
         Vector3Dd bumpNormal = yPrime.crossProduct(xPrime).normalized();
 
-        yPrime = new Vector3Dd(normal.x(), normal.y(), normal.z());
+        yPrime = new Vector3Dd(normalRef.x(), normalRef.y(), normalRef.z());
         Vector3Dd temp = new Vector3Dd(0.0, 1.0, 0.0);
         xPrime = yPrime.crossProduct(temp);
         double length = xPrime.length();
         if ( length < 1.0e-9 ) {
-            if ( Math.abs(normal.y() - 1.0) < smallTolerance ) {
+            if ( Math.abs(normalRef.y() - 1.0) < smallTolerance ) {
                 yPrime = new Vector3Dd(0.0, 1.0, 0.0);
             }
             else {
@@ -134,53 +138,60 @@ public final class ImageTexture
         return xPrime.add(yPrime).add(zPrime).normalized();
     }
 
-    public void bumpMap(double x, double y, double z, ControlledRGBAImageHDRUncompressed bumpImage,
-                        double bumpAmount, Vector3Dd[] normal, double smallTolerance)
+    /// BORROW: `bumpImageRef`, `normalRef`: valid during the call.
+    public void bumpMap(double x, double y, double z, ControlledRGBAImageHDRUncompressed bumpImageRef,
+                        double bumpAmount, Vector3Dd[] normalRef, double smallTolerance)
     {
-        normal[0] = bumpMap(x, y, z, bumpImage, bumpAmount, normal[0], smallTolerance);
+        normalRef[0] = bumpMap(x, y, z, bumpImageRef, bumpAmount, normalRef[0], smallTolerance);
     }
 
-    private void imageColorAt(ControlledRGBAImageHDRUncompressed image, double xCoordinate,
-                              double yCoordinate, ColorRgba color, int[] index)
+    /// BORROW: `imageRef`, `colorRef`, `indexRef`: valid during the call.
+    private void imageColorAt(ControlledRGBAImageHDRUncompressed imageRef, double xCoordinate,
+                              double yCoordinate, ColorRgba colorRef, int[] indexRef)
     {
-        if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NO_INTERPOLATION ) {
-            noInterpolation(image, xCoordinate, yCoordinate, color, index);
+        if ( imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NO_INTERPOLATION ) {
+            noInterpolation(imageRef, xCoordinate, yCoordinate, colorRef, indexRef);
         }
         else {
-            interp(image, xCoordinate, yCoordinate, color, index);
+            interp(imageRef, xCoordinate, yCoordinate, colorRef, indexRef);
         }
     }
 
-    private void noInterpolation(ControlledRGBAImageHDRUncompressed image, double xCoordinate,
-                                 double yCoordinate, ColorRgba color, int[] index)
+    /// BORROW: `imageRef`, `colorRef`, `indexRef`: valid during the call.
+    private void noInterpolation(ControlledRGBAImageHDRUncompressed imageRef, double xCoordinate,
+                                 double yCoordinate, ColorRgba colorRef, int[] indexRef)
     {
         double[] xw = {xCoordinate};
         double[] yw = {yCoordinate};
-        wrap(image, xw, yw);
+        wrap(imageRef, xw, yw);
         int x = (int)xw[0];
         int y = (int)yw[0];
 
-        if ( image.getIndexedData() == null ) {
+        if ( imageRef.getIndexedData() == null ) {
             RGBAPixelHDR pixel = new RGBAPixelHDR();
-            image.getPixel(x, y, pixel);
-            color.setR(color.getR() + pixel.r / 255.0);
-            color.setG(color.getG() + pixel.g / 255.0);
-            color.setB(color.getB() + pixel.b / 255.0);
-            index[0] = -1;
+            imageRef.getPixel(x, y, pixel);
+            colorRef.setR(colorRef.getR() + pixel.getR() / 255.0);
+            colorRef.setG(colorRef.getG() + pixel.getG() / 255.0);
+            colorRef.setB(colorRef.getB() + pixel.getB() / 255.0);
+            indexRef[0] = -1;
         }
         else {
-            IndexedColorImageHDRUncompressed idx = image.getIndexedData();
-            index[0] = idx.getPixel(x, y);
-            RGBAPixelHDR mapColor = idx.getColorTable()[index[0]];
-            color.setR(color.getR() + mapColor.r / 255.0);
-            color.setG(color.getG() + mapColor.g / 255.0);
-            color.setB(color.getB() + mapColor.b / 255.0);
-            color.setA(color.getA() + mapColor.a / 255.0);
+            /// BORROW: result of `ControlledRGBAImageHDRUncompressed.getIndexedData`; valid in this
+            /// method.
+            IndexedColorImageHDRUncompressed idxRef = imageRef.getIndexedData();
+            indexRef[0] = idxRef.getPixel(x, y);
+            /// BORROW: a member; valid in this method.
+            RGBAPixelHDR mapColorRef = idxRef.getColorTable()[indexRef[0]];
+            colorRef.setR(colorRef.getR() + mapColorRef.getR() / 255.0);
+            colorRef.setG(colorRef.getG() + mapColorRef.getG() / 255.0);
+            colorRef.setB(colorRef.getB() + mapColorRef.getB() / 255.0);
+            colorRef.setA(colorRef.getA() + mapColorRef.getA() / 255.0);
         }
     }
 
-    private void interp(ControlledRGBAImageHDRUncompressed image, double xCoordinate,
-                        double yCoordinate, ColorRgba color, int[] index)
+    /// BORROW: `imageRef`, `colorRef`, `indexRef`: valid during the call.
+    private void interp(ControlledRGBAImageHDRUncompressed imageRef, double xCoordinate,
+                        double yCoordinate, ColorRgba colorRef, int[] indexRef)
     {
         int[] cornersIndex = new int[4];
         double[] indexCrn = new double[4];
@@ -198,22 +209,22 @@ public final class ImageTexture
         int x = (int)xCoordinate;
         int y = (int)yCoordinate;
 
-        if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.BI_LINEAR ) {
-            cornersIndex[0] = noInterpolationAt(image, x + 1.0, y, cornerColor[0]);
-            cornersIndex[1] = noInterpolationAt(image, x, y, cornerColor[1]);
-            cornersIndex[2] = noInterpolationAt(image, x + 1.0, y - 1.0, cornerColor[2]);
-            cornersIndex[3] = noInterpolationAt(image, x, y - 1.0, cornerColor[3]);
+        if ( imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.BI_LINEAR ) {
+            cornersIndex[0] = noInterpolationAt(imageRef, x + 1.0, y, cornerColor[0]);
+            cornersIndex[1] = noInterpolationAt(imageRef, x, y, cornerColor[1]);
+            cornersIndex[2] = noInterpolationAt(imageRef, x + 1.0, y - 1.0, cornerColor[2]);
+            cornersIndex[3] = noInterpolationAt(imageRef, x, y - 1.0, cornerColor[3]);
             fillChannels(cornerColor, redCrn, greenCrn, blueCrn, alphaCrn);
             val1 = biLinear(redCrn, xCoordinate, yCoordinate);
             val2 = biLinear(greenCrn, xCoordinate, yCoordinate);
             val3 = biLinear(blueCrn, xCoordinate, yCoordinate);
             val4 = biLinear(alphaCrn, xCoordinate, yCoordinate);
         }
-        if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST ) {
-            cornersIndex[0] = noInterpolationAt(image, x, y - 1.0, cornerColor[0]);
-            cornersIndex[1] = noInterpolationAt(image, x + 1.0, y - 1.0, cornerColor[1]);
-            cornersIndex[2] = noInterpolationAt(image, x, y, cornerColor[2]);
-            cornersIndex[3] = noInterpolationAt(image, x + 1.0, y, cornerColor[3]);
+        if ( imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST ) {
+            cornersIndex[0] = noInterpolationAt(imageRef, x, y - 1.0, cornerColor[0]);
+            cornersIndex[1] = noInterpolationAt(imageRef, x + 1.0, y - 1.0, cornerColor[1]);
+            cornersIndex[2] = noInterpolationAt(imageRef, x, y, cornerColor[2]);
+            cornersIndex[3] = noInterpolationAt(imageRef, x + 1.0, y, cornerColor[3]);
             fillChannels(cornerColor, redCrn, greenCrn, blueCrn, alphaCrn);
             val1 = normDist(redCrn, xCoordinate, yCoordinate);
             val2 = normDist(greenCrn, xCoordinate, yCoordinate);
@@ -221,14 +232,14 @@ public final class ImageTexture
             val4 = normDist(alphaCrn, xCoordinate, yCoordinate);
         }
 
-        if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NEAREST_NEIGHBOR ||
-             image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE ) {
+        if ( imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NEAREST_NEIGHBOR ||
+             imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE ) {
             // The pixel (i, j) is at the position (i, j + 1), as in the other cases
             ColorRgba value = new ColorRgba();
-            index[0] = noInterpolationAt(image, Math.floor(xCoordinate + 0.5),
+            indexRef[0] = noInterpolationAt(imageRef, Math.floor(xCoordinate + 0.5),
                 Math.floor(yCoordinate + 0.5) - 1.0, value);
-            if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE ) {
-                value = cubicSpline(image, xCoordinate, yCoordinate);
+            if ( imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.CUBIC_SPLINE ) {
+                value = cubicSpline(imageRef, xCoordinate, yCoordinate);
             }
             val1 = value.getR();
             val2 = value.getG();
@@ -236,25 +247,26 @@ public final class ImageTexture
             val4 = value.getA();
         }
 
-        color.setR(color.getR() + val1);
-        color.setG(color.getG() + val2);
-        color.setB(color.getB() + val3);
-        color.setA(color.getA() + val4);
+        colorRef.setR(colorRef.getR() + val1);
+        colorRef.setG(colorRef.getG() + val2);
+        colorRef.setB(colorRef.getB() + val3);
+        colorRef.setA(colorRef.getA() + val4);
         for ( int i = 0; i < 4; i++ ) {
             indexCrn[i] = cornersIndex[i];
         }
-        if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.BI_LINEAR ) {
-            index[0] = (int)(biLinear(indexCrn, xCoordinate, yCoordinate) + 0.5);
+        if ( imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.BI_LINEAR ) {
+            indexRef[0] = (int)(biLinear(indexCrn, xCoordinate, yCoordinate) + 0.5);
         }
-        if ( image.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST ) {
-            index[0] = (int)(normDist(indexCrn, xCoordinate, yCoordinate) + 0.5);
+        if ( imageRef.getInterpolationTypeEnum() == ImageToSolidTextureInterpolationTypes.NORMALIZED_DIST ) {
+            indexRef[0] = (int)(normDist(indexCrn, xCoordinate, yCoordinate) + 0.5);
         }
     }
 
     /**
     Catmull-Rom spline over the 4x4 pixels around the given position.
     */
-    private ColorRgba cubicSpline(ControlledRGBAImageHDRUncompressed image, double xCoordinate,
+    /// BORROW: `imageRef`: valid during the call.
+    private ColorRgba cubicSpline(ControlledRGBAImageHDRUncompressed imageRef, double xCoordinate,
                                   double yCoordinate)
     {
         int x = (int)xCoordinate;
@@ -269,7 +281,7 @@ public final class ImageTexture
             for ( int i = 0; i < MAX_PTS; i++ ) {
                 ColorRgba pixelColor = new ColorRgba();
                 double weight = xWeights[i] * yWeights[j];
-                noInterpolationAt(image, x + i - 1.0, y + j - 2.0, pixelColor);
+                noInterpolationAt(imageRef, x + i - 1.0, y + j - 2.0, pixelColor);
                 r += weight * pixelColor.getR();
                 g += weight * pixelColor.getG();
                 b += weight * pixelColor.getB();
@@ -302,28 +314,31 @@ public final class ImageTexture
         return Math.max(0.0, Math.min(1.0, value));
     }
 
-    private int noInterpolationAt(ControlledRGBAImageHDRUncompressed image, double x, double y,
+    /// BORROW: `imageRef`: valid during the call.
+    private int noInterpolationAt(ControlledRGBAImageHDRUncompressed imageRef, double x, double y,
                                   ColorRgba color)
     {
         int[] index = {0};
-        noInterpolation(image, x, y, color, index);
+        noInterpolation(imageRef, x, y, color, index);
         return index[0];
     }
 
-    private double biLinear(double[] corners, double x, double y)
+    /// BORROW: `cornersRef`: valid during the call.
+    private double biLinear(double[] cornersRef, double x, double y)
     {
         double p = x - (int)x;
         double q = y - (int)y;
-        return p * q * corners[0] + q * (1.0 - p) * corners[1] +
-            p * (1.0 - q) * corners[2] + (1.0 - p) * (1.0 - q) * corners[3];
+        return p * q * cornersRef[0] + q * (1.0 - p) * cornersRef[1] +
+            p * (1.0 - q) * cornersRef[2] + (1.0 - p) * (1.0 - q) * cornersRef[3];
     }
 
-    private double normDist(double[] corners, double x, double y)
+    /// BORROW: `cornersRef`: valid during the call.
+    private double normDist(double[] cornersRef, double x, double y)
     {
         double p = x - (int)x;
         double q = y - (int)y;
         if ( p == 0.0 && q == 0.0 ) {
-            return corners[0];
+            return cornersRef[0];
         }
         double[] wts = new double[MAX_PTS];
         wts[0] = pythagoreanSq(p, q);
@@ -334,7 +349,7 @@ public final class ImageTexture
         double sumI = 0.0;
         for ( int i = 0; i < MAX_PTS; i++ ) {
             sumInvWts += 1.0 / wts[i];
-            sumI += corners[i] / wts[i];
+            sumI += cornersRef[i] / wts[i];
         }
         return sumI / sumInvWts;
     }
@@ -361,11 +376,12 @@ public final class ImageTexture
         return 0.299 * color.getR() + 0.587 * color.getG() + 0.114 * color.getB();
     }
 
-    private static void wrap(ControlledRGBAImageHDRUncompressed image, double[] x, double[] y)
+    /// BORROW: `imageRef`: valid during the call.
+    private static void wrap(ControlledRGBAImageHDRUncompressed imageRef, double[] x, double[] y)
     {
-        while ( x[0] < 0.0 ) x[0] += image.getXSize();
-        while ( x[0] >= image.getXSize() ) x[0] -= image.getXSize();
-        while ( y[0] < 0.0 ) y[0] += image.getYSize();
-        while ( y[0] >= image.getYSize() ) y[0] -= image.getYSize();
+        while ( x[0] < 0.0 ) x[0] += imageRef.getXSize();
+        while ( x[0] >= imageRef.getXSize() ) x[0] -= imageRef.getXSize();
+        while ( y[0] < 0.0 ) y[0] += imageRef.getYSize();
+        while ( y[0] >= imageRef.getYSize() ) y[0] -= imageRef.getYSize();
     }
 }

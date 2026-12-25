@@ -246,6 +246,7 @@ public class BlobSolid extends ImplicitSolid {
     }
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry() { return new BlobSolid(this); }
 

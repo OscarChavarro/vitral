@@ -18,10 +18,11 @@ public class StringOption extends CommandLineOption
         this.value = this.defaultValue;
     }
 
+    /// BORROW: `valuesRef`: valid during the call.
     @Override
-    protected boolean parseValues(String[] values, CommandLineDiagnostics diagnostics)
+    protected boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics)
     {
-        value = values[0];
+        value = valuesRef[0];
         return true;
     }
 

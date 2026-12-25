@@ -20,7 +20,9 @@ public final class ShadowRegions {
     }
 
     private final boolean classified;
+    /// OWN: part of this object; released with it.
     private final Polygon2D umbra; // null when unclassified
+    /// OWN: part of this object; released with it.
     private final Polygon2D penumbra; // null when unclassified
 
     /** Unclassified regions */
@@ -31,6 +33,7 @@ public final class ShadowRegions {
     }
 
     /** Takes the polygons */
+    /// OWN: `inUmbra`, `inPenumbra`: ownership passes to this object; released with it.
     public ShadowRegions(Polygon2D inUmbra, Polygon2D inPenumbra) {
         classified = true;
         umbra = inUmbra;
@@ -41,10 +44,12 @@ public final class ShadowRegions {
         return classified;
     }
 
+    /// BORROW (return): attribute `umbra`.
     public Polygon2D getUmbra() {
         return umbra;
     }
 
+    /// BORROW (return): attribute `penumbra`.
     public Polygon2D getPenumbra() {
         return penumbra;
     }

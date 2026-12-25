@@ -24,10 +24,13 @@ public class CsgBody extends SimpleBody {
 
     private double membershipTolerance;
 
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<CsgTree> nodes = new ArrayList<CsgTree>();
 
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<CsgBodyOperand> operands = new ArrayList<CsgBodyOperand>();
 
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<SimpleBody> leaves = new ArrayList<SimpleBody>();
 
     private boolean findBoundary(Ray localRay, boolean firstVisible, double t, RayBoundary result) {
@@ -58,11 +61,13 @@ public class CsgBody extends SimpleBody {
         else if (Math.abs(candidate - t) < bestDistance) { bestDistance = Math.abs(candidate - t); selected = i; }
     }
     if (selected < 0) return false;
-    final CsgRayEventReference reference = events.get(selected);
-    final CsgRayLeaf leaf = reference != null ? events.getLeaves().get(reference.getLeafIndex()) : null;
-    if (leaf == null || reference.getBoundaryIndex() < 0 ||
-        reference.getBoundaryIndex() >= leaf.getClassification().getBoundaries().size()) return false;
-    result.assign(leaf.getClassification().getBoundaries().get((int)(reference.getBoundaryIndex())));
+    /// BORROW: element of `events`; valid in this method.
+    final CsgRayEventReference referenceRef = events.get(selected);
+    /// BORROW: result of `CsgRayLeafBatch.get`; valid in this method.
+    final CsgRayLeaf leafRef = referenceRef != null ? events.getLeaves().get(referenceRef.getLeafIndex()) : null;
+    if (leafRef == null || referenceRef.getBoundaryIndex() < 0 ||
+        referenceRef.getBoundaryIndex() >= leafRef.getClassification().getBoundaries().size()) return false;
+    result.assign(leafRef.getClassification().getBoundaries().get((int)(referenceRef.getBoundaryIndex())));
     return true;
 }
 
@@ -135,6 +140,7 @@ public class CsgBody extends SimpleBody {
     // or -1 when the parent is unknown.
     public long addNode(long parentNode, CsgOperation operation) {
     if (parentNode < 0 || parentNode >= nodes.size()) return -1;
+    /// OWN: handed to list `nodes`, used only in this method.
     CsgTree node = new CsgTree(operation);
     if (!nodes.add(node)) {  return -1; }
     if (!nodes.get((int)(parentNode)).addOperand(node)) {
@@ -147,9 +153,11 @@ public class CsgBody extends SimpleBody {
 }
 
     // Takes ownership of the leaf, also on failure.
+    /// OWN: `leaf`: ownership passes to this body; released with it.
     public boolean addLeaf(long parentNode, SimpleBody leaf) {
     if (leaf == null) return false;
     if (parentNode < 0 || parentNode >= nodes.size() || !leaves.add(leaf)) {  return false; }
+    /// OWN: handed to list `operands`, used only in this method.
     CsgBodyOperand operand = new CsgBodyOperand(leaf);
     if (!operands.add(operand)) {  return false; }
     if (!nodes.get((int)(parentNode)).addOperand(operand)) return false;
@@ -161,6 +169,7 @@ public class CsgBody extends SimpleBody {
 
     public long getLeafCount() { return leaves.size(); }
 
+    /// BORROW (return): element of `leaves`.
     public SimpleBody getLeaf(long index) { return index < 0 || index >= leaves.size() ? null : leaves.get((int)(index)); }
 
     public CsgExpression getExpression() { return nodes.get((int)(0)); }
@@ -186,14 +195,18 @@ public class CsgBody extends SimpleBody {
 }
 
     /** The boundary search of a CSG body takes no scratch from the workspace */
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit,
-        RayQueryWorkspace workspace) {
-    return doIntersectionFirstHit(inOutRay, outHit);
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef,
+        RayQueryWorkspace workspaceRef) {
+    return doIntersectionFirstHit(inOutRay, outHitRef);
 }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit) {
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef) {
     Ray[] localRay = {new Ray()};
     Matrix4x4d[] forward = {null};
     Matrix4x4d[] inverse = {null};
@@ -201,19 +214,20 @@ public class CsgBody extends SimpleBody {
     if (!toLocalRay(inOutRay, localRay, forward, inverse) ||
         !findBoundary(localRay[0], true, 0.0, boundary)) return false;
     final double t = boundary.getT();
-    if (outHit != null) {
-        if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+    if (outHitRef != null) {
+        if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
             final Ray worldRay = inOutRay.withT(t);
-            outHit.setRay(worldRay);
-            if (outHit.needsAnySurfaceData()) doExtraInformation(worldRay, t, outHit);
+            outHitRef.setRay(worldRay);
+            if (outHitRef.needsAnySurfaceData()) doExtraInformation(worldRay, t, outHitRef);
         }
-        else outHit.setHitDistance(t);
+        else outHitRef.setHitDistance(t);
     }
     return true;
 }
 
+    /// BORROW: `outDataRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outData) {
+    public void doExtraInformation(Ray inRay, double inT, RayHit outDataRef) {
     Ray[] localRay = {new Ray()};
     Matrix4x4d[] forward = {null};
     Matrix4x4d[] inverse = {null};
@@ -222,26 +236,27 @@ public class CsgBody extends SimpleBody {
         !findBoundary(localRay[0], false, inT, boundary)) return;
     final long leafIndex = findLeaf(boundary);
     if (leafIndex < 0) return;
-    final SimpleBody leaf = leaves.get((int)(leafIndex));
+    /// BORROW: element of `leaves`; valid in this method.
+    final SimpleBody leafRef = leaves.get((int)(leafIndex));
     // Leaf bodies read the ray stored in the hit, so it carries the local ray.
     final Ray leafRay = localRay[0].withT(inT);
-    outData.setRay(leafRay);
-    leaf.doExtraInformation(leafRay, inT, outData);
-    if (outData.needsNormal()) {
-        Vector3Dd n = outData.getNormal();
+    outDataRef.setRay(leafRay);
+    leafRef.doExtraInformation(leafRay, inT, outDataRef);
+    if (outDataRef.needsNormal()) {
+        Vector3Dd n = outDataRef.getNormal();
         if (boundary.isNormalReversed()) n = new Vector3Dd(-n.x(), -n.y(), -n.z());
-        outData.setNormal(new Vector3Dd(
+        outDataRef.setNormal(new Vector3Dd(
             inverse[0].get(0,0)*n.x()+inverse[0].get(1,0)*n.y()+inverse[0].get(2,0)*n.z(),
             inverse[0].get(0,1)*n.x()+inverse[0].get(1,1)*n.y()+inverse[0].get(2,1)*n.z(),
             inverse[0].get(0,2)*n.x()+inverse[0].get(1,2)*n.y()+inverse[0].get(2,2)*n.z()).normalized());
     }
-    if (outData.needsPoint()) outData.setPoint(forward[0].multiply(outData.getPoint()));
-    if (outData.needsTangent()) outData.setTangent(forward[0].withoutTranslation().multiply(outData.getTangent()).normalized());
+    if (outDataRef.needsPoint()) outDataRef.setPoint(forward[0].multiply(outDataRef.getPoint()));
+    if (outDataRef.needsTangent()) outDataRef.setTangent(forward[0].withoutTranslation().multiply(outDataRef.getTangent()).normalized());
     int firstMaterialIndex = 1;
     for (long i = 0; i < leafIndex; i++) firstMaterialIndex += leaves.get((int)(i)).getNumberOfAppearances();
-    final int leafMaterialIndex = outData.getMaterialIndex() > 0 ? outData.getMaterialIndex() : 0;
-    outData.setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
-    outData.setRay(inRay.withT(inT));
+    final int leafMaterialIndex = outDataRef.getMaterialIndex() > 0 ? outDataRef.getMaterialIndex() : 0;
+    outDataRef.setMaterialIndex(firstMaterialIndex + leafMaterialIndex);
+    outDataRef.setRay(inRay.withT(inT));
 }
 
     @Override

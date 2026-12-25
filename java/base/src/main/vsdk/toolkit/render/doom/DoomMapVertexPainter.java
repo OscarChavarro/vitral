@@ -60,10 +60,11 @@ public final class DoomMapVertexPainter
 
     /**
     Adds the box of a column.
-    @param out list that receives the edges, in map units
+    @param outRef list that receives the edges, in map units
     @param boxSize the width of the box, in map units
     */
-    public static void paintBox(Gizmo3DDrawList out, DoomMapVertexColumn column, double boxSize, boolean emphasized)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintBox(Gizmo3DDrawList outRef, DoomMapVertexColumn column, double boxSize, boolean emphasized)
     {
         final double half = boxSize / 2.0;
         final double x = column.getPosition().x();
@@ -76,22 +77,23 @@ public final class DoomMapVertexPainter
             final int next = (i + 1) % 4;
             final Vector3Dd low = new Vector3Dd(cornerX[i], cornerY[i], column.getLowest());
             final Vector3Dd high = new Vector3Dd(cornerX[i], cornerY[i], column.getHighest());
-            out.addSegment(low, new Vector3Dd(cornerX[next], cornerY[next], column.getLowest()), WHITE, width,
+            outRef.addSegment(low, new Vector3Dd(cornerX[next], cornerY[next], column.getLowest()), WHITE, width,
                 LINE_DEPTH_BIAS);
-            out.addSegment(high, new Vector3Dd(cornerX[next], cornerY[next], column.getHighest()), WHITE, width,
+            outRef.addSegment(high, new Vector3Dd(cornerX[next], cornerY[next], column.getHighest()), WHITE, width,
                 LINE_DEPTH_BIAS);
-            out.addSegment(low, high, WHITE, width, LINE_DEPTH_BIAS);
+            outRef.addSegment(low, high, WHITE, width, LINE_DEPTH_BIAS);
         }
     }
 
     /**
     Adds the points of a column, one for each of its 3D vertices.
-    @param out list that receives the points, in map units
+    @param outRef list that receives the points, in map units
     */
-    public static void paintPoints(Gizmo3DDrawList out, DoomMapVertexColumn column, boolean emphasized)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintPoints(Gizmo3DDrawList outRef, DoomMapVertexColumn column, boolean emphasized)
     {
         for ( int i = 0; i < column.getHeightCount(); i++ ) {
-            out.addPoint(
+            outRef.addPoint(
                 new Vector3Dd(column.getPosition().x(), column.getPosition().y(), column.getHeight(i)), RED,
                 emphasized ? EMPHASIZED_POINT_SIZE : POINT_SIZE, POINT_DEPTH_BIAS);
         }
@@ -99,46 +101,48 @@ public final class DoomMapVertexPainter
 
     /**
     Adds the index of a column beside its highest vertex, or nothing when that vertex is out of the view.
-    @param out list that receives the label, in pixels of the viewport from its upper left corner
-    @param camera the camera that shows the map, with its vectors updated
+    @param outRef list that receives the label, in pixels of the viewport from its upper left corner
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param boxSize the width of the box, in map units
     */
-    public static void paintLabel(Gizmo2DDrawList out, DoomMapVertexColumn column, Camera camera, double boxSize,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintLabel(Gizmo2DDrawList outRef, DoomMapVertexColumn column, Camera cameraRef, double boxSize,
         boolean emphasized)
     {
         final Vector3Dd top =
             new Vector3Dd(column.getPosition().x(), column.getPosition().y(), column.getHighest());
-        final Vector3Dd pixel = camera.projectPoint(top);
+        final Vector3Dd pixel = cameraRef.projectPoint(top);
         if ( pixel == null ) {
             return;
         }
         double gap = LABEL_GAP;
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            gap += boxSize / 2.0 * camera.getOrthogonalZoom() * camera.getViewportYSize() / 2.0;
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
+            gap += boxSize / 2.0 * cameraRef.getOrthogonalZoom() * cameraRef.getViewportYSize() / 2.0;
         }
-        out.addOverlayLabel(pixel.x() + gap, pixel.y(), Integer.toString(column.getIndex()), WHITE,
+        outRef.addOverlayLabel(pixel.x() + gap, pixel.y(), Integer.toString(column.getIndex()), WHITE,
             emphasized ? EMPHASIZED_FONT_SIZE : FONT_SIZE, Gizmo2DDrawList.Alignment.LOWER_LEFT);
     }
 
     /**
     Adds a note about a vertex of the 3D model, centered over it (under it near the top of the view) and moved to be
     whole inside the view, or nothing when the vertex is out of the view.
-    @param out list that receives the note, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the note, in pixels of the viewport from its upper left corner
     @param position where the vertex is, in map units
-    @param camera the camera that shows the map, with its vectors updated
-    @param measurer the measurer of the texts of the adapter
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param measurerRef the measurer of the texts of the adapter
     */
-    public static void paintNote(Gizmo2DDrawList out, Vector3Dd position, String text, Camera camera,
-                                 InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `cameraRef`, `measurerRef`: valid during the call.
+    public static void paintNote(Gizmo2DDrawList outRef, Vector3Dd position, String text, Camera cameraRef,
+                                 InputGizmo2DPainter.TextMeasurer measurerRef)
     {
-        final Vector3Dd pixel = camera.projectPoint(position);
+        final Vector3Dd pixel = cameraRef.projectPoint(position);
         if ( pixel == null ) {
             return;
         }
-        final double half = measurer.getTextWidth(text, NOTE_FONT_SIZE) / 2.0 + NOTE_GAP;
-        final double x = Math.max(half, Math.min(camera.getViewportXSize() - half, pixel.x()));
-        final double distance = NOTE_GAP + measurer.getTextHeight(NOTE_FONT_SIZE) / 2.0;
+        final double half = measurerRef.getTextWidth(text, NOTE_FONT_SIZE) / 2.0 + NOTE_GAP;
+        final double x = Math.max(half, Math.min(cameraRef.getViewportXSize() - half, pixel.x()));
+        final double distance = NOTE_GAP + measurerRef.getTextHeight(NOTE_FONT_SIZE) / 2.0;
         final double y = pixel.y() < 2.0 * distance ? pixel.y() + distance : pixel.y() - distance;
-        out.addOverlayLabel(x, y, text, WHITE, NOTE_FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
+        outRef.addOverlayLabel(x, y, text, WHITE, NOTE_FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 }

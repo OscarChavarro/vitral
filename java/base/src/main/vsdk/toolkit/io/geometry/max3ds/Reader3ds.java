@@ -54,7 +54,9 @@ are reported as skipped ranges.</p>
 */
 public class Reader3ds
 {
+    /// OWN: part of this object; released with it.
     private final _Reader3dsMaterialLibrary materials;
+    /// OWN: bodies read; they pass to the scene when the file is accepted.
     private final ArrayList<SimpleBody> bodies;
 
     private Reader3ds(Function<String, Image> textures,
@@ -67,62 +69,75 @@ public class Reader3ds
     /**
     Adds to the scene a body for each triangle mesh of the 3DS data, read
     from their start, with the texture images of a folder.
-    @param source the 3DS data; the caller closes it
+    @param sourceRef the 3DS data; the caller closes it
     @param pathname folder of the texture images
     @param sourcename name of the data, for error messages
-    @param inoutSimpleScene the scene that receives the bodies
+    @param inoutSimpleSceneRef the scene that receives the bodies
     @throws IOException when the data are not a 3DS file or a mesh is not
     consistent
     */
+    /// BORROW: `sourceRef`: data of the caller, valid during the read.
+    /// BORROW: `inoutSimpleSceneRef`: scene of the caller, which receives the imported elements;
+    /// valid during the import.
     public static void
-    importEnvironment(PersistenceElement source, String pathname,
-        String sourcename, SimpleScene inoutSimpleScene)
+    importEnvironment(PersistenceElement sourceRef, String pathname,
+        String sourcename, SimpleScene inoutSimpleSceneRef)
         throws IOException
     {
-        read(source, sourcename,
+        read(sourceRef, sourcename,
             _Reader3dsMaterialLibrary.folderImages(pathname),
-            inoutSimpleScene);
+            inoutSimpleSceneRef);
     }
 
     /**
     Adds to the scene a body for each triangle mesh of the 3DS data, read
     from their start: from the current position of an element that cannot
     seek, which then must be at the start.
-    @param source the 3DS data; the caller closes it
+    @param sourceRef the 3DS data; the caller closes it
     @param sourceName name of the data, for error messages
     @param textures gives the image of a texture map from the name of its
     file, or null; with no function, the meshes have no textures
     @throws IOException when the data are not a 3DS file or a mesh is not
     consistent
     */
-    public static void read(PersistenceElement source, String sourceName,
-        Function<String, Image> textures, SimpleScene inoutSimpleScene)
+    /// BORROW: `sourceRef`: data of the caller, valid during the read.
+    /// BORROW: `inoutSimpleSceneRef`: scene of the caller, which receives the imported elements;
+    /// valid during the import.
+    public static void read(PersistenceElement sourceRef, String sourceName,
+        Function<String, Image> textures, SimpleScene inoutSimpleSceneRef)
         throws IOException
     {
-        try ( PersistenceLabel label = source.startLabel(
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = sourceRef.startLabel(
             _Reader3dsChunk.TYPE, "chunk") ) {
-            _Reader3dsChunk main = _Reader3dsChunk.readMain(source);
+            _Reader3dsChunk main = _Reader3dsChunk.readMain(sourceRef);
             if ( main.getId() != _Reader3dsChunk.ID_MAIN ) {
                 throw new IOException("\"" + sourceName +
                     "\" is not a 3DS format file, doesn't start with " +
                     "0x4D4D header chunk.");
             }
-            new Reader3ds(textures, inoutSimpleScene.getSimpleBodies())
+            new Reader3ds(textures, inoutSimpleSceneRef.getSimpleBodies())
                 .readMain(main);
             long rest = main.remaining();
             if ( rest > 0 ) {
-                source.skip(rest);
+                sourceRef.skip(rest);
             }
         }
     }
 
     private void readMain(_Reader3dsChunk main) throws IOException
     {
-        PersistenceElement data = main.getData();
-        try ( PersistenceLabel label = data.startLabel(SimpleScene.class,
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = main.getData();
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(SimpleScene.class,
             "scene") ) {
             while ( main.hasSubChunk() ) {
-                try ( PersistenceLabel l = data.startLabel(
+                /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which
+                /// releases it.
+                try ( PersistenceLabel lRef = dataRef.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = main.nextSubChunk();
                     if ( chunk.getId() == _Reader3dsChunk.ID_MESH ) {
@@ -130,7 +145,7 @@ public class Reader3ds
                     }
                     long rest = chunk.remaining();
                     if ( rest > 0 ) {
-                        data.skip(rest);
+                        dataRef.skip(rest);
                     }
                 }
             }
@@ -139,11 +154,16 @@ public class Reader3ds
 
     private void readMesh(_Reader3dsChunk mesh) throws IOException
     {
-        PersistenceElement data = mesh.getData();
-        try ( PersistenceLabel label = data.startLabel(SimpleScene.class,
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = mesh.getData();
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(SimpleScene.class,
             "editor") ) {
             while ( mesh.hasSubChunk() ) {
-                try ( PersistenceLabel l = data.startLabel(
+                /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which
+                /// releases it.
+                try ( PersistenceLabel lRef = dataRef.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = mesh.nextSubChunk();
                     if ( chunk.getId() == _Reader3dsChunk.ID_MATERIAL ) {
@@ -154,7 +174,7 @@ public class Reader3ds
                     }
                     long rest = chunk.remaining();
                     if ( rest > 0 ) {
-                        data.skip(rest);
+                        dataRef.skip(rest);
                     }
                 }
             }
@@ -165,15 +185,21 @@ public class Reader3ds
     private void readObjectBlock(_Reader3dsChunk objectBlock)
         throws IOException
     {
-        PersistenceElement data = objectBlock.getData();
-        try ( PersistenceLabel label = data.startLabel(SimpleBody.class,
+        /// BORROW: result of `_Reader3dsChunk.getData`; valid in this method.
+        PersistenceElement dataRef = objectBlock.getData();
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(SimpleBody.class,
             "object") ) {
-            String name = data.readAsciiString();
+            String name = dataRef.readAsciiString();
             while ( objectBlock.hasSubChunk() ) {
-                try ( PersistenceLabel l = data.startLabel(
+                /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which
+                /// releases it.
+                try ( PersistenceLabel lRef = dataRef.startLabel(
                     _Reader3dsChunk.TYPE, "chunk") ) {
                     _Reader3dsChunk chunk = objectBlock.nextSubChunk();
                     if ( chunk.getId() == _Reader3dsChunk.ID_TRIANGLE_MESH ) {
+                        /// OWN: handed to list `bodies`.
                         SimpleBody body = _ImportedBody.create(
                             _Reader3dsMeshBuilder.read(chunk, materials),
                             _ImportedBody.defaultMaterial(true));
@@ -182,7 +208,7 @@ public class Reader3ds
                     }
                     long rest = chunk.remaining();
                     if ( rest > 0 ) {
-                        data.skip(rest);
+                        dataRef.skip(rest);
                     }
                 }
             }

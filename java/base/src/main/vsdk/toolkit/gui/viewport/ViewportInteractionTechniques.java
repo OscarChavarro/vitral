@@ -17,71 +17,92 @@ import vsdk.toolkit.gui.gizmo.TranslateGizmoInteractionTechnique;
 
 public class ViewportInteractionTechniques
 {
+    /// OWN: part of this object; released with it.
     private final CameraController cameraController;
+    /// OWN: part of this object; released with it.
     private final RendererConfigurationController qualityController;
+    /// OWN: part of this object; released with it.
     private final TranslateGizmo translationGizmo;
+    /// OWN: part of this object; released with it.
     private final TranslateGizmoInteractionTechnique translationTechnique;
+    /// OWN: part of this object; released with it.
     private final RotateGizmo rotateGizmo;
+    /// OWN: part of this object; released with it.
     private final RotateGizmoInteractionTechnique rotationTechnique;
+    /// OWN: part of this object; released with it.
     private final ScaleGizmo scaleGizmo;
+    /// OWN: part of this object; released with it.
     private final ScaleGizmoInteractionTechnique scaleTechnique;
 
-    public ViewportInteractionTechniques(Camera camera,
-                                         RendererConfiguration rendererConfiguration)
+    /// BORROW: `cameraRef`: camera of the caller, kept by the camera controller and the gizmos;
+    /// must outlive them or be replaced before.
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `qualitySelectionRef` (see its owner).
+    public ViewportInteractionTechniques(Camera cameraRef,
+                                         RendererConfiguration rendererConfigurationRef)
     {
-        cameraController = new CameraControllerAquynza(camera);
-        qualityController = new RendererConfigurationController(rendererConfiguration);
-        translationGizmo = new TranslateGizmo(camera);
+        cameraController = new CameraControllerAquynza(cameraRef);
+        qualityController = new RendererConfigurationController(rendererConfigurationRef);
+        translationGizmo = new TranslateGizmo(cameraRef);
         translationTechnique = new TranslateGizmoInteractionTechnique(translationGizmo);
-        rotateGizmo = new RotateGizmo(camera);
+        rotateGizmo = new RotateGizmo(cameraRef);
         rotationTechnique = new RotateGizmoInteractionTechnique(rotateGizmo);
-        scaleGizmo = new ScaleGizmo(camera);
+        scaleGizmo = new ScaleGizmo(cameraRef);
         scaleTechnique = new ScaleGizmoInteractionTechnique(scaleGizmo);
     }
 
+    /// BORROW (return): attribute `cameraController`.
     public CameraController getCameraController()
     {
         return cameraController;
     }
 
+    /// BORROW (return): attribute `qualityController`.
     public RendererConfigurationController getQualityController()
     {
         return qualityController;
     }
 
+    /// BORROW (return): attribute `translationGizmo`.
     public TranslateGizmo getTranslationGizmo()
     {
         return translationGizmo;
     }
 
+    /// BORROW (return): attribute `translationTechnique`.
     public TranslateGizmoInteractionTechnique getTranslationTechnique()
     {
         return translationTechnique;
     }
 
+    /// BORROW (return): attribute `rotateGizmo`.
     public RotateGizmo getRotateGizmo()
     {
         return rotateGizmo;
     }
 
+    /// BORROW (return): attribute `rotationTechnique`.
     public RotateGizmoInteractionTechnique getRotationTechnique()
     {
         return rotationTechnique;
     }
 
+    /// BORROW (return): attribute `scaleGizmo`.
     public ScaleGizmo getScaleGizmo()
     {
         return scaleGizmo;
     }
 
-    public void setCamera(Camera camera)
+    /// BORROW: `cameraRef`: camera of the caller, kept only by the camera controller; must outlive
+    /// it or be replaced before.
+    public void setCamera(Camera cameraRef)
     {
-        cameraController.setCamera(camera);
+        cameraController.setCamera(cameraRef);
     }
 
-    public void setRendererConfiguration(RendererConfiguration rendererConfiguration)
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `qualitySelectionRef` (see its owner).
+    public void setRendererConfiguration(RendererConfiguration rendererConfigurationRef)
     {
-        qualityController.setRendererConfiguration(rendererConfiguration);
+        qualityController.setRendererConfiguration(rendererConfigurationRef);
     }
 
     public boolean processCameraKeyPressedEvent(KeyEvent event)
@@ -133,6 +154,7 @@ public class ViewportInteractionTechniques
     @return the input gizmo that shows and edits the coordinates of the
     translation gizmo
     */
+    /// BORROW (return): result of `TranslateGizmo.getInputGizmo`.
     public InputGizmo getTranslationInputGizmo()
     {
         return translationGizmo.getInputGizmo();
@@ -161,18 +183,20 @@ public class ViewportInteractionTechniques
     Processes the press of a mouse button over a viewport, starting a
     translation gesture confined to it (see `getTranslationDragViewport`).
     @param event event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed
+    @param viewportRef viewport where the button was pressed
     @return false (a press never changes the gizmo)
     */
-    public boolean processTranslationMousePressedEvent(MouseEvent event, Viewport viewport)
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner).
+    public boolean processTranslationMousePressedEvent(MouseEvent event, Viewport viewportRef)
     {
-        return translationTechnique.processMousePressedEvent(event, viewport);
+        return translationTechnique.processMousePressedEvent(event, viewportRef);
     }
 
     /**
     @return the viewport where the translation gesture in course started, or
     null if there is none
     */
+    /// BORROW (return): result of `TranslateGizmoInteractionTechnique.getDragViewport`.
     public Viewport getTranslationDragViewport()
     {
         return translationTechnique.getDragViewport();
@@ -219,6 +243,7 @@ public class ViewportInteractionTechniques
     @return the input gizmo that shows and edits the angles of the rotation
     gizmo
     */
+    /// BORROW (return): result of `RotateGizmo.getInputGizmo`.
     public InputGizmo getRotationInputGizmo()
     {
         return rotateGizmo.getInputGizmo();
@@ -248,18 +273,20 @@ public class ViewportInteractionTechniques
     gesture confined to it if the pointer is over a ring (see
     `getRotationDragViewport`).
     @param event event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed
+    @param viewportRef viewport where the button was pressed
     @return false (a press never changes the gizmo)
     */
-    public boolean processRotationMousePressedEvent(MouseEvent event, Viewport viewport)
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner).
+    public boolean processRotationMousePressedEvent(MouseEvent event, Viewport viewportRef)
     {
-        return rotationTechnique.processMousePressedEvent(event, viewport);
+        return rotationTechnique.processMousePressedEvent(event, viewportRef);
     }
 
     /**
     @return the viewport where the rotation gesture in course started, or null
     if there is none
     */
+    /// BORROW (return): result of `RotateGizmoInteractionTechnique.getDragViewport`.
     public Viewport getRotationDragViewport()
     {
         return rotationTechnique.getDragViewport();
@@ -294,6 +321,7 @@ public class ViewportInteractionTechniques
     @return the input gizmo that shows and edits the scale factors of the
     scale gizmo
     */
+    /// BORROW (return): result of `ScaleGizmo.getInputGizmo`.
     public InputGizmo getScaleInputGizmo()
     {
         return scaleGizmo.getInputGizmo();
@@ -312,6 +340,7 @@ public class ViewportInteractionTechniques
     @return the interaction technique that hovers, selects and drags the
     handles of the scale gizmo
     */
+    /// BORROW (return): attribute `scaleTechnique`.
     public ScaleGizmoInteractionTechnique getScaleTechnique()
     {
         return scaleTechnique;
@@ -327,18 +356,20 @@ public class ViewportInteractionTechniques
     gesture confined to it if the pointer is over a handle (see
     `getScaleDragViewport`).
     @param event event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed
+    @param viewportRef viewport where the button was pressed
     @return false (a press never changes the gizmo)
     */
-    public boolean processScaleMousePressedEvent(MouseEvent event, Viewport viewport)
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner).
+    public boolean processScaleMousePressedEvent(MouseEvent event, Viewport viewportRef)
     {
-        return scaleTechnique.processMousePressedEvent(event, viewport);
+        return scaleTechnique.processMousePressedEvent(event, viewportRef);
     }
 
     /**
     @return the viewport where the scale gesture in course started, or null
     if there is none
     */
+    /// BORROW (return): result of `ScaleGizmoInteractionTechnique.getDragViewport`.
     public Viewport getScaleDragViewport()
     {
         return scaleTechnique.getDragViewport();

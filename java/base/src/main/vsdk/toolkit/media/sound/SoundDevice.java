@@ -14,7 +14,8 @@ public interface SoundDevice
     format. The real format is the one of `getSampleRate`, `getChannels` and
     `getFramesPerPeriod`, known before the source is asked the first time.
     */
-    boolean open(int sampleRate, int channels, int framesPerPeriod, SoundSource source);
+    /// BORROW: `sourceRef`: source of the caller; must live until `close`.
+    boolean open(int sampleRate, int channels, int framesPerPeriod, SoundSource sourceRef);
 
     /**
     Stops asking the source and closes the device. When it returns, the

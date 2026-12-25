@@ -10,9 +10,12 @@ import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hier
 public final class ClusterNode {
     private static final int NUMBER_OF_SAMPLES = 4;
     private int id;
-    private ClusterNode parent;
+    /// ARENA: node that owns this one in its `children`; null at the root.
+    private ClusterNode parentRef;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<ClusterNode> children;
-    private final PatchMesh mesh;
+    /// BORROW: patch mesh of the caller of the solver; must outlive this node.
+    private final PatchMesh meshRef;
     private int firstFace;
     private int lastFace;
     private double area;
@@ -25,7 +28,9 @@ public final class ClusterNode {
     private ColorRgb maximumReflectance;
     private ColorRgb receivedRadiance;
     private ColorRgb accumulatedReceived;
-    private final TriangleElement[] samples;
+    /// ARENA: triangle elements of the patch meshes below this node; released with their patch
+    /// mesh.
+    private final TriangleElement[] samplesRef;
     private int numberOfSamples;
     private boolean discontinuities;
     private boolean sourcePolygons;
@@ -34,11 +39,12 @@ public final class ClusterNode {
         this(null);
     }
 
-    public ClusterNode(PatchMesh inMesh) {
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef` (see its owner).
+    public ClusterNode(PatchMesh inMeshRef) {
         id = -1;
-        parent = null;
+        parentRef = null;
         children = new ArrayList<>();
-        mesh = inMesh;
+        meshRef = inMeshRef;
         firstFace = -1;
         lastFace = -1;
         area = 0.0;
@@ -51,7 +57,7 @@ public final class ClusterNode {
         maximumReflectance = new ColorRgb();
         receivedRadiance = new ColorRgb();
         accumulatedReceived = new ColorRgb();
-        samples = new TriangleElement[NUMBER_OF_SAMPLES];
+        samplesRef = new TriangleElement[NUMBER_OF_SAMPLES];
         numberOfSamples = 0;
         discontinuities = false;
         sourcePolygons = false;
@@ -62,13 +68,14 @@ public final class ClusterNode {
         for ( int i = 0; i < children.size(); i++ ) {
             children.get(i).destroy();
         }
-        if ( mesh != null && mesh.getClusterNode() == this ) {
-            mesh.setClusterNode(null);
+        if ( meshRef != null && meshRef.getClusterNode() == this ) {
+            meshRef.setClusterNode(null);
         }
     }
 
+    /// OWN: `child`: ownership passes to `children` of this node; released with it.
     public void addChild(ClusterNode child) {
-        child.parent = this;
+        child.parentRef = this;
         children.add(child);
     }
 
@@ -89,120 +96,129 @@ public final class ClusterNode {
             p.y() > maximum.y() ? p.y() : maximum.y(), p.z() > maximum.z() ? p.z() : maximum.z());
     }
 
-    private void includeBounds(ClusterNode child) {
-        if ( child.hasBounds ) {
-            includePoint(child.minimum);
-            includePoint(child.maximum);
+    /// BORROW: `childRef`: valid during the call.
+    private void includeBounds(ClusterNode childRef) {
+        if ( childRef.hasBounds ) {
+            includePoint(childRef.minimum);
+            includePoint(childRef.maximum);
         }
     }
 
     public void finish() {
-        if ( mesh != null ) {
-            firstFace = mesh.getFaceIndex();
+        if ( meshRef != null ) {
+            firstFace = meshRef.getFaceIndex();
             lastFace = firstFace;
-            maximumReflectance = mesh.getReflectance();
-            for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                final TriangleElement triangle = mesh.getRoot(i);
-                area += triangle.getArea();
+            maximumReflectance = meshRef.getReflectance();
+            for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                /// BORROW: result of `PatchMesh.getRoot`; valid in this method.
+                final TriangleElement triangleRef = meshRef.getRoot(i);
+                area += triangleRef.getArea();
                 for ( int k = 0; k < 3; k++ ) {
-                    includePoint(triangle.getSpaceVertex(k));
+                    includePoint(triangleRef.getSpaceVertex(k));
                 }
             }
         }
         else {
             for ( int i = 0; i < children.size(); i++ ) {
-                final ClusterNode child = children.get(i);
-                child.finish();
+                /// BORROW: element of `children`; valid in this method.
+                final ClusterNode childRef = children.get(i);
+                childRef.finish();
                 if ( i == 0 ) {
-                    firstFace = child.firstFace;
+                    firstFace = childRef.firstFace;
                 }
-                lastFace = child.lastFace;
-                area += child.area;
-                maximumReflectance = maximumReflectance.maximum(child.maximumReflectance);
-                includeBounds(child);
+                lastFace = childRef.lastFace;
+                area += childRef.area;
+                maximumReflectance = maximumReflectance.maximum(childRef.maximumReflectance);
+                includeBounds(childRef);
             }
         }
         if ( area > 0.0 ) {
             for ( int i = 0; i < NUMBER_OF_SAMPLES; i++ ) {
-                samples[i] = triangleAtArea(area * ((i + 0.5) / NUMBER_OF_SAMPLES));
+                samplesRef[i] = triangleAtArea(area * ((i + 0.5) / NUMBER_OF_SAMPLES));
             }
             numberOfSamples = NUMBER_OF_SAMPLES;
         }
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     private TriangleElement triangleAtArea(double offset) {
-        if ( mesh != null ) {
-            for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                final TriangleElement triangle = mesh.getRoot(i);
-                if ( offset < triangle.getArea() ) {
-                    return triangle;
+        if ( meshRef != null ) {
+            for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                /// BORROW: result of `PatchMesh.getRoot`; valid in this method.
+                final TriangleElement triangleRef = meshRef.getRoot(i);
+                if ( offset < triangleRef.getArea() ) {
+                    return triangleRef;
                 }
-                offset -= triangle.getArea();
+                offset -= triangleRef.getArea();
             }
         }
         else {
             for ( int i = 0; i < children.size(); i++ ) {
-                final ClusterNode child = children.get(i);
-                if ( offset < child.area ) {
-                    return child.triangleAtArea(offset);
+                /// BORROW: element of `children`; valid in this method.
+                final ClusterNode childRef = children.get(i);
+                if ( offset < childRef.area ) {
+                    return childRef.triangleAtArea(offset);
                 }
-                offset -= child.area;
+                offset -= childRef.area;
             }
         }
         return null;
     }
 
     /** Range of the leaf radiances below element; range[0] low, range[1] high, first[0] none yet */
-    private static void leafRange(TriangleElement element, ColorRgb[] range, boolean[] first) {
-        if ( element.isLeaf() ) {
-            if ( first[0] ) {
-                range[0] = element.getRadiance();
-                range[1] = element.getRadiance();
-                first[0] = false;
+    /// BORROW: `elementRef`, `firstRef`: valid during the call.
+    private static void leafRange(TriangleElement elementRef, ColorRgb[] range, boolean[] firstRef) {
+        if ( elementRef.isLeaf() ) {
+            if ( firstRef[0] ) {
+                range[0] = elementRef.getRadiance();
+                range[1] = elementRef.getRadiance();
+                firstRef[0] = false;
             }
             else {
-                range[0] = range[0].minimum(element.getRadiance());
-                range[1] = range[1].maximum(element.getRadiance());
+                range[0] = range[0].minimum(elementRef.getRadiance());
+                range[1] = range[1].maximum(elementRef.getRadiance());
             }
             return;
         }
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            leafRange(element.getChild(i), range, first);
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            leafRange(elementRef.getChild(i), range, firstRef);
         }
     }
 
     public void updateRadiance() {
         ColorRgb sum = new ColorRgb();
         final boolean[] first = {true};
-        if ( mesh != null ) {
+        if ( meshRef != null ) {
             final ColorRgb[] range = {minimumRadiance, maximumRadiance};
-            for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                final TriangleElement triangle = mesh.getRoot(i);
-                if ( triangle.getArea() <= 0.0 ) {
+            for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                /// BORROW: result of `PatchMesh.getRoot`; valid in this method.
+                final TriangleElement triangleRef = meshRef.getRoot(i);
+                if ( triangleRef.getArea() <= 0.0 ) {
                     continue;
                 }
-                sum = sum.addScaled(triangle.getArea(), triangle.getRadiance());
-                leafRange(triangle, range, first);
+                sum = sum.addScaled(triangleRef.getArea(), triangleRef.getRadiance());
+                leafRange(triangleRef, range, first);
             }
             minimumRadiance = range[0];
             maximumRadiance = range[1];
         }
         else {
             for ( int i = 0; i < children.size(); i++ ) {
-                final ClusterNode child = children.get(i);
-                child.updateRadiance();
-                if ( child.area <= 0.0 ) {
+                /// BORROW: element of `children`; valid in this method.
+                final ClusterNode childRef = children.get(i);
+                childRef.updateRadiance();
+                if ( childRef.area <= 0.0 ) {
                     continue;
                 }
-                sum = sum.addScaled(child.area, child.radiance);
+                sum = sum.addScaled(childRef.area, childRef.radiance);
                 if ( first[0] ) {
-                    minimumRadiance = child.minimumRadiance;
-                    maximumRadiance = child.maximumRadiance;
+                    minimumRadiance = childRef.minimumRadiance;
+                    maximumRadiance = childRef.maximumRadiance;
                     first[0] = false;
                 }
                 else {
-                    minimumRadiance = minimumRadiance.minimum(child.minimumRadiance);
-                    maximumRadiance = maximumRadiance.maximum(child.maximumRadiance);
+                    minimumRadiance = minimumRadiance.minimum(childRef.minimumRadiance);
+                    maximumRadiance = maximumRadiance.maximum(childRef.maximumRadiance);
                 }
             }
         }
@@ -224,20 +240,23 @@ public final class ClusterNode {
         return id;
     }
 
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; released with the hierarchy.
     public ClusterNode getParent() {
-        return parent;
+        return parentRef;
     }
 
     public int getNumberOfChildren() {
         return children.size();
     }
 
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; released with the hierarchy.
     public ClusterNode getChild(int index) {
         return children.get(index);
     }
 
+    /// BORROW (return): attribute `meshRef`.
     public PatchMesh getMesh() {
-        return mesh;
+        return meshRef;
     }
 
     public int getFirstFace() {
@@ -304,15 +323,16 @@ public final class ClusterNode {
     public void markDiscontinuities() {
         discontinuities = false;
         sourcePolygons = false;
-        if ( mesh != null ) {
-            discontinuities = mesh.getDiscontinuities().getNumberOfSegments() > 0;
-            sourcePolygons = mesh.getSourcePolygonIndex() >= 0;
+        if ( meshRef != null ) {
+            discontinuities = meshRef.getDiscontinuities().getNumberOfSegments() > 0;
+            sourcePolygons = meshRef.getSourcePolygonIndex() >= 0;
         }
         for ( int i = 0; i < children.size(); i++ ) {
-            final ClusterNode child = children.get(i);
-            child.markDiscontinuities();
-            discontinuities = discontinuities || child.discontinuities;
-            sourcePolygons = sourcePolygons || child.sourcePolygons;
+            /// BORROW: element of `children`; valid in this method.
+            final ClusterNode childRef = children.get(i);
+            childRef.markDiscontinuities();
+            discontinuities = discontinuities || childRef.discontinuities;
+            sourcePolygons = sourcePolygons || childRef.sourcePolygons;
         }
     }
 
@@ -324,7 +344,8 @@ public final class ClusterNode {
         return sourcePolygons;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement getSample(int index) {
-        return samples[index];
+        return samplesRef[index];
     }
 }

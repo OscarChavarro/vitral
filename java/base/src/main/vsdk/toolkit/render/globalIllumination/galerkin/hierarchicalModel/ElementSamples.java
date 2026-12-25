@@ -12,20 +12,26 @@ instances) it does not change any more, and it can be shared, as the sample
 pools of the parallel Jacobi workers do.
 */
 public final class ElementSamples {
-    private final GalerkinElement element;
+    /// ARENA: element of the `GalerkinElementTable` of the state; released with its tree by the
+    /// solver.
+    private final GalerkinElement elementRef;
     private int samples;
 
     public ElementSamples() {
         this(null, 0);
     }
 
-    public ElementSamples(GalerkinElement inElement, int inSamples) {
-        element = inElement;
+    /// ARENA: `inElementRef`: element of the `GalerkinElementTable` of the state; released with its
+    /// tree by the solver.
+    public ElementSamples(GalerkinElement inElementRef, int inSamples) {
+        elementRef = inElementRef;
         samples = inSamples;
     }
 
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     public GalerkinElement getElement() {
-        return element;
+        return elementRef;
     }
 
     public int getSamples() {

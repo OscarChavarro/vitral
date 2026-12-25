@@ -17,18 +17,22 @@ public final class DialogTreeRows
     */
     public static final class Row
     {
-        private final DialogTreeNode node;
+        /// BORROW: node of the tree given to build the rows; valid while that tree lives and is not
+        /// changed.
+        private final DialogTreeNode nodeRef;
         private final int depth;
 
-        public Row(DialogTreeNode node, int depth)
+        /// BORROW: `nodeRef`: kept in attribute `nodeRef` (see its owner).
+        public Row(DialogTreeNode nodeRef, int depth)
         {
-            this.node = node;
+            this.nodeRef = nodeRef;
             this.depth = depth;
         }
 
+        /// BORROW (return): attribute `nodeRef`.
         public DialogTreeNode getNode()
         {
-            return node;
+            return nodeRef;
         }
 
         public int getDepth()
@@ -42,29 +46,32 @@ public final class DialogTreeRows
     }
 
     /**
-    @param root root of the tree (not shown), or null
-    @param expanded the expanded nodes
+    @param rootRef root of the tree (not shown), or null
+    @param expandedRef the expanded nodes
     @return the shown rows, in order
     */
-    public static List<Row> flatten(DialogTreeNode root,
-                                    Set<DialogTreeNode> expanded)
+    /// BORROW: `rootRef`, `expandedRef`: valid during the call.
+    public static List<Row> flatten(DialogTreeNode rootRef,
+                                    Set<DialogTreeNode> expandedRef)
     {
         ArrayList<Row> rows = new ArrayList<Row>();
 
-        if ( root != null ) {
-            addRows(root, 0, expanded, rows);
+        if ( rootRef != null ) {
+            addRows(rootRef, 0, expandedRef, rows);
         }
         return rows;
     }
 
-    private static void addRows(DialogTreeNode node, int depth,
-                                Set<DialogTreeNode> expanded,
+    /// BORROW: `nodeRef`, `expandedRef`: valid during the call.
+    private static void addRows(DialogTreeNode nodeRef, int depth,
+                                Set<DialogTreeNode> expandedRef,
                                 ArrayList<Row> rows)
     {
-        for ( DialogTreeNode child : node.getChildren() ) {
-            rows.add(new Row(child, depth));
-            if ( expanded != null && expanded.contains(child) ) {
-                addRows(child, depth + 1, expanded, rows);
+        /// BORROW: `get`; valid in this method.
+        for ( DialogTreeNode childRef : nodeRef.getChildren() ) {
+            rows.add(new Row(childRef, depth));
+            if ( expandedRef != null && expandedRef.contains(childRef) ) {
+                addRows(childRef, depth + 1, expandedRef, rows);
             }
         }
     }

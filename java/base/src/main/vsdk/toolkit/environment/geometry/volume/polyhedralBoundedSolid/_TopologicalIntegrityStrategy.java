@@ -15,8 +15,9 @@ public class _TopologicalIntegrityStrategy
     Validates the basic incidence and cycle properties assumed by the half-edge
     representation in [MANT1988].10.2.1 and [MANT1988].10.2.2.
     */
+    /// BORROW: `solidRef`: valid during the call.
     @Override
-    public boolean validate(PolyhedralBoundedSolid solid,
+    public boolean validate(PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
         StringBuilder msg)
     {
@@ -24,9 +25,9 @@ public class _TopologicalIntegrityStrategy
         // reported; repairing it is PolyhedralBoundedSolidRepair's job, on
         // request (plan-stage11 Phase C).
         boolean backPointersOk = _PolyhedralBoundedSolidTopologicalValidator
-            .validateBackPointers(solid, msg);
+            .validateBackPointers(solidRef, msg);
         if ( !_PolyhedralBoundedSolidTopologicalValidator
-            .validateTopologicalIntegrity(solid) ) {
+            .validateTopologicalIntegrity(solidRef) ) {
             msg.append("  - Topological integrity test failed.\n");
             return false;
         }

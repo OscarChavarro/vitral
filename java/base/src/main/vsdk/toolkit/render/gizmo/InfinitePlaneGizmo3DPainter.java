@@ -21,28 +21,29 @@ public class InfinitePlaneGizmo3DPainter
     }
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo to present
-    @param camera camera that views the gizmo
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo to present
+    @param cameraRef camera that views the gizmo
     */
-    public static void paint(GizmoPrimitiveSink out, InfinitePlaneGizmo gizmo,
-                             Camera camera)
+    /// BORROW: `outRef`, `gizmoRef`, `cameraRef`: valid during the call.
+    public static void paint(GizmoPrimitiveSink outRef, InfinitePlaneGizmo gizmoRef,
+                             Camera cameraRef)
     {
-        if ( out == null || gizmo == null || camera == null || !gizmo.isVisible() ) {
+        if ( outRef == null || gizmoRef == null || cameraRef == null || !gizmoRef.isVisible() ) {
             return;
         }
-        Vector3Dd[] corners = gizmo.buildFrameCorners(camera);
+        Vector3Dd[] corners = gizmoRef.buildFrameCorners(cameraRef);
 
         if ( corners == null ) {
             return;
         }
-        ColorRgb color = gizmo.getFrameColor();
+        ColorRgb color = gizmoRef.getFrameColor();
 
         if ( color == null ) {
             color = InfinitePlaneGizmo.DEFAULT_FRAME_COLOR;
         }
         for ( int i = 0; i < corners.length; i++ ) {
-            out.addSegment(corners[i], corners[(i + 1) % corners.length],
+            outRef.addSegment(corners[i], corners[(i + 1) % corners.length],
                 color, LINE_WIDTH, 0.0);
         }
     }

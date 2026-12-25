@@ -18,7 +18,9 @@ Reused through a `RayQueryWorkspace`: `reset` starts the query of a
 public final class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
     private ArrayList<TriangleMesh> meshes;
     private Ray ray;
-    private RayQueryWorkspace workspace;
+    /// BORROW: workspace of the calling thread, may be null; valid during the query.
+    private RayQueryWorkspace workspaceRef;
+    /// OWN: part of this object; released with it.
     private final RayHit meshHit;
     private final int[] triangle;
     private final RayHit bestHit;
@@ -30,7 +32,7 @@ public final class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
     {
         meshes = null;
         ray = null;
-        workspace = null;
+        workspaceRef = null;
         meshHit = new RayHit();
         triangle = new int[1];
         bestHit = new RayHit();
@@ -41,14 +43,15 @@ public final class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
 
     /**
     Starts a query.
-    @param inWorkspace scratch the meshes are queried with, or null
+    @param inWorkspaceRef scratch the meshes are queried with, or null
     */
+    /// BORROW: `inWorkspaceRef`: kept in attribute `workspaceRef` (see its owner).
     public void reset(ArrayList<TriangleMesh> inMeshes, Ray inRay,
-        RayQueryWorkspace inWorkspace)
+        RayQueryWorkspace inWorkspaceRef)
     {
         meshes = inMeshes;
         ray = inRay;
-        workspace = inWorkspace;
+        workspaceRef = inWorkspaceRef;
         clearBest();
     }
 
@@ -65,6 +68,7 @@ public final class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
         return hasBestHit;
     }
 
+    /// BORROW (return): attribute `bestHit`.
     public RayHit getBestHit()
     {
         return bestHit;
@@ -86,7 +90,7 @@ public final class TriangleMeshGroupClosestHit implements BinnedSahLeafVisitor {
         meshHit.setStoreRay(true);
         meshHit.reset(RayHit.DETAIL_ALL);
         triangle[0] = -1;
-        if ( !meshes.get(mesh).doIntersectionFirstHit(ray, meshHit, triangle, workspace) || meshHit.getRay() == null ) {
+        if ( !meshes.get(mesh).doIntersectionFirstHit(ray, meshHit, triangle, workspaceRef) || meshHit.getRay() == null ) {
             return;
         }
         final double t = meshHit.getRay().getT();

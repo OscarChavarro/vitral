@@ -33,8 +33,8 @@ class RawImageAccessTest
         // Assert
         assertThat(image.getXSize()).isEqualTo(1);
         assertThat(image.getYSize()).isEqualTo(2);
-        assertThat(image.getPixel(0, 0).r).isEqualTo((byte)5);
-        assertThat(image.getPixel(0, 1).r).isEqualTo((byte)1);
+        assertThat(image.getPixel(0, 0).getR()).isEqualTo((byte)5);
+        assertThat(image.getPixel(0, 1).getR()).isEqualTo((byte)1);
         assertThat(image.getRawImageDirectBuffer().isDirect()).isTrue();
     }
 
@@ -65,8 +65,8 @@ class RawImageAccessTest
         image.setRawImage(1, 2, TWO_ROWS_RGB);
 
         // Assert
-        assertThat(image.getPixel(0, 0).r).isEqualTo((byte)5);
-        assertThat(image.getPixel(0, 1).r).isEqualTo((byte)1);
+        assertThat(image.getPixel(0, 0).getR()).isEqualTo((byte)5);
+        assertThat(image.getPixel(0, 1).getR()).isEqualTo((byte)1);
         assertThat(image.getRawImage()).isEqualTo(TWO_ROWS_RGB);
         assertThat(image.getRawImageSizeInBytes()).isEqualTo(6);
     }

@@ -17,19 +17,20 @@ public final class MaximumRadianceAccumulator implements ClusterLeafOperation {
         return accumulatedRadiance;
     }
 
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call.
     @Override
     public void apply(
-        GalerkinElement galerkinElement,
-        GalerkinState galerkinState,
+        GalerkinElement galerkinElementRef,
+        GalerkinState galerkinStateRef,
         double epsilon)
     {
         ColorRgb rad;
-        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
-             galerkinState.isJacobi() ) {
-            rad = galerkinElement.getRadiance()[0].toColorRgb();
+        if ( galerkinStateRef.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
+             galerkinStateRef.isJacobi() ) {
+            rad = galerkinElementRef.getRadiance()[0].toColorRgb();
         }
         else {
-            rad = galerkinElement.getUnShotRadiance()[0].toColorRgb();
+            rad = galerkinElementRef.getUnShotRadiance()[0].toColorRgb();
         }
         accumulatedRadiance = accumulatedRadiance.maximum(rad);
     }

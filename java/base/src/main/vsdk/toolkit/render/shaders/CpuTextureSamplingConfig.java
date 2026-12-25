@@ -21,39 +21,41 @@ public final class CpuTextureSamplingConfig {
         textureOffsetVTexels = vTexels;
     }
 
-    public static ColorRgb sample(Image texture, double u, double v)
+    /// BORROW: `textureRef`: valid during the call.
+    public static ColorRgb sample(Image textureRef, double u, double v)
     {
-        if ( texture == null ) {
+        if ( textureRef == null ) {
             return null;
         }
         double du = 0.0;
         double dv = 0.0;
-        int width = texture.getXSize();
-        int height = texture.getYSize();
+        int width = textureRef.getXSize();
+        int height = textureRef.getYSize();
         if ( width > 0 ) {
             du = textureOffsetUTexels / (double)width;
         }
         if ( height > 0 ) {
             dv = textureOffsetVTexels / (double)height;
         }
-        return texture.getColorRgbBiLinear(u + du, v + dv);
+        return textureRef.getColorRgbBiLinear(u + du, v + dv);
     }
 
-    static Vector3Dd sampleNormal(NormalMap normalMap, double u, double v)
+    /// BORROW: `normalMapRef`: valid during the call.
+    static Vector3Dd sampleNormal(NormalMap normalMapRef, double u, double v)
     {
-        if ( normalMap == null ) {
+        if ( normalMapRef == null ) {
             return null;
         }
         double du = 0.0;
         double dv = 0.0;
-        int width = normalMap.getXSize();
-        int height = normalMap.getYSize();
+        int width = normalMapRef.getXSize();
+        int height = normalMapRef.getYSize();
         if ( width > 0 ) {
             du = NORMAL_OFFSET_U_TEXELS / (double)width;
         }
         if ( height > 0 ) {
             dv = NORMAL_OFFSET_V_TEXELS / (double)height;
         }
-        return normalMap.getNormal(u + du, v + dv);
+        return normalMapRef.getNormal(u + du, v + dv);
     }
 }

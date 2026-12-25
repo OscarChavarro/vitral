@@ -86,18 +86,19 @@ public class CommandLineParseResult
 
     /**
     The program name and the kept arguments, in their order, for a toolkit
-    that reads its options from `argv`; `argv` must be the array that was
+    that reads its options from `argvRef`; `argvRef` must be the array that was
     parsed with `CommandLineParser.parse(int, String[])` (its first element
     is the program name). Java has no `char **` to write back to: the
     remaining arguments are returned as a new array.
     */
-    public String[] writeRemainingArguments(int argc, String[] argv)
+    /// BORROW: `argvRef`: valid during the call.
+    public String[] writeRemainingArguments(int argc, String[] argvRef)
     {
         ArrayList<String> remaining = new ArrayList<String>();
-        remaining.add(argv[0]);
+        remaining.add(argvRef[0]);
         for ( int index : keptArgumentIndices ) {
             if ( index > 0 && index < argc ) {
-                remaining.add(argv[index]);
+                remaining.add(argvRef[index]);
             }
         }
         return remaining.toArray(new String[0]);

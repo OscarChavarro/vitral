@@ -37,7 +37,8 @@ public class GuiViewerCommandQueue
     them. Commands pushed while they are applied wait for the next call.
     @return how many commands were applied
     */
-    public int applyPending(GuiViewerController controller)
+    /// BORROW: `controllerRef`: valid during the call.
+    public int applyPending(GuiViewerController controllerRef)
     {
         ArrayList<GuiViewerCommand> commands;
 
@@ -48,8 +49,9 @@ public class GuiViewerCommandQueue
             commands = new ArrayList<>(pending);
             pending.clear();
         }
-        for ( GuiViewerCommand command : commands ) {
-            command.applyTo(controller);
+        /// BORROW: element of `commands`; valid in this loop.
+        for ( GuiViewerCommand commandRef : commands ) {
+            commandRef.applyTo(controllerRef);
         }
         return commands.size();
     }

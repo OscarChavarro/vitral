@@ -35,25 +35,29 @@ public class ReaderGts extends FilePersistenceElement
     @throws IOException when a line is missing or malformed, or the edges of
     a triangle do not close it
     */
+    /// BORROW: `inoutSimpleSceneRef`: valid during the call.
     public static void
-    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
+    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleSceneRef)
         throws Exception
     {
         try ( BufferedReader in =
                   new BufferedReader(new FileReader(inSceneFileFd)) ) {
+            /// OWN: handed to the new body.
             TriangleMesh mesh = new ReaderGts(in).readSurface();
-            inoutSimpleScene.getSimpleBodies().add(
+            inoutSimpleSceneRef.getSimpleBodies().add(
                 _ImportedBody.create(mesh,
                     _ImportedBody.defaultMaterial(false)));
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private TriangleMesh readSurface() throws IOException
     {
         long[] header = readIntegers(3);
         int numVertices = (int)header[0];
         int[][] edges = new int[(int)header[1]][];
         int numTriangles = (int)header[2];
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         int i;
 

@@ -24,7 +24,8 @@ public class WrlCameraMapping {
     @param placement from the coordinates of the Viewpoint to the ones of
     the camera; it may scale and shear, but must not be singular
     */
-    public static void applyViewpoint(Vector3Dd position, Vector3Dd axis, double angle, double fieldOfView, Matrix4x4d placement, Camera camera)
+    /// BORROW: `cameraRef`: valid during the call.
+    public static void applyViewpoint(Vector3Dd position, Vector3Dd axis, double angle, double fieldOfView, Matrix4x4d placement, Camera cameraRef)
     {
         Matrix4x4d rotation = new Matrix4x4d().axisRotation(angle, axis);
         Vector3Dd front = direction(placement, direction(rotation, new Vector3Dd(0, 0, -1))).normalized();
@@ -32,23 +33,24 @@ public class WrlCameraMapping {
             direction(placement, direction(rotation, new Vector3Dd(0, 1, 0))), front);
         Vector3Dd where = placement.multiply(position);
 
-        camera.setPosition(where);
-        camera.setFocusedPositionDirect(where.add(front));
-        camera.setUpDirect(up);
-        camera.setLeftDirect(up.crossProduct(front));
-        camera.setFov(verticalDegrees(fieldOfView, aspectOf(camera)));
-        camera.updateVectors();
+        cameraRef.setPosition(where);
+        cameraRef.setFocusedPositionDirect(where.add(front));
+        cameraRef.setUpDirect(up);
+        cameraRef.setLeftDirect(up.crossProduct(front));
+        cameraRef.setFov(verticalDegrees(fieldOfView, aspectOf(cameraRef)));
+        cameraRef.updateVectors();
     }
 
     /**
     The Viewpoint that shows what the camera shows.
     @param toViewpoint from the coordinates of the camera to the ones the
     Viewpoint is written in
-    @param axis a unit axis; (0, 0, 1) for no rotation
-    @param angle in [0, pi]
+    @param axisRef a unit axis; (0, 0, 1) for no rotation
+    @param angleRef in [0, pi]
     */
+    /// BORROW: `positionRef`, `axisRef`, `angleRef`, `fieldOfViewRef`: valid during the call.
     public static void computeViewpoint(Camera camera, Matrix4x4d toViewpoint,
-        Vector3Dd[] position, Vector3Dd[] axis, double[] angle, double[] fieldOfView)
+        Vector3Dd[] positionRef, Vector3Dd[] axisRef, double[] angleRef, double[] fieldOfViewRef)
     {
         Vector3Dd front = direction(toViewpoint, camera.getFront()).normalized();
         Vector3Dd up = orthogonalTo(direction(toViewpoint, camera.getUp()), front);
@@ -59,9 +61,9 @@ public class WrlCameraMapping {
             .withVal(0, 0, right.x()).withVal(0, 1, up.x()).withVal(0, 2, -front.x())
             .withVal(1, 0, right.y()).withVal(1, 1, up.y()).withVal(1, 2, -front.y())
             .withVal(2, 0, right.z()).withVal(2, 1, up.z()).withVal(2, 2, -front.z());
-        WrlTransformDecomposition.axisAngleOf(rotation, axis, angle);
-        position[0] = toViewpoint.multiply(camera.getPosition());
-        fieldOfView[0] = fieldOfViewOf(camera.getFov(), aspectOf(camera));
+        WrlTransformDecomposition.axisAngleOf(rotation, axisRef, angleRef);
+        positionRef[0] = toViewpoint.multiply(camera.getPosition());
+        fieldOfViewRef[0] = fieldOfViewOf(camera.getFov(), aspectOf(camera));
     }
 
     /**

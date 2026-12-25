@@ -24,14 +24,15 @@ public class ShapeDescriptorPersistence extends FilePersistenceElement
     private static final byte TYPE_FOURIER_DESCRIPTOR        = 0x03;
     private static final byte TYPE_PRIMITIVECOUNT_DESCRIPTOR = 0x04;
 
+    /// BORROW: `mRef`: valid during the call.
     public static void
-    exportGeometryMetadata(OutputStream writer, GeometryMetadata m)
+    exportGeometryMetadata(OutputStream writer, GeometryMetadata mRef)
         throws Exception
     {
-        writeLongBE(writer, m.getId());
+        writeLongBE(writer, mRef.getId());
         writeByte(writer, TYPE_STRING);
-        writeAsciiString(writer, m.getFilename());
-        exportDescriptors(writer, m.getDescriptors());
+        writeAsciiString(writer, mRef.getFilename());
+        exportDescriptors(writer, mRef.getDescriptors());
         writeByte(writer, TYPE_ENDING);
     }
 
@@ -39,6 +40,7 @@ public class ShapeDescriptorPersistence extends FilePersistenceElement
     @return the metadata, or null if the stream does not start one
     @throws java.io.EOFException if the stream ends before the metadata
     */
+    /// OWN (return): new object; the caller holds it.
     public static GeometryMetadata
     importGeometryMetadata(InputStream reader) throws Exception
     {
@@ -50,11 +52,13 @@ public class ShapeDescriptorPersistence extends FilePersistenceElement
             return null;
         }
 
+        /// OWN: returned to the caller.
         GeometryMetadata m = new GeometryMetadata();
         m.setId(metadataId);
         m.setFilename(readAsciiString(reader));
         int type = readByteInt(reader);
         while ( type != TYPE_ENDING ) {
+            /// OWN: handed to the list of `m`; null for an unknown type.
             ShapeDescriptor descriptor = null;
             if ( type == TYPE_FOURIER_DESCRIPTOR ) {
                 descriptor = new FourierShapeDescriptor(readAsciiString(reader));
@@ -86,18 +90,19 @@ public class ShapeDescriptorPersistence extends FilePersistenceElement
                       ArrayList<ShapeDescriptor> descriptors)
         throws Exception
     {
-        for ( ShapeDescriptor s : descriptors ) {
-            if ( s instanceof FourierShapeDescriptor ) {
+        /// BORROW: element of `descriptors`; valid in this loop.
+        for ( ShapeDescriptor sRef : descriptors ) {
+            if ( sRef instanceof FourierShapeDescriptor ) {
                 writeByte(writer, TYPE_FOURIER_DESCRIPTOR);
             }
-            else if ( s instanceof PrimitiveCountShapeDescriptor ) {
+            else if ( sRef instanceof PrimitiveCountShapeDescriptor ) {
                 writeByte(writer, TYPE_PRIMITIVECOUNT_DESCRIPTOR);
             }
             else {
                 continue;
             }
-            writeAsciiString(writer, s.getLabel());
-            double[] featureVector = s.getFeatureVector();
+            writeAsciiString(writer, sRef.getLabel());
+            double[] featureVector = sRef.getFeatureVector();
             writeSignedShortBE(writer, featureVector.length * 4);
             for ( double value : featureVector ) {
                 writeFloatBE(writer, (float)value);

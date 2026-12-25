@@ -43,10 +43,11 @@ public interface GuiViewerController
     }
 
     /**
-    @param listener where the viewer sends the requests of the user, or null
+    @param listenerRef where the viewer sends the requests of the user, or null
     for none. A viewer that sends no requests ignores it.
     */
-    default void setGuiViewerListener(GuiViewerListener listener)
+    /// BORROW: `listenerRef`: valid during the call.
+    default void setGuiViewerListener(GuiViewerListener listenerRef)
     {
     }
 }

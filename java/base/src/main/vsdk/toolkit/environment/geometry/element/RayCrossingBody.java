@@ -12,5 +12,6 @@ public interface RayCrossingBody {
     /**
     @return the geometry of the body
     */
+    /// BORROW (return): object of the implementation; valid while it lives.
     Geometry getGeometry();
 }

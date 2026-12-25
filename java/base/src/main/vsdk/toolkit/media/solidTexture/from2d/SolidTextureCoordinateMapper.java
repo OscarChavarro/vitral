@@ -4,51 +4,53 @@ import vsdk.toolkit.media.image.RGBAImageHDRUncompressed;
 
 public final class SolidTextureCoordinateMapper
 {
-    public boolean map(double x, double y, double z, ControlledRGBAImageHDRUncompressed image,
-                       double[] xCoordinate, double[] yCoordinate, double smallTolerance)
+    /// BORROW: `imageRef`, `xCoordinateRef`, `yCoordinateRef`: valid during the call.
+    public boolean map(double x, double y, double z, ControlledRGBAImageHDRUncompressed imageRef,
+                       double[] xCoordinateRef, double[] yCoordinateRef, double smallTolerance)
     {
-        boolean ok = switch ( image.getMapTypeEnum() ) {
-            case PLANAR_MAP -> planarImageMap(x, y, z, image, xCoordinate, yCoordinate);
-            case SPHERICAL_MAP -> sphericalImageMap(x, y, z, image, xCoordinate, yCoordinate);
-            case CYLINDRICAL_MAP -> cylindricalImageMap(x, y, z, image, xCoordinate, yCoordinate);
-            case TORUS_MAP -> torusImageMap(x, y, z, image, xCoordinate, yCoordinate);
+        boolean ok = switch ( imageRef.getMapTypeEnum() ) {
+            case PLANAR_MAP -> planarImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef);
+            case SPHERICAL_MAP -> sphericalImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef);
+            case CYLINDRICAL_MAP -> cylindricalImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef);
+            case TORUS_MAP -> torusImageMap(x, y, z, imageRef, xCoordinateRef, yCoordinateRef);
         };
         if ( !ok ) {
             return true;
         }
 
-        yCoordinate[0] += smallTolerance;
-        xCoordinate[0] += smallTolerance;
-        yCoordinate[0] = image.getYSize() - yCoordinate[0];
+        yCoordinateRef[0] += smallTolerance;
+        xCoordinateRef[0] += smallTolerance;
+        yCoordinateRef[0] = imageRef.getYSize() - yCoordinateRef[0];
 
-        if ( xCoordinate[0] < 0.0 ) {
-            xCoordinate[0] += image.getXSize();
+        if ( xCoordinateRef[0] < 0.0 ) {
+            xCoordinateRef[0] += imageRef.getXSize();
         }
-        else if ( xCoordinate[0] >= image.getXSize() ) {
-            xCoordinate[0] -= image.getXSize();
+        else if ( xCoordinateRef[0] >= imageRef.getXSize() ) {
+            xCoordinateRef[0] -= imageRef.getXSize();
         }
-        if ( yCoordinate[0] < 0.0 ) {
-            yCoordinate[0] += image.getYSize();
+        if ( yCoordinateRef[0] < 0.0 ) {
+            yCoordinateRef[0] += imageRef.getYSize();
         }
-        else if ( yCoordinate[0] >= image.getYSize() ) {
-            yCoordinate[0] -= image.getYSize();
+        else if ( yCoordinateRef[0] >= imageRef.getYSize() ) {
+            yCoordinateRef[0] -= imageRef.getYSize();
         }
 
-        if ( xCoordinate[0] >= image.getXSize() || yCoordinate[0] >= image.getYSize() ||
-             xCoordinate[0] < 0.0 || yCoordinate[0] < 0.0 ) {
+        if ( xCoordinateRef[0] >= imageRef.getXSize() || yCoordinateRef[0] >= imageRef.getYSize() ||
+             xCoordinateRef[0] < 0.0 || yCoordinateRef[0] < 0.0 ) {
             throw new IllegalStateException("Picture index out of range");
         }
         return false;
     }
 
+    /// BORROW: `imageRef`, `uRef`, `vRef`: valid during the call.
     private boolean cylindricalImageMap(double x, double y, double z,
-                                        ControlledRGBAImageHDRUncompressed image,
-                                        double[] u, double[] v)
+                                        ControlledRGBAImageHDRUncompressed imageRef,
+                                        double[] uRef, double[] vRef)
     {
-        if ( image.getOnceFlag() && (y < 0.0 || y > 1.0) ) {
+        if ( imageRef.getOnceFlag() && (y < 0.0 || y > 1.0) ) {
             return false;
         }
-        v[0] = (y * image.getYSize()) % image.getYSize();
+        vRef[0] = (y * imageRef.getYSize()) % imageRef.getYSize();
         double len = Math.sqrt(x * x + y * y + z * z);
         if ( len == 0.0 ) {
             return false;
@@ -71,15 +73,16 @@ public final class SolidTextureCoordinateMapper
             }
         }
         theta /= 2.0 * Math.PI;
-        u[0] = theta * image.getXSize();
+        uRef[0] = theta * imageRef.getXSize();
         return true;
     }
 
+    /// BORROW: `imageRef`, `uRef`, `vRef`: valid during the call.
     private boolean torusImageMap(double x, double y, double z,
-                                  ControlledRGBAImageHDRUncompressed image,
-                                  double[] u, double[] v)
+                                  ControlledRGBAImageHDRUncompressed imageRef,
+                                  double[] uRef, double[] vRef)
     {
-        double r0 = image.getImageGradient().x();
+        double r0 = imageRef.getImageGradient().x();
         double len = Math.sqrt(x * x + z * z);
         if ( len == 0.0 ) {
             return false;
@@ -104,13 +107,14 @@ public final class SolidTextureCoordinateMapper
         }
         theta /= 2.0 * Math.PI;
         phi /= 2.0 * Math.PI;
-        u[0] = -theta * image.getXSize();
-        v[0] = phi * image.getYSize();
+        uRef[0] = -theta * imageRef.getXSize();
+        vRef[0] = phi * imageRef.getYSize();
         return true;
     }
 
-    private boolean sphericalImageMap(double x, double y, double z, RGBAImageHDRUncompressed image,
-                                      double[] u, double[] v)
+    /// BORROW: `imageRef`, `uRef`, `vRef`: valid during the call.
+    private boolean sphericalImageMap(double x, double y, double z, RGBAImageHDRUncompressed imageRef,
+                                      double[] uRef, double[] vRef)
     {
         double len = Math.sqrt(x * x + y * y + z * z);
         if ( len == 0.0 ) {
@@ -136,29 +140,30 @@ public final class SolidTextureCoordinateMapper
             }
         }
         theta /= 2.0 * Math.PI;
-        u[0] = theta * image.getXSize();
-        v[0] = phi * image.getYSize();
+        uRef[0] = theta * imageRef.getXSize();
+        vRef[0] = phi * imageRef.getYSize();
         return true;
     }
 
+    /// BORROW: `imageRef`, `uRef`, `vRef`: valid during the call.
     private boolean planarImageMap(double x, double y, double z,
-                                   ControlledRGBAImageHDRUncompressed image,
-                                   double[] u, double[] v)
+                                   ControlledRGBAImageHDRUncompressed imageRef,
+                                   double[] uRef, double[] vRef)
     {
-        if ( image.getImageGradient().x() != 0.0 ) {
-            if ( image.getOnceFlag() && (x < 0.0 || x > 1.0) ) return false;
-            if ( image.getImageGradient().x() > 0.0 ) u[0] = (x * image.getXSize()) % image.getXSize();
-            else v[0] = (x * image.getYSize()) % image.getYSize();
+        if ( imageRef.getImageGradient().x() != 0.0 ) {
+            if ( imageRef.getOnceFlag() && (x < 0.0 || x > 1.0) ) return false;
+            if ( imageRef.getImageGradient().x() > 0.0 ) uRef[0] = (x * imageRef.getXSize()) % imageRef.getXSize();
+            else vRef[0] = (x * imageRef.getYSize()) % imageRef.getYSize();
         }
-        if ( image.getImageGradient().y() != 0.0 ) {
-            if ( image.getOnceFlag() && (y < 0.0 || y > 1.0) ) return false;
-            if ( image.getImageGradient().y() > 0.0 ) u[0] = (y * image.getXSize()) % image.getXSize();
-            else v[0] = (y * image.getYSize()) % image.getYSize();
+        if ( imageRef.getImageGradient().y() != 0.0 ) {
+            if ( imageRef.getOnceFlag() && (y < 0.0 || y > 1.0) ) return false;
+            if ( imageRef.getImageGradient().y() > 0.0 ) uRef[0] = (y * imageRef.getXSize()) % imageRef.getXSize();
+            else vRef[0] = (y * imageRef.getYSize()) % imageRef.getYSize();
         }
-        if ( image.getImageGradient().z() != 0.0 ) {
-            if ( image.getOnceFlag() && (z < 0.0 || z > 1.0) ) return false;
-            if ( image.getImageGradient().z() > 0.0 ) u[0] = (z * image.getXSize()) % image.getXSize();
-            else v[0] = (z * image.getYSize()) % image.getYSize();
+        if ( imageRef.getImageGradient().z() != 0.0 ) {
+            if ( imageRef.getOnceFlag() && (z < 0.0 || z > 1.0) ) return false;
+            if ( imageRef.getImageGradient().z() > 0.0 ) uRef[0] = (z * imageRef.getXSize()) % imageRef.getXSize();
+            else vRef[0] = (z * imageRef.getYSize()) % imageRef.getYSize();
         }
         return true;
     }

@@ -182,15 +182,16 @@ public final class Niederreiter63
     point unchanged, when the NBITS-bit index range is exhausted. index is a
     one-element in/out holder
     */
+    /// BORROW: `indexRef`: valid during the call.
     public boolean getNextPointInRange(
-        long[] index,
+        long[] indexRef,
         int direction,
         int nmsb,
         long msb1,
         long rmsb2,
         long[] point)
     {
-        return core.nextInRange(index, direction, nmsb, msb1, rmsb2, point);
+        return core.nextInRange(indexRef, direction, nmsb, msb1, rmsb2, point);
     }
 
     /** NBITS-bit base-2 radical inverse of n */
@@ -203,9 +204,10 @@ public final class Niederreiter63
     Folds a point of the unit square onto the standard triangle (0, 0), (1, 0), (0, 1).
     xi1 and xi2 are one-element in/out holders
     */
-    public void foldSample(long[] xi1, long[] xi2)
+    /// BORROW: `xi1Ref`, `xi2Ref`: valid during the call.
+    public void foldSample(long[] xi1Ref, long[] xi2Ref)
     {
-        core.foldSample(xi1, xi2);
+        core.foldSample(xi1Ref, xi2Ref);
     }
 
     /**

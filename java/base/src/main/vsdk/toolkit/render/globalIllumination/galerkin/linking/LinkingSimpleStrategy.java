@@ -18,199 +18,221 @@ import vsdk.toolkit.render.globalIllumination.galerkin.shaftCulling.Shaft;
 import vsdk.toolkit.render.globalIllumination.galerkin.formFactors.FormFactorStrategy;
 
 public class LinkingSimpleStrategy {
+    /// BORROW: `galerkinStateRef`, `candidateListRef`, `topElementRef`: valid during the call.
+    /// BORROW: `topLevelBoundingBoxRef`: kept in attribute `referenceItem1Ref` (see its owner).
     private static void createInitialLink(
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         GalerkinRole role,
-        GalerkinCandidateList[] candidateList,
-        GalerkinElement topElement,
-        AxisAlignedBoundingBox topLevelBoundingBox,
+        GalerkinCandidateList[] candidateListRef,
+        GalerkinElement topElementRef,
+        AxisAlignedBoundingBox topLevelBoundingBoxRef,
         int face,
         double epsilon)
     {
-        final GalerkinFaceTable faces = galerkinState.getFaces();
-        if ( !faces.getFace(face).facing(topElement.getFace()) ) {
+        /// BORROW: result of `GalerkinState.getFaces`; valid in this method.
+        final GalerkinFaceTable facesRef = galerkinStateRef.getFaces();
+        if ( !facesRef.getFace(face).facing(topElementRef.getFace()) ) {
             return;
         }
 
-        GalerkinElement receiverElement = null;
-        GalerkinElement sourceElement = null;
-        GalerkinElement topLevelElement = GalerkinElement.fromFaceIndex(galerkinState, face);
+        /// BORROW: `topLevelElementRef`; valid in this method.
+        GalerkinElement receiverElementRef = null;
+        /// BORROW: `topElementRef`; valid in this method.
+        GalerkinElement sourceElementRef = null;
+        /// BORROW: result of `GalerkinElement.fromFaceIndex`; valid in this method.
+        GalerkinElement topLevelElementRef = GalerkinElement.fromFaceIndex(galerkinStateRef, face);
 
         switch ( role ) {
             case SOURCE:
-                receiverElement = topLevelElement;
-                sourceElement = topElement;
+                receiverElementRef = topLevelElementRef;
+                sourceElementRef = topElementRef;
                 break;
             case RECEIVER:
-                receiverElement = topElement;
-                sourceElement = topLevelElement;
+                receiverElementRef = topElementRef;
+                sourceElementRef = topLevelElementRef;
                 break;
             default:
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLink", "Impossible element role");
         }
 
-        GalerkinCandidateList oldCandidateList = candidateList[0];
-        if ( (galerkinState.getExactVisibility() != 0
-              || galerkinState.getShaftCullMode() == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING)
-             && oldCandidateList != null ) {
-            Shaft shaft = new Shaft(faces, galerkinState.getGeometries());
+        /// BORROW: element of `candidateListRef`; valid in this method.
+        GalerkinCandidateList oldCandidateListRef = candidateListRef[0];
+        if ( (galerkinStateRef.getExactVisibility() != 0
+              || galerkinStateRef.getShaftCullMode() == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING)
+             && oldCandidateListRef != null ) {
+            Shaft shaft = new Shaft(facesRef, galerkinStateRef.getGeometries());
 
-            if ( galerkinState.getExactVisibility() != 0 ) {
-                if ( receiverElement != null && sourceElement != null ) {
+            if ( galerkinStateRef.getExactVisibility() != 0 ) {
+                if ( receiverElementRef != null && sourceElementRef != null ) {
+                    /// OWN: used only in this method; released at its end.
                     ShaftPolygon receiverPolygon = new ShaftPolygon();
+                    /// OWN: used only in this method; released at its end.
                     ShaftPolygon sourcePolygon = new ShaftPolygon();
-                    receiverElement.initPolygon(receiverPolygon);
-                    sourceElement.initPolygon(sourcePolygon);
+                    receiverElementRef.initPolygon(receiverPolygon);
+                    sourceElementRef.initPolygon(sourcePolygon);
                     shaft.constructFromPolygonToPolygon(receiverPolygon, sourcePolygon, epsilon);
                 }
             }
             else {
-                AxisAlignedBoundingBox boundingBox = faces.getBounds(face);
-                shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
+                AxisAlignedBoundingBox boundingBox = facesRef.getBounds(face);
+                shaft.constructFromBoundingBoxes(topLevelBoundingBoxRef, boundingBox, epsilon);
             }
 
-            shaft.setShaftOmit(topElement.getFaceIndex());
+            shaft.setShaftOmit(topElementRef.getFaceIndex());
             shaft.setShaftOmit(face);
+            /// OWN: new list used as the candidate list during this call; released before it
+            /// returns.
             GalerkinCandidateList culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList, culled, galerkinState.getShaftCullStrategy(), epsilon);
-            candidateList[0] = culled;
+            shaft.doCulling(oldCandidateListRef, culled, galerkinStateRef.getShaftCullStrategy(), epsilon);
+            candidateListRef[0] = culled;
 
             if ( shaft.isCut() ) {
                 // One face causes full occlusion
-                candidateList[0] = oldCandidateList;
+                candidateListRef[0] = oldCandidateListRef;
                 return;
             }
         }
 
-        Interaction link = Interaction.createWork(galerkinState);
-        link.setReceiverElement(receiverElement);
-        link.setSourceElement(sourceElement);
+        /// BORROW: result of `Interaction.createWork`; valid in this method.
+        Interaction linkRef = Interaction.createWork(galerkinStateRef);
+        linkRef.setReceiverElement(receiverElementRef);
+        linkRef.setSourceElement(sourceElementRef);
 
-        if ( receiverElement != null ) {
-            link.setNumberOfBasisFunctionsOnReceiver(receiverElement.getBasisSize());
+        if ( receiverElementRef != null ) {
+            linkRef.setNumberOfBasisFunctionsOnReceiver(receiverElementRef.getBasisSize());
         }
 
-        if ( sourceElement != null ) {
-            link.setNumberOfBasisFunctionsOnSource(sourceElement.getBasisSize());
+        if ( sourceElementRef != null ) {
+            linkRef.setNumberOfBasisFunctionsOnSource(sourceElementRef.getBasisSize());
         }
 
-        boolean isSceneGeometry = candidateList[0] == galerkinState.getSceneWorld();
-        boolean isClusteredGeometry = candidateList[0] == galerkinState.getClusterWorld();
-        GalerkinCandidateList geometryListReferences = candidateList[0];
+        boolean isSceneGeometry = candidateListRef[0] == galerkinStateRef.getSceneWorld();
+        boolean isClusteredGeometry = candidateListRef[0] == galerkinStateRef.getClusterWorld();
+        /// BORROW: element of `candidateListRef`; valid in this method.
+        GalerkinCandidateList geometryListReferencesRef = candidateListRef[0];
         FormFactorStrategy.computeAreaToAreaFormFactorVisibility(
-            galerkinState.getVisibilityWorkspace(),
-            galerkinState.getFormFactorWorkspace(),
-            geometryListReferences,
+            galerkinStateRef.getVisibilityWorkspace(),
+            galerkinStateRef.getFormFactorWorkspace(),
+            geometryListReferencesRef,
             isSceneGeometry,
             isClusteredGeometry,
-            link,
-            galerkinState, epsilon);
+            linkRef,
+            galerkinStateRef, epsilon);
 
-        if ( galerkinState.getExactVisibility() != 0
-             || galerkinState.getShaftCullMode() == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING ) {
-            candidateList[0] = oldCandidateList;
+        if ( galerkinStateRef.getExactVisibility() != 0
+             || galerkinStateRef.getShaftCullMode() == GalerkinShaftCullMode.ALWAYS_DO_SHAFT_CULLING ) {
+            candidateListRef[0] = oldCandidateListRef;
         }
 
-        if ( (link.getVisibility() & 0xFF) > 0 ) {
-            Interaction newLink = Interaction.interactionDuplicate(link);
+        if ( (linkRef.getVisibility() & 0xFF) > 0 ) {
+            /// BORROW: result of `Interaction.interactionDuplicate`; valid in this method.
+            Interaction newLinkRef = Interaction.interactionDuplicate(linkRef);
 
             // Store interactions with the source patch for the progressive radiosity
             // method and with the receiving patch for gathering methods.
-            if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
-                if ( sourceElement != null ) {
-                    sourceElement.addInteraction(newLink);
+            if ( galerkinStateRef.getGalerkinIterationMethod() == GalerkinIterationMethod.SOUTH_WELL ) {
+                if ( sourceElementRef != null ) {
+                    sourceElementRef.addInteraction(newLinkRef);
                 }
             }
-            else if ( receiverElement != null ) {
-                receiverElement.addInteraction(newLink);
+            else if ( receiverElementRef != null ) {
+                receiverElementRef.addInteraction(newLinkRef);
             }
         }
 
-        Interaction.releaseWork(link);
+        Interaction.releaseWork(linkRef);
     }
 
+    /// BORROW: `galerkinStateRef`, `candidateListRef`, `topElementRef`: valid during the call.
+    /// BORROW: `topLevelBoundingBoxRef`: kept in attribute `referenceItem1Ref` (see its owner).
     private static void geometryLink(
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         GalerkinRole role,
-        GalerkinCandidateList[] candidateList,
-        GalerkinElement topElement,
-        AxisAlignedBoundingBox topLevelBoundingBox,
+        GalerkinCandidateList[] candidateListRef,
+        GalerkinElement topElementRef,
+        AxisAlignedBoundingBox topLevelBoundingBoxRef,
         int node,
         double epsilon)
     {
-        final GalerkinGeometryTable geometries = galerkinState.getGeometries();
-        final boolean bounded = geometries.isBounded(node);
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this method.
+        final GalerkinGeometryTable geometriesRef = galerkinStateRef.getGeometries();
+        final boolean bounded = geometriesRef.isBounded(node);
 
         // Immediately return if the node is bounded and behind the plane
         // of the patch for which interactions are created.
         if ( bounded
-             && geometries.getBounds(node).isBehindPlane(topElement.getFace().getNormal(), topElement.getFace().getPlaneConstant()) ) {
+             && geometriesRef.getBounds(node).isBehindPlane(topElementRef.getFace().getNormal(), topElementRef.getFace().getPlaneConstant()) ) {
             return;
         }
 
         // If the node is bounded, do shaft culling, reducing the candidate
         // list which contains possible occluders between patch pairs.
-        GalerkinCandidateList oldCandidateList = candidateList[0];
-        if ( bounded && oldCandidateList != null ) {
-            Shaft shaft = new Shaft(galerkinState.getFaces(), geometries);
-            AxisAlignedBoundingBox boundingBox = geometries.getBounds(node);
-            shaft.constructFromBoundingBoxes(topLevelBoundingBox, boundingBox, epsilon);
-            shaft.setShaftOmit(topElement.getFaceIndex());
+        /// BORROW: element of `candidateListRef`; valid in this method.
+        GalerkinCandidateList oldCandidateListRef = candidateListRef[0];
+        if ( bounded && oldCandidateListRef != null ) {
+            Shaft shaft = new Shaft(galerkinStateRef.getFaces(), geometriesRef);
+            AxisAlignedBoundingBox boundingBox = geometriesRef.getBounds(node);
+            shaft.constructFromBoundingBoxes(topLevelBoundingBoxRef, boundingBox, epsilon);
+            shaft.setShaftOmit(topElementRef.getFaceIndex());
+            /// OWN: new list used as the candidate list during this call; released before it
+            /// returns.
             GalerkinCandidateList culled = new GalerkinCandidateList();
-            shaft.doCulling(oldCandidateList, culled, galerkinState.getShaftCullStrategy(), epsilon);
-            candidateList[0] = culled;
+            shaft.doCulling(oldCandidateListRef, culled, galerkinStateRef.getShaftCullStrategy(), epsilon);
+            candidateListRef[0] = culled;
         }
 
         // If the node is an aggregate, test each child node. If it is primitive,
         // create an initial link with each face it consists of.
-        if ( geometries.isAggregate(node) ) {
-            for ( int i = 0; i < geometries.getNumberOfItems(node); i++ ) {
+        if ( geometriesRef.isAggregate(node) ) {
+            for ( int i = 0; i < geometriesRef.getNumberOfItems(node); i++ ) {
                 geometryLink(
-                    galerkinState,
+                    galerkinStateRef,
                     role,
-                    candidateList,
-                    topElement,
-                    topLevelBoundingBox,
-                    geometries.getItem(node, i), epsilon);
+                    candidateListRef,
+                    topElementRef,
+                    topLevelBoundingBoxRef,
+                    geometriesRef.getItem(node, i), epsilon);
             }
         }
         else {
-            for ( int i = 0; i < geometries.getNumberOfItems(node); i++ ) {
+            for ( int i = 0; i < geometriesRef.getNumberOfItems(node); i++ ) {
                 createInitialLink(
-                    galerkinState,
+                    galerkinStateRef,
                     role,
-                    candidateList,
-                    topElement,
-                    topLevelBoundingBox,
-                    geometries.getItem(node, i), epsilon);
+                    candidateListRef,
+                    topElementRef,
+                    topLevelBoundingBoxRef,
+                    geometriesRef.getItem(node, i), epsilon);
             }
         }
 
-        candidateList[0] = oldCandidateList;
+        candidateListRef[0] = oldCandidateListRef;
     }
 
+    /// BORROW: `galerkinStateRef`, `topElementRef`: valid during the call.
     public static void createInitialLinks(
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         GalerkinRole role,
-        GalerkinElement topElement,
+        GalerkinElement topElementRef,
         double epsilon)
     {
 
-        if ( (topElement.getFlags() & GalerkinElementFlags.IS_CLUSTER_MASK) != 0 ) {
+        if ( (topElementRef.getFlags() & GalerkinElementFlags.IS_CLUSTER_MASK) != 0 ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "createInitialLinks", "cannot use this routine for cluster elements");
         }
 
-        AxisAlignedBoundingBox topLevelBoundingBox = galerkinState.getFaces().getBounds(topElement.getFaceIndex());
+        AxisAlignedBoundingBox topLevelBoundingBox = galerkinStateRef.getFaces().getBounds(topElementRef.getFaceIndex());
 
-        GalerkinCandidateList[] candidateList = new GalerkinCandidateList[] {galerkinState.getClusterWorld()};
-        final ArrayList<Integer> sceneWorld = galerkinState.getGeometries().getSceneWorld();
+        /// BORROW: result of `GalerkinState.getClusterWorld`; valid in this method.
+        GalerkinCandidateList[] candidateListRef = new GalerkinCandidateList[] {galerkinStateRef.getClusterWorld()};
+        final ArrayList<Integer> sceneWorld = galerkinStateRef.getGeometries().getSceneWorld();
 
         for ( int i = 0; i < sceneWorld.size(); i++ ) {
             geometryLink(
-                galerkinState,
+                galerkinStateRef,
                 role,
-                candidateList,
-                topElement,
+                candidateListRef,
+                topElementRef,
                 topLevelBoundingBox,
                 sceneWorld.get(i), epsilon);
         }

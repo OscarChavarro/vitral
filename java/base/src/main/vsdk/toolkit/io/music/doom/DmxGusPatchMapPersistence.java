@@ -62,6 +62,7 @@ public final class DmxGusPatchMapPersistence
     The map of the lump. Throws IOException when the lump can not be read or a number of a patch is not a number.
     @param memory the memory of the card, in kilobytes, or UNLIMITED_MEMORY
     */
+    /// OWN (return): new object; the caller holds it.
     public static SampledInstrumentMap importPatchMap(PersistenceElement in, int length, int memory) throws IOException
     {
         final DoomLumpBytes lump = new DoomLumpBytes(in, length, "DmxGusPatchMapPersistence",
@@ -96,7 +97,8 @@ public final class DmxGusPatchMapPersistence
         return map;
     }
 
-    private static void addPatch(SampledInstrumentMap map, String[] fileOfPatch, ArrayList<String> fields, int memory)
+    /// BORROW: `fileOfPatchRef`: valid during the call.
+    private static void addPatch(SampledInstrumentMap map, String[] fileOfPatchRef, ArrayList<String> fields, int memory)
     {
         final int[] numbers = new int[1 + MEMORY_SIZES];
         for ( int i = 0; i < numbers.length; i++ ) {
@@ -107,10 +109,10 @@ public final class DmxGusPatchMapPersistence
         if ( !isInstrument(instrument) || patch < 0 || patch >= INSTRUMENTS ) {
             return;
         }
-        if ( fileOfPatch[patch].length() == 0 ) {
-            fileOfPatch[patch] = fields.get(FIELDS - 1);
+        if ( fileOfPatchRef[patch].length() == 0 ) {
+            fileOfPatchRef[patch] = fields.get(FIELDS - 1);
         }
-        final String file = memory == UNLIMITED_MEMORY ? fields.get(FIELDS - 1) : fileOfPatch[patch];
+        final String file = memory == UNLIMITED_MEMORY ? fields.get(FIELDS - 1) : fileOfPatchRef[patch];
         if ( instrument < FIRST_PERCUSSION ) {
             map.setProgramFile(instrument, file);
         }

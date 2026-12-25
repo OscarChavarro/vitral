@@ -12,6 +12,7 @@ from a specified character from a font file.
 */
 public abstract class FontReader extends FilePersistenceElement
 {
+    /// OWN (return): new object; the caller holds it.
     public abstract ParametricCurve extractGlyph(
         String fontFile, String characterAndItsContext);
 }

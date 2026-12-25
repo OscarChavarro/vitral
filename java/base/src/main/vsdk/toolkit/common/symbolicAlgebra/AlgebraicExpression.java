@@ -25,6 +25,7 @@ public class AlgebraicExpression extends FundamentalEntity
 {
     @Serial private static final long serialVersionUID = 20071014L;
 
+    /// OWN: part of this object; released with it, or in `setExpression` when it is replaced.
     private _AlgebraicExpressionNode root;
     private HashMap<String, Double> values;
 
@@ -118,6 +119,7 @@ public class AlgebraicExpression extends FundamentalEntity
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private _AlgebraicExpressionNode buildExpressionTree(ArrayList<String> tokens)
         throws AlgebraicExpressionException
     {
@@ -229,6 +231,7 @@ public class AlgebraicExpression extends FundamentalEntity
             if ( tokens.size() == 1 && isNumber(tokens.get(0)) ) {
                 return new _AlgebraicExpressionConstantNode(-parseNumber(tokens.get(0)));
             }
+            /// OWN: used only in this method, returned to the caller.
             _AlgebraicExpressionUnaryOperatorNode uo;
             uo = new _AlgebraicExpressionUnaryOperatorNode(this, "-");
             uo.setOperand(buildExpressionTree(tokens));
@@ -244,6 +247,7 @@ public class AlgebraicExpression extends FundamentalEntity
             if ( functionName.equals("(") || isNumber(functionName) ) {
                 throw new AlgebraicExpressionException("Parse error, missing operator after \"" + functionName + "\"");
             }
+            /// OWN: used only in this method, returned to the caller.
             _AlgebraicExpressionUnaryOperatorNode uo;
             uo = new _AlgebraicExpressionUnaryOperatorNode(this, functionName);
             tokens.remove(0);
@@ -265,6 +269,7 @@ public class AlgebraicExpression extends FundamentalEntity
                 rightTokens.add(tokens.get(i));
             }
 
+            /// OWN: used only in this method, returned to the caller.
             _AlgebraicExpressionBinaryOperatorNode bo;
             bo = new _AlgebraicExpressionBinaryOperatorNode(this, op);
             bo.setLeftOperand(buildExpressionTree(leftTokens));

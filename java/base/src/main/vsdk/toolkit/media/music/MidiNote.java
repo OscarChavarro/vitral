@@ -63,11 +63,12 @@ public final class MidiNote
         return notes;
     }
 
-    private static void release(int[] pressedBy, int at, int[] endTicks, int tick)
+    /// BORROW: `pressedByRef`: valid during the call.
+    private static void release(int[] pressedByRef, int at, int[] endTicks, int tick)
     {
-        if ( pressedBy[at] >= 0 ) {
-            endTicks[pressedBy[at]] = tick;
-            pressedBy[at] = -1;
+        if ( pressedByRef[at] >= 0 ) {
+            endTicks[pressedByRef[at]] = tick;
+            pressedByRef[at] = -1;
         }
     }
 

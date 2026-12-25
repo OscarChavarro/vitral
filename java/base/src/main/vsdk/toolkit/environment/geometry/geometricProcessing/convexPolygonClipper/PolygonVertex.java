@@ -36,12 +36,13 @@ public final class PolygonVertex {
     }
 
     /** Vertex with the NUMBER_OF_ATTRIBUTES attributes given in index order */
+    /// BORROW: `valuesRef`: valid during the call.
     public static PolygonVertex
-    fromAttributes(double[] values) {
-        return new PolygonVertex(values[SX], values[SY], values[SZ], values[SW],
-                                 values[X], values[Y], values[Z],
-                                 values[U], values[V],
-                                 values[R], values[G], values[B]);
+    fromAttributes(double[] valuesRef) {
+        return new PolygonVertex(valuesRef[SX], valuesRef[SY], valuesRef[SZ], valuesRef[SW],
+                                 valuesRef[X], valuesRef[Y], valuesRef[Z],
+                                 valuesRef[U], valuesRef[V],
+                                 valuesRef[R], valuesRef[G], valuesRef[B]);
     }
 
     public double getSx() { return attributes[SX]; }

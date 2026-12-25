@@ -49,15 +49,16 @@ public final class PlanarClipping {
     }
 
     /** Reverses the polygon when it is clockwise */
-    public static void makeCounterClockwise(ArrayList<Vector2Dd> polygon) {
-        if ( doubleSignedArea(polygon) >= 0.0 ) {
+    /// BORROW: `polygonRef`: valid during the call.
+    public static void makeCounterClockwise(ArrayList<Vector2Dd> polygonRef) {
+        if ( doubleSignedArea(polygonRef) >= 0.0 ) {
             return;
         }
-        final int n = polygon.size();
+        final int n = polygonRef.size();
         for ( int i = 0; i < n / 2; i++ ) {
-            final Vector2Dd t = polygon.get(i);
-            polygon.set(i, polygon.get(n - 1 - i));
-            polygon.set(n - 1 - i, t);
+            final Vector2Dd t = polygonRef.get(i);
+            polygonRef.set(i, polygonRef.get(n - 1 - i));
+            polygonRef.set(n - 1 - i, t);
         }
     }
 
@@ -65,14 +66,15 @@ public final class PlanarClipping {
     Clips the segment ab to the convex polygon (Cyrus-Beck). Returns false
     when nothing of it is left
     */
+    /// BORROW: `aRef`, `bRef`: valid during the call.
     public static boolean clipSegmentToConvex(
         ArrayList<Vector2Dd> convex,
-        Vector2Dd a,
-        Vector2Dd b,
+        Vector2Dd aRef,
+        Vector2Dd bRef,
         double tolerance) {
         double tIn = 0.0;
         double tOut = 1.0;
-        final Vector2Dd d = b.subtract(a);
+        final Vector2Dd d = bRef.subtract(aRef);
         final int n = convex.size();
         for ( int i = 0; i < n; i++ ) {
             final Vector2Dd p = convex.get(i);
@@ -82,7 +84,7 @@ public final class PlanarClipping {
                 continue;
             }
             // Inside is on the left: cross(edge, x - p) >= -tolerance * |edge|
-            final double f0 = cross(edge, a.subtract(p)) + tolerance * edgeLength;
+            final double f0 = cross(edge, aRef.subtract(p)) + tolerance * edgeLength;
             final double df = cross(edge, d);
             if ( df == 0.0 ) {
                 if ( f0 < 0.0 ) {
@@ -103,18 +105,19 @@ public final class PlanarClipping {
                 return false;
             }
         }
-        final Vector2Dd start = a.add(d.multiply(tIn));
-        final Vector2Dd end = a.add(d.multiply(tOut));
-        a.set(start);
-        b.set(end);
+        final Vector2Dd start = aRef.add(d.multiply(tIn));
+        final Vector2Dd end = aRef.add(d.multiply(tOut));
+        aRef.set(start);
+        bRef.set(end);
         return true;
     }
 
     /** Sutherland-Hodgman clip of a polygon by a convex polygon */
+    /// BORROW: `clippedRef`: valid during the call.
     public static void clipToConvex(
         List<Vector2Dd> subject,
         List<Vector2Dd> convex,
-        ArrayList<Vector2Dd> clipped) {
+        ArrayList<Vector2Dd> clippedRef) {
         ArrayList<Vector2Dd> current = new ArrayList<>(subject);
         final int n = convex.size();
         for ( int e = 0; e < n && current.size() > 0; e++ ) {
@@ -137,8 +140,8 @@ public final class PlanarClipping {
             }
             current = next;
         }
-        clipped.clear();
-        clipped.addAll(current);
+        clippedRef.clear();
+        clippedRef.addAll(current);
     }
 
     /** Whether the segment, inside the convex polygon, lies on one of its edges (on the line of the edge) */
@@ -202,12 +205,13 @@ public final class PlanarClipping {
     The pieces of the segment ab that lie in the closed polygon (inside or
     on its boundary), appended as pairs of points
     */
+    /// BORROW: `piecesRef`: valid during the call.
     public static void clipSegmentToClosedPolygon(
         Polygon2D polygon,
         Vector2Dd a,
         Vector2Dd b,
         double tolerance,
-        ArrayList<Vector2Dd> pieces) {
+        ArrayList<Vector2Dd> piecesRef) {
         final Vector2Dd d = b.subtract(a);
         final double length = d.length();
         if ( length <= tolerance ) {
@@ -267,26 +271,28 @@ public final class PlanarClipping {
                 end = cuts[i + 1];
             }
             else if ( open ) {
-                pieces.add(a.add(d.multiply(start)));
-                pieces.add(a.add(d.multiply(end)));
+                piecesRef.add(a.add(d.multiply(start)));
+                piecesRef.add(a.add(d.multiply(end)));
                 open = false;
             }
         }
         if ( open ) {
-            pieces.add(a.add(d.multiply(start)));
-            pieces.add(a.add(d.multiply(end)));
+            piecesRef.add(a.add(d.multiply(start)));
+            piecesRef.add(a.add(d.multiply(end)));
         }
     }
 
     /** Fills a new polygon (one empty loop, as constructed) with one loop of the points */
-    public static void setPolygon(List<Vector2Dd> points, Polygon2D target) {
+    /// BORROW: `targetRef`: valid during the call.
+    public static void setPolygon(List<Vector2Dd> points, Polygon2D targetRef) {
         for ( int i = 0; i < points.size(); i++ ) {
-            target.addVertex(points.get(i).x(), points.get(i).y());
+            targetRef.addVertex(points.get(i).x(), points.get(i).y());
         }
     }
 
     /** Fills a new polygon (one empty loop, as constructed) with the loops of source with 3 vertices or more */
-    public static void copyPolygon(Polygon2D source, Polygon2D target) {
+    /// BORROW: `targetRef`: valid during the call.
+    public static void copyPolygon(Polygon2D source, Polygon2D targetRef) {
         boolean first = true;
         for ( int l = 0; l < source.getLoops().size(); l++ ) {
             final List<Vertex2D> loop = source.getLoops().get(l).getVertices();
@@ -294,11 +300,11 @@ public final class PlanarClipping {
                 continue;
             }
             if ( !first ) {
-                target.nextLoop();
+                targetRef.nextLoop();
             }
             first = false;
             for ( int i = 0; i < loop.size(); i++ ) {
-                target.addVertex(loop.get(i).getX(), loop.get(i).getY());
+                targetRef.addVertex(loop.get(i).getX(), loop.get(i).getY());
             }
         }
     }
@@ -310,7 +316,8 @@ public final class PlanarClipping {
     the loops left with less than 3 vertices or thinner than minimumWidth
     (2 area / perimeter)
     */
-    public static void sanitizePolygon(Polygon2D source, double mergeDistance, double minimumWidth, Polygon2D target) {
+    /// BORROW: `targetRef`: valid during the call.
+    public static void sanitizePolygon(Polygon2D source, double mergeDistance, double minimumWidth, Polygon2D targetRef) {
         boolean first = true;
         final ArrayList<Vector2Dd> loop = new ArrayList<>();
         for ( int l = 0; l < source.getLoops().size(); l++ ) {
@@ -357,11 +364,11 @@ public final class PlanarClipping {
                 continue;
             }
             if ( !first ) {
-                target.nextLoop();
+                targetRef.nextLoop();
             }
             first = false;
             for ( int i = 0; i < n; i++ ) {
-                target.addVertex(loop.get(i).x(), loop.get(i).y());
+                targetRef.addVertex(loop.get(i).x(), loop.get(i).y());
             }
         }
     }
@@ -375,8 +382,9 @@ public final class PlanarClipping {
     points (Andrew's monotone chain); fewer than 3 points when they are
     collinear
     */
-    public static void convexHull(List<Vector2Dd> points, ArrayList<Vector2Dd> hull) {
-        hull.clear();
+    /// BORROW: `hullRef`: valid during the call.
+    public static void convexHull(List<Vector2Dd> points, ArrayList<Vector2Dd> hullRef) {
+        hullRef.clear();
         final int n = points.size();
         // Bottom-up merge sort by x, then y
         final ArrayList<Vector2Dd> sorted = new ArrayList<>(points);
@@ -401,7 +409,7 @@ public final class PlanarClipping {
             }
         }
         if ( n < 3 ) {
-            hull.addAll(sorted);
+            hullRef.addAll(sorted);
             return;
         }
         // Lower chain, then upper chain; a point making no left turn is dropped
@@ -420,6 +428,6 @@ public final class PlanarClipping {
             // The last point of a chain is the first of the other
             chain.remove(chain.size() - 1);
         }
-        hull.addAll(chain);
+        hullRef.addAll(chain);
     }
 }

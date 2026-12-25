@@ -46,15 +46,17 @@ public class SimpleBody extends SceneSolid {
     private boolean hasTranslationOnlyTransform;
     private boolean hasIdentityTransform;
 
-    private SimpleMaterial material;
-    /// False when the material is shared (see `setMaterialReference`)
-    private boolean ownsMaterial;
-    private Image texture;
-    /// False when the texture is shared (see `setTextureReference`)
-    private boolean ownsTexture;
-    private NormalMap normalMap;
-    /// False when the normal map is shared (see `setNormalMapReference`)
-    private boolean ownsNormalMap;
+    /// BORROW: material in use, or null: held by this body when it was given to `setMaterial`, or
+    /// by the caller of `setMaterialReference`.
+    private SimpleMaterial materialRef;
+    /// BORROW: texture in use, or null: held by this body when it was given to `setTexture`, or by
+    /// the caller of `setTextureReference`.
+    private Image textureRef;
+    /// BORROW: normal map in use, or null: held by this body when it was given to `setNormalMap`,
+    /// or by the caller of `setNormalMapReference`.
+    private NormalMap normalMapRef;
+    /// OWN: part of this object; released with it, or in `SimpleBody.setNormalMap`,
+    /// `SimpleBody.setNormalMapReference`.
     private RGBImageUncompressed normalMapRgb;
 
     private enum QueryPlacementStatus { Valid, Invalid, Indeterminate }
@@ -78,12 +80,9 @@ public class SimpleBody extends SceneSolid {
         hasTranslationOnlyTransform = true;
         hasIdentityTransform = true;
         // Java keeps its historic default material; cpp starts with none.
-        material = new SimpleMaterial();
-        ownsMaterial = true;
-        texture = null;
-        ownsTexture = true;
-        normalMap = null;
-        ownsNormalMap = true;
+        materialRef = new SimpleMaterial();
+        textureRef = null;
+        normalMapRef = null;
         normalMapRgb = null;
     }
 
@@ -169,10 +168,12 @@ public class SimpleBody extends SceneSolid {
         markModified();
     }
 
-    public SimpleMaterial getMaterial() { return material; }
+    /// BORROW (return): attribute `materialRef`.
+    public SimpleMaterial getMaterial() { return materialRef; }
 
+    /// BORROW (return): attribute `materialRef`.
     @Override
-    public Material getSurfaceMaterial() { return material; }
+    public Material getSurfaceMaterial() { return materialRef; }
 
     /**
     The appearances of the surfaces of this body, numbered from 0: the
@@ -184,7 +185,7 @@ public class SimpleBody extends SceneSolid {
 
     public SurfaceAppearance getAppearance(int index)
     {
-        return new SurfaceAppearance(material, texture, normalMap);
+        return new SurfaceAppearance(materialRef, textureRef, normalMapRef);
     }
 
     /**
@@ -192,77 +193,84 @@ public class SimpleBody extends SceneSolid {
     when replaced).
     @param m new material, or null
     */
+    /// OWN: `m`: ownership passes to this body; released when it is replaced, or with it.
     public void setMaterial(SimpleMaterial m)
     {
-        material = m;
-        ownsMaterial = true;
+        materialRef = m;
         markModified();
     }
 
     /**
-    Sets a material shared with other owners: this body does not delete it.
-    @param m shared material, or null
+    Sets a material shared with other owners: this body does not delete it. If
+    it is the material that this body already owns, the body keeps its ownership.
+    @param mRef shared material, or null
     */
-    public void setMaterialReference(SimpleMaterial m)
+    /// BORROW: `mRef`: material of another owner; must outlive this body or be replaced before.
+    public void setMaterialReference(SimpleMaterial mRef)
     {
-        material = m;
-        ownsMaterial = false;
+        materialRef = mRef;
         markModified();
     }
 
-    public Image getTexture() { return texture; }
+    /// BORROW (return): attribute `textureRef`.
+    public Image getTexture() { return textureRef; }
 
     /**
     Sets the texture, taking its ownership (it is deleted with this body or
     when replaced).
     @param in new texture, or null
     */
+    /// OWN: `in`: ownership passes to this body; released when it is replaced, or with it.
     public void setTexture(Image in)
     {
-        texture = in;
-        ownsTexture = true;
+        textureRef = in;
         markModified();
     }
 
     /**
     Sets a texture shared with other owners, such as a scene resource
-    (`SimpleScene.addImage`): this body does not delete it.
-    @param in shared texture, or null
+    (`SimpleScene.addImage`): this body does not delete it. If it is the
+    texture that this body already owns, the body keeps its ownership.
+    @param inRef shared texture, or null
     */
-    public void setTextureReference(Image in)
+    /// BORROW: `inRef`: image of another owner, as `SimpleScene.addImage`; must outlive this body.
+    public void setTextureReference(Image inRef)
     {
-        texture = in;
-        ownsTexture = false;
+        textureRef = inRef;
         markModified();
     }
 
-    public NormalMap getNormalMap() { return normalMap; }
+    /// BORROW (return): attribute `normalMapRef`.
+    public NormalMap getNormalMap() { return normalMapRef; }
 
+    /// BORROW (return): attribute `normalMapRgb`.
     public RGBImageUncompressed getNormalMapRgb() { return normalMapRgb; }
 
     /**
     Sets the normal map, taking its ownership.
     @param in new normal map, or null
     */
+    /// OWN: `in`: ownership passes to this body; released when it is replaced, or with it.
     public void setNormalMap(NormalMap in)
     {
-        normalMap = in;
-        ownsNormalMap = true;
+        normalMapRef = in;
         normalMapRgb = in != null ? new NormalMapTexture(in) : null;
         markModified();
     }
 
     /**
     Sets a normal map shared with other owners, such as a scene resource
-    (`SimpleScene.addNormalMap`): this body does not delete it. The body
-    keeps its own RGB encoding of the map.
-    @param in shared normal map, or null
+    (`SimpleScene.addNormalMap`): this body does not delete it. If it is the
+    normal map that this body already owns, the body keeps its ownership. The
+    body keeps its own RGB encoding of the map.
+    @param inRef shared normal map, or null
     */
-    public void setNormalMapReference(NormalMap in)
+    /// BORROW: `inRef`: normal map of another owner, as `SimpleScene.addNormalMap`; must outlive
+    /// this body.
+    public void setNormalMapReference(NormalMap inRef)
     {
-        normalMap = in;
-        ownsNormalMap = false;
-        normalMapRgb = in != null ? new NormalMapTexture(in) : null;
+        normalMapRef = inRef;
+        normalMapRgb = inRef != null ? new NormalMapTexture(inRef) : null;
         markModified();
     }
 
@@ -373,6 +381,7 @@ public class SimpleBody extends SceneSolid {
         return rotationQuaternion.rotate(scaledPoint).add(position);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray inRay)
     {
         RayHit hit = new RayHit();
@@ -385,77 +394,84 @@ public class SimpleBody extends SceneSolid {
     /**
     Whether the first-hit query of this body, without surface detail, is the
     one of a sphere in world coordinates.
-    @param centerAndRadius receives the four values when it is
+    @param centerAndRadiusRef receives the four values when it is
     */
-    public boolean queryTranslatedSphere(double[] centerAndRadius)
+    /// BORROW: `centerAndRadiusRef`: valid during the call.
+    public boolean queryTranslatedSphere(double[] centerAndRadiusRef)
     {
         // A subclass may answer the ray queries in another way
         if ( getClass() != SimpleBody.class || geometry == null || explicitAffinePlacement || !hasInvertibleScale ||
              !hasTranslationOnlyTransform || !hasSphereGeometry() ) {
             return false;
         }
-        centerAndRadius[0] = position.x();
-        centerAndRadius[1] = position.y();
-        centerAndRadius[2] = position.z();
-        centerAndRadius[3] = ((Sphere)geometry).getRadius();
+        centerAndRadiusRef[0] = position.x();
+        centerAndRadiusRef[1] = position.y();
+        centerAndRadiusRef[2] = position.z();
+        centerAndRadiusRef[3] = ((Sphere)geometry).getRadius();
         return true;
     }
 
-    private boolean doIntersectionWithTranslationOnlySphereFastPath(Ray inOutRay, RayHit outHit)
+    /// BORROW: `outHitRef`: valid during the call.
+    private boolean doIntersectionWithTranslationOnlySphereFastPath(Ray inOutRay, RayHit outHitRef)
     {
-        final Sphere sphere = (Sphere)geometry;
+        /// BORROW: `geometry`; valid in this method.
+        final Sphere sphereRef = (Sphere)geometry;
         double[] t = {0}, farT = {0};
         if (Sphere.intersectionRoots(inOutRay.getOrigin().subtract(position),
-                inOutRay.getDirection(), sphere.getRadius(),
+                inOutRay.getDirection(), sphereRef.getRadius(),
                 new RayCrossingQuery(0, Double.POSITIVE_INFINITY), t, farT) == 0) {
             return false;
         }
 
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() ) {
-                outHit.setRay(inOutRay.withT(t[0]));
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() ) {
+                outHitRef.setRay(inOutRay.withT(t[0]));
             }
             else {
-                outHit.setHitDistance(t[0]);
+                outHitRef.setHitDistance(t[0]);
             }
         }
         return true;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef)
     {
-        return doIntersectionFirstHit(inOutRay, outHit, null);
+        return doIntersectionFirstHit(inOutRay, outHitRef, null);
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHit,
-        RayQueryWorkspace workspace)
+    public boolean doIntersectionFirstHit(Ray inOutRay, RayHit outHitRef,
+        RayQueryWorkspace workspaceRef)
     {
         if ( geometry == null || (!explicitAffinePlacement && !hasInvertibleScale) ) {
             return false;
         }
-        if (explicitAffinePlacement) return doIntersectionWithAffinePlacement(inOutRay, outHit, workspace);
+        if (explicitAffinePlacement) return doIntersectionWithAffinePlacement(inOutRay, outHitRef, workspaceRef);
 
-        final int requestedDetailMask = outHit != null ? outHit.getRequiredDetailMask() : RayHit.DETAIL_NONE;
+        final int requestedDetailMask = outHitRef != null ? outHitRef.getRequiredDetailMask() : RayHit.DETAIL_NONE;
 
         if ( hasTranslationOnlyTransform && requestedDetailMask == RayHit.DETAIL_NONE && hasSphereGeometry() ) {
-            return doIntersectionWithTranslationOnlySphereFastPath(inOutRay, outHit);
+            return doIntersectionWithTranslationOnlySphereFastPath(inOutRay, outHitRef);
         }
 
         if ( hasIdentityTransform ) {
-            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), inOutRay, outHit, workspace) ) {
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), inOutRay, outHitRef, workspaceRef) ) {
                 return false;
             }
             if ( requestedDetailMask != RayHit.DETAIL_NONE ) {
-                outHit.setObjectPoint(outHit.getPoint());
-                outHit.setMaterialIndex(0);
+                outHitRef.setObjectPoint(outHitRef.getPoint());
+                outHitRef.setMaterialIndex(0);
             }
             return true;
         }
 
         if ( hasTranslationOnlyTransform ) {
-            return doIntersectionWithTranslationOnly(inOutRay, outHit, requestedDetailMask, workspace);
+            return doIntersectionWithTranslationOnly(inOutRay, outHitRef, requestedDetailMask, workspaceRef);
         }
 
         Vector3Dd translatedOrigin = inOutRay.getOrigin().subtract(position);
@@ -485,14 +501,14 @@ public class SimpleBody extends SceneSolid {
         }
 
         Ray localRay = new Ray(localOrigin, localDirection, localRayT);
-        final boolean requestedStoreRay = outHit != null ? outHit.shouldStoreRay() : false;
+        final boolean requestedStoreRay = outHitRef != null ? outHitRef.shouldStoreRay() : false;
 
-        if ( outHit != null ) {
-            outHit.setStoreRay(false);
-            outHit.resetForDistanceOnly();
-            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, outHit, workspace) ) {
-                outHit.setStoreRay(requestedStoreRay);
-                outHit.setRequiredDetailMask(requestedDetailMask);
+        if ( outHitRef != null ) {
+            outHitRef.setStoreRay(false);
+            outHitRef.resetForDistanceOnly();
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, outHitRef, workspaceRef) ) {
+                outHitRef.setStoreRay(requestedStoreRay);
+                outHitRef.setRequiredDetailMask(requestedDetailMask);
                 return false;
             }
         }
@@ -500,18 +516,18 @@ public class SimpleBody extends SceneSolid {
             RayHit localHitStorage = new RayHit();
             localHitStorage.setStoreRay(false);
             localHitStorage.resetForDistanceOnly();
-            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, localHitStorage, workspace) ) {
+            if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, localHitStorage, workspaceRef) ) {
                 return false;
             }
         }
 
-        if ( outHit != null ) {
+        if ( outHitRef != null ) {
             double localHitT;
-            if ( outHit.getRay() != null ) {
-                localHitT = outHit.getRay().getT();
+            if ( outHitRef.getRay() != null ) {
+                localHitT = outHitRef.getRay().getT();
             }
-            else if ( outHit.hasHitDistance() ) {
-                localHitT = outHit.getHitDistance();
+            else if ( outHitRef.hasHitDistance() ) {
+                localHitT = outHitRef.getHitDistance();
             }
             else {
                 return false;
@@ -519,24 +535,27 @@ public class SimpleBody extends SceneSolid {
 
             double worldT = localHitT / localDirectionLength;
 
-            outHit.setStoreRay(requestedStoreRay);
-            outHit.setRequiredDetailMask(requestedDetailMask);
+            outHitRef.setStoreRay(requestedStoreRay);
+            outHitRef.setRequiredDetailMask(requestedDetailMask);
             if ( requestedStoreRay || requestedDetailMask != RayHit.DETAIL_NONE ) {
                 Ray worldRay = inOutRay.withT(worldT);
-                outHit.setRay(worldRay);
+                outHitRef.setRay(worldRay);
                 if ( requestedDetailMask != RayHit.DETAIL_NONE ) {
-                    doExtraInformation(worldRay, worldT, outHit);
+                    doExtraInformation(worldRay, worldT, outHitRef);
                 }
             }
             else {
-                outHit.setHitDistance(worldT);
+                outHitRef.setHitDistance(worldT);
             }
         }
         return true;
     }
 
-    private boolean doIntersectionWithAffinePlacement(Ray ray, RayHit outHit,
-        RayQueryWorkspace workspace)
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call.
+    private boolean doIntersectionWithAffinePlacement(Ray ray, RayHit outHitRef,
+        RayQueryWorkspace workspaceRef)
     {
         final Matrix4x4d inverse = affinePlacement.getInverse();
         final Vector3Dd origin = inverse.multiply(ray.getOrigin());
@@ -547,24 +566,25 @@ public class SimpleBody extends SceneSolid {
         if (localT >= Double.MAX_VALUE / length) localT = Double.MAX_VALUE; else localT *= length;
         final Ray localRay = new Ray(origin, direction, localT);
         RayHit localHit = new RayHit(RayHit.DETAIL_NONE, false);
-        if (!SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, localHit, workspace)) return false;
+        if (!SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, localHit, workspaceRef)) return false;
         final double distance = localHit.getRay() != null ? localHit.getRay().getT() : localHit.getHitDistance();
         if (localHit.getRay() == null && !localHit.hasHitDistance()) return false;
         final double worldT = distance / length;
         if (!Double.isFinite(worldT)) return false;
-        if (outHit != null) {
-            outHit.setMeshIndex(localHit.getMeshIndex());
-            outHit.setTriangleIndex(localHit.getTriangleIndex());
-            if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) {
+        if (outHitRef != null) {
+            outHitRef.setMeshIndex(localHit.getMeshIndex());
+            outHitRef.setTriangleIndex(localHit.getTriangleIndex());
+            if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) {
                 final Ray worldRay = ray.withT(worldT);
-                outHit.setRay(worldRay);
-                if (outHit.needsAnySurfaceData()) doExtraInformationWithAffinePlacement(worldRay, worldT, outHit);
-            } else outHit.setHitDistance(worldT);
+                outHitRef.setRay(worldRay);
+                if (outHitRef.needsAnySurfaceData()) doExtraInformationWithAffinePlacement(worldRay, worldT, outHitRef);
+            } else outHitRef.setHitDistance(worldT);
         }
         return true;
     }
 
-    private void doExtraInformationWithAffinePlacement(Ray ray, double t, RayHit hit)
+    /// BORROW: `hitRef`: valid during the call.
+    private void doExtraInformationWithAffinePlacement(Ray ray, double t, RayHit hitRef)
     {
         final Matrix4x4d forward = affinePlacement.getForward();
         final Matrix4x4d inverse = affinePlacement.getInverse();
@@ -573,78 +593,82 @@ public class SimpleBody extends SceneSolid {
         final double length = rawDirection.length();
         if (!Double.isFinite(length) || length <= VSDK.EPSILON) return;
         final Ray localRay = new Ray(origin, rawDirection, t*length);
-        geometry.doExtraInformation(localRay, t*length, hit);
-        if (hit.needsPoint()) {
-            hit.setObjectPoint(hit.getPoint());
-            hit.setPoint(forward.multiply(hit.getPoint()));
+        geometry.doExtraInformation(localRay, t*length, hitRef);
+        if (hitRef.needsPoint()) {
+            hitRef.setObjectPoint(hitRef.getPoint());
+            hitRef.setPoint(forward.multiply(hitRef.getPoint()));
         }
-        if (hit.needsNormal()) {
-            final Vector3Dd n = hit.getNormal();
-            hit.setNormal(new Vector3Dd(
+        if (hitRef.needsNormal()) {
+            final Vector3Dd n = hitRef.getNormal();
+            hitRef.setNormal(new Vector3Dd(
                 inverse.get(0,0)*n.x()+inverse.get(1,0)*n.y()+inverse.get(2,0)*n.z(),
                 inverse.get(0,1)*n.x()+inverse.get(1,1)*n.y()+inverse.get(2,1)*n.z(),
                 inverse.get(0,2)*n.x()+inverse.get(1,2)*n.y()+inverse.get(2,2)*n.z()).normalized());
         }
-        if (hit.needsTangent()) hit.setTangent(forward.withoutTranslation().multiply(hit.getTangent()).normalized());
-        hit.setMaterialIndex(0);
-        hit.setRay(ray.withT(t));
+        if (hitRef.needsTangent()) hitRef.setTangent(forward.withoutTranslation().multiply(hitRef.getTangent()).normalized());
+        hitRef.setMaterialIndex(0);
+        hitRef.setRay(ray.withT(t));
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: workspace of the calling thread, may be null; valid during this
+    /// call.
     private boolean doIntersectionWithTranslationOnly(
         Ray inOutRay,
-        RayHit outHit,
+        RayHit outHitRef,
         int requiredDetailMask,
-        RayQueryWorkspace workspace)
+        RayQueryWorkspace workspaceRef)
     {
         Ray localRay = inOutRay.withOrigin(inOutRay.getOrigin().subtract(position));
 
         RayHit localHitStorage = new RayHit();
-        RayHit hit = outHit != null ? outHit : localHitStorage;
+        /// BORROW: parameter `outHitRef`, `localHitStorage`; valid in this method.
+        RayHit hitRef = outHitRef != null ? outHitRef : localHitStorage;
 
         if ( requiredDetailMask == RayHit.DETAIL_NONE ) {
-            hit.resetForDistanceOnly();
+            hitRef.resetForDistanceOnly();
         }
         else {
-            hit.reset(requiredDetailMask);
+            hitRef.reset(requiredDetailMask);
         }
 
-        if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, hit, workspace) ) {
+        if ( !SurfaceRayIntersection.doIntersectionFirstHit(geometry, hasBoundsTestedGeometry(), localRay, hitRef, workspaceRef) ) {
             return false;
         }
 
         double localHitT;
-        if ( hit.getRay() != null ) {
-            localHitT = hit.getRay().getT();
+        if ( hitRef.getRay() != null ) {
+            localHitT = hitRef.getRay().getT();
         }
-        else if ( hit.hasHitDistance() ) {
-            localHitT = hit.getHitDistance();
+        else if ( hitRef.hasHitDistance() ) {
+            localHitT = hitRef.getHitDistance();
         }
         else {
             return false;
         }
 
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
-                outHit.setRay(inOutRay.withT(localHitT));
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData() ) {
+                outHitRef.setRay(inOutRay.withT(localHitT));
             }
             else {
-                outHit.setHitDistance(localHitT);
+                outHitRef.setHitDistance(localHitT);
             }
-            if ( outHit.needsPoint() ) {
-                outHit.setObjectPoint(hit.getPoint());
-                outHit.setPoint(hit.getPoint().add(position));
+            if ( outHitRef.needsPoint() ) {
+                outHitRef.setObjectPoint(hitRef.getPoint());
+                outHitRef.setPoint(hitRef.getPoint().add(position));
             }
-            if ( outHit.needsNormal() ) {
-                outHit.setNormal(hit.getNormal());
+            if ( outHitRef.needsNormal() ) {
+                outHitRef.setNormal(hitRef.getNormal());
             }
-            if ( outHit.needsTextureCoordinates() ) {
-                outHit.setU(hit.getU());
-                outHit.setV(hit.getV());
+            if ( outHitRef.needsTextureCoordinates() ) {
+                outHitRef.setU(hitRef.getU());
+                outHitRef.setV(hitRef.getV());
             }
-            if ( outHit.needsTangent() ) {
-                outHit.setTangent(hit.getTangent());
+            if ( outHitRef.needsTangent() ) {
+                outHitRef.setTangent(hitRef.getTangent());
             }
-            outHit.setMaterialIndex(0);
+            outHitRef.setMaterialIndex(0);
         }
 
         return true;
@@ -675,22 +699,24 @@ public class SimpleBody extends SceneSolid {
         return geometry.computeQuantitativeInvisibility(myOrigin, myPoint);
     }
 
+    /// BORROW: `outDataRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outData)
+    public void doExtraInformation(Ray inRay, double inT, RayHit outDataRef)
     {
-        if ( outData == null || geometry == null || (!explicitAffinePlacement && !hasInvertibleScale) ) return;
+        if ( outDataRef == null || geometry == null || (!explicitAffinePlacement && !hasInvertibleScale) ) return;
         if (explicitAffinePlacement) {
-            if (outData.getRay() != null) doExtraInformationWithAffinePlacement(outData.getRay(), outData.getRay().getT(), outData);
+            if (outDataRef.getRay() != null) doExtraInformationWithAffinePlacement(outDataRef.getRay(), outDataRef.getRay().getT(), outDataRef);
             return;
         }
 
-        final Ray worldRayPtr = outData.getRay();
-        if ( worldRayPtr == null ) {
-            outData.setMaterialIndex(0);
+        /// BORROW: result of `RayHit.getRay`; valid in this method.
+        final Ray worldRayPtrRef = outDataRef.getRay();
+        if ( worldRayPtrRef == null ) {
+            outDataRef.setMaterialIndex(0);
             return;
         }
 
-        final Ray worldRay = worldRayPtr;
+        final Ray worldRay = worldRayPtrRef;
         final double worldT = worldRay.getT();
 
         Vector3Dd translatedOrigin = worldRay.getOrigin().subtract(position);
@@ -707,42 +733,42 @@ public class SimpleBody extends SceneSolid {
             rotatedDirection.z() * inverseScale.z());
         double localDirLength = localDirection.length();
         if ( localDirLength <= VSDK.EPSILON ) {
-            outData.setMaterialIndex(0);
+            outDataRef.setMaterialIndex(0);
             return;
         }
         localDirection = localDirection.multiply(1.0 / localDirLength);
         double localT = worldT * localDirLength;
         Ray localRay = new Ray(localOrigin, localDirection, localT);
 
-        geometry.doExtraInformation(localRay, localT, outData);
+        geometry.doExtraInformation(localRay, localT, outDataRef);
 
-        if ( outData.needsPoint() ) {
-            outData.setObjectPoint(outData.getPoint());
+        if ( outDataRef.needsPoint() ) {
+            outDataRef.setObjectPoint(outDataRef.getPoint());
             Vector3Dd worldPoint = rotation.multiply(new Vector3Dd(
-                outData.getPoint().x() * scale.x(),
-                outData.getPoint().y() * scale.y(),
-                outData.getPoint().z() * scale.z())).add(position);
-            outData.setPoint(worldPoint);
+                outDataRef.getPoint().x() * scale.x(),
+                outDataRef.getPoint().y() * scale.y(),
+                outDataRef.getPoint().z() * scale.z())).add(position);
+            outDataRef.setPoint(worldPoint);
         }
 
-        if ( outData.needsNormal() ) {
+        if ( outDataRef.needsNormal() ) {
             Vector3Dd worldNormal = rotation.multiply(new Vector3Dd(
-                outData.getNormal().x() * inverseScale.x(),
-                outData.getNormal().y() * inverseScale.y(),
-                outData.getNormal().z() * inverseScale.z())).normalized();
-            outData.setNormal(worldNormal);
+                outDataRef.getNormal().x() * inverseScale.x(),
+                outDataRef.getNormal().y() * inverseScale.y(),
+                outDataRef.getNormal().z() * inverseScale.z())).normalized();
+            outDataRef.setNormal(worldNormal);
         }
 
-        if ( outData.needsTangent() ) {
+        if ( outDataRef.needsTangent() ) {
             Vector3Dd worldTangent = rotation.multiply(new Vector3Dd(
-                outData.getTangent().x() * scale.x(),
-                outData.getTangent().y() * scale.y(),
-                outData.getTangent().z() * scale.z())).normalized();
-            outData.setTangent(worldTangent);
+                outDataRef.getTangent().x() * scale.x(),
+                outDataRef.getTangent().y() * scale.y(),
+                outDataRef.getTangent().z() * scale.z())).normalized();
+            outDataRef.setTangent(worldTangent);
         }
 
-        outData.setMaterialIndex(0);
-        outData.setRay(worldRay.withT(worldT));
+        outDataRef.setMaterialIndex(0);
+        outDataRef.setRay(worldRay.withT(worldT));
     }
 
     private QueryPlacementStatus queryPlacementStatus()

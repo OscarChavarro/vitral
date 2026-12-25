@@ -195,7 +195,8 @@ public class MgfColor {
         efficacyInLumensPerWatt = 0.0;
     }
 
-    private MgfColor(int inFlags, short[] inSamples, long inSampleSum, double inX, double inY, double inEfficacyInLumensPerWatt)
+    /// BORROW: `inSamplesRef`: valid during the call.
+    private MgfColor(int inFlags, short[] inSamplesRef, long inSampleSum, double inX, double inY, double inEfficacyInLumensPerWatt)
     {
         flags = (short)inFlags;
         samples = new short[NUMBER_OF_SPECTRAL_SAMPLES];
@@ -204,7 +205,7 @@ public class MgfColor {
         chromaticityY = inY;
         efficacyInLumensPerWatt = inEfficacyInLumensPerWatt;
         for ( int i = 0; i < NUMBER_OF_SPECTRAL_SAMPLES; i++ ) {
-            samples[i] = inSamples[i];
+            samples[i] = inSamplesRef[i];
         }
     }
 
@@ -546,21 +547,22 @@ public class MgfColor {
     "cmix" step: this color becomes w1 of c1 and w2 of c2, computing the
     representations they need (c1 may be this color)
     */
-    public void mix(double w1, MgfColor c1, double w2, MgfColor c2)
+    /// BORROW: `c1Ref`, `c2Ref`: valid during the call.
+    public void mix(double w1, MgfColor c1Ref, double w2, MgfColor c2Ref)
     {
         double scale;
         double[] cMix = new double[NUMBER_OF_SPECTRAL_SAMPLES];
 
-        if ( ((c1.flags | c2.flags) & DEFINED_WITH_SPECTRUM) != 0 ) {
+        if ( ((c1Ref.flags | c2Ref.flags) & DEFINED_WITH_SPECTRUM) != 0 ) {
             int i;
             // Spectral mixing
-            c1.fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
-            c2.fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
-            w1 /= c1.efficacyInLumensPerWatt * (double)c1.sampleSum;
-            w2 /= c2.efficacyInLumensPerWatt * (double)c2.sampleSum;
+            c1Ref.fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
+            c2Ref.fixColorRepresentation(SPECTRUM_IS_SET | EFFICACY_IS_SET);
+            w1 /= c1Ref.efficacyInLumensPerWatt * (double)c1Ref.sampleSum;
+            w2 /= c2Ref.efficacyInLumensPerWatt * (double)c2Ref.sampleSum;
             scale = 0.0;
             for ( i = 0; i < NUMBER_OF_SPECTRAL_SAMPLES; i++ ) {
-                cMix[i] = w1 * c1.samples[i] + w2 * c2.samples[i];
+                cMix[i] = w1 * c1Ref.samples[i] + w2 * c2Ref.samples[i];
                 if ( cMix[i] > scale ) {
                     scale = cMix[i];
                 }
@@ -574,14 +576,14 @@ public class MgfColor {
         }
         else {
             // CIE xy mixing
-            c1.fixColorRepresentation(XY_IS_SET);
-            c2.fixColorRepresentation(XY_IS_SET);
-            scale = w1 / c1.chromaticityY + w2 / c2.chromaticityY;
+            c1Ref.fixColorRepresentation(XY_IS_SET);
+            c2Ref.fixColorRepresentation(XY_IS_SET);
+            scale = w1 / c1Ref.chromaticityY + w2 / c2Ref.chromaticityY;
             if ( scale == 0.0 ) {
                 return;
             }
             scale = 1.0 / scale;
-            chromaticityX = (c1.chromaticityX * w1 / c1.chromaticityY + c2.chromaticityX * w2 / c2.chromaticityY) * scale;
+            chromaticityX = (c1Ref.chromaticityX * w1 / c1Ref.chromaticityY + c2Ref.chromaticityX * w2 / c2Ref.chromaticityY) * scale;
             chromaticityY = (w1 + w2) * scale;
             flags = DEFINED_WITH_XY | XY_IS_SET;
         }

@@ -42,6 +42,7 @@ final class _ReaderBinNeedForSpeedPart
     }
 
     /** Light grey, two sided. */
+    /// OWN (return): new object; the caller holds it.
     private static SimpleMaterial material()
     {
         return _ImportedBody.defaultMaterial(true)
@@ -49,11 +50,13 @@ final class _ReaderBinNeedForSpeedPart
     }
 
     /** Reads the part that starts after the key of its chunk. */
+    /// OWN (return): new object; the caller holds it.
     static SimpleBody read(_ReaderBinNeedForSpeedStream input) throws IOException
     {
         return new _ReaderBinNeedForSpeedPart(input).read();
     }
 
+    /// OWN (return): new object; the caller holds it.
     private SimpleBody read() throws IOException
     {
         if ( !input.skipUntil(MAGIC_PART_START) ||
@@ -72,6 +75,7 @@ final class _ReaderBinNeedForSpeedPart
         int numVertices = (int)input.readWord();
         input.skipWords(2);
 
+        /// OWN: handed to the new body.
         TriangleMesh mesh = new TriangleMesh();
         find(MAGIC_VERTICES, "vertices");
         readVertices(mesh, numVertices);
@@ -87,6 +91,7 @@ final class _ReaderBinNeedForSpeedPart
         }
         skipUnknownChunks();
 
+        /// OWN: returned to the caller.
         SimpleBody body = _ImportedBody.create(mesh, material());
         body.setName(name);
         return body;
@@ -124,18 +129,19 @@ final class _ReaderBinNeedForSpeedPart
     }
 
     /** Position, normal, flags (ignored) and texture coordinates. */
-    private void readVertices(TriangleMesh mesh, int numVertices)
+    /// BORROW: `meshRef`: valid during the call.
+    private void readVertices(TriangleMesh meshRef, int numVertices)
         throws IOException
     {
         if ( numVertices <= 0 ) {
             throw error("has no vertices");
         }
-        mesh.initVertexPositionsArray(numVertices);
-        mesh.initVertexNormalsArray();
-        mesh.initVertexUvsArray();
-        double[] positions = mesh.getVertexPositions();
-        double[] normals = mesh.getVertexNormals();
-        double[] uvs = mesh.getVertexUvs();
+        meshRef.initVertexPositionsArray(numVertices);
+        meshRef.initVertexNormalsArray();
+        meshRef.initVertexUvsArray();
+        double[] positions = meshRef.getVertexPositions();
+        double[] normals = meshRef.getVertexNormals();
+        double[] uvs = meshRef.getVertexUvs();
         int i;
         int axis;
 
@@ -154,14 +160,15 @@ final class _ReaderBinNeedForSpeedPart
     }
 
     /** 16-bit vertex indexes, padded to a whole word. */
-    private void readTriangles(TriangleMesh mesh, int numTriangles)
+    /// BORROW: `meshRef`: valid during the call.
+    private void readTriangles(TriangleMesh meshRef, int numTriangles)
         throws IOException
     {
         if ( numTriangles <= 0 ) {
             throw error("has no triangles");
         }
-        mesh.initTriangleArrays(numTriangles);
-        int[] indexes = mesh.getTriangleIndexes();
+        meshRef.initTriangleArrays(numTriangles);
+        int[] indexes = meshRef.getTriangleIndexes();
         int i;
 
         input.readChunkSize();
@@ -173,9 +180,10 @@ final class _ReaderBinNeedForSpeedPart
         }
     }
 
-    private void setTextures(TriangleMesh mesh, Image[] textures)
+    /// BORROW: `meshRef`: valid during the call.
+    private void setTextures(TriangleMesh meshRef, Image[] textures)
     {
-        int n = mesh.getNumTriangles();
+        int n = meshRef.getNumTriangles();
         int[][] textureRanges;
 
         if ( name.contains(HEADLIGHT) ) {
@@ -186,10 +194,10 @@ final class _ReaderBinNeedForSpeedPart
         else {
             textureRanges = new int[][] {{n, 1}};
         }
-        mesh.setTextures(textures);
-        mesh.setTextureRanges(textureRanges);
-        mesh.setMaterials(new SimpleMaterial[] {material()});
-        mesh.setMaterialRanges(new int[][] {{n, 0}});
+        meshRef.setTextures(textures);
+        meshRef.setTextureRanges(textureRanges);
+        meshRef.setMaterials(new SimpleMaterial[] {material()});
+        meshRef.setMaterialRanges(new int[][] {{n, 0}});
     }
 
     /** The chunks after the triangles, up to a key that is not theirs. */

@@ -29,37 +29,43 @@ public class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     private static final String APPROXIMATION_STEPS = "approximationSteps";
 
     /**
-    @param nodeRoot a `ParametricBiCubicPatch` element
+    @param nodeRootRef a `ParametricBiCubicPatch` element
     @return a new patch with the type, the approximation steps and the
     contour curve of the element
     @throws XmlException if the node is not a patch, it has no type or no
     contour curve, the contour of a Ferguson patch has not its 4 points, or
     something in it is malformed
     */
+    /// BORROW: `nodeRootRef`: valid during the call.
+    /// OWN (return): new patch; the caller holds it, and its contour curve, which the patch does
+    /// not release.
     public static ParametricBiCubicPatch nodeToParametricBiCubicPatch(Node
-        nodeRoot) throws XmlException {
-        if ( !ParametricCurvePersistence.isElement(nodeRoot, rootName) ) {
+        nodeRootRef) throws XmlException {
+        if ( !ParametricCurvePersistence.isElement(nodeRootRef, rootName) ) {
             throw new XmlException("The node is not a patch");
         }
-        Element patchElement = (Element)nodeRoot;
-        if ( !patchElement.hasAttribute(TYPE) ) {
+        /// BORROW: parameter `nodeRootRef`; valid in this method.
+        Element patchElementRef = (Element)nodeRootRef;
+        if ( !patchElementRef.hasAttribute(TYPE) ) {
             throw new XmlException("The patch has no type");
         }
-        int type = ParametricCurvePersistence.integerAttribute(patchElement,
+        int type = ParametricCurvePersistence.integerAttribute(patchElementRef,
                                                                TYPE);
         ArrayList<Element> curves = ParametricCurvePersistence.childElements(
-            patchElement, ParametricCurvePersistence.rootName);
+            patchElementRef, ParametricCurvePersistence.rootName);
         if ( curves.isEmpty() ) {
             throw new XmlException("The patch has no contour curve");
         }
+        /// OWN: handed to the new patch (`contourCurve`).
         ParametricCurve contour =
             ParametricCurvePersistence.nodeToParametricCurve(curves.get(0));
 
+        /// OWN: used only in this method, returned to the caller.
         ParametricBiCubicPatch patch = new ParametricBiCubicPatch();
         int approximationSteps = patch.getApproximationSteps();
-        if ( patchElement.hasAttribute(APPROXIMATION_STEPS) ) {
+        if ( patchElementRef.hasAttribute(APPROXIMATION_STEPS) ) {
             approximationSteps = ParametricCurvePersistence.integerAttribute(
-                patchElement, APPROXIMATION_STEPS);
+                patchElementRef, APPROXIMATION_STEPS);
         }
         if ( type == ParametricBiCubicPatch.FERGUSON ) {
             checkFergusonContour(contour);
@@ -78,16 +84,17 @@ public class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     four points of its contour.
     @throws XmlException if the contour has not them
     */
-    private static void checkFergusonContour(ParametricCurve contour)
+    /// BORROW: `contourRef`: valid during the call.
+    private static void checkFergusonContour(ParametricCurve contourRef)
         throws XmlException
     {
-        if ( contour.getPointSize() < 4 ) {
+        if ( contourRef.getPointSize() < 4 ) {
             throw new XmlException(
                 "The contour of a Ferguson patch has less than 4 points");
         }
         for ( int i = 0; i < 4; i++ ) {
-            if ( contour.getPoint(i) == null ||
-                 contour.getPoint(i).length < 3 ) {
+            if ( contourRef.getPoint(i) == null ||
+                 contourRef.getPoint(i).length < 3 ) {
                 throw new XmlException("The point " + i + " of the contour" +
                     " of a Ferguson patch has not 3 vectors");
             }
@@ -95,22 +102,25 @@ public class ParametricBiCubicPatchPersistence extends FilePersistenceElement {
     }
 
     /**
-    @param patch patch to write
-    @param document document that creates the nodes
+    @param patchRef patch to write
+    @param documentRef document that creates the nodes
     @return a new `ParametricBiCubicPatch` element, not yet in the document
     @throws XmlException if the patch has no contour curve
     */
-    public static Element toElement(ParametricBiCubicPatch patch,
-                                    Document document) throws XmlException {
-        if ( patch.getContourCurve() == null ) {
+    /// BORROW: `patchRef`, `documentRef`: valid during the call.
+    /// OWN (return): new element without parent; the caller holds it or appends it to a node.
+    public static Element toElement(ParametricBiCubicPatch patchRef,
+                                    Document documentRef) throws XmlException {
+        if ( patchRef.getContourCurve() == null ) {
             throw new XmlException("The patch has no contour curve");
         }
-        Element patchElement = document.createElement(rootName);
+        /// OWN: returned to the caller.
+        Element patchElement = documentRef.createElement(rootName);
         patchElement.setAttribute(APPROXIMATION_STEPS,
-                                  "" + patch.getApproximationSteps());
-        patchElement.setAttribute(TYPE, "" + patch.getType());
+                                  "" + patchRef.getApproximationSteps());
+        patchElement.setAttribute(TYPE, "" + patchRef.getType());
         patchElement.appendChild(ParametricCurvePersistence.toElement(
-            patch.getContourCurve(), document));
+            patchRef.getContourCurve(), documentRef));
         return patchElement;
     }
 }

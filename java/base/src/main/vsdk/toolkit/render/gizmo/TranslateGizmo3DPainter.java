@@ -33,40 +33,46 @@ public class TranslateGizmo3DPainter
     }
 
     /**
-    @param out receiver of the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
     */
-    public static void paint(GizmoPrimitiveSink out, TranslateGizmo gizmo)
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call.
+    public static void paint(GizmoPrimitiveSink outRef, TranslateGizmo gizmoRef)
     {
-        if ( out == null || gizmo == null ) {
+        if ( outRef == null || gizmoRef == null ) {
             return;
         }
-        ArrayList<SimpleBody> elements = gizmo.getElements3dsmax();
+        ArrayList<SimpleBody> elements = gizmoRef.getElements3dsmax();
 
         //- Opaque elements -----------------------------------------------
-        for ( TranslateGizmoLineSegment segment : gizmo.getLineSegments() ) {
-            Vector3Dd[] strip = gizmo.buildLineStrip(segment);
+        for ( TranslateGizmoLineSegment segment : gizmoRef.getLineSegments() ) {
+            Vector3Dd[] strip = gizmoRef.buildLineStrip(segment);
             if ( strip != null ) {
-                out.addStrip(strip, segment.color(), 1.0);
+                outRef.addStrip(strip, segment.color(), 1.0);
             }
         }
-        for ( SimpleBody element : elements ) {
-            Geometry g = element.getGeometry();
-            if ( g instanceof Cone ) {
-                addCone(out, element, (Cone)g);
+        /// BORROW: element of `elements`; valid in this method.
+        for ( SimpleBody elementRef : elements ) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+            Geometry gRef = elementRef.getGeometry();
+            if ( gRef instanceof Cone ) {
+                addCone(outRef, elementRef, (Cone)gRef);
             }
         }
 
         //- Translucent elements ------------------------------------------
-        for ( SimpleBody element : elements ) {
-            Geometry g = element.getGeometry();
-            if ( g instanceof Box ) {
-                Box box = (Box)g;
-                out.addStrip(GizmoSolidTessellator.buildPlaneQuad(
-                    GizmoSolidTessellator.localTransform(element),
-                    box.getSize().x(), box.getSize().y()),
-                    element.getMaterial().getDiffuse(),
-                    element.getMaterial().getOpacity());
+        /// BORROW: element of `elements`; valid in this method.
+        for ( SimpleBody elementRef : elements ) {
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+            Geometry gRef = elementRef.getGeometry();
+            if ( gRef instanceof Box ) {
+                /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+                Box boxRef = (Box)gRef;
+                outRef.addStrip(GizmoSolidTessellator.buildPlaneQuad(
+                    GizmoSolidTessellator.localTransform(elementRef),
+                    boxRef.getSize().x(), boxRef.getSize().y()),
+                    elementRef.getMaterial().getDiffuse(),
+                    elementRef.getMaterial().getOpacity());
             }
         }
     }
@@ -75,20 +81,21 @@ public class TranslateGizmo3DPainter
     A cone whose base is at the position of the element, pointing to the
     local +Z direction of the element: its side and its darker base.
     */
-    private static void addCone(GizmoPrimitiveSink out, SimpleBody element,
-                                Cone cone)
+    /// BORROW: `outRef`, `elementRef`, `coneRef`: valid during the call.
+    private static void addCone(GizmoPrimitiveSink outRef, SimpleBody elementRef,
+                                Cone coneRef)
     {
-        double radius = cone.getBottomRadius();
-        ColorRgb c = element.getMaterial().getDiffuse();
-        Matrix4x4d local = GizmoSolidTessellator.localTransform(element);
+        double radius = coneRef.getBottomRadius();
+        ColorRgb c = elementRef.getMaterial().getDiffuse();
+        Matrix4x4d local = GizmoSolidTessellator.localTransform(elementRef);
         ColorRgb dark = new ColorRgb(c.r()*CONE_BASE_SHADE,
             c.g()*CONE_BASE_SHADE, c.b()*CONE_BASE_SHADE);
         Vector3Dd[] baseFan = GizmoSolidTessellator.buildConeBaseFan(local, radius);
         Vector3Dd[] perimeter = new Vector3Dd[baseFan.length - 1];
 
         System.arraycopy(baseFan, 1, perimeter, 0, perimeter.length);
-        out.addFanTriangles(GizmoSolidTessellator.buildConeSideFan(
-            local, radius, cone.getHeight()), c, 1.0);
-        out.addPolygon(perimeter, dark, 1.0);
+        outRef.addFanTriangles(GizmoSolidTessellator.buildConeSideFan(
+            local, radius, coneRef.getHeight()), c, 1.0);
+        outRef.addPolygon(perimeter, dark, 1.0);
     }
 }

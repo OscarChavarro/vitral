@@ -14,6 +14,7 @@ public class FunctionalExplicitSurface extends Surface
 {
     @Serial private static final long serialVersionUID = 20071015L;
 
+    /// OWN: part of this object; released with it, or in `FunctionalExplicitSurface.init`.
     private AlgebraicExpression xyFunction;
     private String functionExpression;
     private double minXBound;
@@ -24,6 +25,8 @@ public class FunctionalExplicitSurface extends Surface
     private double maxZBound;
     private int tesselationHintX;
     private int tesselationHintY;
+    /// OWN: part of this object; released with it, or in
+    /// `FunctionalExplicitSurface.updateInternalGeometry`.
     private TriangleMesh internalTriangleMesh;
 
     public FunctionalExplicitSurface(String fxy)
@@ -201,6 +204,7 @@ public class FunctionalExplicitSurface extends Surface
         internalTriangleMesh.calculateNormals();
     }
 
+    /// BORROW (return): attribute `internalTriangleMesh`.
     public TriangleMesh getInternalTriangleMesh()
     {
         return internalTriangleMesh;
@@ -212,6 +216,7 @@ public class FunctionalExplicitSurface extends Surface
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
         return internalTriangleMesh.getMinMax();
@@ -226,6 +231,7 @@ public class FunctionalExplicitSurface extends Surface
     @param inOut_Ray
     @return true if given ray intersects current FunctionalExplicitSurface
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inOut_Ray) {
         RayHit hit = new RayHit();
@@ -235,10 +241,11 @@ public class FunctionalExplicitSurface extends Surface
         return null;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
-        return internalTriangleMesh.doIntersectionFirstHit(inRay, outHit);
+        return internalTriangleMesh.doIntersectionFirstHit(inRay, outHitRef);
     }
 
     /**
@@ -246,14 +253,15 @@ public class FunctionalExplicitSurface extends Surface
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double inT,
-                                   RayHit outData) {
+                                   RayHit outDataRef) {
         RayHit hit = new RayHit();
         if ( internalTriangleMesh.doIntersectionFirstHit(inRay.withT(inT), hit) ) {
-            outData.clone(hit);
+            outDataRef.clone(hit);
         }
     }
 
@@ -280,6 +288,7 @@ public class FunctionalExplicitSurface extends Surface
     @return a new mesh, or null if the surface has no valid tessellation
     (i.e. its function could not be evaluated)
     */
+    /// OWN (return): new object; the caller holds it.
     public QuadMesh exportToQuadMesh()
     {
         if ( internalTriangleMesh == null ||
@@ -289,6 +298,7 @@ public class FunctionalExplicitSurface extends Surface
         }
         double[] source = internalTriangleMesh.getVertexPositions();
         int n = (tesselationHintX+1)*(tesselationHintY+1);
+        /// OWN: returned to the caller.
         QuadMesh mesh = new QuadMesh();
         int ix;
         int iy;

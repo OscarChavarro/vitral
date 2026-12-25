@@ -10,24 +10,30 @@ import vsdk.toolkit.media.image.RGBAImageUncompressed;
 public class FixedBackground extends Background {
     @Serial private static final long serialVersionUID = 20060502L;
 
-    private RGBAImageUncompressed image;
-    private Camera camera;
+    /// BORROW: image of the caller; must outlive this background.
+    private RGBAImageUncompressed imageRef;
+    /// BORROW: camera of the caller; must outlive this background.
+    private Camera cameraRef;
 
-    public FixedBackground(Camera camera, RGBAImageUncompressed image) {
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner).
+    public FixedBackground(Camera cameraRef, RGBAImageUncompressed imageRef) {
         super();
 
-        this.camera = camera;
-        this.image = image;
+        this.cameraRef = cameraRef;
+        this.imageRef = imageRef;
     }
 
-    public void setImage(RGBAImageUncompressed image)
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner).
+    public void setImage(RGBAImageUncompressed imageRef)
     {
-        this.image = image;
+        this.imageRef = imageRef;
     }
 
+    /// BORROW (return): attribute `imageRef`.
     public RGBAImageUncompressed getImage()
     {
-        return image;
+        return imageRef;
     }
 
     /**
@@ -43,9 +49,9 @@ public class FixedBackground extends Background {
     @Override
     public ColorRgb colorInDireccion(Vector3Dd d)
     {
-        Vector3Dd right = camera.getRightWithScale();
-        Vector3Dd up = camera.getUpWithScale();
-        double depth = d.dotProduct(camera.getFront());
+        Vector3Dd right = cameraRef.getRightWithScale();
+        Vector3Dd up = cameraRef.getUpWithScale();
+        double depth = d.dotProduct(cameraRef.getFront());
 
         if ( depth < VSDK.EPSILON*d.length() ) {
             return new ColorRgb();
@@ -58,9 +64,9 @@ public class FixedBackground extends Background {
         if ( Math.abs(u) > 0.5 + VSDK.EPSILON || Math.abs(v) > 0.5 + VSDK.EPSILON ) {
             return new ColorRgb();
         }
-        return image.getColorRgbBiLinear(
-            toTexel(u + 0.5, image.getXSize()),
-            toTexel(0.5 - v - 1.0/camera.getViewportYSize(), image.getYSize()));
+        return imageRef.getColorRgbBiLinear(
+            toTexel(u + 0.5, imageRef.getXSize()),
+            toTexel(0.5 - v - 1.0/cameraRef.getViewportYSize(), imageRef.getYSize()));
     }
 
     /**
@@ -72,8 +78,9 @@ public class FixedBackground extends Background {
         return Math.max(0.0, Math.min(((double)(size - 1))/size, position));
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 }

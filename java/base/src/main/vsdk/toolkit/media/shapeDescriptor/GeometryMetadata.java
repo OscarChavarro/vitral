@@ -28,6 +28,7 @@ public class GeometryMetadata extends MediaEntity
 
     private long id;
     private String filename;
+    /// OWN: the elements belong to this object; released with it.
     private ArrayList<ShapeDescriptor> descriptors;
 
     /**
@@ -40,43 +41,48 @@ public class GeometryMetadata extends MediaEntity
 
     If given shape descriptors are not comparable, this method return infinite
     distance.
-    @param other geometry metadata to be compared with current (`this`) set
+    @param otherRef geometry metadata to be compared with current (`this`) set
     @param s Minskowski factor. If s == 1, this method returns the Manhattan
     distance in the Nth-dimensional space.  If s == 2, this method returns
     the euclidean distance in the Nth-dimensional space.
     */
-    public double doMinskowskiDistance(GeometryMetadata other, double s, String subGroup)
+    /// BORROW: `otherRef`: valid during the call.
+    public double doMinskowskiDistance(GeometryMetadata otherRef, double s, String subGroup)
     {
         int i, j;
-        ShapeDescriptor a = null, b = null, aa, bb;
+        /// BORROW: `aRef`: `aaRef`; valid in this method.
+        /// BORROW: `bRef`: `bbRef`; valid in this method.
+        /// BORROW: `aaRef`, `bbRef`: element of `descriptors`; valid in this method.
+        ShapeDescriptor aRef = null, bRef = null, aaRef, bbRef;
+        /// OWN: `av`, `bv`: used only in this method; released at its end.
         double av[], bv[];
         double acum = 0;
 
         //-----------------------------------------------------------------
         for ( i = 0; i < this.descriptors.size(); i++ ) {
-            aa = this.descriptors.get(i);
-            if ( aa.getLabel().equals(subGroup) ) {
-                a = aa;
+            aaRef = this.descriptors.get(i);
+            if ( aaRef.getLabel().equals(subGroup) ) {
+                aRef = aaRef;
             }
         }
-        if ( a == null ) {
+        if ( aRef == null ) {
             return Double.MAX_VALUE;
         }
 
         //-----------------------------------------------------------------
-        for ( i = 0; i < other.descriptors.size(); i++ ) {
-            bb = other.descriptors.get(i);
-            if ( bb.getLabel().equals(subGroup) ) {
-                b = bb;
+        for ( i = 0; i < otherRef.descriptors.size(); i++ ) {
+            bbRef = otherRef.descriptors.get(i);
+            if ( bbRef.getLabel().equals(subGroup) ) {
+                bRef = bbRef;
             }
         }
-        if ( b == null ) {
+        if ( bRef == null ) {
             return Double.MAX_VALUE;
         }
 
         //-----------------------------------------------------------------
-        av = a.getFeatureVector();
-        bv = b.getFeatureVector();
+        av = aRef.getFeatureVector();
+        bv = bRef.getFeatureVector();
         if ( av.length != bv.length ) {
             return Double.MAX_VALUE;
         }
@@ -127,15 +133,17 @@ public class GeometryMetadata extends MediaEntity
         return descriptors;
     }
 
+    /// BORROW (return): descriptor owned by this object, or null; valid while it lives.
     public ShapeDescriptor getDescriptorByName(String name)
     {
         int i;
-        ShapeDescriptor s;
+        /// BORROW: element of `descriptors`; valid in this method.
+        ShapeDescriptor sRef;
 
         for ( i = 0; i < descriptors.size(); i++ ) {
-            s = descriptors.get(i);
-            if ( s.getLabel().equals(name) ) {
-                return s;
+            sRef = descriptors.get(i);
+            if ( sRef.getLabel().equals(name) ) {
+                return sRef;
             }
         }
         return null;

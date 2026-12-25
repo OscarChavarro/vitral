@@ -52,31 +52,44 @@ public class PhongMaterial implements Material {
 
     private final String name;
     private final boolean sided;
+    /// OWN: part of this object; released with it.
     private final PhongLobe reflection;
+    /// OWN: part of this object; released with it.
     private final PhongLobe transmission;
+    /// OWN: part of this object; released with it.
     private final PhongLobe emission;
-    private final Texture texture;
+    /// SHARED: read-only texture owned by whoever loaded it; must outlive every material that uses
+    /// it.
+    private final Texture textureRef;
     private final double storedRefractionIndexReal;
     private final double storedRefractionIndexImaginary;
 
+    /// OWN: `inReflection`, `inTransmission`, `inEmission`: ownership passes to this material;
+    /// released with it; may be null.
+    /// SHARED: `inTextureRef`: read-only texture of whoever loaded it, kept in `textureRef`; must
+    /// outlive this material; may be null.
     public PhongMaterial(
         String inName,
         PhongLobe inReflection,
         PhongLobe inTransmission,
         PhongLobe inEmission,
-        Texture inTexture,
+        Texture inTextureRef,
         boolean inSided)
     {
-        this(inName, inReflection, inTransmission, inEmission, inTexture, inSided, 1.0, 0.0);
+        this(inName, inReflection, inTransmission, inEmission, inTextureRef, inSided, 1.0, 0.0);
     }
 
     /** As above, with the complex refraction index of the transmission lobe */
+    /// OWN: `inReflection`, `inTransmission`, `inEmission`: ownership passes to this material;
+    /// released with it; may be null.
+    /// SHARED: `inTextureRef`: read-only texture of whoever loaded it, kept in `textureRef`; must
+    /// outlive this material; may be null.
     public PhongMaterial(
         String inName,
         PhongLobe inReflection,
         PhongLobe inTransmission,
         PhongLobe inEmission,
-        Texture inTexture,
+        Texture inTextureRef,
         boolean inSided,
         double inRefractionIndexReal,
         double inRefractionIndexImaginary)
@@ -86,7 +99,7 @@ public class PhongMaterial implements Material {
         reflection = inReflection;
         transmission = inTransmission;
         emission = inEmission;
-        texture = inTexture;
+        textureRef = inTextureRef;
         storedRefractionIndexReal = inRefractionIndexReal;
         storedRefractionIndexImaginary = inRefractionIndexImaginary;
     }
@@ -96,9 +109,11 @@ public class PhongMaterial implements Material {
         return Double.isFinite((double)((color.getR() + color.getG() + color.getB()) / 3.0));
     }
 
-    private static PhongLobe copyLobe(PhongLobe lobe)
+    /// BORROW: `lobeRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    private static PhongLobe copyLobe(PhongLobe lobeRef)
     {
-        return lobe != null ? new PhongLobe(lobe) : null;
+        return lobeRef != null ? new PhongLobe(lobeRef) : null;
     }
 
     private static double averageOf(ColorRgb color)
@@ -107,22 +122,25 @@ public class PhongMaterial implements Material {
     }
 
     /** Refraction index of a medium in evaluation and sampling: 0 when unknown */
-    private static double sampledIndex(PhongMaterial medium)
+    /// BORROW: `mediumRef`: valid during the call.
+    private static double sampledIndex(PhongMaterial mediumRef)
     {
-        return medium != null ? medium.getRefractionIndex() : 0.0;
+        return mediumRef != null ? mediumRef.getRefractionIndex() : 0.0;
     }
 
     /** Refraction index of a medium in densityOf: vacuum when unknown */
-    private static double densityIndex(PhongMaterial medium)
+    /// BORROW: `mediumRef`: valid during the call.
+    private static double densityIndex(PhongMaterial mediumRef)
     {
-        return medium != null ? medium.getRefractionIndex() : 1.0;
+        return mediumRef != null ? mediumRef.getRefractionIndex() : 1.0;
     }
 
     /** Direction sampled within the chosen part, and its density there (0 when none) */
+    /// BORROW: `reflectionRef`, `transmissionRef`, `densityRef`: valid during the call.
     private static Vector3Dd sampleWithinPart(
         SampledPart part,
-        PhongLobe reflection,
-        PhongLobe transmission,
+        PhongLobe reflectionRef,
+        PhongLobe transmissionRef,
         Vector3Dd normal,
         Vector3Dd in,
         double inIndex,
@@ -131,26 +149,26 @@ public class PhongMaterial implements Material {
         int transmissionComponents,
         double x1,
         double x2,
-        double[] density)
+        double[] densityRef)
     {
         switch ( part ) {
           case TEXTURE_PART:
-            return new ScatteringFrame(normal).sampleCosine(x1, x2, density);
+            return new ScatteringFrame(normal).sampleCosine(x1, x2, densityRef);
           case REFLECTION_PART:
-            if ( reflection != null ) {
-                return reflection.reflectionSample(in, normal, false, reflectionComponents, x1, x2, density);
+            if ( reflectionRef != null ) {
+                return reflectionRef.reflectionSample(in, normal, false, reflectionComponents, x1, x2, densityRef);
             }
             break;
           case TRANSMISSION_PART:
-            if ( transmission != null ) {
-                return transmission.transmissionSample(
-                    inIndex, outIndex, in, normal, false, transmissionComponents, x1, x2, density);
+            if ( transmissionRef != null ) {
+                return transmissionRef.transmissionSample(
+                    inIndex, outIndex, in, normal, false, transmissionComponents, x1, x2, densityRef);
             }
             break;
           case ABSORPTION:
             break;
         }
-        density[0] = 0.0;
+        densityRef[0] = 0.0;
         return new Vector3Dd(0.0, 0.0, 0.0);
     }
 
@@ -172,7 +190,7 @@ public class PhongMaterial implements Material {
 
     public boolean isTextured()
     {
-        return texture != null;
+        return textureRef != null;
     }
 
     public boolean hasEmission()
@@ -180,24 +198,28 @@ public class PhongMaterial implements Material {
         return emission != null;
     }
 
+    /// BORROW (return): attribute `reflection`.
     public PhongLobe getReflection()
     {
         return reflection;
     }
 
+    /// BORROW (return): attribute `transmission`.
     public PhongLobe getTransmission()
     {
         return transmission;
     }
 
+    /// BORROW (return): attribute `emission`.
     public PhongLobe getEmission()
     {
         return emission;
     }
 
+    /// SHARED (return): read-only texture of whoever loaded it, or null.
     public Texture getTexture()
     {
-        return texture;
+        return textureRef;
     }
 
     /**
@@ -252,18 +274,19 @@ public class PhongMaterial implements Material {
     the coordinate is unknown: a warning is reported and the texture adds
     nothing.
     */
-    public ColorRgb scatteredPower(int components, Vector3Dd textureCoordinate)
+    /// BORROW: `textureCoordinateRef`: valid during the call.
+    public ColorRgb scatteredPower(int components, Vector3Dd textureCoordinateRef)
     {
         double r = 0.0;
         double g = 0.0;
         double b = 0.0;
 
-        if ( texture != null && (components & TEXTURED_COMPONENT) != 0 ) {
-            if ( textureCoordinate == null ) {
+        if ( textureRef != null && (components & TEXTURED_COMPONENT) != 0 ) {
+            if ( textureCoordinateRef == null ) {
                 Logger.reportMessage(this, Logger.WARNING, "scatteredPower", "Couldn't get texture coordinates");
             }
             else {
-                final ColorRgb textureColor = texture.evaluateColor(textureCoordinate.x(), textureCoordinate.y());
+                final ColorRgb textureColor = textureRef.evaluateColor(textureCoordinateRef.x(), textureCoordinateRef.y());
                 r += textureColor.getR();
                 g += textureColor.getG();
                 b += textureColor.getB();
@@ -309,14 +332,14 @@ public class PhongMaterial implements Material {
     /** Texture color at the point; black without texture or texture coordinate (reported) */
     private ColorRgb textureColor(SurfaceShadingPoint point)
     {
-        if ( texture == null ) {
+        if ( textureRef == null ) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
         if ( !point.hasTextureCoordinate() ) {
             Logger.reportMessage(this, Logger.WARNING, "textureColor", "Couldn't get texture coordinates");
             return new ColorRgb(0.0, 0.0, 0.0);
         }
-        return texture.evaluateColor(point.getTextureCoordinate().x(), point.getTextureCoordinate().y());
+        return textureRef.evaluateColor(point.getTextureCoordinate().x(), point.getTextureCoordinate().y());
     }
 
     /**
@@ -324,24 +347,26 @@ public class PhongMaterial implements Material {
     component, and of the transmission, and the components left to each lobe
     (one-element output holders)
     */
+    /// BORROW: `texturePartRef`, `reflectionPartRef`, `transmissionPartRef`,
+    /// `reflectionComponentsRef`, `transmissionComponentsRef`: valid during the call.
     private void samplingProbabilities(
         SurfaceShadingPoint point,
         int components,
-        double[] texturePart,
-        double[] reflectionPart,
-        double[] transmissionPart,
-        int[] reflectionComponents,
-        int[] transmissionComponents)
+        double[] texturePartRef,
+        double[] reflectionPartRef,
+        double[] transmissionPartRef,
+        int[] reflectionComponentsRef,
+        int[] transmissionComponentsRef)
     {
-        texturePart[0] = 0.0;
-        if ( texture != null && (components & TEXTURED_COMPONENT) != 0 ) {
-            texturePart[0] = averageOf(textureColor(point));
+        texturePartRef[0] = 0.0;
+        if ( textureRef != null && (components & TEXTURED_COMPONENT) != 0 ) {
+            texturePartRef[0] = averageOf(textureColor(point));
             components &= ~TEXTURED_COMPONENT;
         }
-        reflectionComponents[0] = ScatteringComponent.reflectionComponents(components);
-        transmissionComponents[0] = ScatteringComponent.transmissionComponents(components);
-        reflectionPart[0] = reflection != null ? averageOf(reflection.integrated(reflectionComponents[0])) : 0.0;
-        transmissionPart[0] = transmission != null ? averageOf(transmission.integrated(transmissionComponents[0])) : 0.0;
+        reflectionComponentsRef[0] = ScatteringComponent.reflectionComponents(components);
+        transmissionComponentsRef[0] = ScatteringComponent.transmissionComponents(components);
+        reflectionPartRef[0] = reflection != null ? averageOf(reflection.integrated(reflectionComponentsRef[0])) : 0.0;
+        transmissionPartRef[0] = transmission != null ? averageOf(transmission.integrated(transmissionComponentsRef[0])) : 0.0;
     }
 
     /**
@@ -349,10 +374,11 @@ public class PhongMaterial implements Material {
     mask over both lobes). The transmission part is added only when the
     material has a reflection lobe, as RenderPark does.
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`: valid during the call.
     public ColorRgb scatteringEvaluate(
         SurfaceShadingPoint point,
-        PhongMaterial inMedium,
-        PhongMaterial outMedium,
+        PhongMaterial inMediumRef,
+        PhongMaterial outMediumRef,
         Vector3Dd in,
         Vector3Dd out,
         int components)
@@ -366,7 +392,7 @@ public class PhongMaterial implements Material {
         }
         final Vector3Dd normal = point.getShadingNormal();
 
-        if ( texture != null && (components & TEXTURED_COMPONENT) != 0 ) {
+        if ( textureRef != null && (components & TEXTURED_COMPONENT) != 0 ) {
             final double textureValue = 1.0 / Math.PI;
             final ColorRgb color = textureColor(point);
             r += textureValue * color.getR();
@@ -383,7 +409,7 @@ public class PhongMaterial implements Material {
             b += reflected.getB();
             if ( transmission != null ) {
                 final ColorRgb transmitted = transmission.transmissionEvaluate(
-                    sampledIndex(inMedium), sampledIndex(outMedium), in, out, normal,
+                    sampledIndex(inMediumRef), sampledIndex(outMediumRef), in, out, normal,
                     ScatteringComponent.transmissionComponents(components));
                 r += transmitted.getR();
                 g += transmitted.getG();
@@ -405,18 +431,19 @@ public class PhongMaterial implements Material {
     samples the direction; density[0] is the density of the direction summed
     over all parts, 0 when no direction was produced
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`, `densityRef`: valid during the call.
     public Vector3Dd scatteringSample(
         SurfaceShadingPoint point,
-        PhongMaterial inMedium,
-        PhongMaterial outMedium,
+        PhongMaterial inMediumRef,
+        PhongMaterial outMediumRef,
         Vector3Dd in,
         boolean russianRoulette,
         int components,
         double x1,
         double x2,
-        double[] density)
+        double[] densityRef)
     {
-        density[0] = 0;
+        densityRef[0] = 0;
         if ( !point.hasShadingNormal() ) {
             Logger.reportMessage(this, Logger.WARNING, "scatteringSample", "Couldn't determine shading normal");
             return new Vector3Dd(0.0, 0.0, 1.0);
@@ -468,26 +495,26 @@ public class PhongMaterial implements Material {
             }
         }
 
-        final double inIndex = sampledIndex(inMedium);
-        final double outIndex = sampledIndex(outMedium);
+        final double inIndex = sampledIndex(inMediumRef);
+        final double outIndex = sampledIndex(outMediumRef);
 
         final double[] p = {0.0};
         final Vector3Dd out = sampleWithinPart(
             mode, reflection, transmission, normal, in, inIndex, outIndex,
             reflectionComponents, transmissionComponents, x1, x2, p);
         if ( mode == SampledPart.ABSORPTION ) {
-            density[0] = 0;
+            densityRef[0] = 0;
             return out;
         }
         if ( p[0] < NO_SCATTERING ) {
             return out;
         }
-        density[0] = (mode == SampledPart.TEXTURE_PART ? texturePart : mode == SampledPart.REFLECTION_PART ? reflectionPart : transmissionPart) * p[0];
+        densityRef[0] = (mode == SampledPart.TEXTURE_PART ? texturePart : mode == SampledPart.REFLECTION_PART ? reflectionPart : transmissionPart) * p[0];
 
         // Density of the same direction through the parts not chosen
         if ( mode != SampledPart.TEXTURE_PART ) {
             p[0] = textureDensity(out, normal);
-            density[0] += texturePart * p[0];
+            densityRef[0] += texturePart * p[0];
         }
         final double[] survival = {0.0};
         if ( mode != SampledPart.REFLECTION_PART ) {
@@ -497,7 +524,7 @@ public class PhongMaterial implements Material {
             else {
                 reflection.reflectionDensity(in, out, normal, reflectionComponents, p, survival);
             }
-            density[0] += reflectionPart * p[0];
+            densityRef[0] += reflectionPart * p[0];
         }
         if ( mode != SampledPart.TRANSMISSION_PART ) {
             if ( transmission == null ) {
@@ -506,7 +533,7 @@ public class PhongMaterial implements Material {
             else {
                 transmission.transmissionDensity(inIndex, outIndex, in, out, normal, transmissionComponents, p, survival);
             }
-            density[0] += transmissionPart * p[0];
+            densityRef[0] += transmissionPart * p[0];
         }
         return out;
     }
@@ -515,17 +542,18 @@ public class PhongMaterial implements Material {
     Density with which scatteringSample (without Russian roulette)
     produces `out`, and the survival probability of the roulette
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`, `densityRef`, `survivalRef`: valid during the call.
     public void scatteringDensity(
         SurfaceShadingPoint point,
-        PhongMaterial inMedium,
-        PhongMaterial outMedium,
+        PhongMaterial inMediumRef,
+        PhongMaterial outMediumRef,
         Vector3Dd in,
         Vector3Dd out,
         int components,
-        double[] density,
-        double[] survival)
+        double[] densityRef,
+        double[] survivalRef)
     {
-        density[0] = survival[0] = 0.0;
+        densityRef[0] = survivalRef[0] = 0.0;
         if ( !point.hasShadingNormal() ) {
             Logger.reportMessage(this, Logger.WARNING, "scatteringDensity", "Couldn't determine shading normal");
             return;
@@ -543,28 +571,28 @@ public class PhongMaterial implements Material {
         if ( scattering < NO_SCATTERING ) {
             return;
         }
-        survival[0] = scattering;
+        survivalRef[0] = scattering;
 
-        final double inIndex = densityIndex(inMedium);
-        final double outIndex = densityIndex(outMedium);
+        final double inIndex = densityIndex(inMediumRef);
+        final double outIndex = densityIndex(outMediumRef);
         final double[] p = {textureDensity(out, normal)};
         final double[] pSurvival = {0.0};
-        density[0] = texturePart[0] * p[0];
+        densityRef[0] = texturePart[0] * p[0];
         if ( reflection == null ) {
             p[0] = 0.0;
         }
         else {
             reflection.reflectionDensity(in, out, normal, reflectionComponents[0], p, pSurvival);
         }
-        density[0] += reflectionPart[0] * p[0];
+        densityRef[0] += reflectionPart[0] * p[0];
         if ( transmission == null ) {
             p[0] = 0.0;
         }
         else {
             transmission.transmissionDensity(inIndex, outIndex, in, out, normal, transmissionComponents[0], p, pSurvival);
         }
-        density[0] += transmissionPart[0] * p[0];
-        density[0] /= scattering;
+        densityRef[0] += transmissionPart[0] * p[0];
+        densityRef[0] /= scattering;
     }
 
     /**
@@ -572,14 +600,15 @@ public class PhongMaterial implements Material {
     componentValues[i] for component 1 << i (black for the others, six
     entries); returns their sum
     */
+    /// BORROW: `inMediumRef`, `outMediumRef`, `componentValuesRef`: valid during the call.
     public ColorRgb scatteringEvaluateComponents(
         SurfaceShadingPoint point,
-        PhongMaterial inMedium,
-        PhongMaterial outMedium,
+        PhongMaterial inMediumRef,
+        PhongMaterial outMediumRef,
         Vector3Dd in,
         Vector3Dd out,
         int components,
-        ColorRgb[] componentValues)
+        ColorRgb[] componentValuesRef)
     {
         double r = 0.0;
         double g = 0.0;
@@ -587,13 +616,13 @@ public class PhongMaterial implements Material {
         for ( int i = 0; i < 2 * ScatteringComponent.COMPONENTS_PER_LOBE; i++ ) {
             final int component = 1 << i;
             if ( (components & component) != 0 ) {
-                componentValues[i] = scatteringEvaluate(point, inMedium, outMedium, in, out, component);
-                r += componentValues[i].getR();
-                g += componentValues[i].getG();
-                b += componentValues[i].getB();
+                componentValuesRef[i] = scatteringEvaluate(point, inMediumRef, outMediumRef, in, out, component);
+                r += componentValuesRef[i].getR();
+                g += componentValuesRef[i].getG();
+                b += componentValuesRef[i].getB();
             }
             else {
-                componentValues[i] = new ColorRgb(0.0, 0.0, 0.0);
+                componentValuesRef[i] = new ColorRgb(0.0, 0.0, 0.0);
             }
         }
         return new ColorRgb(r, g, b);
@@ -605,28 +634,29 @@ public class PhongMaterial implements Material {
     density of `out` under emissionSample. Black when the point or its
     normal is unknown (reported), or `out` is below the surface.
     */
+    /// BORROW: `pointRef`, `densityRef`: valid during the call.
     public ColorRgb emissionEvaluate(
-        SurfaceShadingPoint point,
+        SurfaceShadingPoint pointRef,
         Vector3Dd out,
         int components,
-        double[] density)
+        double[] densityRef)
     {
-        if ( density != null ) {
-            density[0] = 0.0;
+        if ( densityRef != null ) {
+            densityRef[0] = 0.0;
         }
-        if ( point == null || !point.hasShadingNormal() ) {
+        if ( pointRef == null || !pointRef.hasShadingNormal() ) {
             Logger.reportMessage(this, Logger.WARNING, "emissionEvaluate", "Couldn't determine shading normal");
             return new ColorRgb(0.0, 0.0, 0.0);
         }
-        final double cosL = ScatteringArithmetic.dot(out, point.getShadingNormal());
+        final double cosL = ScatteringArithmetic.dot(out, pointRef.getShadingNormal());
         if ( cosL < 0.0 || emission == null ) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
         if ( (components & ScatteringComponent.DIFFUSE) != 0 ) {
             // kd = Kd / pi, with 1 / pi in single precision as RenderPark stores it
             final double toRadiance = 1.00 / Math.PI;
-            if ( density != null ) {
-                density[0] = cosL / Math.PI;
+            if ( densityRef != null ) {
+                densityRef[0] = cosL / Math.PI;
             }
             return new ColorRgb(
                 0.0 + toRadiance * emission.getDiffuse().getR(),
@@ -642,35 +672,36 @@ public class PhongMaterial implements Material {
     normal is unknown); the radiance along it and its density go to the
     non-null holders
     */
+    /// BORROW: `pointRef`, `radianceRef`, `densityRef`: valid during the call.
     public Vector3Dd emissionSample(
-        SurfaceShadingPoint point,
+        SurfaceShadingPoint pointRef,
         int components,
         double xi1,
         double xi2,
-        ColorRgb[] radiance,
-        double[] density)
+        ColorRgb[] radianceRef,
+        double[] densityRef)
     {
-        if ( radiance != null ) {
-            radiance[0] = new ColorRgb(0.0, 0.0, 0.0);
+        if ( radianceRef != null ) {
+            radianceRef[0] = new ColorRgb(0.0, 0.0, 0.0);
         }
-        if ( density != null ) {
-            density[0] = 0.0;
+        if ( densityRef != null ) {
+            densityRef[0] = 0.0;
         }
         if ( (components & ScatteringComponent.DIFFUSE) == 0 ) {
             return new Vector3Dd(0.0, 0.0, 1.0);
         }
-        if ( point == null || !point.hasShadingNormal() ) {
+        if ( pointRef == null || !pointRef.hasShadingNormal() ) {
             Logger.reportMessage(this, Logger.WARNING, "emissionSample", "Couldn't determine shading normal");
             return new Vector3Dd(0.0, 0.0, 1.0);
         }
         final double[] sampleDensity = {0.0};
-        final Vector3Dd direction = new ScatteringFrame(point.getShadingNormal()).sampleCosine(xi1, xi2, sampleDensity);
-        if ( density != null ) {
-            density[0] = sampleDensity[0];
+        final Vector3Dd direction = new ScatteringFrame(pointRef.getShadingNormal()).sampleCosine(xi1, xi2, sampleDensity);
+        if ( densityRef != null ) {
+            densityRef[0] = sampleDensity[0];
         }
-        if ( radiance != null && emission != null ) {
+        if ( radianceRef != null && emission != null ) {
             final double toRadiance = 1.0 / Math.PI;
-            radiance[0] = new ColorRgb(
+            radianceRef[0] = new ColorRgb(
                 toRadiance * emission.getDiffuse().getR(),
                 toRadiance * emission.getDiffuse().getG(),
                 toRadiance * emission.getDiffuse().getB());
@@ -678,27 +709,34 @@ public class PhongMaterial implements Material {
         return direction;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Material copy()
     {
-        return new PhongMaterial(name, copyLobe(reflection), copyLobe(transmission), copyLobe(emission), texture, sided,
+        return new PhongMaterial(name, copyLobe(reflection), copyLobe(transmission), copyLobe(emission), textureRef, sided,
             storedRefractionIndexReal, storedRefractionIndexImaginary);
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
+    /// BORROW (return): this object.
     @Override
-    public Material translate(Vector3Dd vector)
+    public Material translate(Vector3Dd vectorRef)
     {
         return this;
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
+    /// BORROW (return): this object.
     @Override
-    public Material rotate(Vector3Dd vector)
+    public Material rotate(Vector3Dd vectorRef)
     {
         return this;
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
+    /// BORROW (return): this object.
     @Override
-    public Material scale(Vector3Dd vector)
+    public Material scale(Vector3Dd vectorRef)
     {
         return this;
     }

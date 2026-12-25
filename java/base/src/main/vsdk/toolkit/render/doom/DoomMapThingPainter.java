@@ -37,6 +37,7 @@ public final class DoomMapThingPainter
     public static final double LIGHT_DISTANCE = 100.0;
 
     private final double size;
+    /// OWN: blocks made on demand by `getSolid`; released with this object.
     private final PolyhedralBoundedSolid[] solids;
     private final RendererConfiguration quality;
 
@@ -66,6 +67,7 @@ public final class DoomMapThingPainter
     /**
     The block of a shape, made the first time it is asked for
     */
+    /// BORROW (return): element of `solids`.
     public PolyhedralBoundedSolid getSolid(DoomMapThingShape shape)
     {
         final int index = shape.ordinal();
@@ -78,6 +80,7 @@ public final class DoomMapThingPainter
     /**
     The block of the things of a category
     */
+    /// BORROW (return): result of `DoomMapThingPainter.getSolid`.
     public PolyhedralBoundedSolid getSolid(DoomMapThingCategory category)
     {
         return getSolid(getShape(category));
@@ -251,6 +254,7 @@ public final class DoomMapThingPainter
     /**
     The block of an outline, counterclockwise seen from +Z, `thickness` units high
     */
+    /// OWN (return): new object; the caller holds it.
     public static PolyhedralBoundedSolid createSolid(ArrayList<Vector3Dd> outline, double thickness)
     {
         return PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(outline, thickness);

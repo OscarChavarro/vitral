@@ -7,6 +7,7 @@ value is a fixed number of numbers (`getComponents`), a string, a node, or
 for `SFImage` a variable list of integers.
 */
 public class WrlFieldType {
+    /// BORROW: constant.
     private static final String[] NAMES = {
         "SFBool", "SFColor", "SFFloat", "SFImage", "SFInt32", "SFNode",
         "SFRotation", "SFString", "SFTime", "SFVec2f", "SFVec3f",

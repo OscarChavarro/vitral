@@ -15,17 +15,19 @@ public class ScaleGizmo2DPainter
     }
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo, with its camera, transformation matrix and scale set
-    @param camera camera of the viewport, with its viewport size updated
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo, with its camera, transformation matrix and scale set
+    @param cameraRef camera of the viewport, with its viewport size updated
     */
-    public static void paint(Gizmo2DDrawList out, ScaleGizmo gizmo, Camera camera)
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner).
+    /// BORROW: `gizmoRef`, `cameraRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, ScaleGizmo gizmoRef, Camera cameraRef)
     {
-        if ( out == null || gizmo == null || camera == null ) {
+        if ( outRef == null || gizmoRef == null || cameraRef == null ) {
             return;
         }
-        Gizmo2DProjector projector = new Gizmo2DProjector(camera, out);
+        Gizmo2DProjector projector = new Gizmo2DProjector(cameraRef, outRef);
 
-        ScaleGizmo3DPainter.paint(projector, gizmo);
+        ScaleGizmo3DPainter.paint(projector, gizmoRef);
     }
 }

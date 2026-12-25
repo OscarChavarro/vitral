@@ -7,44 +7,58 @@ Step 3.1.1 of [SEID1991].3: adds a segment to T(S) and Q(S).
 */
 public final class _IncrementalSegmentInserter {
     private _IncrementalSegmentInserter() {}
+    /// ARENA (return): trapezoid of `_Construct.trapezoids`; released in
+    /// `_Construct.resetTrapezoids`.
     private static _TriangulationTrapezoid trap(int i) { return _Construct.trapezoidAt(i); }
 
     private static final class BoolRef {
-        boolean value;
+        private boolean value;
+
+        boolean isValue()
+        {
+            return value;
+        }
+
+        void setValue(boolean value)
+        {
+            this.value = value;
+        }
     }
 
     private static void normalizeSegmentForInsertion(_TriangulationSegment segment, BoolRef isSwapped) {
-        isSwapped.value = false;
+        isSwapped.setValue(false);
         if (_Construct.greaterThan(segment.getEndPoint(), segment.getStartPoint())) {
             Vector2Dd swapPoint = new Vector2Dd(segment.getStartPoint());
-            _TriangulationTrapezoidQueryNode tmp = segment.getStartPointQueryNode();
+            /// BORROW: result of `_TriangulationSegment.getStartPointQueryNode`; valid in this
+            /// method.
+            _TriangulationTrapezoidQueryNode tmpRef = segment.getStartPointQueryNode();
             segment.getStartPoint().set(segment.getEndPoint());
             segment.getEndPoint().set(swapPoint);
             segment.setStartPointQueryNode(segment.getEndPointQueryNode());
-            segment.setEndPointQueryNode(tmp);
-            isSwapped.value = true;
+            segment.setEndPointQueryNode(tmpRef);
+            isSwapped.setValue(true);
         }
     }
 
     private static void updateLowerNeighbourLinksAfterSplit(int splitTrapIndex, int originalUpperTrapIndex) {
         int tmpDownIndex;
 
-        if (((tmpDownIndex = _Construct.trapezoids.get(splitTrapIndex).getLowerLeftTrapezoidIndex()) > 0) &&
-            (_Construct.trapezoids.get(tmpDownIndex).getUpperLeftTrapezoidIndex() == originalUpperTrapIndex)) {
-            _Construct.trapezoids.get(tmpDownIndex).setUpperLeftTrapezoidIndex(splitTrapIndex);
+        if (((tmpDownIndex = _Construct.getTrapezoids().get(splitTrapIndex).getLowerLeftTrapezoidIndex()) > 0) &&
+            (_Construct.getTrapezoids().get(tmpDownIndex).getUpperLeftTrapezoidIndex() == originalUpperTrapIndex)) {
+            _Construct.getTrapezoids().get(tmpDownIndex).setUpperLeftTrapezoidIndex(splitTrapIndex);
         }
-        if (((tmpDownIndex = _Construct.trapezoids.get(splitTrapIndex).getLowerLeftTrapezoidIndex()) > 0) &&
-            (_Construct.trapezoids.get(tmpDownIndex).getUpperRightTrapezoidIndex() == originalUpperTrapIndex)) {
-            _Construct.trapezoids.get(tmpDownIndex).setUpperRightTrapezoidIndex(splitTrapIndex);
+        if (((tmpDownIndex = _Construct.getTrapezoids().get(splitTrapIndex).getLowerLeftTrapezoidIndex()) > 0) &&
+            (_Construct.getTrapezoids().get(tmpDownIndex).getUpperRightTrapezoidIndex() == originalUpperTrapIndex)) {
+            _Construct.getTrapezoids().get(tmpDownIndex).setUpperRightTrapezoidIndex(splitTrapIndex);
         }
 
-        if (((tmpDownIndex = _Construct.trapezoids.get(splitTrapIndex).getLowerRightTrapezoidIndex()) > 0) &&
-            (_Construct.trapezoids.get(tmpDownIndex).getUpperLeftTrapezoidIndex() == originalUpperTrapIndex)) {
-            _Construct.trapezoids.get(tmpDownIndex).setUpperLeftTrapezoidIndex(splitTrapIndex);
+        if (((tmpDownIndex = _Construct.getTrapezoids().get(splitTrapIndex).getLowerRightTrapezoidIndex()) > 0) &&
+            (_Construct.getTrapezoids().get(tmpDownIndex).getUpperLeftTrapezoidIndex() == originalUpperTrapIndex)) {
+            _Construct.getTrapezoids().get(tmpDownIndex).setUpperLeftTrapezoidIndex(splitTrapIndex);
         }
-        if (((tmpDownIndex = _Construct.trapezoids.get(splitTrapIndex).getLowerRightTrapezoidIndex()) > 0) &&
-            (_Construct.trapezoids.get(tmpDownIndex).getUpperRightTrapezoidIndex() == originalUpperTrapIndex)) {
-            _Construct.trapezoids.get(tmpDownIndex).setUpperRightTrapezoidIndex(splitTrapIndex);
+        if (((tmpDownIndex = _Construct.getTrapezoids().get(splitTrapIndex).getLowerRightTrapezoidIndex()) > 0) &&
+            (_Construct.getTrapezoids().get(tmpDownIndex).getUpperRightTrapezoidIndex() == originalUpperTrapIndex)) {
+            _Construct.getTrapezoids().get(tmpDownIndex).setUpperRightTrapezoidIndex(splitTrapIndex);
         }
     }
 
@@ -53,50 +67,55 @@ public final class _IncrementalSegmentInserter {
     becomes a Y node.
     */
     private static int splitTrapezoidAtEndpoint(int segmentIndex, _TriangulationSegment segment, boolean useFirstEndpoint) {
-        Vector2Dd endpoint = useFirstEndpoint ? segment.getStartPoint() : segment.getEndPoint();
-        Vector2Dd otherEndpoint = useFirstEndpoint ? segment.getEndPoint() : segment.getStartPoint();
+        /// BORROW: `getEndPoint`, `getStartPoint`; valid in this method.
+        Vector2Dd endpointRef = useFirstEndpoint ? segment.getStartPoint() : segment.getEndPoint();
+        /// BORROW: `getEndPoint`, `getStartPoint`; valid in this method.
+        Vector2Dd otherEndpointRef = useFirstEndpoint ? segment.getEndPoint() : segment.getStartPoint();
 
         int upperTrapezoid = (useFirstEndpoint ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode())
-            .locateEndpoint(endpoint, otherEndpoint);
+            .locateEndpoint(endpointRef, otherEndpointRef);
         int splitTrapIndex = _Construct.allocateTrapezoidIndex();
         if (splitTrapIndex < 0) return -1;
 
-        _Construct.trapezoids.set(splitTrapIndex, new _TriangulationTrapezoid());
-        _Construct.trapezoids.get(splitTrapIndex).setStatus(_Construct.ST_VALID);
-        _Construct.trapezoids.get(splitTrapIndex).copyFrom(_Construct.trapezoids.get(upperTrapezoid));
+        _Construct.getTrapezoids().set(splitTrapIndex, new _TriangulationTrapezoid());
+        _Construct.getTrapezoids().get(splitTrapIndex).setStatus(_Construct.ST_VALID);
+        _Construct.getTrapezoids().get(splitTrapIndex).copyFrom(_Construct.getTrapezoids().get(upperTrapezoid));
 
-        _Construct.trapezoids.get(upperTrapezoid).getLowerPoint().setY(endpoint.y());
-        _Construct.trapezoids.get(upperTrapezoid).getLowerPoint().setX(endpoint.x());
-        _Construct.trapezoids.get(splitTrapIndex).getUpperPoint().setY(endpoint.y());
-        _Construct.trapezoids.get(splitTrapIndex).getUpperPoint().setX(endpoint.x());
+        _Construct.getTrapezoids().get(upperTrapezoid).getLowerPoint().setY(endpointRef.y());
+        _Construct.getTrapezoids().get(upperTrapezoid).getLowerPoint().setX(endpointRef.x());
+        _Construct.getTrapezoids().get(splitTrapIndex).getUpperPoint().setY(endpointRef.y());
+        _Construct.getTrapezoids().get(splitTrapIndex).getUpperPoint().setX(endpointRef.x());
 
-        _Construct.trapezoids.get(upperTrapezoid).setLowerLeftTrapezoidIndex(splitTrapIndex);
-        _Construct.trapezoids.get(upperTrapezoid).setLowerRightTrapezoidIndex(0);
-        _Construct.trapezoids.get(splitTrapIndex).setUpperLeftTrapezoidIndex(upperTrapezoid);
-        _Construct.trapezoids.get(splitTrapIndex).setUpperRightTrapezoidIndex(0);
+        _Construct.getTrapezoids().get(upperTrapezoid).setLowerLeftTrapezoidIndex(splitTrapIndex);
+        _Construct.getTrapezoids().get(upperTrapezoid).setLowerRightTrapezoidIndex(0);
+        _Construct.getTrapezoids().get(splitTrapIndex).setUpperLeftTrapezoidIndex(upperTrapezoid);
+        _Construct.getTrapezoids().get(splitTrapIndex).setUpperRightTrapezoidIndex(0);
 
         updateLowerNeighbourLinksAfterSplit(splitTrapIndex, upperTrapezoid);
 
-        _TriangulationTrapezoidQueryNode upperSinkNode = _Construct.allocateQueryNode();
-        _TriangulationTrapezoidQueryNode lowerSinkNode = _Construct.allocateQueryNode();
-        _TriangulationTrapezoidQueryNode querySplitNode = _Construct.trapezoids.get(upperTrapezoid).getSinkNode();
+        /// BORROW: result of `_Construct.allocateQueryNode`; valid in this method.
+        _TriangulationTrapezoidQueryNode upperSinkNodeRef = _Construct.allocateQueryNode();
+        /// BORROW: result of `_Construct.allocateQueryNode`; valid in this method.
+        _TriangulationTrapezoidQueryNode lowerSinkNodeRef = _Construct.allocateQueryNode();
+        /// BORROW: result of `_TriangulationTrapezoid.getSinkNode`; valid in this method.
+        _TriangulationTrapezoidQueryNode querySplitNodeRef = _Construct.getTrapezoids().get(upperTrapezoid).getSinkNode();
 
-        querySplitNode.setQueryNodeType(_Construct.T_Y);
-        querySplitNode.getSplitPoint().set(endpoint);
-        querySplitNode.setSegmentIndex(segmentIndex);
-        querySplitNode.setLeftChild(lowerSinkNode);
-        querySplitNode.setRightChild(upperSinkNode);
+        querySplitNodeRef.setQueryNodeType(_Construct.T_Y);
+        querySplitNodeRef.getSplitPoint().set(endpointRef);
+        querySplitNodeRef.setSegmentIndex(segmentIndex);
+        querySplitNodeRef.setLeftChild(lowerSinkNodeRef);
+        querySplitNodeRef.setRightChild(upperSinkNodeRef);
 
-        upperSinkNode.setQueryNodeType(_Construct.T_SINK);
-        upperSinkNode.setTrapezoidIndex(upperTrapezoid);
-        upperSinkNode.setParent(querySplitNode);
+        upperSinkNodeRef.setQueryNodeType(_Construct.T_SINK);
+        upperSinkNodeRef.setTrapezoidIndex(upperTrapezoid);
+        upperSinkNodeRef.setParent(querySplitNodeRef);
 
-        lowerSinkNode.setQueryNodeType(_Construct.T_SINK);
-        lowerSinkNode.setTrapezoidIndex(splitTrapIndex);
-        lowerSinkNode.setParent(querySplitNode);
+        lowerSinkNodeRef.setQueryNodeType(_Construct.T_SINK);
+        lowerSinkNodeRef.setTrapezoidIndex(splitTrapIndex);
+        lowerSinkNodeRef.setParent(querySplitNodeRef);
 
-        _Construct.trapezoids.get(upperTrapezoid).setSinkNode(upperSinkNode);
-        _Construct.trapezoids.get(splitTrapIndex).setSinkNode(lowerSinkNode);
+        _Construct.getTrapezoids().get(upperTrapezoid).setSinkNode(upperSinkNodeRef);
+        _Construct.getTrapezoids().get(splitTrapIndex).setSinkNode(lowerSinkNodeRef);
 
         return useFirstEndpoint ? splitTrapIndex : upperTrapezoid;
     }
@@ -104,24 +123,26 @@ public final class _IncrementalSegmentInserter {
     private static int locateOrInsertEndpointTrapezoid(
         int segmentIndex, _TriangulationSegment segment, boolean useFirstEndpoint,
         boolean endpointAlreadyInserted, BoolRef wasEndpointInserted) {
-        Vector2Dd endpoint = useFirstEndpoint ? segment.getStartPoint() : segment.getEndPoint();
-        Vector2Dd otherEndpoint = useFirstEndpoint ? segment.getEndPoint() : segment.getStartPoint();
+        /// BORROW: `getEndPoint`, `getStartPoint`; valid in this method.
+        Vector2Dd endpointRef = useFirstEndpoint ? segment.getStartPoint() : segment.getEndPoint();
+        /// BORROW: `getEndPoint`, `getStartPoint`; valid in this method.
+        Vector2Dd otherEndpointRef = useFirstEndpoint ? segment.getEndPoint() : segment.getStartPoint();
 
-        wasEndpointInserted.value = false;
+        wasEndpointInserted.setValue(false);
         if (endpointAlreadyInserted) {
             return (useFirstEndpoint ? segment.getStartPointQueryNode() : segment.getEndPointQueryNode())
-                .locateEndpoint(endpoint, otherEndpoint);
+                .locateEndpoint(endpointRef, otherEndpointRef);
         }
 
-        wasEndpointInserted.value = true;
+        wasEndpointInserted.setValue(true);
         return splitTrapezoidAtEndpoint(segmentIndex, segment, useFirstEndpoint);
     }
 
     private static boolean inserted(int segmentIndex, int whichpt) {
         if (whichpt == _Construct.SEGMENT_FIRST_ENDPOINT) {
-            return _Construct.segments.get(_Construct.segments.get(segmentIndex).getPreviousSegmentIndex()).isInserted();
+            return _Construct.getSegments().get(_Construct.getSegments().get(segmentIndex).getPreviousSegmentIndex()).isInserted();
         }
-        return _Construct.segments.get(_Construct.segments.get(segmentIndex).getNextSegmentIndex()).isInserted();
+        return _Construct.getSegments().get(_Construct.getSegments().get(segmentIndex).getNextSegmentIndex()).isInserted();
     }
 
     /**
@@ -146,10 +167,12 @@ public final class _IncrementalSegmentInserter {
             if (cond) {
                 if ((trap(t).getLeftSegmentIndex() == trap(tnext).getLeftSegmentIndex()) &&
                     (trap(t).getRightSegmentIndex() == trap(tnext).getRightSegmentIndex())) {
-                    _TriangulationTrapezoidQueryNode ptnext = trap(tnext).getSinkNode().getParent();
+                    /// BORROW: result of `_TriangulationTrapezoidQueryNode.getParent`; valid in
+                    /// this method.
+                    _TriangulationTrapezoidQueryNode ptnextRef = trap(tnext).getSinkNode().getParent();
 
-                    if (ptnext.getLeftChild() == trap(tnext).getSinkNode()) ptnext.setLeftChild(trap(t).getSinkNode());
-                    else ptnext.setRightChild(trap(t).getSinkNode());
+                    if (ptnextRef.getLeftChild() == trap(tnext).getSinkNode()) ptnextRef.setLeftChild(trap(t).getSinkNode());
+                    else ptnextRef.setRightChild(trap(t).getSinkNode());
 
                     trap(t).setLowerLeftTrapezoidIndex(trap(tnext).getLowerLeftTrapezoidIndex());
                     if (trap(t).getLowerLeftTrapezoidIndex() > 0) {
@@ -192,22 +215,25 @@ public final class _IncrementalSegmentInserter {
     */
     public static int addSegment(int segmentIndex) {
         _TriangulationSegment s = new _TriangulationSegment();
-        _TriangulationTrapezoidQueryNode sk;
+        /// BORROW: result of `_TriangulationTrapezoid.getSinkNode`; valid in this method.
+        _TriangulationTrapezoidQueryNode skRef;
         int tfirst;
         int tlast;
         int tfirstr = 0;
         int tlastr = 0;
         int tfirstl;
         int tlastl;
-        _TriangulationTrapezoidQueryNode i1;
-        _TriangulationTrapezoidQueryNode i2;
+        /// BORROW: result of `_Construct.allocateQueryNode`; valid in this method.
+        _TriangulationTrapezoidQueryNode i1Ref;
+        /// BORROW: result of `_Construct.allocateQueryNode`; valid in this method.
+        _TriangulationTrapezoidQueryNode i2Ref;
         int t;
         int tn;
         int tribot = 0;
         BoolRef isSwapped = new BoolRef();
         int tmptriseg;
 
-        _TriangulationSegment src = _Construct.segments.get(segmentIndex);
+        _TriangulationSegment src = _Construct.getSegments().get(segmentIndex);
         s.getStartPoint().set(src.getStartPoint());
         s.getEndPoint().set(src.getEndPoint());
         s.setInserted(src.isInserted());
@@ -219,50 +245,50 @@ public final class _IncrementalSegmentInserter {
 
         BoolRef insertedFirstEndpoint = new BoolRef();
         boolean endpoint0AlreadyInserted =
-            isSwapped.value ? inserted(segmentIndex, _Construct.SEGMENT_LAST_ENDPOINT)
+            isSwapped.isValue() ? inserted(segmentIndex, _Construct.SEGMENT_LAST_ENDPOINT)
                             : inserted(segmentIndex, _Construct.SEGMENT_FIRST_ENDPOINT);
         tfirst = locateOrInsertEndpointTrapezoid(segmentIndex, s, true, endpoint0AlreadyInserted, insertedFirstEndpoint);
         if (tfirst < 0) return -1;
 
         BoolRef insertedLastEndpoint = new BoolRef();
         boolean endpoint1AlreadyInserted =
-            isSwapped.value ? inserted(segmentIndex, _Construct.SEGMENT_FIRST_ENDPOINT)
+            isSwapped.isValue() ? inserted(segmentIndex, _Construct.SEGMENT_FIRST_ENDPOINT)
                             : inserted(segmentIndex, _Construct.SEGMENT_LAST_ENDPOINT);
         tlast = locateOrInsertEndpointTrapezoid(segmentIndex, s, false, endpoint1AlreadyInserted, insertedLastEndpoint);
         if (tlast < 0) return -1;
-        tribot = insertedLastEndpoint.value ? 0 : 1;
+        tribot = insertedLastEndpoint.isValue() ? 0 : 1;
 
         t = tfirst;
         while ((t > 0) && _Construct.greaterThanEqualTo(trap(t).getLowerPoint(), trap(tlast).getLowerPoint())) {
             int savedTrapezoidIndex;
             int savedNewTrapezoidIndex;
-            sk = trap(t).getSinkNode();
-            i1 = _Construct.allocateQueryNode();
-            i2 = _Construct.allocateQueryNode();
+            skRef = trap(t).getSinkNode();
+            i1Ref = _Construct.allocateQueryNode();
+            i2Ref = _Construct.allocateQueryNode();
 
-            sk.setQueryNodeType(_Construct.T_X);
-            sk.setSegmentIndex(segmentIndex);
-            sk.setLeftChild(i1);
-            sk.setRightChild(i2);
+            skRef.setQueryNodeType(_Construct.T_X);
+            skRef.setSegmentIndex(segmentIndex);
+            skRef.setLeftChild(i1Ref);
+            skRef.setRightChild(i2Ref);
 
-            i1.setQueryNodeType(_Construct.T_SINK);
-            i1.setTrapezoidIndex(t);
-            i1.setParent(sk);
+            i1Ref.setQueryNodeType(_Construct.T_SINK);
+            i1Ref.setTrapezoidIndex(t);
+            i1Ref.setParent(skRef);
 
-            i2.setQueryNodeType(_Construct.T_SINK);
+            i2Ref.setQueryNodeType(_Construct.T_SINK);
             tn = _Construct.allocateTrapezoidIndex();
             if (tn < 0) return -1;
-            _Construct.trapezoids.set(tn, new _TriangulationTrapezoid());
-            i2.setTrapezoidIndex(tn);
+            _Construct.getTrapezoids().set(tn, new _TriangulationTrapezoid());
+            i2Ref.setTrapezoidIndex(tn);
             trap(tn).setStatus(_Construct.ST_VALID);
-            i2.setParent(sk);
+            i2Ref.setParent(skRef);
 
             if (t == tfirst) tfirstr = tn;
             if (_Construct.equalTo(trap(t).getLowerPoint(), trap(tlast).getLowerPoint())) tlastr = tn;
 
             trap(tn).copyFrom(trap(t));
-            trap(t).setSinkNode(i1);
-            trap(tn).setSinkNode(i2);
+            trap(t).setSinkNode(i1Ref);
+            trap(tn).setSinkNode(i2Ref);
             savedTrapezoidIndex = t;
             savedNewTrapezoidIndex = tn;
 
@@ -324,8 +350,8 @@ public final class _IncrementalSegmentInserter {
                 }
 
                 if (_Construct.equalTo(trap(t).getLowerPoint(), trap(tlast).getLowerPoint()) && tribot != 0) {
-                    tmptriseg = isSwapped.value ? _Construct.segments.get(segmentIndex).getPreviousSegmentIndex()
-                                                : _Construct.segments.get(segmentIndex).getNextSegmentIndex();
+                    tmptriseg = isSwapped.isValue() ? _Construct.getSegments().get(segmentIndex).getPreviousSegmentIndex()
+                                                : _Construct.getSegments().get(segmentIndex).getNextSegmentIndex();
                     if ((tmptriseg > 0) && _Construct.isLeftOf(tmptriseg, s.getStartPoint())) {
                         trap(trap(t).getLowerLeftTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
                         trap(tn).setLowerLeftTrapezoidIndex(-1);
@@ -412,8 +438,8 @@ public final class _IncrementalSegmentInserter {
                 }
 
                 if (_Construct.equalTo(trap(t).getLowerPoint(), trap(tlast).getLowerPoint()) && tribot != 0) {
-                    tmptriseg = isSwapped.value ? _Construct.segments.get(segmentIndex).getPreviousSegmentIndex()
-                                                : _Construct.segments.get(segmentIndex).getNextSegmentIndex();
+                    tmptriseg = isSwapped.isValue() ? _Construct.getSegments().get(segmentIndex).getPreviousSegmentIndex()
+                                                : _Construct.getSegments().get(segmentIndex).getNextSegmentIndex();
                     if ((tmptriseg > 0) && _Construct.isLeftOf(tmptriseg, s.getStartPoint())) {
                         trap(trap(t).getLowerRightTrapezoidIndex()).setUpperLeftTrapezoidIndex(t);
                         trap(tn).setLowerLeftTrapezoidIndex(-1);
@@ -557,7 +583,7 @@ public final class _IncrementalSegmentInserter {
         tlastl = tlast;
         mergeTrapezoids(segmentIndex, tfirstl, tlastl, _Construct.S_LEFT);
         mergeTrapezoids(segmentIndex, tfirstr, tlastr, _Construct.S_RIGHT);
-        _Construct.segments.get(segmentIndex).setInserted(true);
+        _Construct.getSegments().get(segmentIndex).setInserted(true);
         return 0;
     }
 }

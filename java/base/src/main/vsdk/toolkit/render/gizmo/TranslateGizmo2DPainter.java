@@ -29,6 +29,7 @@ public class TranslateGizmo2DPainter
     private static final int BASE_LABEL_OFFSET_X = -3;
     private static final int BASE_LABEL_OFFSET_Y = 12;
 
+    /// OWN: read-only gizmo of this class; lives as long as the program.
     private static final ReferenceFrameGizmo AXES = new ReferenceFrameGizmo();
 
     private TranslateGizmo2DPainter()
@@ -36,68 +37,76 @@ public class TranslateGizmo2DPainter
     }
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    public static void paint(Gizmo2DDrawList out, TranslateGizmo gizmo,
-                             Camera camera, ViewportElementScaler scaler)
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner).
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, TranslateGizmo gizmoRef,
+                             Camera cameraRef, ViewportElementScaler scalerRef)
     {
-        if ( out == null || gizmo == null || camera == null ) {
+        if ( outRef == null || gizmoRef == null || cameraRef == null ) {
             return;
         }
-        Gizmo2DProjector projector = new Gizmo2DProjector(camera, out);
-        TranslateGizmo3DPainter.paint(projector, gizmo);
-        paintLabels(projector, gizmo, scaler);
+        Gizmo2DProjector projector = new Gizmo2DProjector(cameraRef, outRef);
+        TranslateGizmo3DPainter.paint(projector, gizmoRef);
+        paintLabels(projector, gizmoRef, scalerRef);
     }
 
     /**
     Adds only the labels of the axes, a little beyond the tip of each one
     (yellow when the axis is highlighted), for the presentations that draw
     the gizmo in 3D (see `TranslateGizmo3DPainter`).
-    @param out list receiving the labels
-    @param gizmo gizmo, with its camera and transformation matrix set
-    @param camera camera of the viewport, with its viewport size updated
-    @param scaler sizes of the elements for the resolution of the screen
+    @param outRef list receiving the labels
+    @param gizmoRef gizmo, with its camera and transformation matrix set
+    @param cameraRef camera of the viewport, with its viewport size updated
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    public static void paintLabels(Gizmo2DDrawList out, TranslateGizmo gizmo,
-                                   Camera camera, ViewportElementScaler scaler)
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner).
+    /// BORROW: `gizmoRef`, `cameraRef`, `scalerRef`: valid during the call.
+    public static void paintLabels(Gizmo2DDrawList outRef, TranslateGizmo gizmoRef,
+                                   Camera cameraRef, ViewportElementScaler scalerRef)
     {
-        if ( out == null || gizmo == null || camera == null ) {
+        if ( outRef == null || gizmoRef == null || cameraRef == null ) {
             return;
         }
-        paintLabels(new Gizmo2DProjector(camera, out), gizmo, scaler);
+        paintLabels(new Gizmo2DProjector(cameraRef, outRef), gizmoRef, scalerRef);
     }
 
+    /// BORROW: `gizmoRef`, `scalerRef`: valid during the call.
     private static void paintLabels(Gizmo2DProjector projector,
-                                    TranslateGizmo gizmo,
-                                    ViewportElementScaler scaler)
+                                    TranslateGizmo gizmoRef,
+                                    ViewportElementScaler scalerRef)
     {
-        int fontSize = scaler.scaleSize(BASE_LABEL_FONT_SIZE);
-        double offsetX = Math.round(scaler.scaleLength(BASE_LABEL_OFFSET_X));
-        double offsetY = Math.round(scaler.scaleLength(BASE_LABEL_OFFSET_Y));
-        ArrayList<SimpleBody> things = gizmo.getElements();
+        int fontSize = scalerRef.scaleSize(BASE_LABEL_FONT_SIZE);
+        double offsetX = Math.round(scalerRef.scaleLength(BASE_LABEL_OFFSET_X));
+        double offsetY = Math.round(scalerRef.scaleLength(BASE_LABEL_OFFSET_Y));
+        ArrayList<SimpleBody> things = gizmoRef.getElements();
 
         for ( int i = 0; i < things.size() && i < ReferenceFrameGizmo.NUMBER_OF_AXES; i++ ) {
-            SimpleBody r = things.get(i);
-            Geometry g = r.getGeometry();
+            /// BORROW: element of `things`; valid in this method.
+            SimpleBody rRef = things.get(i);
+            /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+            Geometry gRef = rRef.getGeometry();
 
-            if ( g == null ) {
+            if ( gRef == null ) {
                 continue;
             }
             double tip = 1;
-            if ( g instanceof Arrow ) {
-                Arrow a = (Arrow)g;
-                tip = (a.getHeadLength() + a.getBaseLength()) * 1.1;
+            if ( gRef instanceof Arrow ) {
+                /// BORROW: `gRef`; valid in this method.
+                Arrow aRef = (Arrow)gRef;
+                tip = (aRef.getHeadLength() + aRef.getBaseLength()) * 1.1;
             }
-            Matrix4x4d R = new Matrix4x4d().translation(r.getPosition())
-                .multiply(r.getRotation());
+            Matrix4x4d R = new Matrix4x4d().translation(rRef.getPosition())
+                .multiply(rRef.getRotation());
             double[] p = projector.projectPoint(R.multiply(new Vector3Dd(0, 0, tip)));
 
             if ( p != null ) {
                 boolean highlighted = ColorRgb.distance(HIGHLIGHT_COLOR,
-                    r.getMaterial().getDiffuse()) < VSDK.EPSILON;
+                    rRef.getMaterial().getDiffuse()) < VSDK.EPSILON;
 
                 projector.getGizmo2DDrawList().addOverlayLabel(
                     (int)p[0] + offsetX, (int)p[1] + offsetY, AXES.getAxisLabel(i),

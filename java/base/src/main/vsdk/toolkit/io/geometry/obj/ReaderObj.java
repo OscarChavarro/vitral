@@ -35,15 +35,17 @@ public class ReaderObj extends FilePersistenceElement
     /** The state of a read. */
     private static final class Reading
     {
-        final File file;
-        final List<Vector3Dd> positions = new ArrayList<Vector3Dd>();
-        final List<Vector3Dd> normals = new ArrayList<Vector3Dd>();
-        final List<Vector3Dd> textureCoordinates = new ArrayList<Vector3Dd>();
-        final Map<String, RGBAImageUncompressed> textures =
+        private final File file;
+        private final List<Vector3Dd> positions = new ArrayList<Vector3Dd>();
+        private final List<Vector3Dd> normals = new ArrayList<Vector3Dd>();
+        private final List<Vector3Dd> textureCoordinates = new ArrayList<Vector3Dd>();
+        /// OWN: the images read; they pass to the materials and meshes that use them.
+        private final Map<String, RGBAImageUncompressed> textures =
             new HashMap<String, RGBAImageUncompressed>();
-        final TriangleMeshGroup group = new TriangleMeshGroup();
-        _ReaderObjMaterialLibrary materials = new _ReaderObjMaterialLibrary();
-        _ReaderObjMeshBuilder object =
+        /// OWN: new group; it passes to the caller of the import.
+        private final TriangleMeshGroup group = new TriangleMeshGroup();
+        private _ReaderObjMaterialLibrary materials = new _ReaderObjMaterialLibrary();
+        private _ReaderObjMeshBuilder object =
             new _ReaderObjMeshBuilder("OBJ_default_material");
 
         Reading(File file)
@@ -58,14 +60,67 @@ public class ReaderObj extends FilePersistenceElement
                 return;
             }
             object.useFirstMaterialOf(materials);
+            /// OWN: handed to `group` when it has vertices, else released in this method.
             TriangleMesh mesh = object.build(positions, normals,
                 textureCoordinates);
             if ( mesh.getNumVertices() > 0 ) {
                 group.addMesh(mesh);
             }
         }
+
+        File getFile()
+        {
+            return file;
+        }
+
+        List<Vector3Dd> getPositions()
+        {
+            return positions;
+        }
+
+        List<Vector3Dd> getNormals()
+        {
+            return normals;
+        }
+
+        List<Vector3Dd> getTextureCoordinates()
+        {
+            return textureCoordinates;
+        }
+
+        Map<String, RGBAImageUncompressed> getTextures()
+        {
+            return textures;
+        }
+
+        /// BORROW (return): attribute `group`.
+        TriangleMeshGroup getGroup()
+        {
+            return group;
+        }
+
+        _ReaderObjMaterialLibrary getMaterials()
+        {
+            return materials;
+        }
+
+        void setMaterials(_ReaderObjMaterialLibrary materials)
+        {
+            this.materials = materials;
+        }
+
+        _ReaderObjMeshBuilder getObject()
+        {
+            return object;
+        }
+
+        void setObject(_ReaderObjMeshBuilder object)
+        {
+            this.object = object;
+        }
     }
 
+    /// OWN (return): new group; the caller holds it or gives it to a body.
     private static TriangleMeshGroup read(File file) throws IOException
     {
         Reading reading = new Reading(file);
@@ -79,7 +134,7 @@ public class ReaderObj extends FilePersistenceElement
             }
         }
         reading.endObject();
-        return reading.group;
+        return reading.getGroup();
     }
 
     private static void readLine(Reading reading, List<String> tokens,
@@ -87,13 +142,13 @@ public class ReaderObj extends FilePersistenceElement
     {
         switch ( tokens.get(0) ) {
             case "v":
-                reading.positions.add(vector(tokens, 3, line));
+                reading.getPositions().add(vector(tokens, 3, line));
                 break;
             case "vn":
-                reading.normals.add(vector(tokens, 3, line));
+                reading.getNormals().add(vector(tokens, 3, line));
                 break;
             case "vt":
-                reading.textureCoordinates.add(vector(tokens, 2, line));
+                reading.getTextureCoordinates().add(vector(tokens, 2, line));
                 break;
             case "f":
                 List<_ReaderObjVertex> corners =
@@ -101,30 +156,30 @@ public class ReaderObj extends FilePersistenceElement
                 for ( String token : tokens.subList(1, tokens.size()) ) {
                     corners.add(_ReaderObjVertex.parse(token));
                 }
-                reading.object.addPolygon(corners);
+                reading.getObject().addPolygon(corners);
                 break;
             case "mtllib":
-                reading.materials = _ReaderObjMaterialLibrary.read(
-                    sibling(reading.file, argument(tokens, line)));
+                reading.setMaterials(_ReaderObjMaterialLibrary.read(
+                    sibling(reading.getFile(), argument(tokens, line))));
                 break;
             case "usemtl":
-                reading.object.useMaterial(
-                    reading.materials.get(argument(tokens, line)));
+                reading.getObject().useMaterial(
+                    reading.getMaterials().get(argument(tokens, line)));
                 break;
             case "usemap":
-                reading.object.useTexture(
+                reading.getObject().useTexture(
                     texture(reading, argument(tokens, line)));
                 break;
             case "o": case "g":
                 String name = tokens.size() > 1 ? tokens.get(1) :
-                    reading.object.getName();
-                if ( reading.positions.isEmpty() ) {
+                    reading.getObject().getName();
+                if ( reading.getPositions().isEmpty() ) {
                     // Before the first position, the object only gets a name
-                    reading.object.setName(name);
+                    reading.getObject().setName(name);
                 }
                 else {
                     reading.endObject();
-                    reading.object = new _ReaderObjMeshBuilder(name);
+                    reading.setObject(new _ReaderObjMeshBuilder(name));
                 }
                 break;
             default:
@@ -144,22 +199,24 @@ public class ReaderObj extends FilePersistenceElement
     The texture of a file beside the OBJ file, read once; null for
     `(null)` and for files that cannot be read.
     */
+    /// BORROW (return): image of the OBJ read, owned at its end by the mesh group; may be null.
     private static RGBAImageUncompressed texture(Reading reading, String name)
     {
-        if ( !reading.textures.containsKey(name) ) {
+        if ( !reading.getTextures().containsKey(name) ) {
+            /// OWN: handed to list `textures`.
             RGBAImageUncompressed texture = null;
             if ( !name.equals("(null)") ) {
                 try {
                     texture = ImagePersistence.importRGBA(
-                        sibling(reading.file, name));
+                        sibling(reading.getFile(), name));
                 }
                 catch ( Exception e ) {
                     texture = null;
                 }
             }
-            reading.textures.put(name, texture);
+            reading.getTextures().put(name, texture);
         }
-        return reading.textures.get(name);
+        return reading.getTextures().get(name);
     }
 
     private static File sibling(File file, String name)
@@ -197,11 +254,12 @@ public class ReaderObj extends FilePersistenceElement
     @throws IOException when the file cannot be read, or a line has fewer
     numbers than its keyword needs or a malformed number
     */
+    /// BORROW: `inoutSimpleSceneRef`: valid during the call.
     public static void
-    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
+    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleSceneRef)
         throws Exception
     {
-        inoutSimpleScene.getSimpleBodies().add(_ImportedBody.create(
+        inoutSimpleSceneRef.getSimpleBodies().add(_ImportedBody.create(
             read(inSceneFileFd), _ImportedBody.defaultMaterial(false)));
     }
 }

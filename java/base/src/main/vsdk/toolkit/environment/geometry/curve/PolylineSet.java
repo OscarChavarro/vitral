@@ -93,11 +93,12 @@ public class PolylineSet extends Curve implements _RayPickVolumes {
         return (int)segmentStarts.size();
     }
 
+    /// BORROW: `startRef`, `endRef`: valid during the call.
     @Override
-    public boolean pickInterval(int index, Ray ray, double[] start, double[] end)
+    public boolean pickInterval(int index, Ray ray, double[] startRef, double[] endRef)
     {
         return _RayPickIntervals.capsule(ray, points.get(segmentStarts.get(index)),
-            points.get(segmentEnds.get(index)), pickRadius, start, end);
+            points.get(segmentEnds.get(index)), pickRadius, startRef, endRef);
     }
 
     @Override
@@ -203,20 +204,22 @@ public class PolylineSet extends Curve implements _RayPickVolumes {
         return valid;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         RayHit local = new RayHit();
         return queryFirstHit(inRay,
             new RayCrossingQuery(VSDK.EPSILON, Double.POSITIVE_INFINITY),
-            outHit != null ? outHit : local) == RayFirstHitStatus.Hit;
+            outHitRef != null ? outHitRef : local) == RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray inRay, double inT, RayHit outHit)
+    public void doExtraInformation(Ray inRay, double inT, RayHit outHitRef)
     {
-        if ( outHit != null ) {
-            queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHit);
+        if ( outHitRef != null ) {
+            queryFirstHit(inRay, new RayCrossingQuery(inT, inT), outHitRef);
         }
     }
 
@@ -226,16 +229,18 @@ public class PolylineSet extends Curve implements _RayPickVolumes {
         return emitPickCrossings(this, ray, query, sink);
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit result, RayBoundary boundary)
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit resultRef, RayBoundary boundaryRef)
     {
-        return queryPickFirstHit(this, ray, query, result, boundary);
+        return queryPickFirstHit(this, ray, query, resultRef, boundaryRef);
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit)
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef)
     {
-        return queryPickSurfaceDetail(this, ray, boundary, hit);
+        return queryPickSurfaceDetail(this, ray, boundary, hitRef);
     }
 
     @Override
@@ -246,9 +251,11 @@ public class PolylineSet extends Curve implements _RayPickVolumes {
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double[] m = new double[6];
         m[0] = minimum.x();
         m[1] = minimum.y();
@@ -259,15 +266,18 @@ public class PolylineSet extends Curve implements _RayPickVolumes {
         return m;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry()
     {
         return new PolylineSet(points, polylines, colors, colorPerVertex, pickRadius);
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Calligraphic3DBuffer exportToCalligraphic3DBuffer()
     {
+        /// OWN: returned to the caller.
         Calligraphic3DBuffer lines = new Calligraphic3DBuffer();
         for ( int i = 0; i < getSegmentCount(); i++ ) {
             if ( segmentStarts.get(i).intValue() != segmentEnds.get(i).intValue() ) {
@@ -281,11 +291,13 @@ public class PolylineSet extends Curve implements _RayPickVolumes {
     @return the wire boundary representation (see the class), owned by the
     caller, or nullptr when the set is not valid
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
         if ( !valid ) {
             return null;
         }
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
         int vertexId = 0;
         int faceId = 0;

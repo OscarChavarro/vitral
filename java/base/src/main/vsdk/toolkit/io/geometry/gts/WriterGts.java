@@ -14,15 +14,65 @@ import vsdk.toolkit.io.FilePersistenceElement;
 
 class _WriterGtsEdge extends FilePersistenceElement
 {
-    public int from;
-    public int to;
+    private int from;
+    private int to;
+
+    public int getFrom()
+    {
+        return from;
+    }
+
+    public void setFrom(int from)
+    {
+        this.from = from;
+    }
+
+    public int getTo()
+    {
+        return to;
+    }
+
+    public void setTo(int to)
+    {
+        this.to = to;
+    }
 }
 
 class _WriterGtsTriangle extends FilePersistenceElement
 {
-    public int point0;
-    public int point1;
-    public int point2;
+    private int point0;
+    private int point1;
+    private int point2;
+
+    public int getPoint0()
+    {
+        return point0;
+    }
+
+    public void setPoint0(int point0)
+    {
+        this.point0 = point0;
+    }
+
+    public int getPoint1()
+    {
+        return point1;
+    }
+
+    public void setPoint1(int point1)
+    {
+        this.point1 = point1;
+    }
+
+    public int getPoint2()
+    {
+        return point2;
+    }
+
+    public void setPoint2(int point2)
+    {
+        this.point2 = point2;
+    }
 }
 
 public class WriterGts extends FilePersistenceElement {
@@ -35,26 +85,27 @@ public class WriterGts extends FilePersistenceElement {
 
         for ( i = 0; i < edges.size(); i++ ) {
             e = edges.get(i);
-            if ( (e.from == from && e.to == to) ||
-                 (e.from == to && e.to == from) ) {
+            if ( (e.getFrom() == from && e.getTo() == to) ||
+                 (e.getFrom() == to && e.getTo() == from) ) {
                 return i;
             }
         }
 
         i = edges.size();
         e = new _WriterGtsEdge();
-        e.from = from;
-        e.to = to;
+        e.setFrom(from);
+        e.setTo(to);
         edges.add(e);
         return i;
     }
 
+    /// BORROW: `meshRef`: valid during the call.
     private static long
-    exportMesh(OutputStream inOutputStream, TriangleMesh mesh, long offset)
+    exportMesh(OutputStream inOutputStream, TriangleMesh meshRef, long offset)
         throws Exception
     {
-        int nv = mesh.getNumVertices();
-        int nt = mesh.getNumTriangles();
+        int nv = meshRef.getNumVertices();
+        int nt = meshRef.getNumTriangles();
         ArrayList<_WriterGtsEdge> edges;
         ArrayList<_WriterGtsTriangle> triangles;
         edges = new ArrayList<_WriterGtsEdge>();
@@ -64,12 +115,12 @@ public class WriterGts extends FilePersistenceElement {
         int i;
 
         //- Compute edges -------------------------------------------------
-        int t[] = mesh.getTriangleIndexes();
+        int t[] = meshRef.getTriangleIndexes();
         for ( i = 0; i < nt; i++ ) {
             tt = new _WriterGtsTriangle();
-            tt.point0 = addEdge(edges, t[3*i], t[3*i+1]);
-            tt.point1 = addEdge(edges, t[3*i+1], t[3*i+2]);
-            tt.point2 = addEdge(edges, t[3*i+2], t[3*i]);
+            tt.setPoint0(addEdge(edges, t[3*i], t[3*i+1]));
+            tt.setPoint1(addEdge(edges, t[3*i+1], t[3*i+2]));
+            tt.setPoint2(addEdge(edges, t[3*i+2], t[3*i]));
             triangles.add(tt);
         }
 
@@ -77,7 +128,7 @@ public class WriterGts extends FilePersistenceElement {
         writeAsciiLine(inOutputStream, "" + nv + " " + edges.size() + " " + triangles.size() + " GtsSurface GtsFace GtsEdge GtsVertex");
 
         //- Write vertices ------------------------------------------------
-        double v[] = mesh.getVertexPositions();
+        double v[] = meshRef.getVertexPositions();
         for ( i = 0; i < nv; i++ ) {
             writeAsciiLine(inOutputStream, "" + v[3*i] + " " +
                 v[3*i+1] + " " + v[3*i+2]);
@@ -86,46 +137,49 @@ public class WriterGts extends FilePersistenceElement {
         //- Write edges ---------------------------------------------------
         for ( i = 0; i < edges.size(); i++ ) {
             e = edges.get(i);
-            writeAsciiLine(inOutputStream, "" + (e.from+1) + " " + (e.to+1));
+            writeAsciiLine(inOutputStream, "" + (e.getFrom()+1) + " " + (e.getTo()+1));
         }
 
         //- Write triangles -----------------------------------------------
         for ( i = 0; i < triangles.size(); i++ ) {
             tt = triangles.get(i);
-            writeAsciiLine(inOutputStream, "" + (tt.point0+1) + " " + (tt.point1+1) + " " + (tt.point2+1));
+            writeAsciiLine(inOutputStream, "" + (tt.getPoint0()+1) + " " + (tt.getPoint1()+1) + " " + (tt.getPoint2()+1));
         }
 
         return offset + nv;
     }
 
+    /// BORROW: `inSceneRef`: valid during the call.
     public static void
-    exportEnvironment(OutputStream inOutputStream, SimpleScene inScene)
+    exportEnvironment(OutputStream inOutputStream, SimpleScene inSceneRef)
         throws Exception
     {
         //-----------------------------------------------------------------
         ArrayList<SimpleBody> objs;
-        Geometry g;
-        TriangleMesh mesh;
+        /// BORROW: geometry of an element of `objs`; valid in this method.
+        Geometry gRef;
+        /// BORROW: `gRef` or its internal mesh; null for other geometries; valid in this method.
+        TriangleMesh meshRef;
 
-        objs = inScene.getSimpleBodies();
+        objs = inSceneRef.getSimpleBodies();
         long baseVertexStart = 0;
 
         int i;
         for ( i = 0; i < objs.size(); i++ ) {
 
             //-----------------------------------------------------------------
-            g = objs.get(i).getGeometry();
-            mesh = null;
-            if ( g instanceof FunctionalExplicitSurface ) {
-                mesh = ((FunctionalExplicitSurface)g).getInternalTriangleMesh();
+            gRef = objs.get(i).getGeometry();
+            meshRef = null;
+            if ( gRef instanceof FunctionalExplicitSurface ) {
+                meshRef = ((FunctionalExplicitSurface)gRef).getInternalTriangleMesh();
             }
-            else if ( g instanceof TriangleMesh ) {
-                mesh = (TriangleMesh)g;
+            else if ( gRef instanceof TriangleMesh ) {
+                meshRef = (TriangleMesh)gRef;
             }
 
             //-----------------------------------------------------------------
-            if ( mesh != null ) {
-                baseVertexStart += exportMesh(inOutputStream, mesh, baseVertexStart);
+            if ( meshRef != null ) {
+                baseVertexStart += exportMesh(inOutputStream, meshRef, baseVertexStart);
             }
         }
     }

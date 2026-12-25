@@ -6,6 +6,7 @@ import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 import vsdk.toolkit.environment.geometry.surface.TriangleMesh;
 
 public class ReaderPlyResult {
+    /// OWN: part of this object; released with it.
     private TriangleMesh triangleMesh;
     private ArrayList<Vector3Dd> pointCloud;
 
@@ -14,10 +15,13 @@ public class ReaderPlyResult {
         pointCloud = new ArrayList<Vector3Dd>();
     }
 
+    /// BORROW (return): attribute of this object, or null; valid while it lives or until detached.
     public TriangleMesh getTriangleMesh() {
         return triangleMesh;
     }
 
+    /// OWN: `value`: ownership passes to this object; released with it unless detached; may be
+    /// null.
     public void setTriangleMesh(TriangleMesh value) {
         triangleMesh = value;
     }

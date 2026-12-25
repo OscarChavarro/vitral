@@ -15,20 +15,22 @@ public class RayGizmoInteractionTechniques {
     private static final double ORIGIN_STEP = 0.1;
     private static final double ANGLE_STEP_DEGREES = 5.0;
 
-    private final RayGizmo gizmo;
+    /// BORROW: gizmo of the caller, may be null; must outlive this object.
+    private final RayGizmo gizmoRef;
     private final int[] activationKeys;
     private boolean active;
     private Vector3Dd origin;
     private double yawInDegrees;
     private double pitchInDegrees;
 
-    public RayGizmoInteractionTechniques(RayGizmo gizmo, int... activationKeys) {
-        this.gizmo = gizmo;
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner).
+    public RayGizmoInteractionTechniques(RayGizmo gizmoRef, int... activationKeys) {
+        this.gizmoRef = gizmoRef;
         this.activationKeys = activationKeys != null ? activationKeys.clone() : new int[0];
         Ray ray = currentRay();
         origin = ray.getOrigin();
         updateAnglesFromDirection(ray.getDirection());
-        active = gizmo.isVisible();
+        active = gizmoRef.isVisible();
         updateInputGizmo();
     }
 
@@ -38,23 +40,24 @@ public class RayGizmoInteractionTechniques {
 
     public void setActive(boolean active) {
         this.active = active;
-        gizmo.setVisible(active);
-        gizmo.setDisableAfterElapsedSeconds(active ?
+        gizmoRef.setVisible(active);
+        gizmoRef.setDisableAfterElapsedSeconds(active ?
             Double.POSITIVE_INFINITY : RayGizmo.DEFAULT_DISABLE_TIME);
         if ( active ) {
             applyRay();
         }
     }
 
+    /// BORROW (return): result of `RayGizmo.getInputGizmo`.
     public InputGizmo getInputGizmo() {
-        return gizmo.getInputGizmo();
+        return gizmoRef.getInputGizmo();
     }
 
     public boolean processKeyPressedEvent(KeyEvent event) {
         if ( event == null ) {
             return false;
         }
-        active = gizmo.isVisible();
+        active = gizmoRef.isVisible();
         if ( isActivationKey(event) || event.getKeycode() == KeyEvent.KEY_NUM5 ) {
             setActive(!active);
             return true;
@@ -79,15 +82,16 @@ public class RayGizmoInteractionTechniques {
         return false;
     }
 
-    public void setRay(Ray ray) {
-        if ( ray == null ) {
+    /// BORROW: `rayRef`: valid during the call.
+    public void setRay(Ray rayRef) {
+        if ( rayRef == null ) {
             return;
         }
-        origin = ray.getOrigin();
-        updateAnglesFromDirection(ray.getDirection());
+        origin = rayRef.getOrigin();
+        updateAnglesFromDirection(rayRef.getDirection());
         updateInputGizmo();
-        gizmo.setRollIndicatorEnabled(false);
-        gizmo.setRay(ray, 0.0);
+        gizmoRef.setRollIndicatorEnabled(false);
+        gizmoRef.setRay(rayRef, 0.0);
     }
 
     private boolean processNumericPadCommand(KeyEvent event) {
@@ -125,10 +129,10 @@ public class RayGizmoInteractionTechniques {
             clampPitch();
             return true;
           case KeyEvent.KEY_NUM9:
-            gizmo.setMaxNumOfReflections(gizmo.getMaxNumOfReflections() + 1);
+            gizmoRef.setMaxNumOfReflections(gizmoRef.getMaxNumOfReflections() + 1);
             return true;
           case KeyEvent.KEY_NUM3:
-            gizmo.setMaxNumOfReflections(gizmo.getMaxNumOfReflections() - 1);
+            gizmoRef.setMaxNumOfReflections(gizmoRef.getMaxNumOfReflections() - 1);
             return true;
           default:
             return false;
@@ -145,13 +149,13 @@ public class RayGizmoInteractionTechniques {
     }
 
     private Ray currentRay() {
-        return new Ray(gizmo.getPosition(), gizmo.getDirection());
+        return new Ray(gizmoRef.getPosition(), gizmoRef.getDirection());
     }
 
     private void applyRay() {
         updateInputGizmo();
-        gizmo.setRollIndicatorEnabled(false);
-        gizmo.setRay(new Ray(origin, direction()), 0.0);
+        gizmoRef.setRollIndicatorEnabled(false);
+        gizmoRef.setRay(new Ray(origin, direction()), 0.0);
     }
 
     private void applyInputGizmoValues() {

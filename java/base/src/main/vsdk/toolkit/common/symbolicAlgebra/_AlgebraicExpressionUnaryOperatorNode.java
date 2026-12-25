@@ -5,17 +5,22 @@ public class _AlgebraicExpressionUnaryOperatorNode extends _AlgebraicExpressionN
 {
     @Serial private static final long serialVersionUID = 20071014L;
 
-    private AlgebraicExpression parent;
+    /// BORROW: expression that owns the tree of this node, and outlives it.
+    private AlgebraicExpression parentRef;
     private String operatorName;
+    /// OWN: part of this object; released with it, or in
+    /// `_AlgebraicExpressionUnaryOperatorNode.setOperand`.
     private _AlgebraicExpressionNode operand;
 
-    public _AlgebraicExpressionUnaryOperatorNode(AlgebraicExpression parent, String operatorName)
+    /// BORROW: `parentRef`: expression that owns the tree of this node, and outlives it.
+    public _AlgebraicExpressionUnaryOperatorNode(AlgebraicExpression parentRef, String operatorName)
     {
-        this.parent = parent;
+        this.parentRef = parentRef;
         this.operatorName = operatorName;
         operand = null;
     }
 
+    /// OWN: `operand`: ownership passes to this node; released with it, or when it is replaced.
     public void setOperand(_AlgebraicExpressionNode operand)
     {
         this.operand = operand;

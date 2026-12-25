@@ -24,21 +24,24 @@ public abstract class Curve extends Geometry {
     @param r
     @return always if false
     */
+    /// BORROW (return): always null.
     public Ray doIntersectionFirstHit(Ray r)
     {
         return null;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
-        Ray hit = doIntersectionFirstHit(inRay);
-        if ( hit == null ) {
+        /// BORROW: result of `Curve.doIntersectionFirstHit`; valid in this method.
+        Ray hitRef = doIntersectionFirstHit(inRay);
+        if ( hitRef == null ) {
             return false;
         }
-        if ( outHit != null ) {
-            outHit.setRay(hit);
-            doExtraInformation(hit, hit.getT(), outHit);
+        if ( outHitRef != null ) {
+            outHitRef.setRay(hitRef);
+            doExtraInformation(hitRef, hitRef.getT(), outHitRef);
         }
         return true;
     }
@@ -48,11 +51,12 @@ public abstract class Curve extends Geometry {
     Geometry.doExtraInformation.
     @param inRay
     @param intT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double intT, 
-                                      RayHit outData)
+                                      RayHit outDataRef)
     {
         
     }
@@ -64,5 +68,6 @@ public abstract class Curve extends Geometry {
     and to remove their hidden parts (see `HiddenLineRenderer`).
     @return a new buffer with the segments approximating the curve
     */
+    /// OWN (return): new object; the caller holds it.
     public abstract Calligraphic3DBuffer exportToCalligraphic3DBuffer();
 }

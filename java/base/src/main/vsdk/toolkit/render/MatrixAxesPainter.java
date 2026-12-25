@@ -23,27 +23,29 @@ public final class MatrixAxesPainter
 
     /**
     Adds the segments of the x, y and z axes, in that order.
-    @param out sink receiving the segments
+    @param outRef sink receiving the segments
     @param a the matrix
     */
-    public static void paint(GizmoPrimitiveSink out, Matrix4x4d a)
+    /// BORROW: `outRef`: valid during the call.
+    public static void paint(GizmoPrimitiveSink outRef, Matrix4x4d a)
     {
-        if ( out == null || a == null ) {
+        if ( outRef == null || a == null ) {
             return;
         }
         Vector3Dd origin = new Vector3Dd(a.get(0, 3), a.get(1, 3), a.get(2, 3));
 
-        addAxis(out, a, origin, 0, X_COLOR);
-        addAxis(out, a, origin, 1, Y_COLOR);
-        addAxis(out, a, origin, 2, Z_COLOR);
+        addAxis(outRef, a, origin, 0, X_COLOR);
+        addAxis(outRef, a, origin, 1, Y_COLOR);
+        addAxis(outRef, a, origin, 2, Z_COLOR);
     }
 
-    private static void addAxis(GizmoPrimitiveSink out, Matrix4x4d a,
+    /// BORROW: `outRef`: valid during the call.
+    private static void addAxis(GizmoPrimitiveSink outRef, Matrix4x4d a,
                                 Vector3Dd origin, int column, ColorRgb color)
     {
         Vector3Dd end = new Vector3Dd(origin.x() + a.get(0, column),
             origin.y() + a.get(1, column), origin.z() + a.get(2, column));
 
-        out.addSegment(origin, end, color, 1.0, 0.0);
+        outRef.addSegment(origin, end, color, 1.0, 0.0);
     }
 }

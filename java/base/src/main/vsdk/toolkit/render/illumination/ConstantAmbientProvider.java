@@ -29,11 +29,12 @@ public class ConstantAmbientProvider extends IndirectIlluminationProvider {
         double g = 0.0;
         double b = 0.0;
         for ( int i = 0; i < lights.size(); i++ ) {
-            Light light = lights.get(i);
-            if ( light == null || !light.isAmbient() ) {
+            /// BORROW: element of `lights`; valid in this method.
+            Light lightRef = lights.get(i);
+            if ( lightRef == null || !lightRef.isAmbient() ) {
                 continue;
             }
-            ColorRgb emission = light.getEmission();
+            ColorRgb emission = lightRef.getEmission();
             r += emission.r();
             g += emission.g();
             b += emission.b();
@@ -59,6 +60,7 @@ public class ConstantAmbientProvider extends IndirectIlluminationProvider {
         return "constantAmbient";
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public IndirectIlluminationProvider copy()
     {

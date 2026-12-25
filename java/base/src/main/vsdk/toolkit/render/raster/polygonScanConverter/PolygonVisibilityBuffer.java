@@ -15,6 +15,7 @@ from the client to this package.
 public class PolygonVisibilityBuffer<Sample> {
     private final PolygonRasterContext context;
     private final Sample background;
+    /// OWN: part of this object; released with it.
     private final Sample[] samples;
 
     public PolygonVisibilityBuffer(int width, int height, Sample backgroundValue) {
@@ -43,31 +44,34 @@ public class PolygonVisibilityBuffer<Sample> {
     public void
     clear() {
         final RasterRectangle2D viewport = getViewport();
-        final long[] depth = context.getDepthBuffer();
+        /// BORROW: result of `PolygonRasterContext.getDepthBuffer`; valid in this method.
+        final long[] depthRef = context.getDepthBuffer();
         for ( int y = viewport.getMinY(); y <= viewport.getMaxY(); y++ ) {
             final int firstSample = y * getWidth() + viewport.getMinX();
             final int endSample = firstSample + getViewportWidth();
             for ( int i = firstSample; i < endSample; i++ ) {
                 samples[i] = background;
             }
-            if ( depth != null ) {
+            if ( depthRef != null ) {
                 for ( int i = firstSample; i < endSample; i++ ) {
-                    depth[i] = PolygonScanConverter.MAXIMUM_DEPTH;
+                    depthRef[i] = PolygonScanConverter.MAXIMUM_DEPTH;
                 }
             }
         }
     }
 
+    /// BORROW: `verticesRef`: valid during the call.
     public void
-    drawPolygon(int numberOfVertices, Vector3Dd[] vertices, Sample value) {
-        final ScreenPolygon polygon = context.projectPolygon(numberOfVertices, vertices);
+    drawPolygon(int numberOfVertices, Vector3Dd[] verticesRef, Sample value) {
+        final ScreenPolygon polygon = context.projectPolygon(numberOfVertices, verticesRef);
         if ( polygon.getNumberOfVertices() == 0 ) {
             return;
         }
 
-        final long[] depth = context.getDepthBuffer();
-        if ( depth != null ) {
-            PolygonScanConverter.scanZ(samples, depth, getWidth(), value, polygon, getViewport());
+        /// BORROW: result of `PolygonRasterContext.getDepthBuffer`; valid in this method.
+        final long[] depthRef = context.getDepthBuffer();
+        if ( depthRef != null ) {
+            PolygonScanConverter.scanZ(samples, depthRef, getWidth(), value, polygon, getViewport());
         } else {
             PolygonScanConverter.scanFlat(samples, getWidth(), value, polygon, getViewport());
         }

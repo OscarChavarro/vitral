@@ -21,6 +21,7 @@ public interface LabelImageProvider
     @param fontSize the size of the font, in pixels
     @return an image with the text on transparent background
     */
+    /// OWN (return): new image, or null; the caller holds it.
     RGBAImageUncompressed createLabelImage(String text, ColorRgb color,
                                            int fontSize);
 
@@ -29,6 +30,7 @@ public interface LabelImageProvider
     @param color the color of the text
     @return an image with the text with the default font size
     */
+    /// OWN (return): new image, or null; the caller holds it.
     default RGBAImageUncompressed createLabelImage(String text, ColorRgb color)
     {
         return createLabelImage(text, color, DEFAULT_FONT_SIZE);

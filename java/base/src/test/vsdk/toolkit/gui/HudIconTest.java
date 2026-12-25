@@ -46,9 +46,9 @@ class HudIconTest
     private static String color(RGBImageUncompressed image, int x, int y)
     {
         RGBPixel p = image.getPixel(x, y);
-        return VSDK.signedByte2unsignedInteger(p.r) + "," +
-            VSDK.signedByte2unsignedInteger(p.g) + "," +
-            VSDK.signedByte2unsignedInteger(p.b);
+        return VSDK.signedByte2unsignedInteger(p.getR()) + "," +
+            VSDK.signedByte2unsignedInteger(p.getG()) + "," +
+            VSDK.signedByte2unsignedInteger(p.getB());
     }
 
     /**

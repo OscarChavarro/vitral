@@ -59,12 +59,14 @@ public class Md2Persistence
     @return false when the file is not an MD2 file of version 8
     @throws IOException when the file cannot be read or ends before its data
     */
+    /// BORROW: `outMd2MeshRef`: valid during the call.
     public final boolean read(String inFileName, String inTexture,
-        Md2Mesh outMd2Mesh) throws IOException
+        Md2Mesh outMd2MeshRef) throws IOException
     {
+        /// OWN: `source`: used only in this method; released at its end.
         try ( PersistenceElement source =
             new FilePersistenceElement(new File(inFileName)) ) {
-            return read(source, loadImagefile(inTexture), outMd2Mesh);
+            return read(source, loadImagefile(inTexture), outMd2MeshRef);
         }
         catch ( EOFException e ) {
             throw new IOException("MD2 file \"" + inFileName +
@@ -78,20 +80,23 @@ public class Md2Persistence
     @return false when the data are not an MD2 file of version 8
     @throws java.io.EOFException when the data end before the model
     */
-    public final boolean read(PersistenceElement source, Image skin,
-        Md2Mesh outMd2Mesh) throws IOException
+    /// BORROW: `sourceRef`, `outMd2MeshRef`: valid during the call.
+    /// OWN: `skin`: kept as first skin of the mesh, which holds it, only when the result is true;
+    /// else it stays with the caller.
+    public final boolean read(PersistenceElement sourceRef, Image skin,
+        Md2Mesh outMd2MeshRef) throws IOException
     {
-        source.seek(0);
-        if ( !readHeader(source, outMd2Mesh) ) {
+        sourceRef.seek(0);
+        if ( !readHeader(sourceRef, outMd2MeshRef) ) {
             return false;
         }
-        readSkinNames(source, outMd2Mesh);
-        readTexCoords(source, outMd2Mesh);
-        readTriangles(source, outMd2Mesh);
-        readFrames(source, outMd2Mesh);
-        readGlCommands(source, outMd2Mesh);
-        outMd2Mesh.setSkins(new Image[Math.max(outMd2Mesh.getNumSkins(), 1)]);
-        outMd2Mesh.getSkins()[0] = skin;
+        readSkinNames(sourceRef, outMd2MeshRef);
+        readTexCoords(sourceRef, outMd2MeshRef);
+        readTriangles(sourceRef, outMd2MeshRef);
+        readFrames(sourceRef, outMd2MeshRef);
+        readGlCommands(sourceRef, outMd2MeshRef);
+        outMd2MeshRef.setSkins(new Image[Math.max(outMd2MeshRef.getNumSkins(), 1)]);
+        outMd2MeshRef.getSkins()[0] = skin;
         return true;
     }
 
@@ -99,92 +104,108 @@ public class Md2Persistence
     Reads the model as `read(String, String, Md2Mesh)` does, and corrects
     the gamma of its skin.
     */
+    /// BORROW: `outMd2MeshRef`: valid during the call.
     public final boolean read(String inFileName, String inTexture,
-        Md2Mesh outMd2Mesh, double gammaCorrection) throws IOException
+        Md2Mesh outMd2MeshRef, double gammaCorrection) throws IOException
     {
-        if ( !read(inFileName, inTexture, outMd2Mesh) ) {
+        if ( !read(inFileName, inTexture, outMd2MeshRef) ) {
             return false;
         }
-        if ( outMd2Mesh.getSkins()[0] instanceof RGBImageUncompressed ) {
+        if ( outMd2MeshRef.getSkins()[0] instanceof RGBImageUncompressed ) {
             ImageProcessing.gammaCorrection(
-                (RGBImageUncompressed)outMd2Mesh.getSkins()[0], gammaCorrection);
+                (RGBImageUncompressed)outMd2MeshRef.getSkins()[0], gammaCorrection);
         }
         return true;
     }
 
     /** False when the data are not an MD2 file of version 8. */
-    private static boolean readHeader(PersistenceElement data, Md2Mesh mesh)
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static boolean readHeader(PersistenceElement dataRef, Md2Mesh meshRef)
         throws IOException
     {
-        try ( PersistenceLabel label = data.startLabel(Md2Mesh.class,
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(Md2Mesh.class,
             "header") ) {
-            return readHeaderFields(data, mesh);
+            return readHeaderFields(dataRef, meshRef);
         }
     }
 
-    private static boolean readHeaderFields(PersistenceElement data,
-        Md2Mesh mesh) throws IOException
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static boolean readHeaderFields(PersistenceElement dataRef,
+        Md2Mesh meshRef) throws IOException
     {
-        mesh.setIdent(data.readInt32LE());
-        mesh.setVersion(data.readInt32LE());
-        if ( mesh.getIdent() != MD2_IDENT || mesh.getVersion() != MD2_VERSION ) {
+        meshRef.setIdent(dataRef.readInt32LE());
+        meshRef.setVersion(dataRef.readInt32LE());
+        if ( meshRef.getIdent() != MD2_IDENT || meshRef.getVersion() != MD2_VERSION ) {
             return false;
         }
-        mesh.setSkinWidth(data.readInt32LE());
-        mesh.setSkinHeight(data.readInt32LE());
-        mesh.setFrameSize(data.readInt32LE());
-        mesh.setNumSkins(data.readInt32LE());
-        mesh.setNumVertices(data.readInt32LE());
-        mesh.setNumTexCoords(data.readInt32LE());
-        mesh.setNumTriangles(data.readInt32LE());
-        mesh.setNumGlCommands(data.readInt32LE());
-        mesh.setNumFrames(data.readInt32LE());
-        mesh.setOffsetSkins(data.readInt32LE());
-        mesh.setOffsetTexCoords(data.readInt32LE());
-        mesh.setOffsetTriangles(data.readInt32LE());
-        mesh.setOffsetFrames(data.readInt32LE());
-        mesh.setOffsetGlCommands(data.readInt32LE());
-        mesh.setOffsetEnd(data.readInt32LE());
+        meshRef.setSkinWidth(dataRef.readInt32LE());
+        meshRef.setSkinHeight(dataRef.readInt32LE());
+        meshRef.setFrameSize(dataRef.readInt32LE());
+        meshRef.setNumSkins(dataRef.readInt32LE());
+        meshRef.setNumVertices(dataRef.readInt32LE());
+        meshRef.setNumTexCoords(dataRef.readInt32LE());
+        meshRef.setNumTriangles(dataRef.readInt32LE());
+        meshRef.setNumGlCommands(dataRef.readInt32LE());
+        meshRef.setNumFrames(dataRef.readInt32LE());
+        meshRef.setOffsetSkins(dataRef.readInt32LE());
+        meshRef.setOffsetTexCoords(dataRef.readInt32LE());
+        meshRef.setOffsetTriangles(dataRef.readInt32LE());
+        meshRef.setOffsetFrames(dataRef.readInt32LE());
+        meshRef.setOffsetGlCommands(dataRef.readInt32LE());
+        meshRef.setOffsetEnd(dataRef.readInt32LE());
         return true;
     }
 
     /** A name padded with zeros, without the padding. */
-    private static String readName(PersistenceElement data, int size,
+    /// BORROW: `dataRef`: valid during the call.
+    private static String readName(PersistenceElement dataRef, int size,
         String label) throws IOException
     {
-        try ( PersistenceLabel l = data.startLabel(String.class, label) ) {
-            return data.readFixedSizeAsciiString(size).trim();
+        /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which releases
+        /// it.
+        try ( PersistenceLabel lRef = dataRef.startLabel(String.class, label) ) {
+            return dataRef.readFixedSizeAsciiString(size).trim();
         }
     }
 
-    private static void readSkinNames(PersistenceElement data, Md2Mesh mesh)
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static void readSkinNames(PersistenceElement dataRef, Md2Mesh meshRef)
         throws IOException
     {
-        data.seek(mesh.getOffsetSkins());
-        try ( PersistenceLabel label = data.startLabel(String[].class,
+        dataRef.seek(meshRef.getOffsetSkins());
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(String[].class,
             "skinNames") ) {
-            for ( int i = 0; i < mesh.getNumSkins(); i++ ) {
-                mesh.getSkinNames().add(readName(data, SKIN_NAME_SIZE,
+            for ( int i = 0; i < meshRef.getNumSkins(); i++ ) {
+                meshRef.getSkinNames().add(readName(dataRef, SKIN_NAME_SIZE,
                     "skinName"));
             }
         }
     }
 
     /** Pixel positions in the skin, as fractions of its size. */
-    private static void readTexCoords(PersistenceElement data, Md2Mesh mesh)
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static void readTexCoords(PersistenceElement dataRef, Md2Mesh meshRef)
         throws IOException
     {
-        mesh.setTexCoords(new float[2 * mesh.getNumTexCoords()]);
-        data.seek(mesh.getOffsetTexCoords());
-        try ( PersistenceLabel label = data.startLabel(Vector2Dd[].class,
+        meshRef.setTexCoords(new float[2 * meshRef.getNumTexCoords()]);
+        dataRef.seek(meshRef.getOffsetTexCoords());
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(Vector2Dd[].class,
             "texCoords") ) {
-            for ( int i = 0; i < mesh.getNumTexCoords(); i++ ) {
-                try ( PersistenceLabel l = data.startLabel(Vector2Dd.class,
+            for ( int i = 0; i < meshRef.getNumTexCoords(); i++ ) {
+                /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which
+                /// releases it.
+                try ( PersistenceLabel lRef = dataRef.startLabel(Vector2Dd.class,
                     "texCoord") ) {
-                    mesh.getTexCoords()[2 * i] =
-                        data.readInt16LE() / (float)mesh.getSkinWidth();
-                    mesh.getTexCoords()[2 * i + 1] =
-                        data.readInt16LE() / (float)mesh.getSkinHeight();
+                    meshRef.getTexCoords()[2 * i] =
+                        dataRef.readInt16LE() / (float)meshRef.getSkinWidth();
+                    meshRef.getTexCoords()[2 * i + 1] =
+                        dataRef.readInt16LE() / (float)meshRef.getSkinHeight();
                 }
             }
         }
@@ -194,87 +215,108 @@ public class Md2Persistence
     Triangle i has its vertex indices in `triangles[2 * i]` and its texture
     coordinate indices in `triangles[2 * i + 1]`.
     */
-    private static void readTriangles(PersistenceElement data, Md2Mesh mesh)
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static void readTriangles(PersistenceElement dataRef, Md2Mesh meshRef)
         throws IOException
     {
-        mesh.setTriangles(new int[2 * mesh.getNumTriangles()][3]);
-        data.seek(mesh.getOffsetTriangles());
-        try ( PersistenceLabel label = data.startLabel(int[][].class,
+        meshRef.setTriangles(new int[2 * meshRef.getNumTriangles()][3]);
+        dataRef.seek(meshRef.getOffsetTriangles());
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(int[][].class,
             "triangles") ) {
-            for ( int i = 0; i < mesh.getNumTriangles(); i++ ) {
-                try ( PersistenceLabel l = data.startLabel(int[][].class,
+            for ( int i = 0; i < meshRef.getNumTriangles(); i++ ) {
+                /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which
+                /// releases it.
+                try ( PersistenceLabel lRef = dataRef.startLabel(int[][].class,
                     "triangle") ) {
-                    readIndices(data, mesh.getTriangles()[2 * i],
+                    readIndices(dataRef, meshRef.getTriangles()[2 * i],
                         "vertexIndices");
-                    readIndices(data, mesh.getTriangles()[2 * i + 1],
+                    readIndices(dataRef, meshRef.getTriangles()[2 * i + 1],
                         "texCoordIndices");
                 }
             }
         }
     }
 
-    private static void readIndices(PersistenceElement data, int[] indices,
+    /// BORROW: `dataRef`: valid during the call.
+    private static void readIndices(PersistenceElement dataRef, int[] indices,
         String label) throws IOException
     {
-        try ( PersistenceLabel l = data.startLabel(int[].class, label) ) {
+        /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which releases
+        /// it.
+        try ( PersistenceLabel lRef = dataRef.startLabel(int[].class, label) ) {
             for ( int j = 0; j < 3; j++ ) {
-                indices[j] = data.readUInt16LE();
+                indices[j] = dataRef.readUInt16LE();
             }
         }
     }
 
-    private static void readFrames(PersistenceElement data, Md2Mesh mesh)
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static void readFrames(PersistenceElement dataRef, Md2Mesh meshRef)
         throws IOException
     {
         float[] scale = new float[3];
         float[] translate = new float[3];
 
-        data.seek(mesh.getOffsetFrames());
-        try ( PersistenceLabel label = data.startLabel(FRAME_TYPE + "[]",
+        dataRef.seek(meshRef.getOffsetFrames());
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(FRAME_TYPE + "[]",
             "frames") ) {
-            for ( int i = 0; i < mesh.getNumFrames(); i++ ) {
-                try ( PersistenceLabel l = data.startLabel(FRAME_TYPE,
+            for ( int i = 0; i < meshRef.getNumFrames(); i++ ) {
+                /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which
+                /// releases it.
+                try ( PersistenceLabel lRef = dataRef.startLabel(FRAME_TYPE,
                     "frame") ) {
-                    readFrame(data, mesh, scale, translate);
+                    readFrame(dataRef, meshRef, scale, translate);
                 }
             }
         }
     }
 
-    private static void readVector(PersistenceElement data, float[] vector,
+    /// BORROW: `dataRef`, `vectorRef`: valid during the call.
+    private static void readVector(PersistenceElement dataRef, float[] vectorRef,
         String label) throws IOException
     {
-        try ( PersistenceLabel l = data.startLabel(Vector3Dd.class, label) ) {
+        /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which releases
+        /// it.
+        try ( PersistenceLabel lRef = dataRef.startLabel(Vector3Dd.class, label) ) {
             for ( int k = 0; k < 3; k++ ) {
-                vector[k] = data.readFloat32LE();
+                vectorRef[k] = dataRef.readFloat32LE();
             }
         }
     }
 
-    private static void readFrame(PersistenceElement data, Md2Mesh mesh,
-        float[] scale, float[] translate) throws IOException
+    /// BORROW: `dataRef`, `meshRef`, `scaleRef`, `translateRef`: valid during the call.
+    private static void readFrame(PersistenceElement dataRef, Md2Mesh meshRef,
+        float[] scaleRef, float[] translateRef) throws IOException
     {
-        float[] vertices = new float[3 * mesh.getNumVertices()];
-        short[] normalIndices = new short[mesh.getNumVertices()];
+        float[] vertices = new float[3 * meshRef.getNumVertices()];
+        short[] normalIndices = new short[meshRef.getNumVertices()];
 
-        readVector(data, scale, "scale");
-        readVector(data, translate, "translate");
-        mesh.getFrameNames().add(readName(data, FRAME_NAME_SIZE, "name"));
-        try ( PersistenceLabel label = data.startLabel(Vector3Dd[].class,
+        readVector(dataRef, scaleRef, "scale");
+        readVector(dataRef, translateRef, "translate");
+        meshRef.getFrameNames().add(readName(dataRef, FRAME_NAME_SIZE, "name"));
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(Vector3Dd[].class,
             "vertices") ) {
-            for ( int j = 0; j < mesh.getNumVertices(); j++ ) {
-                try ( PersistenceLabel l = data.startLabel(Vector3Dd.class,
+            for ( int j = 0; j < meshRef.getNumVertices(); j++ ) {
+                /// BORROW: `lRef`: label of the persistence element; valid until `endLabel`, which
+                /// releases it.
+                try ( PersistenceLabel lRef = dataRef.startLabel(Vector3Dd.class,
                     "vertex") ) {
                     for ( int k = 0; k < 3; k++ ) {
                         vertices[3 * j + k] =
-                            data.readUInt8() * scale[k] + translate[k];
+                            dataRef.readUInt8() * scaleRef[k] + translateRef[k];
                     }
-                    normalIndices[j] = (short)data.readUInt8();
+                    normalIndices[j] = (short)dataRef.readUInt8();
                 }
             }
         }
-        mesh.getFrameVertices().add(vertices);
-        mesh.getFrameNormalIndices().add(normalIndices);
+        meshRef.getFrameVertices().add(vertices);
+        meshRef.getFrameNormalIndices().add(normalIndices);
     }
 
     /**
@@ -282,13 +324,16 @@ public class Md2Persistence
     negative for a fan, followed by the texture coordinates and the index of
     each vertex. A count of zero ends the list.
     */
-    private static void readGlCommands(PersistenceElement data, Md2Mesh mesh)
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static void readGlCommands(PersistenceElement dataRef, Md2Mesh meshRef)
         throws IOException
     {
-        data.seek(mesh.getOffsetGlCommands());
-        try ( PersistenceLabel label = data.startLabel(GL_COMMAND_TYPE + "[]",
+        dataRef.seek(meshRef.getOffsetGlCommands());
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(GL_COMMAND_TYPE + "[]",
             "glCommands") ) {
-            while ( readGlCommand(data, mesh) ) {
+            while ( readGlCommand(dataRef, meshRef) ) {
                 // Each call reads one command
             }
         }
@@ -299,12 +344,15 @@ public class Md2Persistence
     sign tells whether the command is a strip or a fan.
     @return false for the count of zero that ends the list
     */
-    private static boolean readGlCommand(PersistenceElement data,
-        Md2Mesh mesh) throws IOException
+    /// BORROW: `dataRef`, `meshRef`: valid during the call.
+    private static boolean readGlCommand(PersistenceElement dataRef,
+        Md2Mesh meshRef) throws IOException
     {
-        try ( PersistenceLabel label = data.startLabel(GL_COMMAND_TYPE,
+        /// BORROW: `labelRef`: label of the persistence element; valid until `endLabel`, which
+        /// releases it.
+        try ( PersistenceLabel labelRef = dataRef.startLabel(GL_COMMAND_TYPE,
             "glCommand") ) {
-            int count = data.readInt32LE();
+            int count = dataRef.readInt32LE();
             if ( count == 0 ) {
                 return false;
             }
@@ -314,20 +362,21 @@ public class Md2Persistence
             int[] vertIndices = new int[numVertices];
 
             for ( int i = 0; i < numVertices; i++ ) {
-                texCoords[2 * i] = data.readFloat32LE();
-                texCoords[2 * i + 1] = data.readFloat32LE();
-                vertIndices[i] = data.readInt32LE();
+                texCoords[2 * i] = dataRef.readFloat32LE();
+                texCoords[2 * i + 1] = dataRef.readFloat32LE();
+                vertIndices[i] = dataRef.readInt32LE();
             }
-            (strip ? mesh.getGlCmdTexCoordsStrip() : mesh.getGlCmdTexCoordsFan())
+            (strip ? meshRef.getGlCmdTexCoordsStrip() : meshRef.getGlCmdTexCoordsFan())
                 .add(texCoords);
-            (strip ? mesh.getGlCmdVertIndexStrip() : mesh.getGlCmdVertIndexFan())
+            (strip ? meshRef.getGlCmdVertIndexStrip() : meshRef.getGlCmdVertIndexFan())
                 .add(vertIndices);
-            mesh.getGlCmdIsStrip().add(strip);
+            meshRef.getGlCmdIsStrip().add(strip);
             return true;
         }
     }
 
     /** The image of the file, a test pattern when it cannot be read. */
+    /// OWN (return): new image, or null for an empty name; the caller holds it.
     private static Image loadImagefile(String imageFilename)
     {
         if ( imageFilename == null || imageFilename.isEmpty() ) {
@@ -340,6 +389,7 @@ public class Md2Persistence
             Logger.reportMessage(null, VSDK.WARNING,
                 "Md2Persistence.loadImagefile", "Cannot read the image \"" +
                 imageFilename + "\", using a test pattern: " + e);
+            /// OWN: returned to the caller.
             RGBImageUncompressed pattern = new RGBImageUncompressed();
             pattern.init(64, 64);
             pattern.createTestPattern();

@@ -67,43 +67,49 @@ public final class GalerkinElementTable {
         private final int[] numberOfPatches;
         private final int[] parent;
         private final int[] firstRegularChild;
+        /// ARENA: elements of the rows of this chunk; released with their patch mesh or by the
+        /// solver.
         private final GalerkinElement[] handles;
 
-        private Chunk(ArrayAllocator allocator, int coefficientsPerElement) {
-            radiance = allocator.allocateFloat64(CHUNK_SIZE * coefficientsPerElement * 3);
-            receivedRadiance = allocator.allocateFloat64(CHUNK_SIZE * coefficientsPerElement * 3);
+        /// BORROW: `allocatorRef`: valid during the call.
+        private Chunk(ArrayAllocator allocatorRef, int coefficientsPerElement) {
+            radiance = allocatorRef.allocateFloat64(CHUNK_SIZE * coefficientsPerElement * 3);
+            receivedRadiance = allocatorRef.allocateFloat64(CHUNK_SIZE * coefficientsPerElement * 3);
             unShotRadiance = null;
-            selfEmittedRadiance = allocator.allocateFloat64(CHUNK_SIZE * 3);
-            diffuseReflectance = allocator.allocateFloat64(CHUNK_SIZE * 3);
-            area = allocator.allocateFloat64(CHUNK_SIZE);
-            minimumArea = allocator.allocateFloat64(CHUNK_SIZE);
-            blockerSize = allocator.allocateFloat64(CHUNK_SIZE);
-            potential = allocator.allocateFloat64(CHUNK_SIZE);
-            receivedPotential = allocator.allocateFloat64(CHUNK_SIZE);
-            unShotPotential = allocator.allocateFloat64(CHUNK_SIZE);
-            directPotential = allocator.allocateFloat64(CHUNK_SIZE);
-            flags = allocator.allocateUint8(CHUNK_SIZE);
-            basisSize = allocator.allocateUint8(CHUNK_SIZE);
-            basisUsed = allocator.allocateUint8(CHUNK_SIZE);
-            childNumber = allocator.allocateUint8(CHUNK_SIZE);
-            hasUnShotRadiance = allocator.allocateUint8(CHUNK_SIZE);
-            numberOfPatches = allocator.allocateInt32(CHUNK_SIZE);
-            parent = allocator.allocateInt32(CHUNK_SIZE);
-            firstRegularChild = allocator.allocateInt32(CHUNK_SIZE);
+            selfEmittedRadiance = allocatorRef.allocateFloat64(CHUNK_SIZE * 3);
+            diffuseReflectance = allocatorRef.allocateFloat64(CHUNK_SIZE * 3);
+            area = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            minimumArea = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            blockerSize = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            potential = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            receivedPotential = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            unShotPotential = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            directPotential = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            flags = allocatorRef.allocateUint8(CHUNK_SIZE);
+            basisSize = allocatorRef.allocateUint8(CHUNK_SIZE);
+            basisUsed = allocatorRef.allocateUint8(CHUNK_SIZE);
+            childNumber = allocatorRef.allocateUint8(CHUNK_SIZE);
+            hasUnShotRadiance = allocatorRef.allocateUint8(CHUNK_SIZE);
+            numberOfPatches = allocatorRef.allocateInt32(CHUNK_SIZE);
+            parent = allocatorRef.allocateInt32(CHUNK_SIZE);
+            firstRegularChild = allocatorRef.allocateInt32(CHUNK_SIZE);
             handles = new GalerkinElement[CHUNK_SIZE];
         }
     }
 
     private final int coefficientsPerElement;
-    private final ArrayAllocator allocator;
+    /// BORROW: shared allocator (`HeapArrayAllocator.getInstance`); outlives this table.
+    private final ArrayAllocator allocatorRef;
+    /// OWN: part of this object; released with it.
     private final Chunk[] chunks;
     private int rowCount;
     private int numberOfLiveElements;
     private final ReentrantLock lock;
 
-    public GalerkinElementTable(int inCoefficientsPerElement, ArrayAllocator inAllocator) {
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef` (see its owner).
+    public GalerkinElementTable(int inCoefficientsPerElement, ArrayAllocator inAllocatorRef) {
         coefficientsPerElement = inCoefficientsPerElement;
-        allocator = inAllocator;
+        allocatorRef = inAllocatorRef;
         chunks = new Chunk[MAXIMUM_CHUNKS];
         rowCount = 0;
         numberOfLiveElements = 0;
@@ -125,7 +131,7 @@ public final class GalerkinElementTable {
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "reserve", "Too many Galerkin elements");
                 }
                 if ( chunks[chunkIndex] == null ) {
-                    chunks[chunkIndex] = new Chunk(allocator, coefficientsPerElement);
+                    chunks[chunkIndex] = new Chunk(allocatorRef, coefficientsPerElement);
                 }
                 rowCount++;
                 clearRow(number);
@@ -137,10 +143,11 @@ public final class GalerkinElementTable {
     }
 
     /** Binds the handle of a reserved row */
-    public void attach(int number, GalerkinElement element) {
+    /// ARENA: `elementRef`: handle of the row; owned by its parent element or by the solver.
+    public void attach(int number, GalerkinElement elementRef) {
         lock.lock();
         try {
-            chunk(number).handles[number & CHUNK_MASK] = element;
+            chunk(number).handles[number & CHUNK_MASK] = elementRef;
             numberOfLiveElements++;
         } finally {
             lock.unlock();
@@ -161,6 +168,8 @@ public final class GalerkinElementTable {
     }
 
     /** @return the handle of the number, or null after release */
+    /// ARENA (return): element of the `GalerkinElementTable` of the state; released with its tree
+    /// by the solver.
     public GalerkinElement getElement(int number) {
         return chunk(number).handles[number & CHUNK_MASK];
     }
@@ -195,11 +204,12 @@ public final class GalerkinElementTable {
     or null when the row has no un-shot radiance
     */
     public double[] getUnShotRadianceCells(int number) {
-        final Chunk rowChunk = chunk(number);
-        if ( rowChunk.hasUnShotRadiance[number & CHUNK_MASK] == 0 ) {
+        /// BORROW: result of `GalerkinElementTable.chunk`; valid in this method.
+        final Chunk rowChunkRef = chunk(number);
+        if ( rowChunkRef.hasUnShotRadiance[number & CHUNK_MASK] == 0 ) {
             return null;
         }
-        return rowChunk.unShotRadiance;
+        return rowChunkRef.unShotRadiance;
     }
 
     /** Index of the first double of the row's coefficients in the radiance columns */
@@ -217,26 +227,27 @@ public final class GalerkinElementTable {
     the coefficients are kept while the row keeps it
     */
     public void setHasUnShotRadiance(int number, boolean value) {
-        final Chunk rowChunk = chunk(number);
+        /// BORROW: result of `GalerkinElementTable.chunk`; valid in this method.
+        final Chunk rowChunkRef = chunk(number);
         final int index = number & CHUNK_MASK;
         if ( !value ) {
-            rowChunk.hasUnShotRadiance[index] = 0;
+            rowChunkRef.hasUnShotRadiance[index] = 0;
             return;
         }
         lock.lock();
         try {
-            if ( rowChunk.unShotRadiance == null ) {
-                rowChunk.unShotRadiance = allocator.allocateFloat64(CHUNK_SIZE * coefficientsPerElement * 3);
+            if ( rowChunkRef.unShotRadiance == null ) {
+                rowChunkRef.unShotRadiance = allocatorRef.allocateFloat64(CHUNK_SIZE * coefficientsPerElement * 3);
             }
         } finally {
             lock.unlock();
         }
-        if ( rowChunk.hasUnShotRadiance[index] == 0 ) {
+        if ( rowChunkRef.hasUnShotRadiance[index] == 0 ) {
             final int first = index * coefficientsPerElement * 3;
             for ( int i = 0; i < coefficientsPerElement * 3; i++ ) {
-                rowChunk.unShotRadiance[first + i] = 0.0;
+                rowChunkRef.unShotRadiance[first + i] = 0.0;
             }
-            rowChunk.hasUnShotRadiance[index] = 1;
+            rowChunkRef.hasUnShotRadiance[index] = 1;
         }
     }
 
@@ -384,37 +395,39 @@ public final class GalerkinElementTable {
         chunk(number).firstRegularChild[number & CHUNK_MASK] = value;
     }
 
+    /// BORROW (return): element of `chunks`.
     private Chunk chunk(int number) {
         return chunks[number >> CHUNK_BITS];
     }
 
     private void clearRow(int number) {
-        final Chunk rowChunk = chunk(number);
+        /// BORROW: result of `GalerkinElementTable.chunk`; valid in this method.
+        final Chunk rowChunkRef = chunk(number);
         final int index = number & CHUNK_MASK;
         final int first = index * coefficientsPerElement * 3;
         for ( int i = 0; i < coefficientsPerElement * 3; i++ ) {
-            rowChunk.radiance[first + i] = 0.0;
-            rowChunk.receivedRadiance[first + i] = 0.0;
+            rowChunkRef.radiance[first + i] = 0.0;
+            rowChunkRef.receivedRadiance[first + i] = 0.0;
         }
         for ( int i = 0; i < 3; i++ ) {
-            rowChunk.selfEmittedRadiance[index * 3 + i] = 0.0;
-            rowChunk.diffuseReflectance[index * 3 + i] = 0.0;
+            rowChunkRef.selfEmittedRadiance[index * 3 + i] = 0.0;
+            rowChunkRef.diffuseReflectance[index * 3 + i] = 0.0;
         }
-        rowChunk.area[index] = 0.0;
-        rowChunk.minimumArea[index] = 0.0;
-        rowChunk.blockerSize[index] = 0.0;
-        rowChunk.potential[index] = 0.0;
-        rowChunk.receivedPotential[index] = 0.0;
-        rowChunk.unShotPotential[index] = 0.0;
-        rowChunk.directPotential[index] = 0.0;
-        rowChunk.flags[index] = 0;
-        rowChunk.basisSize[index] = 0;
-        rowChunk.basisUsed[index] = 0;
-        rowChunk.childNumber[index] = 0;
-        rowChunk.hasUnShotRadiance[index] = 0;
-        rowChunk.numberOfPatches[index] = 0;
-        rowChunk.parent[index] = -1;
-        rowChunk.firstRegularChild[index] = -1;
-        rowChunk.handles[index] = null;
+        rowChunkRef.area[index] = 0.0;
+        rowChunkRef.minimumArea[index] = 0.0;
+        rowChunkRef.blockerSize[index] = 0.0;
+        rowChunkRef.potential[index] = 0.0;
+        rowChunkRef.receivedPotential[index] = 0.0;
+        rowChunkRef.unShotPotential[index] = 0.0;
+        rowChunkRef.directPotential[index] = 0.0;
+        rowChunkRef.flags[index] = 0;
+        rowChunkRef.basisSize[index] = 0;
+        rowChunkRef.basisUsed[index] = 0;
+        rowChunkRef.childNumber[index] = 0;
+        rowChunkRef.hasUnShotRadiance[index] = 0;
+        rowChunkRef.numberOfPatches[index] = 0;
+        rowChunkRef.parent[index] = -1;
+        rowChunkRef.firstRegularChild[index] = -1;
+        rowChunkRef.handles[index] = null;
     }
 }

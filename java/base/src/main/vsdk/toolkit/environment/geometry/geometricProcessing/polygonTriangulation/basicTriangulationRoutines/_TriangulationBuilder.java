@@ -28,12 +28,94 @@ public class _TriangulationBuilder {
     // every point accepted by isOnPiece, including its endpoint tolerance.
     private static class TriangulationPieceIndex {
         private static class Node {
-            double minX, maxX, minY, maxY;
-            int begin, end;
-            int left, right;
+            private double minX, maxX, minY, maxY;
+            private int begin, end;
+            private int left, right;
+
+            double getMinX()
+            {
+                return minX;
+            }
+
+            void setMinX(double minX)
+            {
+                this.minX = minX;
+            }
+
+            double getMaxX()
+            {
+                return maxX;
+            }
+
+            void setMaxX(double maxX)
+            {
+                this.maxX = maxX;
+            }
+
+            double getMinY()
+            {
+                return minY;
+            }
+
+            void setMinY(double minY)
+            {
+                this.minY = minY;
+            }
+
+            double getMaxY()
+            {
+                return maxY;
+            }
+
+            void setMaxY(double maxY)
+            {
+                this.maxY = maxY;
+            }
+
+            int getBegin()
+            {
+                return begin;
+            }
+
+            void setBegin(int begin)
+            {
+                this.begin = begin;
+            }
+
+            int getEnd()
+            {
+                return end;
+            }
+
+            void setEnd(int end)
+            {
+                this.end = end;
+            }
+
+            int getLeft()
+            {
+                return left;
+            }
+
+            void setLeft(int left)
+            {
+                this.left = left;
+            }
+
+            int getRight()
+            {
+                return right;
+            }
+
+            void setRight(int right)
+            {
+                this.right = right;
+            }
         }
         private final ArrayList<_ConstraintPiece> pieces;
+        /// OWN: part of this object; released with it.
         private final int[] order;
+        /// OWN: part of this object; released with it.
         private final Node[] nodes;
         private int count;
 
@@ -46,9 +128,10 @@ public class _TriangulationBuilder {
             int index = count++;
             Node node = new Node();
             nodes[index] = node;
-            node.begin = begin;
-            node.end = end;
-            node.left = node.right = -1;
+            node.setBegin(begin);
+            node.setEnd(end);
+            node.setLeft(-1);
+            node.setRight(-1);
             for (int i = begin; i < end; ++i) {
                 _ConstraintPiece p = pieces.get(order[i]);
                 Vector2Dd a = p.getStart();
@@ -64,15 +147,15 @@ public class _TriangulationBuilder {
                 double minY = Math.min(a.y(), b.y()) - margin;
                 double maxY = Math.max(a.y(), b.y()) + margin;
                 if (i == begin) {
-                    node.minX = minX; node.maxX = maxX; node.minY = minY; node.maxY = maxY;
+                    node.setMinX(minX); node.setMaxX(maxX); node.setMinY(minY); node.setMaxY(maxY);
                 }
                 else {
-                    node.minX = Math.min(node.minX, minX); node.maxX = Math.max(node.maxX, maxX);
-                    node.minY = Math.min(node.minY, minY); node.maxY = Math.max(node.maxY, maxY);
+                    node.setMinX(Math.min(node.getMinX(), minX)); node.setMaxX(Math.max(node.getMaxX(), maxX));
+                    node.setMinY(Math.min(node.getMinY(), minY)); node.setMaxY(Math.max(node.getMaxY(), maxY));
                 }
             }
             if (end - begin > 8) {
-                boolean x = node.maxX - node.minX >= node.maxY - node.minY;
+                boolean x = node.getMaxX() - node.getMinX() >= node.getMaxY() - node.getMinY();
                 int middle = begin + (end - begin) / 2;
                 int low = begin, high = end - 1;
                 while (low < high) {
@@ -89,8 +172,8 @@ public class _TriangulationBuilder {
                     else if (middle >= i) low = i;
                     else break;
                 }
-                node.left = build(begin, middle);
-                node.right = build(middle, end);
+                node.setLeft(build(begin, middle));
+                node.setRight(build(middle, end));
             }
             return index;
         }
@@ -106,12 +189,12 @@ public class _TriangulationBuilder {
         boolean empty() { return count == 0; }
         boolean contains(int index, Vector2Dd p) {
             Node n = nodes[index];
-            return p.x() >= n.minX && p.x() <= n.maxX && p.y() >= n.minY && p.y() <= n.maxY;
+            return p.x() >= n.getMinX() && p.x() <= n.getMaxX() && p.y() >= n.getMinY() && p.y() <= n.getMaxY();
         }
-        int left(int index) { return nodes[index].left; }
-        int right(int index) { return nodes[index].right; }
-        int begin(int index) { return nodes[index].begin; }
-        int end(int index) { return nodes[index].end; }
+        int left(int index) { return nodes[index].getLeft(); }
+        int right(int index) { return nodes[index].getRight(); }
+        int begin(int index) { return nodes[index].getBegin(); }
+        int end(int index) { return nodes[index].getEnd(); }
         int piece(int index) { return order[index]; }
     }
 

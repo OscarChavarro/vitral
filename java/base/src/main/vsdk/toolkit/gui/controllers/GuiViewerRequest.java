@@ -75,13 +75,14 @@ public final class GuiViewerRequest
     }
 
     /** Calls the method of the listener this request names. */
-    public void applyTo(GuiViewerListener listener)
+    /// BORROW: `listenerRef`: valid during the call.
+    public void applyTo(GuiViewerListener listenerRef)
     {
         if ( SELECT_ELEMENT_REQUESTED.equals(request) ) {
-            listener.selectElementRequested(elementName, type);
+            listenerRef.selectElementRequested(elementName, type);
         }
         else {
-            listener.unselectAllElementsRequested();
+            listenerRef.unselectAllElementsRequested();
         }
     }
 
@@ -104,6 +105,7 @@ public final class GuiViewerRequest
     when it is not a JSON object, has no request, names an unknown one or
     lacks a field
     */
+    /// OWN (return): new object; the caller holds it.
     public static GuiViewerRequest fromJson(String line)
     {
         JsonNode root;
@@ -136,6 +138,7 @@ public final class GuiViewerRequest
         return selectElementRequested(elementName.asText(), type.asText());
     }
 
+    /// BORROW (return): always null.
     private static GuiViewerRequest reject(String line, String reason)
     {
         Logger.reportMessage(null, VSDK.WARNING, "GuiViewerRequest.fromJson",

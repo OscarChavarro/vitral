@@ -36,8 +36,11 @@ public abstract class CameraController extends Controller {
 
     public abstract boolean processMouseWheelEvent(MouseEvent e);
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller.
     public abstract Camera getCamera();
-    public abstract void setCamera(Camera camera);
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before.
+    public abstract void setCamera(Camera cameraRef);
     public abstract void setDeltaMovement(double factor);
 
     public void tick(double inCurrentTime)
@@ -130,24 +133,25 @@ public abstract class CameraController extends Controller {
     volume of the camera: a perspective camera changes its field of view,
     an orthogonal one divides (or multiplies) its zoom by twice the clicks.
     */
-    protected static void changeViewVolume(Camera camera, int clicks)
+    /// BORROW: `cameraRef`: valid during the call.
+    protected static void changeViewVolume(Camera cameraRef, int clicks)
     {
         boolean orthogonal =
-            camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL;
+            cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL;
         if ( clicks > 0 ) {
             if ( orthogonal ) {
-                camera.setOrthogonalZoom(camera.getOrthogonalZoom() / (2 * clicks));
+                cameraRef.setOrthogonalZoom(cameraRef.getOrthogonalZoom() / (2 * clicks));
             }
             else {
-                camera.setFov(widenFov(camera.getFov(), clicks));
+                cameraRef.setFov(widenFov(cameraRef.getFov(), clicks));
             }
         }
         else if ( clicks < 0 ) {
             if ( orthogonal ) {
-                camera.setOrthogonalZoom(camera.getOrthogonalZoom() * (-2 * clicks));
+                cameraRef.setOrthogonalZoom(cameraRef.getOrthogonalZoom() * (-2 * clicks));
             }
             else {
-                camera.setFov(narrowFov(camera.getFov(), -clicks));
+                cameraRef.setFov(narrowFov(cameraRef.getFov(), -clicks));
             }
         }
     }
@@ -159,29 +163,30 @@ public abstract class CameraController extends Controller {
     (switches between the perspective and the orthogonal projections).
     @return true for those keys; false, changing nothing, for the others
     */
-    protected static boolean changeViewVolumeWithKey(Camera camera, int keycode)
+    /// BORROW: `cameraRef`: valid during the call.
+    protected static boolean changeViewVolumeWithKey(Camera cameraRef, int keycode)
     {
         switch ( keycode ) {
           case KeyEvent.KEY_A:
-            changeViewVolume(camera, 1);
+            changeViewVolume(cameraRef, 1);
             return true;
           case KeyEvent.KEY_a:
-            changeViewVolume(camera, -1);
+            changeViewVolume(cameraRef, -1);
             return true;
           case KeyEvent.KEY_N:
-            camera.setNearPlaneDistance(augmentLogarithmic(camera.getNearPlaneDistance()));
+            cameraRef.setNearPlaneDistance(augmentLogarithmic(cameraRef.getNearPlaneDistance()));
             return true;
           case KeyEvent.KEY_n:
-            camera.setNearPlaneDistance(diminishLogarithmic(camera.getNearPlaneDistance()));
+            cameraRef.setNearPlaneDistance(diminishLogarithmic(cameraRef.getNearPlaneDistance()));
             return true;
           case KeyEvent.KEY_F:
-            camera.setFarPlaneDistance(augmentLogarithmic(camera.getFarPlaneDistance()));
+            cameraRef.setFarPlaneDistance(augmentLogarithmic(cameraRef.getFarPlaneDistance()));
             return true;
           case KeyEvent.KEY_f:
-            camera.setFarPlaneDistance(diminishLogarithmic(camera.getFarPlaneDistance()));
+            cameraRef.setFarPlaneDistance(diminishLogarithmic(cameraRef.getFarPlaneDistance()));
             return true;
           case KeyEvent.KEY_p:
-            camera.setProjectionMode(otherProjectionMode(camera.getProjectionMode()));
+            cameraRef.setProjectionMode(otherProjectionMode(cameraRef.getProjectionMode()));
             return true;
           default:
             return false;
@@ -232,12 +237,13 @@ public abstract class CameraController extends Controller {
     Places the camera at the eye position, at the distance of the focused
     position, and with the rotation (which gives its direction).
     */
-    protected static void setPose(Camera camera, Vector3Dd eyePosition,
+    /// BORROW: `cameraRef`: valid during the call.
+    protected static void setPose(Camera cameraRef, Vector3Dd eyePosition,
         Vector3Dd focusedPosition, Matrix4x4d R)
     {
-        camera.setPosition(eyePosition);
-        camera.setFocusedPositionMaintainingOrthogonality(focusedPosition);
-        camera.setRotation(R);
+        cameraRef.setPosition(eyePosition);
+        cameraRef.setFocusedPositionMaintainingOrthogonality(focusedPosition);
+        cameraRef.setRotation(R);
     }
 
     /**
@@ -245,16 +251,17 @@ public abstract class CameraController extends Controller {
     along the axes.
     @return the new focused position
     */
-    protected static Vector3Dd translate(Camera camera,
+    /// BORROW: `cameraRef`: valid during the call.
+    protected static Vector3Dd translate(Camera cameraRef,
         double dx, double dy, double dz)
     {
-        Vector3Dd eyePosition = camera.getPosition();
-        Vector3Dd focusedPosition = camera.getFocusedPosition();
+        Vector3Dd eyePosition = cameraRef.getPosition();
+        Vector3Dd focusedPosition = cameraRef.getFocusedPosition();
         eyePosition = new Vector3Dd(eyePosition.x() + dx,
             eyePosition.y() + dy, eyePosition.z() + dz);
         focusedPosition = new Vector3Dd(focusedPosition.x() + dx,
             focusedPosition.y() + dy, focusedPosition.z() + dz);
-        setPose(camera, eyePosition, focusedPosition, camera.getRotation());
+        setPose(cameraRef, eyePosition, focusedPosition, cameraRef.getRotation());
         return focusedPosition;
     }
 
@@ -275,19 +282,20 @@ public abstract class CameraController extends Controller {
     axis by `step` times the vertical one.
     @return the new focused position
     */
-    protected static Vector3Dd moveWithDrag(Camera camera,
+    /// BORROW: `cameraRef`: valid during the call.
+    protected static Vector3Dd moveWithDrag(Camera cameraRef,
         int deltaX, int deltaY, double step)
     {
-        Matrix4x4d R = camera.getRotation();
+        Matrix4x4d R = cameraRef.getRotation();
         Vector3Dd left = axis(R, 1);
         Vector3Dd up = axis(R, 2);
-        Vector3Dd eyePosition = camera.getPosition()
+        Vector3Dd eyePosition = cameraRef.getPosition()
             .subtract(left.multiply(step * deltaX))
             .subtract(up.multiply(step * deltaY));
-        Vector3Dd focusedPosition = camera.getFocusedPosition()
+        Vector3Dd focusedPosition = cameraRef.getFocusedPosition()
             .subtract(left.multiply(step * deltaX))
             .subtract(up.multiply(step * deltaY));
-        setPose(camera, eyePosition, focusedPosition, R);
+        setPose(cameraRef, eyePosition, focusedPosition, R);
         return focusedPosition;
     }
 
@@ -296,16 +304,17 @@ public abstract class CameraController extends Controller {
     change of the mouse (forward when the mouse goes up), and rolls it
     around that axis by 0.01 radians per unit of the horizontal change.
     */
-    protected static void advanceWithDrag(Camera camera,
+    /// BORROW: `cameraRef`: valid during the call.
+    protected static void advanceWithDrag(Camera cameraRef,
         int deltaX, int deltaY, double step)
     {
-        Matrix4x4d R = camera.getRotation();
+        Matrix4x4d R = cameraRef.getRotation();
         Vector3Dd front = axis(R, 0);
-        Vector3Dd eyePosition = camera.getPosition()
+        Vector3Dd eyePosition = cameraRef.getPosition()
             .subtract(front.multiply(step * deltaY));
         Matrix4x4d roll = new Matrix4x4d().axisRotation(0.01 * deltaX,
             front.x(), front.y(), front.z());
-        setPose(camera, eyePosition, camera.getFocusedPosition(),
+        setPose(cameraRef, eyePosition, cameraRef.getFocusedPosition(),
             roll.multiply(R));
     }
 }

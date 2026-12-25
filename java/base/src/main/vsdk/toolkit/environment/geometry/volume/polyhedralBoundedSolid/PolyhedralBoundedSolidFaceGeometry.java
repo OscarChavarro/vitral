@@ -29,6 +29,7 @@ OUTSIDE, so skipping the test then changes no result.</p>
  */
 public final class PolyhedralBoundedSolidFaceGeometry
 {
+    /// OWN: part of this object; released with it.
     private final InfinitePlane plane;
     private final int dominantCoordinate;
     private final double minX;
@@ -41,11 +42,17 @@ public final class PolyhedralBoundedSolidFaceGeometry
     private final double planeDeviation;
     private final double longestEdge;
 
-    private PolyhedralBoundedSolidFaceGeometry(_PolyhedralBoundedSolidFace face)
+    /// BORROW: `faceRef`: valid during the call.
+    private PolyhedralBoundedSolidFaceGeometry(_PolyhedralBoundedSolidFace faceRef)
     {
-        _PolyhedralBoundedSolidLoop loop;
-        _PolyhedralBoundedSolidHalfEdge he;
-        _PolyhedralBoundedSolidHalfEdge start;
+        /// BORROW: result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidLoop loopRef;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge startRef;
         double lowX = Double.POSITIVE_INFINITY;
         double lowY = Double.POSITIVE_INFINITY;
         double lowZ = Double.POSITIVE_INFINITY;
@@ -56,16 +63,16 @@ public final class PolyhedralBoundedSolidFaceGeometry
         double longest = 0.0;
         int i;
 
-        plane = face.getContainingPlane();
-        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
-            loop = face.getBoundariesList().get(i);
-            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
+        plane = faceRef.getContainingPlane();
+        for ( i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
+            loopRef = faceRef.getBoundariesList().get(i);
+            if ( loopRef == null || loopRef.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
-            start = loop.getBoundaryStartHalfEdge();
-            he = start;
+            startRef = loopRef.getBoundaryStartHalfEdge();
+            heRef = startRef;
             do {
-                Vector3Dd p = he.getStartingVertex().getPosition();
+                Vector3Dd p = heRef.getStartingVertex().getPosition();
                 lowX = Math.min(lowX, p.x());
                 lowY = Math.min(lowY, p.y());
                 lowZ = Math.min(lowZ, p.z());
@@ -76,13 +83,13 @@ public final class PolyhedralBoundedSolidFaceGeometry
                     deviation = Math.max(deviation,
                         Math.abs(plane.pointDistance(p)));
                 }
-                if ( he.next() == null ) {
+                if ( heRef.next() == null ) {
                     break;
                 }
                 longest = Math.max(longest, Vector3Dd.distance(p,
-                    he.next().getStartingVertex().getPosition()));
-                he = he.next();
-            } while ( he != start );
+                    heRef.next().getStartingVertex().getPosition()));
+                heRef = heRef.next();
+            } while ( heRef != startRef );
         }
         minX = lowX;
         minY = lowY;
@@ -110,29 +117,33 @@ public final class PolyhedralBoundedSolidFaceGeometry
         return 3;
     }
 
+    /// BORROW: `faceRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     public static PolyhedralBoundedSolidFaceGeometry of(
-        _PolyhedralBoundedSolidFace face)
+        _PolyhedralBoundedSolidFace faceRef)
     {
-        return new PolyhedralBoundedSolidFaceGeometry(face);
+        return new PolyhedralBoundedSolidFaceGeometry(faceRef);
     }
 
-    /** One snapshot per face, indexed like `solid.getPolygonsList()`. */
+    /** One snapshot per face, indexed like `solidRef.getPolygonsList()`. */
+    /// BORROW: `solidRef`: valid during the call.
     public static PolyhedralBoundedSolidFaceGeometry[] of(
-        PolyhedralBoundedSolid solid)
+        PolyhedralBoundedSolid solidRef)
     {
-        int n = solid.getPolygonsList().size();
+        int n = solidRef.getPolygonsList().size();
         PolyhedralBoundedSolidFaceGeometry[] out =
             new PolyhedralBoundedSolidFaceGeometry[n];
         int i;
 
         for ( i = 0; i < n; i++ ) {
             out[i] = new PolyhedralBoundedSolidFaceGeometry(
-                solid.getPolygonsList().get(i));
+                solidRef.getPolygonsList().get(i));
         }
         return out;
     }
 
     /** The containing plane, or null for a degenerate face. */
+    /// BORROW (return): attribute `plane`.
     public InfinitePlane getPlane()
     {
         return plane;
@@ -177,15 +188,16 @@ public final class PolyhedralBoundedSolidFaceGeometry
     True when the boxes of the two faces, each grown by `margin`, do not
     overlap.
     */
-    public boolean boxSeparatedFrom(PolyhedralBoundedSolidFaceGeometry other,
+    /// BORROW: `otherRef`: valid during the call.
+    public boolean boxSeparatedFrom(PolyhedralBoundedSolidFaceGeometry otherRef,
         double margin)
     {
-        return maxX + margin < other.minX - margin ||
-               other.maxX + margin < minX - margin ||
-               maxY + margin < other.minY - margin ||
-               other.maxY + margin < minY - margin ||
-               maxZ + margin < other.minZ - margin ||
-               other.maxZ + margin < minZ - margin;
+        return maxX + margin < otherRef.minX - margin ||
+               otherRef.maxX + margin < minX - margin ||
+               maxY + margin < otherRef.minY - margin ||
+               otherRef.maxY + margin < minY - margin ||
+               maxZ + margin < otherRef.minZ - margin ||
+               otherRef.maxZ + margin < minZ - margin;
     }
 
     /**

@@ -40,6 +40,7 @@ public class NoIndirectIlluminationProvider extends IndirectIlluminationProvider
         return "noIndirectIllumination";
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public IndirectIlluminationProvider copy()
     {

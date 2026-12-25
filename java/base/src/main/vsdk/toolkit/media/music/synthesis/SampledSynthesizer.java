@@ -39,7 +39,8 @@ public class SampledSynthesizer implements MidiSynthesizer
         reset(44100);
     }
 
-    private void renderBlock(short[] samples, int firstFrame, int frames)
+    /// BORROW: `samplesRef`: valid during the call.
+    private void renderBlock(short[] samplesRef, int firstFrame, int frames)
     {
         for ( int i = 0; i < frames; i++ ) {
             leftSide[i] = 0.0;
@@ -55,8 +56,8 @@ public class SampledSynthesizer implements MidiSynthesizer
             }
         }
         for ( int i = 0; i < frames; i++ ) {
-            samples[2 * (firstFrame + i)] = toSample(leftSide[i]);
-            samples[2 * (firstFrame + i) + 1] = toSample(rightSide[i]);
+            samplesRef[2 * (firstFrame + i)] = toSample(leftSide[i]);
+            samplesRef[2 * (firstFrame + i) + 1] = toSample(rightSide[i]);
         }
     }
 
@@ -86,11 +87,12 @@ public class SampledSynthesizer implements MidiSynthesizer
         notes.processEvent(event);
     }
 
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public void render(short[] samples, int firstFrame, int frames)
+    public void render(short[] samplesRef, int firstFrame, int frames)
     {
         for ( int done = 0; done < frames; done += BLOCK ) {
-            renderBlock(samples, firstFrame + done, Math.min(BLOCK, frames - done));
+            renderBlock(samplesRef, firstFrame + done, Math.min(BLOCK, frames - done));
         }
     }
 }

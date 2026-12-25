@@ -70,6 +70,7 @@ public class PolyhedralBoundedSolidFieldConstructions
     @return the polyhedral approximation of the solid inside the box, or null
     if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public static PolyhedralBoundedSolid createFromScalarField(
         ToDoubleFunction<Vector3Dd> field, Vector3Dd minimum, Vector3Dd maximum,
         int divisions)
@@ -112,6 +113,7 @@ public class PolyhedralBoundedSolidFieldConstructions
     @param divisions number of grid cells along the largest side of the box
     @return the polyhedral approximation of the solid, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public static PolyhedralBoundedSolid createFromBoundedScalarField(
         ToDoubleFunction<Vector3Dd> field, Vector3Dd minimum, Vector3Dd maximum,
         int divisions)
@@ -138,6 +140,7 @@ public class PolyhedralBoundedSolidFieldConstructions
     nodes on the border of the grid are taken as outside
     @return the polyhedral approximation of the solid, or null if it is empty
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public static PolyhedralBoundedSolid createFromSampledField(
         int nodesX, int nodesY, int nodesZ, Vector3Dd origin, Vector3Dd spacing,
         double[] values)
@@ -184,9 +187,10 @@ public class PolyhedralBoundedSolidFieldConstructions
                             continue;
                         }
                         double largestDifference = 0;
-                        for ( int[] offset : TETRAHEDRA_NEIGHBORS ) {
-                            double w = original[nodeIndex(i + offset[0],
-                                j + offset[1], k + offset[2])];
+                        /// BORROW: element of `TETRAHEDRA_NEIGHBORS`; valid in this method.
+                        for ( int[] offsetRef : TETRAHEDRA_NEIGHBORS ) {
+                            double w = original[nodeIndex(i + offsetRef[0],
+                                j + offsetRef[1], k + offsetRef[2])];
                             if ( Double.isFinite(w) ) {
                                 largestDifference = Math.max(largestDifference,
                                     Math.abs(w - v));
@@ -267,6 +271,7 @@ public class PolyhedralBoundedSolidFieldConstructions
             return index;
         }
 
+        /// OWN (return): new solid, null when it can not be built; the caller holds it.
         PolyhedralBoundedSolid build()
         {
             int[] corners = new int[8];
@@ -278,10 +283,11 @@ public class PolyhedralBoundedSolidFieldConstructions
                             corners[c] = nodeIndex(i + (c & 1),
                                 j + ((c >> 1) & 1), k + ((c >> 2) & 1));
                         }
-                        for ( int[] tetrahedron : TETRAHEDRA ) {
-                            polygonizeTetrahedron(corners[tetrahedron[0]],
-                                corners[tetrahedron[1]], corners[tetrahedron[2]],
-                                corners[tetrahedron[3]]);
+                        /// BORROW: element of `TETRAHEDRA`; valid in this method.
+                        for ( int[] tetrahedronRef : TETRAHEDRA ) {
+                            polygonizeTetrahedron(corners[tetrahedronRef[0]],
+                                corners[tetrahedronRef[1]], corners[tetrahedronRef[2]],
+                                corners[tetrahedronRef[3]]);
                         }
                     }
                 }
@@ -343,11 +349,12 @@ public class PolyhedralBoundedSolidFieldConstructions
             }
         }
 
-        private Vector3Dd centroid(int[] nodes, int count)
+        /// BORROW: `nodesRef`: valid during the call.
+        private Vector3Dd centroid(int[] nodesRef, int count)
         {
             Vector3Dd sum = new Vector3Dd(0, 0, 0);
             for ( int i = 0; i < count; i++ ) {
-                sum = sum.add(nodePosition(nodes[i]));
+                sum = sum.add(nodePosition(nodesRef[i]));
             }
             return sum.multiply(1.0 / count);
         }

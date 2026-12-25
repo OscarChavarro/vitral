@@ -51,10 +51,13 @@ public class VoxelVolume extends Solid {
     /** Smallest ray direction component not considered parallel to an axis */
     private static final double PARALLEL_EPSILON = 1.0e-12;
 
+    /// OWN: part of this object; released with it, or in `VoxelVolume.init`.
     private ArrayList<IndexedColorImageUncompressed> data;
     private int threshold;
     // Allocates the voxels of the slices (null: the heap)
-    private transient ArrayAllocator arrayAllocator;
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object.
+    private transient ArrayAllocator arrayAllocatorRef;
 
     public VoxelVolume()
     {
@@ -117,9 +120,10 @@ public class VoxelVolume extends Solid {
     The allocator of the slices: the slices the volume holds move their
     voxels to it now, and the slices of the next `init` use it too
     */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner).
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        arrayAllocator = inArrayAllocator;
+        arrayAllocatorRef = inArrayAllocatorRef;
         if ( data != null ) {
             for ( int i = 0; i < data.size(); i++ ) {
                 data.get(i).setArrayAllocator(getArrayAllocator());
@@ -128,9 +132,10 @@ public class VoxelVolume extends Solid {
     }
 
     /** @return the allocator of the volume, `HeapArrayAllocator` by default */
+    /// BORROW (return): attribute `arrayAllocatorRef`.
     public ArrayAllocator getArrayAllocator()
     {
-        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+        return arrayAllocatorRef != null ? arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     /**
@@ -153,6 +158,7 @@ public class VoxelVolume extends Solid {
     {
         int z;
         ArrayList<IndexedColorImageUncompressed> localData;
+        /// OWN: handed to list `localData`.
         IndexedColorImageUncompressed slice;
 
         localData = new ArrayList<IndexedColorImageUncompressed>();
@@ -178,8 +184,9 @@ public class VoxelVolume extends Solid {
                  (z < 0 || z >= getZSize()) ) {
                 return;
             }
-            IndexedColorImageUncompressed slice = data.get(z);
-            slice.putPixel(x, y, val);
+            /// BORROW: element of `data`; valid in this method.
+            IndexedColorImageUncompressed sliceRef = data.get(z);
+            sliceRef.putPixel(x, y, val);
         }
         catch ( Exception e ) {
             //
@@ -336,8 +343,9 @@ public class VoxelVolume extends Solid {
     public int getVoxel(int x, int y, int z)
     {
         try {
-            IndexedColorImageUncompressed slice = data.get(z);
-            return slice.getPixel(x, y);
+            /// BORROW: element of `data`; valid in this method.
+            IndexedColorImageUncompressed sliceRef = data.get(z);
+            return sliceRef.getPixel(x, y);
         }
         catch ( Exception e ) {
             //
@@ -351,6 +359,7 @@ public class VoxelVolume extends Solid {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
         double minMax[];
@@ -372,6 +381,7 @@ public class VoxelVolume extends Solid {
     @return the ray with the distance to the first filled voxel hit, or null
     if no filled voxel is hit
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray inOut_Ray) {
         RayHit hit = new RayHit();
         if ( doIntersectionFirstHit(inOut_Ray, hit) ) {
@@ -393,28 +403,29 @@ public class VoxelVolume extends Solid {
     [AMAN1987]), so the cost grows with the number of voxels crossed, not
     with the number of voxels of the volume.
     @param inRay ray in the space of the volume
-    @param outHit receives the hit, or null if only the test is needed
+    @param outHitRef receives the hit, or null if only the test is needed
     @return true if the ray hits a filled voxel
     */
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         VoxelFaceHit hit = traceFirstFilledVoxel(inRay);
 
         if ( hit == null ) {
             return false;
         }
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData() ) {
                 Ray hitRay = inRay.withT(hit.t());
-                outHit.setRay(hitRay);
-                if ( outHit.needsAnySurfaceData() ) {
-                    fillSurfaceData(hitRay, hit, outHit);
-                    outHit.setRay(hitRay);
+                outHitRef.setRay(hitRay);
+                if ( outHitRef.needsAnySurfaceData() ) {
+                    fillSurfaceData(hitRay, hit, outHitRef);
+                    outHitRef.setRay(hitRay);
                 }
             }
             else {
-                outHit.setHitDistance(hit.t());
+                outHitRef.setHitDistance(hit.t());
             }
         }
         return true;
@@ -425,17 +436,18 @@ public class VoxelVolume extends Solid {
     Geometry.doExtraInformation.
     @param inRay ray (in the space of the volume) whose first hit is described
     @param inT distance to the hit
-    @param outData receives the point, normal, texture coordinates and
+    @param outDataRef receives the point, normal, texture coordinates and
     tangent of the hit
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, 
         double inT,
-        RayHit outData) {
+        RayHit outDataRef) {
         VoxelFaceHit hit = traceFirstFilledVoxel(inRay);
 
         if ( hit != null ) {
-            fillSurfaceData(inRay.withT(hit.t()), hit, outData);
+            fillSurfaceData(inRay.withT(hit.t()), hit, outDataRef);
         }
     }
 
@@ -573,8 +585,9 @@ public class VoxelVolume extends Solid {
     the face, texture coordinates spanning the volume along the two axes of
     the face, and a tangent along the first of them.
     */
+    /// BORROW: `outDataRef`: valid during the call.
     private static void fillSurfaceData(Ray hitRay, VoxelFaceHit hit,
-                                        RayHit outData)
+                                        RayHit outDataRef)
     {
         Vector3Dd p = hitRay.getOrigin().add(
             hitRay.getDirection().multiply(hit.t()));
@@ -586,39 +599,40 @@ public class VoxelVolume extends Solid {
 
         normal[hit.axis()] = hit.side();
         tangent[uAxis] = 1.0;
-        if ( outData.needsPoint() ) {
-            outData.setPoint(p);
+        if ( outDataRef.needsPoint() ) {
+            outDataRef.setPoint(p);
         }
-        if ( outData.needsNormal() ) {
-            outData.setNormal(new Vector3Dd(normal[0], normal[1], normal[2]));
+        if ( outDataRef.needsNormal() ) {
+            outDataRef.setNormal(new Vector3Dd(normal[0], normal[1], normal[2]));
         }
-        if ( outData.needsTextureCoordinates() ) {
-            outData.setU((coordinates[uAxis] + 1.0) / 2.0);
-            outData.setV((coordinates[vAxis] + 1.0) / 2.0);
+        if ( outDataRef.needsTextureCoordinates() ) {
+            outDataRef.setU((coordinates[uAxis] + 1.0) / 2.0);
+            outDataRef.setV((coordinates[vAxis] + 1.0) / 2.0);
         }
-        if ( outData.needsTangent() ) {
-            outData.setTangent(new Vector3Dd(tangent[0], tangent[1], tangent[2]));
+        if ( outDataRef.needsTangent() ) {
+            outDataRef.setTangent(new Vector3Dd(tangent[0], tangent[1], tangent[2]));
         }
     }
 
     /**
     Current method creates a transformation matrix that represent the
     coordinate change from voxel volume cube <-1, -1, -1>-<1, 1, 1> to
-    the bounding box recieved in `minmax`.
-    @param minmax
+    the bounding box recieved in `minmaxRef`.
+    @param minmaxRef
     @return a new Matrix4x4d for coordinate mapping between volume and
     world coordinates
     */
+    /// BORROW: `minmaxRef`: valid during the call.
     public static Matrix4x4d
-    getTransformFromVoxelFrameToMinMax(double minmax[])
+    getTransformFromVoxelFrameToMinMax(double minmaxRef[])
     {
         Matrix4x4d M;
         Matrix4x4d S, T1, T2;
         double greaterScale, sx, sy, sz;
 
-        sx = minmax[3]-minmax[0];
-        sy = minmax[4]-minmax[1];
-        sz = minmax[5]-minmax[2];
+        sx = minmaxRef[3]-minmaxRef[0];
+        sy = minmaxRef[4]-minmaxRef[1];
+        sz = minmaxRef[5]-minmaxRef[2];
         greaterScale = sx;
         if ( sy > greaterScale ) {
             greaterScale = sy;
@@ -633,9 +647,9 @@ public class VoxelVolume extends Solid {
         T1 = new Matrix4x4d();
         T1 = T1.translation(1, 1, 1);
         T2 = new Matrix4x4d();
-        T2 = T2.translation(minmax[0]-(greaterScale-sx)/2,
-                       minmax[1]-(greaterScale-sy)/2,
-                       minmax[2]-(greaterScale-sz)/2);
+        T2 = T2.translation(minmaxRef[0]-(greaterScale-sx)/2,
+                       minmaxRef[1]-(greaterScale-sy)/2,
+                       minmaxRef[2]-(greaterScale-sz)/2);
 
         M = T2.multiply(S.multiply(T1));
         return M;
@@ -689,6 +703,8 @@ public class VoxelVolume extends Solid {
     `DEFAULT_EXPORT_MAXIMUM_SAMPLES` voxels along each axis (see
     `exportToPolyhedralBoundedSolid(int)`).
     */
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -710,6 +726,7 @@ public class VoxelVolume extends Solid {
     @return a new polyhedral approximation, or null if there are no filled
     voxels
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid(int step)
     {
         int xs = getXSize();

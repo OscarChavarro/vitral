@@ -24,7 +24,9 @@ public class ZBuffer extends MediaEntity {
     private int xSize;
     private int ySize;
     // Allocates the depth array (null: the heap)
-    private transient ArrayAllocator arrayAllocator;
+    /// BORROW: the `HeapArrayAllocator` singleton, or the allocator of the caller, which must
+    /// outlive this buffer.
+    private transient ArrayAllocator arrayAllocatorRef;
 
     /**
     Consructs a Z buffer with the specified parameters; the depth data is
@@ -37,18 +39,21 @@ public class ZBuffer extends MediaEntity {
     given allocator now (the constructors allocate them, with the heap), and
     `setZBuffer` uses it too
     */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this buffer.
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        arrayAllocator = inArrayAllocator;
+        arrayAllocatorRef = inArrayAllocatorRef;
         float[] moved = getArrayAllocator().allocateFloat32(depth.length);
         System.arraycopy(depth, 0, moved, 0, depth.length);
         depth = moved;
     }
 
     /** @return the allocator of the buffer, `HeapArrayAllocator` by default */
+    /// BORROW (return): the `HeapArrayAllocator` singleton, or the allocator of the caller of the
+    /// setter.
     public ArrayAllocator getArrayAllocator()
     {
-        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+        return arrayAllocatorRef != null ? arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     @Override
@@ -69,9 +74,10 @@ public class ZBuffer extends MediaEntity {
     an inverse row order than that of the parameter's data
     @param width The width of the z buffer and the parameter input data
     @param height The height of the z buffer and the parameter input data
-    @param dep The z buffer data to store in this z buffer
+    @param depRef The z buffer data to store in this z buffer
     */
-    public ZBuffer(float[] dep, int width, int height) {
+    /// BORROW: `depRef`: valid during the call.
+    public ZBuffer(float[] depRef, int width, int height) {
         xSize = width;
         ySize = height;
         depth = getArrayAllocator().allocateFloat32(width*height);
@@ -79,7 +85,7 @@ public class ZBuffer extends MediaEntity {
         int pos = 0;
         for (int y = ySize - 1; y >= 0; y--) {
             for (int x = 0; x < xSize; x++) {
-                depth[xSize*y+x] = dep[pos];
+                depth[xSize*y+x] = depRef[pos];
                 pos++;
             }
         }
@@ -107,6 +113,7 @@ public class ZBuffer extends MediaEntity {
     This method returns the Z buffer data stored in this depth map
     @return The Z buffer data stored in this depth map
     */
+    /// OWN (return): new array, or null when it is empty; the caller holds it.
     public float[] getZBuffer() {
         return depth;
     }
@@ -150,7 +157,9 @@ public class ZBuffer extends MediaEntity {
     This method converts this Z buffer into an RGBImageUncompressed using the specified
     ColorPalette
     */
+    /// OWN (return): new object; the caller holds it.
     public IndexedColorImageUncompressed exportIndexedColorImage() {
+        /// OWN: returned to the caller.
         IndexedColorImageUncompressed image = new IndexedColorImageUncompressed();
         image.init(xSize, ySize);
         int pos = 0;
@@ -177,14 +186,18 @@ public class ZBuffer extends MediaEntity {
     /**
     This method converts this Z buffer into an RGBImageUncompressed using the specified
     ColorPalette
-    @param p The color palete used to convert this z buffer into an RGBImageUncompressed
+    @param pRef The color palete used to convert this z buffer into an RGBImageUncompressed
     @return An RGBAImageUncompressed that represents this z buffer
     */
-    public RGBImageUncompressed exportRGBImage(RGBColorPalette p) {
+    /// BORROW: `pRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public RGBImageUncompressed exportRGBImage(RGBColorPalette pRef) {
+        /// OWN: returned to the caller.
         RGBImageUncompressed image = new RGBImageUncompressed();
         image.init(xSize, ySize);
         int pos = 0;
 
+        /// OWN: used only in this method; released at its end.
         ColorRgb c;
 
         for (int y = 0; y <image.getYSize(); y++) {
@@ -192,7 +205,7 @@ public class ZBuffer extends MediaEntity {
                 float f = depth[pos];
                 if ( f < 0.0 ) f = 0.0f;
                 if ( f > 1.0 ) f = 1.0f;
-                c = p.evalLinear(f);
+                c = pRef.evalLinear(f);
                 image.putPixel(x, y,
                     colorByte(c.r()), colorByte(c.g()), colorByte(c.b()));
                 pos++;
@@ -204,14 +217,18 @@ public class ZBuffer extends MediaEntity {
     /**
     This method converts this Z buffer into an RGBAImageUncompressed using the specified
     ColorPalette
-    @param p The color palete used to convert this Z buffer into an RGBAImageUncompressed
+    @param pRef The color palete used to convert this Z buffer into an RGBAImageUncompressed
     @return An RGBAImageUncompressed that represents this Z buffer
     */
-    public RGBAImageUncompressed exportRGBAImage(RGBColorPalette p) {
+    /// BORROW: `pRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public RGBAImageUncompressed exportRGBAImage(RGBColorPalette pRef) {
+        /// OWN: returned to the caller.
         RGBAImageUncompressed image = new RGBAImageUncompressed();
         image.init(xSize, ySize);
         int pos = 0;
 
+        /// OWN: used only in this method; released at its end.
         ColorRgb c;
 
         for (int y = 0; y <image.getYSize(); y++) {
@@ -219,7 +236,7 @@ public class ZBuffer extends MediaEntity {
                 float f = depth[pos];
                 if ( f < 0.0 ) f = 0.0f;
                 if ( f > 1.0 ) f = 1.0f;
-                c = p.evalLinear(f);
+                c = pRef.evalLinear(f);
                 image.putPixel(x, y,
                     colorByte(c.r()), colorByte(c.g()), colorByte(c.b()));
                 pos++;

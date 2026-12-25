@@ -12,29 +12,34 @@ commands are not played.
 */
 public class DoomDemoPlayback implements WalkCommandSource
 {
-    private final DoomDemo demo;
+    /// BORROW: demo of the caller; must outlive this playback.
+    private final DoomDemo demoRef;
     private final int playerIndex;
     private int tic;
 
-    public DoomDemoPlayback(DoomDemo inDemo)
+    /// BORROW: `inDemoRef`: demo of the caller; must outlive this playback.
+    public DoomDemoPlayback(DoomDemo inDemoRef)
     {
-        demo = inDemo;
-        playerIndex = inDemo.getPlayerIndex(inDemo.getConsolePlayer());
+        demoRef = inDemoRef;
+        playerIndex = inDemoRef.getPlayerIndex(inDemoRef.getConsolePlayer());
         tic = 0;
     }
 
+    /// BORROW (return): command kept by the source, or null at the end; valid while the source
+    /// lives.
     @Override
     public WalkCommand nextCommand()
     {
-        if ( tic >= demo.getTicCount() ) {
+        if ( tic >= demoRef.getTicCount() ) {
             return null;
         }
-        return demo.getCommand(tic++, playerIndex);
+        return demoRef.getCommand(tic++, playerIndex);
     }
 
+    /// BORROW (return): demo of the caller of the constructor.
     public DoomDemo getDemo()
     {
-        return demo;
+        return demoRef;
     }
 
     /**
@@ -47,6 +52,6 @@ public class DoomDemoPlayback implements WalkCommandSource
 
     public boolean isFinished()
     {
-        return tic >= demo.getTicCount();
+        return tic >= demoRef.getTicCount();
     }
 }

@@ -16,29 +16,32 @@ public class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
     */
     private static final double GIZMO_DEPTH_OFFSET = 14;
 
-    private final Camera camera;
+    /// BORROW: camera of the caller; must outlive this mapper.
+    private final Camera cameraRef;
 
-    public TangibleInterfaceEvent2InfinitePlaneGizmoMapper(Camera camera) {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public TangibleInterfaceEvent2InfinitePlaneGizmoMapper(Camera cameraRef) {
+        this.cameraRef = cameraRef;
     }
 
-    public void map(TangibleInterfaceEvent event, InfinitePlaneGizmo gizmo) {
-        if ( event == null || gizmo == null ) {
+    /// BORROW: `gizmoRef`: valid during the call.
+    public void map(TangibleInterfaceEvent event, InfinitePlaneGizmo gizmoRef) {
+        if ( event == null || gizmoRef == null ) {
             return;
         }
 
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         Vector3Dd netPosition = event.getPosition();
         Vector3Dd netNormal = event.getRotation().rotate(MARKER_PLANE_NORMAL);
 
-        Vector3Dd camPos = camera.getPosition();
-        double nearPlane = camera.getNearPlaneDistance();
-        double farPlane = camera.getFarPlaneDistance();
+        Vector3Dd camPos = cameraRef.getPosition();
+        double nearPlane = cameraRef.getNearPlaneDistance();
+        double farPlane = cameraRef.getFarPlaneDistance();
 
-        Vector3Dd camRight = camera.getLeft().multiply(-1.0);
-        Vector3Dd camUp = camera.getUp();
-        Vector3Dd camFront = camera.getFront();
+        Vector3Dd camRight = cameraRef.getLeft().multiply(-1.0);
+        Vector3Dd camUp = cameraRef.getUp();
+        Vector3Dd camFront = cameraRef.getFront();
 
         double midDepth = (nearPlane + farPlane) * 0.5;
         double netZRef = 0.5;
@@ -68,7 +71,7 @@ public class TangibleInterfaceEvent2InfinitePlaneGizmoMapper {
                 camRight, camUp, camFront);
         worldNormal = removeRayComponent(worldNormal, worldRayDirection, camUp);
 
-        gizmo.setPlane(worldPosition, worldNormal);
+        gizmoRef.setPlane(worldPosition, worldNormal);
     }
 
     private static Vector3Dd mapDirection(

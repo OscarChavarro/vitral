@@ -74,13 +74,14 @@ public final class GuiViewerCommand
     }
 
     /** Calls the method of the controller this command names. */
-    public void applyTo(GuiViewerController controller)
+    /// BORROW: `controllerRef`: valid during the call.
+    public void applyTo(GuiViewerController controllerRef)
     {
         if ( SELECT_ELEMENT.equals(command) ) {
-            controller.selectElement(elementName, type);
+            controllerRef.selectElement(elementName, type);
         }
         else {
-            controller.unselectAllElements();
+            controllerRef.unselectAllElements();
         }
     }
 
@@ -102,6 +103,7 @@ public final class GuiViewerCommand
     @return the command of the line, or null (with a warning in `Logger`)
     when it is not a JSON object, names an unknown command or lacks a field
     */
+    /// OWN (return): new object; the caller holds it.
     public static GuiViewerCommand fromJson(String line)
     {
         JsonNode root;
@@ -134,6 +136,7 @@ public final class GuiViewerCommand
         return selectElement(elementName.asText(), type.asText());
     }
 
+    /// BORROW (return): always null.
     private static GuiViewerCommand reject(String line, String reason)
     {
         Logger.reportMessage(null, VSDK.WARNING, "GuiViewerCommand.fromJson",
@@ -171,12 +174,13 @@ public final class GuiViewerCommand
         if ( this == other ) {
             return true;
         }
-        if ( !(other instanceof GuiViewerCommand that) ) {
+        /// BORROW: `thatRef`: `other` with its type; valid in this method.
+        if ( !(other instanceof GuiViewerCommand thatRef) ) {
             return false;
         }
-        return command.equals(that.command) &&
-            Objects.equals(elementName, that.elementName) &&
-            Objects.equals(type, that.type);
+        return command.equals(thatRef.command) &&
+            Objects.equals(elementName, thatRef.elementName) &&
+            Objects.equals(type, thatRef.type);
     }
 
     @Override

@@ -14,8 +14,9 @@ public class TriangleMeshVoxelization {
     It is spected that with few changes, this algorithm manages the scalar
     (multivalued) voxel case for antialiased voxelization.
     */
+    /// BORROW: `reporterRef`: valid during the call.
     public static void doVoxelization(
-        TriangleMesh mesh, VoxelVolume vv, Matrix4x4d M, ProgressMonitor reporter)
+        TriangleMesh mesh, VoxelVolume vv, Matrix4x4d M, ProgressMonitor reporterRef)
     {
         // The `*Geom` variables are in geometry space
         Vector3Dd p0Geom, p1Geom, p2Geom;

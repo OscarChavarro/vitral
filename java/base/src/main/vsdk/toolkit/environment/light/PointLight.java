@@ -25,15 +25,18 @@ public final class PointLight extends Light
             distance - VSDK.EPSILON);
     }
 
+    /// BORROW: `lightSourceRayRef`: valid during the call.
     @Override
-    public double evaluateLightResponseFactor(Ray lightSourceRay)
+    public double evaluateLightResponseFactor(Ray lightSourceRayRef)
     {
         return 1.0;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Light copy()
     {
+        /// OWN: returned to the caller.
         PointLight copy = new PointLight(getPosition(), getEmission());
         copy.setId(getId());
         copy.setName(getName());

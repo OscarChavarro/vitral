@@ -219,11 +219,7 @@ public class AndroidSystem extends PresentationElement
     private static void fillTransparent(RGBAImageUncompressed inOutFontMap) {
         int x;
         int y;
-        RGBAPixel p = new RGBAPixel();
-        p.r = 0;
-        p.g = 0;
-        p.b = 0;
-        p.a = 0;
+        RGBAPixel p = new RGBAPixel((byte)0, (byte)0, (byte)0, (byte)0);
 
         for ( y = 0; y < inOutFontMap.getYSize(); y++ ) {
             for ( x = 0; x < inOutFontMap.getXSize(); x++ ) {

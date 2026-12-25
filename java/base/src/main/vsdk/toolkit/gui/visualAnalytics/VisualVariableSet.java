@@ -8,6 +8,7 @@ A visual variable set is a container for visual variables used on visual
 analytics widgets.
 */
 public class VisualVariableSet extends PresentationElement {
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<VisualDoubleVariable> doubles;
 
     public VisualVariableSet()

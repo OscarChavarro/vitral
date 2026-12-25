@@ -16,7 +16,8 @@ public interface _PolyhedralBoundedSolidValidationStrategy
     invariants discussed in chapters [MANT1988].10, [MANT1988].13, and
     [MANT1988].15.
     */
-    boolean validate(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`: valid during the call.
+    boolean validate(PolyhedralBoundedSolid solidRef,
                      PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext,
                      StringBuilder msg);
 }

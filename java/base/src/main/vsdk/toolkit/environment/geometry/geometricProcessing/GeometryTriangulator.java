@@ -8,35 +8,41 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.surface.TriangleStripMesh;
 
 public class GeometryTriangulator {
-    public static TriangleMeshGroup exportToTriangleMeshGroup(Geometry geometry)
+    /// BORROW: `geometryRef`: valid during the call.
+    public static TriangleMeshGroup exportToTriangleMeshGroup(Geometry geometryRef)
     {
-        if ( geometry == null ) {
+        if ( geometryRef == null ) {
             return null;
         }
 
-        if ( geometry instanceof TriangleMeshGroup ) {
-            return (TriangleMeshGroup)geometry;
+        if ( geometryRef instanceof TriangleMeshGroup ) {
+            return (TriangleMeshGroup)geometryRef;
         }
-        if ( geometry instanceof TriangleMesh ) {
+        if ( geometryRef instanceof TriangleMesh ) {
+            /// OWN: returned to the caller.
             TriangleMeshGroup group = new TriangleMeshGroup();
-            group.addMesh((TriangleMesh)geometry);
+            group.addMesh((TriangleMesh)geometryRef);
             return group;
         }
-        if ( geometry instanceof QuadMesh ) {
-            return ((QuadMesh)geometry).exportToTriangleMeshGroup();
+        if ( geometryRef instanceof QuadMesh ) {
+            return ((QuadMesh)geometryRef).exportToTriangleMeshGroup();
         }
-        if ( geometry instanceof TriangleStripMesh strips ) {
-            TriangleMesh mesh = strips.exportToTriangleMesh();
+        /// BORROW: `stripsRef`: parameter `geometryRef`; valid in this method.
+        if ( geometryRef instanceof TriangleStripMesh stripsRef ) {
+            /// OWN: handed to `group`; null when there is no strip.
+            TriangleMesh mesh = stripsRef.exportToTriangleMesh();
             if ( mesh == null ) {
                 return null;
             }
+            /// OWN: returned to the caller.
             TriangleMeshGroup group = new TriangleMeshGroup();
             group.addMesh(mesh);
             return group;
         }
-        if ( geometry instanceof FunctionalExplicitSurface ) {
+        if ( geometryRef instanceof FunctionalExplicitSurface ) {
+            /// OWN: returned to the caller.
             TriangleMeshGroup group = new TriangleMeshGroup();
-            group.addMesh(((FunctionalExplicitSurface)geometry).getInternalTriangleMesh());
+            group.addMesh(((FunctionalExplicitSurface)geometryRef).getInternalTriangleMesh());
             return group;
         }
 

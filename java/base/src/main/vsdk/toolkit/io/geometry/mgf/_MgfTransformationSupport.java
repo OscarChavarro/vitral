@@ -30,13 +30,14 @@ public class _MgfTransformationSupport {
     Compute unique ID from matrix: its 16 doubles, row after row, as 64
     little endian 16 bit words (the memory of the C++ reader's matrix)
     */
-    private static long computeUniqueId(Matrix4x4d xfm)
+    /// BORROW: `xfmRef`: valid during the call.
+    private static long computeUniqueId(Matrix4x4d xfmRef)
     {
         long xid = 0;
         int i = 0;
         for ( int row = 0; row < 4; row++ ) {
             for ( int col = 0; col < 4; col++ ) {
-                long bits = Double.doubleToRawLongBits(xfm.get(row, col));
+                long bits = Double.doubleToRawLongBits(xfmRef.get(row, col));
                 for ( int word = 0; word < 4; word++ ) {
                     int value = (int)((bits >>> (16 * word)) & 0xFFFF);
                     xid ^= (long)(value << SHIFT_TABLE[i & 63]);
@@ -104,21 +105,22 @@ public class _MgfTransformationSupport {
     /**
     Put out name for this instance
     */
-    private static int transformName(_MgfTransformArray ap, _MgfReaderState state)
+    /// BORROW: `apRef`, `stateRef`: valid during the call.
+    private static int transformName(_MgfTransformArray apRef, _MgfReaderState stateRef)
     {
         // Entity "o" (end of the instance) or "o aI.J." (start of instance I, J)
         ArrayList<String> objectEntity = new ArrayList<String>();
         objectEntity.add(_MgfEntity.name(_MgfEntity.OBJECT));
-        if ( ap != null ) {
+        if ( apRef != null ) {
             StringBuilder name = new StringBuilder();
             name.append('a');
-            for ( int i = 0; i < ap.getNumberOfDimensions(); i++ ) {
-                name.append(ap.getDimension(i).getCounterText());
+            for ( int i = 0; i < apRef.getNumberOfDimensions(); i++ ) {
+                name.append(apRef.getDimension(i).getCounterText());
                 name.append('.');
             }
             objectEntity.add(name.toString());
         }
-        return _MgfEntityControl.mgfHandle(objectEntity, state);
+        return _MgfEntityControl.mgfHandle(objectEntity, stateRef);
     }
 
     /**
@@ -143,7 +145,10 @@ public class _MgfTransformationSupport {
     /**
     Allocate new transform structure for the "xf" entity av
     */
-    private static _MgfTransformContext newTransform(ArrayList<String> av, _MgfReaderState state)
+    /// BORROW: `stateRef`: valid during the call.
+    /// OWN (return): new context, or null for too many dimensions; the caller gives it to the
+    /// transform stack.
+    private static _MgfTransformContext newTransform(ArrayList<String> av, _MgfReaderState stateRef)
     {
         int nDim = arrayDimensions(av);
         if ( nDim > _MgfTransformArray.TRANSFORM_MAXIMUM_DIMENSIONS ) {
@@ -153,11 +158,13 @@ public class _MgfTransformationSupport {
         for ( int i = 1; i < av.size(); i++ ) {
             arguments.add(av.get(i));
         }
+        /// OWN: handed to `array`.
         _MgfTransformArray array = null;
         if ( nDim != 0 ) {
-            _MgfInput input = state.getInputs().getCurrent();
-            array = new _MgfTransformArray(input.getId(), input.getLineNumber());
-            input.beginArray();
+            /// BORROW: result of `_MgfInputStack.getCurrent`; valid in this method.
+            _MgfInput inputRef = stateRef.getInputs().getCurrent();
+            array = new _MgfTransformArray(inputRef.getId(), inputRef.getLineNumber());
+            inputRef.beginArray();
             for ( int i = 0; i < arguments.size(); i++ ) {
                 if ( arguments.get(i).equals("-a") ) {
                     i++;
@@ -165,7 +172,7 @@ public class _MgfTransformationSupport {
                 }
             }
         }
-        short argumentCount = (short)(arguments.size() + _MgfTransformStack.argumentCountFor(state.getTransforms().getCurrent()));
+        short argumentCount = (short)(arguments.size() + _MgfTransformStack.argumentCountFor(stateRef.getTransforms().getCurrent()));
         return new _MgfTransformContext(arguments, array, argumentCount);
     }
 
@@ -173,15 +180,16 @@ public class _MgfTransformationSupport {
     The arguments of an "xf" entity as they are applied: each array "-a n"
     becomes the iteration "-i counter", with the current counter of the array
     */
-    private static ArrayList<String> appliedArguments(_MgfTransformContext spec)
+    /// BORROW: `specRef`: valid during the call.
+    private static ArrayList<String> appliedArguments(_MgfTransformContext specRef)
     {
-        ArrayList<String> arguments = spec.getArguments();
+        ArrayList<String> arguments = specRef.getArguments();
         ArrayList<String> applied = new ArrayList<String>(arguments.size());
         int dimension = 0;
         for ( int i = 0; i < arguments.size(); i++ ) {
             if ( arguments.get(i).equals("-a") ) {
                 applied.add("-i");
-                applied.add(spec.getArray().getDimension(dimension++).getCounterText());
+                applied.add(specRef.getArray().getDimension(dimension++).getCounterText());
                 i++;
             }
             else {
@@ -194,37 +202,41 @@ public class _MgfTransformationSupport {
     /**
     Transform a point by the current matrix
     */
-    public static Vector3Dd mgfTransformPoint(Vector3Dd v2, _MgfReaderState state)
+    /// BORROW: `v2Ref`, `stateRef`: valid during the call.
+    public static Vector3Dd mgfTransformPoint(Vector3Dd v2Ref, _MgfReaderState stateRef)
     {
-        if ( state.getTransforms().getCurrent() == null ) {
-            return v2;
+        if ( stateRef.getTransforms().getCurrent() == null ) {
+            return v2Ref;
         }
-        return state.getTransforms().getCurrent().getTransform().getTransformMatrix().transformPoint(v2);
+        return stateRef.getTransforms().getCurrent().getTransform().getTransformMatrix().transformPoint(v2Ref);
     }
 
     /**
     Transform a vector using current matrix
     */
-    public static Vector3Dd mgfTransformVector(Vector3Dd v2, _MgfReaderState state)
+    /// BORROW: `v2Ref`, `stateRef`: valid during the call.
+    public static Vector3Dd mgfTransformVector(Vector3Dd v2Ref, _MgfReaderState stateRef)
     {
-        if ( state.getTransforms().getCurrent() == null ) {
-            return v2;
+        if ( stateRef.getTransforms().getCurrent() == null ) {
+            return v2Ref;
         }
-        return state.getTransforms().getCurrent().getTransform().getTransformMatrix().transformDirection(v2);
+        return stateRef.getTransforms().getCurrent().getTransform().getTransformMatrix().transformDirection(v2Ref);
     }
 
-    private static void finish(int count, _MgfTransform ret, Matrix4x4d transformMatrix, double scaTransform)
+    /// BORROW: `retRef`, `transformMatrixRef`: valid during the call.
+    private static void finish(int count, _MgfTransform retRef, Matrix4x4d transformMatrixRef, double scaTransform)
     {
         while ( count-- > 0 ) {
-            ret.append(transformMatrix, scaTransform);
+            retRef.append(transformMatrixRef, scaTransform);
         }
     }
 
     /**
     Get transform specification
-    @param ret receives the transform, from the identity
+    @param retRef receives the transform, from the identity
     */
-    private static int xf(_MgfTransform ret, ArrayList<String> av)
+    /// BORROW: `retRef`: valid during the call.
+    private static int xf(_MgfTransform retRef, ArrayList<String> av)
     {
         int ac = av.size();
         int counter = 1;
@@ -243,7 +255,7 @@ public class _MgfTransformationSupport {
                 case 't':
                     // Translate
                     if ( !checkArgument(2, "fff", av, i) ) {
-                        finish(counter, ret, transformMatrix, scaTransform);
+                        finish(counter, retRef, transformMatrix, scaTransform);
                         return i;
                     }
                     m4[3][0] = _MgfTokenValidator.parseFloat(av.get(++i));
@@ -255,7 +267,7 @@ public class _MgfTransformationSupport {
                     switch ( at(av.get(i), 2) ) {
                         case 'x':
                             if ( !checkArgument(3, "f", av, i) ) {
-                                finish(counter, ret, transformMatrix, scaTransform);
+                                finish(counter, retRef, transformMatrix, scaTransform);
                                 return i;
                             }
                             tmp = d2r(_MgfTokenValidator.parseFloat(av.get(++i)));
@@ -264,7 +276,7 @@ public class _MgfTransformationSupport {
                             break;
                         case 'y':
                             if ( !checkArgument(3, "f", av, i) ) {
-                                finish(counter, ret, transformMatrix, scaTransform);
+                                finish(counter, retRef, transformMatrix, scaTransform);
                                 return i;
                             }
                             tmp = d2r(_MgfTokenValidator.parseFloat(av.get(++i)));
@@ -273,7 +285,7 @@ public class _MgfTransformationSupport {
                             break;
                         case 'z':
                             if ( !checkArgument(3, "f", av, i) ) {
-                                finish(counter, ret, transformMatrix, scaTransform);
+                                finish(counter, retRef, transformMatrix, scaTransform);
                                 return i;
                             }
                             tmp = d2r(_MgfTokenValidator.parseFloat(av.get(++i)));
@@ -281,19 +293,19 @@ public class _MgfTransformationSupport {
                             m4[1][0] = -(m4[0][1] = Math.sin(tmp));
                             break;
                         default:
-                            finish(counter, ret, transformMatrix, scaTransform);
+                            finish(counter, retRef, transformMatrix, scaTransform);
                             return i;
                     }
                     break;
                 case 's':
                     // Scale
                     if ( !checkArgument(2, "f", av, i) ) {
-                        finish(counter, ret, transformMatrix, scaTransform);
+                        finish(counter, retRef, transformMatrix, scaTransform);
                         return i;
                     }
                     tmp = _MgfTokenValidator.parseFloat(av.get(i + 1));
                     if ( tmp == 0.0 ) {
-                        finish(counter, ret, transformMatrix, scaTransform);
+                        finish(counter, retRef, transformMatrix, scaTransform);
                         return i;
                     }
                     scaTransform *=
@@ -307,7 +319,7 @@ public class _MgfTransformationSupport {
                     switch ( at(av.get(i), 2) ) {
                         case 'x':
                             if ( !checkArgument(3, "", av, i) ) {
-                                finish(counter, ret, transformMatrix, scaTransform);
+                                finish(counter, retRef, transformMatrix, scaTransform);
                                 return i;
                             }
                             scaTransform *=
@@ -315,7 +327,7 @@ public class _MgfTransformationSupport {
                             break;
                         case 'y':
                             if ( !checkArgument(3, "", av, i) ) {
-                                finish(counter, ret, transformMatrix, scaTransform);
+                                finish(counter, retRef, transformMatrix, scaTransform);
                                 return i;
                             }
                             scaTransform *=
@@ -323,83 +335,86 @@ public class _MgfTransformationSupport {
                             break;
                         case 'z':
                             if ( !checkArgument(3, "", av, i) ) {
-                                finish(counter, ret, transformMatrix, scaTransform);
+                                finish(counter, retRef, transformMatrix, scaTransform);
                                 return i;
                             }
                             scaTransform *=
                             m4[2][2] = -1.0;
                             break;
                         default:
-                            finish(counter, ret, transformMatrix, scaTransform);
+                            finish(counter, retRef, transformMatrix, scaTransform);
                             return i;
                     }
                     break;
                 case 'i':
                     // Iterate
                     if ( !checkArgument(2, "i", av, i) ) {
-                        finish(counter, ret, transformMatrix, scaTransform);
+                        finish(counter, retRef, transformMatrix, scaTransform);
                         return i;
                     }
                     while ( counter-- > 0 ) {
-                        ret.append(transformMatrix, scaTransform);
+                        retRef.append(transformMatrix, scaTransform);
                     }
                     counter = (int)_MgfTokenValidator.parseInt(av.get(++i));
                     transformMatrix = Matrix4x4d.identityMatrix();
                     scaTransform = 1.0;
                     continue;
                 default:
-                    finish(counter, ret, transformMatrix, scaTransform);
+                    finish(counter, retRef, transformMatrix, scaTransform);
                     return i;
             }
             transformMatrix = transformMatrix.multiply(new Matrix4x4d(m4));
         }
-        finish(counter, ret, transformMatrix, scaTransform);
+        finish(counter, retRef, transformMatrix, scaTransform);
         return i;
     }
 
     /**
     Handle xf entity
     */
-    public static int handleTransformationEntity(ArrayList<String> av, _MgfReaderState state)
+    /// BORROW: `stateRef`: valid during the call.
+    public static int handleTransformationEntity(ArrayList<String> av, _MgfReaderState stateRef)
     {
         int ac = av.size();
-        _MgfTransformStack stack = state.getTransforms();
-        _MgfTransformContext spec;
+        _MgfTransformStack stack = stateRef.getTransforms();
+        /// ARENA: context of the transform stack; released by the stack when popped.
+        _MgfTransformContext specRef;
         int n;
         if ( ac == 1 ) {
             // Something with existing transform
-            spec = state.getTransforms().getCurrent();
-            if ( spec == null ) {
+            specRef = stateRef.getTransforms().getCurrent();
+            if ( specRef == null ) {
                 return MgfError.MGF_ERROR_UNMATCHED_CONTEXT_CLOSE;
             }
             n = -1;
-            _MgfTransformArray ap = spec.getArray();
-            if ( ap != null ) {
+            /// BORROW: result of `_MgfTransformContext.getArray`; valid in this method.
+            _MgfTransformArray apRef = specRef.getArray();
+            if ( apRef != null ) {
                 // check for iteration
-                transformName(null, state);
-                n = ap.getNumberOfDimensions();
+                transformName(null, stateRef);
+                n = apRef.getNumberOfDimensions();
                 while ( n-- != 0 ) {
-                    if ( ap.getDimension(n).advance() ) {
+                    if ( apRef.getDimension(n).advance() ) {
                         break;
                     }
-                    ap.getDimension(n).restart();
+                    apRef.getDimension(n).restart();
                 }
                 if ( n >= 0 ) {
-                    if ( ap.getStartingInputId() != state.getInputs().getCurrent().getId() ) {
+                    if ( apRef.getStartingInputId() != stateRef.getInputs().getCurrent().getId() ) {
                         return MgfError.MGF_ERROR_FILE_SEEK_ERROR;
                     }
-                    int rv = state.getInputs().getCurrent().rewindTo(ap.getStartingLineNumber());
+                    int rv = stateRef.getInputs().getCurrent().rewindTo(apRef.getStartingLineNumber());
                     if ( rv != MgfError.MGF_OK ) {
                         return rv;
                     }
-                    ap.getDimension(n).updateCounterText();
-                    transformName(ap, state);
+                    apRef.getDimension(n).updateCounterText();
+                    transformName(apRef, stateRef);
                 }
             }
             if ( n < 0 ) {
                 // Pop transform
-                if ( ap != null && ap.getStartingInputId() == state.getInputs().getCurrent().getId() ) {
-                    state.getInputs().getCurrent().endArray();
+                if ( apRef != null && apRef.getStartingInputId() == stateRef.getInputs().getCurrent().getId() ) {
+                    stateRef.getInputs().getCurrent().endArray();
                 }
                 stack.pop();
                 return MgfError.MGF_OK;
@@ -410,31 +425,32 @@ public class _MgfTransformationSupport {
             if ( arrayDimensions(av) < 0 ) {
                 return MgfError.MGF_ERROR_WRONG_NUMBER_OF_ARGUMENTS;
             }
-            spec = newTransform(av, state);
-            if ( spec == null ) {
+            specRef = newTransform(av, stateRef);
+            if ( specRef == null ) {
                 return MgfError.MGF_ERROR_OUT_OF_MEMORY;
             }
-            if ( spec.getArray() != null ) {
-                transformName(spec.getArray(), state);
+            if ( specRef.getArray() != null ) {
+                transformName(specRef.getArray(), stateRef);
             }
-            stack.push(spec);
+            stack.push(specRef);
         }
         // Translate new specification
-        _MgfTransformContext previous = spec.getPrevious();
-        n = _MgfTransformStack.argumentCountFor(spec);
-        n -= _MgfTransformStack.argumentCountFor(previous); // Incremental comp. is more eff.
+        /// BORROW: result of `_MgfTransformContext.getPrevious`; valid in this method.
+        _MgfTransformContext previousRef = specRef.getPrevious();
+        n = _MgfTransformStack.argumentCountFor(specRef);
+        n -= _MgfTransformStack.argumentCountFor(previousRef); // Incremental comp. is more eff.
         _MgfTransform transform = new _MgfTransform();
-        if ( xf(transform, appliedArguments(spec)) != n ) {
+        if ( xf(transform, appliedArguments(specRef)) != n ) {
             return MgfError.MGF_ERROR_ARGUMENT_TYPE;
         }
         // Check for vertex reversal
         boolean reversed = transform.removeMirror();
         // Compute total transformation
-        if ( previous != null ) {
-            transform.append(previous.getTransform().getTransformMatrix(), previous.getTransform().getScaleFactor());
-            reversed = reversed != previous.isReversed();
+        if ( previousRef != null ) {
+            transform.append(previousRef.getTransform().getTransformMatrix(), previousRef.getTransform().getScaleFactor());
+            reversed = reversed != previousRef.isReversed();
         }
-        spec.setTransform(transform, reversed, computeUniqueId(transform.getTransformMatrix())); // Compute unique ID
+        specRef.setTransform(transform, reversed, computeUniqueId(transform.getTransformMatrix())); // Compute unique ID
         return MgfError.MGF_OK;
     }
 }

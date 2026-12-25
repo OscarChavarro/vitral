@@ -45,7 +45,8 @@ public class GuiViewerCommandFilePoller
     @return how many commands were pushed
     @throws IOException when the file exists but cannot be read
     */
-    public int poll(GuiViewerCommandQueue queue) throws IOException
+    /// BORROW: `queueRef`: valid during the call.
+    public int poll(GuiViewerCommandQueue queueRef) throws IOException
     {
         if ( !file.isFile() ) {
             return 0;
@@ -78,9 +79,10 @@ public class GuiViewerCommandFilePoller
             if ( text.isEmpty() ) {
                 continue;
             }
+            /// OWN: used only in this method; released at its end.
             GuiViewerCommand command = GuiViewerCommand.fromJson(text);
             if ( command != null ) {
-                queue.push(command);
+                queueRef.push(command);
                 pushed++;
             }
         }

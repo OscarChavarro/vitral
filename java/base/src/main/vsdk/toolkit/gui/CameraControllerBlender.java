@@ -19,11 +19,13 @@ public class CameraControllerBlender extends CameraController {
     /** Distance that the keys move the camera */
     private static final double STEP = 100.0;
 
-    private Camera camera;
+    /// BORROW: controlled camera, of the caller; must outlive this controller.
+    private Camera cameraRef;
 
-    public CameraControllerBlender(Camera camera)
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public CameraControllerBlender(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
     }
 
     /**
@@ -33,8 +35,8 @@ public class CameraControllerBlender extends CameraController {
     private void turnAroundOrigin(double angle, Vector3Dd rotationAxis)
     {
         Matrix4x4d turn = new Matrix4x4d().axisRotation(angle, rotationAxis);
-        setPose(camera, turn.multiply(camera.getPosition()),
-            camera.getFocusedPosition(), turn.multiply(camera.getRotation()));
+        setPose(cameraRef, turn.multiply(cameraRef.getPosition()),
+            cameraRef.getFocusedPosition(), turn.multiply(cameraRef.getRotation()));
     }
 
     /**
@@ -42,8 +44,8 @@ public class CameraControllerBlender extends CameraController {
     */
     private void move(Vector3Dd translation)
     {
-        setPose(camera, camera.getPosition().add(translation),
-            camera.getFocusedPosition().add(translation), camera.getRotation());
+        setPose(cameraRef, cameraRef.getPosition().add(translation),
+            cameraRef.getFocusedPosition().add(translation), cameraRef.getRotation());
     }
 
     /**
@@ -64,7 +66,7 @@ public class CameraControllerBlender extends CameraController {
     @Override
     public boolean processKeyPressedEvent(KeyEvent keyEvent)
     {
-        Matrix4x4d R = camera.getRotation();
+        Matrix4x4d R = cameraRef.getRotation();
         Vector3Dd front = axis(R, 0);
         Vector3Dd left = axis(R, 1);
         Vector3Dd up = axis(R, 2);
@@ -74,7 +76,7 @@ public class CameraControllerBlender extends CameraController {
 
         switch ( keyEvent.getKeycode() ) {
           case KeyEvent.KEY_NUM5:
-            camera.setProjectionMode(otherProjectionMode(camera.getProjectionMode()));
+            cameraRef.setProjectionMode(otherProjectionMode(cameraRef.getProjectionMode()));
             break;
           case KeyEvent.KEY_NUM4:
             turnOrMove(control, -angle, zAxis, left);
@@ -89,7 +91,7 @@ public class CameraControllerBlender extends CameraController {
             turnOrMove(control, angle, left, up);
             break;
           case KeyEvent.KEY_NUM1:
-            setPose(camera, camera.getPosition(), camera.getFocusedPosition(),
+            setPose(cameraRef, cameraRef.getPosition(), cameraRef.getFocusedPosition(),
                 new Matrix4x4d());
             break;
           case KeyEvent.KEY_NUMPLUS:
@@ -103,12 +105,12 @@ public class CameraControllerBlender extends CameraController {
         }
 
         // Heuristic to simulate Blender's orthogonal behavior
-        double distance = camera.getPosition().length();
+        double distance = cameraRef.getPosition().length();
         if ( distance < 0.1 ) {
-            camera.setOrthogonalZoom(10);
+            cameraRef.setOrthogonalZoom(10);
         }
         else {
-            camera.setOrthogonalZoom(1 / distance);
+            cameraRef.setOrthogonalZoom(1 / distance);
         }
         return true;
     }
@@ -155,16 +157,19 @@ public class CameraControllerBlender extends CameraController {
         return false;
     }
 
+    /// BORROW (return): controlled camera, of the program that gave it to the controller.
     @Override
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
+    /// BORROW: `cameraRef`: camera of the caller, kept by the controller; must outlive it or be
+    /// replaced before.
     @Override
-    public void setCamera(Camera camera)
+    public void setCamera(Camera cameraRef)
     {
-        this.camera = camera;
+        this.cameraRef = cameraRef;
     }
 
     /**

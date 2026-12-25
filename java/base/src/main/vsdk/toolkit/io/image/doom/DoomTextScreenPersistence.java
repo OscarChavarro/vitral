@@ -23,6 +23,7 @@ public final class DoomTextScreenPersistence
     The screen of the lump; the bytes after SIZE are not read into it. Throws
     IOException when the lump can not be read or is shorter than SIZE.
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomTextScreen importTextScreen(PersistenceElement in, int length) throws IOException
     {
         final DoomLumpBytes lump = new DoomLumpBytes(in, length, "DoomTextScreenPersistence",

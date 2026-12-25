@@ -35,15 +35,16 @@ public class ReaderAltimetry {
 
     // Next whitespace separated token, skipping comments; null at end of file
     // (cpp: false). A token of `capacity` characters or more also gives null.
-    private static String readToken(CharacterInput file, int capacity) throws IOException
+    /// BORROW: `fileRef`: valid during the call.
+    private static String readToken(CharacterInput fileRef, int capacity) throws IOException
     {
-        int c = file.fgetc();
+        int c = fileRef.fgetc();
         while ( c != EOF ) {
             if ( c == '#' ) {
-                while ( c != EOF && c != '\n' ) c = file.fgetc();
+                while ( c != EOF && c != '\n' ) c = fileRef.fgetc();
             }
             else if ( c == ' ' || c == '\t' || c == '\r' || c == '\n' ) {
-                c = file.fgetc();
+                c = fileRef.fgetc();
             }
             else {
                 break;
@@ -54,9 +55,9 @@ public class ReaderAltimetry {
         while ( c != EOF && c != ' ' && c != '\t' && c != '\r' && c != '\n' && c != '#' ) {
             if ( token.length() + 1 >= capacity ) return null;
             token.append((char)c);
-            c = file.fgetc();
+            c = fileRef.fgetc();
         }
-        if ( c == '#' ) file.ungetc(c);
+        if ( c == '#' ) fileRef.ungetc(c);
         return token.toString();
     }
 
@@ -71,6 +72,7 @@ public class ReaderAltimetry {
     }
 
     // Throws VSDKFatalException for unreadable or malformed files.
+    /// OWN (return): new object; the caller holds it.
     public static HeightFieldSolid importHeightField(String fileName) {
         InputStream stream;
         try {
@@ -87,6 +89,7 @@ public class ReaderAltimetry {
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static HeightFieldSolid importHeightField(CharacterInput file) throws IOException {
         final int capacity = 128;
         String token;
@@ -101,6 +104,7 @@ public class ReaderAltimetry {
         }
         final long columnCount = (long)columns[0];
         final long rowCount = (long)rows[0];
+        /// OWN: used only in this method, returned to the caller.
         HeightFieldSolid solid = new HeightFieldSolid(columnCount, rowCount,
             new Vector3Dd(0, 0, 0), new Vector3Dd((double)(columnCount - 1), 1, (double)(rowCount - 1)));
         double lowest = Double.POSITIVE_INFINITY;

@@ -67,6 +67,7 @@ public class InfinitePlane extends HalfSpace {
         this.c = other.c;
         this.d = other.d;
     }
+    /// OWN (return): new object; the caller holds it.
     @Override public Geometry copyGeometry() { return new InfinitePlane(this); }
 
     @Override
@@ -131,41 +132,43 @@ public class InfinitePlane extends HalfSpace {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
     public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query,
-        RayHit result, RayBoundary boundary)
+        RayHit resultRef, RayBoundary boundaryRef)
     {
-        if (result != null) result.clear();
-        if (boundary != null) boundary.assign(new RayBoundary());
+        if (resultRef != null) resultRef.clear();
+        if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
         double[] depthH = new double[1];
         final RayFirstHitStatus status = evaluateRay(ray, query, depthH);
         if (status != RayFirstHitStatus.Hit) return status;
         final double depth = depthH[0];
-        if (boundary != null) boundary.assign(new RayBoundary(depth, this));
-        if (result != null) {
-            result.setHitDistance(depth);
-            if (result.shouldStoreRay()) result.setRay(ray.withT(depth));
-            if (result.needsAnySurfaceData()) doExtraInformation(ray, depth, result);
+        if (boundaryRef != null) boundaryRef.assign(new RayBoundary(depth, this));
+        if (resultRef != null) {
+            resultRef.setHitDistance(depth);
+            if (resultRef.shouldStoreRay()) resultRef.setRay(ray.withT(depth));
+            if (resultRef.needsAnySurfaceData()) doExtraInformation(ray, depth, resultRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary,
-        RayHit hit)
+        RayHit hitRef)
     {
-        if (hit != null) hit.clear();
-        if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
+        if (hitRef != null) hitRef.clear();
+        if (hitRef == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
         final RayFirstHitStatus status = queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status != RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-        doExtraInformation(ray, boundary.getT(), hit);
-        if (boundary.isNormalReversed() && hit.needsNormal() &&
-            (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
-            hit.setNormal(hit.getNormal().multiply(-1));
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+        doExtraInformation(ray, boundary.getT(), hitRef);
+        if (boundary.isNormalReversed() && hitRef.needsNormal() &&
+            (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -205,6 +208,7 @@ public class InfinitePlane extends HalfSpace {
         a = normal.x(); b = normal.y(); c = normal.z(); d = constant;
     }
 
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inout_rayo) {
         double denominator = a*inout_rayo.getDirection().x() + b*inout_rayo.getDirection().y() + c*inout_rayo.getDirection().z();
@@ -216,25 +220,29 @@ public class InfinitePlane extends HalfSpace {
         return inout_rayo.withT(t);
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
+        /// OWN: used only in this method; released at its end.
         Ray hit = doIntersectionFirstHit(inRay);
         if ( hit == null ) {
             return false;
         }
-        if ( outHit != null ) {
-            outHit.setRay(hit);
-            doExtraInformation(hit, hit.getT(), outHit);
+        if ( outHitRef != null ) {
+            outHitRef.setRay(hit);
+            doExtraInformation(hit, hit.getT(), outHitRef);
         }
         return true;
     }
 
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionWithNegative(Ray inout_rayo) {
         double denominator = a*inout_rayo.getDirection().x() + b*inout_rayo.getDirection().y() + c*inout_rayo.getDirection().z();
         if ( Math.abs(denominator) < VSDK.EPSILON ) {
             Ray r = new Ray(inout_rayo.getOrigin(), inout_rayo.getDirection().multiply(-1));
+            /// OWN: used only in this method; released at its end.
             Ray hit = doIntersectionFirstHit(r);
             if ( hit != null ) {
                 return inout_rayo.withT(-hit.getT());
@@ -301,19 +309,20 @@ public class InfinitePlane extends HalfSpace {
     Geometry.doExtraInformation.
     @param inT
     */
+    /// BORROW: `outDataRef`: valid during the call.
     public void
     doExtraInformation(Ray inRay, double inT, 
-                                  RayHit outData) {
-        if ( outData == null ) return;
-        outData.beginDetailEvaluation();
-        outData.setPoint(new Vector3Dd(
+                                  RayHit outDataRef) {
+        if ( outDataRef == null ) return;
+        outDataRef.beginDetailEvaluation();
+        outDataRef.setPoint(new Vector3Dd(
             inRay.getOrigin().x() + inT*inRay.getDirection().x(),
             inRay.getOrigin().y() + inT*inRay.getDirection().y(),
             inRay.getOrigin().z() + inT*inRay.getDirection().z()
         ));
-        outData.setNormal(surfaceNormal());
-        if (outData.needsPoint()) outData.markDetailAvailable(RayHit.DETAIL_POINT);
-        if (outData.needsNormal()) outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        outDataRef.setNormal(surfaceNormal());
+        if (outDataRef.needsPoint()) outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
+        if (outDataRef.needsNormal()) outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
     }
 
     /**
@@ -321,9 +330,11 @@ public class InfinitePlane extends HalfSpace {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double minmax[] = new double[6];
         for ( int i = 0; i < 3; i++ ) {
             minmax[i] = -Double.MAX_VALUE;
@@ -350,6 +361,7 @@ public class InfinitePlane extends HalfSpace {
     @return a mesh of `tiles` x `tiles` quadrilaterals, or null if the plane
     is degenerated (zero normal)
     */
+    /// OWN (return): new object; the caller holds it.
     public QuadMesh exportToQuadMesh(Vector3Dd near, double size, int tiles)
     {
         double length = Math.sqrt(a*a + b*b + c*c);
@@ -369,6 +381,7 @@ public class InfinitePlane extends HalfSpace {
         Vector3Dd corner = origin.add(u.multiply(cu - size/2))
             .add(v.multiply(cv - size/2));
         int vertices = tiles + 1;
+        /// OWN: returned to the caller.
         QuadMesh mesh = new QuadMesh();
         double[] positions;
         int i;

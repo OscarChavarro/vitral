@@ -31,5 +31,6 @@ public abstract class IndirectIlluminationProvider {
     */
     public abstract String getName();
 
+    /// OWN (return): new object; the caller holds it.
     public abstract IndirectIlluminationProvider copy();
 }

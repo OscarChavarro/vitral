@@ -12,6 +12,8 @@ This class represents a color palette, as an indexed set of colors.
 public class RGBColorPalette extends MediaEntity {
     @Serial private static final long serialVersionUID = 20060502L;
 
+    /// OWN: the elements belong to this object; released with it and in `init`, and in `setColorAt`
+    /// when they are replaced.
     protected ArrayList<ColorRgb> colors;
 
     /**
@@ -75,16 +77,18 @@ public class RGBColorPalette extends MediaEntity {
     @param i The index of the color to return
     @return The color in the index parameter position
     */
+    /// OWN (return): new object; the caller holds it.
     public ColorRgb getColorAt(int i)
     {
         if ( i < 0 || i >= colors.size() ) return null;
         return colors.get(i);
     }
 
-    public void setColorAt(int i, ColorRgb c)
+    /// BORROW: `cRef`: immutable color, kept in `colors`.
+    public void setColorAt(int i, ColorRgb cRef)
     {
         if ( i < 0 || i >= colors.size() ) return;
-        colors.set(i, c);
+        colors.set(i, cRef);
     }
 
     public void setColorAt(int i, double r, double g, double b)
@@ -94,9 +98,10 @@ public class RGBColorPalette extends MediaEntity {
         colors.set(i, new ColorRgb(r, g, b));
     }
 
-    public void addColor(ColorRgb c)
+    /// BORROW: `cRef`: immutable color, kept in `colors`.
+    public void addColor(ColorRgb cRef)
     {
-        colors.add(c);
+        colors.add(cRef);
     }
 
     public void addColor(double r, double g, double b)
@@ -107,6 +112,7 @@ public class RGBColorPalette extends MediaEntity {
     /**
     The parameter `t` must be between 0 and 1
     */
+    /// OWN (return): new object; the caller holds it.
     public ColorRgb evalNearest(double t)
     {
         if ( t < 0.0 ) t = 0.0;
@@ -125,6 +131,7 @@ public class RGBColorPalette extends MediaEntity {
     /**
     The parameter `t` must be between 0 and 1.
     */
+    /// OWN (return): new object; the caller holds it.
     public ColorRgb evalLinear(double t)
     {
         if ( t < 0.0 ) t = 0.0;
@@ -148,12 +155,14 @@ public class RGBColorPalette extends MediaEntity {
         if ( sup < 0 ) sup = 0;
         if ( sup > N ) sup = N;
 
-        ColorRgb a = colors.get(inf);
-        ColorRgb b = colors.get(sup);
+        /// BORROW: element of `colors`; valid in this method.
+        ColorRgb aRef = colors.get(inf);
+        /// BORROW: element of `colors`; valid in this method.
+        ColorRgb bRef = colors.get(sup);
         ColorRgb c = new ColorRgb(
-            a.r() + (b.r()-a.r())*p,
-            a.g() + (b.g()-a.g())*p,
-            a.b() + (b.b()-a.b())*p    );
+            aRef.r() + (bRef.r()-aRef.r())*p,
+            aRef.g() + (bRef.g()-aRef.g())*p,
+            aRef.b() + (bRef.b()-aRef.b())*p    );
 
         return c;
     }

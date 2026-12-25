@@ -11,18 +11,20 @@ import vsdk.toolkit.environment.scene.SurfaceAppearance;
 
 // GLSL analogue: constantPixelShader.glsl
 public final class ConstantShader extends Shader {
+    /// BORROW: `infoRef`: kept in attribute `hitRef` (see its owner).
+    /// BORROW: `workspaceRef`: valid during the call.
     @Override
     public LocalShadingResult shadeLocal(
-        RayHit info,
+        RayHit infoRef,
         double viewX,
         double viewY,
         double viewZ,
         List<Light> lights,
         PreparedSimpleScene scene,
         SurfaceAppearance surface,
-        TraceWorkspace workspace)
+        TraceWorkspace workspaceRef)
     {
         ColorRgb diffuse = surface.getMaterial().getDiffuseReference();
-        return new LocalShadingResult(info.getNormal(), new ColorRgb(diffuse));
+        return new LocalShadingResult(infoRef.getNormal(), new ColorRgb(diffuse));
     }
 }

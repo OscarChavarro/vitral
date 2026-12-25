@@ -18,6 +18,7 @@ declarations of a Script inside a PROTO body may be `IS`-mapped instead
 (`eventIn SFBool clicked IS click`).
 */
 public class WrlFieldDeclaration {
+    /// BORROW: constant.
     private static final String[] ACCESS_NAMES = {
     "field", "exposedField", "eventIn", "eventOut"
 };

@@ -37,7 +37,7 @@ class WidgetCommandTest
 
     private static int alpha(RGBAImageUncompressed image, int x, int y)
     {
-        return image.getPixel(x, y).a & 0xFF;
+        return image.getPixel(x, y).getA() & 0xFF;
     }
 
     @Test
@@ -62,7 +62,7 @@ class WidgetCommandTest
         assertThat(alpha(first, 0, 1)).isEqualTo(50);
         assertThat(alpha(first, 1, 1)).isEqualTo(60);
         assertThat(alpha(first, 2, 1)).isEqualTo(255);
-        assertThat(first.getPixel(1, 1).r & 0xFF).isEqualTo(100);
+        assertThat(first.getPixel(1, 1).getR() & 0xFF).isEqualTo(100);
         RGBAImageUncompressed second = command.getSecondaryIcon();
         assertThat(alpha(second, 1, 0)).isEqualTo(40);
         assertThat(alpha(second, 1, 1)).isEqualTo(255);

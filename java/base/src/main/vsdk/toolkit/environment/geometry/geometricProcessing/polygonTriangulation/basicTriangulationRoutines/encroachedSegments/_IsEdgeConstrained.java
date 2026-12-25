@@ -23,13 +23,14 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulatio
 
 /** Filter of the edges around a vertex: only the constrained ones are part of the clusters. */
 public class _IsEdgeConstrained {
-    private final _ConstrainedMesh triangulation;
+    /// BORROW: triangulation of the caller; must outlive this object.
+    private final _ConstrainedMesh triangulationRef;
 
     public _IsEdgeConstrained(_ConstrainedMesh triangulation) {
-        this.triangulation = triangulation;
+        this.triangulationRef = triangulation;
     }
 
     public boolean test(_TriangulationDsEdgeCirculator2 ec) {
-        return triangulation.isConstrained(ec.get());
+        return triangulationRef.isConstrained(ec.get());
     }
 }

@@ -45,10 +45,12 @@ public class CsgPointAttribution {
         return true;
     }
 
-    public boolean prepend(CsgOperandView operand)
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in the paths of
+    /// `owners`; the expression must outlive them.
+    public boolean prepend(CsgOperandView operandRef)
     {
         if (!complete) return false;
-        for (int i=0;i<owners.size();++i) if (!owners.get(i).prepend(operand)) { clear(); return false; }
+        for (int i=0;i<owners.size();++i) if (!owners.get(i).prepend(operandRef)) { clear(); return false; }
         return true;
     }
 
@@ -58,6 +60,7 @@ public class CsgPointAttribution {
     public boolean isComplete() { return complete && owners.size()>0; }
     public long getCount() { return isComplete() ? owners.size() : 0; }
 
+    /// BORROW (return): element of a list of this object.
     public CsgPointWitness getOwner(long index)
     { return isComplete() && index>=0 && index<owners.size() ? owners.get((int)index) : null; }
 

@@ -579,9 +579,9 @@ class WrlSceneExporterTest
         assertThat(a.getTexture()).isNotNull();
         RGBPixel pixel = new RGBPixel();
         a.getTexture().getPixelRgb(1, 0, pixel);
-        assertThat(pixel.g & 0xFF).isEqualTo(200);
+        assertThat(pixel.getG() & 0xFF).isEqualTo(200);
         a.getTexture().getPixelRgb(1, 1, pixel);
-        assertThat(pixel.b & 0xFF).isEqualTo(30);
+        assertThat(pixel.getB() & 0xFF).isEqualTo(30);
         expectMatrixNear(b.getAffinePlacement(), placementOf(2));
     }
 
@@ -991,10 +991,10 @@ class WrlSceneExporterTest
         assertThat(read).as(text).isNotNull();
         RGBAPixel pixel = new RGBAPixel();
         read.getPixelRgba(0, 0, pixel);
-        assertThat(pixel.r & 0xFF).isEqualTo(1);
-        assertThat(pixel.a & 0xFF).isEqualTo(4);
+        assertThat(pixel.getR() & 0xFF).isEqualTo(1);
+        assertThat(pixel.getA() & 0xFF).isEqualTo(4);
         read.getPixelRgba(0, 1, pixel);
-        assertThat(pixel.g & 0xFF).isEqualTo(251);
-        assertThat(pixel.a & 0xFF).isEqualTo(253);
+        assertThat(pixel.getG() & 0xFF).isEqualTo(251);
+        assertThat(pixel.getA() & 0xFF).isEqualTo(253);
     }
 }

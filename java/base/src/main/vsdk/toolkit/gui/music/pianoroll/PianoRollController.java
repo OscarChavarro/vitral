@@ -37,12 +37,16 @@ public class PianoRollController extends Controller
     private static final double KEY_STEP = 40.0;
 
     private final PianoRoll roll;
-    private final MidiPlayer player;
+    /// BORROW: player of the caller, may be null; must outlive this controller.
+    private final MidiPlayer playerRef;
+    /// BORROW: outputs of the caller, who releases them; they must outlive this controller.
     private ArrayList<MidiOutput> outputs;
     private int selectedOutput;
     /// Whether the listener may know other outputs
     private boolean moreOutputs;
-    private PianoRollListener listener;
+    /// BORROW: listener of the caller, may be null; must outlive this controller or be replaced
+    /// before.
+    private PianoRollListener listenerRef;
     private PianoRollPart pressed;
     private double pressX;
     private double pressY;
@@ -56,17 +60,18 @@ public class PianoRollController extends Controller
     private boolean pointed;
 
     /**
-    @param inPlayer plays the music of the roll, or null for a music that is
+    @param inPlayerRef plays the music of the roll, or null for a music that is
     only seen
     */
-    public PianoRollController(PianoRoll inRoll, MidiPlayer inPlayer)
+    /// BORROW: `inPlayerRef`: kept in attribute `playerRef` (see its owner).
+    public PianoRollController(PianoRoll inRoll, MidiPlayer inPlayerRef)
     {
         roll = inRoll;
-        player = inPlayer;
+        playerRef = inPlayerRef;
         outputs = new ArrayList<MidiOutput>();
         selectedOutput = -1;
         moreOutputs = true;
-        listener = null;
+        listenerRef = null;
         pressed = new PianoRollPart(PianoRollPartKind.NONE, -1, -1);
         pressX = 0.0;
         pressY = 0.0;
@@ -83,9 +88,10 @@ public class PianoRollController extends Controller
         return roll;
     }
 
-    public void setListener(PianoRollListener inListener)
+    /// BORROW: `inListenerRef`: kept in attribute `listenerRef` (see its owner).
+    public void setListener(PianoRollListener inListenerRef)
     {
-        listener = inListener;
+        listenerRef = inListenerRef;
     }
 
     /**
@@ -134,11 +140,11 @@ public class PianoRollController extends Controller
 
     public void selectOutput(int index)
     {
-        if ( player == null ) {
+        if ( playerRef == null ) {
             return;
         }
         selectedOutput = index;
-        player.setOutput(outputs.get(index));
+        playerRef.setOutput(outputs.get(index));
         roll.setOutputName(outputs.get(index).getName());
         update();
     }
@@ -184,8 +190,8 @@ public class PianoRollController extends Controller
     */
     public void requestOutputs()
     {
-        if ( listener != null ) {
-            listener.outputsRequested();
+        if ( listenerRef != null ) {
+            listenerRef.outputsRequested();
         }
     }
 
@@ -198,7 +204,7 @@ public class PianoRollController extends Controller
         if ( selectedOutput + 1 < outputs.size() ) {
             selectOutput(selectedOutput + 1);
         }
-        else if ( listener != null && (moreOutputs || outputs.size() < 2) ) {
+        else if ( listenerRef != null && (moreOutputs || outputs.size() < 2) ) {
             requestOutputs();
         }
         else if ( outputs.size() > 1 ) {
@@ -211,12 +217,12 @@ public class PianoRollController extends Controller
     */
     public void update()
     {
-        if ( player == null ) {
+        if ( playerRef == null ) {
             return;
         }
-        player.update();
-        roll.setPlayback(player.getPosition(), player.getState() == MidiPlayerState.PLAYING,
-            player.getState() == MidiPlayerState.PAUSED);
+        playerRef.update();
+        roll.setPlayback(playerRef.getPosition(), playerRef.getState() == MidiPlayerState.PLAYING,
+            playerRef.getState() == MidiPlayerState.PAUSED);
         if ( pointed && roll.isPlaying() && pressed.getKind() == PianoRollPartKind.NONE ) {
             // The notes move under a pointer that does not
             roll.setHovered(roll.findPart(roll.getPointerX(), roll.getPointerY()));
@@ -228,13 +234,13 @@ public class PianoRollController extends Controller
     */
     public boolean isAnimated()
     {
-        return player != null && (player.getState() == MidiPlayerState.PLAYING || roll.isPlaying());
+        return playerRef != null && (playerRef.getState() == MidiPlayerState.PLAYING || roll.isPlaying());
     }
 
     public void dispose()
     {
-        if ( player != null ) {
-            player.dispose();
+        if ( playerRef != null ) {
+            playerRef.dispose();
         }
     }
 
@@ -243,22 +249,22 @@ public class PianoRollController extends Controller
     */
     public void playOrPause()
     {
-        if ( player == null ) {
+        if ( playerRef == null ) {
             return;
         }
-        if ( player.getState() == MidiPlayerState.PLAYING ) {
-            player.pause();
+        if ( playerRef.getState() == MidiPlayerState.PLAYING ) {
+            playerRef.pause();
         }
         else {
-            player.play();
+            playerRef.play();
         }
         update();
     }
 
     private void stop()
     {
-        if ( player != null ) {
-            player.stop();
+        if ( playerRef != null ) {
+            playerRef.stop();
             roll.setFirstSecond(0.0);
             update();
         }
@@ -266,8 +272,8 @@ public class PianoRollController extends Controller
 
     private void seek(double second)
     {
-        if ( player != null ) {
-            player.seek(second);
+        if ( playerRef != null ) {
+            playerRef.seek(second);
             update();
         }
         else if ( roll.isVertical() ) {
@@ -291,9 +297,9 @@ public class PianoRollController extends Controller
     */
     private void holdMusic()
     {
-        if ( player != null && player.getState() == MidiPlayerState.PLAYING ) {
+        if ( playerRef != null && playerRef.getState() == MidiPlayerState.PLAYING ) {
             resumeAfterSeek = true;
-            player.pause();
+            playerRef.pause();
             update();
         }
     }
@@ -367,16 +373,16 @@ public class PianoRollController extends Controller
     private void setVolume(int track, int value)
     {
         roll.getTrack(track).setVolume(value);
-        if ( player != null ) {
-            player.setVolume(track, value);
+        if ( playerRef != null ) {
+            playerRef.setVolume(track, value);
         }
     }
 
     private void setPan(int track, int value)
     {
         roll.getTrack(track).setPan(value);
-        if ( player != null ) {
-            player.setPan(track, value);
+        if ( playerRef != null ) {
+            playerRef.setPan(track, value);
         }
     }
 
@@ -479,7 +485,7 @@ public class PianoRollController extends Controller
         }
         if ( resumeAfterSeek ) {
             resumeAfterSeek = false;
-            player.play();
+            playerRef.play();
             update();
         }
         if ( !moved && roll.findPart(e.getX(), e.getY()).isSameAs(part) ) {
@@ -580,16 +586,16 @@ public class PianoRollController extends Controller
     */
     private void mix()
     {
-        for ( int i = 0; player != null && i < roll.getTrackCount(); i++ ) {
-            player.setAudible(i, roll.isAudible(i));
+        for ( int i = 0; playerRef != null && i < roll.getTrackCount(); i++ ) {
+            playerRef.setAudible(i, roll.isAudible(i));
         }
     }
 
     private void pick(int event)
     {
         roll.selectEvent(event);
-        if ( listener != null ) {
-            listener.eventPicked(event);
+        if ( listenerRef != null ) {
+            listenerRef.eventPicked(event);
         }
     }
 

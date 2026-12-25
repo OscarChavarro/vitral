@@ -3,17 +3,18 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulati
 public final class _SegmentTableBuilder {
     private _SegmentTableBuilder() {}
 
-    public static int prepareSegments(double[] vertices, int numberOfVertices, int[] contourSizes, int numberOfContours) {
+    /// BORROW: `verticesRef`, `contourSizesRef`: valid during the call.
+    public static int prepareSegments(double[] verticesRef, int numberOfVertices, int[] contourSizesRef, int numberOfContours) {
         _Construct.prepareStorage(numberOfVertices);
 
         int i = 1;
         for (int contourCount = 0; contourCount < numberOfContours; contourCount++) {
-            int numPoints = contourSizes[contourCount];
+            int numPoints = contourSizesRef[contourCount];
             int first = i;
             int last = first + numPoints - 1;
             for (int j = 0; j < numPoints; j++, i++) {
-                _Construct.segmentAt(i).getStartPoint().setX(vertices[2 * (i - 1)]);
-                _Construct.segmentAt(i).getStartPoint().setY(vertices[2 * (i - 1) + 1]);
+                _Construct.segmentAt(i).getStartPoint().setX(verticesRef[2 * (i - 1)]);
+                _Construct.segmentAt(i).getStartPoint().setY(verticesRef[2 * (i - 1) + 1]);
                 if (i == last) {
                     _Construct.segmentAt(i).setNextSegmentIndex(first);
                     _Construct.segmentAt(i).setPreviousSegmentIndex(i - 1);

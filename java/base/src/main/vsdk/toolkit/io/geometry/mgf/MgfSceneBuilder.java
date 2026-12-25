@@ -25,7 +25,8 @@ public interface MgfSceneBuilder {
     // the first selection. The builder copies what it keeps of the definition,
     // and reports what it finds wrong in it to warnings (the reader's, at the
     // position of the face that uses the material)
-    int defineMaterial(MgfMaterialDefinition definition, MgfWarningReporter warnings);
+    /// BORROW: `definitionRef`, `warningsRef`: valid during the call.
+    int defineMaterial(MgfMaterialDefinition definitionRef, MgfWarningReporter warningsRef);
 
     void selectMaterial(int materialHandle);
 
@@ -50,7 +51,8 @@ public interface MgfSceneBuilder {
 
     // A vertex at a transformed point, with an optional transformed normal
     // (null when there is none)
-    int addVertex(Vector3Dd point, Vector3Dd normal);
+    /// BORROW: `normalRef`: valid during the call.
+    int addVertex(Vector3Dd point, Vector3Dd normalRef);
 
     // The back face twin of a vertex, for two-sided materials: created once
     // per vertex, at the first call
@@ -58,5 +60,6 @@ public interface MgfSceneBuilder {
 
     // A triangle or a quadrilateral; reversed when the current transform
     // mirrors. withBackFace adds the twin face over the back vertices
-    void addFace(int numberOfVertices, int[] vertexHandles, boolean reversed, boolean withBackFace);
+    /// BORROW: `vertexHandlesRef`: valid during the call.
+    void addFace(int numberOfVertices, int[] vertexHandlesRef, boolean reversed, boolean withBackFace);
 }

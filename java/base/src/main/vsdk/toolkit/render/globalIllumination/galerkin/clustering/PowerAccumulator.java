@@ -28,35 +28,36 @@ The contribution is weighted by projected area (cosine term and patch area),
 uses the radiance channel that matches the current Galerkin iteration mode,
 and ignores intra-cluster visibility.
 */
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call.
     @Override
     public void apply(
-        GalerkinElement galerkinElement,
-        GalerkinState galerkinState,
+        GalerkinElement galerkinElementRef,
+        GalerkinState galerkinStateRef,
         double epsilon)
     {
         Vector3Dd dir = new Vector3Dd();
-        dir = samplePoint.subtract(galerkinElement.getFace().getMidPoint());
+        dir = samplePoint.subtract(galerkinElementRef.getFace().getMidPoint());
         double dist = dir.length();
         double srcOs;
         if ( dist < epsilon ) {
             srcOs = 1.0;
         }
         else {
-            srcOs = dir.dotProduct(galerkinElement.getFace().getNormal()) / dist;
+            srcOs = dir.dotProduct(galerkinElementRef.getFace().getNormal()) / dist;
         }
         if ( srcOs <= 0.0 ) {
             return;
         }
 
         ColorRgb rad;
-        if ( galerkinState.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
-             galerkinState.isJacobi() ) {
-            rad = galerkinElement.getRadiance()[0].toColorRgb();
+        if ( galerkinStateRef.getGalerkinIterationMethod() == GalerkinIterationMethod.GAUSS_SEIDEL ||
+             galerkinStateRef.isJacobi() ) {
+            rad = galerkinElementRef.getRadiance()[0].toColorRgb();
         }
         else {
-            rad = galerkinElement.getUnShotRadiance()[0].toColorRgb();
+            rad = galerkinElementRef.getUnShotRadiance()[0].toColorRgb();
         }
 
-        accumulatedRadiance = sourceRadiance.addScaled(srcOs * galerkinElement.getArea(), rad);
+        accumulatedRadiance = sourceRadiance.addScaled(srcOs * galerkinElementRef.getArea(), rad);
     }
 }

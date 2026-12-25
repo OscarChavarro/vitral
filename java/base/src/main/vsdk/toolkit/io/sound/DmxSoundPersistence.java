@@ -40,20 +40,23 @@ public final class DmxSoundPersistence
     SHORTEST samples or less. Throws IOException when the lump can not be
     read.
     */
+    /// OWN (return): new object; the caller holds it.
     public static PcmSound importSound(PersistenceElement in, int length) throws IOException
     {
         if ( length < 0 ) {
             throw new IOException("DmxSoundPersistence: negative length");
         }
-        PersistenceLabel label = in.startLabel(SOUND_TYPE, "sound");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = in.startLabel(SOUND_TYPE, "sound");
         try {
             return importFields(in, length);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static PcmSound importFields(PersistenceElement in, int length) throws IOException
     {
         if ( length < HEADER_SIZE ) {
@@ -82,12 +85,13 @@ public final class DmxSoundPersistence
     private static byte[] importBytes(PersistenceElement in, int count, String name) throws IOException
     {
         final byte[] bytes = new byte[count];
-        PersistenceLabel label = in.startLabel(BYTES_TYPE, name);
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = in.startLabel(BYTES_TYPE, name);
         try {
             in.readBytes(bytes, 0, count);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         return bytes;
     }

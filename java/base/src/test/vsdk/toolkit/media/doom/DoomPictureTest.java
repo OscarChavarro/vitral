@@ -57,12 +57,12 @@ class DoomPictureTest
         // Assert
         RGBPixel texel = new RGBPixel();
         image.getPixelRgb(0, 0, texel);
-        expectEq(255, texel.r & 0xFF);
-        expectEq(128, texel.g & 0xFF);
-        expectEq(0, texel.b & 0xFF);
+        expectEq(255, texel.getR() & 0xFF);
+        expectEq(128, texel.getG() & 0xFF);
+        expectEq(0, texel.getB() & 0xFF);
         image.getPixelRgb(1, 0, texel);
-        expectEq(0, texel.r & 0xFF);
-        expectEq(0, texel.g & 0xFF);
+        expectEq(0, texel.getR() & 0xFF);
+        expectEq(0, texel.getG() & 0xFF);
         expectTrue(picture.hasTransparency());
     }
 
@@ -83,10 +83,10 @@ class DoomPictureTest
         // Assert
         RGBAPixel texel = new RGBAPixel();
         image.getPixelRgba(0, 0, texel);
-        expectEq(255, texel.r & 0xFF);
-        expectEq(128, texel.g & 0xFF);
-        expectEq(255, texel.a & 0xFF);
+        expectEq(255, texel.getR() & 0xFF);
+        expectEq(128, texel.getG() & 0xFF);
+        expectEq(255, texel.getA() & 0xFF);
         image.getPixelRgba(1, 0, texel);
-        expectEq(0, texel.a & 0xFF);
+        expectEq(0, texel.getA() & 0xFF);
     }
 }

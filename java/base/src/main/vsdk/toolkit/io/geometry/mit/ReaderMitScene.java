@@ -90,11 +90,17 @@ public class ReaderMitScene extends FilePersistenceElement
     private double yaw;
     private double pitch;
     private double roll;
-    private Image currentTexture;
-    private NormalMap currentNormalMap;
+    /// BORROW: texture owned by the scene of the current import, or null; valid until the import
+    /// ends.
+    private Image currentTextureRef;
+    /// BORROW: normal map owned by the scene of the current import, or null; valid until the import
+    /// ends.
+    private NormalMap currentNormalMapRef;
     private final ArrayList<String> texturePaths = new ArrayList<String>();
+    /// BORROW: elements owned by the scene of the current import; valid until the import ends.
     private final ArrayList<Image> textures = new ArrayList<Image>();
     private final ArrayList<String> normalMapKeys = new ArrayList<String>();
+    /// BORROW: elements owned by the scene of the current import; valid until the import ends.
     private final ArrayList<NormalMap> normalMaps = new ArrayList<NormalMap>();
 
     public ReaderMitScene()
@@ -102,8 +108,8 @@ public class ReaderMitScene extends FilePersistenceElement
         yaw = 0;
         pitch = 0;
         roll = 0;
-        currentTexture = null;
-        currentNormalMap = null;
+        currentTextureRef = null;
+        currentNormalMapRef = null;
         sceneDirectory = "";
     }
 
@@ -114,8 +120,8 @@ public class ReaderMitScene extends FilePersistenceElement
         yaw = 0;
         pitch = 0;
         roll = 0;
-        currentTexture = null;
-        currentNormalMap = null;
+        currentTextureRef = null;
+        currentNormalMapRef = null;
         texturePaths.clear();
         textures.clear();
         normalMapKeys.clear();
@@ -144,10 +150,13 @@ public class ReaderMitScene extends FilePersistenceElement
         return path;
     }
 
-    private Image loadTexture(String path, SimpleScene scene)
+    /// BORROW: `sceneRef`: valid during the call.
+    /// BORROW (return): image owned by the scene, or null when it can not be read.
+    private Image loadTexture(String path, SimpleScene sceneRef)
     {
         for ( int i = 0; i < texturePaths.size(); ++i )
             if ( texturePaths.get(i).equals(path) ) return textures.get(i);
+        /// OWN: handed to list `images`, handed to list `textures`, used only in this method.
         RGBImageUncompressed texture;
         try {
             texture = ImagePersistence.importRGB(new File(resolveResource(path)));
@@ -160,13 +169,15 @@ public class ReaderMitScene extends FilePersistenceElement
             texture = null;
         }
         if ( texture == null ) return null;
-        scene.addImage(texture);
+        sceneRef.addImage(texture);
         texturePaths.add(path);
         textures.add(texture);
         return texture;
     }
 
-    private NormalMap loadNormalMap(String path, Vector3Dd scale, SimpleScene scene)
+    /// BORROW: `sceneRef`: valid during the call.
+    /// BORROW (return): normal map owned by the scene, or null when it can not be read.
+    private NormalMap loadNormalMap(String path, Vector3Dd scale, SimpleScene sceneRef)
     {
         // The cpp key formats the scale with "%.17g"; any exact (round trip)
         // formatting identifies the same scales.
@@ -174,6 +185,7 @@ public class ReaderMitScene extends FilePersistenceElement
             Double.toString(scale.y()) + "|" + Double.toString(scale.z());
         for ( int i = 0; i < normalMapKeys.size(); ++i )
             if ( normalMapKeys.get(i).equals(key) ) return normalMaps.get(i);
+        /// OWN: used only in this method; released at its end.
         IndexedColorImageUncompressed bumpMap;
         try {
             bumpMap = ImagePersistence.importIndexedColor(new File(resolveResource(path)));
@@ -185,37 +197,41 @@ public class ReaderMitScene extends FilePersistenceElement
             bumpMap = null;
         }
         if ( bumpMap == null ) return null;
+        /// OWN: handed to list `normalMaps`, returned to the caller.
         NormalMap normalMap = new NormalMap();
         normalMap.importBumpMap(bumpMap, scale);
-        scene.addNormalMap(normalMap);
+        sceneRef.addNormalMap(normalMap);
         normalMapKeys.add(key);
         normalMaps.add(normalMap);
         return normalMap;
     }
 
     /** Applies the current rotation about the body's origin. */
-    private void applyRotation(SimpleBody body)
+    /// BORROW: `bodyRef`: valid during the call.
+    private void applyRotation(SimpleBody bodyRef)
     {
         if ( !hasRotation() ) return;
         final Matrix4x4d rotation = new Matrix4x4d().eulerAnglesRotation(yaw, pitch, roll);
-        body.setRotation(rotation);
-        body.setRotationInverse(rotation.inverse());
+        bodyRef.setRotation(rotation);
+        bodyRef.setRotationInverse(rotation.inverse());
     }
 
     /** Applies the current rotation, texture and normal map. */
-    private void dressBody(SimpleBody body)
+    /// BORROW: `bodyRef`: valid during the call.
+    private void dressBody(SimpleBody bodyRef)
     {
-        applyRotation(body);
-        if ( currentTexture != null ) body.setTextureReference(currentTexture);
-        if ( currentNormalMap != null ) body.setNormalMapReference(currentNormalMap);
+        applyRotation(bodyRef);
+        if ( currentTextureRef != null ) bodyRef.setTextureReference(currentTextureRef);
+        if ( currentNormalMapRef != null ) bodyRef.setNormalMapReference(currentNormalMapRef);
     }
 
     /**
     Moves the bodies of an OBJ file into the scene, placed by the current
     rotation, the translation and a uniform scale; false when unreadable.
     */
+    /// BORROW: `fallbackMaterialRef`, `sceneRef`: valid during the call.
     private boolean importObj(String path, Vector3Dd translation,
-        double uniformScale, SimpleMaterial fallbackMaterial, SimpleScene scene) throws Exception
+        double uniformScale, SimpleMaterial fallbackMaterialRef, SimpleScene sceneRef) throws Exception
     {
         final String resolved = resolveResource(path);
         if ( !canOpen(resolved) ) return false;
@@ -225,20 +241,22 @@ public class ReaderMitScene extends FilePersistenceElement
         if ( bodies.isEmpty() ) return false;
         final Matrix4x4d sceneRotation = new Matrix4x4d().eulerAnglesRotation(yaw, pitch, roll);
         for ( int i = 0; i < bodies.size(); ++i ) {
-            SimpleBody body = bodies.get(i);
-            if ( body.getMaterial() == null ) body.setMaterial(new SimpleMaterial(fallbackMaterial));
-            final Matrix4x4d rotation = sceneRotation.multiply(body.getRotation());
-            final Vector3Dd scale = body.getScale().multiply(uniformScale);
+            /// BORROW: element of `bodies`; valid in this method.
+            SimpleBody bodyRef = bodies.get(i);
+            if ( bodyRef.getMaterial() == null ) bodyRef.setMaterial(new SimpleMaterial(fallbackMaterialRef));
+            final Matrix4x4d rotation = sceneRotation.multiply(bodyRef.getRotation());
+            final Vector3Dd scale = bodyRef.getScale().multiply(uniformScale);
             final Vector3Dd position =
-                sceneRotation.multiply(body.getPosition().multiply(uniformScale)).add(translation);
-            body.setRotation(rotation);
-            body.setRotationInverse(rotation.inverse());
-            body.setScale(scale);
-            body.setPosition(position);
-            scene.addBody(body);
+                sceneRotation.multiply(bodyRef.getPosition().multiply(uniformScale)).add(translation);
+            bodyRef.setRotation(rotation);
+            bodyRef.setRotationInverse(rotation.inverse());
+            bodyRef.setScale(scale);
+            bodyRef.setPosition(position);
+            sceneRef.addBody(bodyRef);
         }
-        // The bodies now belong to the target scene.
+        // The bodies now belong to the target scene, with the images and normal maps they use.
         bodies.clear();
+        imported.transferSharedResourcesTo(sceneRef);
         return true;
     }
 
@@ -294,10 +312,11 @@ public class ReaderMitScene extends FilePersistenceElement
     }
 
     /** Reads the scene file; relative resources are resolved from its directory. */
+    /// BORROW: `outSceneRef`: valid during the call.
     public void
-    importEnvironment(String fileName, SimpleScene outScene) throws Exception
+    importEnvironment(String fileName, SimpleScene outSceneRef) throws Exception
     {
-        if ( outScene == null ) {
+        if ( outSceneRef == null ) {
             Logger.reportMessage(this, Logger.ERROR, "importEnvironment", "outScene is null");
             throw new VSDKFatalException("ReaderMitScene::importEnvironment: outScene is null");
         }
@@ -309,38 +328,41 @@ public class ReaderMitScene extends FilePersistenceElement
             Logger.reportMessage(this, Logger.ERROR, "importEnvironment", "could not open file");
             throw new VSDKFatalException("ReaderMitScene::importEnvironment: could not open file");
         }
-        importLines(fileName, lines, outScene);
+        importLines(fileName, lines, outSceneRef);
     }
 
     /**
     Java only: reads a scene from a stream. Without a file name, relative
     resources are resolved from the working directory.
     */
+    /// BORROW: `outSceneRef`: valid during the call.
     public void
-    importEnvironment(InputStream is, SimpleScene outScene) throws Exception
+    importEnvironment(InputStream is, SimpleScene outSceneRef) throws Exception
     {
-        if ( outScene == null ) {
+        if ( outSceneRef == null ) {
             Logger.reportMessage(this, Logger.ERROR, "importEnvironment", "outScene is null");
             throw new VSDKFatalException("ReaderMitScene::importEnvironment: outScene is null");
         }
         ArrayList<String> lines = fgetsLines(is);
         is.close();
-        importLines("", lines, outScene);
+        importLines("", lines, outSceneRef);
     }
 
-    private void importLines(String fileName, ArrayList<String> lines, SimpleScene outScene)
+    /// BORROW: `outSceneRef`: valid during the call.
+    private void importLines(String fileName, ArrayList<String> lines, SimpleScene outSceneRef)
         throws Exception
     {
-        outScene.clearOwnedElements();
+        outSceneRef.clearOwnedElements();
         resetState(fileName);
 
+        /// OWN: handed to `addCamera`.
         Camera camera =
             new Camera();
         SimpleBackground background = new SimpleBackground();
-        outScene.addCamera(camera);
-        outScene.addBackground(background);
-        outScene.setActiveCameraIndex(0);
-        outScene.setActiveBackgroundIndex(0);
+        outSceneRef.addCamera(camera);
+        outSceneRef.addBackground(background);
+        outSceneRef.setActiveCameraIndex(0);
+        outSceneRef.setActiveBackgroundIndex(0);
 
         Vector3Dd eye = new Vector3Dd(0, 0, 10);
         Vector3Dd up = new Vector3Dd(0, 1, 0);
@@ -353,16 +375,20 @@ public class ReaderMitScene extends FilePersistenceElement
         int viewportYSize = 240;
         double importedHorizontalFov = 30.0;
 
+        /// OWN: used only in this method; released at its end.
         SimpleMaterial currentMaterial = new SimpleMaterial();
         ReaderMitTriangleGroup triangleGroup = new ReaderMitTriangleGroup();
         boolean inTriangles = false;
         ReaderMitQuadGroup quadGroup = new ReaderMitQuadGroup();
         boolean inQuads = false;
         // Open CSG body and its node stack; primitives inside become its leaves.
+        /// OWN: handed to `addBody`.
         CsgBody csgBody = null;
         ArrayList<Long> csgNodes = new ArrayList<Long>();
         // Open polynomial or blob block.
+        /// OWN: handed to `setGeometry`.
         PolynomialSurface polynomial = null;
+        /// OWN: handed to `setGeometry`.
         BlobSolid blob = null;
         // Open patch block: its subdivision settings and control points so far.
         boolean inPatch = false;
@@ -406,11 +432,11 @@ public class ReaderMitScene extends FilePersistenceElement
                         m[10], m[11]) != 12 ) fail("ReaderMitScene: transform requires twelve numbers");
                 for ( int i = 0; i < 12; ++i )
                     if ( !Double.isFinite(m[i][0]) ) fail("ReaderMitScene: transform requires finite numbers");
-                if ( pending.hasPlacement ) fail("ReaderMitScene: transform must be followed by a primitive");
+                if ( pending.hasPlacement() ) fail("ReaderMitScene: transform must be followed by a primitive");
                 final double[][] rows = {{m[0][0], m[1][0], m[2][0], m[3][0]}, {m[4][0], m[5][0], m[6][0], m[7][0]},
                     {m[8][0], m[9][0], m[10][0], m[11][0]}, {0, 0, 0, 1}};
-                pending.placement = new Matrix4x4d(rows);
-                pending.hasPlacement = true;
+                pending.setPlacement(new Matrix4x4d(rows));
+                pending.setHasPlacement(true);
             }
             else if ( cmd.equals("poly") ) {
                 int[] order = {0};
@@ -432,11 +458,12 @@ public class ReaderMitScene extends FilePersistenceElement
                 polynomial.getCoefficients()[index] += coefficient[0];
             }
             else if ( cmd.equals("end") && polynomial != null ) {
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(polynomial);
                 polynomial = null;
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("blob") ) {
                 double[] threshold = {0};
@@ -457,11 +484,12 @@ public class ReaderMitScene extends FilePersistenceElement
             }
             else if ( cmd.equals("end") && blob != null ) {
                 if ( blob.getComponentCount() == 0 ) fail("ReaderMitScene: blob requires a component");
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(blob);
                 blob = null;
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("patch") ) {
                 if ( csgBody != null ) fail("ReaderMitScene: patches are open surfaces and cannot be csg operands");
@@ -500,11 +528,12 @@ public class ReaderMitScene extends FilePersistenceElement
             else if ( cmd.equals("end") && inPatch ) {
                 if ( patchPointCount != 16 ) fail("ReaderMitScene: patch takes 16 control points");
                 inPatch = false;
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(new SubdividedBezierPatch(patchSubdivision, patchUSteps, patchVSteps,
                     patchFlatness, patchPoints));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("heightfield") ) {
                 String[] path = {""};
@@ -518,6 +547,7 @@ public class ReaderMitScene extends FilePersistenceElement
                 final int slash = fileName.lastIndexOf('/');
                 if ( !path[0].startsWith("/") && slash >= 0 )
                     resolved = fileName.substring(0, slash + 1) + resolved;
+                /// OWN: handed to `setGeometry`.
                 HeightFieldSolid heightField = null;
                 try {
                     heightField = ReaderAltimetry.importHeightField(resolved);
@@ -534,14 +564,15 @@ public class ReaderMitScene extends FilePersistenceElement
                     heightField.setBounds(minimum, maximum);
                     heightField.updateBlocks();
                 }
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(heightField);
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("triangles") ) {
                 if ( csgBody != null ) fail("ReaderMitScene: triangles cannot be csg operands");
-                if ( pending.hasPlacement ) fail("ReaderMitScene: triangles cannot be transformed");
+                if ( pending.hasPlacement() ) fail("ReaderMitScene: triangles cannot be transformed");
                 if ( inTriangles || inQuads ) fail("ReaderMitScene: nested mesh block");
                 triangleGroup.reset();
                 inTriangles = true;
@@ -559,8 +590,9 @@ public class ReaderMitScene extends FilePersistenceElement
                 }
             }
             else if ( cmd.equals("end") && inTriangles ) {
-                SimpleBody mesh = triangleGroup.flush(outScene, currentMaterial);
-                if ( mesh != null ) applyRotation(mesh);
+                /// BORROW: result of `ReaderMitTriangleGroup.flush`; valid in this method.
+                SimpleBody meshRef = triangleGroup.flush(outSceneRef, currentMaterial);
+                if ( meshRef != null ) applyRotation(meshRef);
                 triangleGroup.reset();
                 inTriangles = false;
             }
@@ -586,7 +618,7 @@ public class ReaderMitScene extends FilePersistenceElement
                 }
                 else {
                     if ( fields == 2 ) fail("ReaderMitScene: only the outermost csg selects an evaluator");
-                    if ( pending.hasPlacement ) fail("ReaderMitScene: nested csg blocks cannot be transformed");
+                    if ( pending.hasPlacement() ) fail("ReaderMitScene: nested csg blocks cannot be transformed");
                     final long node = csgBody.addNode(csgNodes.get(csgNodes.size()-1), operation);
                     if ( node < 0 ) fail("ReaderMitScene: invalid csg node");
                     csgNodes.add(node);
@@ -595,7 +627,7 @@ public class ReaderMitScene extends FilePersistenceElement
             else if ( cmd.equals("end") && csgBody != null ) {
                 csgNodes.remove(csgNodes.size()-1);
                 if ( csgNodes.size() == 0 ) {
-                    outScene.addBody(csgBody);
+                    outSceneRef.addBody(csgBody);
                     csgBody = null;
                 }
             }
@@ -638,17 +670,19 @@ public class ReaderMitScene extends FilePersistenceElement
                 double[] r = {0}, g = {0}, b = {0};
                 if ( _CScanf.sscanf(javaLine, "%*s %lf %lf %lf", r, g, b) == 3 ) {
                     background.setColor(r[0], g[0], b[0]);
-                    outScene.setActiveBackgroundIndex(0);
+                    outSceneRef.setActiveBackgroundIndex(0);
                 }
             }
             else if ( cmd.equals("surface") ) {
                 if ( inTriangles ) {
-                    SimpleBody mesh = triangleGroup.flush(outScene, currentMaterial);
-                    if ( mesh != null ) applyRotation(mesh);
+                    /// BORROW: result of `ReaderMitTriangleGroup.flush`; valid in this method.
+                    SimpleBody meshRef = triangleGroup.flush(outSceneRef, currentMaterial);
+                    if ( meshRef != null ) applyRotation(meshRef);
                 }
                 if ( inQuads ) {
-                    SimpleBody mesh = quadGroup.flush(outScene, currentMaterial);
-                    if ( mesh != null ) applyRotation(mesh);
+                    /// BORROW: result of `ReaderMitQuadGroup.flush`; valid in this method.
+                    SimpleBody meshRef = quadGroup.flush(outSceneRef, currentMaterial);
+                    if ( meshRef != null ) applyRotation(meshRef);
                 }
                 double[] r = {0}, g = {0}, b = {0};
                 double[] ka = {0}, kd = {0}, ks = {0};
@@ -680,10 +714,11 @@ public class ReaderMitScene extends FilePersistenceElement
                     xmin[0] >= xmax[0] || ymin[0] >= ymax[0] || zmin[0] >= zmax[0] ) {
                     throw new VSDKFatalException("ReaderMitScene: box requires ordered minimum and maximum corners");
                 }
+                /// OWN: handed to `attach`.
                 SimpleBody b = new SimpleBody();
                 b.setGeometry(new Box(new Vector3Dd(xmin[0], ymin[0], zmin[0]), new Vector3Dd(xmax[0], ymax[0], zmax[0])));
                 b.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(b, pending, csgBody, csgNodes, outScene);
+                attach(b, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("halfspace") ) {
                 double[] a = {0}, b = {0}, c = {0}, d = {0};
@@ -693,10 +728,11 @@ public class ReaderMitScene extends FilePersistenceElement
                     (a[0] == 0 && b[0] == 0 && c[0] == 0) ) {
                     throw new VSDKFatalException("ReaderMitScene: halfspace requires a nonzero normal and constant");
                 }
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(new PlanarHalfSpace(a[0], b[0], c[0], d[0]));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("quadric") ) {
                 double[] xx = {0}, yy = {0}, zz = {0}, xy = {0}, xz = {0}, yz = {0}, x = {0}, y = {0}, z = {0}, c = {0};
@@ -704,20 +740,22 @@ public class ReaderMitScene extends FilePersistenceElement
                         xx, yy, zz, xy, xz, yz, x, y, z, c) != 10 ) {
                     throw new VSDKFatalException("ReaderMitScene: quadric requires ten coefficients");
                 }
+                /// OWN: handed to `attach`.
                 SimpleBody b = new SimpleBody();
                 b.setGeometry(new QuadricSurface(new Vector3Dd(xx[0], yy[0], zz[0]), new Vector3Dd(xy[0], xz[0], yz[0]),
                     new Vector3Dd(x[0], y[0], z[0]), c[0]));
                 b.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(b, pending, csgBody, csgNodes, outScene);
+                attach(b, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("sphere") ) {
                 double[] x = {0}, y = {0}, z = {0}, r = {0};
                 if ( _CScanf.sscanf(javaLine, "%*s %lf %lf %lf %lf", x, y, z, r) == 4 ) {
+                    /// OWN: handed to `attach`.
                     SimpleBody b = new SimpleBody();
                     b.setGeometry(new Sphere(r[0]));
                     b.setPosition(new Vector3Dd(x[0], y[0], z[0]));
                     b.setMaterial(new SimpleMaterial(currentMaterial));
-                    attach(b, pending, csgBody, csgNodes, outScene);
+                    attach(b, pending, csgBody, csgNodes, outSceneRef);
                 }
                 else fail("ReaderMitScene: sphere requires a center and a radius");
             }
@@ -727,18 +765,18 @@ public class ReaderMitScene extends FilePersistenceElement
                 if ( _CScanf.sscanf(javaLine, "%*s %lf %lf %lf %255s", r, g, b, typeStr) == 4 ) {
                     String type = typeStr[0];
                     if ( type.equals("ambient") ) {
-                        outScene.addLight(new AmbientLight(new ColorRgb(r[0], g[0], b[0])));
+                        outSceneRef.addLight(new AmbientLight(new ColorRgb(r[0], g[0], b[0])));
                     }
                     else if ( type.equals("point") ) {
                         double[] x = {0}, y = {0}, z = {0};
                         if ( _CScanf.sscanf(javaLine, "%*s %*f %*f %*f %*s %lf %lf %lf", x, y, z) == 3 ) {
-                            outScene.addLight(new PointLight(new Vector3Dd(x[0], y[0], z[0]), new ColorRgb(r[0], g[0], b[0])));
+                            outSceneRef.addLight(new PointLight(new Vector3Dd(x[0], y[0], z[0]), new ColorRgb(r[0], g[0], b[0])));
                         }
                     }
                     else if ( type.equals("directional") ) {
                         double[] x = {0}, y = {0}, z = {0};
                         if ( _CScanf.sscanf(javaLine, "%*s %*f %*f %*f %*s %lf %lf %lf", x, y, z) == 3 ) {
-                            outScene.addLight(new DirectionalLight(new Vector3Dd(x[0], y[0], z[0]), new ColorRgb(r[0], g[0], b[0])));
+                            outSceneRef.addLight(new DirectionalLight(new Vector3Dd(x[0], y[0], z[0]), new ColorRgb(r[0], g[0], b[0])));
                         }
                         else fail("ReaderMitScene: directional light requires a direction");
                     }
@@ -751,11 +789,12 @@ public class ReaderMitScene extends FilePersistenceElement
                 if ( _CScanf.sscanf(javaLine, "%*s %lf %lf %lf %lf", x, y, z, size) != 4 ||
                     !Double.isFinite(size[0]) || size[0] <= 0 )
                     fail("ReaderMitScene: cube requires a center and a positive size");
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(new Box(size[0], size[0], size[0]));
                 body.setPosition(new Vector3Dd(x[0], y[0], z[0]));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("cylinder") ) {
                 double[] x = {0}, y = {0}, z = {0}, bottomRadius = {0}, topRadius = {0}, height = {0};
@@ -765,11 +804,12 @@ public class ReaderMitScene extends FilePersistenceElement
                     (bottomRadius[0] == 0 && topRadius[0] == 0) )
                     fail("ReaderMitScene: cylinder requires a base center, two radii and a positive height");
                 if ( csgBody != null ) fail("ReaderMitScene: cylinder cannot be a csg operand");
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(new Cone(bottomRadius[0], topRadius[0], height[0]));
                 body.setPosition(new Vector3Dd(x[0], y[0], z[0]));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("torus") ) {
                 double[] x = {0}, y = {0}, z = {0}, majorRadius = {0}, minorRadius = {0};
@@ -778,11 +818,12 @@ public class ReaderMitScene extends FilePersistenceElement
                     !(majorRadius[0] > 0) || !(minorRadius[0] > 0) )
                     fail("ReaderMitScene: torus requires a center and two positive radii");
                 if ( csgBody != null ) fail("ReaderMitScene: torus cannot be a csg operand");
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(new Torus(majorRadius[0], minorRadius[0]));
                 body.setPosition(new Vector3Dd(x[0], y[0], z[0]));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("prism") ) {
                 // prism x y z height n x1 y1 ... xn yn: a simple polygon of n
@@ -821,26 +862,30 @@ public class ReaderMitScene extends FilePersistenceElement
                         (javaLine.charAt(cursor) == ' ' || javaLine.charAt(cursor) == '\t') ) cursor++;
                 ok = ok && cursor == javaLine.length();
                 if ( !ok ) fail("ReaderMitScene: prism requires a base position, a positive height, a vertex count of at least 3 and that many x y pairs");
+                /// OWN: handed to `setGeometry`.
                 Prism prism = new Prism(polygon, values[3]);
                 if ( !prism.hasValidParameters() ) {
                     fail("ReaderMitScene: prism base must be a simple polygon with non-zero area");
                 }
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(prism);
                 body.setPosition(new Vector3Dd(values[0], values[1], values[2]));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("polybox") || cmd.equals("appel") ) {
                 if ( csgBody != null ) fail("ReaderMitScene: polyhedral solids cannot be csg operands");
                 double[] x = {0}, y = {0}, z = {0};
                 double[] scale = {1.0};
+                /// OWN: handed to `setGeometry`.
                 PolyhedralBoundedSolid solid = null;
                 if ( cmd.equals("polybox") ) {
                     double[] sx = {0}, sy = {0}, sz = {0};
                     if ( _CScanf.sscanf(javaLine, "%*s %lf %lf %lf %lf %lf %lf",
                             x, y, z, sx, sy, sz) != 6 || !(sx[0] > 0) || !(sy[0] > 0) || !(sz[0] > 0) )
                         fail("ReaderMitScene: polybox requires a center and three positive sizes");
+                    /// OWN: used only in this method; released at its end.
                     Box box = new Box(sx[0], sy[0], sz[0]);
                     solid = box.exportToPolyhedralBoundedSolid();
                 }
@@ -858,12 +903,13 @@ public class ReaderMitScene extends FilePersistenceElement
                         new Matrix4x4d().translation(-0.5, -0.5, -0.5));
                 }
                 if ( solid == null ) fail("ReaderMitScene: could not build the polyhedral solid");
+                /// OWN: handed to `attach`.
                 SimpleBody body = new SimpleBody();
                 body.setGeometry(solid);
                 body.setPosition(new Vector3Dd(x[0], y[0], z[0]));
                 body.setScale(new Vector3Dd(scale[0], scale[0], scale[0]));
                 body.setMaterial(new SimpleMaterial(currentMaterial));
-                attach(body, pending, csgBody, csgNodes, outScene);
+                attach(body, pending, csgBody, csgNodes, outSceneRef);
             }
             else if ( cmd.equals("obj") ) {
                 String[] path = {""};
@@ -873,13 +919,13 @@ public class ReaderMitScene extends FilePersistenceElement
                     path, x, y, z, scale);
                 if ( fields < 4 || (fields == 5 && !(scale[0] > 0)) )
                     fail("ReaderMitScene: obj requires a file, a position and optionally a positive scale");
-                if ( csgBody != null || pending.hasPlacement ) fail("ReaderMitScene: obj models cannot be csg operands or transformed");
-                if ( !importObj(unquote(path[0]), new Vector3Dd(x[0], y[0], z[0]), scale[0], currentMaterial, outScene) )
+                if ( csgBody != null || pending.hasPlacement() ) fail("ReaderMitScene: obj models cannot be csg operands or transformed");
+                if ( !importObj(unquote(path[0]), new Vector3Dd(x[0], y[0], z[0]), scale[0], currentMaterial, outSceneRef) )
                     fail("ReaderMitScene: could not read the obj file");
             }
             else if ( cmd.equals("quads") ) {
                 if ( csgBody != null ) fail("ReaderMitScene: quads cannot be csg operands");
-                if ( pending.hasPlacement ) fail("ReaderMitScene: quads cannot be transformed");
+                if ( pending.hasPlacement() ) fail("ReaderMitScene: quads cannot be transformed");
                 if ( inQuads || inTriangles ) fail("ReaderMitScene: nested mesh block");
                 quadGroup.reset();
                 inQuads = true;
@@ -894,8 +940,9 @@ public class ReaderMitScene extends FilePersistenceElement
                 if ( !quadGroup.addQuad(javaLine.substring(1)) ) fail("ReaderMitScene: invalid quad face");
             }
             else if ( cmd.equals("end") && inQuads ) {
-                SimpleBody mesh = quadGroup.flush(outScene, currentMaterial);
-                if ( mesh != null ) applyRotation(mesh);
+                /// BORROW: result of `ReaderMitQuadGroup.flush`; valid in this method.
+                SimpleBody meshRef = quadGroup.flush(outSceneRef, currentMaterial);
+                if ( meshRef != null ) applyRotation(meshRef);
                 quadGroup.reset();
                 inQuads = false;
             }
@@ -912,11 +959,11 @@ public class ReaderMitScene extends FilePersistenceElement
                 String[] path = {""};
                 if ( _CScanf.sscanf(javaLine, "%*s %511s", (Object)path) != 1 )
                     fail("ReaderMitScene: texture requires a file");
-                currentTexture = loadTexture(unquote(path[0]), outScene);
-                if ( currentTexture == null ) fail("ReaderMitScene: could not read the texture file");
+                currentTextureRef = loadTexture(unquote(path[0]), outSceneRef);
+                if ( currentTextureRef == null ) fail("ReaderMitScene: could not read the texture file");
             }
             else if ( cmd.equals("notexture") ) {
-                currentTexture = null;
+                currentTextureRef = null;
             }
             else if ( cmd.equals("bumpmap") ) {
                 String[] path = {""};
@@ -924,11 +971,11 @@ public class ReaderMitScene extends FilePersistenceElement
                 final int fields = _CScanf.sscanf(javaLine, "%*s %511s %lf %lf %lf", path, sx, sy, sz);
                 if ( fields != 1 && fields != 4 )
                     fail("ReaderMitScene: bumpmap requires a file and optionally three scale factors");
-                currentNormalMap = loadNormalMap(unquote(path[0]), new Vector3Dd(sx[0], sy[0], sz[0]), outScene);
-                if ( currentNormalMap == null ) fail("ReaderMitScene: could not read the bump map file");
+                currentNormalMapRef = loadNormalMap(unquote(path[0]), new Vector3Dd(sx[0], sy[0], sz[0]), outSceneRef);
+                if ( currentNormalMapRef == null ) fail("ReaderMitScene: could not read the bump map file");
             }
             else if ( cmd.equals("nobumpmap") ) {
-                currentNormalMap = null;
+                currentNormalMapRef = null;
             }
             else if ( cmd.equals("backgroundcubemap") ) {
                 String[] directoryStr = {""};
@@ -950,10 +997,10 @@ public class ReaderMitScene extends FilePersistenceElement
                         fail("ReaderMitScene: could not read the cubemap faces");
                     }
                 }
-                for ( int i = 0; i < 6; ++i ) outScene.addImage(faces[i]);
-                outScene.addBackground(new CubemapBackground(camera,
+                for ( int i = 0; i < 6; ++i ) outSceneRef.addImage(faces[i]);
+                outSceneRef.addBackground(new CubemapBackground(camera,
                     faces[0], faces[1], faces[2], faces[3], faces[4], faces[5]));
-                outScene.setActiveBackgroundIndex(outScene.getBackgrounds().size() - 1);
+                outSceneRef.setActiveBackgroundIndex(outSceneRef.getBackgrounds().size() - 1);
             }
             else fail("ReaderMitScene: unsupported command");
         }
@@ -961,7 +1008,7 @@ public class ReaderMitScene extends FilePersistenceElement
         if ( polynomial != null ) fail("ReaderMitScene: unterminated poly block");
         if ( blob != null ) fail("ReaderMitScene: unterminated blob block");
         if ( inPatch ) fail("ReaderMitScene: unterminated patch block");
-        if ( pending.hasPlacement ) fail("ReaderMitScene: transform must be followed by a primitive");
+        if ( pending.hasPlacement() ) fail("ReaderMitScene: transform must be followed by a primitive");
         if ( csgBody != null ) fail("ReaderMitScene: unterminated csg block");
         if ( inTriangles || inQuads ) {
             throw new VSDKFatalException("ReaderMitScene: unterminated mesh block");
@@ -992,28 +1039,51 @@ public class ReaderMitScene extends FilePersistenceElement
 
     /** The cpp `hasPlacement` and `placement` locals, shared with `place`. */
     private static class PendingPlacement {
-        boolean hasPlacement = false;
-        Matrix4x4d placement = new Matrix4x4d();
+        private boolean hasPlacement = false;
+        private Matrix4x4d placement = new Matrix4x4d();
+
+        boolean hasPlacement()
+        {
+            return hasPlacement;
+        }
+
+        void setHasPlacement(boolean hasPlacement)
+        {
+            this.hasPlacement = hasPlacement;
+        }
+
+        Matrix4x4d getPlacement()
+        {
+            return placement;
+        }
+
+        void setPlacement(Matrix4x4d placement)
+        {
+            this.placement = placement;
+        }
     }
 
     // cpp lambda `place`.
-    private static boolean place(SimpleBody body, PendingPlacement pending)
+    /// BORROW: `bodyRef`: valid during the call.
+    private static boolean place(SimpleBody bodyRef, PendingPlacement pending)
     {
-        if ( !pending.hasPlacement ) return true;
-        pending.hasPlacement = false;
-        final Matrix4x4d forward = pending.placement.multiply(body.getAffinePlacement());
-        return body.setAffinePlacement(forward, forward.inverse()) == AffinePlacementStatus.Valid;
+        if ( !pending.hasPlacement() ) return true;
+        pending.setHasPlacement(false);
+        final Matrix4x4d forward = pending.getPlacement().multiply(bodyRef.getAffinePlacement());
+        return bodyRef.setAffinePlacement(forward, forward.inverse()) == AffinePlacementStatus.Valid;
     }
 
     // cpp lambda `attach`: every primitive takes the current rotation,
     // texture and normal map.
-    private void attach(SimpleBody body, PendingPlacement pending, CsgBody csgBody,
-        ArrayList<Long> csgNodes, SimpleScene outScene)
+    /// OWN: `body`: ownership passes to `addBody`.
+    /// BORROW: `csgBodyRef`, `outSceneRef`: valid during the call.
+    private void attach(SimpleBody body, PendingPlacement pending, CsgBody csgBodyRef,
+        ArrayList<Long> csgNodes, SimpleScene outSceneRef)
     {
         dressBody(body);
         if ( !place(body, pending) ) { fail("ReaderMitScene: transform is not an invertible affine map"); }
-        if ( csgBody == null ) { outScene.addBody(body); return; }
-        if ( !csgBody.addLeaf(csgNodes.get(csgNodes.size()-1), body) )
+        if ( csgBodyRef == null ) { outSceneRef.addBody(body); return; }
+        if ( !csgBodyRef.addLeaf(csgNodes.get(csgNodes.size()-1), body) )
             fail("ReaderMitScene: invalid csg operand");
     }
 }

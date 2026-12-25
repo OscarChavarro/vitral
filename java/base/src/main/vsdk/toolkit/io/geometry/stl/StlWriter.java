@@ -24,22 +24,24 @@ public class StlWriter extends FilePersistenceElement
     {
     }
 
-    public static void exportSolid(PolyhedralBoundedSolid solid,
-                                   OutputStream outputStream)
+    /// BORROW: `solidRef`, `outputStreamRef`: valid during the call.
+    public static void exportSolid(PolyhedralBoundedSolid solidRef,
+                                   OutputStream outputStreamRef)
         throws Exception
     {
-        exportSolid(solid, outputStream, 1.0);
+        exportSolid(solidRef, outputStreamRef, 1.0);
     }
 
-    public static void exportSolid(PolyhedralBoundedSolid solid,
-                                   OutputStream outputStream,
+    /// BORROW: `solidRef`, `outputStreamRef`: valid during the call.
+    public static void exportSolid(PolyhedralBoundedSolid solidRef,
+                                   OutputStream outputStreamRef,
                                    double scaleFactor)
         throws Exception
     {
-        if ( solid == null ) {
+        if ( solidRef == null ) {
             throw new IllegalArgumentException("solid is null");
         }
-        if ( outputStream == null ) {
+        if ( outputStreamRef == null ) {
             throw new IllegalArgumentException("outputStream is null");
         }
         if ( !Double.isFinite(scaleFactor) || scaleFactor <= 0.0 ) {
@@ -47,13 +49,13 @@ public class StlWriter extends FilePersistenceElement
                 "scaleFactor must be finite and > 0");
         }
 
-        _StlSolidValidator.validate(solid);
+        _StlSolidValidator.validate(solidRef);
         List<_StlFacetEmitter.Facet> facets =
-            _StlFaceTriangulator.triangulateSolid(solid);
+            _StlFaceTriangulator.triangulateSolid(solidRef);
 
         ByteArrayOutputStream buffer = new ByteArrayOutputStream(
             STL_BINARY_HEADER_LENGTH + 4 + facets.size() * 50);
         _StlFacetEmitter.writeBinaryStl(buffer, HEADER_LABEL, facets, scaleFactor);
-        buffer.writeTo(outputStream);
+        buffer.writeTo(outputStreamRef);
     }
 }

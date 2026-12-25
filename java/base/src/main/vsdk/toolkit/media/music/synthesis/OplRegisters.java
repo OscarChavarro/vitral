@@ -122,11 +122,12 @@ public final class OplRegisters
     /**
     The first place of a table with the value nearest to one
     */
-    private static int indexOf(double[] table, double value)
+    /// BORROW: `tableRef`: valid during the call.
+    private static int indexOf(double[] tableRef, double value)
     {
         int nearest = 0;
-        for ( int i = 1; i < table.length; i++ ) {
-            if ( Math.abs(table[i] - value) < Math.abs(table[nearest] - value) ) {
+        for ( int i = 1; i < tableRef.length; i++ ) {
+            if ( Math.abs(tableRef[i] - value) < Math.abs(tableRef[nearest] - value) ) {
                 nearest = i;
             }
         }

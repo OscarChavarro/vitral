@@ -37,9 +37,11 @@ public class TangibleInterfaceNetworkClient implements Runnable {
     private static final Pattern QUATERNION_PATTERN = Pattern.compile("\"quaternion\"\\s*:\\s*\\[([^\\]]*)\\]");
 
     private final String serviceUrl;
+    /// BORROW: listeners of the application; they must live until removed or until `disconnect`.
     private final List<TangibleInterfaceListener> listeners;
     private final StringBuilder incomingMessage;
     /// Set by the connection thread, used by the thread that disconnects
+    /// OWN: part of this object; released with it.
     private volatile WebSocket webSocket;
 
     /**
@@ -56,26 +58,29 @@ public class TangibleInterfaceNetworkClient implements Runnable {
     Subscribes a listener to receive `TangibleInterfaceEvent`s as they
     arrive from the tracking service.
 
-    @param listener the listener to subscribe
+    @param listenerRef the listener to subscribe
     */
-    public void addListener(TangibleInterfaceListener listener) {
-        if ( listener == null ) {
+    /// BORROW: `listenerRef`: listener of the application, kept in `listeners`; must live until
+    /// removed or until `disconnect`.
+    public void addListener(TangibleInterfaceListener listenerRef) {
+        if ( listenerRef == null ) {
             return;
         }
 
         synchronized ( listeners ) {
-            listeners.add(listener);
+            listeners.add(listenerRef);
         }
     }
 
     /**
     Unsubscribes a previously added listener.
 
-    @param listener the listener to unsubscribe
+    @param listenerRef the listener to unsubscribe
     */
-    public void removeListener(TangibleInterfaceListener listener) {
+    /// BORROW: `listenerRef`: valid during the call.
+    public void removeListener(TangibleInterfaceListener listenerRef) {
         synchronized ( listeners ) {
-            listeners.remove(listener);
+            listeners.remove(listenerRef);
         }
     }
 
@@ -140,8 +145,9 @@ public class TangibleInterfaceNetworkClient implements Runnable {
             snapshot = new ArrayList<TangibleInterfaceListener>(listeners);
         }
 
-        for ( TangibleInterfaceListener listener : snapshot ) {
-            listener.tangibleInterfaceEventReceived(event);
+        /// BORROW: element of `snapshot`; valid in this method.
+        for ( TangibleInterfaceListener listenerRef : snapshot ) {
+            listenerRef.tangibleInterfaceEventReceived(event);
         }
     }
 

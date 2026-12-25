@@ -24,6 +24,7 @@ transformations, lights, cameras and animation are not imported.</p>
 public class ReaderAse extends FilePersistenceElement
 {
     private final BufferedReader reader;
+    /// OWN: bodies read; they pass to the scene when the file is accepted.
     private final ArrayList<SimpleBody> bodies;
     private int lineNumber = 0;
 
@@ -38,13 +39,14 @@ public class ReaderAse extends FilePersistenceElement
     @throws IOException when a vertex or face line is malformed, or the
     vertices are not numbered in order
     */
+    /// BORROW: `inoutSimpleSceneRef`: valid during the call.
     public static void
-    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleScene)
+    importEnvironment(File inSceneFileFd, SimpleScene inoutSimpleSceneRef)
         throws Exception
     {
         try ( BufferedReader in =
                   new BufferedReader(new FileReader(inSceneFileFd)) ) {
-            new ReaderAse(in, inoutSimpleScene.getSimpleBodies()).readNodes();
+            new ReaderAse(in, inoutSimpleSceneRef.getSimpleBodies()).readNodes();
         }
     }
 
@@ -105,6 +107,7 @@ public class ReaderAse extends FilePersistenceElement
     {
         _ReaderAseLine line;
         String name = null;
+        /// OWN: handed to the new body; null when the object has no mesh.
         TriangleMeshGroup geometry = null;
 
         while ( (line = nextLineInBlock()) != null ) {
@@ -119,6 +122,7 @@ public class ReaderAse extends FilePersistenceElement
             }
         }
         if ( geometry != null ) {
+            /// OWN: handed to list `bodies`.
             SimpleBody body = _ImportedBody.create(geometry,
                 _ImportedBody.defaultMaterial(false));
             if ( name != null ) {
@@ -128,6 +132,7 @@ public class ReaderAse extends FilePersistenceElement
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private TriangleMeshGroup readMesh() throws IOException
     {
         _ReaderAseMeshBuilder mesh = new _ReaderAseMeshBuilder();

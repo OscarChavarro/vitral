@@ -28,18 +28,20 @@ public class LabelImageCache implements InputGizmo2DPainter.TextMeasurer
     private static final String HEIGHT_REFERENCE_TEXT = "0";
     private static final ColorRgb MEASURE_COLOR = new ColorRgb(1, 1, 1);
 
-    private final LabelImageProvider provider;
+    /// BORROW: provider of the caller; must outlive this cache.
+    private final LabelImageProvider providerRef;
     private HashMap<String, RGBAImageUncompressed> images;
     private HashMap<String, RGBAImageUncompressed> usedImages;
     private HashMap<String, int[]> sizes;
     private HashMap<String, int[]> usedSizes;
 
     /**
-    @param provider rasterizer of the texts
+    @param providerRef rasterizer of the texts
     */
-    public LabelImageCache(LabelImageProvider provider)
+    /// BORROW: `providerRef`: kept in attribute `providerRef` (see its owner).
+    public LabelImageCache(LabelImageProvider providerRef)
     {
-        this.provider = provider;
+        this.providerRef = providerRef;
         images = new HashMap<String, RGBAImageUncompressed>();
         usedImages = new HashMap<String, RGBAImageUncompressed>();
         sizes = new HashMap<String, int[]>();
@@ -60,20 +62,23 @@ public class LabelImageCache implements InputGizmo2DPainter.TextMeasurer
     /**
     @return the image of a label, created the first time it is asked for
     */
+    /// BORROW (return): image of this cache; valid until `releaseUnused` or `releaseAll` gives it
+    /// away.
     public RGBAImageUncompressed get(String text, ColorRgb color, int fontSize)
     {
         String key = keyOf(text, color, fontSize);
-        RGBAImageUncompressed image = usedImages.get(key);
+        /// BORROW: element of `usedImages`; valid in this method.
+        RGBAImageUncompressed imageRef = usedImages.get(key);
 
-        if ( image != null ) {
-            return image;
+        if ( imageRef != null ) {
+            return imageRef;
         }
-        image = images.remove(key);
-        if ( image == null ) {
-            image = provider.createLabelImage(visibleText(text), color, fontSize);
+        imageRef = images.remove(key);
+        if ( imageRef == null ) {
+            imageRef = providerRef.createLabelImage(visibleText(text), color, fontSize);
         }
-        usedImages.put(key, image);
-        return image;
+        usedImages.put(key, imageRef);
+        return imageRef;
     }
 
     private int[] size(String text, int fontSize)
@@ -86,7 +91,9 @@ public class LabelImageCache implements InputGizmo2DPainter.TextMeasurer
         }
         size = sizes.remove(key);
         if ( size == null ) {
-            RGBAImageUncompressed image = provider.createLabelImage(
+            /// OWN: new image of the provider, made only to measure it; released at the end of this
+            /// block.
+            RGBAImageUncompressed image = providerRef.createLabelImage(
                 visibleText(text), MEASURE_COLOR, fontSize);
             size = new int[] {image.getXSize(), image.getYSize()};
         }

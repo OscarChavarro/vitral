@@ -20,6 +20,8 @@ public class RGBAImageCompressed extends Image implements Cloneable
     public static final int COMPRESSION_DXT3 = 3;
     public static final int COMPRESSION_DXT5 = 5;
 
+    /// OWN: array released with this object and in `detach`, and in the `init` methods when it is
+    /// replaced.
     private byte data[];
     transient private ByteBuffer directData;
     private int xSize;
@@ -68,13 +70,14 @@ public class RGBAImageCompressed extends Image implements Cloneable
         return init(width, height);
     }
 
+    /// BORROW: `compressedDataRef`: valid during the call.
     public boolean initCompressed(
         int width,
         int height,
         int compressionFormat,
-        byte compressedData[])
+        byte compressedDataRef[])
     {
-        if ( width <= 0 || height <= 0 || compressedData == null ) {
+        if ( width <= 0 || height <= 0 || compressedDataRef == null ) {
             data = null;
             directData = null;
             xSize = 0;
@@ -88,7 +91,7 @@ public class RGBAImageCompressed extends Image implements Cloneable
         ySize = height;
         this.compressionFormat = compressionFormat;
         compressedDataSize = calculateTopLevelDataSize(width, height, compressionFormat);
-        if ( compressedData.length < compressedDataSize ) {
+        if ( compressedDataRef.length < compressedDataSize ) {
             data = null;
             directData = null;
             xSize = 0;
@@ -97,20 +100,21 @@ public class RGBAImageCompressed extends Image implements Cloneable
             compressedDataSize = 0;
             return false;
         }
-        data = Arrays.copyOf(compressedData, compressedData.length);
+        data = Arrays.copyOf(compressedDataRef, compressedDataRef.length);
         directData = ByteBuffer.allocateDirect(data.length);
         directData.put(data);
         directData.rewind();
         return true;
     }
 
+    /// BORROW: `compressedDataRef`: valid during the call.
     public void setRawImage(
         int width,
         int height,
         int compressionFormat,
-        byte compressedData[])
+        byte compressedDataRef[])
     {
-        initCompressed(width, height, compressionFormat, compressedData);
+        initCompressed(width, height, compressionFormat, compressedDataRef);
     }
 
     public int getCompressionFormat()
@@ -123,11 +127,13 @@ public class RGBAImageCompressed extends Image implements Cloneable
         return compressedDataSize;
     }
 
+    /// OWN (return): new array, or null when it is empty; the caller holds it.
     public byte[] getRawImage()
     {
         return data;
     }
 
+    /// BORROW (return): array of this image; valid until it changes or ends.
     public ByteBuffer getRawImageDirectBuffer()
     {
         directData.rewind();
@@ -161,8 +167,9 @@ public class RGBAImageCompressed extends Image implements Cloneable
         reportUnsupportedPixelAccess("putPixel");
     }
 
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void putPixelRgb(int x, int y, RGBPixel p)
+    public void putPixelRgb(int x, int y, RGBPixel pRef)
     {
         reportUnsupportedPixelAccess("putPixelRgb");
     }
@@ -173,6 +180,7 @@ public class RGBAImageCompressed extends Image implements Cloneable
         return new RGBAPixel();
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBPixel getPixelRgb(int x, int y)
     {
@@ -185,16 +193,19 @@ public class RGBAImageCompressed extends Image implements Cloneable
         reportUnsupportedPixelAccess("getPixelRgba");
     }
 
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void getPixelRgb(int x, int y, RGBPixel p)
+    public void getPixelRgb(int x, int y, RGBPixel pRef)
     {
         reportUnsupportedPixelAccess("getPixelRgb");
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBAImageCompressed clone() throws CloneNotSupportedException
     {
         super.clone();
+        /// OWN: returned to the caller.
         RGBAImageCompressed copy = new RGBAImageCompressed();
         copy.initCompressed(xSize, ySize, compressionFormat, data);
         return copy;
@@ -249,7 +260,8 @@ public class RGBAImageCompressed extends Image implements Cloneable
 
         int width = xSize;
         int height = ySize;
-        byte[] src = data;
+        /// BORROW: `data`; valid in this method.
+        byte[] srcRef = data;
         byte[] rgba = new byte[width * height * 4];
 
         int blockSize = (fmt == COMPRESSION_DXT1) ? 8 : 16;
@@ -265,9 +277,9 @@ public class RGBAImageCompressed extends Image implements Cloneable
                     : srcOffset + 8;
 
                 // Decode the 4x4 colour block (DXT1 core)
-                int c0 = readUShort(src, colorOffset);
-                int c1 = readUShort(src, colorOffset + 2);
-                int lookup = readInt(src, colorOffset + 4);
+                int c0 = readUShort(srcRef, colorOffset);
+                int c1 = readUShort(srcRef, colorOffset + 2);
+                int lookup = readInt(srcRef, colorOffset + 4);
 
                 int[] cr = new int[4];
                 int[] cg = new int[4];
@@ -322,15 +334,15 @@ public class RGBAImageCompressed extends Image implements Cloneable
                         else if ( fmt == COMPRESSION_DXT3 ) {
                             // 4-bit alpha per pixel packed in first 8 bytes
                             int alphaShift = (py * 4 + px) * 4;
-                            int alphaVal = (src[alphaOffset + alphaShift / 8] >> (alphaShift % 8)) & 0xF;
+                            int alphaVal = (srcRef[alphaOffset + alphaShift / 8] >> (alphaShift % 8)) & 0xF;
                             rgba[dstBase + 3] = (byte)((alphaVal << 4) | alphaVal);
                         }
                         else {
                             // DXT5: interpolated alpha
-                            int a0 = src[alphaOffset] & 0xFF;
-                            int a1 = src[alphaOffset + 1] & 0xFF;
+                            int a0 = srcRef[alphaOffset] & 0xFF;
+                            int a1 = srcRef[alphaOffset + 1] & 0xFF;
                             int[] aTable = buildAlphaTable(a0, a1);
-                            long alphaBits = readAlphaBits(src, alphaOffset + 2);
+                            long alphaBits = readAlphaBits(srcRef, alphaOffset + 2);
                             int aIdx = (int)((alphaBits >> (3 * (py * 4 + px))) & 0x7);
                             rgba[dstBase + 3] = (byte)aTable[aIdx];
                         }
@@ -344,33 +356,37 @@ public class RGBAImageCompressed extends Image implements Cloneable
         return rgba;
     }
 
-    private static int readUShort(byte[] data, int offset)
+    /// BORROW: `dataRef`: valid during the call.
+    private static int readUShort(byte[] dataRef, int offset)
     {
-        return ((data[offset] & 0xFF)) | ((data[offset + 1] & 0xFF) << 8);
+        return ((dataRef[offset] & 0xFF)) | ((dataRef[offset + 1] & 0xFF) << 8);
     }
 
-    private static int readInt(byte[] data, int offset)
+    /// BORROW: `dataRef`: valid during the call.
+    private static int readInt(byte[] dataRef, int offset)
     {
-        return (data[offset] & 0xFF)
-            | ((data[offset + 1] & 0xFF) << 8)
-            | ((data[offset + 2] & 0xFF) << 16)
-            | ((data[offset + 3] & 0xFF) << 24);
+        return (dataRef[offset] & 0xFF)
+            | ((dataRef[offset + 1] & 0xFF) << 8)
+            | ((dataRef[offset + 2] & 0xFF) << 16)
+            | ((dataRef[offset + 3] & 0xFF) << 24);
     }
 
-    private static long readAlphaBits(byte[] data, int offset)
+    /// BORROW: `dataRef`: valid during the call.
+    private static long readAlphaBits(byte[] dataRef, int offset)
     {
         long v = 0;
         for ( int i = 0; i < 6; i++ ) {
-            v |= ((long)(data[offset + i] & 0xFF)) << (8 * i);
+            v |= ((long)(dataRef[offset + i] & 0xFF)) << (8 * i);
         }
         return v;
     }
 
-    private static void decodeRgb565(int packed, int[] r, int[] g, int[] b, int idx)
+    /// BORROW: `rRef`, `gRef`, `bRef`: valid during the call.
+    private static void decodeRgb565(int packed, int[] rRef, int[] gRef, int[] bRef, int idx)
     {
-        r[idx] = ((packed >> 11) & 0x1F) * 255 / 31;
-        g[idx] = ((packed >>  5) & 0x3F) * 255 / 63;
-        b[idx] = ( packed        & 0x1F) * 255 / 31;
+        rRef[idx] = ((packed >> 11) & 0x1F) * 255 / 31;
+        gRef[idx] = ((packed >>  5) & 0x3F) * 255 / 63;
+        bRef[idx] = ( packed        & 0x1F) * 255 / 31;
     }
 
     private static int[] buildAlphaTable(int a0, int a1)

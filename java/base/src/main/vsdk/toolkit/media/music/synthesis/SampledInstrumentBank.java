@@ -12,9 +12,12 @@ public final class SampledInstrumentBank
 {
     private final SampledInstrumentMap map;
     private final ArrayList<String> files;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<SampledInstrument> instruments;
-    private final SampledInstrument[] programs;
-    private final SampledInstrument[] percussions;
+    /// ARENA: elements of the list `instruments` of this bank, or null; released with the bank.
+    private final SampledInstrument[] programsRef;
+    /// ARENA: elements of the list `instruments` of this bank, or null; released with the bank.
+    private final SampledInstrument[] percussionsRef;
 
     /**
     Without any instrument yet
@@ -24,8 +27,8 @@ public final class SampledInstrumentBank
         map = inMap;
         files = new ArrayList<String>();
         instruments = new ArrayList<SampledInstrument>();
-        programs = new SampledInstrument[GeneralMidi.PROGRAMS];
-        percussions = new SampledInstrument[GeneralMidi.KEYS];
+        programsRef = new SampledInstrument[GeneralMidi.PROGRAMS];
+        percussionsRef = new SampledInstrument[GeneralMidi.KEYS];
     }
 
     public SampledInstrumentMap getMap()
@@ -46,18 +49,19 @@ public final class SampledInstrumentBank
     /**
     The instrument of a file of the map, which had none
     */
+    /// OWN: `instrument`: ownership passes to this bank; released with it.
     public void addInstrument(String file, SampledInstrument instrument)
     {
         files.add(file);
         instruments.add(instrument);
         for ( int i = 0; i < GeneralMidi.PROGRAMS; i++ ) {
             if ( map.getProgramFile(i).equals(file) ) {
-                programs[i] = instrument;
+                programsRef[i] = instrument;
             }
         }
         for ( int i = 0; i < GeneralMidi.KEYS; i++ ) {
             if ( map.getPercussionFile(i).equals(file) ) {
-                percussions[i] = instrument;
+                percussionsRef[i] = instrument;
             }
         }
     }
@@ -83,16 +87,18 @@ public final class SampledInstrumentBank
     /**
     The instrument of a program, or null
     */
+    /// BORROW (return): instrument owned by this bank, or null; valid while the bank lives.
     public SampledInstrument getProgram(int program)
     {
-        return programs[program];
+        return programsRef[program];
     }
 
     /**
     The instrument of a key of the percussion channel, or null
     */
+    /// BORROW (return): instrument owned by this bank, or null; valid while the bank lives.
     public SampledInstrument getPercussion(int key)
     {
-        return percussions[key];
+        return percussionsRef[key];
     }
 }

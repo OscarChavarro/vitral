@@ -9,6 +9,7 @@ public class RGBAImageHDRUncompressed
 {
     private int xSize;
     private int ySize;
+    /// OWN: array released with this object, and in `allocate` when it is replaced.
     private char[] data;
 
     public RGBAImageHDRUncompressed()
@@ -35,23 +36,24 @@ public class RGBAImageHDRUncompressed
         data = new char[w * h * 4];
     }
 
-    public void getPixel(int x, int y, RGBAPixelHDR pixel)
+    /// BORROW: `pixelRef`: valid during the call.
+    public void getPixel(int x, int y, RGBAPixelHDR pixelRef)
     {
         int base = ((y * xSize) + x) * 4;
 
-        pixel.r = data[base];
-        pixel.g = data[base + 1];
-        pixel.b = data[base + 2];
-        pixel.a = data[base + 3];
+        pixelRef.setR(data[base]);
+        pixelRef.setG(data[base + 1]);
+        pixelRef.setB(data[base + 2]);
+        pixelRef.setA(data[base + 3]);
     }
 
     public void setPixel(int x, int y, final RGBAPixelHDR pixel)
     {
         int base = ((y * xSize) + x) * 4;
 
-        data[base] = pixel.r;
-        data[base + 1] = pixel.g;
-        data[base + 2] = pixel.b;
-        data[base + 3] = pixel.a;
+        data[base] = pixel.getR();
+        data[base + 1] = pixel.getG();
+        data[base + 2] = pixel.getB();
+        data[base + 3] = pixel.getA();
     }
 }

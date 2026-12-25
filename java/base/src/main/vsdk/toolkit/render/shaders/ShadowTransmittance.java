@@ -19,11 +19,12 @@ Each evaluation is one shadow ray of `TraceWorkspace.rayStatistics`;
 acceleration profiling counters (`RaytraceStatistics`).
 */
 public class ShadowTransmittance {
-    public static double evaluate(Ray shadowRay, double maxShadowDistance, PreparedSimpleScene scene, TraceWorkspace workspace, boolean recordStatistics) {
-    if ( workspace == null ) return 1.0;
+    /// BORROW: `workspaceRef`: valid during the call.
+    public static double evaluate(Ray shadowRay, double maxShadowDistance, PreparedSimpleScene scene, TraceWorkspace workspaceRef, boolean recordStatistics) {
+    if ( workspaceRef == null ) return 1.0;
 
-    workspace.getRayStatistics().recordShadowRay();
+    workspaceRef.getRayStatistics().recordShadowRay();
     return scene.transmittance(shadowRay, VSDK.EPSILON, maxShadowDistance,
-        workspace.shadowCandidateHit(), workspace.getRayQuery(), recordStatistics);
+        workspaceRef.shadowCandidateHit(), workspaceRef.getRayQuery(), recordStatistics);
 }
 }

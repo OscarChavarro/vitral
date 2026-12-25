@@ -29,31 +29,33 @@ public final class ProgressMonitorPainter
 
     /**
     Adds the three rectangles of the bar, in that order, over the plane z = 0.
-    @param out sink receiving the polygons
-    @param monitor monitor whose percent is presented
+    @param outRef sink receiving the polygons
+    @param monitorRef monitor whose percent is presented
     @param x0 left of the area of the bar
     @param y0 bottom of the area of the bar
     @param xSize width of the area of the bar
     @param ySize height of the area of the bar
     */
-    public static void paint(GizmoPrimitiveSink out, ProgressMonitor monitor,
+    /// BORROW: `outRef`, `monitorRef`: valid during the call.
+    public static void paint(GizmoPrimitiveSink outRef, ProgressMonitor monitorRef,
                              double x0, double y0, double xSize, double ySize)
     {
-        if ( out == null || monitor == null ) {
+        if ( outRef == null || monitorRef == null ) {
             return;
         }
-        addRectangle(out, x0, y0, xSize, ySize, 0.0, FRAME_COLOR);
-        addRectangle(out, x0, y0, xSize, ySize, FRAME_BORDER, BACKGROUND_COLOR);
-        addRectangle(out, x0 + FRAME_BORDER, y0 + FRAME_BORDER,
-            (xSize - 2*FRAME_BORDER)*monitor.getCurrentPercent()/100.0,
+        addRectangle(outRef, x0, y0, xSize, ySize, 0.0, FRAME_COLOR);
+        addRectangle(outRef, x0, y0, xSize, ySize, FRAME_BORDER, BACKGROUND_COLOR);
+        addRectangle(outRef, x0 + FRAME_BORDER, y0 + FRAME_BORDER,
+            (xSize - 2*FRAME_BORDER)*monitorRef.getCurrentPercent()/100.0,
             ySize - 2*FRAME_BORDER, 0.0, BAR_COLOR);
     }
 
-    private static void addRectangle(GizmoPrimitiveSink out, double x0,
+    /// BORROW: `outRef`: valid during the call.
+    private static void addRectangle(GizmoPrimitiveSink outRef, double x0,
                                      double y0, double xSize, double ySize,
                                      double border, ColorRgb color)
     {
-        out.addPolygon(new Vector3Dd[] {
+        outRef.addPolygon(new Vector3Dd[] {
             new Vector3Dd(x0 + border, y0 + border, 0),
             new Vector3Dd(x0 + xSize - border, y0 + border, 0),
             new Vector3Dd(x0 + xSize - border, y0 + ySize - border, 0),

@@ -27,10 +27,11 @@ the SGI image file format, as described in [wHAEB2006].
 */
 public class ImagePersistenceSGI extends FilePersistenceElement
 {
+    /// BORROW: `imgRef`: valid during the call.
     private static
     void processScanLineCase8bpp(RandomAccessFile fd, FileInputStream is,
                                  long start, long length, 
-                                 IndexedColorImageUncompressed img, int y) throws Exception
+                                 IndexedColorImageUncompressed imgRef, int y) throws Exception
     {
         int x = 0;
         int pos;
@@ -42,7 +43,7 @@ public class ImagePersistenceSGI extends FilePersistenceElement
         boolean flag;
         readBytes(is, buffer);
 
-        if ( y >= img.getYSize() ) return;
+        if ( y >= imgRef.getYSize() ) return;
 
         for ( pos = 0; pos < length; pos++ ) {
             flag = ((buffer[pos] & 0x80) != 0x00)?true:false;
@@ -54,10 +55,10 @@ public class ImagePersistenceSGI extends FilePersistenceElement
                 // Copy next count bytes
                 for ( i = 0; i < count; i++ ) {
                     pos++;
-                    if ( x >= img.getXSize() || pos >= length ) {
+                    if ( x >= imgRef.getXSize() || pos >= length ) {
                         return;
                     }
-                    img.putPixel(x, y, buffer[pos]);
+                    imgRef.putPixel(x, y, buffer[pos]);
                     x++;
                 }
             }
@@ -65,19 +66,21 @@ public class ImagePersistenceSGI extends FilePersistenceElement
                 // RLE Processing: next byte count times
                 pos++;
                 for ( i = 0; i < count; i++ ) {
-                    if ( x >= img.getXSize() || pos >= length ) {
+                    if ( x >= imgRef.getXSize() || pos >= length ) {
                         return;
                     }
-                    img.putPixel(x, y, buffer[pos]);
+                    imgRef.putPixel(x, y, buffer[pos]);
                     x++;
                 }
             }
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     public static
     Image readImageSGI(String filename)
     {
+        /// OWN: returned to the caller.
         Image img = null;
 
         //- Process RGB image file ----------------------------------------

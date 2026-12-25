@@ -57,6 +57,7 @@ public final class AabbBoundingVolume extends BoundingVolumeHierarchy {
         return bounds;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public BoundingVolumeHierarchy copy()
     {

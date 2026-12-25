@@ -55,12 +55,22 @@ the absolute minimum (section [LLOY1982].VI, with examples in appendix B of the 
 */
 public class _LloydIteration {
     private static class Move {
-        public final _DelaunayMeshVertexBase2 vertex;
-        public final Vector2Dd position;
+        private final _DelaunayMeshVertexBase2 vertex;
+        private final Vector2Dd position;
 
         public Move(_DelaunayMeshVertexBase2 vertex, Vector2Dd position) {
             this.vertex = vertex;
             this.position = position;
+        }
+
+        public _DelaunayMeshVertexBase2 getVertex()
+        {
+            return vertex;
+        }
+
+        public Vector2Dd getPosition()
+        {
+            return position;
         }
     }
 
@@ -287,8 +297,8 @@ public class _LloydIteration {
     private void updateMesh(ArrayList<Move> moves) {
         // Apply moves in triangulation
         for (int i = 0; i < moves.size(); ++i) {
-            _DelaunayMeshVertexBase2 v = moves.get(i).vertex;
-            Vector2Dd newPosition = moves.get(i).position;
+            _DelaunayMeshVertexBase2 v = moves.get(i).getVertex();
+            Vector2Dd newPosition = moves.get(i).getPosition();
             double size = v.getSizingInfo();
 
             // cdt.move(v, newPosition);

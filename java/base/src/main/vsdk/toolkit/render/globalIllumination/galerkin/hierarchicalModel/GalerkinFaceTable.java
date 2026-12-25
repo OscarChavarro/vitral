@@ -30,12 +30,19 @@ public final class GalerkinFaceTable {
     private static final PlanarFace EMPTY_FACE = new PlanarFace();
     private static final ColorRgb BLACK = new ColorRgb();
 
+    /// OWN: part of this object; released with it, or in `GalerkinFaceTable.ensureCapacity`.
     private PlanarFace[] face;
+    /// OWN: part of this object; released with it, or in `GalerkinFaceTable.ensureCapacity`.
     private AxisAlignedBoundingBox[] bounds;
+    /// OWN: part of this object; released with it, or in `GalerkinFaceTable.ensureCapacity`.
     private ColorRgb[] diffuseReflectance;
+    /// OWN: part of this object; released with it, or in `GalerkinFaceTable.ensureCapacity`.
     private ColorRgb[] diffuseEmittance;
+    /// OWN: part of this object; released with it, or in `GalerkinFaceTable.ensureCapacity`.
     private boolean[] lightSource;
+    /// OWN: part of this object; released with it, or in `GalerkinFaceTable.ensureCapacity`.
     private int[] twin;
+    /// OWN: part of this object; released with it, or in `GalerkinFaceTable.ensureCapacity`.
     private int[] order;
     private int numberOfFaces; // Rows: the largest face index added plus one
     private int numberOfOrderedFaces; // Faces added
@@ -67,12 +74,19 @@ public final class GalerkinFaceTable {
             newCapacity *= 2;
         }
 
+        /// OWN: handed to `face`.
         PlanarFace[] newFace = new PlanarFace[newCapacity];
+        /// OWN: handed to `bounds`.
         AxisAlignedBoundingBox[] newBounds = new AxisAlignedBoundingBox[newCapacity];
+        /// OWN: handed to `diffuseReflectance`.
         ColorRgb[] newRd = new ColorRgb[newCapacity];
+        /// OWN: handed to `diffuseEmittance`.
         ColorRgb[] newEd = new ColorRgb[newCapacity];
+        /// OWN: handed to `lightSource`.
         boolean[] newLightSource = new boolean[newCapacity];
+        /// OWN: handed to `twin`.
         int[] newTwin = new int[newCapacity];
+        /// OWN: handed to `order`.
         int[] newOrder = new int[newCapacity];
         for ( int i = 0; i < newCapacity; i++ ) {
             if ( i < capacity ) {

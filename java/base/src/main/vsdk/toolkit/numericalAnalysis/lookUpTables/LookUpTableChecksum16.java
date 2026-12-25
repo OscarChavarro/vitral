@@ -39,11 +39,12 @@ public final class LookUpTableChecksum16
         return TABLE[index & 0xff];
     }
 
-    public int eval(byte[] buf, int count)
+    /// BORROW: `bufRef`: valid during the call.
+    public int eval(byte[] bufRef, int count)
     {
         int crc = 0;
         for ( int i = 0; i < count; i++ ) {
-            crc = ((crc >>> 8) ^ TABLE[(crc ^ buf[i]) & 0xff]) & 0xffff;
+            crc = ((crc >>> 8) ^ TABLE[(crc ^ bufRef[i]) & 0xff]) & 0xffff;
         }
         return crc;
     }

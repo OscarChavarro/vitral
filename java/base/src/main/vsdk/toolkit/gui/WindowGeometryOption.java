@@ -18,12 +18,13 @@ public class WindowGeometryOption extends CommandLineOption
         this.value = defaultValue;
     }
 
+    /// BORROW: `valuesRef`: valid during the call.
     @Override
-    protected boolean parseValues(String[] values, CommandLineDiagnostics diagnostics)
+    protected boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics)
     {
         WindowGeometry[] parsed = new WindowGeometry[1];
-        if ( !WindowGeometry.parse(values[0], parsed) ) {
-            reportValueError(diagnostics, "'" + values[0]
+        if ( !WindowGeometry.parse(valuesRef[0], parsed) ) {
+            reportValueError(diagnostics, "'" + valuesRef[0]
                 + "' is not a geometry (WIDTHxHEIGHT+X+Y, any part may be missing)");
             return false;
         }

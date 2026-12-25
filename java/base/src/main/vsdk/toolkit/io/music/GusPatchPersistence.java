@@ -102,9 +102,11 @@ public final class GusPatchPersistence
     /**
     The instrument of a patch. Throws IOException when it can not be read or it is not a patch.
     */
+    /// OWN (return): new object; the caller holds it.
     public static SampledInstrument importPatch(PersistenceElement in, int length) throws IOException
     {
-        PersistenceLabel patchLabel = in.startLabel(INSTRUMENT_TYPE, "patch");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel patchLabelRef = in.startLabel(INSTRUMENT_TYPE, "patch");
         try {
             if ( length < FILE_HEADER_SIZE ) {
                 throw new IOException("GusPatchPersistence: no header");
@@ -112,45 +114,50 @@ public final class GusPatchPersistence
             final long end = in.position() + length;
             importHeader(in);
 
-            PersistenceLabel instrumentLabel = in.startLabel(INSTRUMENT_HEADER_TYPE, "instrument");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel instrumentLabelRef = in.startLabel(INSTRUMENT_HEADER_TYPE, "instrument");
             final int instrumentNumber = in.readUInt16LE();
             final String name = in.readFixedSizeAsciiString(INSTRUMENT_NAME_SIZE);
             final long instrumentSize = in.readUInt32LE();
             final int layerCount = in.readUInt8();
             in.skip(INSTRUMENT_RESERVED);
-            in.endLabel(instrumentLabel);
+            in.endLabel(instrumentLabelRef);
 
             final ArrayList<SampledRegion> regions = new ArrayList<SampledRegion>();
-            PersistenceLabel layersLabel = in.startLabel(LAYERS_TYPE, "layers");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel layersLabelRef = in.startLabel(LAYERS_TYPE, "layers");
             try {
                 for ( int i = 0; i < layerCount; i++ ) {
-                    PersistenceLabel layerLabel = in.startLabel(LAYER_TYPE, "layer");
+                    /// BORROW: label of the persistence element; valid until `endLabel`, which
+                    /// releases it.
+                    PersistenceLabel layerLabelRef = in.startLabel(LAYER_TYPE, "layer");
                     try {
                         final int regionCount = importLayer(in, (int)(end - in.position()), regions);
-                        layerLabel.setText(describeSounds(regionCount));
+                        layerLabelRef.setText(describeSounds(regionCount));
                     }
                     finally {
-                        in.endLabel(layerLabel);
+                        in.endLabel(layerLabelRef);
                     }
                 }
             }
             finally {
-                in.endLabel(layersLabel);
+                in.endLabel(layersLabelRef);
             }
             if ( regions.isEmpty() ) {
                 throw new IOException("GusPatchPersistence: no sounds");
             }
-            patchLabel.setText(name + (name.isEmpty() ? "" : ", ") + describeSounds(regions.size()));
+            patchLabelRef.setText(name + (name.isEmpty() ? "" : ", ") + describeSounds(regions.size()));
             return new SampledInstrument(name, regions);
         }
         finally {
-            in.endLabel(patchLabel);
+            in.endLabel(patchLabelRef);
         }
     }
 
     private static void importHeader(PersistenceElement in) throws IOException
     {
-        PersistenceLabel headerLabel = in.startLabel(HEADER_TYPE, "header");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel headerLabelRef = in.startLabel(HEADER_TYPE, "header");
         try {
             final String signature = in.readFixedSizeAsciiString(SIGNATURE_SIZE);
             if ( !signature.startsWith("GF1PATCH1") ) {
@@ -167,7 +174,7 @@ public final class GusPatchPersistence
             in.skip(HEADER_RESERVED);
         }
         finally {
-            in.endLabel(headerLabel);
+            in.endLabel(headerLabelRef);
         }
     }
 
@@ -184,22 +191,24 @@ public final class GusPatchPersistence
         final int regionCount = in.readUInt8();
         in.skip(LAYER_RESERVED);
 
-        PersistenceLabel regionsLabel = in.startLabel(REGIONS_TYPE, "regions");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel regionsLabelRef = in.startLabel(REGIONS_TYPE, "regions");
         try {
             for ( int i = 0; i < regionCount; i++ ) {
-                PersistenceLabel regionLabel = in.startLabel(REGION_TYPE, "region");
+                /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+                PersistenceLabel regionLabelRef = in.startLabel(REGION_TYPE, "region");
                 try {
                     final SampledRegion region = importRegion(in, (int)(end - in.position()));
-                    regionLabel.setText(describeRegion(region));
+                    regionLabelRef.setText(describeRegion(region));
                     regions.add(region);
                 }
                 finally {
-                    in.endLabel(regionLabel);
+                    in.endLabel(regionLabelRef);
                 }
             }
         }
         finally {
-            in.endLabel(regionsLabel);
+            in.endLabel(regionsLabelRef);
         }
         return regionCount;
     }
@@ -211,57 +220,65 @@ public final class GusPatchPersistence
         }
         final String regionName = in.readFixedSizeAsciiString(REGION_NAME_SIZE);
 
-        PersistenceLabel fractionsLabel = in.startLabel(FIELD_TYPE, "loopFractions");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel fractionsLabelRef = in.startLabel(FIELD_TYPE, "loopFractions");
         final int loopFractions = in.readUInt8();
-        fractionsLabel.setText(loopFractions + ": " + (loopFractions & FRACTION_MASK) + "/16 and " +
+        fractionsLabelRef.setText(loopFractions + ": " + (loopFractions & FRACTION_MASK) + "/16 and " +
             (loopFractions >> 4) + "/16 of a frame");
-        in.endLabel(fractionsLabel);
+        in.endLabel(fractionsLabelRef);
 
         final long dataSize = in.readUInt32LE();
         final long loopStart = in.readUInt32LE();
         final long loopEnd = in.readUInt32LE();
         final int sampleRate = in.readUInt16LE();
 
-        PersistenceLabel lowLabel = in.startLabel(FIELD_TYPE, "lowFrequency");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel lowLabelRef = in.startLabel(FIELD_TYPE, "lowFrequency");
         final long lowFrequency = in.readUInt32LE();
-        lowLabel.setText(describeFrequency(lowFrequency));
-        in.endLabel(lowLabel);
+        lowLabelRef.setText(describeFrequency(lowFrequency));
+        in.endLabel(lowLabelRef);
 
-        PersistenceLabel highLabel = in.startLabel(FIELD_TYPE, "highFrequency");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel highLabelRef = in.startLabel(FIELD_TYPE, "highFrequency");
         final long highFrequency = in.readUInt32LE();
-        highLabel.setText(describeFrequency(highFrequency));
-        in.endLabel(highLabel);
+        highLabelRef.setText(describeFrequency(highFrequency));
+        in.endLabel(highLabelRef);
 
-        PersistenceLabel rootLabel = in.startLabel(FIELD_TYPE, "rootFrequency");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel rootLabelRef = in.startLabel(FIELD_TYPE, "rootFrequency");
         final long rootFrequency = in.readUInt32LE();
-        rootLabel.setText(describeFrequency(rootFrequency));
-        in.endLabel(rootLabel);
+        rootLabelRef.setText(describeFrequency(rootFrequency));
+        in.endLabel(rootLabelRef);
 
         final int tuning = in.readUInt16LE();
 
-        PersistenceLabel balanceLabel = in.startLabel(FIELD_TYPE, "balance");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel balanceLabelRef = in.startLabel(FIELD_TYPE, "balance");
         final int balance = in.readUInt8();
-        balanceLabel.setText(balance + ": " + SampledRegionText.describeBalance(balanceOf(balance)));
-        in.endLabel(balanceLabel);
+        balanceLabelRef.setText(balance + ": " + SampledRegionText.describeBalance(balanceOf(balance)));
+        in.endLabel(balanceLabelRef);
 
         final SampledEnvelope pointedEnvelope = importEnvelope(in);
         final SampledOscillation tremolo = importOscillation(in, "tremolo", WHOLE_TREMOLO);
         final SampledOscillation vibrato = importOscillation(in, "vibrato", WHOLE_VIBRATO);
 
-        PersistenceLabel modesLabel = in.startLabel(FIELD_TYPE, "modes");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel modesLabelRef = in.startLabel(FIELD_TYPE, "modes");
         final int modes = in.readUInt8();
-        modesLabel.setText(describeModes(modes));
-        in.endLabel(modesLabel);
+        modesLabelRef.setText(describeModes(modes));
+        in.endLabel(modesLabelRef);
 
-        PersistenceLabel scaleKeyLabel = in.startLabel(FIELD_TYPE, "scaleKey");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel scaleKeyLabelRef = in.startLabel(FIELD_TYPE, "scaleKey");
         final int scaleKey = in.readUInt16LE();
-        scaleKeyLabel.setText(scaleKey + ": " + GeneralMidi.getNoteName(scaleKey));
-        in.endLabel(scaleKeyLabel);
+        scaleKeyLabelRef.setText(scaleKey + ": " + GeneralMidi.getNoteName(scaleKey));
+        in.endLabel(scaleKeyLabelRef);
 
-        PersistenceLabel scaleLabel = in.startLabel(FIELD_TYPE, "scale");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel scaleLabelRef = in.startLabel(FIELD_TYPE, "scale");
         final int scale = in.readUInt16LE();
-        scaleLabel.setText(scale + ": " + SampledRegionText.describeScale(scale / SCALE_OF_ONE));
-        in.endLabel(scaleLabel);
+        scaleLabelRef.setText(scale + ": " + SampledRegionText.describeScale(scale / SCALE_OF_ONE));
+        in.endLabel(scaleLabelRef);
 
         in.skip(REGION_RESERVED);
         if ( dataSize > length - REGION_HEADER_SIZE ) {
@@ -336,12 +353,13 @@ public final class GusPatchPersistence
     private static short[] importSamples(PersistenceElement in, int size, int modes) throws IOException
     {
         final byte[] data = new byte[size];
-        PersistenceLabel samplesLabel = in.startLabel((modes & OF_16_BITS) != 0 ? "short[]" : "byte[]", "samples");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel samplesLabelRef = in.startLabel((modes & OF_16_BITS) != 0 ? "short[]" : "byte[]", "samples");
         try {
             in.readBytes(data, 0, size);
         }
         finally {
-            in.endLabel(samplesLabel);
+            in.endLabel(samplesLabelRef);
         }
         return samplesOf(data, modes);
     }
@@ -369,31 +387,38 @@ public final class GusPatchPersistence
     {
         final double[] levels = new double[SampledEnvelope.LEVELS];
         final double[] speeds = new double[SampledEnvelope.LEVELS];
-        PersistenceLabel envelopeLabel = in.startLabel(ENVELOPE_TYPE, "envelope");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel envelopeLabelRef = in.startLabel(ENVELOPE_TYPE, "envelope");
         try {
-            PersistenceLabel ratesLabel = in.startLabel(BYTES_TYPE, "rates");
+            /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+            PersistenceLabel ratesLabelRef = in.startLabel(BYTES_TYPE, "rates");
             for ( int i = 0; i < SampledEnvelope.LEVELS; i++ ) {
-                PersistenceLabel rateLabel = in.startLabel(FIELD_TYPE, "rate");
+                /// BORROW: label of the persistence element; valid until `endLabel`, which releases
+                /// it.
+                PersistenceLabel rateLabelRef = in.startLabel(FIELD_TYPE, "rate");
                 final int rate = in.readUInt8();
                 final double steps = (rate & SPEED_MASK) * CHIP_RATE / (1 << BITS_OF_RANGE * (rate >> RANGE_SHIFT));
                 speeds[i] = steps / STEPS_OF_DOUBLE * DECIBELS_OF_DOUBLE;
-                rateLabel.setText(rate + ": " + SampledRegionText.describeNumber(speeds[i], 1) + " dB in a second");
-                in.endLabel(rateLabel);
+                rateLabelRef.setText(rate + ": " + SampledRegionText.describeNumber(speeds[i], 1) + " dB in a second");
+                in.endLabel(rateLabelRef);
             }
-            in.endLabel(ratesLabel);
+            in.endLabel(ratesLabelRef);
 
-            PersistenceLabel offsetsLabel = in.startLabel(BYTES_TYPE, "offsets");
+            /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+            PersistenceLabel offsetsLabelRef = in.startLabel(BYTES_TYPE, "offsets");
             for ( int i = 0; i < SampledEnvelope.LEVELS; i++ ) {
-                PersistenceLabel offsetLabel = in.startLabel(FIELD_TYPE, "offset");
+                /// BORROW: label of the persistence element; valid until `endLabel`, which releases
+                /// it.
+                PersistenceLabel offsetLabelRef = in.startLabel(FIELD_TYPE, "offset");
                 final int offset = in.readUInt8();
                 levels[i] = (LAST_OFFSET - offset) / OFFSETS_OF_DOUBLE * DECIBELS_OF_DOUBLE;
-                offsetLabel.setText(offset + ": " + SampledRegionText.describeLoss(levels[i]));
-                in.endLabel(offsetLabel);
+                offsetLabelRef.setText(offset + ": " + SampledRegionText.describeLoss(levels[i]));
+                in.endLabel(offsetLabelRef);
             }
-            in.endLabel(offsetsLabel);
+            in.endLabel(offsetsLabelRef);
         }
         finally {
-            in.endLabel(envelopeLabel);
+            in.endLabel(envelopeLabelRef);
         }
         return new SampledEnvelope(levels, speeds, false);
     }
@@ -404,31 +429,35 @@ public final class GusPatchPersistence
     private static SampledOscillation importOscillation(PersistenceElement in, String name, double wholeDepth)
         throws IOException
     {
-        PersistenceLabel oscillationLabel = in.startLabel(OSCILLATION_TYPE, name);
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel oscillationLabelRef = in.startLabel(OSCILLATION_TYPE, name);
         try {
-            PersistenceLabel sweepLabel = in.startLabel(FIELD_TYPE, "sweep");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel sweepLabelRef = in.startLabel(FIELD_TYPE, "sweep");
             final int sweep = in.readUInt8();
-            sweepLabel.setText(sweep + ": whole in " + SampledRegionText.describeTime(sweep / OSCILLATION_UNITS));
-            in.endLabel(sweepLabel);
+            sweepLabelRef.setText(sweep + ": whole in " + SampledRegionText.describeTime(sweep / OSCILLATION_UNITS));
+            in.endLabel(sweepLabelRef);
 
-            PersistenceLabel rateLabel = in.startLabel(FIELD_TYPE, "rate");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel rateLabelRef = in.startLabel(FIELD_TYPE, "rate");
             final int rate = in.readUInt8();
-            rateLabel.setText(rate + ": " + SampledRegionText.describeNumber(rate / OSCILLATION_UNITS, 1) + " Hz");
-            in.endLabel(rateLabel);
+            rateLabelRef.setText(rate + ": " + SampledRegionText.describeNumber(rate / OSCILLATION_UNITS, 1) + " Hz");
+            in.endLabel(rateLabelRef);
 
-            PersistenceLabel depthLabel = in.startLabel(FIELD_TYPE, "depth");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel depthLabelRef = in.startLabel(FIELD_TYPE, "depth");
             final int depth = in.readUInt8();
-            depthLabel.setText(depth + ": " + Math.round(100.0 * depth / LAST_DEPTH) + " % of the deepest one");
-            in.endLabel(depthLabel);
+            depthLabelRef.setText(depth + ": " + Math.round(100.0 * depth / LAST_DEPTH) + " % of the deepest one");
+            in.endLabel(depthLabelRef);
 
             final SampledOscillation oscillation = depth == 0 ? SampledOscillation.still() :
                 new SampledOscillation(rate / OSCILLATION_UNITS, depth / LAST_DEPTH * wholeDepth,
                     sweep / OSCILLATION_UNITS);
-            oscillationLabel.setText(SampledRegionText.describeOscillation(oscillation, name.equals("vibrato")));
+            oscillationLabelRef.setText(SampledRegionText.describeOscillation(oscillation, name.equals("vibrato")));
             return oscillation;
         }
         finally {
-            in.endLabel(oscillationLabel);
+            in.endLabel(oscillationLabelRef);
         }
     }
 
@@ -450,6 +479,7 @@ public final class GusPatchPersistence
                 continue;
             }
             final File file = new File(folder, files.get(i) + EXTENSION);
+            /// OWN: `in`: used only in this method; released at its end.
             try ( FilePersistenceElement in = new FilePersistenceElement(file, FilePersistenceElement.Mode.READ) ) {
                 bank.addInstrument(files.get(i), importPatch(in, (int)in.length()));
             }

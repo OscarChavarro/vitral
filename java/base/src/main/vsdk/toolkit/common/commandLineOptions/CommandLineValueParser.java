@@ -32,9 +32,10 @@ public final class CommandLineValueParser
 
     /**
     @return true when `text` is a decimal integer that fits in a `long`;
-    then `value[0]` gets it
+    then `valueRef[0]` gets it
     */
-    public static boolean parseLong(String text, long[] value)
+    /// BORROW: `valueRef`: valid during the call.
+    public static boolean parseLong(String text, long[] valueRef)
     {
         if ( text.isEmpty() || text.charAt(0) == ' ' || text.charAt(0) == '\t' ) {
             return false;
@@ -51,7 +52,7 @@ public final class CommandLineValueParser
             }
         }
         try {
-            value[0] = Long.parseLong(digits);
+            valueRef[0] = Long.parseLong(digits);
         }
         catch ( NumberFormatException e ) {
             // A sign alone, or a value out of the range of a long
@@ -62,24 +63,26 @@ public final class CommandLineValueParser
 
     /**
     @return true when `text` is a decimal integer that fits in an `int`;
-    then `value[0]` gets it
+    then `valueRef[0]` gets it
     */
-    public static boolean parseInteger(String text, int[] value)
+    /// BORROW: `valueRef`: valid during the call.
+    public static boolean parseInteger(String text, int[] valueRef)
     {
         long[] parsed = new long[1];
         if ( !parseLong(text, parsed) || parsed[0] < Integer.MIN_VALUE || parsed[0] > Integer.MAX_VALUE ) {
             return false;
         }
-        value[0] = (int)parsed[0];
+        valueRef[0] = (int)parsed[0];
         return true;
     }
 
     /**
     @return true when `text` is a number for `strtod` (decimal or
-    exponent notation; `inf` and `nan` are rejected); then `value[0]`
+    exponent notation; `inf` and `nan` are rejected); then `valueRef[0]`
     gets it
     */
-    public static boolean parseDouble(String text, double[] value)
+    /// BORROW: `valueRef`: valid during the call.
+    public static boolean parseDouble(String text, double[] valueRef)
     {
         if ( text.isEmpty() || text.charAt(0) == ' ' || text.charAt(0) == '\t' ) {
             return false;
@@ -92,7 +95,7 @@ public final class CommandLineValueParser
             }
         }
         try {
-            value[0] = Double.parseDouble(text);
+            valueRef[0] = Double.parseDouble(text);
         }
         catch ( NumberFormatException e ) {
             return false;
@@ -105,24 +108,26 @@ public final class CommandLineValueParser
     @return -1 when all of them are numbers, or the index of the first one
     that is not
     */
-    public static int parseDoubles(String[] texts, int count, double[] values)
+    /// BORROW: `textsRef`, `valuesRef`: valid during the call.
+    public static int parseDoubles(String[] textsRef, int count, double[] valuesRef)
     {
         double[] parsed = new double[1];
         for ( int i = 0; i < count; i++ ) {
-            if ( !parseDouble(texts[i], parsed) ) {
+            if ( !parseDouble(textsRef[i], parsed) ) {
                 return i;
             }
-            values[i] = parsed[0];
+            valuesRef[i] = parsed[0];
         }
         return -1;
     }
 
     /**
-    Splits `text` at the commas: `count[0]` gets the number of pieces, and
-    `pieces` (an array of at least `capacity` strings) the first `capacity`
+    Splits `text` at the commas: `countRef[0]` gets the number of pieces, and
+    `piecesRef` (an array of at least `capacity` strings) the first `capacity`
     of them.
     */
-    public static void splitAtCommas(String text, String[] pieces, int capacity, int[] count)
+    /// BORROW: `piecesRef`, `countRef`: valid during the call.
+    public static void splitAtCommas(String text, String[] piecesRef, int capacity, int[] countRef)
     {
         int found = 0;
         int begin = 0;
@@ -130,7 +135,7 @@ public final class CommandLineValueParser
             final int comma = text.indexOf(',', begin);
             final int end = comma < 0 ? text.length() : comma;
             if ( found < capacity ) {
-                pieces[found] = text.substring(begin, end);
+                piecesRef[found] = text.substring(begin, end);
             }
             found++;
             if ( comma < 0 ) {
@@ -138,6 +143,6 @@ public final class CommandLineValueParser
             }
             begin = comma + 1;
         }
-        count[0] = found;
+        countRef[0] = found;
     }
 }

@@ -25,12 +25,14 @@ public final class AmbientLight extends Light
         return new LightDirection(new Vector3Dd(0, 0, 0), 0.0);
     }
 
+    /// BORROW: `lightSourceRayRef`: valid during the call.
     @Override
-    public double evaluateLightResponseFactor(Ray lightSourceRay)
+    public double evaluateLightResponseFactor(Ray lightSourceRayRef)
     {
         return 0.0;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Light copy()
     {

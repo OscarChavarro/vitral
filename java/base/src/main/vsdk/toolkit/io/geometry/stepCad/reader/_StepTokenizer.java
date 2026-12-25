@@ -37,14 +37,15 @@ public class _StepTokenizer {
     /**
     Parses the STEP file and returns all entity instances found in
     the DATA section, keyed by entity id.
-    @param in input stream for the STEP file; not closed by this method.
+    @param inRef input stream for the STEP file; not closed by this method.
     @return map from entity id to parsed entity.
     @throws Exception on I/O errors or malformed DATA section.
     */
-    public static Map<Integer, _StepEntity> parse(InputStream in)
+    /// BORROW: `inRef`: valid during the call.
+    public static Map<Integer, _StepEntity> parse(InputStream inRef)
         throws Exception
     {
-        byte[] bytes = in.readAllBytes();
+        byte[] bytes = inRef.readAllBytes();
         String text = new String(bytes, StandardCharsets.UTF_8);
 
         int dataStart = findSectionStart(text, "DATA;");
@@ -85,6 +86,7 @@ public class _StepTokenizer {
             if ( trimmed.isEmpty() ) {
                 continue;
             }
+            /// OWN: handed to list `map`.
             _StepEntity entity = parseEntityString(trimmed);
             if ( entity != null ) {
                 entities.put(entity.getId(), entity);
@@ -155,6 +157,7 @@ public class _StepTokenizer {
     `#id=( NAME(...) NAME(...) )` into a `_StepEntity`.
     Returns null for lines that do not start with `#`.
     */
+    /// OWN (return): new entity, or null for text that is not one; the caller holds it.
     private static _StepEntity parseEntityString(String raw)
     {
         if ( raw.isEmpty() || raw.charAt(0) != '#' ) {

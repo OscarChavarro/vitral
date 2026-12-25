@@ -8,6 +8,7 @@ Leaves are pooled: clear keeps them, and acquire reuses their storage, so a
 batch reused across queries stops allocating once it has reached its size.
 */
 public class CsgRayLeafBatch {
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<CsgRayLeaf> pool;
     private long count;
 
@@ -26,25 +27,30 @@ public class CsgRayLeafBatch {
     public void clear() { count=0; }
 
     /** Appends an empty leaf, or returns null when storage is exhausted. */
+    /// BORROW (return): leaf of `pool`, or null; reused after `clear`; released with this batch.
     public CsgRayLeaf acquire()
     {
         if (count==pool.size()) {
+            /// OWN: handed to list `pool`.
             CsgRayLeaf leaf=new CsgRayLeaf();
             if (!pool.add(leaf)) return null;
         }
-        CsgRayLeaf leaf=pool.get((int)(count++));
-        leaf.reset();
-        return leaf;
+        /// BORROW: element of `pool`; valid in this method.
+        CsgRayLeaf leafRef=pool.get((int)(count++));
+        leafRef.reset();
+        return leafRef;
     }
 
     public boolean add(CsgRayLeaf leaf)
     {
-        CsgRayLeaf slot=acquire();
-        if (slot == null) return false;
-        slot.assign(leaf);
+        /// BORROW: result of `CsgRayLeafBatch.acquire`; valid in this method.
+        CsgRayLeaf slotRef=acquire();
+        if (slotRef == null) return false;
+        slotRef.assign(leaf);
         return true;
     }
 
     public long size() { return count; }
+    /// BORROW (return): element of `pool`.
     public CsgRayLeaf get(long index) { return index>=0 && index<count ? pool.get((int)index) : null; }
 }

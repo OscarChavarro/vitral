@@ -15,13 +15,14 @@ public final class ScratchRenderer implements ClusterLeafOperation {
         target = inTarget;
     }
 
+    /// BORROW: `galerkinElementRef`, `galerkinStateRef`: valid during the call.
     @Override
     public void apply(
-        GalerkinElement galerkinElement,
-        GalerkinState galerkinState,
+        GalerkinElement galerkinElementRef,
+        GalerkinState galerkinStateRef,
         double epsilon)
     {
-        final PlanarFace face = galerkinElement.getFace();
+        final PlanarFace face = galerkinElementRef.getFace();
         Vector3Dd[] v = new Vector3Dd[4];
 
         // Backface culling test: only render the element if it is turned towards
@@ -34,6 +35,6 @@ public final class ScratchRenderer implements ClusterLeafOperation {
             v[i] = face.getPosition(i);
         }
 
-        target.drawPolygon(face.getNumberOfVertices(), v, galerkinElement);
+        target.drawPolygon(face.getNumberOfVertices(), v, galerkinElementRef);
     }
 }

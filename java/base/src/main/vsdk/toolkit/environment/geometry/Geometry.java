@@ -37,6 +37,7 @@ geometric algorithm, including but not limited to rendering operations.<P>
 */
 public abstract class Geometry extends Entity {
     /** An independent mathematical copy, or null when copying is unsupported. */
+    /// OWN (return): new object; the caller holds it.
     public Geometry copyGeometry() { return null; }
 
     /** Unsupported is distinct from an empty sequence of crossings. */
@@ -54,17 +55,19 @@ public abstract class Geometry extends Entity {
     }
 
     /** Inclusive explicit interval; unsupported implementations clear output. */
-    public final RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit result)
+    /// BORROW: `resultRef`: valid during the call.
+    public final RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit resultRef)
     {
-        return queryFirstHit(ray, query, result, null);
+        return queryFirstHit(ray, query, resultRef, null);
     }
 
     /** Inclusive explicit interval; unsupported implementations clear output. */
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit result,
-        RayBoundary boundary)
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit resultRef,
+        RayBoundary boundaryRef)
     {
-        if (result != null) result.clear();
-        if (boundary != null) boundary.assign(new RayBoundary());
+        if (resultRef != null) resultRef.clear();
+        if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
         return RayFirstHitStatus.Unsupported;
     }
 
@@ -72,9 +75,10 @@ public abstract class Geometry extends Entity {
     Resolve detail for a boundary in this geometry's local coordinates.
     Hit means evaluated; unsupported and numerical failures remain explicit.
     */
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit result)
+    /// BORROW: `resultRef`: valid during the call.
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit resultRef)
     {
-        if (result != null) result.clear();
+        if (resultRef != null) resultRef.clear();
         return RayFirstHitStatus.Unsupported;
     }
 
@@ -171,7 +175,8 @@ public abstract class Geometry extends Entity {
     @return If the specified input Ray intersects current Geometry, true
     value is returned, otherwise false is returned.
     */
-    public abstract boolean doIntersectionFirstHit(Ray inRay, RayHit outHit);
+    /// BORROW: `outHitRef`: valid during the call.
+    public abstract boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef);
 
     /**
     `doIntersectionFirstHit` with the scratch of the calling thread: a
@@ -179,13 +184,15 @@ public abstract class Geometry extends Entity {
     takes it from the workspace instead of creating it, so concurrent
     queries over one geometry only read it. The default ignores the
     workspace.
-    @param workspace scratch of the calling thread, or null for a temporary
+    @param workspaceRef scratch of the calling thread, or null for a temporary
     one (cold callers)
     */
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit,
-        RayQueryWorkspace workspace)
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner).
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef,
+        RayQueryWorkspace workspaceRef)
     {
-        return doIntersectionFirstHit(inRay, outHit);
+        return doIntersectionFirstHit(inRay, outHitRef);
     }
 
     /**
@@ -196,7 +203,8 @@ public abstract class Geometry extends Entity {
     such as point, normal, texture coordinates or tangent without repeating
     the intersection search.
     */
-    public void doExtraInformation(Ray inRay, double inT, RayHit outHit)
+    /// BORROW: `outHitRef`: valid during the call.
+    public void doExtraInformation(Ray inRay, double inT, RayHit outHitRef)
     {
     }
 
@@ -239,6 +247,7 @@ public abstract class Geometry extends Entity {
     [4]: maximum value in y coordinate
     [5]: maximum value in z coordinate
     */
+    /// OWN (return): new object; the caller holds it.
     public abstract double[] getMinMax();
 
     /**

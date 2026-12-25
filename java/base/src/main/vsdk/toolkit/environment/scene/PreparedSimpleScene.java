@@ -37,6 +37,8 @@ public final class PreparedSimpleScene {
     private static final RayCrossingQuery FORWARD = new RayCrossingQuery(0, Double.POSITIVE_INFINITY);
 
     private final PreparedScene scene;
+    /// ARENA: bodies of the list given to the constructor, owned by the scene; they must outlive
+    /// this table.
     private final SimpleBody[] bodies;
     private final long[] bodyVersions;
     private final SurfaceAppearance[] appearances;
@@ -44,8 +46,9 @@ public final class PreparedSimpleScene {
 
     /** The exact test of the bodies of a type, for `testRuns` (cpp: a template method) */
     private interface BodyTest {
-        /** @param hitT one-element holder of the distance of an accepted hit */
-        boolean testPrimitive(int type, int primitive, double minimumT, double maximumT, double[] hitT);
+        /** @param hitTRef one-element holder of the distance of an accepted hit */
+        /// BORROW: `hitTRef`: valid during the call.
+        boolean testPrimitive(int type, int primitive, double minimumT, double maximumT, double[] hitTRef);
     }
 
     /** `PreparedSimpleScene(inBodies, SceneIndexMethod.BRUTE_FORCE)` (cpp default argument) */
@@ -59,10 +62,11 @@ public final class PreparedSimpleScene {
         // Only the bodies that exist are primitives; a list may have null entries
         int numberOfBodies = 0;
         int numberOfAppearances = 0;
-        for ( SimpleBody body : inBodies ) {
-            if ( body != null ) {
+        /// BORROW: element of `inBodies`; valid in this method.
+        for ( SimpleBody bodyRef : inBodies ) {
+            if ( bodyRef != null ) {
                 numberOfBodies++;
-                numberOfAppearances += body.getNumberOfAppearances();
+                numberOfAppearances += bodyRef.getNumberOfAppearances();
             }
         }
         scene = new PreparedScene();
@@ -73,20 +77,21 @@ public final class PreparedSimpleScene {
 
         int n = 0;
         int firstAppearance = 0;
-        for ( SimpleBody body : inBodies ) {
-            if ( body == null ) {
+        /// BORROW: element of `inBodies`; valid in this method.
+        for ( SimpleBody bodyRef : inBodies ) {
+            if ( bodyRef == null ) {
                 continue;
             }
             final double[] box = new double[6];
-            final boolean hasBox = indexMethod != SceneIndexMethod.BRUTE_FORCE && finiteBounds(body, box);
+            final boolean hasBox = indexMethod != SceneIndexMethod.BRUTE_FORCE && finiteBounds(bodyRef, box);
             final double[] sphere = {0, 0, 0, 0};
-            final int type = body.queryTranslatedSphere(sphere) ? SPHERE : BODY;
+            final int type = bodyRef.queryTranslatedSphere(sphere) ? SPHERE : BODY;
             System.arraycopy(sphere, 0, spheres, 4 * n, 4);
             scene.addPrimitive(type, hasBox ? box : null, firstAppearance);
-            bodies[n] = body;
-            bodyVersions[n] = body.getModificationVersion();
-            for ( int j = 0; j < body.getNumberOfAppearances(); j++ ) {
-                appearances[firstAppearance] = body.getAppearance(j);
+            bodies[n] = bodyRef;
+            bodyVersions[n] = bodyRef.getModificationVersion();
+            for ( int j = 0; j < bodyRef.getNumberOfAppearances(); j++ ) {
+                appearances[firstAppearance] = bodyRef.getAppearance(j);
                 firstAppearance++;
             }
             n++;
@@ -95,21 +100,22 @@ public final class PreparedSimpleScene {
     }
 
     /**
-    @return true if the body has finite bounds, copied to `box`
+    @return true if the body has finite bounds, copied to `boxRef`
     */
-    private static boolean finiteBounds(SimpleBody body, double[] box)
+    /// BORROW: `bodyRef`, `boxRef`: valid during the call.
+    private static boolean finiteBounds(SimpleBody bodyRef, double[] boxRef)
     {
         final GeometryBounds bounds = new GeometryBounds();
-        body.getWorldBounds(bounds);
+        bodyRef.getWorldBounds(bounds);
         if ( bounds.getKind() != GeometryBounds.Kind.Finite ) {
             return false;
         }
-        box[0] = bounds.getMinimum().x();
-        box[1] = bounds.getMinimum().y();
-        box[2] = bounds.getMinimum().z();
-        box[3] = bounds.getMaximum().x();
-        box[4] = bounds.getMaximum().y();
-        box[5] = bounds.getMaximum().z();
+        boxRef[0] = bounds.getMinimum().x();
+        boxRef[1] = bounds.getMinimum().y();
+        boxRef[2] = bounds.getMinimum().z();
+        boxRef[3] = bounds.getMaximum().x();
+        boxRef[4] = bounds.getMaximum().y();
+        boxRef[5] = bounds.getMaximum().z();
         return true;
     }
 
@@ -119,17 +125,19 @@ public final class PreparedSimpleScene {
     @param t one-element holder of the distance of the hit
     @param farT scratch
     */
+    /// BORROW: `candidateHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: storage of the calling thread; valid during this call.
     private static boolean hitBody(int type, PreparedSimpleScene scene, int primitive, Ray ray,
-        RayHit candidateHit, RayQueryWorkspace workspace, double[] t, double[] farT)
+        RayHit candidateHitRef, RayQueryWorkspace workspaceRef, double[] t, double[] farT)
     {
         if ( type == SPHERE ) {
             return scene.hitSphere(primitive, ray, t, farT);
         }
-        candidateHit.resetForDistanceOnly();
-        if ( !scene.getBody(primitive).doIntersectionFirstHit(ray, candidateHit, workspace) ) {
+        candidateHitRef.resetForDistanceOnly();
+        if ( !scene.getBody(primitive).doIntersectionFirstHit(ray, candidateHitRef, workspaceRef) ) {
             return false;
         }
-        t[0] = candidateHit.getHitDistance();
+        t[0] = candidateHitRef.getHitDistance();
         return true;
     }
 
@@ -183,22 +191,27 @@ public final class PreparedSimpleScene {
     private static final class ClosestBodyTest implements PrimitiveRangeRayTest, BodyTest {
         private PreparedSimpleScene scene;
         private Ray ray;
-        private RayHit candidateHit;
-        private RayQueryWorkspace workspace;
+        /// BORROW: hit record of the caller; valid during the query.
+        private RayHit candidateHitRef;
+        /// BORROW: workspace of the calling thread; valid during the query.
+        private RayQueryWorkspace workspaceRef;
         private final double[] hitT = new double[1];
         private final double[] candidateT = new double[1];
         private final double[] farT = new double[1];
 
-        int body;
-        int meshIndex;
-        int triangleIndex;
+        private int body;
+        private int meshIndex;
+        private int triangleIndex;
 
-        void set(PreparedSimpleScene inScene, Ray inRay, RayHit inCandidateHit, RayQueryWorkspace inWorkspace)
+        /// BORROW: `inSceneRef`: kept in attribute `scene` (see its owner).
+        /// BORROW: `inCandidateHitRef`: kept in attribute `candidateHitRef` (see its owner).
+        /// BORROW: `inWorkspaceRef`: kept in attribute `workspaceRef` (see its owner).
+        void set(PreparedSimpleScene inSceneRef, Ray inRay, RayHit inCandidateHitRef, RayQueryWorkspace inWorkspaceRef)
         {
-            scene = inScene;
+            scene = inSceneRef;
             ray = inRay;
-            candidateHit = inCandidateHit;
-            workspace = inWorkspace;
+            candidateHitRef = inCandidateHitRef;
+            workspaceRef = inWorkspaceRef;
             body = -1;
             meshIndex = -1;
             triangleIndex = -1;
@@ -214,8 +227,8 @@ public final class PreparedSimpleScene {
         @Override
         public boolean testPrimitive(int type, int primitive, double minimumT, double maximumT, double[] outHitT)
         {
-            workspace.getStatistics().recordObjectIntersectionTest();
-            if ( !hitBody(type, scene, primitive, ray, candidateHit, workspace, candidateT, farT) ) {
+            workspaceRef.getStatistics().recordObjectIntersectionTest();
+            if ( !hitBody(type, scene, primitive, ray, candidateHitRef, workspaceRef, candidateT, farT) ) {
                 return false;
             }
             if ( !(candidateT[0] > minimumT) || !(candidateT[0] < maximumT || (candidateT[0] == maximumT && primitive < body)) ) {
@@ -223,10 +236,25 @@ public final class PreparedSimpleScene {
             }
             body = primitive;
             final boolean isBody = type == BODY;
-            meshIndex = isBody ? candidateHit.getMeshIndex() : -1;
-            triangleIndex = isBody ? candidateHit.getTriangleIndex() : -1;
+            meshIndex = isBody ? candidateHitRef.getMeshIndex() : -1;
+            triangleIndex = isBody ? candidateHitRef.getTriangleIndex() : -1;
             outHitT[0] = candidateT[0];
             return true;
+        }
+
+        int getBody()
+        {
+            return body;
+        }
+
+        int getMeshIndex()
+        {
+            return meshIndex;
+        }
+
+        int getTriangleIndex()
+        {
+            return triangleIndex;
         }
     }
 
@@ -238,22 +266,27 @@ public final class PreparedSimpleScene {
     private static final class OpaqueBodyTest implements PrimitiveRangeRayTest, BodyTest {
         private PreparedSimpleScene scene;
         private Ray ray;
-        private RayHit candidateHit;
-        private RayQueryWorkspace workspace;
+        /// BORROW: hit record of the caller; valid during the query.
+        private RayHit candidateHitRef;
+        /// BORROW: workspace of the calling thread; valid during the query.
+        private RayQueryWorkspace workspaceRef;
         private boolean recordStatistics;
         private final double[] hitT = new double[1];
         private final double[] candidateT = new double[1];
         private final double[] farT = new double[1];
 
-        double factor;
+        private double factor;
 
-        void set(PreparedSimpleScene inScene, Ray inRay, RayHit inCandidateHit, RayQueryWorkspace inWorkspace,
+        /// BORROW: `inSceneRef`: kept in attribute `scene` (see its owner).
+        /// BORROW: `inCandidateHitRef`: kept in attribute `candidateHitRef` (see its owner).
+        /// BORROW: `inWorkspaceRef`: kept in attribute `workspaceRef` (see its owner).
+        void set(PreparedSimpleScene inSceneRef, Ray inRay, RayHit inCandidateHitRef, RayQueryWorkspace inWorkspaceRef,
             boolean inRecordStatistics)
         {
-            scene = inScene;
+            scene = inSceneRef;
             ray = inRay;
-            candidateHit = inCandidateHit;
-            workspace = inWorkspace;
+            candidateHitRef = inCandidateHitRef;
+            workspaceRef = inWorkspaceRef;
             recordStatistics = inRecordStatistics;
             factor = 1.0;
         }
@@ -269,16 +302,17 @@ public final class PreparedSimpleScene {
         public boolean testPrimitive(int type, int primitive, double minimumT, double maximumT, double[] outHitT)
         {
             if ( recordStatistics ) {
-                workspace.getStatistics().recordShadowRay();
+                workspaceRef.getStatistics().recordShadowRay();
             }
-            if ( !hitBody(type, scene, primitive, ray, candidateHit, workspace, candidateT, farT) ) {
+            if ( !hitBody(type, scene, primitive, ray, candidateHitRef, workspaceRef, candidateT, farT) ) {
                 return false;
             }
             if ( candidateT[0] <= minimumT || candidateT[0] >= maximumT ) {
                 return false;
             }
-            final SimpleMaterial material = scene.getBodyAppearance(primitive).getMaterial();
-            final double kt = material != null ? material.getRefractionCoefficient() : 0.0;
+            /// BORROW: result of `SurfaceAppearance.getMaterial`; valid in this method.
+            final SimpleMaterial materialRef = scene.getBodyAppearance(primitive).getMaterial();
+            final double kt = materialRef != null ? materialRef.getRefractionCoefficient() : 0.0;
             if ( kt <= 0.0 ) {
                 factor = 0.0;
                 outHitT[0] = candidateT[0];
@@ -286,6 +320,11 @@ public final class PreparedSimpleScene {
             }
             factor *= kt;
             return false;
+        }
+
+        double getFactor()
+        {
+            return factor;
         }
     }
 
@@ -299,6 +338,7 @@ public final class PreparedSimpleScene {
         return bodies.length;
     }
 
+    /// BORROW (return): element of `bodies`.
     public SimpleBody getBody(int i)
     {
         return bodies[i];
@@ -340,11 +380,12 @@ public final class PreparedSimpleScene {
         int n = 0;
         double[] sphere = null;
         for ( int i = 0; i < currentBodies.size(); i++ ) {
-            final SimpleBody body = currentBodies.get(i);
-            if ( body == null ) {
+            /// BORROW: element of `currentBodies`; valid in this method.
+            final SimpleBody bodyRef = currentBodies.get(i);
+            if ( bodyRef == null ) {
                 continue;
             }
-            if ( n >= bodies.length || bodies[n] != body || bodyVersions[n] != body.getModificationVersion() ) {
+            if ( n >= bodies.length || bodies[n] != bodyRef || bodyVersions[n] != bodyRef.getModificationVersion() ) {
                 return false;
             }
             // An edited radius does not change the version of the body
@@ -352,7 +393,7 @@ public final class PreparedSimpleScene {
                 if ( sphere == null ) {
                     sphere = new double[4];
                 }
-                if ( !body.queryTranslatedSphere(sphere) || sphere[3] != spheres[4 * n + 3] ) {
+                if ( !bodyRef.queryTranslatedSphere(sphere) || sphere[3] != spheres[4 * n + 3] ) {
                     return false;
                 }
             }
@@ -365,29 +406,32 @@ public final class PreparedSimpleScene {
     Nearest body along a ray.
     @param minimumDistance hits up to this distance are ignored: the
     tolerance of the integrator against self intersections
-    @param outHit receives the distance and the body, mesh and triangle
+    @param outHitRef receives the distance and the body, mesh and triangle
     indices of the hit (see `resolveSurface` for its surface data)
-    @param candidateHit scratch
+    @param candidateHitRef scratch
     @return true if there is a hit
     */
-    public boolean closestHit(Ray ray, double minimumDistance, RayHit outHit, RayHit candidateHit,
-        RayQueryWorkspace workspace)
+    /// BORROW: `outHitRef`: valid during the call.
+    /// BORROW: `candidateHitRef`, `workspaceRef`: storage of the calling thread; valid during this
+    /// call.
+    public boolean closestHit(Ray ray, double minimumDistance, RayHit outHitRef, RayHit candidateHitRef,
+        RayQueryWorkspace workspaceRef)
     {
-        candidateHit.setStoreRay(false);
-        workspace.getStatistics().recordSceneTraversal();
+        candidateHitRef.setStoreRay(false);
+        workspaceRef.getStatistics().recordSceneTraversal();
         final ClosestBodyTest test =
-            workspace.getSpatialIndex().scratch(ClosestBodyTest.class, ClosestBodyTest::new);
-        test.set(this, ray, candidateHit, workspace);
+            workspaceRef.getSpatialIndex().scratch(ClosestBodyTest.class, ClosestBodyTest::new);
+        test.set(this, ray, candidateHitRef, workspaceRef);
         final SpatialQueryResult result = SceneRayQuery.closestHitInRanges(scene, ray, minimumDistance, 1e308, test,
-            workspace.getSpatialIndex());
+            workspaceRef.getSpatialIndex());
         if ( !result.hasHit() ) {
             return false;
         }
-        outHit.resetForDistanceOnly();
-        outHit.setHitDistance(result.getParameter());
-        outHit.setInstanceIndex(test.body);
-        outHit.setMeshIndex(test.meshIndex);
-        outHit.setTriangleIndex(test.triangleIndex);
+        outHitRef.resetForDistanceOnly();
+        outHitRef.setHitDistance(result.getParameter());
+        outHitRef.setInstanceIndex(test.getBody());
+        outHitRef.setMeshIndex(test.getMeshIndex());
+        outHitRef.setTriangleIndex(test.getTriangleIndex());
         return true;
     }
 
@@ -395,24 +439,25 @@ public final class PreparedSimpleScene {
     Computes the surface data of a hit of `closestHit`.
     @param hitRay the traced ray, with the distance of the hit
     @param detailMask data to compute (`RayHit.DETAIL_*`)
-    @param outHit receives the data, with a material index of this scene
+    @param outHitRef receives the data, with a material index of this scene
     */
-    public void resolveSurface(Ray hitRay, RayHit firstHit, int detailMask, RayHit outHit)
+    /// BORROW: `outHitRef`: valid during the call.
+    public void resolveSurface(Ray hitRay, RayHit firstHit, int detailMask, RayHit outHitRef)
     {
         final int body = firstHit.getInstanceIndex();
-        outHit.reset(detailMask);
-        outHit.setRay(hitRay);
+        outHitRef.reset(detailMask);
+        outHitRef.setRay(hitRay);
         // The primitive of the first-hit query, so the geometry need not search it again
-        outHit.setMeshIndex(firstHit.getMeshIndex());
-        outHit.setTriangleIndex(firstHit.getTriangleIndex());
+        outHitRef.setMeshIndex(firstHit.getMeshIndex());
+        outHitRef.setTriangleIndex(firstHit.getTriangleIndex());
         if ( detailMask != RayHit.DETAIL_NONE ) {
-            bodies[body].doExtraInformation(hitRay, hitRay.getT(), outHit);
-            outHit.setRay(hitRay);
+            bodies[body].doExtraInformation(hitRay, hitRay.getT(), outHitRef);
+            outHitRef.setRay(hitRay);
         }
-        outHit.setInstanceIndex(body);
+        outHitRef.setInstanceIndex(body);
         // The body counts its material indices from 0
-        final int bodyMaterial = outHit.getMaterialIndex() > 0 ? outHit.getMaterialIndex() : 0;
-        outHit.setMaterialIndex(scene.getFirstMaterialIndex(body) + bodyMaterial);
+        final int bodyMaterial = outHitRef.getMaterialIndex() > 0 ? outHitRef.getMaterialIndex() : 0;
+        outHitRef.setMaterialIndex(scene.getFirstMaterialIndex(body) + bodyMaterial);
     }
 
     /**
@@ -420,15 +465,17 @@ public final class PreparedSimpleScene {
     of a ray: 0 as soon as one is opaque, and otherwise the product of the
     transmission coefficients of the bodies.
     */
+    /// BORROW: `candidateHitRef`, `workspaceRef`: storage of the calling thread; valid during this
+    /// call.
     public double transmittance(Ray ray, double minimumDistance, double maximumDistance,
-        RayHit candidateHit, RayQueryWorkspace workspace, boolean recordStatistics)
+        RayHit candidateHitRef, RayQueryWorkspace workspaceRef, boolean recordStatistics)
     {
-        candidateHit.setStoreRay(false);
+        candidateHitRef.setStoreRay(false);
         final OpaqueBodyTest test =
-            workspace.getSpatialIndex().scratch(OpaqueBodyTest.class, OpaqueBodyTest::new);
-        test.set(this, ray, candidateHit, workspace, recordStatistics);
+            workspaceRef.getSpatialIndex().scratch(OpaqueBodyTest.class, OpaqueBodyTest::new);
+        test.set(this, ray, candidateHitRef, workspaceRef, recordStatistics);
         SceneRayQuery.anyHitInRanges(scene, ray, minimumDistance, maximumDistance, test,
-            workspace.getSpatialIndex());
-        return test.factor;
+            workspaceRef.getSpatialIndex());
+        return test.getFactor();
     }
 }

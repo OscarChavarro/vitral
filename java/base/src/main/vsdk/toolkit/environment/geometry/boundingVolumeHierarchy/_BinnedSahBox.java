@@ -35,11 +35,12 @@ class _BinnedSahBox {
         }
     }
 
-    void enclosePoint(double[] point)
+    /// BORROW: `pointRef`: valid during the call.
+    void enclosePoint(double[] pointRef)
     {
         for ( int a = 0; a < 3; a++ ) {
-            minimum[a] = point[a] < minimum[a] ? point[a] : minimum[a];
-            maximum[a] = point[a] > maximum[a] ? point[a] : maximum[a];
+            minimum[a] = pointRef[a] < minimum[a] ? pointRef[a] : minimum[a];
+            maximum[a] = pointRef[a] > maximum[a] ? pointRef[a] : maximum[a];
         }
     }
 

@@ -10,6 +10,7 @@ must not be shared between concurrent queries; its contents are meaningful
 only during a query. The lists are used as stacks by the recursive queries.
 */
 public class CsgPointWorkspace {
+    /// BORROW: expressions being visited by the current query; valid during that query.
     private final ArrayList<CsgExpression> path = new ArrayList<CsgExpression>();
 
     private final ArrayList<GeometryContainment> results = new ArrayList<GeometryContainment>();

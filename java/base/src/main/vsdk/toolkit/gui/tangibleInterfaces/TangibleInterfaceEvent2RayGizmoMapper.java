@@ -48,25 +48,28 @@ public class TangibleInterfaceEvent2RayGizmoMapper {
     */
     private static final double GIZMO_DEPTH_OFFSET = 14;
 
-    private final Camera camera;
+    /// BORROW: camera of the caller; must outlive this mapper.
+    private final Camera cameraRef;
 
-    public TangibleInterfaceEvent2RayGizmoMapper(Camera camera) {
-        this.camera = camera;
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public TangibleInterfaceEvent2RayGizmoMapper(Camera cameraRef) {
+        this.cameraRef = cameraRef;
     }
 
-    public void map(TangibleInterfaceEvent event, RayGizmo gizmo) {
-        camera.updateVectors();
+    /// BORROW: `gizmoRef`: valid during the call.
+    public void map(TangibleInterfaceEvent event, RayGizmo gizmoRef) {
+        cameraRef.updateVectors();
 
         Vector3Dd netPosition  = event.getPosition();
         Vector3Dd netDirection = event.getRotation().rotate(MARKER_INTO_SCENE);
 
-        Vector3Dd camPos   = camera.getPosition();
-        double nearPlane   = camera.getNearPlaneDistance();
-        double farPlane    = camera.getFarPlaneDistance();
+        Vector3Dd camPos   = cameraRef.getPosition();
+        double nearPlane   = cameraRef.getNearPlaneDistance();
+        double farPlane    = cameraRef.getFarPlaneDistance();
 
-        Vector3Dd camRight = camera.getLeft().multiply(-1.0);
-        Vector3Dd camUp    = camera.getUp();
-        Vector3Dd camFront = camera.getFront();
+        Vector3Dd camRight = cameraRef.getLeft().multiply(-1.0);
+        Vector3Dd camUp    = cameraRef.getUp();
+        Vector3Dd camFront = cameraRef.getFront();
 
         double midDepth   = (nearPlane + farPlane) * 0.5;
         double netZRef    = 0.5;
@@ -90,7 +93,7 @@ public class TangibleInterfaceEvent2RayGizmoMapper {
         double rollAngle = computeRollAngle(
             event.getRotation(), worldDirection, camRight, camUp, camFront);
 
-        gizmo.setRay(new Ray(worldPosition, worldDirection), rollAngle);
+        gizmoRef.setRay(new Ray(worldPosition, worldDirection), rollAngle);
     }
 
     private static double computeRollAngle(

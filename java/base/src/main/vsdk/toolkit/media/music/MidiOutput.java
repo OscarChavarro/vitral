@@ -10,5 +10,6 @@ public interface MidiOutput
     /**
     What plays a sequence in this output, silent yet
     */
+    /// OWN (return): new object; the caller holds it.
     MidiEngine createEngine(MidiSequence sequence);
 }

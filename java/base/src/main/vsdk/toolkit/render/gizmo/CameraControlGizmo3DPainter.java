@@ -44,23 +44,24 @@ public class CameraControlGizmo3DPainter
     Adds the edges of the parts of the gizmo (see
     `CameraControlGizmo.getEdgeSegments`), in the space of its HUD camera,
     with its line color.
-    @param out receiver of the primitives
-    @param gizmo gizmo to present
+    @param outRef receiver of the primitives
+    @param gizmoRef gizmo to present
     @param lineWidth width of the edges, in pixels
     */
-    public static void paintEdges(GizmoPrimitiveSink out, CameraControlGizmo gizmo,
+    /// BORROW: `outRef`, `gizmoRef`: valid during the call.
+    public static void paintEdges(GizmoPrimitiveSink outRef, CameraControlGizmo gizmoRef,
                                   double lineWidth)
     {
-        if ( out == null || gizmo == null || !gizmo.isVisible() ) {
+        if ( outRef == null || gizmoRef == null || !gizmoRef.isVisible() ) {
             return;
         }
-        ColorRgb lineColor = gizmo.getLineColor();
+        ColorRgb lineColor = gizmoRef.getLineColor();
 
         for ( int p = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++ ) {
-            float[] positions = gizmo.getEdgeSegments(p);
+            float[] positions = gizmoRef.getEdgeSegments(p);
 
             for ( int i = 0; i + 5 < positions.length; i += 6 ) {
-                out.addSegment(
+                outRef.addSegment(
                     new Vector3Dd(positions[i], positions[i + 1], positions[i + 2]),
                     new Vector3Dd(positions[i + 3], positions[i + 4], positions[i + 5]),
                     lineColor, lineWidth, EDGE_DEPTH_BIAS);

@@ -66,10 +66,10 @@ final class _PolyhedralBoundedSolidInteriorOverlap
     /** A segment in the plane of the face being cut, in plane coordinates. */
     private static final class Cut
     {
-        final double startX;
-        final double startY;
-        final double endX;
-        final double endY;
+        private final double startX;
+        private final double startY;
+        private final double endX;
+        private final double endY;
 
         Cut(double startX, double startY, double endX, double endY)
         {
@@ -78,23 +78,44 @@ final class _PolyhedralBoundedSolidInteriorOverlap
             this.endX = endX;
             this.endY = endY;
         }
+
+        double getStartX()
+        {
+            return startX;
+        }
+
+        double getStartY()
+        {
+            return startY;
+        }
+
+        double getEndX()
+        {
+            return endX;
+        }
+
+        double getEndY()
+        {
+            return endY;
+        }
     }
 
     /**
     True when some point is strictly inside both solids. The numeric
     context must be the one of the pair (the caller sets it).
     */
-    static boolean interiorsOverlap(PolyhedralBoundedSolid solidA,
-        PolyhedralBoundedSolid solidB)
+    /// BORROW: `solidARef`, `solidBRef`: valid during the call.
+    static boolean interiorsOverlap(PolyhedralBoundedSolid solidARef,
+        PolyhedralBoundedSolid solidBRef)
     {
-        if ( solidA == null || solidB == null ||
-             solidA.getPolygonsList().size() < 1 ||
-             solidB.getPolygonsList().size() < 1 ) {
+        if ( solidARef == null || solidBRef == null ||
+             solidARef.getPolygonsList().size() < 1 ||
+             solidBRef.getPolygonsList().size() < 1 ) {
             return false;
         }
         double eps = numericContext.bigEpsilon();
-        double[] a = solidA.getMinMax();
-        double[] b = solidB.getMinMax();
+        double[] a = solidARef.getMinMax();
+        double[] b = solidBRef.getMinMax();
         int axis;
 
         for ( axis = 0; axis < 3; axis++ ) {
@@ -105,31 +126,35 @@ final class _PolyhedralBoundedSolidInteriorOverlap
         }
 
         PolyhedralBoundedSolidFaceGeometry[] facesA =
-            PolyhedralBoundedSolidFaceGeometry.of(solidA);
+            PolyhedralBoundedSolidFaceGeometry.of(solidARef);
         PolyhedralBoundedSolidFaceGeometry[] facesB =
-            PolyhedralBoundedSolidFaceGeometry.of(solidB);
+            PolyhedralBoundedSolidFaceGeometry.of(solidBRef);
 
-        return someFaceCellIsInside(solidA, facesA, solidB, facesB) ||
-            someFaceCellIsInside(solidB, facesB, solidA, facesA);
+        return someFaceCellIsInside(solidARef, facesA, solidBRef, facesB) ||
+            someFaceCellIsInside(solidBRef, facesB, solidARef, facesA);
     }
 
-    private static boolean someFaceCellIsInside(PolyhedralBoundedSolid solid,
+    /// BORROW: `solidRef`, `otherRef`: valid during the call.
+    private static boolean someFaceCellIsInside(PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidFaceGeometry[] faces,
-        PolyhedralBoundedSolid other,
+        PolyhedralBoundedSolid otherRef,
         PolyhedralBoundedSolidFaceGeometry[] otherFaces)
     {
         double eps = numericContext.bigEpsilon();
         int i;
         int j;
 
-        for ( i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            InfinitePlane plane = faces[i].getPlane();
-            if ( plane == null ) {
+        for ( i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            /// ARENA: face of the solid's `polygonsList`; released with the solid.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            /// BORROW: result of `PolyhedralBoundedSolidFaceGeometry.getPlane`; valid in this
+            /// method.
+            InfinitePlane planeRef = faces[i].getPlane();
+            if ( planeRef == null ) {
                 continue;
             }
-            Vector3Dd normal = unit(plane.getNormal());
-            Vector3Dd origin = firstVertex(face);
+            Vector3Dd normal = unit(planeRef.getNormal());
+            Vector3Dd origin = firstVertex(faceRef);
             if ( normal == null || origin == null ) {
                 continue;
             }
@@ -137,57 +162,63 @@ final class _PolyhedralBoundedSolidInteriorOverlap
             Vector3Dd v = normal.crossProduct(u);
             ArrayList<Cut> cuts = new ArrayList<Cut>();
 
-            addEdges(face, origin, u, v, cuts);
-            for ( j = 0; j < other.getPolygonsList().size(); j++ ) {
+            addEdges(faceRef, origin, u, v, cuts);
+            for ( j = 0; j < otherRef.getPolygonsList().size(); j++ ) {
                 if ( otherFaces[j].getPlane() == null ||
                      faces[i].boxSeparatedFrom(otherFaces[j], eps) ) {
                     continue;
                 }
-                addCutsOfFace(plane, normal, origin, u, v,
-                    other.getPolygonsList().get(j), otherFaces[j].getPlane(),
+                addCutsOfFace(planeRef, normal, origin, u, v,
+                    otherRef.getPolygonsList().get(j), otherFaces[j].getPlane(),
                     cuts);
             }
-            if ( someCellIsInside(face, plane, normal, origin, u, v, cuts,
-                     solid, faces, other, otherFaces) ) {
+            if ( someCellIsInside(faceRef, planeRef, normal, origin, u, v, cuts,
+                     solidRef, faces, otherRef, otherFaces) ) {
                 return true;
             }
         }
         return false;
     }
 
-    /** The edges of every loop of `face`, as cuts. */
-    private static void addEdges(_PolyhedralBoundedSolidFace face,
+    /** The edges of every loop of `faceRef`, as cuts. */
+    /// BORROW: `faceRef`: valid during the call.
+    private static void addEdges(_PolyhedralBoundedSolidFace faceRef,
         Vector3Dd origin, Vector3Dd u, Vector3Dd v, ArrayList<Cut> cuts)
     {
         int i;
 
-        for ( i = 0; i < face.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
-            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
-            _PolyhedralBoundedSolidHalfEdge he = start;
-            if ( he == null ) {
+        for ( i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
+            /// ARENA: loop of the `boundariesList` of its face; released with the solid.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(i);
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge startRef = loopRef.getBoundaryStartHalfEdge();
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge heRef = startRef;
+            if ( heRef == null ) {
                 continue;
             }
             do {
-                _PolyhedralBoundedSolidHalfEdge next = he.next();
-                if ( next == null ) {
+                /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+                _PolyhedralBoundedSolidHalfEdge nextRef = heRef.next();
+                if ( nextRef == null ) {
                     break;
                 }
-                addCut(he.getStartingVertex().getPosition(),
-                    next.getStartingVertex().getPosition(), origin, u, v, cuts);
-                he = next;
-            } while ( he != start );
+                addCut(heRef.getStartingVertex().getPosition(),
+                    nextRef.getStartingVertex().getPosition(), origin, u, v, cuts);
+                heRef = nextRef;
+            } while ( heRef != startRef );
         }
     }
 
     /**
-    What `otherFace` leaves on the plane of the face being cut: its edges
+    What `otherFaceRef` leaves on the plane of the face being cut: its edges
     that lie in the plane, and the stretches of the line where the two
-    planes meet that are inside `otherFace`.
+    planes meet that are inside `otherFaceRef`.
     */
-    private static void addCutsOfFace(InfinitePlane plane, Vector3Dd normal,
+    /// BORROW: `planeRef`, `otherFaceRef`, `otherPlaneRef`: valid during the call.
+    private static void addCutsOfFace(InfinitePlane planeRef, Vector3Dd normal,
         Vector3Dd origin, Vector3Dd u, Vector3Dd v,
-        _PolyhedralBoundedSolidFace otherFace, InfinitePlane otherPlane,
+        _PolyhedralBoundedSolidFace otherFaceRef, InfinitePlane otherPlaneRef,
         ArrayList<Cut> cuts)
     {
         double eps = numericContext.bigEpsilon();
@@ -195,23 +226,27 @@ final class _PolyhedralBoundedSolidInteriorOverlap
         int i;
         int j;
 
-        for ( i = 0; i < otherFace.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop =
-                otherFace.getBoundariesList().get(i);
-            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
-            _PolyhedralBoundedSolidHalfEdge he = start;
-            if ( he == null ) {
+        for ( i = 0; i < otherFaceRef.getBoundariesList().size(); i++ ) {
+            /// ARENA: loop of the `boundariesList` of its face; released with the solid.
+            _PolyhedralBoundedSolidLoop loopRef =
+                otherFaceRef.getBoundariesList().get(i);
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge startRef = loopRef.getBoundaryStartHalfEdge();
+            /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+            _PolyhedralBoundedSolidHalfEdge heRef = startRef;
+            if ( heRef == null ) {
                 continue;
             }
             do {
-                _PolyhedralBoundedSolidHalfEdge next = he.next();
-                if ( next == null ) {
+                /// ARENA: half-edge of the `halfEdgesList` of its loop; released with the solid.
+                _PolyhedralBoundedSolidHalfEdge nextRef = heRef.next();
+                if ( nextRef == null ) {
                     break;
                 }
-                Vector3Dd p = he.getStartingVertex().getPosition();
-                Vector3Dd q = next.getStartingVertex().getPosition();
-                double dp = plane.pointDistance(p);
-                double dq = plane.pointDistance(q);
+                Vector3Dd p = heRef.getStartingVertex().getPosition();
+                Vector3Dd q = nextRef.getStartingVertex().getPosition();
+                double dp = planeRef.pointDistance(p);
+                double dq = planeRef.pointDistance(q);
                 boolean pOn = Math.abs(dp) <= eps;
                 boolean qOn = Math.abs(dq) <= eps;
                 if ( pOn && qOn ) {
@@ -224,15 +259,15 @@ final class _PolyhedralBoundedSolidInteriorOverlap
                     crossings.add(p.add(q.subtract(p).multiply(
                         dp / (dp - dq))));
                 }
-                he = next;
-            } while ( he != start );
+                heRef = nextRef;
+            } while ( heRef != startRef );
         }
         if ( crossings.size() < 2 ) {
             return;
         }
-        Vector3Dd direction = normal.crossProduct(otherPlane.getNormal());
+        Vector3Dd direction = normal.crossProduct(otherPlaneRef.getNormal());
         if ( direction.length() <= numericContext.unitVectorTolerance() *
-                 otherPlane.getNormal().length() ) {
+                 otherPlaneRef.getNormal().length() ) {
             // Coplanar faces: the edges in the plane are all there is.
             return;
         }
@@ -253,7 +288,7 @@ final class _PolyhedralBoundedSolidInteriorOverlap
                 continue;
             }
             Vector3Dd middle = p.add(q).multiply(0.5);
-            if ( otherFace.testPointInside(middle, eps, otherPlane) !=
+            if ( otherFaceRef.testPointInside(middle, eps, otherPlaneRef) !=
                  Geometry.OUTSIDE ) {
                 addCut(p, q, origin, u, v, cuts);
             }
@@ -274,11 +309,12 @@ final class _PolyhedralBoundedSolidInteriorOverlap
     Visits every cell the cuts leave on the face, through a point on each
     side of the middle of every piece of every cut.
     */
-    private static boolean someCellIsInside(_PolyhedralBoundedSolidFace face,
-        InfinitePlane plane, Vector3Dd normal, Vector3Dd origin, Vector3Dd u,
-        Vector3Dd v, ArrayList<Cut> cuts, PolyhedralBoundedSolid solid,
+    /// BORROW: `faceRef`, `planeRef`, `solidRef`, `otherRef`: valid during the call.
+    private static boolean someCellIsInside(_PolyhedralBoundedSolidFace faceRef,
+        InfinitePlane planeRef, Vector3Dd normal, Vector3Dd origin, Vector3Dd u,
+        Vector3Dd v, ArrayList<Cut> cuts, PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidFaceGeometry[] faces,
-        PolyhedralBoundedSolid other,
+        PolyhedralBoundedSolid otherRef,
         PolyhedralBoundedSolidFaceGeometry[] otherFaces)
     {
         double eps = numericContext.bigEpsilon();
@@ -289,8 +325,8 @@ final class _PolyhedralBoundedSolidInteriorOverlap
 
         for ( i = 0; i < cuts.size(); i++ ) {
             Cut cut = cuts.get(i);
-            double rx = cut.endX - cut.startX;
-            double ry = cut.endY - cut.startY;
+            double rx = cut.getEndX() - cut.getStartX();
+            double ry = cut.getEndY() - cut.getStartY();
             double length = Math.sqrt(rx * rx + ry * ry);
             if ( length <= eps ) {
                 continue;
@@ -302,16 +338,16 @@ final class _PolyhedralBoundedSolidInteriorOverlap
                 }
                 double t = (stops[k] + stops[k + 1]) / 2.0;
                 for ( side = -1; side <= 1; side += 2 ) {
-                    double x = cut.startX + t * rx - side * clearance * ry / length;
-                    double y = cut.startY + t * ry + side * clearance * rx / length;
+                    double x = cut.getStartX() + t * rx - side * clearance * ry / length;
+                    double y = cut.getStartY() + t * ry + side * clearance * rx / length;
                     Vector3Dd point = origin.add(u.multiply(x))
                         .add(v.multiply(y));
-                    if ( face.testPointInside(point, eps, plane) !=
+                    if ( faceRef.testPointInside(point, eps, planeRef) !=
                          Geometry.INSIDE ) {
                         continue;
                     }
-                    if ( isWitness(point, normal, clearance, solid, faces,
-                             other, otherFaces) ) {
+                    if ( isWitness(point, normal, clearance, solidRef, faces,
+                             otherRef, otherFaces) ) {
                         return true;
                     }
                 }
@@ -321,21 +357,22 @@ final class _PolyhedralBoundedSolidInteriorOverlap
     }
 
     /**
-    `point` is in the interior of a face of `solid`, and inside `other` or
+    `point` is in the interior of a face of `solidRef`, and inside `otherRef` or
     on its boundary. It proves the overlap when a point just off the face,
     at the clearance distance, is inside both solids. Asking for that
-    point, and not only for `point` to be inside `other`, keeps the answer
+    point, and not only for `point` to be inside `otherRef`, keeps the answer
     out of the tolerance band: a face that enters the other solid by one
     tolerance is a contact, not an overlap.
     */
+    /// BORROW: `solidRef`, `otherRef`: valid during the call.
     private static boolean isWitness(Vector3Dd point, Vector3Dd normal,
-        double clearance, PolyhedralBoundedSolid solid,
+        double clearance, PolyhedralBoundedSolid solidRef,
         PolyhedralBoundedSolidFaceGeometry[] faces,
-        PolyhedralBoundedSolid other,
+        PolyhedralBoundedSolid otherRef,
         PolyhedralBoundedSolidFaceGeometry[] otherFaces)
     {
         int status = _PolyhedralBoundedSolidSetNonIntersectingClassifier
-            .classifyPointAgainstSolid(other, otherFaces, point);
+            .classifyPointAgainstSolid(otherRef, otherFaces, point);
         int side;
 
         if ( status == Geometry.OUTSIDE ) {
@@ -344,10 +381,10 @@ final class _PolyhedralBoundedSolidInteriorOverlap
         for ( side = -1; side <= 1; side += 2 ) {
             Vector3Dd under = point.add(normal.multiply(side * clearance));
             if ( _PolyhedralBoundedSolidSetNonIntersectingClassifier
-                     .classifyPointAgainstSolid(solid, faces, under) ==
+                     .classifyPointAgainstSolid(solidRef, faces, under) ==
                      Geometry.INSIDE &&
                  _PolyhedralBoundedSolidSetNonIntersectingClassifier
-                     .classifyPointAgainstSolid(other, otherFaces, under) ==
+                     .classifyPointAgainstSolid(otherRef, otherFaces, under) ==
                      Geometry.INSIDE ) {
                 return true;
             }
@@ -363,8 +400,8 @@ final class _PolyhedralBoundedSolidInteriorOverlap
     private static double[] stopsAlong(Cut cut, int index,
         ArrayList<Cut> cuts, double eps)
     {
-        double rx = cut.endX - cut.startX;
-        double ry = cut.endY - cut.startY;
+        double rx = cut.getEndX() - cut.getStartX();
+        double ry = cut.getEndY() - cut.getStartY();
         double length2 = rx * rx + ry * ry;
         double length = Math.sqrt(length2);
         ArrayList<Double> stops = new ArrayList<Double>();
@@ -378,20 +415,20 @@ final class _PolyhedralBoundedSolidInteriorOverlap
                 continue;
             }
             Cut o = cuts.get(i);
-            double wx = o.endX - o.startX;
-            double wy = o.endY - o.startY;
+            double wx = o.getEndX() - o.getStartX();
+            double wy = o.getEndY() - o.getStartY();
             double otherLength = Math.sqrt(wx * wx + wy * wy);
             double cross = rx * wy - ry * wx;
             // Ends of the other cut that lie on this one.
-            addStopAt(o.startX, o.startY, cut, rx, ry, length, length2, eps, stops);
-            addStopAt(o.endX, o.endY, cut, rx, ry, length, length2, eps, stops);
+            addStopAt(o.getStartX(), o.getStartY(), cut, rx, ry, length, length2, eps, stops);
+            addStopAt(o.getEndX(), o.getEndY(), cut, rx, ry, length, length2, eps, stops);
             if ( otherLength <= eps || Math.abs(cross) <=
                  numericContext.unitVectorTolerance() * length *
                      otherLength ) {
                 continue;
             }
-            double qx = o.startX - cut.startX;
-            double qy = o.startY - cut.startY;
+            double qx = o.getStartX() - cut.getStartX();
+            double qy = o.getStartY() - cut.getStartY();
             double t = (qx * wy - qy * wx) / cross;
             double s = (qx * ry - qy * rx) / cross;
             if ( t > 0.0 && t < 1.0 && s * otherLength >= -eps &&
@@ -417,8 +454,8 @@ final class _PolyhedralBoundedSolidInteriorOverlap
         double ry, double length, double length2, double eps,
         ArrayList<Double> stops)
     {
-        double qx = x - cut.startX;
-        double qy = y - cut.startY;
+        double qx = x - cut.getStartX();
+        double qy = y - cut.getStartY();
         double t = (qx * rx + qy * ry) / length2;
 
         if ( t > 0.0 && t < 1.0 &&
@@ -427,13 +464,14 @@ final class _PolyhedralBoundedSolidInteriorOverlap
         }
     }
 
-    private static Vector3Dd firstVertex(_PolyhedralBoundedSolidFace face)
+    /// BORROW: `faceRef`: valid during the call.
+    private static Vector3Dd firstVertex(_PolyhedralBoundedSolidFace faceRef)
     {
-        if ( face.getBoundariesList().size() < 1 ||
-             face.getBoundariesList().get(0).getBoundaryStartHalfEdge() == null ) {
+        if ( faceRef.getBoundariesList().size() < 1 ||
+             faceRef.getBoundariesList().get(0).getBoundaryStartHalfEdge() == null ) {
             return null;
         }
-        return face.getBoundariesList().get(0).getBoundaryStartHalfEdge()
+        return faceRef.getBoundariesList().get(0).getBoundaryStartHalfEdge()
             .getStartingVertex().getPosition();
     }
 

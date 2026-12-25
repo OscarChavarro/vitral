@@ -30,22 +30,24 @@ public final class ImagePersistencePng
     /**
     Encodes the image as a complete PNG file of 8 bits per pixel, in memory: its indexes and the first 256 colors of
     its color table. Indexes beyond the palette take its last color, as in `getPixelRgb`.
-    @param img
+    @param imgRef
     @return the bytes of the file, or null for an image without pixels or without colors
     */
-    public static byte[] encodeIndexed8(IndexedColorImageUncompressed img)
+    /// BORROW: `imgRef`: valid during the call.
+    public static byte[] encodeIndexed8(IndexedColorImageUncompressed imgRef)
     {
-        final int width = img.getXSize();
-        final int height = img.getYSize();
-        final RGBColorPalette colorTable = img.getColorTable();
-        final int colors = colorTable == null ? 0 : Math.min(colorTable.size(), MAXIMUM_COLORS);
+        final int width = imgRef.getXSize();
+        final int height = imgRef.getYSize();
+        /// BORROW: result of `IndexedColorImageUncompressed.getColorTable`; valid in this method.
+        final RGBColorPalette colorTableRef = imgRef.getColorTable();
+        final int colors = colorTableRef == null ? 0 : Math.min(colorTableRef.size(), MAXIMUM_COLORS);
         if ( width <= 0 || height <= 0 || colors == 0 ) {
             return null;
         }
 
         final byte[] palette = new byte[3 * colors];
         for ( int i = 0; i < colors; i++ ) {
-            final ColorRgb color = colorTable.getColorAt(i);
+            final ColorRgb color = colorTableRef.getColorAt(i);
             palette[3 * i] = toByte(color.r());
             palette[3 * i + 1] = toByte(color.g());
             palette[3 * i + 2] = toByte(color.b());
@@ -56,7 +58,7 @@ public final class ImagePersistencePng
         for ( int y = 0; y < height; y++ ) {
             raw[offset++] = 0; // Per-scanline filter type: none
             for ( int x = 0; x < width; x++ ) {
-                raw[offset++] = (byte)Math.min(img.getPixel(x, y), colors - 1);
+                raw[offset++] = (byte)Math.min(imgRef.getPixel(x, y), colors - 1);
             }
         }
 

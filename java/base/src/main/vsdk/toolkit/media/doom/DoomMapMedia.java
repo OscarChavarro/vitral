@@ -15,6 +15,7 @@ all their frames, also those that the map does not name.
 */
 public class DoomMapMedia
 {
+    /// OWN: part of this object; released with it.
     private final RGBColorPalette palette;
     private final ArrayList<String> textureNames;
     private final ArrayList<DoomPicture> textures;
@@ -24,6 +25,7 @@ public class DoomMapMedia
     private final DoomPicture none;
     private final ArrayList<DoomPictureAnimation> animations;
 
+    /// OWN: `inPalette`: ownership passes to this object; released with it.
     public DoomMapMedia(RGBColorPalette inPalette, ArrayList<String> inTextureNames,
                         ArrayList<DoomPicture> inTextures, ArrayList<String> inFlatNames,
                         ArrayList<DoomPicture> inFlats, DoomPicture inSky)
@@ -35,6 +37,7 @@ public class DoomMapMedia
     /**
     The same, with the animations of its pictures
     */
+    /// OWN: `inPalette`: ownership passes to this object; released with it.
     public DoomMapMedia(RGBColorPalette inPalette, ArrayList<String> inTextureNames,
                         ArrayList<DoomPicture> inTextures, ArrayList<String> inFlatNames,
                         ArrayList<DoomPicture> inFlats, DoomPicture inSky,
@@ -100,6 +103,7 @@ public class DoomMapMedia
     /**
     The animation of a flat or of a wall texture, or null when it does not change
     */
+    /// BORROW (return): animation inside this object, or null; valid while it lives.
     public DoomPictureAnimation findAnimation(String name, boolean flat)
     {
         for ( int i = 0; i < animations.size(); i++ ) {

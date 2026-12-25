@@ -122,16 +122,17 @@ public class TriangleArrayBuilder
     }
 
     /**
-    @param minmax bounding box as given by `Geometry.getMinMax()`, or null
+    @param minmaxRef bounding box as given by `Geometry.getMinMax()`, or null
     @return the longest side of the box (1 if there is no box), to be used as
     the characteristic size of a mesh
     */
-    public static double characteristicSize(double[] minmax)
+    /// BORROW: `minmaxRef`: valid during the call.
+    public static double characteristicSize(double[] minmaxRef)
     {
         double size = 1.0;
-        if ( minmax != null && minmax.length >= 6 ) {
-            size = Math.max(Math.abs(minmax[3] - minmax[0]),
-                Math.max(Math.abs(minmax[4] - minmax[1]), Math.abs(minmax[5] - minmax[2])));
+        if ( minmaxRef != null && minmaxRef.length >= 6 ) {
+            size = Math.max(Math.abs(minmaxRef[3] - minmaxRef[0]),
+                Math.max(Math.abs(minmaxRef[4] - minmaxRef[1]), Math.abs(minmaxRef[5] - minmaxRef[2])));
         }
         return size;
     }

@@ -10,6 +10,7 @@ import vsdk.toolkit.common.logging.Logger;
  */
 public class _CircularDoubleLinkedList<E> { //Circular.
 
+    /// OWN: the ring of nodes; each one is released in `remove`.
     private _DoubleLinkedListNode<E> head;
     //private DoubleLinkedListNode<E> last;
     private int currentSize;
@@ -36,6 +37,7 @@ public class _CircularDoubleLinkedList<E> { //Circular.
      * @param data
      */
     public void add(E data) {
+        /// OWN: handed to the ring of this list; released with the list.
         _DoubleLinkedListNode<E> newNode = new _DoubleLinkedListNode<E>();
 
         newNode.setData(data);
@@ -64,7 +66,9 @@ public class _CircularDoubleLinkedList<E> { //Circular.
      */
     public void add(int ind, E data) {
         int i;
-        _DoubleLinkedListNode<E> iterator;
+        /// ARENA: node of this list; released with the list.
+        _DoubleLinkedListNode<E> iteratorRef;
+        /// OWN: handed to the ring of this list; released with the list.
         _DoubleLinkedListNode<E> newNode;
 
         if ( head == null || ind >= currentSize ) {
@@ -84,15 +88,15 @@ public class _CircularDoubleLinkedList<E> { //Circular.
             ++currentSize;
             return;
         }
-        iterator = head;
+        iteratorRef = head;
         for ( i = 0; i < ind; ++i ) {
-            iterator = iterator.getNext();
+            iteratorRef = iteratorRef.getNext();
         }
-        iterator.getPrevious().setNext(newNode);
-        newNode.setPrevious(iterator.getPrevious());
-        newNode.setNext(iterator);
+        iteratorRef.getPrevious().setNext(newNode);
+        newNode.setPrevious(iteratorRef.getPrevious());
+        newNode.setNext(iteratorRef);
         newNode.setHead(false);
-        iterator.setPrevious(newNode);
+        iteratorRef.setPrevious(newNode);
         ++currentSize;
     }
 
@@ -103,7 +107,8 @@ public class _CircularDoubleLinkedList<E> { //Circular.
      */
     public void remove(int ind) {
         int i;
-        _DoubleLinkedListNode<E> iterator;
+        /// BORROW: `head`; valid in this method.
+        _DoubleLinkedListNode<E> iteratorRef;
 
         if ( ind >= currentSize ) {
             String msg;
@@ -122,12 +127,12 @@ public class _CircularDoubleLinkedList<E> { //Circular.
             head = head.getNext();
             head.setHead(true);
         } else {
-            iterator = head;
+            iteratorRef = head;
             for ( i = 0; i < ind; ++i ) {
-                iterator = iterator.getNext();
+                iteratorRef = iteratorRef.getNext();
             }
-            iterator.getPrevious().setNext(iterator.getNext());
-            iterator.getNext().setPrevious(iterator.getPrevious());
+            iteratorRef.getPrevious().setNext(iteratorRef.getNext());
+            iteratorRef.getNext().setPrevious(iteratorRef.getPrevious());
         }
         --currentSize;
     }
@@ -136,13 +141,15 @@ public class _CircularDoubleLinkedList<E> { //Circular.
      * Insert a new node in the linked list before a given node.
      *
      * @param data Data in the new node to append.
-     * @param node After insertion, the new node will be before this node.
+     * @param nodeRef After insertion, the new node will be before this node.
      * @return The linked list node created.
      */
-    public _DoubleLinkedListNode<E> insertBefore(E data, _DoubleLinkedListNode<E> node) {
+    /// ARENA: `nodeRef`: node of this list; released with the list.
+    public _DoubleLinkedListNode<E> insertBefore(E data, _DoubleLinkedListNode<E> nodeRef) {
+        /// OWN: handed to the ring of this list; released with the list.
         _DoubleLinkedListNode<E> newNode;
 
-        if ( (node.isHead() && node != head) || head == null ) {
+        if ( (nodeRef.isHead() && nodeRef != head) || head == null ) {
             String msg;
             msg = "Circ double linked list error: the node not belongs to this"
                 + "linked list, insert before this node will corrupt both linked lists.";
@@ -151,7 +158,7 @@ public class _CircularDoubleLinkedList<E> { //Circular.
         }
         newNode = new _DoubleLinkedListNode<E>();
         newNode.setData(data);
-        if ( node == head ) {
+        if ( nodeRef == head ) {
             head.getPrevious().setNext(newNode);
             newNode.setHead(true);
             newNode.setPrevious(head.getPrevious());
@@ -160,10 +167,10 @@ public class _CircularDoubleLinkedList<E> { //Circular.
             head.setPrevious(newNode);
             head = newNode;
         } else {
-            node.getPrevious().setNext(newNode);
-            newNode.setPrevious(node.getPrevious());
-            newNode.setNext(node);
-            node.setPrevious(newNode);
+            nodeRef.getPrevious().setNext(newNode);
+            newNode.setPrevious(nodeRef.getPrevious());
+            newNode.setNext(nodeRef);
+            nodeRef.setPrevious(newNode);
         }
         ++currentSize;
         return newNode;
@@ -174,6 +181,7 @@ public class _CircularDoubleLinkedList<E> { //Circular.
      *
      * @return head
      */
+    /// ARENA (return): node of this list; released with the list.
     public _DoubleLinkedListNode<E> getHead() {
         return head;
     }

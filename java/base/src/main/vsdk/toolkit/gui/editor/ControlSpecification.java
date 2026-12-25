@@ -45,6 +45,7 @@ public class ControlSpecification
     @param specification string in "type;name;valid interval" format
     @return the parsed specification, or null if the string is malformed
     */
+    /// OWN (return): new object; the caller holds it.
     public static ControlSpecification parse(String specification)
     {
         if ( specification == null ) {

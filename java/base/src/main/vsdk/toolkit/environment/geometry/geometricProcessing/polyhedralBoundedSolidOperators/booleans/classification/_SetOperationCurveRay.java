@@ -58,11 +58,13 @@ final class _SetOperationCurveRay
     private int segmentId2;
 
     /** Half of the null edge left for this ray on each solid. */
-    private final _PolyhedralBoundedSolidHalfEdge[] end =
+    /// ARENA: half-edges of the operand solids, one of each; released with their solid.
+    private final _PolyhedralBoundedSolidHalfEdge[] endRef =
         new _PolyhedralBoundedSolidHalfEdge[2];
 
     /** Faces crossed, for segments of kind {@link #ACROSS_TWO_FACES}. */
-    private final _PolyhedralBoundedSolidFace[] face =
+    /// ARENA: faces of the operand solids, one of each; released with their solid.
+    private final _PolyhedralBoundedSolidFace[] faceRef =
         new _PolyhedralBoundedSolidFace[2];
 
     _SetOperationCurveRay(Vector3Dd position, Vector3Dd direction)
@@ -79,22 +81,27 @@ final class _SetOperationCurveRay
         return direction;
     }
 
+    /// BORROW (return): attribute `place`.
     public int[] getPlace() {
         return place;
     }
 
+    /// BORROW (return): attribute `alongSpoke`.
     public boolean[] getAlongSpoke() {
         return alongSpoke;
     }
 
+    /// BORROW (return): attribute `angle`.
     public double[] getAngle() {
         return angle;
     }
 
+    /// BORROW (return): attribute `insideBefore`.
     public boolean[] getInsideBefore() {
         return insideBefore;
     }
 
+    /// BORROW (return): attribute `insideAfter`.
     public boolean[] getInsideAfter() {
         return insideAfter;
     }
@@ -123,11 +130,13 @@ final class _SetOperationCurveRay
         segmentId2 = value;
     }
 
+    /// BORROW (return): the two places of the attribute `endRef`; valid while this ray lives.
     public _PolyhedralBoundedSolidHalfEdge[] getEnd() {
-        return end;
+        return endRef;
     }
 
+    /// BORROW (return): the two places of the attribute `faceRef`; valid while this ray lives.
     public _PolyhedralBoundedSolidFace[] getFace() {
-        return face;
+        return faceRef;
     }
 }

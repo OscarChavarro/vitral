@@ -29,6 +29,7 @@ public class ShapeDescriptor2DGeneratorFourier extends ShapeDescriptor2DGenerato
     @return the descriptor, labeled "DETACHED_DATA", or null if the image is
     not of 64x64 pixels
     */
+    /// OWN (return): new object, or null when it can not be built; the caller holds it.
     @Override
     public ShapeDescriptor calculateShapeDescriptor(
         InputStream sceneSource,
@@ -43,6 +44,7 @@ public class ShapeDescriptor2DGeneratorFourier extends ShapeDescriptor2DGenerato
                        StandardCopyOption.REPLACE_EXISTING);
             // The descriptor takes the gray level of the image: it is read
             // as a color one, which every PNG file can be read as
+            /// OWN: used only in this method; released at its end.
             RGBImageUncompressed distanceField;
             distanceField = ImagePersistence.importRGB(temporaryFile);
 

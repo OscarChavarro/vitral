@@ -26,16 +26,62 @@ public class Rasterizer2D extends RenderingElement
 {
     private static final class FillEdge
     {
-        int yMin;
-        int yMaxExclusive;
-        double xAtCurrentY;
-        double inverseSlope;
-        int sortOrder;
+        private int yMin;
+        private int yMaxExclusive;
+        private double xAtCurrentY;
+        private double inverseSlope;
+        private int sortOrder;
+
+        void setYMin(int yMin)
+        {
+            this.yMin = yMin;
+        }
+
+        int getYMaxExclusive()
+        {
+            return yMaxExclusive;
+        }
+
+        void setYMaxExclusive(int yMaxExclusive)
+        {
+            this.yMaxExclusive = yMaxExclusive;
+        }
+
+        double getXAtCurrentY()
+        {
+            return xAtCurrentY;
+        }
+
+        void setXAtCurrentY(double xAtCurrentY)
+        {
+            this.xAtCurrentY = xAtCurrentY;
+        }
+
+        double getInverseSlope()
+        {
+            return inverseSlope;
+        }
+
+        void setInverseSlope(double inverseSlope)
+        {
+            this.inverseSlope = inverseSlope;
+        }
+
+        int getSortOrder()
+        {
+            return sortOrder;
+        }
+
+        void setSortOrder(int sortOrder)
+        {
+            this.sortOrder = sortOrder;
+        }
     }
 
     private interface SpanShader
     {
-        void shade(Image img, Polygon2D polygon, int y, int xStart,
+        /// BORROW: `imgRef`: valid during the call.
+        void shade(Image imgRef, Polygon2D polygon, int y, int xStart,
             int xEndExclusive);
     }
 
@@ -44,17 +90,17 @@ public class Rasterizer2D extends RenderingElement
             @Override
             public int compare(FillEdge a, FillEdge b)
             {
-                int cmp = Double.compare(a.xAtCurrentY, b.xAtCurrentY);
+                int cmp = Double.compare(a.getXAtCurrentY(), b.getXAtCurrentY());
                 if ( cmp != 0 ) {
                     return cmp;
                 }
 
-                cmp = Double.compare(a.inverseSlope, b.inverseSlope);
+                cmp = Double.compare(a.getInverseSlope(), b.getInverseSlope());
                 if ( cmp != 0 ) {
                     return cmp;
                 }
 
-                return Integer.compare(a.sortOrder, b.sortOrder);
+                return Integer.compare(a.getSortOrder(), b.getSortOrder());
             }
         };
 
@@ -65,7 +111,8 @@ public class Rasterizer2D extends RenderingElement
     of double floating point arithmetic, while original Bresenham algorithm
     make use of most efficient integer line arithmetic.
     */
-    public static void drawLine(Image img, int x0, int y0, int x1, int y1, RGBPixel p)
+    /// BORROW: `imgRef`: valid during the call.
+    public static void drawLine(Image imgRef, int x0, int y0, int x1, int y1, RGBPixel p)
     {
         double dx, dy;
         double dxdy;
@@ -81,9 +128,9 @@ public class Rasterizer2D extends RenderingElement
             dydx = dy/dx;
             for ( x = x0, yy = (double)y0; x <= x1; x++ ) {
                 y = (int)yy;
-                if ( x >= 0 && x < img.getXSize() &&
-                     y >= 0 && y < img.getYSize() ) {
-                    img.putPixelRgb(x, y, p);
+                if ( x >= 0 && x < imgRef.getXSize() &&
+                     y >= 0 && y < imgRef.getYSize() ) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 yy += dydx;
             }
@@ -93,9 +140,9 @@ public class Rasterizer2D extends RenderingElement
             dydx = dy/dx;
             for ( x = x1, yy = (double)y1; x <= x0; x++ ) {
                 y = (int)yy;
-                if ( x >= 0 && x < img.getXSize() &&
-                     y >= 0 && y < img.getYSize() ) {
-                    img.putPixelRgb(x, y, p);
+                if ( x >= 0 && x < imgRef.getXSize() &&
+                     y >= 0 && y < imgRef.getYSize() ) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 yy += dydx;
             }
@@ -105,9 +152,9 @@ public class Rasterizer2D extends RenderingElement
             dxdy = dx/dy;
             for ( y = y0, xx = (double)x0; y <= y1; y++ ) {
                 x = (int)xx;
-                if ( x >= 0 && x < img.getXSize() &&
-                     y >= 0 && y < img.getYSize() ) {
-                    img.putPixelRgb(x, y, p);
+                if ( x >= 0 && x < imgRef.getXSize() &&
+                     y >= 0 && y < imgRef.getYSize() ) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 xx += dxdy;
             }
@@ -117,9 +164,9 @@ public class Rasterizer2D extends RenderingElement
             dxdy = dx/dy;
             for ( y = y1, xx = (double)x1; y <= y0; y++ ) {
                 x = (int)xx;
-                if ( x >= 0 && x < img.getXSize() &&
-                     y >= 0 && y < img.getYSize() ) {
-                    img.putPixelRgb(x, y, p);
+                if ( x >= 0 && x < imgRef.getXSize() &&
+                     y >= 0 && y < imgRef.getYSize() ) {
+                    imgRef.putPixelRgb(x, y, p);
                 }
                 xx += dxdy;
             }
@@ -131,37 +178,37 @@ public class Rasterizer2D extends RenderingElement
     using white color. Line coordinates are expected in the range
     <-1, -1> to <1, 1>, and are mapped to the full image viewport.
     */
-    public static void exportRgbImage(Calligraphic2DBuffer lineSet,
-        RGBImageUncompressed inOutRasterViewport)
+    /// BORROW: `lineSetRef`, `inOutRasterViewportRef`: valid during the call.
+    public static void exportRgbImage(Calligraphic2DBuffer lineSetRef,
+        RGBImageUncompressed inOutRasterViewportRef)
     {
-        double xt = inOutRasterViewport.getXSize();
-        double yt = inOutRasterViewport.getYSize();
+        double xt = inOutRasterViewportRef.getXSize();
+        double yt = inOutRasterViewportRef.getYSize();
 
+        /// OWN: used only in this method; released at its end.
         Vector3Dd e0;
+        /// OWN: used only in this method; released at its end.
         Vector3Dd e1;
         int x0, y0, x1, y1;
-        RGBPixel pixel = new RGBPixel();
+        RGBPixel pixel = new RGBPixel((byte)255, (byte)255, (byte)255);
 
-        pixel.r = (byte)255;
-        pixel.g = (byte)255;
-        pixel.b = (byte)255;
-
-        for ( int j = 0; j < lineSet.getNumLines(); j++ ) {
-            Vector3Dd[] segment = lineSet.get2DLine(j);
+        for ( int j = 0; j < lineSetRef.getNumLines(); j++ ) {
+            Vector3Dd[] segment = lineSetRef.get2DLine(j);
             e0 = segment[0];
             e1 = segment[1];
             x0 = (int)((xt-1)*((e0.x()+1)/2));
             y0 = (int)((yt-1)*(1-((e0.y()+1)/2)));
             x1 = (int)((xt-1)*((e1.x()+1)/2));
             y1 = (int)((yt-1)*(1-((e1.y()+1)/2)));
-            drawLine(inOutRasterViewport, x0, y0, x1, y1, pixel);
+            drawLine(inOutRasterViewportRef, x0, y0, x1, y1, pixel);
         }
     }
 
     /**
     Draws a lines outline from a given polygon.
     */
-    public static void drawPolygon(Image img, Polygon2D p, RGBPixel color)
+    /// BORROW: `imgRef`: valid during the call.
+    public static void drawPolygon(Image imgRef, Polygon2D p, RGBPixel color)
     {
         Vertex2D va;
         Vertex2D vb = null;
@@ -169,19 +216,20 @@ public class Rasterizer2D extends RenderingElement
         int j;
 
         for ( i = 0; i < p.getLoops().size(); i++ ) {
-            _Polygon2DContour contour = p.getLoops().get(i);
-            if ( contour.getVertices().size() < 2 ) {
+            /// BORROW: element of a list; valid in this method.
+            _Polygon2DContour contourRef = p.getLoops().get(i);
+            if ( contourRef.getVertices().size() < 2 ) {
                 continue;
             }
-            for ( j = 0; j < contour.getVertices().size() - 1; j++ ) {
-                va = contour.getVertices().get(j);
-                vb = contour.getVertices().get(j + 1);
-                drawLine(img, (int)va.getX(), (int)va.getY(),
+            for ( j = 0; j < contourRef.getVertices().size() - 1; j++ ) {
+                va = contourRef.getVertices().get(j);
+                vb = contourRef.getVertices().get(j + 1);
+                drawLine(imgRef, (int)va.getX(), (int)va.getY(),
                               (int)vb.getX(), (int)vb.getY(), color);
             }
             va = vb;
-            vb = contour.getVertices().get(0);
-            drawLine(img, (int)va.getX(), (int)va.getY(),
+            vb = contourRef.getVertices().get(0);
+            drawLine(imgRef, (int)va.getX(), (int)va.getY(),
                           (int)vb.getX(), (int)vb.getY(), color);
         }
     }
@@ -197,8 +245,9 @@ public class Rasterizer2D extends RenderingElement
         return value;
     }
 
+    /// BORROW: `yRangeRef`: valid during the call.
     private static void addFillEdge(List<List<FillEdge>> buckets,
-        Vertex2D a, Vertex2D b, int imageHeight, int[] yRange, int sortOrder)
+        Vertex2D a, Vertex2D b, int imageHeight, int[] yRangeRef, int sortOrder)
     {
         double dx = b.getX() - a.getX();
         double dy = b.getY() - a.getY();
@@ -210,18 +259,20 @@ public class Rasterizer2D extends RenderingElement
             return;
         }
 
-        Vertex2D top = a;
-        Vertex2D bottom = b;
+        /// BORROW: `a`, `b`; valid in this method.
+        Vertex2D topRef = a;
+        /// BORROW: `a`, `b`; valid in this method.
+        Vertex2D bottomRef = b;
         if ( a.getY() > b.getY() ) {
-            top = b;
-            bottom = a;
+            topRef = b;
+            bottomRef = a;
             dx = -dx;
             dy = -dy;
         }
 
         double inverseSlope = dx / dy;
-        int yMin = (int)Math.ceil(top.getY());
-        int yMaxExclusive = (int)Math.ceil(bottom.getY());
+        int yMin = (int)Math.ceil(topRef.getY());
+        int yMaxExclusive = (int)Math.ceil(bottomRef.getY());
 
         if ( yMin >= yMaxExclusive ) {
             return;
@@ -235,22 +286,23 @@ public class Rasterizer2D extends RenderingElement
         }
 
         FillEdge edge = new FillEdge();
-        edge.yMin = clippedYMin;
-        edge.yMaxExclusive = clippedYMaxExclusive;
-        edge.inverseSlope = inverseSlope;
-        edge.xAtCurrentY = top.getX() + (((double)clippedYMin) - top.getY()) * inverseSlope;
-        edge.sortOrder = sortOrder;
+        edge.setYMin(clippedYMin);
+        edge.setYMaxExclusive(clippedYMaxExclusive);
+        edge.setInverseSlope(inverseSlope);
+        edge.setXAtCurrentY(topRef.getX() + (((double)clippedYMin) - topRef.getY()) * inverseSlope);
+        edge.setSortOrder(sortOrder);
 
         buckets.get(clippedYMin).add(edge);
-        yRange[0] = Math.min(yRange[0], clippedYMin);
-        yRange[1] = Math.max(yRange[1], clippedYMaxExclusive);
+        yRangeRef[0] = Math.min(yRangeRef[0], clippedYMin);
+        yRangeRef[1] = Math.max(yRangeRef[1], clippedYMaxExclusive);
     }
 
-    private static void rasterizePolygonSpans(Image img, Polygon2D polygon,
+    /// BORROW: `imgRef`: valid during the call.
+    private static void rasterizePolygonSpans(Image imgRef, Polygon2D polygon,
         SpanShader shader)
     {
-        int imageWidth = img.getXSize();
-        int imageHeight = img.getYSize();
+        int imageWidth = imgRef.getXSize();
+        int imageHeight = imgRef.getYSize();
 
         if ( imageWidth <= 0 || imageHeight <= 0 ) {
             return;
@@ -268,15 +320,16 @@ public class Rasterizer2D extends RenderingElement
         int j;
 
         for ( i = 0; i < polygon.getLoops().size(); i++ ) {
-            _Polygon2DContour contour = polygon.getLoops().get(i);
-            int vertexCount = contour.getVertices().size();
+            /// BORROW: element of a list; valid in this method.
+            _Polygon2DContour contourRef = polygon.getLoops().get(i);
+            int vertexCount = contourRef.getVertices().size();
             if ( vertexCount < 2 ) {
                 continue;
             }
 
             for ( j = 0; j < vertexCount; j++ ) {
-                Vertex2D a = contour.getVertices().get(j);
-                Vertex2D b = contour.getVertices().get((j + 1) % vertexCount);
+                Vertex2D a = contourRef.getVertices().get(j);
+                Vertex2D b = contourRef.getVertices().get((j + 1) % vertexCount);
                 addFillEdge(buckets, a, b, imageHeight, yRange, sortOrder);
                 sortOrder++;
             }
@@ -295,14 +348,15 @@ public class Rasterizer2D extends RenderingElement
             }
 
             for ( i = activeEdges.size() - 1; i >= 0; i-- ) {
-                if ( y >= activeEdges.get(i).yMaxExclusive ) {
+                if ( y >= activeEdges.get(i).getYMaxExclusive() ) {
                     activeEdges.remove(i);
                 }
             }
 
             if ( activeEdges.size() < 2 ) {
                 for ( i = 0; i < activeEdges.size(); i++ ) {
-                    activeEdges.get(i).xAtCurrentY += activeEdges.get(i).inverseSlope;
+                    activeEdges.get(i).setXAtCurrentY(
+                    activeEdges.get(i).getXAtCurrentY() + activeEdges.get(i).getInverseSlope());
                 }
                 continue;
             }
@@ -310,8 +364,8 @@ public class Rasterizer2D extends RenderingElement
             Collections.sort(activeEdges, ACTIVE_EDGE_COMPARATOR);
 
             for ( i = 0; i + 1 < activeEdges.size(); i += 2 ) {
-                double xLeft = activeEdges.get(i).xAtCurrentY;
-                double xRight = activeEdges.get(i + 1).xAtCurrentY;
+                double xLeft = activeEdges.get(i).getXAtCurrentY();
+                double xRight = activeEdges.get(i + 1).getXAtCurrentY();
 
                 if ( xLeft > xRight ) {
                     double tmp = xLeft;
@@ -330,12 +384,13 @@ public class Rasterizer2D extends RenderingElement
                 xEndExclusive = clamp(xEndExclusive, 0, imageWidth);
 
                 if ( xStart < xEndExclusive ) {
-                    shader.shade(img, polygon, y, xStart, xEndExclusive);
+                    shader.shade(imgRef, polygon, y, xStart, xEndExclusive);
                 }
             }
 
             for ( i = 0; i < activeEdges.size(); i++ ) {
-                activeEdges.get(i).xAtCurrentY += activeEdges.get(i).inverseSlope;
+                activeEdges.get(i).setXAtCurrentY(
+                    activeEdges.get(i).getXAtCurrentY() + activeEdges.get(i).getInverseSlope());
             }
         }
     }
@@ -353,16 +408,18 @@ public class Rasterizer2D extends RenderingElement
     mid-point algoritms for intersection finding, or "active edge tables"
     (AETs) for efficient edge-coherence based traversals.
     */
-    public static void fillPolygon(Image img, Polygon2D p, final RGBPixel color)
+    /// BORROW: `imgRef`: valid during the call.
+    public static void fillPolygon(Image imgRef, Polygon2D p, final RGBPixel color)
     {
-        rasterizePolygonSpans(img, p, new SpanShader() {
+        rasterizePolygonSpans(imgRef, p, new SpanShader() {
+            /// BORROW: `imageRef`: valid during the call.
             @Override
-            public void shade(Image image, Polygon2D polygon, int y, int xStart,
+            public void shade(Image imageRef, Polygon2D polygon, int y, int xStart,
                 int xEndExclusive)
             {
                 int x;
                 for ( x = xStart; x < xEndExclusive; x++ ) {
-                    image.putPixelRgb(x, y, color);
+                    imageRef.putPixelRgb(x, y, color);
                 }
             }
         });
@@ -411,9 +468,9 @@ public class Rasterizer2D extends RenderingElement
         int gg = (int)(clippedG * 255.0);
         int bb = (int)(clippedB * 255.0);
 
-        outPixel.r = VSDK.unsigned8BitInteger2signedByte(rr);
-        outPixel.g = VSDK.unsigned8BitInteger2signedByte(gg);
-        outPixel.b = VSDK.unsigned8BitInteger2signedByte(bb);
+        outPixel.setR(VSDK.unsigned8BitInteger2signedByte(rr));
+        outPixel.setG(VSDK.unsigned8BitInteger2signedByte(gg));
+        outPixel.setB(VSDK.unsigned8BitInteger2signedByte(bb));
     }
 
     /**
@@ -429,18 +486,20 @@ public class Rasterizer2D extends RenderingElement
     mid-point algoritms for intersection finding, or "active edge tables"
     (AETs) for efficient edge-coherence based traversals.
     */
-    public static void fillSmoothPolygon(Image img, Polygon2D p)
+    /// BORROW: `imgRef`: valid during the call.
+    public static void fillSmoothPolygon(Image imgRef, Polygon2D p)
     {
-        rasterizePolygonSpans(img, p, new SpanShader() {
+        rasterizePolygonSpans(imgRef, p, new SpanShader() {
+            /// BORROW: `imageRef`: valid during the call.
             @Override
-            public void shade(Image image, Polygon2D polygon, int y, int xStart,
+            public void shade(Image imageRef, Polygon2D polygon, int y, int xStart,
                 int xEndExclusive)
             {
                 RGBPixel color = new RGBPixel();
                 int x;
                 for ( x = xStart; x < xEndExclusive; x++ ) {
                     fillSmoothPolygonCalculateColor(polygon, x, y, color);
-                    image.putPixelRgb(x, y, color);
+                    imageRef.putPixelRgb(x, y, color);
                 }
             }
         });

@@ -88,16 +88,24 @@ public class MediaPlayerBar
     private static final int KNOB_SIDES = 12;
     private static final double CAMERA_DISTANCE = 50.0;
 
+    /// OWN: part of this object; released with it.
     private final SimpleScene scene;
-    private final Camera camera;
-    private final PointLight light;
+    /// BORROW: camera in the `cameras` list of `scene`; released with the scene.
+    private final Camera cameraRef;
+    /// BORROW: light in the `lights` list of `scene`; released with the scene.
+    private final PointLight lightRef;
     private final RendererConfiguration quality;
+    /// ARENA: bodies in the `simpleBodies` list of `scene`; released with the scene.
     private final ArrayList<SimpleBody> bodies;
     private final ArrayList<Integer> parts;
-    private final SimpleBody playBody;
+    /// ARENA: body in the `simpleBodies` list of `scene`; released with the scene.
+    private final SimpleBody playBodyRef;
+    /// ARENA: bodies in the `simpleBodies` list of `scene`; released with the scene.
     private final ArrayList<SimpleBody> pauseBodies;
-    private final SimpleBody playedBody;
-    private final SimpleBody knobBody;
+    /// ARENA: body in the `simpleBodies` list of `scene`; released with the scene.
+    private final SimpleBody playedBodyRef;
+    /// ARENA: body in the `simpleBodies` list of `scene`; released with the scene.
+    private final SimpleBody knobBodyRef;
 
     private String title;
     private double duration;
@@ -117,12 +125,12 @@ public class MediaPlayerBar
     public MediaPlayerBar()
     {
         scene = new SimpleScene();
-        camera = new Camera();
-        camera.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
-        scene.addCamera(camera);
+        cameraRef = new Camera();
+        cameraRef.setProjectionMode(Camera.PROJECTION_MODE_ORTHOGONAL);
+        scene.addCamera(cameraRef);
         scene.setActiveCameraIndex(0);
-        light = new PointLight(new Vector3Dd(), new ColorRgb(1.0, 1.0, 1.0));
-        scene.addLight(light);
+        lightRef = new PointLight(new Vector3Dd(), new ColorRgb(1.0, 1.0, 1.0));
+        scene.addLight(lightRef);
         quality = new RendererConfiguration();
         quality.setShadingType(RendererConfiguration.SHADING_TYPE_FLAT);
         quality.setSurfaces(true);
@@ -136,15 +144,15 @@ public class MediaPlayerBar
         triangle.add(new Vector3Dd(PLAY_PAUSE_CENTER - 0.7, -0.8, 0.0));
         triangle.add(new Vector3Dd(PLAY_PAUSE_CENTER + 0.7, 0.0, 0.0));
         triangle.add(new Vector3Dd(PLAY_PAUSE_CENTER - 0.7, 0.8, 0.0));
-        playBody = addBody(PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(triangle, BUTTON_HEIGHT),
+        playBodyRef = addBody(PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(triangle, BUTTON_HEIGHT),
             PLAY_PAUSE);
         pauseBodies = new ArrayList<SimpleBody>();
         pauseBodies.add(addBody(box(PLAY_PAUSE_CENTER - 0.65, -0.8, 0.0, 0.45, 1.6, BUTTON_HEIGHT), PLAY_PAUSE));
         pauseBodies.add(addBody(box(PLAY_PAUSE_CENTER + 0.2, -0.8, 0.0, 0.45, 1.6, BUTTON_HEIGHT), PLAY_PAUSE));
         addBody(box(TRACK_START, -TRACK_WIDTH / 2.0, 0.0, TRACK_END - TRACK_START, TRACK_WIDTH, TRACK_HEIGHT),
             TRACK);
-        playedBody = addBody(box(0.0, -TRACK_WIDTH / 2.0, 0.0, 1.0, TRACK_WIDTH, PLAYED_HEIGHT), TRACK);
-        knobBody = addBody(PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(
+        playedBodyRef = addBody(box(0.0, -TRACK_WIDTH / 2.0, 0.0, 1.0, TRACK_WIDTH, PLAYED_HEIGHT), TRACK);
+        knobBodyRef = addBody(PolyhedralBoundedSolidEulerConstructions.createExtrudedLamina(
             circle(KNOB_RADIUS, KNOB_SIDES), KNOB_HEIGHT), KNOB);
         addBody(box(STOP_CENTER - 0.7, -0.7, 0.0, 1.4, 1.4, BUTTON_HEIGHT), STOP);
 
@@ -158,8 +166,11 @@ public class MediaPlayerBar
         updateScene();
     }
 
+    /// OWN: `solid`: ownership passes to the new body; released with the scene.
+    /// ARENA (return): new body in the `simpleBodies` list of `scene`; released with the scene.
     private SimpleBody addBody(PolyhedralBoundedSolid solid, int part)
     {
+        /// OWN: handed to list `bodies`, handed to list `simpleBodies`, returned to the caller.
         SimpleBody body = new SimpleBody();
         body.setGeometryReference(solid);
         bodies.add(body);
@@ -171,6 +182,7 @@ public class MediaPlayerBar
     /**
     A box from a corner, as the block of a rectangle
     */
+    /// OWN (return): new object; the caller holds it.
     public static PolyhedralBoundedSolid box(double x, double y, double z, double length, double depth,
                                              double height)
     {
@@ -195,19 +207,22 @@ public class MediaPlayerBar
         return outline;
     }
 
+    /// BORROW (return): attribute `scene`.
     public SimpleScene getScene()
     {
         return scene;
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
+    /// BORROW (return): attribute `lightRef`.
     public PointLight getLight()
     {
-        return light;
+        return lightRef;
     }
 
     /**
@@ -223,6 +238,7 @@ public class MediaPlayerBar
         return bodies.size();
     }
 
+    /// BORROW (return): element of `bodies`.
     public SimpleBody getBody(int index)
     {
         return bodies.get(index);
@@ -256,11 +272,12 @@ public class MediaPlayerBar
     */
     public boolean isBodyVisible(int index)
     {
-        final SimpleBody body = bodies.get(index);
-        if ( body == playBody ) {
+        /// BORROW: element of `bodies`; valid in this method.
+        final SimpleBody bodyRef = bodies.get(index);
+        if ( bodyRef == playBodyRef ) {
             return state != PLAYING;
         }
-        if ( pauseBodies.contains(body) ) {
+        if ( pauseBodies.contains(bodyRef) ) {
             return state == PLAYING;
         }
         return true;
@@ -351,9 +368,9 @@ public class MediaPlayerBar
             Math.round(panelHeight * extent[0] / extent[1])));
         panelX = Math.max(0, (surfaceWidth - panelWidth - TEXT_SPACE) / 2);
         panelY = surfaceHeight - MARGIN - panelHeight;
-        camera.updateViewportResize(panelWidth, panelHeight);
+        cameraRef.updateViewportResize(panelWidth, panelHeight);
         final double aspect = (double)panelWidth / (double)panelHeight;
-        camera.setOrthogonalZoom(FILL / Math.max(extent[1], extent[0] / aspect));
+        cameraRef.setOrthogonalZoom(FILL / Math.max(extent[1], extent[0] / aspect));
     }
 
     /**
@@ -406,12 +423,12 @@ public class MediaPlayerBar
     {
         final Vector3Dd center = new Vector3Dd(PLATE_LENGTH / 2.0, 0.0, 0.0);
         final Vector3Dd towardsCamera = new Vector3Dd(0.0, -Math.cos(VIEW_ELEVATION), Math.sin(VIEW_ELEVATION));
-        camera.setPosition(center.add(towardsCamera.multiply(CAMERA_DISTANCE)));
-        camera.setUpDirect(new Vector3Dd(0.0, 0.0, 1.0));
-        camera.setFocusedPositionMaintainingOrthogonality(center);
-        camera.setNearPlaneDistance(1.0);
-        camera.setFarPlaneDistance(2.0 * CAMERA_DISTANCE);
-        light.setPosition(center.add(new Vector3Dd(-CAMERA_DISTANCE / 2.0, -CAMERA_DISTANCE,
+        cameraRef.setPosition(center.add(towardsCamera.multiply(CAMERA_DISTANCE)));
+        cameraRef.setUpDirect(new Vector3Dd(0.0, 0.0, 1.0));
+        cameraRef.setFocusedPositionMaintainingOrthogonality(center);
+        cameraRef.setNearPlaneDistance(1.0);
+        cameraRef.setFarPlaneDistance(2.0 * CAMERA_DISTANCE);
+        lightRef.setPosition(center.add(new Vector3Dd(-CAMERA_DISTANCE / 2.0, -CAMERA_DISTANCE,
             CAMERA_DISTANCE * 2.0)));
     }
 
@@ -422,8 +439,8 @@ public class MediaPlayerBar
     private double[] sceneExtent()
     {
         final Vector3Dd center = new Vector3Dd(PLATE_LENGTH / 2.0, 0.0, 0.0);
-        final Vector3Dd left = camera.getLeft();
-        final Vector3Dd up = camera.getUp();
+        final Vector3Dd left = cameraRef.getLeft();
+        final Vector3Dd up = cameraRef.getUp();
         double halfWidth = 0.0;
         double halfHeight = 0.0;
         for ( int i = 0; i < 8; i++ ) {
@@ -443,7 +460,7 @@ public class MediaPlayerBar
     {
         final double viewX = x - panelX;
         final double viewY = y - panelY;
-        return new CameraRaySampler(camera).generateRay(viewX, viewY);
+        return new CameraRaySampler(cameraRef).generateRay(viewX, viewY);
     }
 
     /**
@@ -614,6 +631,7 @@ public class MediaPlayerBar
         return color;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static SimpleMaterial materialOf(ColorRgb color)
     {
         return new SimpleMaterial("mediaPlayerBar", color.multiply(0.45), color, new ColorRgb(0.0, 0.0, 0.0),
@@ -625,25 +643,26 @@ public class MediaPlayerBar
     */
     private void updateScene()
     {
-        if ( knobBody == null ) {
+        if ( knobBodyRef == null ) {
             return;
         }
         final double fraction = duration > 0.0 ? position / duration : 0.0;
         final double knobX = TRACK_START + fraction * (TRACK_END - TRACK_START);
-        knobBody.setPosition(new Vector3Dd(knobX, 0.0, 0.0));
-        playedBody.setPosition(new Vector3Dd(TRACK_START, 0.0, 0.0));
-        playedBody.setScale(new Vector3Dd(Math.max(1.0e-3, knobX - TRACK_START), 1.0, 1.0));
+        knobBodyRef.setPosition(new Vector3Dd(knobX, 0.0, 0.0));
+        playedBodyRef.setPosition(new Vector3Dd(TRACK_START, 0.0, 0.0));
+        playedBodyRef.setScale(new Vector3Dd(Math.max(1.0e-3, knobX - TRACK_START), 1.0, 1.0));
         for ( int i = 0; i < bodies.size(); i++ ) {
             final int part = parts.get(i);
-            SimpleBody body = bodies.get(i);
+            /// BORROW: element of `bodies`; valid in this method.
+            SimpleBody bodyRef = bodies.get(i);
             if ( part == PLAY_PAUSE || part == STOP ) {
-                body.setPosition(new Vector3Dd(0.0, 0.0, part == pressedPart ? -PRESSED_DEPTH : 0.0));
+                bodyRef.setPosition(new Vector3Dd(0.0, 0.0, part == pressedPart ? -PRESSED_DEPTH : 0.0));
             }
             ColorRgb color = getColor(part);
-            if ( body == playedBody ) {
+            if ( bodyRef == playedBodyRef ) {
                 color = new ColorRgb(0.0, 0.8, 1.0);
             }
-            body.setMaterial(materialOf(color));
+            bodyRef.setMaterial(materialOf(color));
         }
     }
 

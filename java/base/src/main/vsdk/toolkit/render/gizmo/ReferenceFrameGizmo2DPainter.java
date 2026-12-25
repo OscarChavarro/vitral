@@ -23,19 +23,20 @@ public class ReferenceFrameGizmo2DPainter
     }
 
     /**
-    @param gizmo gizmo to present
+    @param gizmoRef gizmo to present
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @return the matrix that takes the canonical space of the gizmo to the
     clip space of the viewport, so the square `[-1, 1]` in X and Y covers the
     area of the gizmo, at the lower left corner of the viewport
     */
-    public static Matrix4x4d calculateAreaProjection(ReferenceFrameGizmo gizmo,
+    /// BORROW: `gizmoRef`: valid during the call.
+    public static Matrix4x4d calculateAreaProjection(ReferenceFrameGizmo gizmoRef,
                                                      int viewportWidth,
                                                      int viewportHeight)
     {
-        double sx = (double)gizmo.getSizeInPixels() / viewportWidth;
-        double sy = (double)gizmo.getSizeInPixels() / viewportHeight;
+        double sx = (double)gizmoRef.getSizeInPixels() / viewportWidth;
+        double sy = (double)gizmoRef.getSizeInPixels() / viewportHeight;
 
         return Matrix4x4d.identityMatrix()
             .withVal(0, 0, sx).withVal(0, 3, sx - 1.0)
@@ -43,55 +44,58 @@ public class ReferenceFrameGizmo2DPainter
     }
 
     /**
-    @param out list receiving the primitives
-    @param gizmo gizmo to present
+    @param outRef list receiving the primitives
+    @param gizmoRef gizmo to present
     @param cameraRotation rotation of the camera that views the gizmo, as
     given by `Camera.getRotation()`
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
-    @param scaler sizes of the elements for the resolution of the screen
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    public static void paint(Gizmo2DDrawList out, ReferenceFrameGizmo gizmo,
+    /// BORROW: `outRef`: kept in attribute `gizmo2DDrawListRef` (see its owner).
+    /// BORROW: `gizmoRef`, `scalerRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, ReferenceFrameGizmo gizmoRef,
                              Matrix4x4d cameraRotation, int viewportWidth,
-                             int viewportHeight, ViewportElementScaler scaler)
+                             int viewportHeight, ViewportElementScaler scalerRef)
     {
-        if ( out == null || gizmo == null || cameraRotation == null ) {
+        if ( outRef == null || gizmoRef == null || cameraRotation == null ) {
             return;
         }
         ReferenceFrameGizmo3DPainter.paint(new Gizmo2DProjector(
-            calculateAreaProjection(gizmo, viewportWidth, viewportHeight),
-            viewportWidth, viewportHeight, out), gizmo, cameraRotation);
-        paintLabels(out, gizmo, cameraRotation, viewportHeight, scaler);
+            calculateAreaProjection(gizmoRef, viewportWidth, viewportHeight),
+            viewportWidth, viewportHeight, outRef), gizmoRef, cameraRotation);
+        paintLabels(outRef, gizmoRef, cameraRotation, viewportHeight, scalerRef);
     }
 
     /**
     Adds only the labels of the axes, with their lower left corner at the
     end of each axis.
-    @param out list receiving the labels
-    @param gizmo gizmo to present
+    @param outRef list receiving the labels
+    @param gizmoRef gizmo to present
     @param cameraRotation rotation of the camera that views the gizmo, as
     given by `Camera.getRotation()`
     @param viewportHeight height of the viewport, in pixels
-    @param scaler sizes of the elements for the resolution of the screen
+    @param scalerRef sizes of the elements for the resolution of the screen
     */
-    public static void paintLabels(Gizmo2DDrawList out, ReferenceFrameGizmo gizmo,
+    /// BORROW: `outRef`, `gizmoRef`, `scalerRef`: valid during the call.
+    public static void paintLabels(Gizmo2DDrawList outRef, ReferenceFrameGizmo gizmoRef,
                                    Matrix4x4d cameraRotation, int viewportHeight,
-                                   ViewportElementScaler scaler)
+                                   ViewportElementScaler scalerRef)
     {
-        if ( out == null || gizmo == null || cameraRotation == null ||
-             !gizmo.isVisible() ) {
+        if ( outRef == null || gizmoRef == null || cameraRotation == null ||
+             !gizmoRef.isVisible() ) {
             return;
         }
-        Matrix4x4d orientation = gizmo.estimateOrientation(cameraRotation);
-        int size = gizmo.getSizeInPixels();
-        int fontSize = scaler.scaleSize(BASE_LABEL_FONT_SIZE);
+        Matrix4x4d orientation = gizmoRef.estimateOrientation(cameraRotation);
+        int size = gizmoRef.getSizeInPixels();
+        int fontSize = scalerRef.scaleSize(BASE_LABEL_FONT_SIZE);
 
         for ( int axis = 0; axis < ReferenceFrameGizmo.NUMBER_OF_AXES; axis++ ) {
-            Vector3Dd p = orientation.multiply(gizmo.getLabelPosition(axis));
+            Vector3Dd p = orientation.multiply(gizmoRef.getLabelPosition(axis));
             // Canonical space [-1, 1] covers the area of the gizmo
-            out.addOverlayLabel((p.x() + 1) * size / 2,
+            outRef.addOverlayLabel((p.x() + 1) * size / 2,
                 viewportHeight - (p.y() + 1) * size / 2,
-                gizmo.getAxisLabel(axis), gizmo.getAxisColor(axis), fontSize,
+                gizmoRef.getAxisLabel(axis), gizmoRef.getAxisColor(axis), fontSize,
                 Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }
     }

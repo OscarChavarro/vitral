@@ -32,9 +32,11 @@ public final class DoomSoundLumpPersistence
     null when DMX does not play it. Throws IOException when they can not be
     read.
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomSoundLump importSoundLump(PersistenceElement in, int length, String name) throws IOException
     {
         if ( name.startsWith(PC_SPEAKER_PREFIX) ) {
+            /// OWN: used only in this method; released at its end.
             final PcSpeakerSound speaker = DmxPcSpeakerPersistence.importSound(in, length);
             if ( speaker == null ) {
                 return null;
@@ -42,6 +44,7 @@ public final class DoomSoundLumpPersistence
             return new DoomSoundLump(name, PcSpeakerSoundSynthesizer.toPcmSound(speaker, PC_SPEAKER_SAMPLE_RATE),
                 "PC speaker, " + speaker.getLength() + " tones");
         }
+        /// OWN: used only in this method; released at its end.
         final PcmSound sound = DmxSoundPersistence.importSound(in, length);
         return sound == null ? null : new DoomSoundLump(name, sound, sound.describeFormat());
     }

@@ -34,20 +34,23 @@ public final class DmxPcSpeakerPersistence
     than the header, another format, or more tones than the lump has. Throws
     IOException when the lump can not be read.
     */
+    /// OWN (return): new object; the caller holds it.
     public static PcSpeakerSound importSound(PersistenceElement in, int length) throws IOException
     {
         if ( length < 0 ) {
             throw new IOException("DmxPcSpeakerPersistence: negative length");
         }
-        PersistenceLabel label = in.startLabel(SOUND_TYPE, "sound");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = in.startLabel(SOUND_TYPE, "sound");
         try {
             return importFields(in, length);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static PcSpeakerSound importFields(PersistenceElement in, int length) throws IOException
     {
         if ( length < HEADER_SIZE ) {
@@ -62,12 +65,13 @@ public final class DmxPcSpeakerPersistence
             return null;
         }
         final byte[] tones = new byte[toneCount];
-        PersistenceLabel label = in.startLabel(TONES_TYPE, "tones");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = in.startLabel(TONES_TYPE, "tones");
         try {
             in.readBytes(tones, 0, toneCount);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         skipTheRest(in, remaining - toneCount);
         ArrayList<Integer> values = new ArrayList<Integer>(toneCount);

@@ -38,6 +38,7 @@ public class ParametricBiCubicPatch extends Surface {
 
     /// Note that the contourCurve must have 4 points with its respective
     /// control parameters.
+    /// OWN: released with this patch, or when it is replaced; may be null.
     private ParametricCurve contourCurve;
     private Vector3Dd controlMeshPoints[][];
     private int type;
@@ -77,16 +78,19 @@ public class ParametricBiCubicPatch extends Surface {
     twist vectors.
     @param curve
     */
+    /// OWN: `curve`: kept in attribute `contourCurve`; released with this patch.
     public void buildFergusonPatch(ParametricCurve curve) {
-        this.contourCurve = curve;
+        setContourCurve(curve);
         approximationSteps = INITIAL_APPROXIMATION_STEPS;
         this.type = FERGUSON;
         calculateMatrices();
     }
 
-    public void buildBezierPatch(Vector3Dd controlMeshPoints[][])
+    /// BORROW: `controlMeshPointsRef`: array of the caller, kept in attribute `controlMeshPoints`;
+    /// the caller must not change it later.
+    public void buildBezierPatch(Vector3Dd controlMeshPointsRef[][])
     {
-        this.controlMeshPoints = controlMeshPoints;
+        this.controlMeshPoints = controlMeshPointsRef;
         approximationSteps = INITIAL_APPROXIMATION_STEPS;
         this.type = ParametricCurve.BEZIER;
         calculateMatrices();
@@ -129,6 +133,7 @@ public class ParametricBiCubicPatch extends Surface {
     matrices.
     @return intersector, or null if the patch has not been built yet
     */
+    /// BORROW (return): the intersector of this patch.
     private _ParametricBiCubicPatchIntersector getRayIntersector()
     {
         return rayIntersector;
@@ -162,11 +167,12 @@ public class ParametricBiCubicPatch extends Surface {
     */
     public Vector3Dd getBezierControlPoint(int i, int j)
     {
-        _ParametricBiCubicPatchIntersector intersector = getRayIntersector();
-        if ( intersector == null ) {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this method.
+        _ParametricBiCubicPatchIntersector intersectorRef = getRayIntersector();
+        if ( intersectorRef == null ) {
             return null;
         }
-        return intersector.getBezierControlPoint(i, j);
+        return intersectorRef.getBezierControlPoint(i, j);
     }
 
     public int getApproximationSteps() {
@@ -219,19 +225,20 @@ public class ParametricBiCubicPatch extends Surface {
         int p = 0;
         int i = 0;
         for (int j = 0; j < 2; j++) {
-            Vector3Dd[] vp = contourCurve.getPoint(p);
+            /// BORROW: result of `ParametricCurve.getPoint`; valid in this method.
+            Vector3Dd[] vpRef = contourCurve.getPoint(p);
 
-            mx[i][j] = vp[0].x();
-            my[i][j] = vp[0].y();
-            mz[i][j] = vp[0].z();
+            mx[i][j] = vpRef[0].x();
+            my[i][j] = vpRef[0].y();
+            mz[i][j] = vpRef[0].z();
 
-            mx[i][j + 2] = vp[2 - j].x();
-            my[i][j + 2] = vp[2 - j].y();
-            mz[i][j + 2] = vp[2 - j].z();
+            mx[i][j + 2] = vpRef[2 - j].x();
+            my[i][j + 2] = vpRef[2 - j].y();
+            mz[i][j + 2] = vpRef[2 - j].z();
 
-            mx[i + 2][j] = vp[1 + j].x();
-            my[i + 2][j] = vp[1 + j].y();
-            mz[i + 2][j] = vp[1 + j].z();
+            mx[i + 2][j] = vpRef[1 + j].x();
+            my[i + 2][j] = vpRef[1 + j].y();
+            mz[i + 2][j] = vpRef[1 + j].z();
 
             Vector3Dd vn = new Vector3Dd(0, 0, 0);
 
@@ -243,19 +250,20 @@ public class ParametricBiCubicPatch extends Surface {
         p = 2;
         i = 1;
         for (int j = 0; j < 2; j++) {
-            Vector3Dd[] vp = contourCurve.getPoint(p);
+            /// BORROW: result of `ParametricCurve.getPoint`; valid in this method.
+            Vector3Dd[] vpRef = contourCurve.getPoint(p);
 
-            mx[i][j] = vp[0].x();
-            my[i][j] = vp[0].y();
-            mz[i][j] = vp[0].z();
+            mx[i][j] = vpRef[0].x();
+            my[i][j] = vpRef[0].y();
+            mz[i][j] = vpRef[0].z();
 
-            mx[i][j + 2] = vp[j + 1].x();
-            my[i][j + 2] = vp[j + 1].y();
-            mz[i][j + 2] = vp[j + 1].z();
+            mx[i][j + 2] = vpRef[j + 1].x();
+            my[i][j + 2] = vpRef[j + 1].y();
+            mz[i][j + 2] = vpRef[j + 1].z();
 
-            mx[i + 2][j] = vp[2 - j].x();
-            my[i + 2][j] = vp[2 - j].y();
-            mz[i + 2][j] = vp[2 - j].z();
+            mx[i + 2][j] = vpRef[2 - j].x();
+            my[i + 2][j] = vpRef[2 - j].y();
+            mz[i + 2][j] = vpRef[2 - j].z();
 
             Vector3Dd vn = new Vector3Dd(0, 0, 0);
 
@@ -273,8 +281,11 @@ public class ParametricBiCubicPatch extends Surface {
 
     public void printGeometryMatrices()
     {
+        /// OWN: used only in this method; released at its end.
         double[][] mx = geometryMatrixX.toArrayCopy();
+        /// OWN: used only in this method; released at its end.
         double[][] my = geometryMatrixY.toArrayCopy();
+        /// OWN: used only in this method; released at its end.
         double[][] mz = geometryMatrixZ.toArrayCopy();
 
         System.out.println(
@@ -347,54 +358,58 @@ public class ParametricBiCubicPatch extends Surface {
         double[][] mx = new double[4][4];
         double[][] my = new double[4][4];
         double[][] mz = new double[4][4];
-        Vector3Dd[] vp00 = contourCurve.getPoint(0);
-        Vector3Dd[] vp10 = contourCurve.getPoint(1);
-        Vector3Dd[] vp11 = contourCurve.getPoint(2);
-        Vector3Dd[] vp01 = contourCurve.getPoint(3);
+        /// BORROW: result of `ParametricCurve.getPoint`; valid in this method.
+        Vector3Dd[] vp00Ref = contourCurve.getPoint(0);
+        /// BORROW: result of `ParametricCurve.getPoint`; valid in this method.
+        Vector3Dd[] vp10Ref = contourCurve.getPoint(1);
+        /// BORROW: result of `ParametricCurve.getPoint`; valid in this method.
+        Vector3Dd[] vp11Ref = contourCurve.getPoint(2);
+        /// BORROW: result of `ParametricCurve.getPoint`; valid in this method.
+        Vector3Dd[] vp01Ref = contourCurve.getPoint(3);
 
         // Positions with respect to contour curve
-        mx[0][0] = vp00[0].x();
-        my[0][0] = vp00[0].y();
-        mz[0][0] = vp00[0].z();
-        mx[0][1] = vp01[0].x();
-        my[0][1] = vp01[0].y();
-        mz[0][1] = vp01[0].z();
-        mx[1][0] = vp10[0].x();
-        my[1][0] = vp10[0].y();
-        mz[1][0] = vp10[0].z();
-        mx[1][1] = vp11[0].x();
-        my[1][1] = vp11[0].y();
-        mz[1][1] = vp11[0].z();
+        mx[0][0] = vp00Ref[0].x();
+        my[0][0] = vp00Ref[0].y();
+        mz[0][0] = vp00Ref[0].z();
+        mx[0][1] = vp01Ref[0].x();
+        my[0][1] = vp01Ref[0].y();
+        mz[0][1] = vp01Ref[0].z();
+        mx[1][0] = vp10Ref[0].x();
+        my[1][0] = vp10Ref[0].y();
+        mz[1][0] = vp10Ref[0].z();
+        mx[1][1] = vp11Ref[0].x();
+        my[1][1] = vp11Ref[0].y();
+        mz[1][1] = vp11Ref[0].z();
 
         // Partial derivatives with respect to S direction
         // For Hermite contour
-        mx[2][0] = (vp00[2].x());
-        my[2][0] = (vp00[2].y());
-        mz[2][0] = (vp00[2].z());
-        mx[2][1] = -(vp01[1].x());
-        my[2][1] = -(vp01[1].y());
-        mz[2][1] = -(vp01[1].z());
-        mx[3][0] = (vp10[1].x());
-        my[3][0] = (vp10[1].y());
-        mz[3][0] = (vp10[1].z());
-        mx[3][1] = -(vp11[2].x());
-        my[3][1] = -(vp11[2].y());
-        mz[3][1] = -(vp11[2].z());
+        mx[2][0] = (vp00Ref[2].x());
+        my[2][0] = (vp00Ref[2].y());
+        mz[2][0] = (vp00Ref[2].z());
+        mx[2][1] = -(vp01Ref[1].x());
+        my[2][1] = -(vp01Ref[1].y());
+        mz[2][1] = -(vp01Ref[1].z());
+        mx[3][0] = (vp10Ref[1].x());
+        my[3][0] = (vp10Ref[1].y());
+        mz[3][0] = (vp10Ref[1].z());
+        mx[3][1] = -(vp11Ref[2].x());
+        my[3][1] = -(vp11Ref[2].y());
+        mz[3][1] = -(vp11Ref[2].z());
 
         // Partial derivatives with respect to T direction
         // For Hermite contour
-        mx[0][2] = -(vp00[1].x());
-        my[0][2] = -(vp00[1].y());
-        mz[0][2] = -(vp00[1].z());
-        mx[0][3] = -(vp01[2].x());
-        my[0][3] = -(vp01[2].y());
-        mz[0][3] = -(vp01[2].z());
-        mx[1][2] = (vp10[2].x());
-        my[1][2] = (vp10[2].y());
-        mz[1][2] = (vp10[2].z());
-        mx[1][3] = (vp11[1].x());
-        my[1][3] = (vp11[1].y());
-        mz[1][3] = (vp11[1].z());
+        mx[0][2] = -(vp00Ref[1].x());
+        my[0][2] = -(vp00Ref[1].y());
+        mz[0][2] = -(vp00Ref[1].z());
+        mx[0][3] = -(vp01Ref[2].x());
+        my[0][3] = -(vp01Ref[2].y());
+        mz[0][3] = -(vp01Ref[2].z());
+        mx[1][2] = (vp10Ref[2].x());
+        my[1][2] = (vp10Ref[2].y());
+        mz[1][2] = (vp10Ref[2].z());
+        mx[1][3] = (vp11Ref[1].x());
+        my[1][3] = (vp11Ref[1].y());
+        mz[1][3] = (vp11Ref[1].z());
 
         // Ferguson patch: twist vectors (second order partial derivatives)
         // are all 0, as noted on [FOLE1992].11.3.1, equation [FOLE1992].11.84
@@ -588,41 +603,45 @@ public class ParametricBiCubicPatch extends Surface {
     @return a copy of given ray with its t set at the nearest intersection,
     or null if the ray misses the patch
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray r) {
-        _ParametricBiCubicPatchIntersector intersector = getRayIntersector();
-        if ( r == null || intersector == null ) {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this method.
+        _ParametricBiCubicPatchIntersector intersectorRef = getRayIntersector();
+        if ( r == null || intersectorRef == null ) {
             return null;
         }
-        _ParametricBiCubicPatchIntersector.PatchHit hit = intersector.intersect(r);
+        _ParametricBiCubicPatchIntersector.PatchHit hit = intersectorRef.intersect(r);
         if ( hit == null ) {
             return null;
         }
         return r.withT(hit.getT());
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
-        _ParametricBiCubicPatchIntersector intersector = getRayIntersector();
-        if ( inRay == null || intersector == null ) {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this method.
+        _ParametricBiCubicPatchIntersector intersectorRef = getRayIntersector();
+        if ( inRay == null || intersectorRef == null ) {
             return false;
         }
         _ParametricBiCubicPatchIntersector.PatchHit hit =
-            intersector.intersect(inRay);
+            intersectorRef.intersect(inRay);
         if ( hit == null ) {
             return false;
         }
 
-        if ( outHit != null ) {
-            if ( outHit.shouldStoreRay() || outHit.needsAnySurfaceData() ) {
+        if ( outHitRef != null ) {
+            if ( outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData() ) {
                 Ray hitRay = inRay.withT(hit.getT());
-                outHit.setRay(hitRay);
-                if ( outHit.needsAnySurfaceData() ) {
-                    fillHitInformation(intersector, hit, inRay, outHit);
+                outHitRef.setRay(hitRay);
+                if ( outHitRef.needsAnySurfaceData() ) {
+                    fillHitInformation(intersectorRef, hit, inRay, outHitRef);
                 }
             }
             else {
-                outHit.setHitDistance(hit.getT());
+                outHitRef.setHitDistance(hit.getT());
             }
         }
         return true;
@@ -637,28 +656,30 @@ public class ParametricBiCubicPatch extends Surface {
     information reported is the one for the nearest hit.
     @param inRay ray that intersects current patch
     @param intT ray parameter at the intersection point
-    @param outData receives the intersection details
+    @param outDataRef receives the intersection details
     */
+    /// BORROW: `outDataRef`: valid during the call.
     @Override
     public void
     doExtraInformation(Ray inRay, double intT,
-                                   RayHit outData) {
-        _ParametricBiCubicPatchIntersector intersector = getRayIntersector();
-        if ( inRay == null || outData == null || intersector == null ) {
+                                   RayHit outDataRef) {
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this method.
+        _ParametricBiCubicPatchIntersector intersectorRef = getRayIntersector();
+        if ( inRay == null || outDataRef == null || intersectorRef == null ) {
             return;
         }
         _ParametricBiCubicPatchIntersector.PatchHit hit =
-            intersector.intersect(inRay);
+            intersectorRef.intersect(inRay);
         if ( hit == null ) {
-            if ( outData.needsPoint() ) {
-                outData.setPoint(new Vector3Dd(
+            if ( outDataRef.needsPoint() ) {
+                outDataRef.setPoint(new Vector3Dd(
                     inRay.getOrigin().x() + intT*inRay.getDirection().x(),
                     inRay.getOrigin().y() + intT*inRay.getDirection().y(),
                     inRay.getOrigin().z() + intT*inRay.getDirection().z()));
             }
             return;
         }
-        fillHitInformation(intersector, hit, inRay, outData);
+        fillHitInformation(intersectorRef, hit, inRay, outDataRef);
     }
 
     /**
@@ -666,17 +687,18 @@ public class ParametricBiCubicPatch extends Surface {
     The normal is oriented against the ray direction, as the patch is an
     open surface.
     */
+    /// BORROW: `outDataRef`: valid during the call.
     private static void fillHitInformation(
         _ParametricBiCubicPatchIntersector intersector,
         _ParametricBiCubicPatchIntersector.PatchHit hit,
         Ray inRay,
-        RayHit outData)
+        RayHit outDataRef)
     {
-        if ( outData.needsPoint() ) {
-            outData.setPoint(new Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
+        if ( outDataRef.needsPoint() ) {
+            outDataRef.setPoint(new Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()));
         }
-        if ( !outData.needsNormal() && !outData.needsTangent() &&
-             !outData.needsTextureCoordinates() ) {
+        if ( !outDataRef.needsNormal() && !outDataRef.needsTangent() &&
+             !outDataRef.needsTextureCoordinates() ) {
             return;
         }
 
@@ -699,19 +721,19 @@ public class ParametricBiCubicPatch extends Surface {
             normal = normal.multiply(-1);
         }
 
-        if ( outData.needsNormal() ) {
-            outData.setNormal(normal);
+        if ( outDataRef.needsNormal() ) {
+            outDataRef.setNormal(normal);
         }
-        if ( outData.needsTangent() ) {
+        if ( outDataRef.needsTangent() ) {
             Vector3Dd tangent = dQds;
             if ( tangent.length() <= VSDK.EPSILON * VSDK.EPSILON ) {
                 tangent = dQdt;
             }
-            outData.setTangent(tangent.normalized());
+            outDataRef.setTangent(tangent.normalized());
         }
-        if ( outData.needsTextureCoordinates() ) {
-            outData.setU(hit.getU());
-            outData.setV(hit.getV());
+        if ( outDataRef.needsTextureCoordinates() ) {
+            outDataRef.setU(hit.getU());
+            outDataRef.setV(hit.getV());
         }
     }
 
@@ -722,11 +744,13 @@ public class ParametricBiCubicPatch extends Surface {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
-        _ParametricBiCubicPatchIntersector intersector = getRayIntersector();
-        if ( intersector != null ) {
-            return intersector.getMinMax();
+        /// BORROW: result of `ParametricBiCubicPatch.getRayIntersector`; valid in this method.
+        _ParametricBiCubicPatchIntersector intersectorRef = getRayIntersector();
+        if ( intersectorRef != null ) {
+            return intersectorRef.getMinMax();
         }
         else if ( contourCurve != null ) {
             return contourCurve.getMinMax();
@@ -739,6 +763,7 @@ public class ParametricBiCubicPatch extends Surface {
             double maxX = -Double.MAX_VALUE;
             double maxY = -Double.MAX_VALUE;
             double maxZ = -Double.MAX_VALUE;
+            /// OWN: returned to the caller.
             double minMax[] = new double[6];
             int i, j;
 
@@ -772,10 +797,12 @@ public class ParametricBiCubicPatch extends Surface {
     [0, 1], so the lines of the mesh are isoparametric lines of the patch.
     @return a new mesh
     */
+    /// OWN (return): new object; the caller holds it.
     public QuadMesh exportToQuadMesh()
     {
         int steps = Math.max(1, getApproximationSteps());
         int n = steps + 1;
+        /// OWN: returned to the caller.
         QuadMesh mesh = new QuadMesh();
         double[] positions;
         int i;
@@ -821,11 +848,13 @@ public class ParametricBiCubicPatch extends Surface {
         return geometryMatrixZ;
     }
 
+    /// BORROW (return): attribute `contourCurve`.
     public ParametricCurve getContourCurve()
     {
         return contourCurve;
     }
 
+    /// OWN: `value`: kept in attribute `contourCurve`; released with this patch; may be null.
     public void setContourCurve(ParametricCurve value)
     {
         contourCurve = value;

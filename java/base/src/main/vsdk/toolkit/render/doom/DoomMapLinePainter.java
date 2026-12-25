@@ -54,61 +54,65 @@ public final class DoomMapLinePainter
 
     /**
     Adds the quadrilaterals of some frames, as one list of triangles.
-    @param out list that receives the triangles, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param outRef list that receives the triangles, in map units
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param emphasized whether the lines are thicker, as a line alone is
     */
-    public static void paintFrames(Gizmo3DDrawList out, ArrayList<DoomMapLineFrame> frames, Camera camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintFrames(Gizmo3DDrawList outRef, ArrayList<DoomMapLineFrame> frames, Camera cameraRef,
         boolean emphasized)
     {
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         final double width = emphasized ? EMPHASIZED_WIDTH : WIDTH;
         final ArrayList<Vector3Dd> triangles = new ArrayList<Vector3Dd>();
 
         for ( int i = 0; i < frames.size(); i++ ) {
             addFrame(triangles, frames.get(i), view, near, width);
         }
-        out.addTriangles(triangles.toArray(new Vector3Dd[0]), YELLOW, 1.0);
+        outRef.addTriangles(triangles.toArray(new Vector3Dd[0]), YELLOW, 1.0);
     }
 
     /**
     Adds the quadrilaterals of some oriented edges, with their marks, as one list of triangles.
-    @param out list that receives the triangles, in map units
-    @param camera the camera that shows the map, with its vectors updated
+    @param outRef list that receives the triangles, in map units
+    @param cameraRef the camera that shows the map, with its vectors updated
     @param width the thickness of the lines, in pixels: WIDTH, SELECTED_SIDE_WIDTH or RING_SIDE_WIDTH
     @param markLength the length of the marks, in pixels: MARK_LENGTH or EMPHASIZED_MARK_LENGTH
     */
-    public static void paintSides(Gizmo3DDrawList out, ArrayList<DoomMapLineSideFrame> sides, Camera camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    public static void paintSides(Gizmo3DDrawList outRef, ArrayList<DoomMapLineSideFrame> sides, Camera cameraRef,
         double width, double markLength)
     {
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         final ArrayList<Vector3Dd> triangles = new ArrayList<Vector3Dd>();
 
         for ( int i = 0; i < sides.size(); i++ ) {
             addFrame(triangles, sides.get(i).getFrame(), view, near, width);
             addMarks(triangles, sides.get(i).getFrame(), view, near, width, markLength);
         }
-        out.addTriangles(triangles.toArray(new Vector3Dd[0]), YELLOW, 1.0);
+        outRef.addTriangles(triangles.toArray(new Vector3Dd[0]), YELLOW, 1.0);
     }
 
-    private static void addFrame(ArrayList<Vector3Dd> triangles, DoomMapLineFrame frame, CameraRaySampler view,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addFrame(ArrayList<Vector3Dd> trianglesRef, DoomMapLineFrame frame, CameraRaySampler view,
         double near, double width)
     {
         final DoomMapVertexColumn start = frame.getStart();
         final DoomMapVertexColumn end = frame.getEnd();
         for ( int i = 0; i < frame.getHeightCount(); i++ ) {
-            addLine(triangles, pointOf(start, start.getHeight(i)), pointOf(end, end.getHeight(i)), view, near, width);
+            addLine(trianglesRef, pointOf(start, start.getHeight(i)), pointOf(end, end.getHeight(i)), view, near, width);
         }
-        addLine(triangles, pointOf(start, start.getLowest()), pointOf(start, start.getHighest()), view, near, width);
-        addLine(triangles, pointOf(end, end.getLowest()), pointOf(end, end.getHighest()), view, near, width);
+        addLine(trianglesRef, pointOf(start, start.getLowest()), pointOf(start, start.getHighest()), view, near, width);
+        addLine(trianglesRef, pointOf(end, end.getLowest()), pointOf(end, end.getHighest()), view, near, width);
     }
 
     /**
     Adds the mark of each height of an edge, from its middle to its right
     */
-    private static void addMarks(ArrayList<Vector3Dd> triangles, DoomMapLineFrame frame, CameraRaySampler view,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addMarks(ArrayList<Vector3Dd> trianglesRef, DoomMapLineFrame frame, CameraRaySampler view,
         double near, double width, double markLength)
     {
         final boolean orthogonal = view.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL;
@@ -127,7 +131,7 @@ public final class DoomMapLinePainter
             }
             final double length = Math.min(markLength * pixel, MARK_PROPORTION * edgeLength);
             final Vector3Dd right = new Vector3Dd(along.y() / edgeLength, -along.x() / edgeLength, 0.0);
-            addLine(triangles, middle, middle.add(right.multiply(length)), view, near, width);
+            addLine(trianglesRef, middle, middle.add(right.multiply(length)), view, near, width);
         }
     }
 
@@ -141,7 +145,8 @@ public final class DoomMapLinePainter
     view. Its part behind the near plane of a perspective camera is left out, and a segment seen along its direction has
     no quadrilateral.
     */
-    private static void addLine(ArrayList<Vector3Dd> triangles, Vector3Dd start, Vector3Dd end, CameraRaySampler view,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addLine(ArrayList<Vector3Dd> trianglesRef, Vector3Dd start, Vector3Dd end, CameraRaySampler view,
         double near, double width)
     {
         final boolean orthogonal = view.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL;
@@ -174,53 +179,55 @@ public final class DoomMapLinePainter
         final Vector3Dd fromAcross = orthogonal ? across : across.multiply(startDepth);
         final Vector3Dd toAcross = orthogonal ? across : across.multiply(endDepth);
 
-        triangles.add(from.subtract(fromAcross));
-        triangles.add(to.subtract(toAcross));
-        triangles.add(to.add(toAcross));
-        triangles.add(from.subtract(fromAcross));
-        triangles.add(to.add(toAcross));
-        triangles.add(from.add(fromAcross));
+        trianglesRef.add(from.subtract(fromAcross));
+        trianglesRef.add(to.subtract(toAcross));
+        trianglesRef.add(to.add(toAcross));
+        trianglesRef.add(from.subtract(fromAcross));
+        trianglesRef.add(to.add(toAcross));
+        trianglesRef.add(from.add(fromAcross));
     }
 
     /**
     Adds the numbers of the two vertices of a frame, each one beyond its end of the highest line of the frame, or nothing
     for an end that is out of the view.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
-    @param camera the camera that shows the map, with its vectors updated
-    @param measurer the measurer of the texts of the adapter
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param measurerRef the measurer of the texts of the adapter
     */
-    public static void paintLabels(Gizmo2DDrawList out, DoomMapLineFrame frame, Camera camera,
-                                   InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `cameraRef`, `measurerRef`: valid during the call.
+    public static void paintLabels(Gizmo2DDrawList outRef, DoomMapLineFrame frame, Camera cameraRef,
+                                   InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final DoomMapVertexColumn start = frame.getStart();
         final DoomMapVertexColumn end = frame.getEnd();
-        final Vector3Dd startPixel = camera.projectPoint(pointOf(start, start.getHighest()));
-        final Vector3Dd endPixel = camera.projectPoint(pointOf(end, end.getHighest()));
+        final Vector3Dd startPixel = cameraRef.projectPoint(pointOf(start, start.getHighest()));
+        final Vector3Dd endPixel = cameraRef.projectPoint(pointOf(end, end.getHighest()));
         Vector3Dd outwards = new Vector3Dd(0.0, 0.0, 0.0);
 
         if ( startPixel != null && endPixel != null && endPixel.subtract(startPixel).length() > 0.0 ) {
             outwards = endPixel.subtract(startPixel).normalized();
         }
         if ( startPixel != null ) {
-            addLabel(out, start.getIndex(), startPixel, outwards.multiply(-1.0), measurer);
+            addLabel(outRef, start.getIndex(), startPixel, outwards.multiply(-1.0), measurerRef);
         }
         if ( endPixel != null ) {
-            addLabel(out, end.getIndex(), endPixel, outwards, measurer);
+            addLabel(outRef, end.getIndex(), endPixel, outwards, measurerRef);
         }
     }
 
     /**
     Without a direction the number goes over the end
     */
-    private static void addLabel(Gizmo2DDrawList out, int vertex, Vector3Dd pixel, Vector3Dd outwards,
-                                 InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    private static void addLabel(Gizmo2DDrawList outRef, int vertex, Vector3Dd pixel, Vector3Dd outwards,
+                                 InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final String text = Integer.toString(vertex);
         final Vector3Dd direction = outwards.length() > 0.0 ? outwards : new Vector3Dd(0.0, -1.0, 0.0);
         final double distance = LABEL_GAP +
-            Math.abs(direction.x()) * measurer.getTextWidth(text, FONT_SIZE) / 2.0 +
-            Math.abs(direction.y()) * measurer.getTextHeight(FONT_SIZE) / 2.0;
-        out.addOverlayLabel(pixel.x() + distance * direction.x(), pixel.y() + distance * direction.y(), text, YELLOW,
+            Math.abs(direction.x()) * measurerRef.getTextWidth(text, FONT_SIZE) / 2.0 +
+            Math.abs(direction.y()) * measurerRef.getTextHeight(FONT_SIZE) / 2.0;
+        outRef.addOverlayLabel(pixel.x() + distance * direction.x(), pixel.y() + distance * direction.y(), text, YELLOW,
             FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 }

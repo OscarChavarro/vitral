@@ -42,6 +42,8 @@ public class MonitoredPersistenceElement implements PersistenceElement
         void run() throws IOException;
     }
 
+    /// OWN: `label`: made when the label starts; released when it ends, together with this entry.
+    /// BORROW: `inner`: label owned by the wrapped element; valid until its `endLabel`.
     private record OpenLabel(PersistenceLabel label, PersistenceLabel inner,
         long start)
     {
@@ -50,8 +52,12 @@ public class MonitoredPersistenceElement implements PersistenceElement
     private static final StackWalker WALKER =
         StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
 
-    private final PersistenceElement inner;
-    private final PersistenceEventSink sink;
+    /// BORROW: wrapped element of the caller; must outlive this monitor, which closes it.
+    private final PersistenceElement innerRef;
+    /// BORROW: sink of the caller; must outlive this monitor.
+    private final PersistenceEventSink sinkRef;
+    /// OWN: top of the stack of open labels; its entries and their labels released in `endLabel`,
+    /// in `close`, or with this object.
     private final Deque<OpenLabel> openLabels = new ArrayDeque<>();
     private long currentPosition;
     private long nextSequence;
@@ -61,20 +67,23 @@ public class MonitoredPersistenceElement implements PersistenceElement
     private boolean positionQueryCapture;
 
     /**
-    @param inner the element whose operations are reported; the count of
+    @param innerRef the element whose operations are reported; the count of
     positions starts at its position when it is seekable, and at 0 otherwise
     */
-    public MonitoredPersistenceElement(PersistenceElement inner,
-        PersistenceEventSink sink) throws IOException
+    /// BORROW: `innerRef`: element of the caller; must outlive this monitor, which closes it.
+    /// BORROW: `sinkRef`: sink of the caller; must outlive this monitor.
+    public MonitoredPersistenceElement(PersistenceElement innerRef,
+        PersistenceEventSink sinkRef) throws IOException
     {
-        this.inner = inner;
-        this.sink = sink;
-        currentPosition = inner.isSeekable() ? inner.position() : 0;
+        this.innerRef = innerRef;
+        this.sinkRef = sinkRef;
+        currentPosition = innerRef.isSeekable() ? innerRef.position() : 0;
     }
 
+    /// BORROW (return): the wrapped element, of the caller of the constructor.
     public PersistenceElement getInner()
     {
-        return inner;
+        return innerRef;
     }
 
     /** Whether events give the values read and written. On by default. */
@@ -151,7 +160,7 @@ public class MonitoredPersistenceElement implements PersistenceElement
         long offset, long length, long targetOffset, String value,
         PersistenceCallSite site, String error)
     {
-        sink.accept(new PersistenceEvent(nextSequence++, operation, dataType,
+        sinkRef.accept(new PersistenceEvent(nextSequence++, operation, dataType,
             byteOrder, offset, length, targetOffset, value, -1,
             parentLabelId(), null, null, site, error));
     }
@@ -159,7 +168,7 @@ public class MonitoredPersistenceElement implements PersistenceElement
     private long innerPosition(long estimate)
     {
         try {
-            return inner.position();
+            return innerRef.position();
         }
         catch ( IOException e ) {
             return estimate;
@@ -232,7 +241,7 @@ public class MonitoredPersistenceElement implements PersistenceElement
     @Override
     public boolean isSeekable()
     {
-        return inner.isSeekable();
+        return innerRef.isSeekable();
     }
 
     @Override
@@ -252,7 +261,7 @@ public class MonitoredPersistenceElement implements PersistenceElement
         PersistenceCallSite site = callSite();
 
         try {
-            inner.seek(position);
+            innerRef.seek(position);
         }
         catch ( IOException | RuntimeException e ) {
             reportFailure(PersistenceDataType.NONE, NA, start, site, e);
@@ -270,7 +279,7 @@ public class MonitoredPersistenceElement implements PersistenceElement
         PersistenceCallSite site = callSite();
 
         try {
-            inner.skip(count);
+            innerRef.skip(count);
         }
         catch ( IOException | RuntimeException e ) {
             reportFailure(PersistenceDataType.NONE, NA, start, site, e);
@@ -284,7 +293,7 @@ public class MonitoredPersistenceElement implements PersistenceElement
     @Override
     public long length() throws IOException
     {
-        return inner.length();
+        return innerRef.length();
     }
 
     //= Reads ================================================================
@@ -292,111 +301,112 @@ public class MonitoredPersistenceElement implements PersistenceElement
     @Override
     public int readInt8() throws IOException
     {
-        return read(PersistenceDataType.INT8, NA, 1, inner::readInt8);
+        return read(PersistenceDataType.INT8, NA, 1, innerRef::readInt8);
     }
 
     @Override
     public int readUInt8() throws IOException
     {
-        return read(PersistenceDataType.UINT8, NA, 1, inner::readUInt8);
+        return read(PersistenceDataType.UINT8, NA, 1, innerRef::readUInt8);
     }
 
     @Override
     public int readInt16LE() throws IOException
     {
-        return read(PersistenceDataType.INT16, LE, 2, inner::readInt16LE);
+        return read(PersistenceDataType.INT16, LE, 2, innerRef::readInt16LE);
     }
 
     @Override
     public int readInt16BE() throws IOException
     {
-        return read(PersistenceDataType.INT16, BE, 2, inner::readInt16BE);
+        return read(PersistenceDataType.INT16, BE, 2, innerRef::readInt16BE);
     }
 
     @Override
     public int readUInt16LE() throws IOException
     {
-        return read(PersistenceDataType.UINT16, LE, 2, inner::readUInt16LE);
+        return read(PersistenceDataType.UINT16, LE, 2, innerRef::readUInt16LE);
     }
 
     @Override
     public int readUInt16BE() throws IOException
     {
-        return read(PersistenceDataType.UINT16, BE, 2, inner::readUInt16BE);
+        return read(PersistenceDataType.UINT16, BE, 2, innerRef::readUInt16BE);
     }
 
     @Override
     public int readInt32LE() throws IOException
     {
-        return read(PersistenceDataType.INT32, LE, 4, inner::readInt32LE);
+        return read(PersistenceDataType.INT32, LE, 4, innerRef::readInt32LE);
     }
 
     @Override
     public int readInt32BE() throws IOException
     {
-        return read(PersistenceDataType.INT32, BE, 4, inner::readInt32BE);
+        return read(PersistenceDataType.INT32, BE, 4, innerRef::readInt32BE);
     }
 
     @Override
     public long readUInt32LE() throws IOException
     {
-        return read(PersistenceDataType.UINT32, LE, 4, inner::readUInt32LE);
+        return read(PersistenceDataType.UINT32, LE, 4, innerRef::readUInt32LE);
     }
 
     @Override
     public long readUInt32BE() throws IOException
     {
-        return read(PersistenceDataType.UINT32, BE, 4, inner::readUInt32BE);
+        return read(PersistenceDataType.UINT32, BE, 4, innerRef::readUInt32BE);
     }
 
     @Override
     public long readInt64LE() throws IOException
     {
-        return read(PersistenceDataType.INT64, LE, 8, inner::readInt64LE);
+        return read(PersistenceDataType.INT64, LE, 8, innerRef::readInt64LE);
     }
 
     @Override
     public long readInt64BE() throws IOException
     {
-        return read(PersistenceDataType.INT64, BE, 8, inner::readInt64BE);
+        return read(PersistenceDataType.INT64, BE, 8, innerRef::readInt64BE);
     }
 
     @Override
     public float readFloat32LE() throws IOException
     {
-        return read(PersistenceDataType.FLOAT32, LE, 4, inner::readFloat32LE);
+        return read(PersistenceDataType.FLOAT32, LE, 4, innerRef::readFloat32LE);
     }
 
     @Override
     public float readFloat32BE() throws IOException
     {
-        return read(PersistenceDataType.FLOAT32, BE, 4, inner::readFloat32BE);
+        return read(PersistenceDataType.FLOAT32, BE, 4, innerRef::readFloat32BE);
     }
 
     @Override
     public double readFloat64LE() throws IOException
     {
-        return read(PersistenceDataType.FLOAT64, LE, 8, inner::readFloat64LE);
+        return read(PersistenceDataType.FLOAT64, LE, 8, innerRef::readFloat64LE);
     }
 
     @Override
     public double readFloat64BE() throws IOException
     {
-        return read(PersistenceDataType.FLOAT64, BE, 8, inner::readFloat64BE);
+        return read(PersistenceDataType.FLOAT64, BE, 8, innerRef::readFloat64BE);
     }
 
     @Override
     public boolean readBoolean() throws IOException
     {
-        return read(PersistenceDataType.BOOLEAN, NA, 1, inner::readBoolean);
+        return read(PersistenceDataType.BOOLEAN, NA, 1, innerRef::readBoolean);
     }
 
+    /// BORROW: `bufferRef`: valid during the call.
     @Override
-    public void readBytes(byte[] buffer, int offset, int length)
+    public void readBytes(byte[] bufferRef, int offset, int length)
         throws IOException
     {
         read(PersistenceDataType.BYTES, NA, length, () -> {
-            inner.readBytes(buffer, offset, length);
+            innerRef.readBytes(bufferRef, offset, length);
             return null;
         });
     }
@@ -405,42 +415,43 @@ public class MonitoredPersistenceElement implements PersistenceElement
     public String readFixedSizeAsciiString(int size) throws IOException
     {
         return read(PersistenceDataType.FIXED_ASCII_STRING, NA,
-            Math.max(size, 0), () -> inner.readFixedSizeAsciiString(size));
+            Math.max(size, 0), () -> innerRef.readFixedSizeAsciiString(size));
     }
 
     @Override
     public String readAsciiString() throws IOException
     {
         return read(PersistenceDataType.ASCII_STRING, NA, -1,
-            inner::readAsciiString);
+            innerRef::readAsciiString);
     }
 
     @Override
     public String readUtf8String() throws IOException
     {
         return read(PersistenceDataType.UTF8_STRING, NA, -1,
-            inner::readUtf8String);
+            innerRef::readUtf8String);
     }
 
     @Override
     public String readAsciiLine() throws IOException
     {
         return read(PersistenceDataType.ASCII_LINE, NA, -1,
-            inner::readAsciiLine);
+            innerRef::readAsciiLine);
     }
 
     @Override
     public String readUtf8Line() throws IOException
     {
         return read(PersistenceDataType.UTF8_LINE, NA, -1,
-            inner::readUtf8Line);
+            innerRef::readUtf8Line);
     }
 
+    /// BORROW: `separatorsRef`: valid during the call.
     @Override
-    public String readAsciiToken(byte[] separators) throws IOException
+    public String readAsciiToken(byte[] separatorsRef) throws IOException
     {
         return read(PersistenceDataType.ASCII_TOKEN, NA, -1,
-            () -> inner.readAsciiToken(separators));
+            () -> innerRef.readAsciiToken(separatorsRef));
     }
 
     //= Writes ===============================================================
@@ -449,92 +460,93 @@ public class MonitoredPersistenceElement implements PersistenceElement
     public void writeInt8(int value) throws IOException
     {
         write(PersistenceDataType.INT8, NA, 1, value,
-            () -> inner.writeInt8(value));
+            () -> innerRef.writeInt8(value));
     }
 
     @Override
     public void writeInt16LE(int value) throws IOException
     {
         write(PersistenceDataType.INT16, LE, 2, value,
-            () -> inner.writeInt16LE(value));
+            () -> innerRef.writeInt16LE(value));
     }
 
     @Override
     public void writeInt16BE(int value) throws IOException
     {
         write(PersistenceDataType.INT16, BE, 2, value,
-            () -> inner.writeInt16BE(value));
+            () -> innerRef.writeInt16BE(value));
     }
 
     @Override
     public void writeInt32LE(int value) throws IOException
     {
         write(PersistenceDataType.INT32, LE, 4, value,
-            () -> inner.writeInt32LE(value));
+            () -> innerRef.writeInt32LE(value));
     }
 
     @Override
     public void writeInt32BE(int value) throws IOException
     {
         write(PersistenceDataType.INT32, BE, 4, value,
-            () -> inner.writeInt32BE(value));
+            () -> innerRef.writeInt32BE(value));
     }
 
     @Override
     public void writeInt64LE(long value) throws IOException
     {
         write(PersistenceDataType.INT64, LE, 8, value,
-            () -> inner.writeInt64LE(value));
+            () -> innerRef.writeInt64LE(value));
     }
 
     @Override
     public void writeInt64BE(long value) throws IOException
     {
         write(PersistenceDataType.INT64, BE, 8, value,
-            () -> inner.writeInt64BE(value));
+            () -> innerRef.writeInt64BE(value));
     }
 
     @Override
     public void writeFloat32LE(float value) throws IOException
     {
         write(PersistenceDataType.FLOAT32, LE, 4, value,
-            () -> inner.writeFloat32LE(value));
+            () -> innerRef.writeFloat32LE(value));
     }
 
     @Override
     public void writeFloat32BE(float value) throws IOException
     {
         write(PersistenceDataType.FLOAT32, BE, 4, value,
-            () -> inner.writeFloat32BE(value));
+            () -> innerRef.writeFloat32BE(value));
     }
 
     @Override
     public void writeFloat64LE(double value) throws IOException
     {
         write(PersistenceDataType.FLOAT64, LE, 8, value,
-            () -> inner.writeFloat64LE(value));
+            () -> innerRef.writeFloat64LE(value));
     }
 
     @Override
     public void writeFloat64BE(double value) throws IOException
     {
         write(PersistenceDataType.FLOAT64, BE, 8, value,
-            () -> inner.writeFloat64BE(value));
+            () -> innerRef.writeFloat64BE(value));
     }
 
     @Override
     public void writeBoolean(boolean value) throws IOException
     {
         write(PersistenceDataType.BOOLEAN, NA, 1, value,
-            () -> inner.writeBoolean(value));
+            () -> innerRef.writeBoolean(value));
     }
 
+    /// BORROW: `bufferRef`: valid during the call.
     @Override
-    public void writeBytes(byte[] buffer, int offset, int length)
+    public void writeBytes(byte[] bufferRef, int offset, int length)
         throws IOException
     {
         write(PersistenceDataType.BYTES, NA, length, null,
-            () -> inner.writeBytes(buffer, offset, length));
+            () -> innerRef.writeBytes(bufferRef, offset, length));
     }
 
     /** The bytes of a text and its end mark. */
@@ -548,62 +560,66 @@ public class MonitoredPersistenceElement implements PersistenceElement
     public void writeAsciiString(String text) throws IOException
     {
         write(PersistenceDataType.ASCII_STRING, NA, encodedWidth(text), text,
-            () -> inner.writeAsciiString(text));
+            () -> innerRef.writeAsciiString(text));
     }
 
     @Override
     public void writeUtf8String(String text) throws IOException
     {
         write(PersistenceDataType.UTF8_STRING, NA, encodedWidth(text), text,
-            () -> inner.writeUtf8String(text));
+            () -> innerRef.writeUtf8String(text));
     }
 
     @Override
     public void writeAsciiLine(String text) throws IOException
     {
         write(PersistenceDataType.ASCII_LINE, NA, encodedWidth(text), text,
-            () -> inner.writeAsciiLine(text));
+            () -> innerRef.writeAsciiLine(text));
     }
 
     @Override
     public void writeUtf8Line(String text) throws IOException
     {
         write(PersistenceDataType.UTF8_LINE, NA, encodedWidth(text), text,
-            () -> inner.writeUtf8Line(text));
+            () -> innerRef.writeUtf8Line(text));
     }
 
     @Override
     public void flush() throws IOException
     {
-        inner.flush();
+        innerRef.flush();
     }
 
     //= Labels ===============================================================
 
+    /// BORROW (return): label owned by this element, or the shared `NONE`; valid until `endLabel`.
     @Override
     public PersistenceLabel startLabel(String typeName, String name)
     {
+        /// OWN: handed to `label`, returned to the caller.
         PersistenceLabel label = new PersistenceLabel(this, nextLabelId++,
             typeName, name);
 
-        sink.accept(new PersistenceEvent(nextSequence++,
+        sinkRef.accept(new PersistenceEvent(nextSequence++,
             PersistenceOperation.LABEL_START, PersistenceDataType.NONE, NA,
             currentPosition, 0, -1, null, label.getId(), parentLabelId(),
             typeName, name, callSite(), null));
         openLabels.push(new OpenLabel(label,
-            inner.startLabel(typeName, name), currentPosition));
+            innerRef.startLabel(typeName, name), currentPosition));
         return label;
     }
 
-    private void reportLabelEnd(OpenLabel open, String error)
+    /// BORROW: `openRef`: valid during the call.
+    private void reportLabelEnd(OpenLabel openRef, String error)
     {
-        PersistenceLabel label = open.label();
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = openRef.label();
 
-        sink.accept(new PersistenceEvent(nextSequence++,
+        sinkRef.accept(new PersistenceEvent(nextSequence++,
             PersistenceOperation.LABEL_END, PersistenceDataType.NONE, NA,
-            open.start(), currentPosition - open.start(), -1, label.getText(),
-            label.getId(), parentLabelId(), label.getTypeName(),
-            label.getName(), null, error));
+            openRef.start(), currentPosition - openRef.start(), -1, labelRef.getText(),
+            labelRef.getId(), parentLabelId(), labelRef.getTypeName(),
+            labelRef.getName(), null, error));
     }
 
     /**
@@ -612,19 +628,22 @@ public class MonitoredPersistenceElement implements PersistenceElement
     The `LABEL_END` event gives the range of the whole label, and its text
     as the value.
     */
+    /// BORROW: `labelRef`: valid during the call.
     @Override
-    public void endLabel(PersistenceLabel label)
+    public void endLabel(PersistenceLabel labelRef)
     {
         boolean open = openLabels.stream()
-            .anyMatch(o -> o.label() == label);
+            .anyMatch(o -> o.label() == labelRef);
         if ( !open ) {
             return;
         }
         while ( true ) {
+            /// OWN: entry taken out of the stack `openLabels`; released in this loop with its
+            /// label.
             OpenLabel top = openLabels.pop();
-            if ( top.label() == label ) {
+            if ( top.label() == labelRef ) {
                 reportLabelEnd(top, null);
-                inner.endLabel(top.inner());
+                innerRef.endLabel(top.inner());
                 return;
             }
             reportLabelEnd(top, IMPLICITLY_CLOSED);
@@ -638,12 +657,14 @@ public class MonitoredPersistenceElement implements PersistenceElement
         PersistenceCallSite site = callSite();
 
         while ( !openLabels.isEmpty() ) {
+            /// OWN: entry taken out of the stack `openLabels`; released in this loop with its
+            /// label.
             OpenLabel top = openLabels.pop();
             reportLabelEnd(top, IMPLICITLY_CLOSED);
-            inner.endLabel(top.inner());
+            innerRef.endLabel(top.inner());
         }
         try {
-            inner.close();
+            innerRef.close();
         }
         catch ( IOException | RuntimeException e ) {
             reportFailure(PersistenceDataType.NONE, NA, start, site, e);

@@ -34,6 +34,7 @@ public class CircularArrayList<E> extends FundamentalEntity
 
     private static final int NO_WINDOW = -1;
 
+    /// OWN: part of this object; released with it, or in `CircularArrayList.insertAt`.
     private Object[] elements;
     private int currentSize;
     /// Index of the cursor, or NO_WINDOW.
@@ -87,9 +88,10 @@ public class CircularArrayList<E> extends FundamentalEntity
         int i;
 
         if ( e instanceof ArrayLinkable ) {
-            ArrayLinkable handle = (ArrayLinkable)e;
-            int index = handle.getListIndex();
-            if ( handle.getListOwner() == this && index >= 0 &&
+            /// BORROW: the given element seen as its handle, or null; valid in this method.
+            ArrayLinkable handleRef = (ArrayLinkable)e;
+            int index = handleRef.getListIndex();
+            if ( handleRef.getListOwner() == this && index >= 0 &&
                  index < currentSize && elements[index] == e ) {
                 return index;
             }

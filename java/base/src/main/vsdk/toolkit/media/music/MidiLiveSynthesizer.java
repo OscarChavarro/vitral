@@ -81,12 +81,13 @@ public class MidiLiveSynthesizer implements MidiLiveEngine, SoundSource
         }
     }
 
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public synchronized void fill(short[] samples, int frames)
+    public synchronized void fill(short[] samplesRef, int frames)
     {
-        synthesizer.render(samples, 0, frames);
+        synthesizer.render(samplesRef, 0, frames);
         for ( int i = 0; i < frames; i++ ) {
-            wave[nextFrame] = (samples[2 * i] + samples[2 * i + 1]) / 65536.0;
+            wave[nextFrame] = (samplesRef[2 * i] + samplesRef[2 * i + 1]) / 65536.0;
             nextFrame = (nextFrame + 1) % WAVE_FRAMES;
         }
     }
@@ -97,12 +98,13 @@ public class MidiLiveSynthesizer implements MidiLiveEngine, SoundSource
         return true;
     }
 
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public synchronized void readWave(double[] samples)
+    public synchronized void readWave(double[] samplesRef)
     {
-        for ( int i = 0; i < samples.length; i++ ) {
-            final int age = samples.length - i;
-            samples[i] = age > WAVE_FRAMES ? 0.0 : wave[(nextFrame + WAVE_FRAMES - age) % WAVE_FRAMES];
+        for ( int i = 0; i < samplesRef.length; i++ ) {
+            final int age = samplesRef.length - i;
+            samplesRef[i] = age > WAVE_FRAMES ? 0.0 : wave[(nextFrame + WAVE_FRAMES - age) % WAVE_FRAMES];
         }
     }
 

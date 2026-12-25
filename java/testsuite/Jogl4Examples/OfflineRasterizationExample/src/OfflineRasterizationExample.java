@@ -194,9 +194,9 @@ public class OfflineRasterizationExample
                 reference.getPixelRgb(x, y, expected);
                 image.getPixelRgb(x, y, actual);
                 int[] differences = {
-                    Byte.toUnsignedInt(expected.r) - Byte.toUnsignedInt(actual.r),
-                    Byte.toUnsignedInt(expected.g) - Byte.toUnsignedInt(actual.g),
-                    Byte.toUnsignedInt(expected.b) - Byte.toUnsignedInt(actual.b)
+                    Byte.toUnsignedInt(expected.getR()) - Byte.toUnsignedInt(actual.getR()),
+                    Byte.toUnsignedInt(expected.getG()) - Byte.toUnsignedInt(actual.getG()),
+                    Byte.toUnsignedInt(expected.getB()) - Byte.toUnsignedInt(actual.getB())
                 };
                 boolean different = false;
                 for ( int i = 0; i < 3; i++ ) {

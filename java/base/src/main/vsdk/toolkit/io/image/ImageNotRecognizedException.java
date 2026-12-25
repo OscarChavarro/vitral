@@ -12,7 +12,7 @@ public class ImageNotRecognizedException extends VSDKException
 {
     @Serial private static final long serialVersionUID = 20060502L;
 
-    File image;
+    private File image;
 
     /**
     Constructs an Image exception with a message and the image file that

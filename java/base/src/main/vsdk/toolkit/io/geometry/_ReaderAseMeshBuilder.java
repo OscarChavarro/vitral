@@ -25,13 +25,23 @@ final class _ReaderAseMeshBuilder
 
     private static final class Face
     {
-        final int[] vertices;
-        final int material;
+        private final int[] vertices;
+        private final int material;
 
         Face(int[] vertices, int material)
         {
             this.vertices = vertices;
             this.material = material;
+        }
+
+        int[] getVertices()
+        {
+            return vertices;
+        }
+
+        int getMaterial()
+        {
+            return material;
         }
     }
 
@@ -53,6 +63,7 @@ final class _ReaderAseMeshBuilder
 
     void addFace(int a, int b, int c, int[] groups, int material)
     {
+        /// OWN: handed to the list of each of its smoothing groups.
         Face face = new Face(new int[] {a, b, c}, material);
 
         for ( int group : groups ) {
@@ -62,8 +73,10 @@ final class _ReaderAseMeshBuilder
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     TriangleMeshGroup build()
     {
+        /// OWN: returned to the caller.
         TriangleMeshGroup meshes = new TriangleMeshGroup();
 
         for ( ArrayList<Face> faces : smoothingGroups.values() ) {
@@ -73,6 +86,7 @@ final class _ReaderAseMeshBuilder
     }
 
     /** Faces with a vertex that does not exist are left out. */
+    /// OWN (return): new object; the caller holds it.
     private TriangleMesh buildMesh(ArrayList<Face> faces)
     {
         ArrayList<Face> valid = new ArrayList<Face>();
@@ -80,22 +94,25 @@ final class _ReaderAseMeshBuilder
         int count = 0;
         int i;
 
-        for ( Face face : faces ) {
-            if ( exist(face.vertices) ) {
-                valid.add(face);
+        /// BORROW: element of `faces`; valid in this loop.
+        for ( Face faceRef : faces ) {
+            if ( exist(faceRef.getVertices()) ) {
+                valid.add(faceRef);
             }
         }
-        valid.sort(Comparator.comparingInt(face -> face.material));
+        valid.sort(Comparator.comparingInt(face -> face.getMaterial()));
 
         Arrays.fill(newIndex, -1);
-        for ( Face face : valid ) {
-            for ( int vertex : face.vertices ) {
+        /// BORROW: element of `valid`; valid in this loop.
+        for ( Face faceRef : valid ) {
+            for ( int vertex : faceRef.getVertices() ) {
                 if ( newIndex[vertex] < 0 ) {
                     newIndex[vertex] = count++;
                 }
             }
         }
 
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         mesh.initVertexPositionsArray(count);
         double[] meshPositions = mesh.getVertexPositions();
@@ -111,7 +128,7 @@ final class _ReaderAseMeshBuilder
         mesh.initTriangleArrays(valid.size());
         int[] triangles = mesh.getTriangleIndexes();
         for ( i = 0; i < valid.size(); i++ ) {
-            int[] vertices = valid.get(i).vertices;
+            int[] vertices = valid.get(i).getVertices();
             triangles[3 * i] = newIndex[vertices[0]];
             triangles[3 * i + 1] = newIndex[vertices[1]];
             triangles[3 * i + 2] = newIndex[vertices[2]];

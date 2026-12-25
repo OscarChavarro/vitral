@@ -12,15 +12,17 @@ and height values are extents, not a local coordinate system.
 */
 public class RasterTileArea
 {
-    private final Image image;
+    /// BORROW: image of the caller; must outlive this object.
+    private final Image imageRef;
     private final int startX;
     private final int startY;
     private final int width;
     private final int height;
 
-    public RasterTileArea(Image image, int startX, int startY, int width, int height)
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner).
+    public RasterTileArea(Image imageRef, int startX, int startY, int width, int height)
     {
-        if ( image == null ) {
+        if ( imageRef == null ) {
             throw new IllegalArgumentException("image can not be null");
         }
         if ( startX < 0 || startY < 0 ) {
@@ -29,21 +31,22 @@ public class RasterTileArea
         if ( width <= 0 || height <= 0 ) {
             throw new IllegalArgumentException("tile size must be > 0");
         }
-        if ( startX + width > image.getXSize() || startY + height > image.getYSize() ) {
+        if ( startX + width > imageRef.getXSize() || startY + height > imageRef.getYSize() ) {
             throw new IllegalArgumentException(
                 "tile bounds must be inside target image");
         }
 
-        this.image = image;
+        this.imageRef = imageRef;
         this.startX = startX;
         this.startY = startY;
         this.width = width;
         this.height = height;
     }
 
+    /// BORROW (return): attribute `imageRef`.
     public Image getImage()
     {
-        return image;
+        return imageRef;
     }
 
     public int getStartX()

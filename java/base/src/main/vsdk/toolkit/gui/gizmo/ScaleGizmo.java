@@ -113,7 +113,8 @@ public class ScaleGizmo extends Gizmo {
     private static final double BAND_OUTER_REACH = 0.73;
 
     private Matrix4x4d transformationMatrix;
-    private Camera camera;
+    /// BORROW: camera of the caller; must outlive this gizmo or be replaced before.
+    private Camera cameraRef;
 
     /// Scale factors shown (and edited) by the gizmo; kept apart from `transformationMatrix`,
     /// which only carries the orientation and position of its frame
@@ -130,11 +131,14 @@ public class ScaleGizmo extends Gizmo {
     /// Geometric model based in primitive instancing: primitive concretions.
     /// The two-axis bands and the uniform handle are flat polygons instead
     /// (see `buildBandQuad`, `buildUniformTriangles`)
+    /// OWN: part of this object; released with it.
     private final Cone shaftModel;
+    /// OWN: part of this object; released with it.
     private final Box tipModel;
 
     /// Geometric model based in primitive instancing: primitive instances,
     /// always of size 6, in the order given by the `*_ELEMENT` constants
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<SimpleBody> elements;
 
     private final ColorRgb[] axisColors;
@@ -145,10 +149,11 @@ public class ScaleGizmo extends Gizmo {
     private int volatileSelection;
 
     /**
-    @param cam camera the gizmo is seen from, or null if it is not known yet
+    @param camRef camera the gizmo is seen from, or null if it is not known yet
     (see `setCamera`)
     */
-    public ScaleGizmo(Camera cam)
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner).
+    public ScaleGizmo(Camera camRef)
     {
         transformationMatrix = new Matrix4x4d();
         scale = new Vector3Dd(1, 1, 1);
@@ -159,6 +164,7 @@ public class ScaleGizmo extends Gizmo {
         persistentSelection = NULL_GROUP;
         volatileSelection = NULL_GROUP;
 
+        /// OWN: used only in this method; released at its end.
         ReferenceFrameGizmo axisColorSource = new ReferenceFrameGizmo();
 
         axisColors = new ColorRgb[AXIS_COUNT];
@@ -178,7 +184,7 @@ public class ScaleGizmo extends Gizmo {
             elements.add(new SimpleBody());
         }
 
-        setCamera(cam);
+        setCamera(camRef);
     }
 
     /**
@@ -192,14 +198,16 @@ public class ScaleGizmo extends Gizmo {
 
     //= Camera and size =====================================================
 
-    public final void setCamera(Camera cam)
+    /// BORROW: `camRef`: kept in attribute `cameraRef` (see its owner).
+    public final void setCamera(Camera camRef)
     {
-        camera = cam;
+        cameraRef = camRef;
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
     public int getApparentSizeInPixels()
@@ -260,15 +268,16 @@ public class ScaleGizmo extends Gizmo {
     scaler. The new size is used the next time the geometry state is updated
     (see `setTransformationMatrix`, `updateGeometryState`).
 
-    @param scaler scaler informed of the resolution of the screen
+    @param scalerRef scaler informed of the resolution of the screen
     */
-    public void applyScale(ViewportElementScaler scaler)
+    /// BORROW: `scalerRef`: valid during the call.
+    public void applyScale(ViewportElementScaler scalerRef)
     {
-        if ( scaler == null ) {
+        if ( scalerRef == null ) {
             return;
         }
-        setApparentSizeInPixels(scaler.scaleSize(baseApparentSizeInPixels));
-        setLineWidth(scaler.scaleLength(DEFAULT_LINE_WIDTH));
+        setApparentSizeInPixels(scalerRef.scaleSize(baseApparentSizeInPixels));
+        setLineWidth(scalerRef.scaleLength(DEFAULT_LINE_WIDTH));
     }
 
     /**
@@ -352,15 +361,15 @@ public class ScaleGizmo extends Gizmo {
 
     private void updateScale()
     {
-        if ( camera == null || transformationMatrix == null ) {
+        if ( cameraRef == null || transformationMatrix == null ) {
             return;
         }
-        camera.updateVectors();
+        cameraRef.updateVectors();
 
         Vector3Dd p = getPosition();
-        Vector3Dd right = camera.getLeft().multiply(-1).normalized();
-        Vector3Dd a = camera.projectPointUsingRayMethod(p);
-        Vector3Dd b = camera.projectPointUsingRayMethod(p.add(right));
+        Vector3Dd right = cameraRef.getLeft().multiply(-1).normalized();
+        Vector3Dd a = cameraRef.projectPointUsingRayMethod(p);
+        Vector3Dd b = cameraRef.projectPointUsingRayMethod(p.add(right));
 
         if ( a != null && b != null ) {
             double factor = Vector3Dd.distance(a, b);
@@ -520,16 +529,17 @@ public class ScaleGizmo extends Gizmo {
     }
 
     /**
-    Adds the two halves of an edge that goes from the axis `axes[0]` to the
-    axis `axes[1]`, each one with the color of the axis it ends at (or yellow
+    Adds the two halves of an edge that goes from the axis `axesRef[0]` to the
+    axis `axesRef[1]`, each one with the color of the axis it ends at (or yellow
     if the handle is highlighted).
     */
+    /// BORROW: `axesRef`: valid during the call.
     private void addContourEdge(ArrayList<ContourSegment> segments,
-                                Vector3Dd a, Vector3Dd b, int[] axes, boolean highlighted)
+                                Vector3Dd a, Vector3Dd b, int[] axesRef, boolean highlighted)
     {
         Vector3Dd middle = a.add(b).multiply(0.5);
-        ColorRgb colorA = highlighted ? InputGizmo.HIGHLIGHT_COLOR : axisColors[axes[0]];
-        ColorRgb colorB = highlighted ? InputGizmo.HIGHLIGHT_COLOR : axisColors[axes[1]];
+        ColorRgb colorA = highlighted ? InputGizmo.HIGHLIGHT_COLOR : axisColors[axesRef[0]];
+        ColorRgb colorB = highlighted ? InputGizmo.HIGHLIGHT_COLOR : axisColors[axesRef[1]];
 
         segments.add(new ContourSegment(a, middle, colorA));
         segments.add(new ContourSegment(middle, b, colorB));
@@ -551,9 +561,11 @@ public class ScaleGizmo extends Gizmo {
         int nearestGroup = NULL_GROUP;
         int index = 1;
 
-        for ( SimpleBody element : elements ) {
-            Ray hit = element.getGeometry() != null ?
-                element.doIntersectionFirstHit(ray.withT(Double.MAX_VALUE)) : null;
+        /// BORROW: element of `elements`; valid in this method.
+        for ( SimpleBody elementRef : elements ) {
+            /// OWN: used only in this method; released at its end.
+            Ray hit = elementRef.getGeometry() != null ?
+                elementRef.doIntersectionFirstHit(ray.withT(Double.MAX_VALUE)) : null;
 
             if ( hit != null && hit.getT() < nearestDistance ) {
                 nearestDistance = hit.getT();
@@ -746,21 +758,23 @@ public class ScaleGizmo extends Gizmo {
             Matrix4x4d eleR = R.multiply(axisTilt(axis));
             Matrix4x4d eleRi = new Matrix4x4d(eleR).invert();
 
-            SimpleBody shaft = elements.get(2*axis);
+            /// BORROW: element of `elements`; valid in this method.
+            SimpleBody shaftRef = elements.get(2*axis);
 
-            shaft.setGeometry(shaftModel);
-            shaft.setMaterial(material);
-            shaft.setRotation(eleR);
-            shaft.setRotationInverse(eleRi);
-            shaft.setPosition(origin);
+            shaftRef.setGeometry(shaftModel);
+            shaftRef.setMaterial(material);
+            shaftRef.setRotation(eleR);
+            shaftRef.setRotationInverse(eleRi);
+            shaftRef.setPosition(origin);
 
-            SimpleBody tip = elements.get(2*axis + 1);
+            /// BORROW: element of `elements`; valid in this method.
+            SimpleBody tipRef = elements.get(2*axis + 1);
 
-            tip.setGeometry(tipModel);
-            tip.setMaterial(material);
-            tip.setRotation(eleR);
-            tip.setRotationInverse(eleRi);
-            tip.setPosition(getTipPosition(axis));
+            tipRef.setGeometry(tipModel);
+            tipRef.setMaterial(material);
+            tipRef.setRotation(eleR);
+            tipRef.setRotationInverse(eleRi);
+            tipRef.setPosition(getTipPosition(axis));
         }
     }
 
@@ -864,6 +878,7 @@ public class ScaleGizmo extends Gizmo {
     @return the input gizmo that shows (and lets the user type) the scale
     factors of this gizmo, updated with its current values
     */
+    /// BORROW (return): attribute `inputGizmo`.
     public InputGizmo getInputGizmo()
     {
         inputGizmo.setValue(0, scale.x());

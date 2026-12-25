@@ -9,9 +9,11 @@ Sufficient structural equality; unknown or cyclic expressions are rejected.
 */
 public class CsgExpressionEquivalence {
     private static boolean sameView(CsgOperandView a, CsgOperandView b, ArrayList<CsgExpression> pathA, ArrayList<CsgExpression> pathB) {
-    final CsgExpression childA =a.getChildExpression();
-    final CsgExpression childB =b.getChildExpression();
-    if (childA == null || childB == null) return childA == null && childB == null && a.isSameSolid(b) && b.isSameSolid(a);
+    /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+    final CsgExpression childARef =a.getChildExpression();
+    /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+    final CsgExpression childBRef =b.getChildExpression();
+    if (childARef == null || childBRef == null) return childARef == null && childBRef == null && a.isSameSolid(b) && b.isSameSolid(a);
     // Arbitrary application views may add inversion, clipping or other
     // semantics not represented by their child and placement. Only the known
     // shared structural views can be compared by unpacking their children.
@@ -26,13 +28,14 @@ public class CsgExpressionEquivalence {
         b.queryAffinePlacement(forwardB,inverseB)!=AffinePlacementStatus.Valid) return false;
     for (int i=0;i<4;++i) for (int j=0;j<4;++j)
         if (forwardA[0].get(i,j)!=forwardB[0].get(i,j)) return false;
-    return sameExpression(childA,childB,pathA,pathB);
+    return sameExpression(childARef,childBRef,pathA,pathB);
 }
 
     private static boolean collectOperand(CsgOperandView view, CsgOperation operation, ArrayList<CsgExpression> path, ArrayList<CsgOperandView> output) {
-    final CsgExpression child =view.getChildExpression();
+    /// BORROW: result of `CsgOperandView.getChildExpression`; valid in this method.
+    final CsgExpression childRef =view.getChildExpression();
     final boolean knownView=view.getClass()==CsgTree.class || view.getClass()==CsgPlacedExpression.class;
-    if (child == null || !knownView || child.getClass()!=CsgTree.class || child.getOperation()!=operation)
+    if (childRef == null || !knownView || childRef.getClass()!=CsgTree.class || childRef.getOperation()!=operation)
         return output.add(view);
     Matrix4x4d[] forward = {null};
     Matrix4x4d[] inverse = {null};
@@ -41,11 +44,12 @@ public class CsgExpressionEquivalence {
     for (int i=0;i<4;++i) for (int j=0;j<4;++j)
         if (forward[0].get(i,j)!=(i==j ? 1.0 : 0.0)) identity=false;
     if (!identity) return output.add(view);
-    if (path.contains(child) || child.getOperandCount()<=0 || !path.add(child)) return false;
+    if (path.contains(childRef) || childRef.getOperandCount()<=0 || !path.add(childRef)) return false;
     boolean valid=true;
-    for (long i=0;i<child.getOperandCount() && valid;++i) {
-        final CsgOperandView item =child.getOperand(i);
-        valid=item != null && collectOperand(item,operation,path,output);
+    for (long i=0;i<childRef.getOperandCount() && valid;++i) {
+        /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+        final CsgOperandView itemRef =childRef.getOperand(i);
+        valid=itemRef != null && collectOperand(itemRef,operation,path,output);
     }
     path.remove(path.size()-1);
     return valid;
@@ -79,19 +83,23 @@ public class CsgExpressionEquivalence {
     boolean equal=true;
     long start=0;
     if (op==CsgOperation.DIFFERENCE) {
-        final CsgOperandView firstA =a.getOperand(0); final CsgOperandView firstB =b.getOperand(0);
-        equal=firstA != null && firstB != null && sameView(firstA,firstB,pathA,pathB);
+        /// BORROW: `firstARef`, `firstBRef`: result of `CsgExpression.getOperand`; valid in this
+        /// method.
+        final CsgOperandView firstARef =a.getOperand(0); final CsgOperandView firstBRef =b.getOperand(0);
+        equal=firstARef != null && firstBRef != null && sameView(firstARef,firstBRef,pathA,pathB);
         start=1;
     }
     ArrayList<CsgOperandView> itemsA = new ArrayList<CsgOperandView>(), itemsB = new ArrayList<CsgOperandView>();
     final CsgOperation associative=op==CsgOperation.DIFFERENCE ? CsgOperation.UNION : op;
     for (long i=start;equal && i<a.getOperandCount();++i) {
-        final CsgOperandView item =a.getOperand(i);
-        equal=item != null && collectOperand(item,associative,pathA,itemsA);
+        /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+        final CsgOperandView itemRef =a.getOperand(i);
+        equal=itemRef != null && collectOperand(itemRef,associative,pathA,itemsA);
     }
     for (long i=start;equal && i<b.getOperandCount();++i) {
-        final CsgOperandView item =b.getOperand(i);
-        equal=item != null && collectOperand(item,associative,pathB,itemsB);
+        /// BORROW: result of `CsgExpression.getOperand`; valid in this method.
+        final CsgOperandView itemRef =b.getOperand(i);
+        equal=itemRef != null && collectOperand(itemRef,associative,pathB,itemsB);
     }
     if (equal) equal=sameSets(itemsA,itemsB,pathA,pathB);
     pathA.remove(pathA.size()-1); pathB.remove(pathB.size()-1);

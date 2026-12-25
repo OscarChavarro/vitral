@@ -100,30 +100,42 @@ public final class ParallelJacobiSolver {
     }
 
     private final DiscontinuityMeshingConfiguration configuration;
-    private final ArrayList<PatchMesh> meshes;
+    /// BORROW: list of the caller; it and its patch meshes must outlive this solver.
+    private final ArrayList<PatchMesh> meshesRef;
     private final ClusterHierarchy clusters;
     private ArrayList<ClusterLink> clusterLinks;
+    /// OWN: part of this object; released with it, or in `ParallelJacobiSolver.relinkClusterLinks`.
     private ClusterRelinkResult[] clusterRelinkResults;
+    /// OWN: part of this object; released with it, or in `ParallelJacobiSolver.gatherClusterLinks`.
     private int[] clusterGatherHeads;
+    /// OWN: part of this object; released with it, or in `ParallelJacobiSolver.gatherClusterLinks`.
     private int[] clusterGatherNext;
+    /// OWN: part of this object; released with it, or in `ParallelJacobiSolver.gatherClusterLinks`.
     private int[] clusterGatherTasks;
     private int clusterGatherTaskCount;
-    private final GalerkinVisibilityQuery visibilityQuery;
+    /// BORROW: visibility query of the caller; must outlive this solver.
+    private final GalerkinVisibilityQuery visibilityQueryRef;
     private final TriangleCubatureRule receiverRule;
     private final TriangleCubatureRule sourceRule;
     private final int numberOfThreads;
     private final double minimumArea;
     private final double powerErrorThresholdNumerator;
     private final VisibilityClassifier classifier;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<WorkerScratch> scratch; // One per worker
+    /// OWN: part of this object; released with it.
     private final WorkerPool pool;
     private final MemoryGuard memoryGuard;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<SourcePolygon> sources;
+    /// OWN: part of this object; released with it, or in
+    /// `ParallelJacobiSolver.prepareDiscontinuities`.
     private OccluderIndex occluderIndex; // During the location only
     private int currentLevel; // Level whose sources the SOURCE_LEVELS phase looks for
     private final AtomicLong nextMesh;
     private final AtomicLong nextClusterLink;
     private final AtomicLong nextLocalNode;
+    /// OWN: part of this object; released with it, or in `ParallelJacobiSolver.buildLocalPass`.
     private long[] localNodeStart; // Of the LOCAL_SHADE phase: first global node index of each patch, and the total
     private final int[] numberOfElements; // One cell: TriangleSplitter advances it
     private int iterationNumber;
@@ -138,25 +150,28 @@ public final class ParallelJacobiSolver {
     /**
     @param firstElementId id of the first element the solver creates
     */
+    /// BORROW: `inMeshesRef`: kept in attribute `meshesRef` (see its owner).
+    /// BORROW: `geometriesRef`: valid during the call.
+    /// BORROW: `inVisibilityQueryRef`: kept in attribute `visibilityQueryRef` (see its owner).
     public ParallelJacobiSolver(
         DiscontinuityMeshingConfiguration inConfiguration,
-        ArrayList<PatchMesh> inMeshes,
-        GalerkinGeometryTable geometries,
+        ArrayList<PatchMesh> inMeshesRef,
+        GalerkinGeometryTable geometriesRef,
         int clusterRoot,
         ArrayList<PatchMesh> meshesByFace,
-        GalerkinVisibilityQuery inVisibilityQuery,
+        GalerkinVisibilityQuery inVisibilityQueryRef,
         GalerkinRadiometry radiometry,
         int firstElementId) {
         configuration = inConfiguration;
-        meshes = inMeshes;
-        clusters = new ClusterHierarchy(geometries, clusterRoot, meshesByFace);
+        meshesRef = inMeshesRef;
+        clusters = new ClusterHierarchy(geometriesRef, clusterRoot, meshesByFace);
         clusterLinks = new ArrayList<>();
         clusterRelinkResults = null;
         clusterGatherHeads = null;
         clusterGatherNext = null;
         clusterGatherTasks = null;
         clusterGatherTaskCount = 0;
-        visibilityQuery = inVisibilityQuery;
+        visibilityQueryRef = inVisibilityQueryRef;
         receiverRule = new TriangleCubatureRule(RECEIVER_CUBATURE_DEGREE, CubatureFamily.NON_PRODUCT);
         sourceRule = new TriangleCubatureRule(SOURCE_CUBATURE_DEGREE, CubatureFamily.NON_PRODUCT);
         numberOfThreads = inConfiguration.resolveNumberOfThreads();
@@ -184,7 +199,7 @@ public final class ParallelJacobiSolver {
         localSeconds = 0.0;
         localTriangles = 0;
         for ( int w = 0; w < numberOfThreads; w++ ) {
-            scratch.add(new WorkerScratch(visibilityQuery));
+            scratch.add(new WorkerScratch(visibilityQueryRef));
         }
         pool = new WorkerPool(numberOfThreads);
     }
@@ -196,22 +211,26 @@ public final class ParallelJacobiSolver {
         clusters.destroy();
     }
 
-    private void addPair(ClusterPair pair, ArrayList<ClusterLink> output) {
-        final TriangleElement receiver = pair.getReceiver().getTriangle();
-        final TriangleElement source = pair.getSource().getTriangle();
-        if ( receiver != null && source != null ) {
-            if ( receiver.getMesh() == source.getMesh()
-              || !receiver.getMesh().getFace().facing(source.getMesh().getFace()) ) {
+    /// BORROW: `outputRef`: valid during the call.
+    private void addPair(ClusterPair pair, ArrayList<ClusterLink> outputRef) {
+        /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this method.
+        final TriangleElement receiverRef = pair.getReceiver().getTriangle();
+        /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this method.
+        final TriangleElement sourceRef = pair.getSource().getTriangle();
+        if ( receiverRef != null && sourceRef != null ) {
+            if ( receiverRef.getMesh() == sourceRef.getMesh()
+              || !receiverRef.getMesh().getFace().facing(sourceRef.getMesh().getFace()) ) {
                 return;
             }
-            final TriangleLink link = TriangleFormFactor.createLink(receiver, source, receiverRule, sourceRule,
-                classifier, visibilityQuery, scratch.get(0), epsilon);
+            /// OWN: handed to list `links`.
+            final TriangleLink link = TriangleFormFactor.createLink(receiverRef, sourceRef, receiverRule, sourceRule,
+                classifier, visibilityQueryRef, scratch.get(0), epsilon);
             if ( link != null ) {
-                receiver.addLink(link);
+                receiverRef.addLink(link);
             }
         }
         else {
-            output.add(new ClusterLink(pair, visibilityQuery, scratch.get(0), epsilon));
+            outputRef.add(new ClusterLink(pair, visibilityQueryRef, scratch.get(0), epsilon));
         }
     }
 
@@ -223,57 +242,65 @@ public final class ParallelJacobiSolver {
         }
     }
 
-    private void evaluateClusterLink(int index, WorkerScratch work) {
+    /// BORROW: `workRef`: valid during the call.
+    private void evaluateClusterLink(int index, WorkerScratch workRef) {
         final ClusterLink link = clusterLinks.get(index);
         final ClusterRefinement.Decision decision = ClusterRefinement.decide(
             link.getPair(), link.getTransport(), minimumArea, powerErrorThresholdNumerator);
         if ( decision == ClusterRefinement.Decision.KEEP ) {
             return;
         }
-        work.countLinkToRefine();
+        workRef.countLinkToRefine();
         final ClusterEndpoint endpoint = decision == ClusterRefinement.Decision.SPLIT_RECEIVER
             ? link.getPair().getReceiver() : link.getPair().getSource();
-        final TriangleElement element = endpoint.getTriangle();
-        if ( element != null && element.isLeaf() ) {
-            work.getSplitRequests().add(element);
+        /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this method.
+        final TriangleElement elementRef = endpoint.getTriangle();
+        if ( elementRef != null && elementRef.isLeaf() ) {
+            workRef.getSplitRequests().add(elementRef);
         }
     }
 
-    private void addRelinkedPair(ClusterPair pair, ClusterRelinkResult output, WorkerScratch work) {
-        final TriangleElement receiver = pair.getReceiver().getTriangle();
-        final TriangleElement source = pair.getSource().getTriangle();
-        if ( receiver != null && source != null ) {
-            if ( receiver.getMesh() == source.getMesh()
-              || !receiver.getMesh().getFace().facing(source.getMesh().getFace()) ) {
+    /// BORROW: `outputRef`, `workRef`: valid during the call.
+    private void addRelinkedPair(ClusterPair pair, ClusterRelinkResult outputRef, WorkerScratch workRef) {
+        /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this method.
+        final TriangleElement receiverRef = pair.getReceiver().getTriangle();
+        /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this method.
+        final TriangleElement sourceRef = pair.getSource().getTriangle();
+        if ( receiverRef != null && sourceRef != null ) {
+            if ( receiverRef.getMesh() == sourceRef.getMesh()
+              || !receiverRef.getMesh().getFace().facing(sourceRef.getMesh().getFace()) ) {
                 return;
             }
-            final TriangleLink link = TriangleFormFactor.createLink(receiver, source, receiverRule, sourceRule,
-                classifier, visibilityQuery, work, epsilon);
+            /// OWN: handed to list `triangles`.
+            final TriangleLink link = TriangleFormFactor.createLink(receiverRef, sourceRef, receiverRule, sourceRule,
+                classifier, visibilityQueryRef, workRef, epsilon);
             if ( link != null ) {
-                output.addTriangle(link);
+                outputRef.addTriangle(link);
             }
         }
         else {
-            output.addCluster(new ClusterLink(pair, visibilityQuery, work, epsilon));
+            outputRef.addCluster(new ClusterLink(pair, visibilityQueryRef, workRef, epsilon));
         }
     }
 
-    private void relinkClusterLink(int index, WorkerScratch work) {
+    /// BORROW: `workRef`: valid during the call.
+    private void relinkClusterLink(int index, WorkerScratch workRef) {
         final ClusterLink link = clusterLinks.get(index);
         final ClusterPair pair = link.getPair();
-        final ClusterRelinkResult output = clusterRelinkResults[index];
+        /// BORROW: a member; valid in this method.
+        final ClusterRelinkResult outputRef = clusterRelinkResults[index];
         final ClusterRefinement.Decision decision = ClusterRefinement.decide(
             pair, link.getTransport(), minimumArea, powerErrorThresholdNumerator);
         final ClusterEndpoint endpoint = decision == ClusterRefinement.Decision.SPLIT_RECEIVER
             ? pair.getReceiver() : pair.getSource();
         if ( decision == ClusterRefinement.Decision.KEEP || endpoint.getNumberOfChildren() == 0 ) {
-            output.keep(link);
+            outputRef.keep(link);
             return;
         }
         for ( int j = 0; j < endpoint.getNumberOfChildren(); j++ ) {
             addRelinkedPair(decision == ClusterRefinement.Decision.SPLIT_RECEIVER
                 ? new ClusterPair(endpoint.getChild(j), pair.getSource())
-                : new ClusterPair(pair.getReceiver(), endpoint.getChild(j)), output, work);
+                : new ClusterPair(pair.getReceiver(), endpoint.getChild(j)), outputRef, workRef);
         }
     }
 
@@ -292,13 +319,14 @@ public final class ParallelJacobiSolver {
         clusterLinks = next;
     }
 
-    private static void clearClusterReceived(ClusterNode node) {
-        if ( node == null ) {
+    /// BORROW: `nodeRef`: valid during the call.
+    private static void clearClusterReceived(ClusterNode nodeRef) {
+        if ( nodeRef == null ) {
             return;
         }
-        node.setReceivedRadiance(new ColorRgb());
-        for ( int i = 0; i < node.getNumberOfChildren(); i++ ) {
-            clearClusterReceived(node.getChild(i));
+        nodeRef.setReceivedRadiance(new ColorRgb());
+        for ( int i = 0; i < nodeRef.getNumberOfChildren(); i++ ) {
+            clearClusterReceived(nodeRef.getChild(i));
         }
     }
 
@@ -311,13 +339,15 @@ public final class ParallelJacobiSolver {
                 : source.getTriangle().getRadiance();
             final ColorRgb contribution = radiance.multiply(link.getTransport().getFormFactor());
             if ( receiver.getCluster() != null ) {
-                final ClusterNode node = receiver.getCluster();
-                node.setReceivedRadiance(node.getReceivedRadiance().add(contribution));
+                /// BORROW: result of `ClusterEndpoint.getCluster`; valid in this method.
+                final ClusterNode nodeRef = receiver.getCluster();
+                nodeRef.setReceivedRadiance(nodeRef.getReceivedRadiance().add(contribution));
             }
             else {
-                final TriangleElement element = receiver.getTriangle();
-                element.setReceivedRadiance(element.getReceivedRadiance().add(contribution));
-                element.setClusterReceived(element.getClusterReceived().add(contribution));
+                /// BORROW: result of `ClusterEndpoint.getTriangle`; valid in this method.
+                final TriangleElement elementRef = receiver.getTriangle();
+                elementRef.setReceivedRadiance(elementRef.getReceivedRadiance().add(contribution));
+                elementRef.setClusterReceived(elementRef.getClusterReceived().add(contribution));
             }
         }
     }
@@ -326,6 +356,7 @@ public final class ParallelJacobiSolver {
         clearClusterReceived(clusters.getRoot());
         final int keyCount = clusters.getNumberOfClusters() + numberOfElements[0];
         clusterGatherHeads = new int[keyCount];
+        /// OWN: used only in this method; released at its end.
         final int[] tails = new int[keyCount];
         clusterGatherNext = new int[clusterLinks.size()];
         clusterGatherTasks = new int[clusters.getNumberOfClusters()];
@@ -390,7 +421,8 @@ public final class ParallelJacobiSolver {
     }
 
     private void workOnPhase(Phase phase, int worker) {
-        final WorkerScratch workerScratch = scratch.get(worker);
+        /// BORROW: element of `scratch`; valid in this method.
+        final WorkerScratch workerScratchRef = scratch.get(worker);
         // Work is handed out in blocks of consecutive indices: one shared atomic
         // counter per item stalls the workers on its cache line. Every item
         // writes only its own results, so the blocks do not change them
@@ -403,28 +435,28 @@ public final class ParallelJacobiSolver {
                     return;
                 }
                 for ( long i = first; i < last; i++ ) {
-                    evaluateClusterLink((int)i, workerScratch);
+                    evaluateClusterLink((int)i, workerScratchRef);
                 }
             }
             return;
         }
         if ( phase == Phase.LOCAL_SHADE ) {
-            final long count = localNodeStart[meshes.size()];
+            final long count = localNodeStart[meshesRef.size()];
             for ( long first = nextLocalNode.getAndAdd(LOCAL_NODE_BLOCK); first < count;
                   first = nextLocalNode.getAndAdd(LOCAL_NODE_BLOCK) ) {
                 if ( memoryGuard.check() ) {
                     return;
                 }
                 shadeLocalNodes(first, first + LOCAL_NODE_BLOCK < count ? first + LOCAL_NODE_BLOCK : count,
-                    workerScratch);
+                    workerScratchRef);
             }
             return;
         }
-        for ( long i = nextMesh.getAndIncrement(); i < meshes.size(); i = nextMesh.getAndIncrement() ) {
+        for ( long i = nextMesh.getAndIncrement(); i < meshesRef.size(); i = nextMesh.getAndIncrement() ) {
             if ( memoryGuard.check() ) {
                 return;
             }
-            processMesh(phase, meshes.get((int)i), workerScratch);
+            processMesh(phase, meshesRef.get((int)i), workerScratchRef);
         }
         if ( phase == Phase.RELINK || phase == Phase.GATHER ) {
             final long count = phase == Phase.RELINK ? clusterLinks.size() : clusterGatherTaskCount;
@@ -437,7 +469,7 @@ public final class ParallelJacobiSolver {
                 }
                 for ( long i = first; i < last; i++ ) {
                     if ( phase == Phase.RELINK ) {
-                        relinkClusterLink((int)i, workerScratch);
+                        relinkClusterLink((int)i, workerScratchRef);
                     }
                     else {
                         gatherClusterReceiver(clusterGatherTasks[(int)i]);
@@ -447,50 +479,52 @@ public final class ParallelJacobiSolver {
         }
     }
 
-    private void processMesh(Phase phase, PatchMesh mesh, WorkerScratch workerScratch) {
+    /// BORROW: `meshRef`: kept in attribute `meshRef` (see its owner).
+    /// BORROW: `workerScratchRef`: valid during the call.
+    private void processMesh(Phase phase, PatchMesh meshRef, WorkerScratch workerScratchRef) {
         switch ( phase ) {
             case EVALUATE_CLUSTERS:
             case LOCAL_SHADE:
                 break; // Handled by workOnPhase
             case SOURCE_LEVELS:
-                findDirectLight(mesh, workerScratch);
+                findDirectLight(meshRef, workerScratchRef);
                 break;
             case LOCATION:
                 DiscontinuityLocator.locate(
-                    mesh,
-                    meshes,
+                    meshRef,
+                    meshesRef,
                     sources,
                     occluderIndex,
                     configuration.getDiscontinuities()
                         == DiscontinuityMeshingConfiguration.DiscontinuityMode.EVENT_DISCONTINUITIES,
-                    workerScratch.getClipper());
-                mesh.assignSegmentsToRoots();
+                    workerScratchRef.getClipper());
+                meshRef.assignSegmentsToRoots();
                 break;
             case EVALUATE:
-                for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                    evaluateTree(mesh.getRoot(i), workerScratch);
+                for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                    evaluateTree(meshRef.getRoot(i), workerScratchRef);
                 }
                 break;
             case RELINK:
-                for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                    relinkTree(mesh.getRoot(i), workerScratch);
+                for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                    relinkTree(meshRef.getRoot(i), workerScratchRef);
                 }
                 break;
             case GATHER:
-                for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                    gatherTree(mesh.getRoot(i));
+                for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                    gatherTree(meshRef.getRoot(i));
                 }
                 break;
             case PUSH_PULL:
-                for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-                    pushPullTree(mesh.getRoot(i), clusters.getReceivedForFace(mesh.getFaceIndex()), mesh);
+                for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+                    pushPullTree(meshRef.getRoot(i), clusters.getReceivedForFace(meshRef.getFaceIndex()), meshRef);
                 }
                 break;
             case LOCAL_PASS:
-                buildLocalMesh(mesh);
+                buildLocalMesh(meshRef);
                 break;
             case LOCAL_FINISH:
-                mesh.getLocalMeshForUpdate().finish();
+                meshRef.getLocalMeshForUpdate().finish();
                 break;
             default:
                 break;
@@ -502,27 +536,30 @@ public final class ParallelJacobiSolver {
     receives light directly from a patch of the previous level (some cubature
     node pair of their root elements is unoccluded)
     */
-    private void findDirectLight(PatchMesh mesh, WorkerScratch workerScratch) {
+    /// BORROW: `meshRef`, `workerScratchRef`: valid during the call.
+    private void findDirectLight(PatchMesh meshRef, WorkerScratch workerScratchRef) {
         boolean lit = false;
-        if ( mesh.getSourceLevel() == 0 && mesh.getReflectance().maximumComponent() > 0.0 ) {
+        if ( meshRef.getSourceLevel() == 0 && meshRef.getReflectance().maximumComponent() > 0.0 ) {
             final VisibilityClassifier noRegions = new VisibilityClassifier(false);
-            for ( int s = 0; s < meshes.size() && !lit; s++ ) {
-                final PatchMesh source = meshes.get(s);
-                if ( source.getSourceLevel() != currentLevel - 1 || !mesh.getFace().facing(source.getFace()) ) {
+            for ( int s = 0; s < meshesRef.size() && !lit; s++ ) {
+                /// BORROW: element of `meshesRef`; valid in this method.
+                final PatchMesh sourceRef = meshesRef.get(s);
+                if ( sourceRef.getSourceLevel() != currentLevel - 1 || !meshRef.getFace().facing(sourceRef.getFace()) ) {
                     continue;
                 }
-                for ( int i = 0; i < mesh.getNumberOfRoots() && !lit; i++ ) {
-                    for ( int j = 0; j < source.getNumberOfRoots() && !lit; j++ ) {
+                for ( int i = 0; i < meshRef.getNumberOfRoots() && !lit; i++ ) {
+                    for ( int j = 0; j < sourceRef.getNumberOfRoots() && !lit; j++ ) {
                         // Before the location: always with shadow rays
+                        /// OWN: used only in this method; released at its end.
                         final TriangleLink link = TriangleFormFactor.createLink(
-                            mesh.getRoot(i), source.getRoot(j), receiverRule, sourceRule, noRegions,
-                            visibilityQuery, workerScratch, epsilon);
+                            meshRef.getRoot(i), sourceRef.getRoot(j), receiverRule, sourceRule, noRegions,
+                            visibilityQueryRef, workerScratchRef, epsilon);
                         lit = link != null;
                     }
                 }
             }
         }
-        mesh.setDirectlyLit(lit);
+        meshRef.setDirectlyLit(lit);
     }
 
     /**
@@ -534,24 +571,24 @@ public final class ParallelJacobiSolver {
             return;
         }
         if ( configuration.getDiscontinuities() == DiscontinuityMeshingConfiguration.DiscontinuityMode.EVENT_DISCONTINUITIES ) {
-            for ( int m = 0; m < meshes.size(); m++ ) {
-                if ( meshes.get(m).getSelfEmittedRadiance().maximumComponent() > 0.0 ) {
-                    meshes.get(m).setSourceLevel(1);
+            for ( int m = 0; m < meshesRef.size(); m++ ) {
+                if ( meshesRef.get(m).getSelfEmittedRadiance().maximumComponent() > 0.0 ) {
+                    meshesRef.get(m).setSourceLevel(1);
                 }
             }
             for ( currentLevel = 2; currentLevel <= configuration.getSourceLevels(); currentLevel++ ) {
                 runPhase(Phase.SOURCE_LEVELS);
-                for ( int m = 0; m < meshes.size(); m++ ) {
-                    if ( meshes.get(m).isDirectlyLit() ) {
-                        meshes.get(m).setSourceLevel(currentLevel);
-                        meshes.get(m).setDirectlyLit(false);
+                for ( int m = 0; m < meshesRef.size(); m++ ) {
+                    if ( meshesRef.get(m).isDirectlyLit() ) {
+                        meshesRef.get(m).setSourceLevel(currentLevel);
+                        meshesRef.get(m).setDirectlyLit(false);
                     }
                 }
             }
-            SourcePolygonBuilder.build(meshes, configuration.getSourceLevels(), sources);
+            SourcePolygonBuilder.build(meshesRef, configuration.getSourceLevels(), sources);
         }
         // Only needed by the location
-        occluderIndex = new OccluderIndex(meshes);
+        occluderIndex = new OccluderIndex(meshesRef);
         runPhase(Phase.LOCATION);
         occluderIndex = null;
     }
@@ -565,56 +602,61 @@ public final class ParallelJacobiSolver {
     lines) is split (along one of them, [LISC1993] section 5); otherwise, as the Galerkin engine, the larger
     element is split while above the minimum area
     */
-    private LinkDecision decide(TriangleLink link) {
-        final TriangleElement receiver = link.getReceiver();
-        final TriangleElement source = link.getSource();
+    /// BORROW: `linkRef`: valid during the call.
+    private LinkDecision decide(TriangleLink linkRef) {
+        /// BORROW: result of `TriangleLink.getReceiver`; valid in this method.
+        final TriangleElement receiverRef = linkRef.getReceiver();
+        /// BORROW: result of `TriangleLink.getSource`; valid in this method.
+        final TriangleElement sourceRef = linkRef.getSource();
         // The extrema are taken at cubature samples. They do not guarantee a
         // mathematical bound on form-factor or visibility variation between samples.
-        final ColorRgb error = receiver.getMesh().getReflectance()
-            .multiply(source.getRadiance())
-            .multiply(link.getMaximumPointFormFactor() - link.getMinimumPointFormFactor())
+        final ColorRgb error = receiverRef.getMesh().getReflectance()
+            .multiply(sourceRef.getRadiance())
+            .multiply(linkRef.getMaximumPointFormFactor() - linkRef.getMinimumPointFormFactor())
             .absolute();
-        final double threshold = powerErrorThresholdNumerator / (Math.PI * receiver.getArea());
+        final double threshold = powerErrorThresholdNumerator / (Math.PI * receiverRef.getArea());
         if ( error.maximumComponent() <= threshold ) {
             return LinkDecision.KEEP;
         }
-        if ( link.getVisibility() == ShadowRegions.Visibility.PARTIAL
-          && receiver.getArea() > minimumArea
-          && receiver.hasRelevantSegments(source.getMesh().getSourcePolygonIndex()) ) {
+        if ( linkRef.getVisibility() == ShadowRegions.Visibility.PARTIAL
+          && receiverRef.getArea() > minimumArea
+          && receiverRef.hasRelevantSegments(sourceRef.getMesh().getSourcePolygonIndex()) ) {
             return LinkDecision.SPLIT_RECEIVER;
         }
-        if ( receiver.getArea() > source.getArea() ) {
-            return receiver.getArea() > minimumArea ? LinkDecision.SPLIT_RECEIVER : LinkDecision.KEEP;
+        if ( receiverRef.getArea() > sourceRef.getArea() ) {
+            return receiverRef.getArea() > minimumArea ? LinkDecision.SPLIT_RECEIVER : LinkDecision.KEEP;
         }
-        return source.getArea() > minimumArea ? LinkDecision.SPLIT_SOURCE : LinkDecision.KEEP;
+        return sourceRef.getArea() > minimumArea ? LinkDecision.SPLIT_SOURCE : LinkDecision.KEEP;
     }
 
     /**
     Phase A over one tree: the elements that the links ask to split go to the
     worker's requests
     */
-    private void evaluateTree(TriangleElement element, WorkerScratch workerScratch) {
-        for ( int i = 0; i < element.getNumberOfLinks(); i++ ) {
-            final TriangleLink link = element.getLink(i);
-            switch ( decide(link) ) {
+    /// BORROW: `elementRef`, `workerScratchRef`: valid during the call.
+    private void evaluateTree(TriangleElement elementRef, WorkerScratch workerScratchRef) {
+        for ( int i = 0; i < elementRef.getNumberOfLinks(); i++ ) {
+            /// BORROW: result of `TriangleElement.getLink`; valid in this method.
+            final TriangleLink linkRef = elementRef.getLink(i);
+            switch ( decide(linkRef) ) {
                 case SPLIT_RECEIVER:
-                    workerScratch.countLinkToRefine();
-                    if ( link.getReceiver().isLeaf() ) {
-                        workerScratch.getSplitRequests().add(link.getReceiver());
+                    workerScratchRef.countLinkToRefine();
+                    if ( linkRef.getReceiver().isLeaf() ) {
+                        workerScratchRef.getSplitRequests().add(linkRef.getReceiver());
                     }
                     break;
                 case SPLIT_SOURCE:
-                    workerScratch.countLinkToRefine();
-                    if ( link.getSource().isLeaf() ) {
-                        workerScratch.getSplitRequests().add(link.getSource());
+                    workerScratchRef.countLinkToRefine();
+                    if ( linkRef.getSource().isLeaf() ) {
+                        workerScratchRef.getSplitRequests().add(linkRef.getSource());
                     }
                     break;
                 default:
                     break;
             }
         }
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            evaluateTree(element.getChild(i), workerScratch);
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            evaluateTree(elementRef.getChild(i), workerScratchRef);
         }
     }
 
@@ -631,33 +673,35 @@ public final class ParallelJacobiSolver {
                 anyLink = true;
             }
             scratch.get(w).clearLinksToRefine();
-            final ArrayList<TriangleElement> requests = scratch.get(w).getSplitRequests();
-            for ( int i = 0; i < requests.size(); i++ ) {
-                requests.get(i).setSplitRequested(true);
+            /// BORROW: result of `WorkerScratch.getSplitRequests`; valid in this method.
+            final ArrayList<TriangleElement> requestsRef = scratch.get(w).getSplitRequests();
+            for ( int i = 0; i < requestsRef.size(); i++ ) {
+                requestsRef.get(i).setSplitRequested(true);
                 anyLeaf = true;
             }
-            requests.clear();
+            requestsRef.clear();
         }
         if ( anyLeaf ) {
-            for ( int m = 0; m < meshes.size(); m++ ) {
-                for ( int i = 0; i < meshes.get(m).getNumberOfRoots(); i++ ) {
-                    splitTree(meshes.get(m).getRoot(i));
+            for ( int m = 0; m < meshesRef.size(); m++ ) {
+                for ( int i = 0; i < meshesRef.get(m).getNumberOfRoots(); i++ ) {
+                    splitTree(meshesRef.get(m).getRoot(i));
                 }
             }
         }
         return anyLink;
     }
 
-    private void splitTree(TriangleElement element) {
-        if ( element.isLeaf() ) {
-            if ( element.isSplitRequested() ) {
-                element.setSplitRequested(false);
-                TriangleSplitter.split(element, numberOfElements, minimumArea, element.getMesh().getLengthTolerance());
+    /// ARENA: `elementRef`: element of the tree of its `PatchMesh`; released with the patch mesh.
+    private void splitTree(TriangleElement elementRef) {
+        if ( elementRef.isLeaf() ) {
+            if ( elementRef.isSplitRequested() ) {
+                elementRef.setSplitRequested(false);
+                TriangleSplitter.split(elementRef, numberOfElements, minimumArea, elementRef.getMesh().getLengthTolerance());
             }
             return;
         }
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            splitTree(element.getChild(i));
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            splitTree(elementRef.getChild(i));
         }
     }
 
@@ -666,42 +710,49 @@ public final class ParallelJacobiSolver {
     hands down to its children wait for the next round. The decision of a link
     is the one of phase A (same inputs)
     */
-    private void relinkTree(TriangleElement element, WorkerScratch workerScratch) {
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            relinkTree(element.getChild(i), workerScratch);
+    /// BORROW: `elementRef`, `workerScratchRef`: valid during the call.
+    private void relinkTree(TriangleElement elementRef, WorkerScratch workerScratchRef) {
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            relinkTree(elementRef.getChild(i), workerScratchRef);
         }
-        if ( element.getNumberOfLinks() == 0 ) {
+        if ( elementRef.getNumberOfLinks() == 0 ) {
             return;
         }
         final ArrayList<TriangleLink> links = new ArrayList<>();
-        element.releaseLinks(links);
+        elementRef.releaseLinks(links);
         for ( int i = 0; i < links.size(); i++ ) {
+            /// OWN: taken from the element by `releaseLinks`; released here when it is split, else
+            /// given back with `addLink`.
             final TriangleLink link = links.get(i);
             final LinkDecision decision = decide(link);
-            final TriangleElement receiver = link.getReceiver();
-            final TriangleElement source = link.getSource();
-            if ( decision == LinkDecision.SPLIT_RECEIVER && !receiver.isLeaf() ) {
-                for ( int c = 0; c < receiver.getNumberOfChildren(); c++ ) {
+            /// BORROW: result of `TriangleLink.getReceiver`; valid in this method.
+            final TriangleElement receiverRef = link.getReceiver();
+            /// BORROW: result of `TriangleLink.getSource`; valid in this method.
+            final TriangleElement sourceRef = link.getSource();
+            if ( decision == LinkDecision.SPLIT_RECEIVER && !receiverRef.isLeaf() ) {
+                for ( int c = 0; c < receiverRef.getNumberOfChildren(); c++ ) {
+                    /// OWN: handed to list `links`.
                     final TriangleLink child = TriangleFormFactor.createLink(
-                        receiver.getChild(c), source, receiverRule, sourceRule, classifier, visibilityQuery, workerScratch,
+                        receiverRef.getChild(c), sourceRef, receiverRule, sourceRule, classifier, visibilityQueryRef, workerScratchRef,
                         epsilon);
                     if ( child != null ) {
-                        receiver.getChild(c).addLink(child);
+                        receiverRef.getChild(c).addLink(child);
                     }
                 }
             }
-            else if ( decision == LinkDecision.SPLIT_SOURCE && !source.isLeaf() ) {
-                for ( int c = 0; c < source.getNumberOfChildren(); c++ ) {
+            else if ( decision == LinkDecision.SPLIT_SOURCE && !sourceRef.isLeaf() ) {
+                for ( int c = 0; c < sourceRef.getNumberOfChildren(); c++ ) {
+                    /// OWN: handed to list `links`.
                     final TriangleLink child = TriangleFormFactor.createLink(
-                        receiver, source.getChild(c), receiverRule, sourceRule, classifier, visibilityQuery, workerScratch,
+                        receiverRef, sourceRef.getChild(c), receiverRule, sourceRule, classifier, visibilityQueryRef, workerScratchRef,
                         epsilon);
                     if ( child != null ) {
-                        element.addLink(child);
+                        elementRef.addLink(child);
                     }
                 }
             }
             else {
-                element.addLink(link);
+                elementRef.addLink(link);
             }
         }
     }
@@ -711,20 +762,22 @@ public final class ParallelJacobiSolver {
     list order, of the form factor times the source radiance of the previous
     iteration
     */
-    private void gatherTree(TriangleElement element) {
+    /// BORROW: `elementRef`: valid during the call.
+    private void gatherTree(TriangleElement elementRef) {
         ColorRgb received = new ColorRgb(0.0, 0.0, 0.0);
-        element.setClusterReceived(new ColorRgb());
-        for ( int i = 0; i < element.getNumberOfLinks(); i++ ) {
-            final TriangleLink link = element.getLink(i);
-            received = received.addScaled(link.getFormFactor(), link.getSource().getRadiance());
+        elementRef.setClusterReceived(new ColorRgb());
+        for ( int i = 0; i < elementRef.getNumberOfLinks(); i++ ) {
+            /// BORROW: result of `TriangleElement.getLink`; valid in this method.
+            final TriangleLink linkRef = elementRef.getLink(i);
+            received = received.addScaled(linkRef.getFormFactor(), linkRef.getSource().getRadiance());
         }
-        element.setReceivedRadiance(received);
-        final int clusterKey = clusters.getNumberOfClusters() + element.getId();
+        elementRef.setReceivedRadiance(received);
+        final int clusterKey = clusters.getNumberOfClusters() + elementRef.getId();
         if ( clusterGatherHeads[clusterKey] >= 0 ) {
             gatherClusterReceiver(clusterKey);
         }
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            gatherTree(element.getChild(i));
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            gatherTree(elementRef.getChild(i));
         }
     }
 
@@ -732,44 +785,49 @@ public final class ParallelJacobiSolver {
     Constant basis push-pull: the received radiance is pushed down to the
     leaves, where B = E + rho (received), and the area average is pulled up
     */
-    private static ColorRgb pushPullTree(TriangleElement element, ColorRgb receivedAbove, PatchMesh mesh) {
-        final ColorRgb received = receivedAbove.add(element.getReceivedRadiance());
+    /// BORROW: `elementRef`, `meshRef`: valid during the call.
+    private static ColorRgb pushPullTree(TriangleElement elementRef, ColorRgb receivedAbove, PatchMesh meshRef) {
+        final ColorRgb received = receivedAbove.add(elementRef.getReceivedRadiance());
         final ColorRgb radiance;
-        if ( element.isLeaf() ) {
-            radiance = mesh.getSelfEmittedRadiance().add(mesh.getReflectance().multiply(received));
+        if ( elementRef.isLeaf() ) {
+            radiance = meshRef.getSelfEmittedRadiance().add(meshRef.getReflectance().multiply(received));
         }
         else {
             ColorRgb sum = new ColorRgb(0.0, 0.0, 0.0);
-            for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-                final TriangleElement child = element.getChild(i);
-                sum = sum.addScaled(child.getArea(), pushPullTree(child, received, mesh));
+            for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+                /// BORROW: result of `TriangleElement.getChild`; valid in this method.
+                final TriangleElement childRef = elementRef.getChild(i);
+                sum = sum.addScaled(childRef.getArea(), pushPullTree(childRef, received, meshRef));
             }
-            radiance = sum.multiply(1.0 / element.getArea());
+            radiance = sum.multiply(1.0 / elementRef.getArea());
         }
-        element.setRadiance(radiance);
+        elementRef.setRadiance(radiance);
         return radiance;
     }
 
-    private static long countLinks(TriangleElement element) {
-        long count = element.getNumberOfLinks();
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            count += countLinks(element.getChild(i));
+    /// BORROW: `elementRef`: valid during the call.
+    private static long countLinks(TriangleElement elementRef) {
+        long count = elementRef.getNumberOfLinks();
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            count += countLinks(elementRef.getChild(i));
         }
         return count;
     }
 
-    private void buildLocalMesh(PatchMesh mesh) {
-        final PolygonTriangulator triangulator;
+    /// BORROW: `meshRef`: kept in attribute `meshRef` (see its owner).
+    private void buildLocalMesh(PatchMesh meshRef) {
+        /// BORROW: one of the triangulators of this method; valid in this method.
+        final PolygonTriangulator triangulatorRef;
         if ( configuration.getLocalPass() == DiscontinuityMeshingConfiguration.LocalPass.CONFORMING_LOCAL_PASS ) {
-            triangulator = new ConformingTriangulator();
+            triangulatorRef = new ConformingTriangulator();
         }
         else if ( configuration.getLocalPass() == DiscontinuityMeshingConfiguration.LocalPass.REFINED_LOCAL_PASS ) {
-            triangulator = new RefinedTriangulator();
+            triangulatorRef = new RefinedTriangulator();
         }
         else {
-            triangulator = new DelaunayTriangulator();
+            triangulatorRef = new DelaunayTriangulator();
         }
-        mesh.setLocalMesh(new LocalMesh(mesh, triangulator));
+        meshRef.setLocalMesh(new LocalMesh(meshRef, triangulatorRef));
     }
 
     /**
@@ -777,7 +835,8 @@ public final class ParallelJacobiSolver {
     span several patches. Each node value depends only on the solved hierarchy,
     so the blocks give the same values at any number of workers
     */
-    private void shadeLocalNodes(long first, long last, WorkerScratch workerScratch) {
+    /// BORROW: `workerScratchRef`: valid during the call.
+    private void shadeLocalNodes(long first, long last, WorkerScratch workerScratchRef) {
         LinkShader.Method method = LinkShader.Method.METHOD_D;
         if ( configuration.getShading() == DiscontinuityMeshingConfiguration.Shading.SHADING_A ) {
             method = LinkShader.Method.METHOD_A;
@@ -789,7 +848,7 @@ public final class ParallelJacobiSolver {
             == DiscontinuityMeshingConfiguration.DiscontinuityMode.EVENT_DISCONTINUITIES;
         // The patch of the first node: the last start not after it
         int low = 0;
-        int high = meshes.size() - 1;
+        int high = meshesRef.size() - 1;
         while ( low < high ) {
             final int middle = (low + high + 1) / 2;
             if ( localNodeStart[middle] <= first ) {
@@ -799,13 +858,13 @@ public final class ParallelJacobiSolver {
                 high = middle - 1;
             }
         }
-        for ( int m = low; m < meshes.size() && localNodeStart[m] < last; m++ ) {
+        for ( int m = low; m < meshesRef.size() && localNodeStart[m] < last; m++ ) {
             final long from = first > localNodeStart[m] ? first : localNodeStart[m];
             final long to = last < localNodeStart[m + 1] ? last : localNodeStart[m + 1];
             if ( from < to ) {
-                meshes.get(m).getLocalMeshForUpdate().shadeNodes(
+                meshesRef.get(m).getLocalMeshForUpdate().shadeNodes(
                     (int)(from - localNodeStart[m]), (int)(to - localNodeStart[m]),
-                    method, recomputeVisibility, visibilityQuery, workerScratch, epsilon);
+                    method, recomputeVisibility, visibilityQueryRef, workerScratchRef, epsilon);
             }
         }
     }
@@ -841,9 +900,9 @@ public final class ParallelJacobiSolver {
         clusters.updateRadiance();
 
         numberOfLinks = clusterLinks.size();
-        for ( int m = 0; m < meshes.size(); m++ ) {
-            for ( int i = 0; i < meshes.get(m).getNumberOfRoots(); i++ ) {
-                numberOfLinks += countLinks(meshes.get(m).getRoot(i));
+        for ( int m = 0; m < meshesRef.size(); m++ ) {
+            for ( int i = 0; i < meshesRef.get(m).getNumberOfRoots(); i++ ) {
+                numberOfLinks += countLinks(meshesRef.get(m).getRoot(i));
             }
         }
         globalSeconds += (double)(System.nanoTime() - start) * 1.0e-9;
@@ -856,18 +915,18 @@ public final class ParallelJacobiSolver {
         }
         final long start = System.nanoTime();
         runPhase(Phase.LOCAL_PASS);
-        localNodeStart = new long[meshes.size() + 1];
+        localNodeStart = new long[meshesRef.size() + 1];
         localNodeStart[0] = 0;
-        for ( int m = 0; m < meshes.size(); m++ ) {
-            localNodeStart[m + 1] = localNodeStart[m] + meshes.get(m).getLocalMesh().getNumberOfNodes();
+        for ( int m = 0; m < meshesRef.size(); m++ ) {
+            localNodeStart[m + 1] = localNodeStart[m] + meshesRef.get(m).getLocalMesh().getNumberOfNodes();
         }
         runPhase(Phase.LOCAL_SHADE);
         localNodeStart = null;
         runPhase(Phase.LOCAL_FINISH);
         localSeconds = (double)(System.nanoTime() - start) * 1.0e-9;
         localTriangles = 0;
-        for ( int m = 0; m < meshes.size(); m++ ) {
-            localTriangles += meshes.get(m).getLocalMesh().getNumberOfTriangles();
+        for ( int m = 0; m < meshesRef.size(); m++ ) {
+            localTriangles += meshesRef.get(m).getLocalMesh().getNumberOfTriangles();
         }
     }
 

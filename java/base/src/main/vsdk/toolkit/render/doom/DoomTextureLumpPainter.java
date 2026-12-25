@@ -143,11 +143,12 @@ public final class DoomTextureLumpPainter
         return "Scale " + scale + ":1";
     }
 
-    private static double widestLabel(ArrayList<String> labels, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `measurerRef`: valid during the call.
+    private static double widestLabel(ArrayList<String> labels, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         double width = 0.0;
         for ( int i = 0; i < labels.size(); i++ ) {
-            width = Math.max(width, measurer.getTextWidth(labels.get(i), FONT_SIZE));
+            width = Math.max(width, measurerRef.getTextWidth(labels.get(i), FONT_SIZE));
         }
         return width;
     }
@@ -155,16 +156,18 @@ public final class DoomTextureLumpPainter
     /**
     The width of MINI and its lines: the picture at its own size or its widest line
     */
-    private static int getMiniWidth(DoomTextureLump texture, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `measurerRef`: valid during the call.
+    private static int getMiniWidth(DoomTextureLump texture, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
-        return (int)Math.ceil(Math.max(texture.getWidth(), widestLabel(getLabels(texture), measurer)));
+        return (int)Math.ceil(Math.max(texture.getWidth(), widestLabel(getLabels(texture), measurerRef)));
     }
 
     /**
     The width of ANIMATION and its lines: its widest frame or line, over all the frames, so that it does not change
     while the animation plays; 0 without an animation
     */
-    private static int getAnimationWidth(DoomTextureLump texture, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `measurerRef`: valid during the call.
+    private static int getAnimationWidth(DoomTextureLump texture, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         if ( !texture.isAnimated() ) {
             return 0;
@@ -172,7 +175,7 @@ public final class DoomTextureLumpPainter
         double width = texture.getKind() == DoomTextureLump.SPRITE ? getSpriteBounds(texture)[2] : 0.0;
         for ( int frame = 0; frame < texture.getFrameCount(); frame++ ) {
             width = Math.max(width, Math.max(texture.getFrame(frame).getWidth(),
-                widestLabel(getAnimationLabels(texture, frame), measurer)));
+                widestLabel(getAnimationLabels(texture, frame), measurerRef)));
         }
         return (int)Math.ceil(width);
     }
@@ -200,9 +203,10 @@ public final class DoomTextureLumpPainter
     /**
     The width of the column at the right: MINI and ANIMATION with their lines
     */
-    private static int getColumnWidth(DoomTextureLump texture, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `measurerRef`: valid during the call.
+    private static int getColumnWidth(DoomTextureLump texture, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
-        return Math.max(getMiniWidth(texture, measurer), getAnimationWidth(texture, measurer));
+        return Math.max(getMiniWidth(texture, measurerRef), getAnimationWidth(texture, measurerRef));
     }
 
     /**
@@ -217,10 +221,11 @@ public final class DoomTextureLumpPainter
     The whole factor that the enlarged picture has: the largest one that fits in the room at the left of the column, at
     least 1
     */
+    /// BORROW: `measurerRef`: valid during the call.
     public static int getScale(DoomTextureLump texture, int viewportWidth, int viewportHeight,
-                               InputGizmo2DPainter.TextMeasurer measurer)
+                               InputGizmo2DPainter.TextMeasurer measurerRef)
     {
-        final int[] room = getRoom(texture, viewportWidth, viewportHeight, measurer);
+        final int[] room = getRoom(texture, viewportWidth, viewportHeight, measurerRef);
         if ( texture.getWidth() <= 0 || texture.getHeight() <= 0 ) {
             return 1;
         }
@@ -232,11 +237,12 @@ public final class DoomTextureLumpPainter
     /**
     The room of the enlarged picture: left, top, right and bottom, in pixels from the upper left corner of the viewport
     */
+    /// BORROW: `measurerRef`: valid during the call.
     private static int[] getRoom(DoomTextureLump texture, int viewportWidth, int viewportHeight,
-                                 InputGizmo2DPainter.TextMeasurer measurer)
+                                 InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final int left = MARGIN;
-        final int right = viewportWidth - MARGIN - getColumnWidth(texture, measurer) - GAP;
+        final int right = viewportWidth - MARGIN - getColumnWidth(texture, measurerRef) - GAP;
         final int bottom = viewportHeight - MARGIN - LINE_HEIGHT;
         return new int[] { left, MARGIN, Math.max(left, right), Math.max(MARGIN, bottom) };
     }
@@ -246,8 +252,9 @@ public final class DoomTextureLumpPainter
     @param image MINI, BIG or ANIMATION
     @param tic the tic of the animation, from 0
     */
+    /// BORROW: `measurerRef`: valid during the call.
     public static int[] calculateRectangle(DoomTextureLump texture, int image, long tic, int viewportWidth,
-                                           int viewportHeight, InputGizmo2DPainter.TextMeasurer measurer)
+                                           int viewportHeight, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final int width = texture.getWidth();
         final int height = texture.getHeight();
@@ -269,8 +276,8 @@ public final class DoomTextureLumpPainter
             final int top = getAnimationTop(texture) + 2 * LINE_HEIGHT;
             return new int[] { right - frameWidth, top, right, top + frameHeight };
         }
-        final int[] room = getRoom(texture, viewportWidth, viewportHeight, measurer);
-        final int scale = getScale(texture, viewportWidth, viewportHeight, measurer);
+        final int[] room = getRoom(texture, viewportWidth, viewportHeight, measurerRef);
+        final int scale = getScale(texture, viewportWidth, viewportHeight, measurerRef);
         final int left = (int)Math.round(room[0] + Math.max(0, room[2] - room[0] - scale * width) / 2.0);
         final int top = (int)Math.round(room[1] + Math.max(0, room[3] - room[1] - scale * height) / 2.0);
         return new int[] { left, top, left + scale * width, top + scale * height };
@@ -290,62 +297,66 @@ public final class DoomTextureLumpPainter
     /**
     Adds a cyan cross at a point
     */
-    private static void addOrigin(Gizmo2DDrawList out, double x, double y)
+    /// BORROW: `outRef`: valid during the call.
+    private static void addOrigin(Gizmo2DDrawList outRef, double x, double y)
     {
-        out.addOverlayLine(x - ORIGIN_ARM, y, x + ORIGIN_ARM, y, CYAN, FRAME_WIDTH);
-        out.addOverlayLine(x, y - ORIGIN_ARM, x, y + ORIGIN_ARM, CYAN, FRAME_WIDTH);
+        outRef.addOverlayLine(x - ORIGIN_ARM, y, x + ORIGIN_ARM, y, CYAN, FRAME_WIDTH);
+        outRef.addOverlayLine(x, y - ORIGIN_ARM, x, y + ORIGIN_ARM, CYAN, FRAME_WIDTH);
     }
 
     /**
     Adds a line of text over black, at its left or right side
     */
-    private static void addLabel(Gizmo2DDrawList out, String text, double x, double top, boolean alignRight,
-                                 InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    private static void addLabel(Gizmo2DDrawList outRef, String text, double x, double top, boolean alignRight,
+                                 InputGizmo2DPainter.TextMeasurer measurerRef)
     {
-        final double width = measurer.getTextWidth(text, FONT_SIZE);
+        final double width = measurerRef.getTextWidth(text, FONT_SIZE);
         final double left = alignRight ? x - width : x;
-        out.addOverlayRectangle(left - 4.0, top + 2.0, width + 8.0, LINE_HEIGHT - 4.0, BLACK);
-        out.addOverlayLabel(left + width / 2.0, top + LINE_HEIGHT / 2.0, text, WHITE, FONT_SIZE,
+        outRef.addOverlayRectangle(left - 4.0, top + 2.0, width + 8.0, LINE_HEIGHT - 4.0, BLACK);
+        outRef.addOverlayLabel(left + width / 2.0, top + LINE_HEIGHT / 2.0, text, WHITE, FONT_SIZE,
             Gizmo2DDrawList.Alignment.CENTER);
     }
 
     /**
     Adds a white frame just outside a rectangle
     */
-    private static void addFrame(Gizmo2DDrawList out, int[] r)
+    /// BORROW: `outRef`, `rRef`: valid during the call.
+    private static void addFrame(Gizmo2DDrawList outRef, int[] rRef)
     {
         final double d = FRAME_WIDTH / 2.0;
-        out.addOverlayLine(r[0] - d, r[1] - d, r[2] + d, r[1] - d, WHITE, FRAME_WIDTH);
-        out.addOverlayLine(r[2] + d, r[1] - d, r[2] + d, r[3] + d, WHITE, FRAME_WIDTH);
-        out.addOverlayLine(r[2] + d, r[3] + d, r[0] - d, r[3] + d, WHITE, FRAME_WIDTH);
-        out.addOverlayLine(r[0] - d, r[3] + d, r[0] - d, r[1] - d, WHITE, FRAME_WIDTH);
+        outRef.addOverlayLine(rRef[0] - d, rRef[1] - d, rRef[2] + d, rRef[1] - d, WHITE, FRAME_WIDTH);
+        outRef.addOverlayLine(rRef[2] + d, rRef[1] - d, rRef[2] + d, rRef[3] + d, WHITE, FRAME_WIDTH);
+        outRef.addOverlayLine(rRef[2] + d, rRef[3] + d, rRef[0] - d, rRef[3] + d, WHITE, FRAME_WIDTH);
+        outRef.addOverlayLine(rRef[0] - d, rRef[3] + d, rRef[0] - d, rRef[1] - d, WHITE, FRAME_WIDTH);
     }
 
     /**
     Adds the frames of the pictures and the labels
     @param tic the tic of the animation, from 0
-    @param measurer measures the text as the backend draws it, to put it over black
+    @param measurerRef measures the text as the backend draws it, to put it over black
     */
-    public static void paint(Gizmo2DDrawList out, DoomTextureLump texture, long tic, int viewportWidth,
-                             int viewportHeight, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, DoomTextureLump texture, long tic, int viewportWidth,
+                             int viewportHeight, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final ArrayList<String> labels = getLabels(texture);
         for ( int i = 0; i < labels.size(); i++ ) {
-            addLabel(out, labels.get(i), viewportWidth - MARGIN, MARGIN + i * LINE_HEIGHT, true, measurer);
+            addLabel(outRef, labels.get(i), viewportWidth - MARGIN, MARGIN + i * LINE_HEIGHT, true, measurerRef);
         }
         if ( texture.getWidth() <= 0 || texture.getHeight() <= 0 ) {
             return;
         }
-        addFrame(out, calculateRectangle(texture, MINI, tic, viewportWidth, viewportHeight, measurer));
-        final int[] big = calculateRectangle(texture, BIG, tic, viewportWidth, viewportHeight, measurer);
-        addFrame(out, big);
-        final String scaleLabel = getScaleLabel(getScale(texture, viewportWidth, viewportHeight, measurer));
-        final double scaleWidth = measurer.getTextWidth(scaleLabel, FONT_SIZE);
-        addLabel(out, scaleLabel, (big[0] + big[2] - scaleWidth) / 2.0, big[3] + 4.0, false, measurer);
+        addFrame(outRef, calculateRectangle(texture, MINI, tic, viewportWidth, viewportHeight, measurerRef));
+        final int[] big = calculateRectangle(texture, BIG, tic, viewportWidth, viewportHeight, measurerRef);
+        addFrame(outRef, big);
+        final String scaleLabel = getScaleLabel(getScale(texture, viewportWidth, viewportHeight, measurerRef));
+        final double scaleWidth = measurerRef.getTextWidth(scaleLabel, FONT_SIZE);
+        addLabel(outRef, scaleLabel, (big[0] + big[2] - scaleWidth) / 2.0, big[3] + 4.0, false, measurerRef);
         final boolean sprite = texture.getKind() == DoomTextureLump.SPRITE;
         if ( sprite ) {
-            final int scale = getScale(texture, viewportWidth, viewportHeight, measurer);
-            addOrigin(out, big[0] + scale * texture.getPicture().getLeftOffset(),
+            final int scale = getScale(texture, viewportWidth, viewportHeight, measurerRef);
+            addOrigin(outRef, big[0] + scale * texture.getPicture().getLeftOffset(),
                 big[1] + scale * texture.getPicture().getTopOffset());
         }
         if ( !texture.isAnimated() ) {
@@ -355,15 +366,15 @@ public final class DoomTextureLumpPainter
         final ArrayList<String> animationLabels = getAnimationLabels(texture, frame);
         final int animationTop = getAnimationTop(texture);
         for ( int i = 0; i < animationLabels.size(); i++ ) {
-            addLabel(out, animationLabels.get(i), viewportWidth - MARGIN, animationTop + i * LINE_HEIGHT, true,
-                measurer);
+            addLabel(outRef, animationLabels.get(i), viewportWidth - MARGIN, animationTop + i * LINE_HEIGHT, true,
+                measurerRef);
         }
         if ( texture.getFrame(frame).getWidth() > 0 ) {
-            addFrame(out, calculateRectangle(texture, ANIMATION, tic, viewportWidth, viewportHeight, measurer));
+            addFrame(outRef, calculateRectangle(texture, ANIMATION, tic, viewportWidth, viewportHeight, measurerRef));
         }
         if ( sprite ) {
             final int[] origin = getAnimationOrigin(texture, viewportWidth);
-            addOrigin(out, origin[0], origin[1]);
+            addOrigin(outRef, origin[0], origin[1]);
         }
     }
 }

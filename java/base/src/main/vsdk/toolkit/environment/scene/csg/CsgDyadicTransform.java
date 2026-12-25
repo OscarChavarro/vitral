@@ -4,20 +4,22 @@ import vsdk.toolkit.common.linealAlgebra.Matrix4x4d;
 
 /** Exact homogeneous inverse numerator; no intermediate binary64 rounding. */
 public class CsgDyadicTransform {
-    public static boolean dot(CsgDyadic[] a, CsgDyadic[] b, int count, CsgDyadic result) {
-        if (a == null || b == null || count<=0 || count>4) return false;
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    public static boolean dot(CsgDyadic[] aRef, CsgDyadic[] bRef, int count, CsgDyadic result) {
+        if (aRef == null || bRef == null || count<=0 || count>4) return false;
         CsgDyadic sum = new CsgDyadic();
         for (int i=0;i<count;++i) {
             CsgDyadic product = new CsgDyadic(), next = new CsgDyadic();
-            if (!CsgDyadic.multiply(a[i],b[i],product) || !CsgDyadic.add(sum,product,next)) return false;
+            if (!CsgDyadic.multiply(aRef[i],bRef[i],product) || !CsgDyadic.add(sum,product,next)) return false;
             sum.assign(next);
         }
         result.assign(sum); return true;
     }
 
-    /** `result` is a caller-allocated 4 x 4 array of numbers. */
-    public static boolean inverseNumerator(Matrix4x4d forward, CsgDyadic[][] result) {
-        if (result == null || forward.get(3,0)!=0 || forward.get(3,1)!=0 || forward.get(3,2)!=0 || forward.get(3,3)!=1) return false;
+    /** `resultRef` is a caller-allocated 4 x 4 array of numbers. */
+    /// BORROW: `resultRef`: valid during the call.
+    public static boolean inverseNumerator(Matrix4x4d forward, CsgDyadic[][] resultRef) {
+        if (resultRef == null || forward.get(3,0)!=0 || forward.get(3,1)!=0 || forward.get(3,2)!=0 || forward.get(3,3)!=1) return false;
         CsgDyadic[][] matrix = {CsgDyadic.newArray(3), CsgDyadic.newArray(3), CsgDyadic.newArray(3)};
         CsgDyadic[] translation = CsgDyadic.newArray(3);
         CsgDyadic[][] cofactors = {CsgDyadic.newArray(3), CsgDyadic.newArray(3), CsgDyadic.newArray(3)};
@@ -40,7 +42,7 @@ public class CsgDyadicTransform {
             if (!dot(candidate[i],translation,3,candidate[i][3])) return false;
         }
         candidate[3][3].assign(determinant);
-        for (int i=0;i<4;++i) for (int j=0;j<4;++j) result[i][j].assign(candidate[i][j]);
+        for (int i=0;i<4;++i) for (int j=0;j<4;++j) resultRef[i][j].assign(candidate[i][j]);
         return true;
     }
 }

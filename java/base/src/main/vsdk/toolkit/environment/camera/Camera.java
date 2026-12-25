@@ -476,6 +476,7 @@ public class Camera extends Entity
         //System.out.println("normalizingTransformation: " + normalizingTransformation);
     }
 
+    /// OWN (return): new object; the caller holds it.
     public CameraSnapshot exportToCameraSnapshot()
     {
         return exportToCameraSnapshot((int)viewportXSize, (int)viewportYSize);
@@ -491,6 +492,7 @@ public class Camera extends Entity
     viewport size (without renormalizing its vectors), which callers such as
     `calculateProjectionMatrix` users rely on.
     */
+    /// OWN (return): new object; the caller holds it.
     public CameraSnapshot exportToCameraSnapshot(int viewportXSize, int viewportYSize)
     {
         Camera tmp = new Camera(this);
@@ -731,6 +733,7 @@ public class Camera extends Entity
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller holds it.
     public InfinitePlane calculateUPlaneAtPixel(int x, int y)
     {
         // 1. Calculate the angle between the front vector and the plane
@@ -752,6 +755,7 @@ public class Camera extends Entity
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller holds it.
     public InfinitePlane calculateUPlane(double u)
     {
         if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
@@ -793,6 +797,7 @@ public class Camera extends Entity
         n = n.normalized();
 
         // 3. Build the plane and return
+        /// OWN: returned to the caller.
         InfinitePlane plane;
 
         plane = new InfinitePlane(n, position);
@@ -811,6 +816,7 @@ public class Camera extends Entity
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller holds it.
     public InfinitePlane calculateVPlaneAtPixel(int x, int y)
     {
         // 1. Calculate the angle between the front vector and the plane
@@ -826,6 +832,7 @@ public class Camera extends Entity
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller holds it.
     public InfinitePlane calculateVPlane(double v)
     {
         if ( projectionMode == PROJECTION_MODE_ORTHOGONAL ) {
@@ -867,6 +874,7 @@ public class Camera extends Entity
         n = n.normalized();
 
         // 3. Build the plane and return
+        /// OWN: returned to the caller.
         InfinitePlane plane;
 
         plane = new InfinitePlane(n, position);
@@ -883,8 +891,10 @@ public class Camera extends Entity
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller holds it.
     public InfinitePlane calculateNearPlane()
     {
+        /// OWN: returned to the caller.
         InfinitePlane plane;
 
         Vector3Dd f = new Vector3Dd(front);
@@ -907,8 +917,10 @@ public class Camera extends Entity
     @return a new plane as part of the 6 planes representing current camera's
     viewing volume
     */
+    /// OWN (return): new object; the caller holds it.
     public InfinitePlane calculateFarPlane()
     {
+        /// OWN: returned to the caller.
         InfinitePlane plane;
 
         Vector3Dd f = new Vector3Dd(front);
@@ -998,34 +1010,36 @@ public class Camera extends Entity
     line clipping algorithm. The camera view volume should be represented
     by its six bounding planes.
     */
+    /// BORROW: `rightRef`, `leftRef`, `upRef`, `downRef`, `farRef`, `nearRef`: valid during the
+    /// call.
     private int calculateOutcodeBits(Vector3Dd p,
-                                     InfinitePlane right, InfinitePlane left,
-                                     InfinitePlane up, InfinitePlane down,
-                                     InfinitePlane far, InfinitePlane near)
+                                     InfinitePlane rightRef, InfinitePlane leftRef,
+                                     InfinitePlane upRef, InfinitePlane downRef,
+                                     InfinitePlane farRef, InfinitePlane nearRef)
     {
         int bits = 0x00;
 
-        if ( right.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
+        if ( rightRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
              Geometry.OUTSIDE ) {
             bits |= OPCODE_RIGHT;
         }
-        if ( left.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
+        if ( leftRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
              Geometry.OUTSIDE ) {
             bits |= OPCODE_LEFT;
         }
-        if ( up.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
+        if ( upRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
              Geometry.OUTSIDE) {
             bits |= OPCODE_UP;
         }
-        if ( down.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
+        if ( downRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
              Geometry.OUTSIDE ) {
             bits |= OPCODE_DOWN;
         }
-        if ( far.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
+        if ( farRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
              Geometry.OUTSIDE ) {
             bits |= OPCODE_FAR;
         }
-        if ( near.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
+        if ( nearRef.doContainmentTestHalfSpace(p, VSDK.EPSILON) ==
              Geometry.OUTSIDE ) {
             bits |= OPCODE_NEAR;
         }
@@ -1058,13 +1072,20 @@ public class Camera extends Entity
         Vector3Dd clippingMidPoint;   // Selected endpoint clipped for iteration
         Ray testRay;                 // Ray use for general line/plane clipping
         Vector3Dd dirFromP0ToP1;      // Temporary for testRay construction
-        InfinitePlane rightPlane;    // 6 planes defining current camera
-        InfinitePlane leftPlane;     //   view volume. Note that intersection
-        InfinitePlane upPlane;       //   tests are done against these planes
-        InfinitePlane downPlane;     //   using general case non-optimal
-        InfinitePlane nearPlane;     //   intersections! This sould be
-        InfinitePlane farPlane;      //   optimized
-        InfinitePlane clippingPlane; // Selected plane for each iteration
+        /// OWN: used only in this method; released at its end.
+        InfinitePlane rightPlane;       // 6 planes defining current camera
+        /// OWN: used only in this method; released at its end.
+        InfinitePlane leftPlane;        //   view volume. Note that intersection
+        /// OWN: used only in this method; released at its end.
+        InfinitePlane upPlane;          //   tests are done against these planes
+        /// OWN: used only in this method; released at its end.
+        InfinitePlane downPlane;        //   using general case non-optimal
+        /// OWN: used only in this method; released at its end.
+        InfinitePlane nearPlane;        //   intersections! This sould be
+        /// OWN: used only in this method; released at its end.
+        InfinitePlane farPlane;         //   optimized
+        /// BORROW: one of the six planes, or null; valid in this method.
+        InfinitePlane clippingPlaneRef; // Selected plane for each iteration
 
         //- Algorithm initial state ---------------------------------------
         Vector3Dd clippedPoint0 = point0;
@@ -1077,7 +1098,7 @@ public class Camera extends Entity
         downPlane = calculateVPlane(-0.5);
         nearPlane = calculateNearPlane();
         farPlane = calculateFarPlane();
-        outcode0 = calculateOutcodeBits(point0, rightPlane, leftPlane, 
+        outcode0 = calculateOutcodeBits(point0, rightPlane, leftPlane,
                                       upPlane, downPlane, nearPlane, farPlane);
         outcode1 = calculateOutcodeBits(point1, rightPlane, leftPlane,
                                       upPlane, downPlane, nearPlane, farPlane);
@@ -1112,36 +1133,36 @@ public class Camera extends Entity
                 testRay = new Ray(point0, dirFromP0ToP1);
 
                 //--------------------------------------------------
-                clippingPlane = null;
+                clippingPlaneRef = null;
                 if ( (OPCODE_UP & outcodeout) != 0x0 ) {
-                    clippingPlane = upPlane;
+                    clippingPlaneRef = upPlane;
                 }
                 else if ( (OPCODE_DOWN & outcodeout) != 0x0 ) {
-                    clippingPlane = downPlane;
+                    clippingPlaneRef = downPlane;
                 }
                 else if ( (OPCODE_LEFT & outcodeout) != 0x0 ) {
-                    clippingPlane = leftPlane;
+                    clippingPlaneRef = leftPlane;
                 }
                 else if ( (OPCODE_RIGHT & outcodeout) != 0x0 ) {
-                    clippingPlane = rightPlane;
+                    clippingPlaneRef = rightPlane;
                 }
                 else if ( (OPCODE_NEAR & outcodeout) != 0x0 ) {
                     // Warning: Why test with the contrary plane?
-                    clippingPlane = farPlane;
+                    clippingPlaneRef = farPlane;
                 }
                 else if ( (OPCODE_FAR & outcodeout) != 0x0 ) {
                     // Warning: Why test with the contrary plane?
-                    clippingPlane = nearPlane;
+                    clippingPlaneRef = nearPlane;
                 }
                 else {
                     // Not possible: non implemented case!
-                        Logger.reportMessage(this, VSDK.WARNING, 
-                            "clipLineCohenSutherlandPlanes", 
+                        Logger.reportMessage(this, VSDK.WARNING,
+                            "clipLineCohenSutherlandPlanes",
                             "Unusal ray case, check code and data");
                 }
 
-                if ( clippingPlane != null ) {
-                    Ray hit = clippingPlane.doIntersectionFirstHit(testRay);
+                if ( clippingPlaneRef != null ) {
+                    Ray hit = clippingPlaneRef.doIntersectionFirstHit(testRay);
                     if ( hit == null ) {
                         // The line only touches the view volume
                         return new ClippedLine3DResult(false, clippedPoint0, clippedPoint1);
@@ -1452,6 +1473,7 @@ public class Camera extends Entity
             r = new Ray(p, inPoint.subtract(p));
 
             // 3.3. Project point in view plane from perspective eyepoint
+            /// OWN: used only in this method; released at its end.
             Ray hit = viewPlane.doIntersectionFirstHit(r);
             if ( hit == null ||
                  r.getDirection().length() < VSDK.EPSILON ) {
@@ -1533,24 +1555,25 @@ public class Camera extends Entity
         return true;
     }
 
-    public void clone(Camera other) {
-        this.focalDistance = other.focalDistance;
-        this.projectionMode = other.projectionMode;
-        this.fov = other.fov;
-        this.orthogonalZoom = other.orthogonalZoom;
-        this.nearPlaneDistance = other.nearPlaneDistance;
-        this.farPlaneDistance = other.farPlaneDistance;
-        this.viewportXSize = other.viewportXSize;
-        this.viewportYSize = other.viewportYSize;
-        this.up = other.up;
-        this.front = other.front;
-        this.left = other.left;
-        this.position = other.position;
-        this.name = other.name;
-        this.frontWithScale = other.frontWithScale;
-        this.upWithScale = other.upWithScale;
-        this.rightWithScale = other.rightWithScale;
-        this.normalizingTransformation = other.normalizingTransformation;
+    /// BORROW: `otherRef`: valid during the call.
+    public void clone(Camera otherRef) {
+        this.focalDistance = otherRef.focalDistance;
+        this.projectionMode = otherRef.projectionMode;
+        this.fov = otherRef.fov;
+        this.orthogonalZoom = otherRef.orthogonalZoom;
+        this.nearPlaneDistance = otherRef.nearPlaneDistance;
+        this.farPlaneDistance = otherRef.farPlaneDistance;
+        this.viewportXSize = otherRef.viewportXSize;
+        this.viewportYSize = otherRef.viewportYSize;
+        this.up = otherRef.up;
+        this.front = otherRef.front;
+        this.left = otherRef.left;
+        this.position = otherRef.position;
+        this.name = otherRef.name;
+        this.frontWithScale = otherRef.frontWithScale;
+        this.upWithScale = otherRef.upWithScale;
+        this.rightWithScale = otherRef.rightWithScale;
+        this.normalizingTransformation = otherRef.normalizingTransformation;
         markModified();
     }
 

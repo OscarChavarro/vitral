@@ -47,13 +47,15 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
 
     /// Place of this element in the list that holds it, kept up to date by
     /// the list (see `ArrayLinkable`).
-    private Object listOwner;
+    /// BORROW: list that holds this node; only compared, never read.
+    private Object listOwnerRef;
     private int listIndex = -1;
 
+    /// BORROW (return): list that last recorded this element, or null; only to compare it.
     @Override
     public Object getListOwner()
     {
-        return listOwner;
+        return listOwnerRef;
     }
 
     @Override
@@ -62,10 +64,11 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         return listIndex;
     }
 
+    /// BORROW: `ownerRef`: list that holds this element, or null; only compared.
     @Override
-    public void setListSlot(Object owner, int index)
+    public void setListSlot(Object ownerRef, int index)
     {
-        listOwner = owner;
+        listOwnerRef = ownerRef;
         listIndex = index;
     }
 
@@ -73,11 +76,13 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
     private int id;
 
     /// Defined as presented in [MANT1988].10.2.1
-    private PolyhedralBoundedSolid parentSolid;
+    /// BORROW: solid that owns this face; updated when the face moves to another solid.
+    private PolyhedralBoundedSolid parentSolidRef;
 
     /// Each face should have at least one loop, corresponding to the
     /// external boundary. Each subsequent loop will be interpreted as a ring.
     /// Defined as presented in [MANT1988].10.2.1
+    /// OWN: the elements belong to this object; released with it of the face.
     private CircularArrayList<_PolyhedralBoundedSolidLoop> boundariesList;
 
     //=================================================================
@@ -97,51 +102,61 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
 
     }
 
-    public _PolyhedralBoundedSolidFace(PolyhedralBoundedSolid parent, int id)
+    /// BORROW: `parentRef`: solid that owns this face; updated when the face moves to another
+    /// solid.
+    public _PolyhedralBoundedSolidFace(PolyhedralBoundedSolid parentRef, int id)
     {
-        init(parent, id);
+        init(parentRef, id);
     }
 
-    private void init(PolyhedralBoundedSolid parent, int id)
+    /// BORROW: `parentRef`: kept in attribute `parentSolidRef` (see its owner).
+    private void init(PolyhedralBoundedSolid parentRef, int id)
     {
         this.id = id;
-        parentSolid = parent;
-        parentSolid.getPolygonsList().add(this);
+        parentSolidRef = parentRef;
+        parentSolidRef.getPolygonsList().add(this);
         boundariesList =
             new CircularArrayList<_PolyhedralBoundedSolidLoop>();
     }
 
+    /// BORROW: `loopRef`: valid during the call.
     private static double boundaryLoopAreaMagnitude(
-        _PolyhedralBoundedSolidLoop loop)
+        _PolyhedralBoundedSolidLoop loopRef)
     {
-        _PolyhedralBoundedSolidHalfEdge start;
-        _PolyhedralBoundedSolidHalfEdge he;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge startRef;
+        /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
         Vector3Dd normalAccumulator;
 
-        if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
+        if ( loopRef == null || loopRef.getBoundaryStartHalfEdge() == null ) {
             return 0.0;
         }
 
-        start = loop.getBoundaryStartHalfEdge();
-        he = start;
+        startRef = loopRef.getBoundaryStartHalfEdge();
+        heRef = startRef;
         normalAccumulator = new Vector3Dd();
         do {
-            Vector3Dd p = he.getStartingVertex().getPosition();
-            Vector3Dd q = he.next().getStartingVertex().getPosition();
+            Vector3Dd p = heRef.getStartingVertex().getPosition();
+            Vector3Dd q = heRef.next().getStartingVertex().getPosition();
 
             normalAccumulator = normalAccumulator.add(new Vector3Dd(
                 (p.y() - q.y()) * (p.z() + q.z()),
                 (p.z() - q.z()) * (p.x() + q.x()),
                 (p.x() - q.x()) * (p.y() + q.y())));
-            he = he.next();
-        } while ( he != start );
+            heRef = heRef.next();
+        } while ( heRef != startRef );
 
         return normalAccumulator.length();
     }
 
+    /// ARENA (return): loop of the `boundariesList` of its face; released with the solid.
     private _PolyhedralBoundedSolidLoop selectLoopForPlaneCalculation()
     {
-        _PolyhedralBoundedSolidLoop selectedLoop;
+        /// BORROW: `candidateRef`, result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidLoop selectedLoopRef;
         int i;
         double maxAreaMagnitude;
 
@@ -149,20 +164,21 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             return null;
         }
 
-        selectedLoop = boundariesList.get(0);
-        maxAreaMagnitude = boundaryLoopAreaMagnitude(selectedLoop);
+        selectedLoopRef = boundariesList.get(0);
+        maxAreaMagnitude = boundaryLoopAreaMagnitude(selectedLoopRef);
 
         for ( i = 1; i < boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop candidate = boundariesList.get(i);
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop candidateRef = boundariesList.get(i);
             double candidateAreaMagnitude =
-                boundaryLoopAreaMagnitude(candidate);
+                boundaryLoopAreaMagnitude(candidateRef);
             if ( candidateAreaMagnitude > maxAreaMagnitude ) {
                 maxAreaMagnitude = candidateAreaMagnitude;
-                selectedLoop = candidate;
+                selectedLoopRef = candidateRef;
             }
         }
 
-        return selectedLoop;
+        return selectedLoopRef;
     }
 
     /**
@@ -173,17 +189,20 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
     @param vn2
     @return requested half edge
     */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge findHalfEdge(int vn1, int vn2)
     {
-        _PolyhedralBoundedSolidLoop loop;
-        _PolyhedralBoundedSolidHalfEdge he;
+        /// ARENA: loop of the `boundariesList` of its face; released with the solid.
+        _PolyhedralBoundedSolidLoop loopRef;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.halfEdgeVertices`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
         int i;
 
         for ( i = 0; i < boundariesList.size(); i++ ) {
-            loop = boundariesList.get(i);
-            he = loop.halfEdgeVertices(vn1, vn2);
-            if ( he != null ) {
-                return he;
+            loopRef = boundariesList.get(i);
+            heRef = loopRef.halfEdgeVertices(vn1, vn2);
+            if ( heRef != null ) {
+                return heRef;
             }
         }
         return null;
@@ -195,26 +214,32 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
     @param vn1
     @return requested halfedge
     */
+    /// ARENA (return): half-edge of the `halfEdgesList` of its loop; released with the solid.
     public _PolyhedralBoundedSolidHalfEdge findHalfEdge(int vn1)
     {
-        _PolyhedralBoundedSolidLoop loop;
-        _PolyhedralBoundedSolidHalfEdge he;
+        /// ARENA: loop of the `boundariesList` of its face; released with the solid.
+        _PolyhedralBoundedSolidLoop loopRef;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.firstHalfEdgeAtVertex`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
         int i;
 
         for ( i = 0; i < boundariesList.size(); i++ ) {
-            loop = boundariesList.get(i);
-            he = loop.firstHalfEdgeAtVertex(vn1);
-            if ( he != null ) {
-                return he;
+            loopRef = boundariesList.get(i);
+            heRef = loopRef.firstHalfEdgeAtVertex(vn1);
+            if ( heRef != null ) {
+                return heRef;
             }
         }
         return null;
     }
 
+    /// OWN (return): new object; the caller holds it.
     public InfinitePlane getContainingPlane()
     {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
             PolyhedralBoundedSolidNumericPolicy.forFace(this);
+        /// OWN: returned to the caller.
         InfinitePlane plane = calculatePlaneByNewell(numericContext.bigEpsilon());
         if ( plane == null ) {
             plane = calculatePlaneByCorner(numericContext.bigEpsilon());
@@ -232,11 +257,17 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
     normal length is at or below this value.
     @return a plane containing the face, or null when the face is degenerate.
     */
+    /// OWN (return): new object; the caller holds it.
     private InfinitePlane calculatePlaneByNewell(double tolerance)
     {
-        _PolyhedralBoundedSolidLoop loop;
-        _PolyhedralBoundedSolidHalfEdge he;
-        _PolyhedralBoundedSolidHalfEdge start;
+        /// BORROW: result of `_PolyhedralBoundedSolidFace.selectLoopForPlaneCalculation`; valid in
+        /// this method.
+        _PolyhedralBoundedSolidLoop loopRef;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, result of
+        /// `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
+        /// BORROW: `heRef`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge startRef;
         Vector3Dd p;
         Vector3Dd q;
         double nx;
@@ -247,13 +278,13 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         double cz;
         int count;
 
-        loop = selectLoopForPlaneCalculation();
-        if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
+        loopRef = selectLoopForPlaneCalculation();
+        if ( loopRef == null || loopRef.getBoundaryStartHalfEdge() == null ) {
             return null;
         }
 
-        he = loop.getBoundaryStartHalfEdge();
-        start = he;
+        heRef = loopRef.getBoundaryStartHalfEdge();
+        startRef = heRef;
         nx = 0.0;
         ny = 0.0;
         nz = 0.0;
@@ -263,8 +294,8 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         count = 0;
 
         do {
-            p = he.getStartingVertex().getPosition();
-            q = he.next().getStartingVertex().getPosition();
+            p = heRef.getStartingVertex().getPosition();
+            q = heRef.next().getStartingVertex().getPosition();
             nx += (p.y() - q.y()) * (p.z() + q.z());
             ny += (p.z() - q.z()) * (p.x() + q.x());
             nz += (p.x() - q.x()) * (p.y() + q.y());
@@ -272,8 +303,8 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             cy += p.y();
             cz += p.z();
             count++;
-            he = he.next();
-        } while ( he != start );
+            heRef = heRef.next();
+        } while ( heRef != startRef );
 
         if ( count < 3 ) {
             return null;
@@ -299,15 +330,22 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
     Current implementation takes in to account only the first loop.
     @return a plane containing the face, or null when it cannot be calculated.
     */
+    /// OWN (return): new object; the caller holds it.
     @Deprecated
     private InfinitePlane calculatePlaneByCorner (double tolerance) {
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
             PolyhedralBoundedSolidNumericPolicy.forFace(this);
         double nonColinearDotTolerance = numericContext.coplanarDotTolerance();
-        _PolyhedralBoundedSolidLoop loop;
-        _PolyhedralBoundedSolidHalfEdge he;
-        _PolyhedralBoundedSolidHalfEdge heStart;
-        _PolyhedralBoundedSolidHalfEdge heInferior;
+        /// BORROW: result of `_PolyhedralBoundedSolidFace.selectLoopForPlaneCalculation`; valid in
+        /// this method.
+        _PolyhedralBoundedSolidLoop loopRef;
+        /// BORROW: `heInferiorRef`, result of `_PolyhedralBoundedSolidHalfEdge.previous`, result of
+        /// `_PolyhedralBoundedSolidHalfEdge.next`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
+        /// BORROW: `heRef`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heStartRef;
+        /// BORROW: `heRef`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heInferiorRef;
         Vector3Dd p0 = new Vector3Dd ();
         Vector3Dd p1;
         Vector3Dd a = new Vector3Dd ();
@@ -325,16 +363,16 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         if ( boundariesList.size () < 1 ) {
             return null;
         }
-        loop = selectLoopForPlaneCalculation();
-        if ( loop == null ) {
+        loopRef = selectLoopForPlaneCalculation();
+        if ( loopRef == null ) {
             return null;
         }
-        he = loop.getBoundaryStartHalfEdge();
-        if ( he == null ) {
+        heRef = loopRef.getBoundaryStartHalfEdge();
+        if ( heRef == null ) {
             // Loop without starting halfedge
             return null;
         }
-        heStart = he;
+        heStartRef = heRef;
 
         // Calculate temporal normal (the sense may not be the correct), to find
         // the dominant plane.
@@ -344,8 +382,8 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
 
         do {
             //Obtain any two non collinear vectors
-            p0 = he.getStartingVertex().getPosition();
-            p1 = he.next ().getStartingVertex().getPosition();
+            p0 = heRef.getStartingVertex().getPosition();
+            p1 = heRef.next ().getStartingVertex().getPosition();
             temp = p1.subtract(p0);
             if ( !readyVecA ) {
                 if ( temp.length () > tolerance ) {
@@ -363,15 +401,15 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
                     }
                 }
             }
-            he = he.next ();
-        } while ( he != heStart && !readyVecB );
+            heRef = heRef.next ();
+        } while ( heRef != heStartRef && !readyVecB );
         if ( (a.length () == 0) || (b.length () == 0) ) {
             // Any vector is zero.
             return null;
         }
         n1 = a.crossProduct (b); //Temporal normal.
         // Special case: triangle
-        if ( loop.getHalfEdgesList().size () == 3 ) {
+        if ( loopRef.getHalfEdgesList().size () == 3 ) {
             n1 = n1.normalized();
             return new InfinitePlane (n1, p0);
         }
@@ -389,48 +427,48 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             domPlane = 2;
         }
         //Find inferior point of face, given the dominant plane.
-        he = loop.getBoundaryStartHalfEdge();
-        heInferior = he;
-        he = he.next ();
-        while ( he != heStart ) {
-            p0 = he.getStartingVertex().getPosition();
+        heRef = loopRef.getBoundaryStartHalfEdge();
+        heInferiorRef = heRef;
+        heRef = heRef.next ();
+        while ( heRef != heStartRef ) {
+            p0 = heRef.getStartingVertex().getPosition();
             switch ( domPlane ) {
                 case 1: //xy plane
-                    if ( p0.y() < heInferior.getStartingVertex().getPosition().y() ) {
-                        heInferior = he;
+                    if ( p0.y() < heInferiorRef.getStartingVertex().getPosition().y() ) {
+                        heInferiorRef = heRef;
                     }
                     break;
                 case 2: //xz plane
-                    if ( p0.z() < heInferior.getStartingVertex().getPosition().z() ) {
-                        heInferior = he;
+                    if ( p0.z() < heInferiorRef.getStartingVertex().getPosition().z() ) {
+                        heInferiorRef = heRef;
                     }
                     break;
                 case 3: //yz plane
-                    if ( p0.z() < heInferior.getStartingVertex().getPosition().z() ) {
-                        heInferior = he;
+                    if ( p0.z() < heInferiorRef.getStartingVertex().getPosition().z() ) {
+                        heInferiorRef = heRef;
                     }
                     break;
             }
-            he = he.next ();
+            heRef = heRef.next ();
         }
         // Find next and previous vectors from inferior point(previously found) 
         // to calculate the plane.
-        he = heInferior;
-        p0 = heInferior.getStartingVertex().getPosition();
+        heRef = heInferiorRef;
+        p0 = heInferiorRef.getStartingVertex().getPosition();
         do {
-            he = he.next ();
-            p1 = he.getStartingVertex().getPosition();
+            heRef = heRef.next ();
+            p1 = heRef.getStartingVertex().getPosition();
             vNext = p1.subtract(p0);
             if ( vNext.length () > tolerance ) {
                 vNext = vNext.normalized();
                 break;
             }
-        } while ( he != heInferior );
-        he = heInferior;
+        } while ( heRef != heInferiorRef );
+        heRef = heInferiorRef;
         do {
             // The previous vector should not be collinear with the first one found.
-            he = he.previous ();
-            p1 = he.getStartingVertex().getPosition();
+            heRef = heRef.previous ();
+            p1 = heRef.getStartingVertex().getPosition();
             vPrev = p1.subtract(p0);
             if ( vPrev.length () > tolerance ) {
                 vPrev = vPrev.normalized();
@@ -439,7 +477,7 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
                     break;
                 }
             }
-        } while ( he != heInferior );
+        } while ( heRef != heInferiorRef );
         n1 = vNext.crossProduct (vPrev);
         return new InfinitePlane (n1, p0);
     }
@@ -491,12 +529,13 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
     threading it here avoids a full Newell recompute (plus tolerance-context
     rebuild) per point. The supplied plane must be {@code this} face's
     containing plane (or null to fall back to recomputation).
-    @param plane precomputed containing plane for this face, or null.
+    @param planeRef precomputed containing plane for this face, or null.
     */
+    /// BORROW: `planeRef`: valid during the call.
     public int
-    testPointInside(Vector3Dd p, double tolerance, InfinitePlane plane)
+    testPointInside(Vector3Dd p, double tolerance, InfinitePlane planeRef)
     {
-        return testPointInsideDetailed(p, tolerance, plane).status();
+        return testPointInsideDetailed(p, tolerance, planeRef).status();
     }
 
     public PointInsideResult
@@ -505,8 +544,9 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         return testPointInsideDetailed(p, tolerance, getContainingPlane());
     }
 
+    /// BORROW: `planeRef`: valid during the call.
     public PointInsideResult
-    testPointInsideDetailed(Vector3Dd p, double tolerance, InfinitePlane plane)
+    testPointInsideDetailed(Vector3Dd p, double tolerance, InfinitePlane planeRef)
     {
         int nc; // Number of crossings
         int sh; // Sign holder for vertex crossings
@@ -528,10 +568,10 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
 
         polygon2Dh = new ArrayList<_PolyhedralBoundedSolidHalfEdge>();
         polygon2Dvv = new ArrayList<_PolyhedralBoundedSolidVertex>();
-        if ( plane == null ) {
-            plane = getContainingPlane();
+        if ( planeRef == null ) {
+            planeRef = getContainingPlane();
         }
-        n = plane.getNormal();
+        n = planeRef.getNormal();
 
         if ( Math.abs(n.x()) >= Math.abs(n.y()) &&
              Math.abs(n.x()) >= Math.abs(n.z()) ) {
@@ -545,56 +585,61 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             dominantCoordinate = 3;
         }
 
-        _PolyhedralBoundedSolidHalfEdge he;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, result of
+        /// `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heRef;
 
         for ( i = 0; i < boundariesList.size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop;
-            _PolyhedralBoundedSolidHalfEdge heStart;
-            _PolyhedralBoundedSolidHalfEdge heOld;
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop loopRef;
+            /// BORROW: `heRef`; valid in this method.
+            _PolyhedralBoundedSolidHalfEdge heStartRef;
+            /// BORROW: `heRef`; valid in this method.
+            _PolyhedralBoundedSolidHalfEdge heOldRef;
 
-            loop = boundariesList.get(i);
-            he = loop.getBoundaryStartHalfEdge();            
-            if ( he == null ) {
+            loopRef = boundariesList.get(i);
+            heRef = loopRef.getBoundaryStartHalfEdge();            
+            if ( heRef == null ) {
                 // Loop without starting halfedge
                 return new PointInsideResult(Geometry.OUTSIDE);
             }
-            heStart = he;
+            heStartRef = heRef;
             do {
-                if ( Vector3Dd.distance(p, he.getStartingVertex().getPosition()) 
+                if ( Vector3Dd.distance(p, heRef.getStartingVertex().getPosition()) 
                      < 2*tolerance ) {
                     return new PointInsideResult(Geometry.LIMIT);
                 }
 
-                projectedPoint = dropCoordinate(he.getStartingVertex().getPosition(),
+                projectedPoint = dropCoordinate(heRef.getStartingVertex().getPosition(),
                     dominantCoordinate);
                 polygon2Du.add(projectedPoint.x());
                 polygon2Dv.add(projectedPoint.y());
-                polygon2Dh.add(he);
-                heOld = he;
-                polygon2Dvv.add(he.getStartingVertex());
-                he = he.next();
-                if ( he == null ) {
+                polygon2Dh.add(heRef);
+                heOldRef = heRef;
+                polygon2Dvv.add(heRef.getStartingVertex());
+                heRef = heRef.next();
+                if ( heRef == null ) {
                     // Loop is not closed!
                     return new PointInsideResult(Geometry.OUTSIDE);
                 }
-                projectedPoint = dropCoordinate(he.getStartingVertex().getPosition(),
+                projectedPoint = dropCoordinate(heRef.getStartingVertex().getPosition(),
                     dominantCoordinate);
                 polygon2Du.add(projectedPoint.x());
                 polygon2Dv.add(projectedPoint.y());
-                polygon2Dvv.add(he.getStartingVertex());
+                polygon2Dvv.add(heRef.getStartingVertex());
 
-                if ( Vector3Dd.distance(p, he.getStartingVertex().getPosition()) 
+                if ( Vector3Dd.distance(p, heRef.getStartingVertex().getPosition()) 
                      < 2*tolerance ) {
                     return new PointInsideResult(Geometry.LIMIT);
                 }
 
                 if ( ComputationalGeometry.lineSegmentContainmentTest(
-                         heOld.getStartingVertex().getPosition(),
-                         he.getStartingVertex().getPosition(), p, tolerance
+                         heOldRef.getStartingVertex().getPosition(),
+                         heRef.getStartingVertex().getPosition(), p, tolerance
                      ) == Geometry.LIMIT ) {
                     return new PointInsideResult(Geometry.LIMIT);
                 }
-            } while( he != heStart );
+            } while( heRef != heStartRef );
         }
 
         projectedPoint = dropCoordinate(p, dominantCoordinate);
@@ -619,8 +664,10 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         double va;
         double ub;
         double vb;
-        _PolyhedralBoundedSolidVertex vva;
-        _PolyhedralBoundedSolidVertex vvb;
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex vvaRef;
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+        _PolyhedralBoundedSolidVertex vvbRef;
 
         for ( i = 0; i < polygon2Du.size() - 1; i += 2 ) {
             // This iteration tests the line segment (ua, va) - (ub, vb)
@@ -628,8 +675,8 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
             va = polygon2Dv.get(i);
             ub = polygon2Du.get(i+1);
             vb = polygon2Dv.get(i+1);
-            vva = polygon2Dvv.get(i);
-            vvb = polygon2Dvv.get(i+1);
+            vvaRef = polygon2Dvv.get(i);
+            vvbRef = polygon2Dvv.get(i+1);
 
             // Note that testing line is (y = 0), so "segment crossed" can be
             // detected as a sign change in the v dimension.
@@ -700,14 +747,16 @@ public class _PolyhedralBoundedSolidFace extends FundamentalEntity
         id = value;
     }
 
+    /// BORROW (return): solid that owns this face; updated when the face moves to another solid.
     public PolyhedralBoundedSolid getParentSolid()
     {
-        return parentSolid;
+        return parentSolidRef;
     }
 
-    public void setParentSolid(PolyhedralBoundedSolid value)
+    /// BORROW: `valueRef`: solid that owns this face; updated when the face moves to another solid.
+    public void setParentSolid(PolyhedralBoundedSolid valueRef)
     {
-        parentSolid = value;
+        parentSolidRef = valueRef;
     }
 
     public CircularArrayList<_PolyhedralBoundedSolidLoop> getBoundariesList()

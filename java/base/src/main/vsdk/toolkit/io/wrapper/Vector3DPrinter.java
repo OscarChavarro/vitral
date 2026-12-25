@@ -12,11 +12,12 @@ public final class Vector3DPrinter {
     private Vector3DPrinter() {
     }
 
-    public static void print(Vector3Dd vector, PrintStream stream) {
-        if ( stream == null ) {
+    /// BORROW: `streamRef`: valid during the call.
+    public static void print(Vector3Dd vector, PrintStream streamRef) {
+        if ( streamRef == null ) {
             return;
         }
-        stream.print(Double.toString(vector.x()) + " " +
+        streamRef.print(Double.toString(vector.x()) + " " +
                      Double.toString(vector.y()) + " " +
                      Double.toString(vector.z()));
     }

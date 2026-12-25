@@ -16,10 +16,13 @@ public class WrlDocument {
 
     private ArrayList<WrlStatement> statements;
 
+    /// OWN: the elements belong to this object; released with it.
     private ArrayList<WrlNode> nodes;
 
+    /// OWN: the elements belong to this object; released with it.
     private ArrayList<WrlPrototype> prototypes;
 
+    /// OWN: the elements belong to this object; released with it.
     private ArrayList<WrlRoute> routes;
 
     /**
@@ -60,6 +63,7 @@ public class WrlDocument {
         return (int)(nodes.size());
     }
 
+    /// ARENA (return): node of the `nodes` table; valid while this document lives.
     public WrlNode getNode(int index)
     {
         return nodes.get(index);
@@ -70,6 +74,7 @@ public class WrlDocument {
         return (int)(prototypes.size());
     }
 
+    /// ARENA (return): prototype of the `prototypes` table; valid while this document lives.
     public WrlPrototype getPrototype(int index)
     {
         return prototypes.get(index);
@@ -80,6 +85,7 @@ public class WrlDocument {
         return (int)(routes.size());
     }
 
+    /// ARENA (return): route of the `routes` table; valid while this document lives.
     public WrlRoute getRoute(int index)
     {
         return routes.get(index);

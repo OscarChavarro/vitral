@@ -68,8 +68,10 @@ public class Box extends Solid {
         getControlSpecifications().add("double;sizeZ;(0, INFINITE)");
     }
 
+    /// BORROW (return): attribute `bounds`.
     public Vector3Dd[] getRawBounds() { return bounds; }
     public Vector3Dd getCenter() { return bounds[0].multiply(0.5).add(bounds[1].multiply(0.5)); }
+    /// OWN (return): new object; the caller holds it.
     @Override public Geometry copyGeometry() { return new Box(bounds[0], bounds[1]); }
 
     @Override
@@ -314,11 +316,12 @@ public class Box extends Solid {
         return RayCrossingSupport.Supported;
     }
 
+    /// BORROW: `resultRef`, `boundaryRef`: valid during the call.
     @Override
     public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query,
-        RayHit result, RayBoundary boundary) {
-        if (result != null) result.clear();
-        if (boundary != null) boundary.assign(new RayBoundary());
+        RayHit resultRef, RayBoundary boundaryRef) {
+        if (resultRef != null) resultRef.clear();
+        if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
         double[] entryH = new double[1], exitH = new double[1];
         final RayFirstHitStatus status = clipRay(ray, query, entryH, exitH);
         if (status != RayFirstHitStatus.Hit) return status;
@@ -328,30 +331,31 @@ public class Box extends Solid {
         final Vector3Dd point = ray.getOrigin().add(ray.getDirection().multiply(t));
         if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
             !Double.isFinite(point.z())) return RayFirstHitStatus.Indeterminate;
-        if (boundary != null) boundary.assign(new RayBoundary(t, this));
-        if (result != null) {
-            result.setHitDistance(t);
-            if (result.shouldStoreRay()) result.setRay(ray.withT(t));
-            if (result.needsAnySurfaceData()) doExtraInformation(ray, t, result);
+        if (boundaryRef != null) boundaryRef.assign(new RayBoundary(t, this));
+        if (resultRef != null) {
+            resultRef.setHitDistance(t);
+            if (resultRef.shouldStoreRay()) resultRef.setRay(ray.withT(t));
+            if (resultRef.needsAnySurfaceData()) doExtraInformation(ray, t, resultRef);
         }
         return RayFirstHitStatus.Hit;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
     public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary,
-        RayHit hit) {
-        if (hit != null) hit.clear();
-        if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
+        RayHit hitRef) {
+        if (hitRef != null) hitRef.clear();
+        if (hitRef == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()))
             return RayFirstHitStatus.InvalidInput;
         if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
         final RayFirstHitStatus status = queryFirstHit(ray, new RayCrossingQuery(boundary.getT(), boundary.getT()), null);
         if (status != RayFirstHitStatus.Hit) return status;
-        hit.setHitDistance(boundary.getT());
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-        doExtraInformation(ray, boundary.getT(), hit);
-        if (boundary.isNormalReversed() && hit.needsNormal() &&
-            (hit.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
-            hit.setNormal(hit.getNormal().multiply(-1));
+        hitRef.setHitDistance(boundary.getT());
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+        doExtraInformation(ray, boundary.getT(), hitRef);
+        if (boundary.isNormalReversed() && hitRef.needsNormal() &&
+            (hitRef.getAvailableDetailMask() & RayHit.DETAIL_NORMAL) != 0)
+            hitRef.setNormal(hitRef.getNormal().multiply(-1));
         return RayFirstHitStatus.Hit;
     }
 
@@ -388,6 +392,7 @@ public class Box extends Solid {
     @param inOutRay
     @return true if given ray intersects current Box
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray
     doIntersectionFirstHit(Ray inOutRay) {
         RayHit hit = new RayHit();
@@ -397,8 +402,9 @@ public class Box extends Solid {
         return null;
     }
 
+    /// BORROW: `outHitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHit)
+    public boolean doIntersectionFirstHit(Ray inRay, RayHit outHitRef)
     {
         // A ray that leaves a face starts on it: that face is not a hit, and
         // the next one has to be found
@@ -454,28 +460,28 @@ public class Box extends Solid {
         }
 
         if (minT == 1e308) return false;
-        if (outHit == null) return true;
+        if (outHitRef == null) return true;
 
-        if (outHit.shouldStoreRay() || outHit.needsAnySurfaceData()) outHit.setRay(inRay.withT(minT));
-        else outHit.setHitDistance(minT);
+        if (outHitRef.shouldStoreRay() || outHitRef.needsAnySurfaceData()) outHitRef.setRay(inRay.withT(minT));
+        else outHitRef.setHitDistance(minT);
 
-        if (outHit.needsAnySurfaceData()) {
+        if (outHitRef.needsAnySurfaceData()) {
             double hitX = ox + dx*minT, hitY = oy + dy*minT, hitZ = oz + dz*minT;
-            if (outHit.needsPoint()) outHit.setPoint(new Vector3Dd(hitX, hitY, hitZ).add(center));
-            if (outHit.needsTextureCoordinates()) {
-                outHit.setU(0); outHit.setV(0);
+            if (outHitRef.needsPoint()) outHitRef.setPoint(new Vector3Dd(hitX, hitY, hitZ).add(center));
+            if (outHitRef.needsTextureCoordinates()) {
+                outHitRef.setU(0); outHitRef.setV(0);
                 switch (hitPlane) {
-                    case 1: outHit.setU(hitY / size.y() - 0.5); outHit.setV(1-(hitX / size.x() - 0.5)); break;
-                    case 2: outHit.setU(hitY / size.y() - 0.5); outHit.setV(hitX / size.x() - 0.5); break;
-                    case 3: outHit.setU(1-(hitX / size.x() - 0.5)); outHit.setV(hitZ / size.z() - 0.5); break;
-                    case 4: outHit.setU(hitX / size.x() - 0.5); outHit.setV(hitZ / size.z() - 0.5); break;
-                    case 5: outHit.setU(hitY / size.y() - 0.5); outHit.setV(hitZ / size.z() - 0.5); break;
-                    case 6: outHit.setU(1-(hitY / size.y() - 0.5)); outHit.setV(hitZ / size.z() - 0.5); break;
+                    case 1: outHitRef.setU(hitY / size.y() - 0.5); outHitRef.setV(1-(hitX / size.x() - 0.5)); break;
+                    case 2: outHitRef.setU(hitY / size.y() - 0.5); outHitRef.setV(hitX / size.x() - 0.5); break;
+                    case 3: outHitRef.setU(1-(hitX / size.x() - 0.5)); outHitRef.setV(hitZ / size.z() - 0.5); break;
+                    case 4: outHitRef.setU(hitX / size.x() - 0.5); outHitRef.setV(hitZ / size.z() - 0.5); break;
+                    case 5: outHitRef.setU(hitY / size.y() - 0.5); outHitRef.setV(hitZ / size.z() - 0.5); break;
+                    case 6: outHitRef.setU(1-(hitY / size.y() - 0.5)); outHitRef.setV(hitZ / size.z() - 0.5); break;
                     default: break;
                 }
             }
-            if (outHit.needsNormal()) outHit.setNormal(planeNormal(hitPlane));
-            if (outHit.needsTangent()) outHit.setTangent(planeTangent(hitPlane));
+            if (outHitRef.needsNormal()) outHitRef.setNormal(planeNormal(hitPlane));
+            if (outHitRef.needsTangent()) outHitRef.setTangent(planeTangent(hitPlane));
         }
         return true;
     }
@@ -485,66 +491,67 @@ public class Box extends Solid {
     Geometry.doExtraInformation.
     @param inRay
     @param inT
-    @param outData
+    @param outDataRef
     */
+    /// BORROW: `outDataRef`: valid during the call.
     @Override
     public void
     doExtraInformation(Ray inRay, double inT,
-                                  RayHit outData) {
-        if ( outData == null ) return;
-        outData.beginDetailEvaluation();
+                                  RayHit outDataRef) {
+        if ( outDataRef == null ) return;
+        outDataRef.beginDetailEvaluation();
         double hitX = inRay.getOrigin().x() + inRay.getDirection().x()*inT;
         double hitY = inRay.getOrigin().y() + inRay.getDirection().y()*inT;
         double hitZ = inRay.getOrigin().z() + inRay.getDirection().z()*inT;
         final Vector3Dd center = getCenter();
         int hitPlane = classifyHitPlane(hitX-center.x(), hitY-center.y(), hitZ-center.z());
 
-        if ( outData.needsPoint() ) {
-            outData.setPoint(new Vector3Dd(hitX, hitY, hitZ));
-            outData.markDetailAvailable(RayHit.DETAIL_POINT);
+        if ( outDataRef.needsPoint() ) {
+            outDataRef.setPoint(new Vector3Dd(hitX, hitY, hitZ));
+            outDataRef.markDetailAvailable(RayHit.DETAIL_POINT);
         }
-        if ( outData.needsNormal() ) {
-            outData.setNormal(planeNormal(hitPlane));
-            outData.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        if ( outDataRef.needsNormal() ) {
+            outDataRef.setNormal(planeNormal(hitPlane));
+            outDataRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
-        if ( outData.needsTangent() ) {
-            outData.setTangent(planeTangent(hitPlane));
-            outData.markDetailAvailable(RayHit.DETAIL_TANGENT);
+        if ( outDataRef.needsTangent() ) {
+            outDataRef.setTangent(planeTangent(hitPlane));
+            outDataRef.markDetailAvailable(RayHit.DETAIL_TANGENT);
         }
 
         // Java-only (pre-existing, cpp computes no UV here); kept, not marked
         // available, in box local coordinates relative to its center.
         final Vector3Dd size = getSize();
         hitX -= center.x(); hitY -= center.y(); hitZ -= center.z();
-        if ( outData.needsTextureCoordinates() ) {
+        if ( outDataRef.needsTextureCoordinates() ) {
             switch ( hitPlane ) {
               case 1:
-                outData.setU(hitY / size.y() - 0.5);
-                outData.setV(1-(hitX / size.x() - 0.5));
+                outDataRef.setU(hitY / size.y() - 0.5);
+                outDataRef.setV(1-(hitX / size.x() - 0.5));
                 break;
               case 2:
-                outData.setU(hitY / size.y() - 0.5);
-                outData.setV(hitX / size.x() - 0.5);
+                outDataRef.setU(hitY / size.y() - 0.5);
+                outDataRef.setV(hitX / size.x() - 0.5);
                 break;
               case 3:
-                outData.setU(1-(hitX / size.x() - 0.5));
-                outData.setV(hitZ / size.z() - 0.5);
+                outDataRef.setU(1-(hitX / size.x() - 0.5));
+                outDataRef.setV(hitZ / size.z() - 0.5);
                 break;
               case 4:
-                outData.setU(hitX / size.x() - 0.5);
-                outData.setV(hitZ / size.z() - 0.5);
+                outDataRef.setU(hitX / size.x() - 0.5);
+                outDataRef.setV(hitZ / size.z() - 0.5);
                 break;
               case 5:
-                outData.setU(hitY / size.y() - 0.5);
-                outData.setV(hitZ / size.z() - 0.5);
+                outDataRef.setU(hitY / size.y() - 0.5);
+                outDataRef.setV(hitZ / size.z() - 0.5);
                 break;
               case 6:
-                outData.setU(1-(hitY / size.y() - 0.5));
-                outData.setV(hitZ / size.z() - 0.5);
+                outDataRef.setU(1-(hitY / size.y() - 0.5));
+                outDataRef.setV(hitZ / size.z() - 0.5);
                 break;
               default:
-                outData.setU(0);
-                outData.setV(0);
+                outDataRef.setU(0);
+                outDataRef.setV(0);
                 break;
             }
         }
@@ -636,6 +643,7 @@ public class Box extends Solid {
         return inside ? INSIDE : LIMIT;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
@@ -669,6 +677,8 @@ public class Box extends Solid {
 
     public void setSizeZ(double dz) { setSize(getSize().withZ(dz)); }
 
+    /// OWN (return): new solid or null; the caller holds it, except a `PolyhedralBoundedSolid`,
+    /// which returns itself.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {
@@ -682,8 +692,10 @@ public class Box extends Solid {
     figure [MANT1988].9.11. and following the structure of the program
     [MANT1988].12.4.
     */
+    /// OWN (return): new solid; the caller holds it.
     private PolyhedralBoundedSolid buildPolyhedralBoundedSolid()
     {
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid;
         solid = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(solid, 

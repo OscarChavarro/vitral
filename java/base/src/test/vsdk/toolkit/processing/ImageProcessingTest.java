@@ -166,9 +166,9 @@ class ImageProcessingTest
         for ( int y = 0; y < 5; y++ ) {
             for ( int x = 0; x < 7; x++ ) {
                 final RGBPixel pixel = output.getPixel(x, y);
-                assertThat((double)(pixel.r & 0xFF)).isCloseTo(5.0 * x, within(1.0));
-                assertThat((double)(pixel.g & 0xFF)).isCloseTo(10.0 * y, within(1.0));
-                assertThat((double)(pixel.b & 0xFF)).isCloseTo(200.0, within(1.0));
+                assertThat((double)(pixel.getR() & 0xFF)).isCloseTo(5.0 * x, within(1.0));
+                assertThat((double)(pixel.getG() & 0xFF)).isCloseTo(10.0 * y, within(1.0));
+                assertThat((double)(pixel.getB() & 0xFF)).isCloseTo(200.0, within(1.0));
             }
         }
     }
@@ -222,9 +222,9 @@ class ImageProcessingTest
             final double expectedInverse = 255 * Math.pow((255 - i) / 255.0, 1 / gamma);
             final RGBPixel color = colors.getPixel(i % 16, i / 16);
             assertThat((double)levels.getPixel(i % 16, i / 16)).isCloseTo(expected, within(1.0));
-            assertThat((double)(color.r & 0xFF)).isCloseTo(expected, within(1.0));
-            assertThat((double)(color.g & 0xFF)).isCloseTo(expectedInverse, within(1.0));
-            assertThat(color.b).isEqualTo((byte)255);
+            assertThat((double)(color.getR() & 0xFF)).isCloseTo(expected, within(1.0));
+            assertThat((double)(color.getG() & 0xFF)).isCloseTo(expectedInverse, within(1.0));
+            assertThat(color.getB()).isEqualTo((byte)255);
         }
     }
 

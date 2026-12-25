@@ -43,6 +43,8 @@ public class CommandLineParser
     private final String operandsUsage;
     private String description;
     private final CommandLineStandardOptions standardOptions;
+    /// BORROW: elements are `standardOptions` and the groups of the caller; they must outlive this
+    /// parser.
     private final ArrayList<CommandLineOptionGroup> groups;
     private int minimumOperands;
     private int maximumOperands;
@@ -210,11 +212,13 @@ public class CommandLineParser
         return b.getShortName() != '\0' && a.getSpelling().equals("-" + b.getShortName());
     }
 
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives.
     private CommandLineOption findLongOption(String name)
     {
-        for ( CommandLineOptionGroup group : groups ) {
-            for ( int i = 0; i < group.getOptionCount(); i++ ) {
-                CommandLineOption option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this method.
+        for ( CommandLineOptionGroup groupRef : groups ) {
+            for ( int i = 0; i < groupRef.getOptionCount(); i++ ) {
+                CommandLineOption option = groupRef.getOption(i);
                 if ( !option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                     return option;
                 }
@@ -223,11 +227,13 @@ public class CommandLineParser
         return null;
     }
 
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives.
     private CommandLineOption findNativeOption(String name)
     {
-        for ( CommandLineOptionGroup group : groups ) {
-            for ( int i = 0; i < group.getOptionCount(); i++ ) {
-                CommandLineOption option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this method.
+        for ( CommandLineOptionGroup groupRef : groups ) {
+            for ( int i = 0; i < groupRef.getOptionCount(); i++ ) {
+                CommandLineOption option = groupRef.getOption(i);
                 if ( option.isToolkitNative() && haveSameName(option.getName(), name) ) {
                     return option;
                 }
@@ -236,11 +242,13 @@ public class CommandLineParser
         return null;
     }
 
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives.
     private CommandLineOption findShortOption(char letter)
     {
-        for ( CommandLineOptionGroup group : groups ) {
-            for ( int i = 0; i < group.getOptionCount(); i++ ) {
-                CommandLineOption option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this method.
+        for ( CommandLineOptionGroup groupRef : groups ) {
+            for ( int i = 0; i < groupRef.getOptionCount(); i++ ) {
+                CommandLineOption option = groupRef.getOption(i);
                 if ( option.getShortName() != '\0' && option.getShortName() == letter ) {
                     return option;
                 }
@@ -253,10 +261,12 @@ public class CommandLineParser
     The option of an argument with a single dash: a letter (`-o`), or the
     name of a native option (`-geometry`, `-2`)
     */
+    /// BORROW (return): option of one of the groups, or null; valid while its group lives.
     private CommandLineOption findSingleDashOption(String argument)
     {
-        final CommandLineOption option = argument.length() == 2 ? findShortOption(argument.charAt(1)) : null;
-        return option != null ? option : findNativeOption(argument.substring(1));
+        /// BORROW: result of `CommandLineParser.findShortOption`; valid in this method.
+        final CommandLineOption optionRef = argument.length() == 2 ? findShortOption(argument.charAt(1)) : null;
+        return optionRef != null ? optionRef : findNativeOption(argument.substring(1));
     }
 
     private void checkOptionDeclaration(CommandLineOption option)
@@ -275,9 +285,10 @@ public class CommandLineParser
                 "option '" + option.getSpelling() + "' has a wrong number of optional values");
         }
         boolean duplicated = false;
-        for ( CommandLineOptionGroup group : groups ) {
-            for ( int i = 0; i < group.getOptionCount() && !duplicated; i++ ) {
-                duplicated = clash(option, group.getOption(i));
+        /// BORROW: element of `groups`; valid in this method.
+        for ( CommandLineOptionGroup groupRef : groups ) {
+            for ( int i = 0; i < groupRef.getOptionCount() && !duplicated; i++ ) {
+                duplicated = clash(option, groupRef.getOption(i));
             }
         }
         if ( duplicated ) {
@@ -322,7 +333,9 @@ public class CommandLineParser
     {
         final int n = a.length();
         final int m = b.length();
+        /// OWN: used only in this method; released at its end.
         int[] previous = new int[m + 1];
+        /// OWN: used only in this method; released at its end.
         int[] current = new int[m + 1];
         for ( int j = 0; j <= m; j++ ) {
             previous[j] = j;
@@ -339,6 +352,7 @@ public class CommandLineParser
                 }
                 current[j] = best;
             }
+            /// OWN: used only in this method; released at its end.
             int[] swap = previous;
             previous = current;
             current = swap;
@@ -358,9 +372,10 @@ public class CommandLineParser
             bestDistance = 2;
         }
         bestDistance++;
-        for ( CommandLineOptionGroup group : groups ) {
-            for ( int i = 0; i < group.getOptionCount(); i++ ) {
-                final String candidate = group.getOption(i).getSpelling();
+        /// BORROW: element of `groups`; valid in this method.
+        for ( CommandLineOptionGroup groupRef : groups ) {
+            for ( int i = 0; i < groupRef.getOptionCount(); i++ ) {
+                final String candidate = groupRef.getOption(i).getSpelling();
                 final int distance = editDistance(spelling, candidate);
                 if ( distance < bestDistance ) {
                     bestDistance = distance;
@@ -551,35 +566,37 @@ public class CommandLineParser
                 final String body = argument.substring(2);
                 final int equals = body.indexOf('=');
                 final String name = equals < 0 ? body : body.substring(0, equals);
-                CommandLineOption option = findLongOption(name);
-                if ( option == null && name.length() > 3 && haveSameName(name.substring(0, 3), "no-") ) {
-                    CommandLineOption negatable = findLongOption(name.substring(3));
-                    if ( negatable != null && negatable.isNegatable() ) {
+                /// BORROW: result of `CommandLineParser.findLongOption`; valid in this method.
+                CommandLineOption optionRef = findLongOption(name);
+                if ( optionRef == null && name.length() > 3 && haveSameName(name.substring(0, 3), "no-") ) {
+                    /// BORROW: result of `CommandLineParser.findLongOption`; valid in this method.
+                    CommandLineOption negatableRef = findLongOption(name.substring(3));
+                    if ( negatableRef != null && negatableRef.isNegatable() ) {
                         if ( equals >= 0 ) {
                             result.getDiagnostics().addError("option '--" + name + "' takes no value");
                         }
-                        else if ( !isIgnoredRepetition(negatable, taken, result) ) {
-                            negatable.negate();
+                        else if ( !isIgnoredRepetition(negatableRef, taken, result) ) {
+                            negatableRef.negate();
                         }
                         continue;
                     }
                 }
-                if ( option == null ) {
+                if ( optionRef == null ) {
                     keepOrReject(argument, argumentIndex, result);
                     continue;
                 }
                 if ( equals >= 0 ) {
-                    if ( !isIgnoredRepetition(option, taken, result) ) {
-                        takeAttachedValues(option, body.substring(equals + 1), result);
+                    if ( !isIgnoredRepetition(optionRef, taken, result) ) {
+                        takeAttachedValues(optionRef, body.substring(equals + 1), result);
                     }
                 }
-                else if ( option.getValueCount() == 0 ) {
-                    if ( !isIgnoredRepetition(option, taken, result) ) {
-                        option.parse(new String[0], 0, result.getDiagnostics());
+                else if ( optionRef.getValueCount() == 0 ) {
+                    if ( !isIgnoredRepetition(optionRef, taken, result) ) {
+                        optionRef.parse(new String[0], 0, result.getDiagnostics());
                     }
                 }
                 else {
-                    i += takeValues(option, arguments, argumentIndices, i, taken, result);
+                    i += takeValues(optionRef, arguments, argumentIndices, i, taken, result);
                 }
                 continue;
             }
@@ -595,21 +612,23 @@ public class CommandLineParser
                     }
                     continue;
                 }
-                CommandLineOption option = findSingleDashOption(argument);
-                if ( option == null ) {
+                /// BORROW: result of `CommandLineParser.findSingleDashOption`; valid in this
+                /// method.
+                CommandLineOption optionRef = findSingleDashOption(argument);
+                if ( optionRef == null ) {
                     keepOrReject(argument, argumentIndex, result);
                     continue;
                 }
-                if ( option.getValueCount() == 0 ) {
-                    if ( !isIgnoredRepetition(option, taken, result) ) {
-                        option.parse(new String[0], 0, result.getDiagnostics());
+                if ( optionRef.getValueCount() == 0 ) {
+                    if ( !isIgnoredRepetition(optionRef, taken, result) ) {
+                        optionRef.parse(new String[0], 0, result.getDiagnostics());
                     }
-                    if ( option.isPassedToToolkit() ) {
+                    if ( optionRef.isPassedToToolkit() ) {
                         result.addKeptArgument(argument, argumentIndex);
                     }
                 }
                 else {
-                    i += takeValues(option, arguments, argumentIndices, i, taken, result);
+                    i += takeValues(optionRef, arguments, argumentIndices, i, taken, result);
                 }
                 continue;
             }
@@ -624,10 +643,11 @@ public class CommandLineParser
     */
     private void checkRequirements(CommandLineParseResult result)
     {
-        for ( CommandLineOptionGroup group : groups ) {
-            if ( group.isApplicable() ) {
-                for ( int i = 0; i < group.getOptionCount(); i++ ) {
-                    final CommandLineOption option = group.getOption(i);
+        /// BORROW: element of `groups`; valid in this method.
+        for ( CommandLineOptionGroup groupRef : groups ) {
+            if ( groupRef.isApplicable() ) {
+                for ( int i = 0; i < groupRef.getOptionCount(); i++ ) {
+                    final CommandLineOption option = groupRef.getOption(i);
                     if ( option.isRequired() && !option.isPresent() ) {
                         result.getDiagnostics().addError("missing required option '"
                             + option.getSpelling() + "'");
@@ -635,13 +655,15 @@ public class CommandLineParser
                 }
                 continue;
             }
-            final ChoiceOption selector = group.getRequirementSelector();
-            final String required = selector.getChoiceName(group.getRequirementValue());
-            for ( int i = 0; i < group.getOptionCount(); i++ ) {
-                final CommandLineOption option = group.getOption(i);
+            /// BORROW: result of `CommandLineOptionGroup.getRequirementSelector`; valid in this
+            /// method.
+            final ChoiceOption selectorRef = groupRef.getRequirementSelector();
+            final String required = selectorRef.getChoiceName(groupRef.getRequirementValue());
+            for ( int i = 0; i < groupRef.getOptionCount(); i++ ) {
+                final CommandLineOption option = groupRef.getOption(i);
                 if ( option.isGiven() ) {
                     result.getDiagnostics().addWarning("option '" + option.getSpelling()
-                        + "' has no effect: it applies only with " + selector.getSpelling() + " "
+                        + "' has no effect: it applies only with " + selectorRef.getSpelling() + " "
                         + (required == null ? "" : required));
                 }
             }
@@ -710,16 +732,17 @@ public class CommandLineParser
     }
 
     /**
-    Parses `argv[1]` to `argv[argc - 1]` (`argv[0]` is the program), as the
+    Parses `argvRef[1]` to `argvRef[argc - 1]` (`argvRef[0]` is the program), as the
     C++ `parse(argc, argv)`
     */
-    public CommandLineParseResult parse(int argc, String[] argv)
+    /// BORROW: `argvRef`: valid during the call.
+    public CommandLineParseResult parse(int argc, String[] argvRef)
     {
         ArrayList<String> list = new ArrayList<String>();
         ArrayList<Integer> indices = new ArrayList<Integer>();
         for ( int i = 1; i < argc; i++ ) {
-            if ( argv[i] != null ) {
-                list.add(argv[i]);
+            if ( argvRef[i] != null ) {
+                list.add(argvRef[i]);
                 indices.add(i);
             }
         }
@@ -730,10 +753,11 @@ public class CommandLineParser
     Prints what the result asks for: the help or the configuration to the
     standard output (exit code 0), or the errors and a hint to standard
     error (exit code 2); the warnings otherwise.
-    @param exitCode a one element array that gets the exit code
-    @return true when the program must exit now with `exitCode[0]`
+    @param exitCodeRef a one element array that gets the exit code
+    @return true when the program must exit now with `exitCodeRef[0]`
     */
-    public static boolean reportOutcome(CommandLineParser parser, CommandLineParseResult result, int[] exitCode)
+    /// BORROW: `exitCodeRef`: valid during the call.
+    public static boolean reportOutcome(CommandLineParser parser, CommandLineParseResult result, int[] exitCodeRef)
     {
         final CommandLineDiagnostics diagnostics = result.getDiagnostics();
         StringBuilder text = new StringBuilder();
@@ -742,13 +766,13 @@ public class CommandLineParser
             CommandLineHelpFormatter.appendHelp(parser, text);
             System.out.print(text);
             System.out.flush();
-            exitCode[0] = EXIT_CODE_SUCCESS;
+            exitCodeRef[0] = EXIT_CODE_SUCCESS;
             return true;
           case CONFIGURATION_REQUESTED:
             CommandLineHelpFormatter.appendConfiguration(parser, result, text);
             System.out.print(text);
             System.out.flush();
-            exitCode[0] = EXIT_CODE_SUCCESS;
+            exitCodeRef[0] = EXIT_CODE_SUCCESS;
             return true;
           default:
             break;
@@ -760,11 +784,11 @@ public class CommandLineParser
         if ( result.getStatus() == CommandLineParseResult.ParseStatus.ERROR_FOUND ) {
             System.err.print("Try '" + parser.getProgramName() + " --help'.\n");
             System.err.flush();
-            exitCode[0] = EXIT_CODE_USAGE_ERROR;
+            exitCodeRef[0] = EXIT_CODE_USAGE_ERROR;
             return true;
         }
         System.err.flush();
-        exitCode[0] = EXIT_CODE_SUCCESS;
+        exitCodeRef[0] = EXIT_CODE_SUCCESS;
         return false;
     }
 }

@@ -59,6 +59,7 @@ public final class PcmSoundConverter
     The whole sound in another format, of 16 bits; without samples when a
     sample rate is not positive
     */
+    /// OWN (return): new object; the caller holds it.
     public static PcmSound convert(PcmSound sound, int sampleRate, int channels)
     {
         if ( sound.getSampleRate() <= 0 || sampleRate <= 0 ) {

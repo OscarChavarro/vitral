@@ -15,9 +15,11 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
     public double determinant(MatrixNxM matrix)
     {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: used only in this method; released at its end.
         double[][] a = MatrixAlgorithmsSupport.toArray(matrix);
         int n = a.length;
         int sign = 1;
+        /// OWN: used only in this method; released at its end.
         double[] scales = MatrixAlgorithmsSupport.columnScales(a);
 
         int k;
@@ -38,9 +40,10 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
             }
 
             if ( pivot != k ) {
-                double[] tmp = a[pivot];
+                /// BORROW: element of `a`; valid in this method.
+                double[] tmpRef = a[pivot];
                 a[pivot] = a[k];
-                a[k] = tmp;
+                a[k] = tmpRef;
                 sign = -sign;
             }
 
@@ -66,9 +69,12 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
     public MatrixNxM inverse(MatrixNxM matrix)
     {
         MatrixAlgorithmsSupport.requireSquare(matrix);
+        /// OWN: used only in this method; released at its end.
         double[][] a = MatrixAlgorithmsSupport.toArray(matrix);
         int n = a.length;
+        /// OWN: used only in this method; released at its end.
         double[][] inv = new double[n][n];
+        /// OWN: used only in this method; released at its end.
         double[] scales = MatrixAlgorithmsSupport.columnScales(a);
 
         int i;
@@ -93,13 +99,14 @@ public class GaussCpuStrategy implements DeterminantStrategy, InverseStrategy
             }
 
             if ( pivot != col ) {
-                double[] tmp = a[pivot];
+                /// BORROW: element of `a`, element of `inv`; valid in this method.
+                double[] tmpRef = a[pivot];
                 a[pivot] = a[col];
-                a[col] = tmp;
+                a[col] = tmpRef;
 
-                tmp = inv[pivot];
+                tmpRef = inv[pivot];
                 inv[pivot] = inv[col];
-                inv[col] = tmp;
+                inv[col] = tmpRef;
             }
 
             double pivotValue = a[col][col];

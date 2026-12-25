@@ -40,24 +40,29 @@ public final class GalerkinLinkTable {
         private final byte[] receiverBasisSize;
         private final byte[] sourceBasisSize;
         private final byte[] receiverCubatureSize;
+        /// OWN: part of this object; released with it.
         private final Interaction[] links;
 
-        private Chunk(ArrayAllocator allocator, int coefficientsPerLink) {
-            receiver = allocator.allocateInt32(CHUNK_SIZE);
-            source = allocator.allocateInt32(CHUNK_SIZE);
-            coefficients = allocator.allocateFloat64(CHUNK_SIZE * coefficientsPerLink);
-            deltaK = allocator.allocateFloat64(CHUNK_SIZE);
-            visibility = allocator.allocateUint8(CHUNK_SIZE);
-            receiverBasisSize = allocator.allocateUint8(CHUNK_SIZE);
-            sourceBasisSize = allocator.allocateUint8(CHUNK_SIZE);
-            receiverCubatureSize = allocator.allocateUint8(CHUNK_SIZE);
+        /// BORROW: `allocatorRef`: valid during the call.
+        private Chunk(ArrayAllocator allocatorRef, int coefficientsPerLink) {
+            receiver = allocatorRef.allocateInt32(CHUNK_SIZE);
+            source = allocatorRef.allocateInt32(CHUNK_SIZE);
+            coefficients = allocatorRef.allocateFloat64(CHUNK_SIZE * coefficientsPerLink);
+            deltaK = allocatorRef.allocateFloat64(CHUNK_SIZE);
+            visibility = allocatorRef.allocateUint8(CHUNK_SIZE);
+            receiverBasisSize = allocatorRef.allocateUint8(CHUNK_SIZE);
+            sourceBasisSize = allocatorRef.allocateUint8(CHUNK_SIZE);
+            receiverCubatureSize = allocatorRef.allocateUint8(CHUNK_SIZE);
             links = new Interaction[CHUNK_SIZE];
         }
     }
 
     private final int coefficientsPerLink;
-    private final GalerkinElementTable elements;
-    private final ArrayAllocator allocator;
+    /// BORROW: element table of the state; outlives this table.
+    private final GalerkinElementTable elementsRef;
+    /// BORROW: shared allocator (`HeapArrayAllocator.getInstance`); outlives this table.
+    private final ArrayAllocator allocatorRef;
+    /// OWN: part of this object; released with it.
     private final Chunk[] chunks;
     // Every worker reads the fields above at each access to a row, and writes
     // the counters below at each allocation: the padding keeps them in different
@@ -73,14 +78,16 @@ public final class GalerkinLinkTable {
     private int[] freeRows;
     private final ReentrantLock lock;
 
+    /// BORROW: `inElementsRef`: kept in attribute `elementsRef` (see its owner).
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef` (see its owner).
     public GalerkinLinkTable(
         int inCoefficientsPerLink,
-        GalerkinElementTable inElements,
-        ArrayAllocator inAllocator)
+        GalerkinElementTable inElementsRef,
+        ArrayAllocator inAllocatorRef)
     {
         coefficientsPerLink = inCoefficientsPerLink;
-        elements = inElements;
-        allocator = inAllocator;
+        elementsRef = inElementsRef;
+        allocatorRef = inAllocatorRef;
         chunks = new Chunk[MAXIMUM_CHUNKS];
         counters = new int[ISOLATION + 2 + ISOLATION];
         freeRows = new int[1024];
@@ -88,6 +95,8 @@ public final class GalerkinLinkTable {
     }
 
     /** @return the handle of a new cleared row */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
     public Interaction allocate() {
         lock.lock();
         try {
@@ -102,7 +111,8 @@ public final class GalerkinLinkTable {
                     Logger.reportMessage(null, Logger.FATAL_ERROR, "allocate", "Too many Galerkin links");
                 }
                 if ( chunks[chunkIndex] == null ) {
-                    Chunk newChunk = new Chunk(allocator, coefficientsPerLink);
+                    /// OWN: new chunk; ownership passes to `chunks`; released with the table.
+                    Chunk newChunk = new Chunk(allocatorRef, coefficientsPerLink);
                     final int firstRow = chunkIndex << CHUNK_BITS;
                     for ( int i = 0; i < CHUNK_SIZE; i++ ) {
                         newChunk.links[i] = new Interaction();
@@ -120,7 +130,8 @@ public final class GalerkinLinkTable {
     }
 
     /** Gives back the row of the handle */
-    public void release(Interaction link) {
+    /// BORROW: `linkRef`: valid during the call.
+    public void release(Interaction linkRef) {
         lock.lock();
         try {
             if ( counters[FREE_ROW_COUNT] == freeRows.length ) {
@@ -128,7 +139,7 @@ public final class GalerkinLinkTable {
                 System.arraycopy(freeRows, 0, grown, 0, counters[FREE_ROW_COUNT]);
                 freeRows = grown;
             }
-            freeRows[counters[FREE_ROW_COUNT]] = link.getRow();
+            freeRows[counters[FREE_ROW_COUNT]] = linkRef.getRow();
             counters[FREE_ROW_COUNT]++;
         } finally {
             lock.unlock();
@@ -136,6 +147,8 @@ public final class GalerkinLinkTable {
     }
 
     /** @return the handle of an allocated row */
+    /// ARENA (return): link of the `GalerkinLinkTable` of the state; its row is given back with
+    /// `Interaction.release`.
     public Interaction getLink(int row) {
         return chunk(row).links[row & CHUNK_MASK];
     }
@@ -145,8 +158,9 @@ public final class GalerkinLinkTable {
         return coefficientsPerLink;
     }
 
+    /// BORROW (return): attribute `elementsRef`.
     public GalerkinElementTable getElements() {
-        return elements;
+        return elementsRef;
     }
 
     public int getReceiver(int row) {
@@ -169,6 +183,7 @@ public final class GalerkinLinkTable {
     Java: the column array that holds the coefficients of the row, from
     getCoefficientsOffset (C++ returns a pointer to the first one)
     */
+    /// BORROW (return): attribute `coefficients`.
     public double[] getCoefficients(int row) {
         return chunk(row).coefficients;
     }
@@ -225,23 +240,25 @@ public final class GalerkinLinkTable {
         chunk(row).receiverCubatureSize[row & CHUNK_MASK] = value;
     }
 
+    /// BORROW (return): element of `chunks`.
     private Chunk chunk(int row) {
         return chunks[row >> CHUNK_BITS];
     }
 
     private void clearRow(int row) {
-        Chunk rowChunk = chunk(row);
+        /// BORROW: result of `GalerkinLinkTable.chunk`; valid in this method.
+        Chunk rowChunkRef = chunk(row);
         final int index = row & CHUNK_MASK;
-        rowChunk.receiver[index] = -1;
-        rowChunk.source[index] = -1;
+        rowChunkRef.receiver[index] = -1;
+        rowChunkRef.source[index] = -1;
         final int first = index * coefficientsPerLink;
         for ( int i = 0; i < coefficientsPerLink; i++ ) {
-            rowChunk.coefficients[first + i] = 0.0;
+            rowChunkRef.coefficients[first + i] = 0.0;
         }
-        rowChunk.deltaK[index] = 0.0;
-        rowChunk.visibility[index] = 0;
-        rowChunk.receiverBasisSize[index] = 0;
-        rowChunk.sourceBasisSize[index] = 0;
-        rowChunk.receiverCubatureSize[index] = 0;
+        rowChunkRef.deltaK[index] = 0.0;
+        rowChunkRef.visibility[index] = 0;
+        rowChunkRef.receiverBasisSize[index] = 0;
+        rowChunkRef.sourceBasisSize[index] = 0;
+        rowChunkRef.receiverCubatureSize[index] = 0;
     }
 }

@@ -9,7 +9,9 @@ public final class SampledVoiceMonitor
     private static final double KEYS_OF_OCTAVE = 12.0;
     private static final double LONGEST_ADVANCE = 0.25;
 
-    private SampledRegion region;
+    /// BORROW: region of an instrument of the caller, or null; must live while the note is
+    /// followed.
+    private SampledRegion regionRef;
     private final SampledEnvelopeState state;
     private boolean endsWithKey;
     private boolean active;
@@ -24,7 +26,7 @@ public final class SampledVoiceMonitor
 
     public SampledVoiceMonitor()
     {
-        region = null;
+        regionRef = null;
         state = new SampledEnvelopeState();
         endsWithKey = true;
         active = false;
@@ -53,7 +55,7 @@ public final class SampledVoiceMonitor
 
     public void start(SampledRegion inRegion, int key, boolean percussion)
     {
-        region = inRegion;
+        regionRef = inRegion;
         state.start(inRegion.getEnvelope());
         endsWithKey = endsWithKey(inRegion, percussion);
         active = true;
@@ -94,7 +96,7 @@ public final class SampledVoiceMonitor
         }
         state.advance(advanced);
         position += speed * advanced;
-        active = !state.isEnded() && (region.hasLoop() || position < region.getSamples().length);
+        active = !state.isEnded() && (regionRef.hasLoop() || position < regionRef.getSamples().length);
     }
 
     /**

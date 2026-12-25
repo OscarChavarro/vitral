@@ -8,6 +8,7 @@ queries by one worker and must not be shared between concurrent queries.
 Its contents are meaningful only during a query.
 */
 public class CsgRayWorkspace {
+    /// BORROW: expressions being visited by the current query; valid during that query.
     private final ArrayList<CsgExpression> path = new ArrayList<CsgExpression>();
 
     private final ArrayList<CsgRayEventCursor> cursors = new ArrayList<CsgRayEventCursor>();

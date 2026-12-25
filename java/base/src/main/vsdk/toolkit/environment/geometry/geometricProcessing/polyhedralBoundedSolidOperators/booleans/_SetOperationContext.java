@@ -34,23 +34,29 @@ final class _SetOperationContext
     private ArrayList<_PolyhedralBoundedSolidSetOperatorVertexFace> sonvb;
 
     /** Following variable `sonea` from program [MANT1988].15.1. */
+    /// ARENA: edges of the operand A; released with that solid.
     private ArrayList<_PolyhedralBoundedSolidEdge> sonea;
 
     /** Following variable `soneb` from program [MANT1988].15.1. */
+    /// ARENA: edges of the operand B; released with that solid.
     private ArrayList<_PolyhedralBoundedSolidEdge> soneb;
 
     /** Following variable `sonfa` from program [MANT1988].15.1. */
+    /// ARENA: faces of the operand A; released with that solid.
     private ArrayList<_PolyhedralBoundedSolidFace> sonfa;
 
     /** Following variable `sonfb` from program [MANT1988].15.1. */
+    /// ARENA: faces of the operand B; released with that solid.
     private ArrayList<_PolyhedralBoundedSolidFace> sonfb;
 
     /** Rays of the intersection curve: 2 i and 2 i + 1 are those of the null
     edges `sonea[i]` and `soneb[i]`. */
+    /// OWN: the rays belong to this context; released with it.
     private final ArrayList<_SetOperationCurveRay> rays =
         new ArrayList<_SetOperationCurveRay>();
 
     /** Side of the other solid for every vertex at the ends of a null edge. */
+    /// ARENA: the keys are vertices of the operand solids; released with their solid.
     private final IdentityHashMap<_PolyhedralBoundedSolidVertex, Boolean>
         insideByVertex =
             new IdentityHashMap<_PolyhedralBoundedSolidVertex, Boolean>();

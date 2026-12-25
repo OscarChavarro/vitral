@@ -34,48 +34,50 @@ public class GlslSourcePreprocessor {
     private static final String SLOT_DIRECTIVE = "#slot";
     private static final String VERSION_DIRECTIVE = "#version";
 
-    private final GlslSourceReader reader;
+    /// BORROW: reader of the caller; must outlive this preprocessor.
+    private final GlslSourceReader readerRef;
 
     /**
     @param reader gives the files (not copied: it must outlive the preprocessor)
     */
     public GlslSourcePreprocessor(GlslSourceReader reader)
     {
-        this.reader = reader;
+        this.readerRef = reader;
     }
 
     /**
     @param fileName the shader, a path under the shader root
     @param composition the modules bound to the slots
-    @param outProblem C++ pointer output parameter (may be null):
-    `outProblem[0]` receives the reason when the shader cannot be composed,
+    @param outProblemRef C++ pointer output parameter (may be null):
+    `outProblemRef[0]` receives the reason when the shader cannot be composed,
     and an empty string when it can
-    @param outSourceNames receives the files, by source string number (may be null)
+    @param outSourceNamesRef receives the files, by source string number (may be null)
     @return the composed shader, or an empty string when it cannot be composed
     */
+    /// BORROW: `outProblemRef`, `outSourceNamesRef`: valid during the call.
     public String preprocess(
         String fileName,
         GlslProgramComposition composition,
-        String[] outProblem,
-        List<String> outSourceNames)
+        String[] outProblemRef,
+        List<String> outSourceNamesRef)
     {
-        Expansion expansion = new Expansion(reader, composition);
+        Expansion expansion = new Expansion(readerRef, composition);
         boolean composed = expansion.expandFile(fileName, true, "");
-        if ( outSourceNames != null ) {
-            outSourceNames.clear();
+        if ( outSourceNamesRef != null ) {
+            outSourceNamesRef.clear();
             List<String> names = expansion.getSourceNames();
             for ( int i = 0; i < names.size(); i++ ) {
-                outSourceNames.add(names.get(i));
+                outSourceNamesRef.add(names.get(i));
             }
         }
         if ( !composed ) {
-            if ( outProblem != null ) {
-                outProblem[0] = expansion.getProblem();
+            if ( outProblemRef != null ) {
+                outProblemRef[0] = expansion.getProblem();
             }
             return "";
         }
-        if ( outProblem != null ) {
-            outProblem[0] = "";
+        if ( outProblemRef != null ) {
+            outProblemRef[0] = "";
         }
         return expansion.getOutput();
     }
@@ -97,13 +99,14 @@ public class GlslSourcePreprocessor {
 
     /**
     @param text text to read
-    @param position C++ pointer parameter: the word is looked for from
-    `position[0]` on, and `position[0]` is moved past it
+    @param positionRef C++ pointer parameter: the word is looked for from
+    `positionRef[0]` on, and `positionRef[0]` is moved past it
     @return the next word of `text` (empty at the end)
     */
-    private static String nextWord(String text, int[] position)
+    /// BORROW: `positionRef`: valid during the call.
+    private static String nextWord(String text, int[] positionRef)
     {
-        int start = position[0];
+        int start = positionRef[0];
         while ( start < text.length() && isBlank(text.charAt(start)) ) {
             start++;
         }
@@ -111,7 +114,7 @@ public class GlslSourcePreprocessor {
         while ( end < text.length() && !isBlank(text.charAt(end)) ) {
             end++;
         }
-        position[0] = end;
+        positionRef[0] = end;
         return text.substring(start, end);
     }
 
@@ -153,8 +156,10 @@ public class GlslSourcePreprocessor {
     The state of the composition of one shader
     */
     private static final class Expansion {
-        private final GlslSourceReader reader;
-        private final GlslProgramComposition composition;
+        /// BORROW: given by the caller of the preprocessor; valid during the expansion.
+        private final GlslSourceReader readerRef;
+        /// BORROW: given by the caller of the preprocessor; valid during the expansion.
+        private final GlslProgramComposition compositionRef;
         // Files already inserted (each one is inserted once)
         private final ArrayList<String> inserted = new ArrayList<>();
         // Files being inserted, the outermost first
@@ -164,10 +169,12 @@ public class GlslSourcePreprocessor {
         private final StringBuilder output = new StringBuilder();
         private String problem = "";
 
-        Expansion(GlslSourceReader reader, GlslProgramComposition composition)
+        /// BORROW: `readerRef`: kept in attribute `readerRef` (see its owner).
+        /// BORROW: `compositionRef`: kept in attribute `compositionRef` (see its owner).
+        Expansion(GlslSourceReader readerRef, GlslProgramComposition compositionRef)
         {
-            this.reader = reader;
-            this.composition = composition;
+            this.readerRef = readerRef;
+            this.compositionRef = compositionRef;
         }
 
         private String location(String fileName, int lineNumber)
@@ -214,12 +221,12 @@ public class GlslSourcePreprocessor {
             if ( contains(declaredSlots, name) ) {
                 return fail("Slot " + name + " declared twice, again in " + location(fileName, lineNumber));
             }
-            if ( !composition.hasSlot(name) ) {
+            if ( !compositionRef.hasSlot(name) ) {
                 return fail("Slot " + name + " of " + location(fileName, lineNumber) + " has no module bound");
             }
             declaredSlots.add(name);
 
-            List<String> modules = composition.getModules(name);
+            List<String> modules = compositionRef.getModules(name);
             for ( int i = 0; i < modules.size(); i++ ) {
                 if ( !expandFile(name + "/" + modules.get(i) + ".glsl", false, location(fileName, lineNumber)) ) {
                     return false;
@@ -248,7 +255,7 @@ public class GlslSourcePreprocessor {
                 return true;
             }
             String[] sourceText = {null};
-            if ( !reader.read(fileName, sourceText) ) {
+            if ( !readerRef.read(fileName, sourceText) ) {
                 if ( root ) {
                     return fail("Shader not found: " + fileName);
                 }

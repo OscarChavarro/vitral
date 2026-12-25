@@ -23,8 +23,10 @@ public class RGBColorPalettePersistence extends FilePersistenceElement {
     `#` to the end of the line, are ignored.
     @return the RGBColorPalette builded from the source
     */
+    /// OWN (return): new object; the caller holds it.
     public static RGBColorPalette importGimpPalette(Reader source)
     {
+        /// OWN: returned to the caller.
         RGBColorPalette p = new RGBColorPalette();
         p.init(0);
 
@@ -79,9 +81,11 @@ public class RGBColorPalettePersistence extends FilePersistenceElement {
     is ignored.
     @return the RGBColorPalette builded from the source
     */
+    /// OWN (return): new object; the caller holds it.
     public static RGBColorPalette importRawPalette(InputStream source)
         throws IOException
     {
+        /// OWN: returned to the caller.
         RGBColorPalette p = new RGBColorPalette();
         p.init(0);
 

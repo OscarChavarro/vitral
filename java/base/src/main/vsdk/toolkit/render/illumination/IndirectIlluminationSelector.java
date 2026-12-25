@@ -14,17 +14,18 @@ public final class IndirectIlluminationSelector {
     }
 
     /**
-    @param configuration the configuration, or null
-    @return one provider per scheme set in `configuration`, in the order of
+    @param configurationRef the configuration, or null
+    @return one provider per scheme set in `configurationRef`, in the order of
     `IndirectIlluminationModel`; a `NoIndirectIlluminationProvider` when no
-    scheme is set; the constant ambient term when `configuration` is null
+    scheme is set; the constant ambient term when `configurationRef` is null
     */
-    public static IndirectIlluminationComposition select(RendererConfiguration configuration)
+    /// BORROW: `configurationRef`: valid during the call.
+    public static IndirectIlluminationComposition select(RendererConfiguration configurationRef)
     {
-        if ( configuration == null ) {
+        if ( configurationRef == null ) {
             return select(IndirectIlluminationModelUtil.DEFAULT_MODELS);
         }
-        return select(configuration.getIndirectIlluminationModels());
+        return select(configurationRef.getIndirectIlluminationModels());
     }
 
     /**

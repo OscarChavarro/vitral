@@ -50,12 +50,15 @@ public class ParallelRaytracer
     private static final int BANDS_PER_THREAD = 8;
 
     private final int numberOfThreads;
+    /// OWN: part of this object; released with it, or in `ParallelRaytracer.dispose`.
     private ExecutorService executorService;
 
     private DepthBufferMode depthBufferMode;
     private double openGlDepthRangeNear;
     private double openGlDepthRangeFar;
     /// Depth buffer of the last `execute` call, reused while its size fits
+    /// OWN: part of this object; released with it, or in `ParallelRaytracer.execute`,
+    /// `ParallelRaytracer.setDepthBufferMode`.
     private ZBuffer depthBuffer;
     /// Rays of the last `execute` call, summed over the threads
     private final RenderRayStatistics rayStatistics;
@@ -138,6 +141,7 @@ public class ParallelRaytracer
     its image, or null if the depth buffer mode is `NONE` or nothing was
     rendered yet. It is reused (overwritten) by the next calls.
     */
+    /// BORROW (return): attribute `depthBuffer`.
     public synchronized ZBuffer getDepthBuffer()
     {
         return depthBuffer;
@@ -160,6 +164,7 @@ public class ParallelRaytracer
         return rayStatistics;
     }
 
+    /// BORROW (return): attribute `executorService`.
     private synchronized ExecutorService getExecutorService()
     {
         if ( executorService == null ) {
@@ -177,90 +182,109 @@ public class ParallelRaytracer
 
     /**
     Raytraces the scene into the whole image, returning when it is complete.
-    @param resultingImage image to fill; its size gives the resolution
-    @param rendererConfiguration quality settings
-    @param sceneSnapshot scene to render, seen from its camera snapshot
+    @param resultingImageRef image to fill; its size gives the resolution
+    @param rendererConfigurationRef quality settings
+    @param sceneSnapshotRef scene to render, seen from its camera snapshot
     @param reportProgress true to report in the console the number of
     threads and the progress
     */
-    public void execute(RGBImageUncompressed resultingImage,
-                        RendererConfiguration rendererConfiguration,
-                        SimpleSceneSnapshot sceneSnapshot,
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef` (see its
+    /// owner).
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef` (see its
+    /// owner).
+    /// BORROW: `sceneSnapshotRef`: kept in attribute `sceneSnapshotRef` (see its owner).
+    public void execute(RGBImageUncompressed resultingImageRef,
+                        RendererConfiguration rendererConfigurationRef,
+                        SimpleSceneSnapshot sceneSnapshotRef,
                         boolean reportProgress)
     {
         DepthBufferEncoder depthEncoder = null;
-        ZBuffer outDepth = null;
+        /// BORROW: `depthBuffer`; valid in this method.
+        ZBuffer outDepthRef = null;
 
-        if ( resultingImage.getXSize() <= 0 || resultingImage.getYSize() <= 0 ) {
+        if ( resultingImageRef.getXSize() <= 0 || resultingImageRef.getYSize() <= 0 ) {
             return;
         }
         synchronized ( this ) {
             if ( depthBufferMode != DepthBufferMode.NONE ) {
                 if ( depthBuffer == null ||
-                     depthBuffer.getXSize() != resultingImage.getXSize() ||
-                     depthBuffer.getYSize() != resultingImage.getYSize() ) {
-                    depthBuffer = new ZBuffer(resultingImage.getXSize(),
-                        resultingImage.getYSize());
+                     depthBuffer.getXSize() != resultingImageRef.getXSize() ||
+                     depthBuffer.getYSize() != resultingImageRef.getYSize() ) {
+                    depthBuffer = new ZBuffer(resultingImageRef.getXSize(),
+                        resultingImageRef.getYSize());
                 }
-                outDepth = depthBuffer;
+                outDepthRef = depthBuffer;
                 depthEncoder = new DepthBufferEncoder(depthBufferMode,
-                    sceneSnapshot.getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
+                    sceneSnapshotRef.getCameraSnapshot(), openGlDepthRangeNear, openGlDepthRangeFar);
             }
         }
-        execute(resultingImage, outDepth, depthEncoder, rendererConfiguration,
-            sceneSnapshot, reportProgress);
+        execute(resultingImageRef, outDepthRef, depthEncoder, rendererConfigurationRef,
+            sceneSnapshotRef, reportProgress);
     }
 
     /**
     Raytraces the scene into the whole image and into a depth buffer given by
     the caller, independently of the configured depth buffer mode.
-    @param resultingImage image to fill; its size gives the resolution
-    @param outDepth depth buffer of the size of the image to fill
-    @param depthMode kind of depth values to write; `NONE` leaves `outDepth`
+    @param resultingImageRef image to fill; its size gives the resolution
+    @param outDepthRef depth buffer of the size of the image to fill
+    @param depthMode kind of depth values to write; `NONE` leaves `outDepthRef`
     untouched
-    @param rendererConfiguration quality settings
-    @param sceneSnapshot scene to render, seen from its camera snapshot
+    @param rendererConfigurationRef quality settings
+    @param sceneSnapshotRef scene to render, seen from its camera snapshot
     @param reportProgress true to report in the console the number of
     threads and the progress
     */
-    public void execute(RGBImageUncompressed resultingImage,
-                        ZBuffer outDepth,
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef` (see its
+    /// owner).
+    /// BORROW: `outDepthRef`: kept in attribute `depthBuffer` (see its owner).
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef` (see its
+    /// owner).
+    /// BORROW: `sceneSnapshotRef`: kept in attribute `sceneSnapshotRef` (see its owner).
+    public void execute(RGBImageUncompressed resultingImageRef,
+                        ZBuffer outDepthRef,
                         DepthBufferMode depthMode,
-                        RendererConfiguration rendererConfiguration,
-                        SimpleSceneSnapshot sceneSnapshot,
+                        RendererConfiguration rendererConfigurationRef,
+                        SimpleSceneSnapshot sceneSnapshotRef,
                         boolean reportProgress)
     {
         DepthBufferEncoder depthEncoder = null;
 
-        if ( outDepth != null && depthMode != null && depthMode != DepthBufferMode.NONE ) {
-            if ( outDepth.getXSize() != resultingImage.getXSize() ||
-                 outDepth.getYSize() != resultingImage.getYSize() ) {
+        if ( outDepthRef != null && depthMode != null && depthMode != DepthBufferMode.NONE ) {
+            if ( outDepthRef.getXSize() != resultingImageRef.getXSize() ||
+                 outDepthRef.getYSize() != resultingImageRef.getYSize() ) {
                 throw new IllegalArgumentException(
                     "Depth buffer size must match the image size");
             }
             depthEncoder = new DepthBufferEncoder(depthMode,
-                sceneSnapshot.getCameraSnapshot(),
+                sceneSnapshotRef.getCameraSnapshot(),
                 getOpenGlDepthRangeNear(), getOpenGlDepthRangeFar());
         }
-        execute(resultingImage, outDepth, depthEncoder, rendererConfiguration,
-            sceneSnapshot, reportProgress);
+        execute(resultingImageRef, outDepthRef, depthEncoder, rendererConfigurationRef,
+            sceneSnapshotRef, reportProgress);
     }
 
-    private void execute(RGBImageUncompressed resultingImage,
-                         ZBuffer outDepth,
-                         DepthBufferEncoder depthEncoder,
-                         RendererConfiguration rendererConfiguration,
-                         SimpleSceneSnapshot sceneSnapshot,
+    /// BORROW: `resultingImageRef`: kept in attribute `resultingImageRef`, `imageRef` (see its
+    /// owner).
+    /// BORROW: `outDepthRef`: kept in attribute `depthBuffer` (see its owner).
+    /// BORROW: `depthEncoderRef`: valid during the call.
+    /// BORROW: `rendererConfigurationRef`: kept in attribute `rendererConfigurationRef` (see its
+    /// owner).
+    /// BORROW: `sceneSnapshotRef`: kept in attribute `sceneSnapshotRef` (see its owner).
+    private void execute(RGBImageUncompressed resultingImageRef,
+                         ZBuffer outDepthRef,
+                         DepthBufferEncoder depthEncoderRef,
+                         RendererConfiguration rendererConfigurationRef,
+                         SimpleSceneSnapshot sceneSnapshotRef,
                          boolean reportProgress)
     {
-        if ( resultingImage.getXSize() <= 0 || resultingImage.getYSize() <= 0 ) {
+        if ( resultingImageRef.getXSize() <= 0 || resultingImageRef.getYSize() <= 0 ) {
             return;
         }
         RasterTileGenerator tileGenerator = new RasterTileGenerator(
             RasterTileGenerationStrategy.LINEAR,
-            resultingImage,
-            resultingImage.getXSize(),
-            resultingImage.getYSize(),
+            resultingImageRef,
+            resultingImageRef.getXSize(),
+            resultingImageRef.getYSize(),
             numberOfThreads * BANDS_PER_THREAD);
         List<RasterTileArea> generatedTiles = tileGenerator.getTiles();
         ConcurrentLinkedQueue<RasterTileArea> pendingTiles =
@@ -284,8 +308,8 @@ public class ParallelRaytracer
 
         // Built here, before the workers start: their own calls only read.
         SimpleRaytracer.prepareAccelerationStructures(
-            sceneSnapshot.getSimpleBodies(), rendererConfiguration);
-        sceneSnapshot.prepare();
+            sceneSnapshotRef.getSimpleBodies(), rendererConfigurationRef);
+        sceneSnapshotRef.prepare();
 
         rayStatistics.clear();
         List<RenderRayStatistics> workerRayStatistics = new ArrayList<>(numberOfThreads);
@@ -298,11 +322,11 @@ public class ParallelRaytracer
             for ( int i = 0; i < numberOfThreads; i++ ) {
                 futures.add(getExecutorService().submit(new TileWorker(
                     pendingTiles,
-                    resultingImage,
-                    depthEncoder != null ? outDepth : null,
-                    depthEncoder,
-                    rendererConfiguration,
-                    sceneSnapshot,
+                    resultingImageRef,
+                    depthEncoderRef != null ? outDepthRef : null,
+                    depthEncoderRef,
+                    rendererConfigurationRef,
+                    sceneSnapshotRef,
                     producer,
                     workerRayStatistics.get(i))));
             }
@@ -357,6 +381,9 @@ public class ParallelRaytracer
         return totalElements;
     }
 
+    /// BORROW: `pendingTiles`, `resultingImage`, `depthBuffer`, `depthEncoder`,
+    /// `rendererConfiguration`, `sceneSnapshot`, `progressReporter`, `rayStatistics`: of the parallel
+    /// call, which waits for its workers.
     private record TileWorker(
         ConcurrentLinkedQueue<RasterTileArea> pendingTiles,
         RGBImageUncompressed resultingImage,

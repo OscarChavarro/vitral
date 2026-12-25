@@ -84,21 +84,22 @@ public class FilePersistenceElement implements PersistenceElement {
     with information readed from the given input stream.  If it is not
     enough information to read, this method generates an Exception.
     @param is
-    @param bytesBuffer
+    @param bytesBufferRef
     @throws java.lang.Exception
     */
+    /// BORROW: `bytesBufferRef`: valid during the call.
     public static void
-    readBytes(InputStream is, byte[] bytesBuffer) throws Exception
+    readBytes(InputStream is, byte[] bytesBufferRef) throws Exception
     {
-        if ( bytesBuffer == null ) {
+        if ( bytesBufferRef == null ) {
             throw new IllegalArgumentException("bytesBuffer can not be null");
         }
 
         int offset = 0;
         int numRead = 0;
-        int length = bytesBuffer.length;
+        int length = bytesBufferRef.length;
         do {
-            numRead = is.read(bytesBuffer, 
+            numRead = is.read(bytesBufferRef, 
                               offset, (length-offset));
             if ( numRead <= 0 ) {
                 break;
@@ -117,12 +118,13 @@ public class FilePersistenceElement implements PersistenceElement {
     with information readed from the given input stream.  If it is not
     enough information to read, this method generates an Exception.
     @param is
-    @param bytesBuffer
+    @param bytesBufferRef
     */
+    /// BORROW: `bytesBufferRef`: valid during the call.
     public static void
-    readBytes(InputStream is, byte[] bytesBuffer, int length)
+    readBytes(InputStream is, byte[] bytesBufferRef, int length)
     {
-        if ( bytesBuffer == null || length < 0 ) {
+        if ( bytesBufferRef == null || length < 0 ) {
             Logger.reportMessage(null, Logger.ERROR, "FilePersistenceElement::readBytes", String.format("%s", "invalid buffer"));
             return;
         }
@@ -131,7 +133,7 @@ public class FilePersistenceElement implements PersistenceElement {
         int numRead = 0;
         do {
             try {
-                numRead = is.read(bytesBuffer, offset, (length-offset));
+                numRead = is.read(bytesBufferRef, offset, (length-offset));
             }
             catch (Exception e) {
                 numRead = -1;
@@ -144,7 +146,7 @@ public class FilePersistenceElement implements PersistenceElement {
 
         if ( offset < length ) {
             for ( int i = offset; i < length; i++ ) {
-                bytesBuffer[i] = 0;
+                bytesBufferRef[i] = 0;
             }
             Logger.reportMessage(null, Logger.ERROR, "FilePersistenceElement::readBytes", String.format("could not read requested length (%d/%d)", offset, length));
         }
@@ -155,13 +157,14 @@ public class FilePersistenceElement implements PersistenceElement {
     with information readed from the given output stream.  If it is not
     enough information to read, this method generates an Exception.
     @param os
-    @param bytesBuffer
+    @param bytesBufferRef
     @throws java.lang.Exception
     */
+    /// BORROW: `bytesBufferRef`: valid during the call.
     public static void
-    writeBytes(OutputStream os, byte[] bytesBuffer) throws Exception
+    writeBytes(OutputStream os, byte[] bytesBufferRef) throws Exception
     {
-        os.write(bytesBuffer, 0, bytesBuffer.length);
+        os.write(bytesBufferRef, 0, bytesBufferRef.length);
     }
 
     /**
@@ -169,12 +172,13 @@ public class FilePersistenceElement implements PersistenceElement {
     with information readed from the given output stream.  If it is not
     enough information to read, this method generates an Exception.
     @param os
-    @param bytesBuffer
+    @param bytesBufferRef
     */
+    /// BORROW: `bytesBufferRef`: valid during the call.
     public static void
-    writeBytes(OutputStream os, byte[] bytesBuffer, int length)
+    writeBytes(OutputStream os, byte[] bytesBufferRef, int length)
     {
-        if ( bytesBuffer == null || length < 0 ) {
+        if ( bytesBufferRef == null || length < 0 ) {
             Logger.reportMessage(null, Logger.ERROR, "FilePersistenceElement::writeBytes", String.format("%s", "invalid arguments"));
             return;
         }
@@ -182,7 +186,7 @@ public class FilePersistenceElement implements PersistenceElement {
             return;
         }
         try {
-            os.write(bytesBuffer, 0, length);
+            os.write(bytesBufferRef, 0, length);
         }
         catch (Exception ignored) {
         }
@@ -191,15 +195,16 @@ public class FilePersistenceElement implements PersistenceElement {
     /**
     Receives an signed 16 bits integer (C++ short) and exports its data to a 
     signed 8 bit byte array in direct endianess order.
-    @param outArrayToBeExported     byte array to be exported
+    @param outArrayToBeExportedRef     byte array to be exported
     @param inStartIndexInsideArray  index inside byte array to export data from
     @param inNumberToConvert        signed 16 bits integer
     
     Pending to check: verify if inNumberToConvert parameter could be used
     of short type.
     */
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call.
     private static void signedShort2byteArrayDirect(
-        byte outArrayToBeExported[], 
+        byte outArrayToBeExportedRef[], 
         final int inStartIndexInsideArray, 
         final int inNumberToConvert)
     {
@@ -217,22 +222,23 @@ public class FilePersistenceElement implements PersistenceElement {
         for ( i = inStartIndexInsideArray, cnt = 0; 
               i < (inStartIndexInsideArray + length); 
               i++, cnt++ ) {
-            outArrayToBeExported[i] = byteBuffer2byte[cnt];
+            outArrayToBeExportedRef[i] = byteBuffer2byte[cnt];
         }
     }
 
     /**
     Receives an signed 16 bits integer (C++ short) and exports its data to a 
     signed 8 bit byte array in reverse endianess order.
-    @param outArrayToBeExported     byte array to be exported
+    @param outArrayToBeExportedRef     byte array to be exported
     @param inStartIndexInsideArray  index inside byte array to export data from
     @param inNumberToConvert        signed 16 bits integer
     
     Pending to check: verify if inNumberToConvert parameter could be used
     of short type.
     */
+    /// BORROW: `outArrayToBeExportedRef`: valid during the call.
     private static void signedShort2byteArrayInvert(
-        byte outArrayToBeExported[], 
+        byte outArrayToBeExportedRef[], 
         int inStartIndexInsideArray, 
         int inNumberToConvert)
     {
@@ -250,29 +256,32 @@ public class FilePersistenceElement implements PersistenceElement {
         for ( i = inStartIndexInsideArray, cnt = 0; 
             i < (inStartIndexInsideArray + lenght); 
             i++, cnt++ ) {
-            outArrayToBeExported[i] = byteBuffer2byte[cnt];
+            outArrayToBeExportedRef[i] = byteBuffer2byte[cnt];
         }
     }
 
-    private static int byteArray2signedShortDirect(byte[] arr, int start) {
-        int low = arr[start] & 0xff;
-        int high = arr[start+1] & 0xff;
+    /// BORROW: `arrRef`: valid during the call.
+    private static int byteArray2signedShortDirect(byte[] arrRef, int start) {
+        int low = arrRef[start] & 0xff;
+        int high = arrRef[start+1] & 0xff;
         return ( high << 8 | low );
     }
 
-    private static int byteArray2signedShortInvert(byte[] arr, int start) {
-        int low = arr[start] & 0xff;
-        int high = arr[start+1] & 0xff;
+    /// BORROW: `arrRef`: valid during the call.
+    private static int byteArray2signedShortInvert(byte[] arrRef, int start) {
+        int low = arrRef[start] & 0xff;
+        int high = arrRef[start+1] & 0xff;
         return ( low << 8 | high );
     }
 
-    private static long byteArray2longDirect(byte[] arr, int start) {
+    /// BORROW: `arrRef`: valid during the call.
+    private static long byteArray2longDirect(byte[] arrRef, int start) {
         int i;
         int len = 4;
         int cnt = 0;
         byte[] tmp = new byte[len];
         for ( i = start; i < (start + len); i++ ) {
-            tmp[cnt] = arr[i];
+            tmp[cnt] = arrRef[i];
             cnt++;
         }
         long accum = 0;
@@ -284,8 +293,9 @@ public class FilePersistenceElement implements PersistenceElement {
         return accum;
     }
 
+    /// BORROW: `arrRef`: valid during the call.
     private static void signedInt2byteArrayDirect(
-        byte arr[],
+        byte arrRef[],
         int start, 
         long num) {
         
@@ -301,12 +311,13 @@ public class FilePersistenceElement implements PersistenceElement {
         // Export subarray to end array
         int cnt;
         for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-            arr[i] = tmp[cnt];
+            arrRef[i] = tmp[cnt];
         }
     }
 
+    /// BORROW: `arrRef`: valid during the call.
     private static void signedInt2byteArrayInvert(
-        byte[] arr, int start, long num) {
+        byte[] arrRef, int start, long num) {
         int i;
         int len = 4;
         byte[] tmp = new byte[len];
@@ -319,17 +330,18 @@ public class FilePersistenceElement implements PersistenceElement {
         // Export subarray to end array
         int cnt;
         for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-            arr[i] = tmp[cnt];
+            arrRef[i] = tmp[cnt];
         }
     }
 
-    private static long byteArray2longInvert(byte[] arr, int start) {
+    /// BORROW: `arrRef`: valid during the call.
+    private static long byteArray2longInvert(byte[] arrRef, int start) {
         int i;
         int len = 4;
         int cnt = 3;
         byte[] tmp = new byte[len];
         for ( i = start; i < (start + len); i++ ) {
-            tmp[cnt] = arr[i];
+            tmp[cnt] = arrRef[i];
             cnt--;
         }
         long accum = 0;
@@ -341,14 +353,15 @@ public class FilePersistenceElement implements PersistenceElement {
         return accum;
     }
 
-    private static float byteArray2floatDirect(byte[] arr, int start) {
+    /// BORROW: `arrRef`: valid during the call.
+    private static float byteArray2floatDirect(byte[] arrRef, int start) {
         int i;
         int len = 4;
         int cnt;
         byte[] tmp = new byte[len];
 
         for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-            tmp[cnt] = arr[i];
+            tmp[cnt] = arrRef[i];
         }
         int accum = 0;
         i = 0;
@@ -359,14 +372,15 @@ public class FilePersistenceElement implements PersistenceElement {
         return Float.intBitsToFloat(accum);
     }
 
-    private static double byteArray2doubleDirect(byte[] arr, int start) {
+    /// BORROW: `arrRef`: valid during the call.
+    private static double byteArray2doubleDirect(byte[] arrRef, int start) {
         int i;
         int len = 8;
         int cnt;
         byte[] tmp = new byte[len];
 
         for ( i = start, cnt = 0; i < (start + len); i++, cnt++ ) {
-            tmp[cnt] = arr[i];
+            tmp[cnt] = arrRef[i];
         }
         long accum = 0;
         i = 0;
@@ -377,13 +391,14 @@ public class FilePersistenceElement implements PersistenceElement {
         return Double.longBitsToDouble(accum);
     }
 
-    private static float byteArray2floatInvert(byte[] arr, int start) {
+    /// BORROW: `arrRef`: valid during the call.
+    private static float byteArray2floatInvert(byte[] arrRef, int start) {
         int i;
         int len = 4;
         int cnt = 3;
         byte[] tmp = new byte[len];
         for ( i = start; i < (start + len); i++ ) {
-            tmp[cnt] = arr[i];
+            tmp[cnt] = arrRef[i];
             cnt--;
         }
         int accum = 0;
@@ -395,13 +410,14 @@ public class FilePersistenceElement implements PersistenceElement {
         return Float.intBitsToFloat(accum);
     }
 
-    private static double byteArray2doubleInvert(byte[] arr, int start) {
+    /// BORROW: `arrRef`: valid during the call.
+    private static double byteArray2doubleInvert(byte[] arrRef, int start) {
         int i;
         int len = 8;
         int cnt = 7;
         byte[] tmp = new byte[len];
         for ( i = start; i < (start + len); i++ ) {
-            tmp[cnt] = arr[i];
+            tmp[cnt] = arrRef[i];
             cnt--;
         }
         long accum = 0;
@@ -416,111 +432,123 @@ public class FilePersistenceElement implements PersistenceElement {
     /**
     This method is responsible of taking into account the endianess of the 
     original data
-    @param arr
+    @param arrRef
     @param start
     @return integer representation for given bit stream on big endian order
     */
-    public static int byteArray2signedShortBE(byte arr[], int start) {
-        return byteArray2signedShortInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static int byteArray2signedShortBE(byte arrRef[], int start) {
+        return byteArray2signedShortInvert(arrRef, start);
     }
 
-    public static void signedShort2byteArrayBE(byte[] arr, int start, int num) {
-        signedShort2byteArrayInvert(arr, start, num);
+    /// BORROW: `arrRef`: valid during the call.
+    public static void signedShort2byteArrayBE(byte[] arrRef, int start, int num) {
+        signedShort2byteArrayInvert(arrRef, start, num);
     }
 
-    public static void signedShort2byteArrayLE(byte[] arr, int start, int num) {
-        signedShort2byteArrayDirect(arr, start, num);
+    /// BORROW: `arrRef`: valid during the call.
+    public static void signedShort2byteArrayLE(byte[] arrRef, int start, int num) {
+        signedShort2byteArrayDirect(arrRef, start, num);
     }
 
     /**
     This method is responsible of taking into account the endianess of the 
     original data
-    @param arr
+    @param arrRef
     @param start
     @return integer representation for given bit stream on little endian order
     */
-    public static int byteArray2signedShortLE(byte[] arr, int start) {
-        return byteArray2signedShortDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static int byteArray2signedShortLE(byte[] arrRef, int start) {
+        return byteArray2signedShortDirect(arrRef, start);
     }
 
 
     /**
     This method is responsible of taking into account the endianess of the 
     original data
-    @param arr
+    @param arrRef
     @param start
     @return long integer representation for given bit stream on big endian order
     */
-    public static long byteArray2longBE(byte[] arr, int start) {
-        return byteArray2longInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static long byteArray2longBE(byte[] arrRef, int start) {
+        return byteArray2longInvert(arrRef, start);
     }
 
     /**
     This method is responsible of taking into account the endianess of the 
     original data
-    @param arr
+    @param arrRef
     @param start
     @return long integer representation for given bit stream on little
     endian order
     */
-    public static long byteArray2longLE(byte[] arr, int start) {
-        return byteArray2longDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static long byteArray2longLE(byte[] arrRef, int start) {
+        return byteArray2longDirect(arrRef, start);
     }
 
     /**
     This method is responsible of taking into account the endianess of the 
     original data
-    @param arr
+    @param arrRef
     @param start
     @return single precision float number representation for given bit stream
     on big endian order
     */
-    public static float byteArray2floatBE(byte[] arr, int start) {
-        return byteArray2floatInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static float byteArray2floatBE(byte[] arrRef, int start) {
+        return byteArray2floatInvert(arrRef, start);
     }
 
-    public static void float2byteArrayBE(byte[] arr, int start, float num) {
+    /// BORROW: `arrRef`: valid during the call.
+    public static void float2byteArrayBE(byte[] arrRef, int start, float num) {
         long a = Float.floatToIntBits(num);
-        signedInt2byteArrayInvert(arr, start, a);
+        signedInt2byteArrayInvert(arrRef, start, a);
     }
 
-    public static void float2byteArrayLE(byte[] arr, int start, float num) {
+    /// BORROW: `arrRef`: valid during the call.
+    public static void float2byteArrayLE(byte[] arrRef, int start, float num) {
         long a = Float.floatToIntBits(num);
-        signedInt2byteArrayDirect(arr, start, a);
+        signedInt2byteArrayDirect(arrRef, start, a);
     }
 
     /**
     This method is responsible of taking into account the endianess of the 
     original data
-    @param arr
+    @param arrRef
     @param start
     @return single precision float representation for given bit stream on 
     little endian order
     */
-    public static float byteArray2floatLE(byte[] arr, int start) {
-        return byteArray2floatDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static float byteArray2floatLE(byte[] arrRef, int start) {
+        return byteArray2floatDirect(arrRef, start);
     }
 
     /**
     This method is responsible of taking into account the endianess of the 
     original data
-    @param arr
+    @param arrRef
     @param start
     @return double precission float representation for given bit stream on 
     little endian order
     */
-    public static double byteArray2doubleLE(byte[] arr, int start) {
-        return byteArray2doubleDirect(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static double byteArray2doubleLE(byte[] arrRef, int start) {
+        return byteArray2doubleDirect(arrRef, start);
     }
     
     /**
-    @param arr    
+    @param arrRef    
     @param start    
     @return double precission float representation for given bit stream on 
     bit endian order
     */
-    public static double byteArray2doubleBE(byte arr[], int start) {
-        return byteArray2doubleInvert(arr, start);
+    /// BORROW: `arrRef`: valid during the call.
+    public static double byteArray2doubleBE(byte arrRef[], int start) {
+        return byteArray2doubleInvert(arrRef, start);
     }
 
     public static int readSignedShortLE(InputStream is) throws Exception
@@ -774,10 +802,11 @@ public class FilePersistenceElement implements PersistenceElement {
         return line.toByteArray();
     }
 
-    private static boolean isInSet(byte key, byte[] set, int setLength)
+    /// BORROW: `setRef`: valid during the call.
+    private static boolean isInSet(byte key, byte[] setRef, int setLength)
     {
         for ( int i = 0; i < setLength; i++ ) {
-            if ( key == set[i] ) {
+            if ( key == setRef[i] ) {
                 return true;
             }
         }
@@ -789,17 +818,18 @@ public class FilePersistenceElement implements PersistenceElement {
     its ISO-8859-1 code. The separator is read and dropped.
     @throws java.io.EOFException if the stream ends before a separator
     */
-    public static String readAsciiToken(InputStream is, byte separators[]) throws Exception
+    /// BORROW: `separatorsRef`: valid during the call.
+    public static String readAsciiToken(InputStream is, byte separatorsRef[]) throws Exception
     {
         byte character[] = new byte[1];
         StringBuilder msg = new StringBuilder("");
 
         do {
             readBytes(is, character);
-            if ( !isInSet(character[0], separators, separators.length) ) {
+            if ( !isInSet(character[0], separatorsRef, separatorsRef.length) ) {
                 msg.append((char)(character[0] & 0xff));
             }
-        } while ( !isInSet(character[0], separators, separators.length) );
+        } while ( !isInSet(character[0], separatorsRef, separatorsRef.length) );
 
         return msg.toString();
     }
@@ -809,7 +839,8 @@ public class FilePersistenceElement implements PersistenceElement {
     separators, as `readAsciiToken(is, separators)`, but it stops too at a
     null character or at the end of the stream.
     */
-    public static String readAsciiToken(InputStream is, byte[] separators, int separatorsLength)
+    /// BORROW: `separatorsRef`: valid during the call.
+    public static String readAsciiToken(InputStream is, byte[] separatorsRef, int separatorsLength)
     {
         byte[] character = new byte[1];
         StringBuilder bytes = new StringBuilder("");
@@ -819,10 +850,10 @@ public class FilePersistenceElement implements PersistenceElement {
             if ( character[0] == 0x00 ) {
                 break;
             }
-            if ( !isInSet(character[0], separators, separatorsLength) ) {
+            if ( !isInSet(character[0], separatorsRef, separatorsLength) ) {
                 bytes.append((char)(character[0] & 0xff));
             }
-        } while ( !isInSet(character[0], separators, separatorsLength) );
+        } while ( !isInSet(character[0], separatorsRef, separatorsLength) );
 
         return bytes.toString();
     }
@@ -1068,28 +1099,33 @@ public class FilePersistenceElement implements PersistenceElement {
     }
 
     /** Reads a stream, which closing the element closes. */
-    public FilePersistenceElement(InputStream is) throws IOException
+    /// BORROW: `isRef`: stream of the caller, closed but not released here.
+    public FilePersistenceElement(InputStream isRef) throws IOException
     {
-        input = is;
-        if ( is instanceof FileInputStream ) {
-            currentPosition = ((FileInputStream)is).getChannel().position();
+        input = isRef;
+        if ( isRef instanceof FileInputStream ) {
+            currentPosition = ((FileInputStream)isRef).getChannel().position();
         }
     }
 
     /** Writes a stream, which closing the element closes. */
-    public FilePersistenceElement(OutputStream os) throws IOException
+    /// BORROW: `osRef`: stream of the caller, closed but not released here.
+    public FilePersistenceElement(OutputStream osRef) throws IOException
     {
-        output = os;
-        if ( os instanceof FileOutputStream ) {
-            currentPosition = ((FileOutputStream)os).getChannel().position();
+        output = osRef;
+        if ( osRef instanceof FileOutputStream ) {
+            currentPosition = ((FileOutputStream)osRef).getChannel().position();
         }
     }
 
     /** Reads a memory buffer, with random access. */
-    public static FilePersistenceElement ofBytes(byte[] data)
+    /// BORROW: `dataRef`: bytes of the caller; must outlive the new element.
+    /// OWN (return): new object; the caller holds it.
+    public static FilePersistenceElement ofBytes(byte[] dataRef)
     {
+        /// OWN: returned to the caller.
         FilePersistenceElement element = new FilePersistenceElement();
-        element.memory = data;
+        element.memory = dataRef;
         return element;
     }
 
@@ -1189,27 +1225,28 @@ public class FilePersistenceElement implements PersistenceElement {
         return -1;
     }
 
-    private void readFully(byte[] buffer, int offset, int length)
+    /// BORROW: `bufferRef`: valid during the call.
+    private void readFully(byte[] bufferRef, int offset, int length)
         throws IOException
     {
-        if ( length < 0 || offset < 0 || offset + length > buffer.length ) {
+        if ( length < 0 || offset < 0 || offset + length > bufferRef.length ) {
             throw new IOException("Invalid buffer range");
         }
         if ( file != null ) {
-            file.readFully(buffer, offset, length);
+            file.readFully(bufferRef, offset, length);
         }
         else if ( memory != null ) {
             if ( currentPosition + length > memory.length ) {
                 throw new EOFException("Could not read requested length (" +
                     (memory.length - currentPosition) + "/" + length + ")");
             }
-            System.arraycopy(memory, (int)currentPosition, buffer, offset,
+            System.arraycopy(memory, (int)currentPosition, bufferRef, offset,
                 length);
         }
         else if ( input != null ) {
             int done = 0;
             while ( done < length ) {
-                int n = input.read(buffer, offset + done, length - done);
+                int n = input.read(bufferRef, offset + done, length - done);
                 if ( n < 0 ) {
                     currentPosition += done;
                     throw new EOFException(
@@ -1247,17 +1284,18 @@ public class FilePersistenceElement implements PersistenceElement {
         return value;
     }
 
-    private void writeFully(byte[] buffer, int offset, int length)
+    /// BORROW: `bufferRef`: valid during the call.
+    private void writeFully(byte[] bufferRef, int offset, int length)
         throws IOException
     {
-        if ( length < 0 || offset < 0 || offset + length > buffer.length ) {
+        if ( length < 0 || offset < 0 || offset + length > bufferRef.length ) {
             throw new IOException("Invalid buffer range");
         }
         if ( file != null ) {
-            file.write(buffer, offset, length);
+            file.write(bufferRef, offset, length);
         }
         else if ( output != null ) {
-            output.write(buffer, offset, length);
+            output.write(bufferRef, offset, length);
         }
         else {
             throw new IOException("The element is not open for writing");
@@ -1450,11 +1488,12 @@ public class FilePersistenceElement implements PersistenceElement {
         return readUInt8() != 0;
     }
 
+    /// BORROW: `bufferRef`: valid during the call.
     @Override
-    public void readBytes(byte[] buffer, int offset, int length)
+    public void readBytes(byte[] bufferRef, int offset, int length)
         throws IOException
     {
-        readFully(buffer, offset, length);
+        readFully(bufferRef, offset, length);
     }
 
     @Override
@@ -1516,11 +1555,12 @@ public class FilePersistenceElement implements PersistenceElement {
         }
     }
 
+    /// BORROW: `separatorsRef`: valid during the call.
     @Override
-    public String readAsciiToken(byte[] separators) throws IOException
+    public String readAsciiToken(byte[] separatorsRef) throws IOException
     {
         try {
-            return readAsciiToken(inputView(), separators);
+            return readAsciiToken(inputView(), separatorsRef);
         }
         catch ( Exception e ) {
             throw asIOException(e);
@@ -1599,11 +1639,12 @@ public class FilePersistenceElement implements PersistenceElement {
         writeLE(value ? 1 : 0, 1);
     }
 
+    /// BORROW: `bufferRef`: valid during the call.
     @Override
-    public void writeBytes(byte[] buffer, int offset, int length)
+    public void writeBytes(byte[] bufferRef, int offset, int length)
         throws IOException
     {
-        writeFully(buffer, offset, length);
+        writeFully(bufferRef, offset, length);
     }
 
     @Override

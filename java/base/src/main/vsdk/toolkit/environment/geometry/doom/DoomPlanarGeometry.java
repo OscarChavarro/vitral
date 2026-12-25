@@ -318,41 +318,42 @@ public final class DoomPlanarGeometry
     /**
     Side of a line where the point (x, y) is: 0 (front) or 1 (back)
     */
-    public static int pointOnDivlineSide(int x, int y, DoomDirectedLine line)
+    /// BORROW: `lineRef`: valid during the call.
+    public static int pointOnDivlineSide(int x, int y, DoomDirectedLine lineRef)
     {
         int dx;
         int dy;
         int left;
         int right;
 
-        if ( line.getDirectionX() == 0 ) {
-            if ( x <= line.getX() ) {
-                return line.getDirectionY() > 0 ? 1 : 0;
+        if ( lineRef.getDirectionX() == 0 ) {
+            if ( x <= lineRef.getX() ) {
+                return lineRef.getDirectionY() > 0 ? 1 : 0;
             }
 
-            return line.getDirectionY() < 0 ? 1 : 0;
+            return lineRef.getDirectionY() < 0 ? 1 : 0;
         }
-        if ( line.getDirectionY() == 0 ) {
-            if ( y <= line.getY() ) {
-                return line.getDirectionX() < 0 ? 1 : 0;
+        if ( lineRef.getDirectionY() == 0 ) {
+            if ( y <= lineRef.getY() ) {
+                return lineRef.getDirectionX() < 0 ? 1 : 0;
             }
 
-            return line.getDirectionX() > 0 ? 1 : 0;
+            return lineRef.getDirectionX() > 0 ? 1 : 0;
         }
 
-        dx = (x - line.getX());
-        dy = (y - line.getY());
+        dx = (x - lineRef.getX());
+        dy = (y - lineRef.getY());
 
         // try to quickly decide by looking at sign bits
-        if ( ((line.getDirectionY() ^ line.getDirectionX() ^ dx ^ dy) & 0x80000000) != 0 ) {
-            if ( ((line.getDirectionY() ^ dx) & 0x80000000) != 0 ) {
+        if ( ((lineRef.getDirectionY() ^ lineRef.getDirectionX() ^ dx ^ dy) & 0x80000000) != 0 ) {
+            if ( ((lineRef.getDirectionY() ^ dx) & 0x80000000) != 0 ) {
                 return 1; // (left is negative)
             }
             return 0;
         }
 
-        left = FixedPoint.fixedMul(line.getDirectionY() >> 8, dx >> 8);
-        right = FixedPoint.fixedMul(dy >> 8, line.getDirectionX() >> 8);
+        left = FixedPoint.fixedMul(lineRef.getDirectionY() >> 8, dx >> 8);
+        right = FixedPoint.fixedMul(dy >> 8, lineRef.getDirectionX() >> 8);
 
         if ( right < left ) {
             return 0; // front side
@@ -364,22 +365,23 @@ public final class DoomPlanarGeometry
     The fraction of the first line where it crosses the second one; 0 when
     they are parallel
     */
-    public static int interceptVector(DoomDirectedLine v2, DoomDirectedLine v1)
+    /// BORROW: `v2Ref`, `v1Ref`: valid during the call.
+    public static int interceptVector(DoomDirectedLine v2Ref, DoomDirectedLine v1Ref)
     {
         int frac;
         int num;
         int den;
 
-        den = FixedPoint.fixedMul(v1.getDirectionY() >> 8, v2.getDirectionX()) -
-            FixedPoint.fixedMul(v1.getDirectionX() >> 8, v2.getDirectionY());
+        den = FixedPoint.fixedMul(v1Ref.getDirectionY() >> 8, v2Ref.getDirectionX()) -
+            FixedPoint.fixedMul(v1Ref.getDirectionX() >> 8, v2Ref.getDirectionY());
 
         if ( den == 0 ) {
             return 0;
         }
         //  I_Error ("P_InterceptVector: parallel");
 
-        num = FixedPoint.fixedMul((v1.getX() - v2.getX()) >> 8, v1.getDirectionY()) +
-            FixedPoint.fixedMul((v2.getY() - v1.getY()) >> 8, v1.getDirectionX());
+        num = FixedPoint.fixedMul((v1Ref.getX() - v2Ref.getX()) >> 8, v1Ref.getDirectionY()) +
+            FixedPoint.fixedMul((v2Ref.getY() - v1Ref.getY()) >> 8, v1Ref.getDirectionX());
 
         frac = FixedPoint.fixedDiv(num, den);
 

@@ -10,8 +10,10 @@ package vsdk.toolkit.environment.geometry.geometricProcessing.polygonClipper;
 public class _DoubleLinkedListNode<E> {
 
     private E data;
-    private _DoubleLinkedListNode<E> next;
-    private _DoubleLinkedListNode<E> previous;
+    /// ARENA: node of the same `_CircularDoubleLinkedList`; released by the list.
+    private _DoubleLinkedListNode<E> nextRef;
+    /// ARENA: node of the same `_CircularDoubleLinkedList`; released by the list.
+    private _DoubleLinkedListNode<E> previousRef;
     private boolean head; //To help to avoid corrupted linked lists. See insertBefore in DoubleLinkedList class.
 
     public E getData() {
@@ -22,20 +24,24 @@ public class _DoubleLinkedListNode<E> {
         data = value;
     }
 
+    /// ARENA (return): node of the same `_CircularDoubleLinkedList`; released by the list.
     public _DoubleLinkedListNode<E> getNext() {
-        return next;
+        return nextRef;
     }
 
-    public void setNext(_DoubleLinkedListNode<E> value) {
-        next = value;
+    /// ARENA: `valueRef`: node of the same `_CircularDoubleLinkedList`; released by the list.
+    public void setNext(_DoubleLinkedListNode<E> valueRef) {
+        nextRef = valueRef;
     }
 
+    /// ARENA (return): node of the same `_CircularDoubleLinkedList`; released by the list.
     public _DoubleLinkedListNode<E> getPrevious() {
-        return previous;
+        return previousRef;
     }
 
-    public void setPrevious(_DoubleLinkedListNode<E> value) {
-        previous = value;
+    /// ARENA: `valueRef`: node of the same `_CircularDoubleLinkedList`; released by the list.
+    public void setPrevious(_DoubleLinkedListNode<E> valueRef) {
+        previousRef = valueRef;
     }
 
     public boolean isHead() {

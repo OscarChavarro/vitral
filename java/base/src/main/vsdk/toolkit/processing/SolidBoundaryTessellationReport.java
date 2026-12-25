@@ -61,6 +61,7 @@ public class SolidBoundaryTessellationReport {
         cellSize = value;
     }
 
+    /// BORROW (return): attribute `nodeCounts`.
     public long[] getNodeCounts()
     {
         return nodeCounts;

@@ -43,10 +43,11 @@ public class AutoStereogramGenerator extends RenderingElement
     /**
     Easy to use version of `generate` method with some common defaults.
     */
+    /// BORROW: `resultRef`, `tilePatternRef`, `depthMapRef`: valid during the call.
     public static void generate(
-        RGBImageUncompressed result, RGBImageUncompressed tilePattern, ZBuffer depthMap)
+        RGBImageUncompressed resultRef, RGBImageUncompressed tilePatternRef, ZBuffer depthMapRef)
     {
-        generate(result, tilePattern, depthMap, 14.0, 2.5, 12, 0, 81, 81, 0, 0);
+        generate(resultRef, tilePatternRef, depthMapRef, 14.0, 2.5, 12, 0, 81, 81, 0, 0);
     }
 
     /**
@@ -54,12 +55,13 @@ public class AutoStereogramGenerator extends RenderingElement
     which must be previously initialized to be the same size of the depth map.
 
     The method builds a SIRD (autostereogram) over repetitions of the
-    `tilePattern` image, wich must be repeatable.
+    `tilePatternRef` image, wich must be repeatable.
 
     Requires result and depthMap to be of equal size
     */
+    /// BORROW: `resultRef`, `tilePatternRef`, `depthMapRef`: valid during the call.
     public static void generate(
-        RGBImageUncompressed result, RGBImageUncompressed tilePattern, ZBuffer depthMap,
+        RGBImageUncompressed resultRef, RGBImageUncompressed tilePatternRef, ZBuffer depthMapRef,
         double observationDistanceInches,
         double eyeSeparationInches,
         double maxDepthInches, double minDepthInches,
@@ -79,8 +81,8 @@ public class AutoStereogramGenerator extends RenderingElement
         animationXOffset %= 256;
         animationYOffset %= 256;
 
-        rdx = result.getXSize();
-        rdy = result.getYSize();
+        rdx = resultRef.getXSize();
+        rdy = resultRef.getYSize();
 
         RGBPixel p;
 
@@ -96,16 +98,17 @@ public class AutoStereogramGenerator extends RenderingElement
         int verticalShift = verticalPPI / 16;
         int maxSeparation = getSeparation(observationDistance, eyeSeparation, maxDepth);
 
+        /// OWN: used only in this method; released at its end.
         RGBImageUncompressed scaledTilePattern = new RGBImageUncompressed();
         scaledTilePattern.initNoFill(maxSeparation, (int)(
-            ((double)maxSeparation) * ((double)tilePattern.getYSize()) /
-            ((double)tilePattern.getXSize())
+            ((double)maxSeparation) * ((double)tilePatternRef.getYSize()) /
+            ((double)tilePatternRef.getXSize())
         ));
 
         tdx = scaledTilePattern.getXSize();
         tdy = scaledTilePattern.getYSize();
 
-        ImageProcessing.resize(tilePattern, scaledTilePattern);
+        ImageProcessing.resize(tilePatternRef, scaledTilePattern);
 
         for ( y = 0; y < rdy; y++ ) {
             for ( x = 0; x < rdx; x++ ) {
@@ -113,7 +116,7 @@ public class AutoStereogramGenerator extends RenderingElement
                 linksR[x] = x;
             }
             for ( x = 0; x < rdx; x++ ) {
-                int depth = getZ(depthMap.getZ(x, y), maxDepth, minDepth);
+                int depth = getZ(depthMapRef.getZ(x, y), maxDepth, minDepth);
                 int separation = getSeparation(observationDistance, eyeSeparation, depth);
                 int left = x - (separation / 2);
                 int right = left + separation;
@@ -152,20 +155,20 @@ public class AutoStereogramGenerator extends RenderingElement
 
                 if ( linksL[x] == x ) {
                     if ( lastLinked == x - 1 ) {
-                        result.getPixelRgb(x - 1, y, p);
-                        result.putPixelRgb(x, y, p);
+                        resultRef.getPixelRgb(x - 1, y, p);
+                        resultRef.putPixelRgb(x, y, p);
                     }
                     else {
                         scaledTilePattern.getPixelRgb(
                             (x + animationXOffset) % maxSeparation,
                             ((y + animationYOffset) + ((x / maxSeparation) * verticalShift)) % tdy,
                             p);
-                        result.putPixelRgb(x, y, p);
+                        resultRef.putPixelRgb(x, y, p);
                     }
                 }
                 else {
-                    result.getPixelRgb(linksL[x], y, p);
-                    result.putPixelRgb(x, y, p);
+                    resultRef.getPixelRgb(linksL[x], y, p);
+                    resultRef.putPixelRgb(x, y, p);
                     lastLinked = x;
                 }
             }

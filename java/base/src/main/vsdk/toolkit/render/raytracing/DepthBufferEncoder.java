@@ -30,38 +30,40 @@ public final class DepthBufferEncoder
     /**
     Encoder with the default OpenGL depth range [0, 1].
     @param mode kind of depth buffer to produce
-    @param camera camera that generates the primary rays
+    @param cameraRef camera that generates the primary rays
     */
-    public DepthBufferEncoder(DepthBufferMode mode, CameraSnapshot camera)
+    /// BORROW: `cameraRef`: valid during the call.
+    public DepthBufferEncoder(DepthBufferMode mode, CameraSnapshot cameraRef)
     {
-        this(mode, camera, 0.0, 1.0);
+        this(mode, cameraRef, 0.0, 1.0);
     }
 
     /**
     @param mode kind of depth buffer to produce
-    @param camera camera that generates the primary rays
+    @param cameraRef camera that generates the primary rays
     @param depthRangeNear near value of `glDepthRange`
     @param depthRangeFar far value of `glDepthRange`
     */
-    public DepthBufferEncoder(DepthBufferMode mode, CameraSnapshot camera,
+    /// BORROW: `cameraRef`: valid during the call.
+    public DepthBufferEncoder(DepthBufferMode mode, CameraSnapshot cameraRef,
                               double depthRangeNear, double depthRangeFar)
     {
-        if ( mode == null || camera == null ) {
+        if ( mode == null || cameraRef == null ) {
             throw new IllegalArgumentException("mode and camera can not be null");
         }
         if ( mode == DepthBufferMode.OPENGL_DEPTH &&
-             !(camera.getNearPlaneDistance() < camera.getFarPlaneDistance()) ) {
+             !(cameraRef.getNearPlaneDistance() < cameraRef.getFarPlaneDistance()) ) {
             throw new IllegalArgumentException(
                 "OPENGL_DEPTH needs a camera with near plane distance < far plane distance");
         }
         this.mode = mode;
-        this.projectionMode = camera.getProjectionMode();
-        this.nearPlaneDistance = camera.getNearPlaneDistance();
-        this.farPlaneDistance = camera.getFarPlaneDistance();
+        this.projectionMode = cameraRef.getProjectionMode();
+        this.nearPlaneDistance = cameraRef.getNearPlaneDistance();
+        this.farPlaneDistance = cameraRef.getFarPlaneDistance();
         this.depthRangeNear = depthRangeNear;
         this.depthRangeFar = depthRangeFar;
-        this.eyePosition = camera.getEyePosition();
-        this.front = camera.getFront();
+        this.eyePosition = cameraRef.getEyePosition();
+        this.front = cameraRef.getFront();
     }
 
     /**

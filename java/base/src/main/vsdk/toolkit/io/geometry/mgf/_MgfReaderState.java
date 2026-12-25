@@ -19,11 +19,15 @@ public final class _MgfReaderState implements MgfWarningReporter {
     private final _MgfObjectContexts objects;
     private final _MgfTransformStack transforms;
 
-    public _MgfReaderState(MgfReaderConfiguration inConfiguration, MgfIncludeResolver includes, MgfSceneBuilder builder)
+    /// BORROW: `includesRef`: resolver of the caller of `MgfReader.read`, or null; must outlive
+    /// this state.
+    /// BORROW: `builderRef`: scene builder of the caller of `MgfReader.read`; must outlive this
+    /// state.
+    public _MgfReaderState(MgfReaderConfiguration inConfiguration, MgfIncludeResolver includesRef, MgfSceneBuilder builderRef)
     {
         configuration = new MgfReaderConfiguration(inConfiguration);
-        inputs = new _MgfInputStack(includes);
-        geometry = new _MgfGeometryAssembly(builder);
+        inputs = new _MgfInputStack(includesRef);
+        geometry = new _MgfGeometryAssembly(builderRef);
         materialSelection = new _MgfMaterialSelection(inConfiguration.getInitialMaterialName(), inConfiguration.isInitialMaterialSided());
         colors = new _MgfColorRegistry();
         materials = new _MgfMaterialRegistry();
@@ -80,7 +84,8 @@ public final class _MgfReaderState implements MgfWarningReporter {
     @Override
     public void warning(String message)
     {
-        _MgfInput input = inputs.getCurrent();
-        Logger.reportMessage(null, Logger.WARNING, "", String.format("%s line %d: %s", input.getFileName(), input.getLineNumber(), message));
+        /// BORROW: result of `_MgfInputStack.getCurrent`; valid in this method.
+        _MgfInput inputRef = inputs.getCurrent();
+        Logger.reportMessage(null, Logger.WARNING, "", String.format("%s line %d: %s", inputRef.getFileName(), inputRef.getLineNumber(), message));
     }
 }

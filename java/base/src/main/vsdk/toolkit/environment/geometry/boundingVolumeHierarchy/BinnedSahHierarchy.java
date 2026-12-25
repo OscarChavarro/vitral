@@ -67,7 +67,9 @@ public class BinnedSahHierarchy {
     private int[] primitiveOrder = new int[0];
     private int nodeCount = 0;
     // Allocates the arrays above
-    private ArrayAllocator arrayAllocator = HeapArrayAllocator.getInstance();
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object.
+    private ArrayAllocator arrayAllocatorRef = HeapArrayAllocator.getInstance();
 
     public BinnedSahHierarchy()
     {
@@ -77,7 +79,7 @@ public class BinnedSahHierarchy {
     hierarchy by value) */
     public BinnedSahHierarchy(BinnedSahHierarchy other)
     {
-        arrayAllocator = other.arrayAllocator;
+        arrayAllocatorRef = other.arrayAllocatorRef;
         nodeBounds = copyOf(other.nodeBounds, other.nodeBounds.length);
         nodeLinks = copyOf(other.nodeLinks, other.nodeLinks.length);
         primitiveOrder = copyOf(other.primitiveOrder, other.primitiveOrder.length);
@@ -85,14 +87,16 @@ public class BinnedSahHierarchy {
     }
 
     /** The allocator of the arrays of the next `build` */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner).
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        arrayAllocator = inArrayAllocator;
+        arrayAllocatorRef = inArrayAllocatorRef;
     }
 
+    /// BORROW (return): attribute `arrayAllocatorRef`.
     public ArrayAllocator getArrayAllocator()
     {
-        return arrayAllocator;
+        return arrayAllocatorRef;
     }
 
     /**
@@ -110,7 +114,7 @@ public class BinnedSahHierarchy {
     /** The first `length` values of an array, in an array of the allocator */
     private double[] copyOf(double[] values, int length)
     {
-        double[] copy = arrayAllocator.allocateFloat64(length);
+        double[] copy = arrayAllocatorRef.allocateFloat64(length);
         System.arraycopy(values, 0, copy, 0, length);
         return copy;
     }
@@ -118,7 +122,7 @@ public class BinnedSahHierarchy {
     /** The first `length` values of an array, in an array of the allocator */
     private int[] copyOf(int[] values, int length)
     {
-        int[] copy = arrayAllocator.allocateInt32(length);
+        int[] copy = arrayAllocatorRef.allocateInt32(length);
         System.arraycopy(values, 0, copy, 0, length);
         return copy;
     }
@@ -267,7 +271,7 @@ public class BinnedSahHierarchy {
 
         // [WALD2007].3.6 Nodes and primitive ids in two arrays, at most
         // 2N - 1 nodes, ids initialized to 0, 1, 2, ...
-        primitiveOrder = arrayAllocator.allocateInt32(primitiveCount);
+        primitiveOrder = arrayAllocatorRef.allocateInt32(primitiveCount);
         for ( int i = 0; i < primitiveCount; i++ ) {
             primitiveOrder[i] = i;
         }
@@ -429,18 +433,19 @@ public class BinnedSahHierarchy {
     `traverseClosest` with the stacks of one level of a caller-owned
     workspace (a temporary one when it is null).
     @param inOutBestT one-element input/output holder
-    @param workspace scratch of the calling thread, or null
+    @param workspaceRef scratch of the calling thread, or null
     @param level nesting level of the traversal in the query
     (`BinnedSahTraversalWorkspace.INSTANCE_LEVEL`, `MESH_LEVEL`...)
     */
+    /// BORROW: `workspaceRef`: valid during the call.
     public boolean traverseClosest(Ray ray, BinnedSahLeafVisitor visitor,
-        double[] inOutBestT, BinnedSahTraversalWorkspace workspace, int level)
+        double[] inOutBestT, BinnedSahTraversalWorkspace workspaceRef, int level)
     {
         if ( nodeCount == 0 || primitiveOrder.length == 0 ) {
             return true;
         }
         final BinnedSahTraversalWorkspace scratch =
-            workspace != null ? workspace : new BinnedSahTraversalWorkspace();
+            workspaceRef != null ? workspaceRef : new BinnedSahTraversalWorkspace();
         // Counted locally, reported once: no shared write per node.
         long[] nodeVisits = scratch.clearedNodeVisits(level);
         long[] entryTests = scratch.clearedEntryTests(level);
@@ -480,18 +485,19 @@ public class BinnedSahHierarchy {
     @param inOutBestT one-element input/output holder
     @param nodeVisits one-element accumulator (cpp reference)
     @param entryTests one-element accumulator (cpp reference)
-    @param workspace scratch of the calling thread, or null
+    @param workspaceRef scratch of the calling thread, or null
     @param level nesting level of the traversal in the query
     */
+    /// BORROW: `workspaceRef`: valid during the call.
     public boolean traverse(Ray ray, BinnedSahStoppingLeafVisitor visitor,
         double[] inOutBestT, long[] nodeVisits, long[] entryTests,
-        BinnedSahTraversalWorkspace workspace, int level)
+        BinnedSahTraversalWorkspace workspaceRef, int level)
     {
         if ( nodeCount == 0 || primitiveOrder.length == 0 ) {
             return true;
         }
         final BinnedSahTraversalWorkspace scratch =
-            workspace != null ? workspace : new BinnedSahTraversalWorkspace();
+            workspaceRef != null ? workspaceRef : new BinnedSahTraversalWorkspace();
         return BinnedSahTraversal.traverseNodes(nodeBounds, nodeLinks, primitiveOrder, ray,
             scratch.stoppingVisitor(level, visitor), inOutBestT, nodeVisits, entryTests, scratch, level);
     }
@@ -596,16 +602,17 @@ public class BinnedSahHierarchy {
 
         /** Entry parameter of the ray in the box of a node clipped to
         [0, tMax], or -1 on a miss or an empty box (`casSlab`)
-        @param bounds node boxes, six values per node (`getNodeBounds`)
+        @param boundsRef node boxes, six values per node (`getNodeBounds`)
         @param node index of the node */
-        public double entry(double[] bounds, int node, double tMax)
+        /// BORROW: `boundsRef`: valid during the call.
+        public double entry(double[] boundsRef, int node, double tMax)
         {
             double tNear = 0.0;
             double tFar = tMax;
             final int base = 6 * node;
             for ( int a = 0; a < 3; a++ ) {
-                final double minimum = bounds[base + a];
-                final double maximum = bounds[base + 3 + a];
+                final double minimum = boundsRef[base + a];
+                final double maximum = boundsRef[base + 3 + a];
                 // Empty box (the negative box of an empty instance or mesh): the
                 // swap below would otherwise turn it into a box that is entered.
                 if ( minimum > maximum ) {
@@ -633,16 +640,19 @@ public class BinnedSahHierarchy {
             return tNear;
         }
 
+        /// BORROW (return): attribute `origin`.
         public double[] getOrigin()
         {
             return origin;
         }
 
+        /// BORROW (return): attribute `inverse`.
         public double[] getInverse()
         {
             return inverse;
         }
 
+        /// BORROW (return): attribute `parallel`.
         public boolean[] getParallel()
         {
             return parallel;

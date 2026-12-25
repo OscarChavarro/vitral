@@ -282,8 +282,10 @@ public class SolidBoundaryTessellator {
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private TriangleMesh buildMesh()
     {
+        /// OWN: returned to the caller.
         TriangleMesh mesh = new TriangleMesh();
         final int vertexCount = vertexPoints.size();
         final int triangleCount = triangleIndices.size()/3;
@@ -323,6 +325,7 @@ public class SolidBoundaryTessellator {
     finite and nonempty or the resolution is outside 1..MAXIMUM_RESOLUTION.
     An empty mesh means no boundary was found.
     */
+    /// OWN (return): new object; the caller holds it.
     public static TriangleMesh tessellate(SceneSolid body, GeometryBounds region,
         int resolution, SolidBoundaryTessellationReport report)
     {

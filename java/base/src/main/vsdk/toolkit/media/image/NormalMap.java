@@ -20,10 +20,13 @@ public class NormalMap extends MediaEntity
     // Three values (x, y, z) per texel, row by row
     private double[] data;
     // Allocates `data` (null: the heap)
-    private transient ArrayAllocator arrayAllocator;
+    /// BORROW: the `HeapArrayAllocator` singleton, or the allocator of the caller, which must
+    /// outlive this map.
+    private transient ArrayAllocator arrayAllocatorRef;
     // Scale used when converting a bump height map into derivative-like normals.
     // Stored to allow later reconstruction of Fu/Fv-style terms from the sampled
     // vector field.
+    /// OWN: part of this object; released with it, or when it is replaced.
     private Vector3Dd bumpMapScale;
 
     public NormalMap()
@@ -52,9 +55,10 @@ public class NormalMap extends MediaEntity
     The allocator of the normal array: the normals the map holds move to an
     array of the given allocator now, and the next `init` uses it too
     */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this map.
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        arrayAllocator = inArrayAllocator;
+        arrayAllocatorRef = inArrayAllocatorRef;
         if ( data != null ) {
             double[] moved = getArrayAllocator().allocateFloat64(data.length);
             System.arraycopy(data, 0, moved, 0, data.length);
@@ -63,9 +67,11 @@ public class NormalMap extends MediaEntity
     }
 
     /** @return the allocator of the map, `HeapArrayAllocator` by default */
+    /// BORROW (return): the `HeapArrayAllocator` singleton, or the allocator of the caller of the
+    /// setter.
     public ArrayAllocator getArrayAllocator()
     {
-        return arrayAllocator != null ? arrayAllocator : HeapArrayAllocator.getInstance();
+        return arrayAllocatorRef != null ? arrayAllocatorRef : HeapArrayAllocator.getInstance();
     }
 
     @Override
@@ -85,6 +91,7 @@ public class NormalMap extends MediaEntity
         return ySize;
     }
 
+    /// OWN (return): new object; the caller holds it.
     public Vector3Dd getBumpMapScale()
     {
         return Vector3Dd.copyOf(bumpMapScale);
@@ -99,6 +106,7 @@ public class NormalMap extends MediaEntity
         data[3 * index + 2] = n.z();
     }
 
+    /// OWN (return): new object; the caller holds it.
     public Vector3Dd getNormal(int u, int v)
     {
         if ( u < 0 || v < 0 || u >= xSize || v >= ySize ) return null;
@@ -109,6 +117,7 @@ public class NormalMap extends MediaEntity
     /**
     Provide a bilinear interpolation scheme as proposed in [BLIN1978b].
     */
+    /// OWN (return): new object; the caller holds it.
     public Vector3Dd getNormal(double x, double y)
     {
         //-----------------------------------------------------------------
@@ -156,8 +165,10 @@ public class NormalMap extends MediaEntity
     method checkes this explicity.  Is there a better/clearer way to
     assure the correctness of this conversion?
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed exportToRgbImage()
     {
+        /// OWN: used only in this method, returned to the caller.
         RGBImageUncompressed output = new RGBImageUncompressed();
 
         if ( !output.init(xSize, ySize) ) {
@@ -165,6 +176,7 @@ public class NormalMap extends MediaEntity
         }
 
         int x, y;
+        /// OWN: used only in this method; released at its end.
         Vector3Dd n;
         byte r, g, b;
         int rr, gg, bb;
@@ -199,8 +211,10 @@ public class NormalMap extends MediaEntity
     method checkes this explicity.  Is there a better/clearer way to
     assure the correctness of this conversion?
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBAImageUncompressed exportToRgbaImage()
     {
+        /// OWN: returned to the caller.
         RGBAImageUncompressed output = new RGBAImageUncompressed();
 
         if ( !output.init(xSize, ySize) ) {
@@ -240,8 +254,10 @@ public class NormalMap extends MediaEntity
     Similar to exportToRgbImage, but each pixel is equivalent to a magnitude
     of displacement from <0, 0, 1> normal
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBImageUncompressed exportToRgbImageGradient()
     {
+        /// OWN: used only in this method, returned to the caller.
         RGBImageUncompressed output = new RGBImageUncompressed();
 
         if ( !output.init(xSize, ySize) ) {
@@ -271,8 +287,10 @@ public class NormalMap extends MediaEntity
     Similar to exportToRgbaImage, but each pixel is equivalent to a magnitude
     of displacement from <0, 0, 1> normal
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBAImageUncompressed exportToRgbaImageGradient()
     {
+        /// OWN: used only in this method, returned to the caller.
         RGBAImageUncompressed output = new RGBAImageUncompressed();
 
         if ( !output.init(xSize, ySize) ) {
@@ -306,11 +324,12 @@ public class NormalMap extends MediaEntity
         return output;
     }
 
-    public Vector3Dd importBumpMap(IndexedColorImageUncompressed inBumpmap, Vector3Dd inScale)
+    /// BORROW: `inBumpmapRef`: valid during the call.
+    public Vector3Dd importBumpMap(IndexedColorImageUncompressed inBumpmapRef, Vector3Dd inScale)
     {
         //-------------------------------------------------------------------
-        int xxSize = inBumpmap.getXSize();
-        int yySize = inBumpmap.getYSize();
+        int xxSize = inBumpmapRef.getXSize();
+        int yySize = inBumpmapRef.getYSize();
         Vector3Dd scale = inScale;
 
         //- 1. If the given scale vector is invalid, create a default one ----
@@ -344,10 +363,10 @@ public class NormalMap extends MediaEntity
 
         for( u = 1; u < xxSize - 1; u++ ) {
             for( v = 1; v < yySize - 1; v++ ) {
-                a = inBumpmap.getPixel(u+1, v);
-                b = inBumpmap.getPixel(u-1, v);
-                c = inBumpmap.getPixel(u, v+1);
-                d = inBumpmap.getPixel(u, v-1);
+                a = inBumpmapRef.getPixel(u+1, v);
+                b = inBumpmapRef.getPixel(u-1, v);
+                c = inBumpmapRef.getPixel(u, v+1);
+                d = inBumpmapRef.getPixel(u, v-1);
 
                 Vector3Dd df_du = new Vector3Dd(2, 0, ((double)(a - b)) / 255.0);
                 Vector3Dd df_dv = new Vector3Dd(0, 2, ((double)(d - c)) / 255.0);

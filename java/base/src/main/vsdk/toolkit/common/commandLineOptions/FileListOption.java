@@ -32,10 +32,11 @@ public class FileListOption extends CommandLineOption
         return openEnded;
     }
 
+    /// BORROW: `valuesRef`: valid during the call.
     @Override
-    protected boolean parseValues(String[] values, CommandLineDiagnostics diagnostics)
+    protected boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics)
     {
-        files.add(values[0]);
+        files.add(valuesRef[0]);
         return true;
     }
 

@@ -49,11 +49,13 @@ public class BinnedSahInstanceHierarchy {
     }
 
     /** The allocator of the arrays of the hierarchy built by the next `build` */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner).
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        hierarchy.setArrayAllocator(inArrayAllocator);
+        hierarchy.setArrayAllocator(inArrayAllocatorRef);
     }
 
+    /// BORROW (return): result of `BinnedSahHierarchy.getArrayAllocator`.
     public ArrayAllocator getArrayAllocator()
     {
         return hierarchy.getArrayAllocator();
@@ -91,27 +93,28 @@ public class BinnedSahInstanceHierarchy {
 
     /** Box enclosing the eight transformed corners (unpadded); an empty box
     stays empty */
-    public static void transformBox(double[] objectBox, Matrix4x4d m,
-        double[] outWorldBox)
+    /// BORROW: `objectBoxRef`, `outWorldBoxRef`: valid during the call.
+    public static void transformBox(double[] objectBoxRef, Matrix4x4d m,
+        double[] outWorldBoxRef)
     {
         for ( int a = 0; a < 3; a++ ) {
-            outWorldBox[a] = 1e30;
-            outWorldBox[a + 3] = -1e30;
+            outWorldBoxRef[a] = 1e30;
+            outWorldBoxRef[a + 3] = -1e30;
         }
-        if ( objectBox[0] > objectBox[3] || objectBox[1] > objectBox[4] ||
-             objectBox[2] > objectBox[5] ) {
+        if ( objectBoxRef[0] > objectBoxRef[3] || objectBoxRef[1] > objectBoxRef[4] ||
+             objectBoxRef[2] > objectBoxRef[5] ) {
             return;
         }
         for ( int corner = 0; corner < 8; corner++ ) {
             final Vector3Dd p = new Vector3Dd(
-                (corner & 1) != 0 ? objectBox[3] : objectBox[0],
-                (corner & 2) != 0 ? objectBox[4] : objectBox[1],
-                (corner & 4) != 0 ? objectBox[5] : objectBox[2]);
+                (corner & 1) != 0 ? objectBoxRef[3] : objectBoxRef[0],
+                (corner & 2) != 0 ? objectBoxRef[4] : objectBoxRef[1],
+                (corner & 4) != 0 ? objectBoxRef[5] : objectBoxRef[2]);
             final Vector3Dd w = transformPoint(m, p);
             final double[] c = {w.x(), w.y(), w.z()};
             for ( int a = 0; a < 3; a++ ) {
-                outWorldBox[a] = c[a] < outWorldBox[a] ? c[a] : outWorldBox[a];
-                outWorldBox[a + 3] = c[a] > outWorldBox[a + 3] ? c[a] : outWorldBox[a + 3];
+                outWorldBoxRef[a] = c[a] < outWorldBoxRef[a] ? c[a] : outWorldBoxRef[a];
+                outWorldBoxRef[a + 3] = c[a] > outWorldBoxRef[a + 3] ? c[a] : outWorldBoxRef[a + 3];
             }
         }
     }
@@ -203,17 +206,19 @@ public class BinnedSahInstanceHierarchy {
     workspace (a temporary one when it is null); the visitor queries the
     meshes of the instances with the deeper levels of the same workspace.
     @param inOutBestT one-element input/output holder
-    @param workspace scratch of the calling thread, or null
+    @param workspaceRef scratch of the calling thread, or null
     */
+    /// BORROW: `workspaceRef`: valid during the call.
     public void traverseClosest(Ray worldRay, BinnedSahInstanceVisitor visitor,
-        double[] inOutBestT, BinnedSahTraversalWorkspace workspace)
+        double[] inOutBestT, BinnedSahTraversalWorkspace workspaceRef)
     {
         final int level = BinnedSahTraversalWorkspace.INSTANCE_LEVEL;
-        final BinnedSahTraversalWorkspace scratch =
-            workspace != null ? workspace : new BinnedSahTraversalWorkspace();
+        /// BORROW: parameter `workspaceRef`, or a new one when it is null; valid in this method.
+        final BinnedSahTraversalWorkspace scratchRef =
+            workspaceRef != null ? workspaceRef : new BinnedSahTraversalWorkspace();
         final _BinnedSahInstanceAdapter adapter =
-            scratch.instanceAdapter(level, this, worldRay, visitor);
-        if ( !hierarchy.traverseClosest(worldRay, adapter, inOutBestT, scratch, level) ) {
+            scratchRef.instanceAdapter(level, this, worldRay, visitor);
+        if ( !hierarchy.traverseClosest(worldRay, adapter, inOutBestT, scratchRef, level) ) {
             // Stack overflow: visiting every instance still gives the closest
             // hit (the visitor only lowers inOutBestT).
             for ( int i = 0; i < getInstanceCount(); i++ ) {
@@ -243,10 +248,11 @@ public class BinnedSahInstanceHierarchy {
     }
 
     /** Padded world box of an instance: six values */
-    public void getWorldBox(int instance, double[] outBox)
+    /// BORROW: `outBoxRef`: valid during the call.
+    public void getWorldBox(int instance, double[] outBoxRef)
     {
         for ( int k = 0; k < 6; k++ ) {
-            outBox[k] = worldBoxes.get(6 * instance + k);
+            outBoxRef[k] = worldBoxes.get(6 * instance + k);
         }
     }
 }

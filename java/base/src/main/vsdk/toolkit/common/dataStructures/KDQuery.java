@@ -3,21 +3,26 @@ package vsdk.toolkit.common.dataStructures;
 import vsdk.toolkit.common.linealAlgebra.Vector3Dd;
 
 final class KDQuery<T> {
-    private Vector3Dd point;
+    /// BORROW: coordinates in a local array of `KDTree.query`; valid during the query.
+    private Vector3Dd pointRef;
     private int wanted;
     private int found;
-    private T[] results;
-    private double[] distances;
+    /// BORROW: array of the caller of `KDTree.query`; valid during the query.
+    private T[] resultsRef;
+    /// BORROW: array of the caller of `KDTree.query`, or a local one of it; valid during the query.
+    private double[] distancesRef;
     private double maximumDistance;
     private double squaredRadius;
     private int excludeFlags;
 
+    /// BORROW (return): coordinates kept by `KDTree.query`; valid during the query.
     public Vector3Dd getPoint() {
-        return point;
+        return pointRef;
     }
 
-    public void setPoint(Vector3Dd value) {
-        point = value;
+    /// BORROW: `valueRef`: coordinates that must live during the query.
+    public void setPoint(Vector3Dd valueRef) {
+        pointRef = valueRef;
     }
 
     public int getWanted() {
@@ -36,20 +41,24 @@ final class KDQuery<T> {
         found = value;
     }
 
+    /// BORROW (return): array of the caller of `KDTree.query`; valid during the query.
     public T[] getResults() {
-        return results;
+        return resultsRef;
     }
 
-    public void setResults(T[] value) {
-        results = value;
+    /// BORROW: `valueRef`: array that must live during the query.
+    public void setResults(T[] valueRef) {
+        resultsRef = valueRef;
     }
 
+    /// BORROW (return): array of `KDTree.query` or of its caller; valid during the query.
     public double[] getDistances() {
-        return distances;
+        return distancesRef;
     }
 
-    public void setDistances(double[] value) {
-        distances = value;
+    /// BORROW: `valueRef`: array that must live during the query.
+    public void setDistances(double[] valueRef) {
+        distancesRef = valueRef;
     }
 
     public double getMaximumDistance() {

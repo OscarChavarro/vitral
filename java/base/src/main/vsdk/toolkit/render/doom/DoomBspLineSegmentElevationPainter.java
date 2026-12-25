@@ -52,10 +52,11 @@ public final class DoomBspLineSegmentElevationPainter
 
     /**
     Adds the veil, the cuts, the frame of the span and the name of the line segment
-    @param measurer measures the text as the backend draws it, to keep it in the viewport
+    @param measurerRef measures the text as the backend draws it, to keep it in the viewport
     */
-    public static void paintSpan(Gizmo2DDrawList out, DoomBspLineSegmentElevation elevation, int viewportWidth,
-                                 int viewportHeight, InputGizmo2DPainter.TextMeasurer measurer)
+    /// BORROW: `outRef`, `measurerRef`: valid during the call.
+    public static void paintSpan(Gizmo2DDrawList outRef, DoomBspLineSegmentElevation elevation, int viewportWidth,
+                                 int viewportHeight, InputGizmo2DPainter.TextMeasurer measurerRef)
     {
         final DoomLineSideElevation side = elevation.getSide();
         final double scale = DoomLineSideElevationPainter.getScale(side, viewportWidth, viewportHeight);
@@ -63,32 +64,33 @@ public final class DoomBspLineSegmentElevationPainter
         final double right = left + side.getLength() * scale;
         final double[] span = calculateSpanRectangle(elevation, viewportWidth, viewportHeight);
 
-        addVeil(out, left, span[1], span[0], span[3]);
-        addVeil(out, span[2], span[1], right, span[3]);
+        addVeil(outRef, left, span[1], span[0], span[3]);
+        addVeil(outRef, span[2], span[1], right, span[3]);
         for ( int i = 0; i < elevation.getCuts().size(); i++ ) {
             final double x = left + elevation.getCuts().get(i) * scale;
-            out.addOverlayLine(x, span[1], x, span[3], CYAN, CUT_WIDTH);
+            outRef.addOverlayLine(x, span[1], x, span[3], CYAN, CUT_WIDTH);
         }
-        out.addOverlayLine(span[0], span[1], span[2], span[1], WHITE, SPAN_WIDTH);
-        out.addOverlayLine(span[2], span[1], span[2], span[3], WHITE, SPAN_WIDTH);
-        out.addOverlayLine(span[2], span[3], span[0], span[3], WHITE, SPAN_WIDTH);
-        out.addOverlayLine(span[0], span[3], span[0], span[1], WHITE, SPAN_WIDTH);
+        outRef.addOverlayLine(span[0], span[1], span[2], span[1], WHITE, SPAN_WIDTH);
+        outRef.addOverlayLine(span[2], span[1], span[2], span[3], WHITE, SPAN_WIDTH);
+        outRef.addOverlayLine(span[2], span[3], span[0], span[3], WHITE, SPAN_WIDTH);
+        outRef.addOverlayLine(span[0], span[3], span[0], span[1], WHITE, SPAN_WIDTH);
 
         final String name = getName(elevation);
-        final double half = measurer.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE) / 2.0;
+        final double half = measurerRef.getTextWidth(name, DoomLineSideElevationPainter.FONT_SIZE) / 2.0;
         final double center = (span[0] + span[2]) / 2.0;
         final double limit = viewportWidth - DoomLineSideElevationPainter.MARGIN;
-        out.addOverlayLabel(center + half > limit ? limit - half : center,
-            span[3] + NAME_GAP + measurer.getTextHeight(DoomLineSideElevationPainter.FONT_SIZE) / 2.0, name, WHITE,
+        outRef.addOverlayLabel(center + half > limit ? limit - half : center,
+            span[3] + NAME_GAP + measurerRef.getTextHeight(DoomLineSideElevationPainter.FONT_SIZE) / 2.0, name, WHITE,
             DoomLineSideElevationPainter.FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
     }
 
-    private static void addVeil(Gizmo2DDrawList out, double left, double top, double right, double bottom)
+    /// BORROW: `outRef`: valid during the call.
+    private static void addVeil(Gizmo2DDrawList outRef, double left, double top, double right, double bottom)
     {
         if ( right - left <= 0.0 || bottom - top <= 0.0 ) {
             return;
         }
-        out.addPolygon(new double[] {left, right, right, left}, new double[] {top, top, bottom, bottom}, 0.0, BLACK,
+        outRef.addPolygon(new double[] {left, right, right, left}, new double[] {top, top, bottom, bottom}, 0.0, BLACK,
             VEIL_OPACITY);
     }
 

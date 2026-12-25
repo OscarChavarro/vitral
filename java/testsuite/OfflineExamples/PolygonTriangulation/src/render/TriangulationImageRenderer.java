@@ -14,14 +14,8 @@ public class TriangulationImageRenderer
     public static void render(PolygonModel model, PolygonTriangulation triangulation,
             RGBImageUncompressed image)
     {
-        RGBPixel borderColor = new RGBPixel();
-        borderColor.r = (byte)255;
-        borderColor.g = (byte)255;
-        borderColor.b = 0;
-        RGBPixel constraintColor = new RGBPixel();
-        constraintColor.r = 0;
-        constraintColor.g = 0;
-        constraintColor.b = 0;
+        RGBPixel borderColor = new RGBPixel((byte)255, (byte)255, (byte)0);
+        RGBPixel constraintColor = new RGBPixel((byte)0, (byte)0, (byte)0);
         RenderTransform leftZone = RenderTransform.compute(model.getPolygon2D(), model);
         RenderTransform rightZone = leftZone.movedRight(model.getZoneWidth());
 

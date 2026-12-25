@@ -47,6 +47,7 @@ public class WrlPrototype {
     C++ port note: a constructor there; its parameters have the same erasure
     as the ones of the PROTO constructor here
     */
+    /// OWN (return): new object; the caller holds it.
     public static WrlPrototype ofExternal(String name,
         ArrayList<WrlFieldDeclaration> interfaceDeclarations,
         ArrayList<String> inUrls, int inLine)
@@ -60,6 +61,7 @@ public class WrlPrototype {
         return nodeType.getName();
     }
 
+    /// BORROW (return): type of this prototype; valid while it lives.
     public WrlNodeType getNodeType()
     {
         return nodeType;
@@ -88,6 +90,7 @@ public class WrlPrototype {
     /**
     The first node of the body, or nullptr (always for an EXTERNPROTO)
     */
+    /// ARENA (return): node of the document tables; released with its `WrlDocument`; may be null.
     public WrlNode getFirstNode()
     {
         for ( int i = 0; i < body.size(); i++ ) {

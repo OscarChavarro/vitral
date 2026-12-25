@@ -13,10 +13,11 @@ public final class ClusterLink {
         transport = new ClusterTransport();
     }
 
-    public ClusterLink(ClusterPair inPair, GalerkinVisibilityQuery visibilityQuery, WorkerScratch scratch, double epsilon) {
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call.
+    public ClusterLink(ClusterPair inPair, GalerkinVisibilityQuery visibilityQueryRef, WorkerScratch scratchRef, double epsilon) {
         pair = inPair;
         transport = new ClusterTransport();
-        transport.evaluate(pair, visibilityQuery, scratch, epsilon);
+        transport.evaluate(pair, visibilityQueryRef, scratchRef, epsilon);
     }
 
     public ClusterPair getPair() {

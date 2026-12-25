@@ -16,7 +16,8 @@ Current strategies:
 public class RasterTileGenerator
 {
     private final RasterTileGenerationStrategy strategy;
-    private final Image image;
+    /// BORROW: image of the caller; must outlive this object.
+    private final Image imageRef;
     private final int startX;
     private final int startY;
     private final int width;
@@ -24,17 +25,19 @@ public class RasterTileGenerator
     private final int numberOfThreads;
     private final List<RasterTileArea> tiles;
 
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner).
     public RasterTileGenerator(RasterTileGenerationStrategy strategy,
-                               Image image,
+                               Image imageRef,
                                int width,
                                int height,
                                int numberOfThreads)
     {
-        this(strategy, image, 0, 0, width, height, numberOfThreads);
+        this(strategy, imageRef, 0, 0, width, height, numberOfThreads);
     }
 
+    /// BORROW: `imageRef`: kept in attribute `imageRef` (see its owner).
     public RasterTileGenerator(RasterTileGenerationStrategy strategy,
-                               Image image,
+                               Image imageRef,
                                int startX,
                                int startY,
                                int width,
@@ -44,7 +47,7 @@ public class RasterTileGenerator
         if ( strategy == null ) {
             throw new IllegalArgumentException("strategy can not be null");
         }
-        if ( image == null ) {
+        if ( imageRef == null ) {
             throw new IllegalArgumentException("image can not be null");
         }
         if ( startX < 0 || startY < 0 ) {
@@ -56,7 +59,7 @@ public class RasterTileGenerator
         if ( height <= 0 ) {
             throw new IllegalArgumentException("height must be > 0");
         }
-        if ( startX + width > image.getXSize() || startY + height > image.getYSize() ) {
+        if ( startX + width > imageRef.getXSize() || startY + height > imageRef.getYSize() ) {
             throw new IllegalArgumentException(
                 "requested tile area must be inside image");
         }
@@ -65,7 +68,7 @@ public class RasterTileGenerator
         }
 
         this.strategy = strategy;
-        this.image = image;
+        this.imageRef = imageRef;
         this.startX = startX;
         this.startY = startY;
         this.width = width;
@@ -107,7 +110,7 @@ public class RasterTileGenerator
         for ( int i = 0; i < workerBands; i++ ) {
             int currentBandHeight = baseBandHeight + (i < extraRows ? 1 : 0);
             out.add(new RasterTileArea(
-                image, startX, startY + y, width, currentBandHeight));
+                imageRef, startX, startY + y, width, currentBandHeight));
             y += currentBandHeight;
         }
 
@@ -117,7 +120,7 @@ public class RasterTileGenerator
     private List<RasterTileArea> generateSerialTile()
     {
         ArrayList<RasterTileArea> out = new ArrayList<RasterTileArea>(1);
-        out.add(new RasterTileArea(image, startX, startY, width, height));
+        out.add(new RasterTileArea(imageRef, startX, startY, width, height));
         return out;
     }
 }

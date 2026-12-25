@@ -216,7 +216,7 @@ class ReaderBinNeedForSpeedTest
         assertThat(mesh.getMaterialRanges()).isDeepEqualTo(
             new int[][] {{2, 0}});
         RGBAPixel yellow = pixel(body, 0);
-        assertThat(new byte[] {yellow.r, yellow.g, yellow.b})
+        assertThat(new byte[] {yellow.getR(), yellow.getG(), yellow.getB()})
             .containsExactly(-1, -1, 0);
 
         SimpleBody headlight = scene.getSimpleBodies().get(1);
@@ -227,8 +227,8 @@ class ReaderBinNeedForSpeedTest
         assertThat(lights.getTextureRanges()).isDeepEqualTo(
             new int[][] {{1, 2}, {143, 1}, {285, 3}});
         assertThat(lights.getTextures()[1]).isSameAs(given);
-        assertThat(pixel(headlight, 2).g).isEqualTo((byte)-1);
-        assertThat(pixel(headlight, 2).r).isEqualTo((byte)0);
+        assertThat(pixel(headlight, 2).getG()).isEqualTo((byte)-1);
+        assertThat(pixel(headlight, 2).getR()).isEqualTo((byte)0);
     }
 
     @Test
@@ -245,7 +245,7 @@ class ReaderBinNeedForSpeedTest
             RGBAPixel p = ReaderBinNeedForSpeed.classifyTextureColor(ids[i]);
 
             // Assert
-            assertThat(new int[] {p.r & 0xFF, p.g & 0xFF, p.b & 0xFF, p.a & 0xFF})
+            assertThat(new int[] {p.getR() & 0xFF, p.getG() & 0xFF, p.getB() & 0xFF, p.getA() & 0xFF})
                 .as("id %d", i).containsExactly(colors[i][0], colors[i][1],
                     colors[i][2], 255);
         }

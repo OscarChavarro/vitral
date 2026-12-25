@@ -7,22 +7,30 @@ public class _AlgebraicExpressionBinaryOperatorNode extends _AlgebraicExpression
     @Serial
     private static final long serialVersionUID = 20071014L;
 
-    private AlgebraicExpression parent;
+    /// BORROW: expression that owns the tree of this node, and outlives it.
+    private AlgebraicExpression parentRef;
     private char operator;
+    /// OWN: part of this object; released with it, or in
+    /// `_AlgebraicExpressionBinaryOperatorNode.setLeftOperand`.
     private _AlgebraicExpressionNode leftOperand;
+    /// OWN: part of this object; released with it, or in
+    /// `_AlgebraicExpressionBinaryOperatorNode.setRightOperand`.
     private _AlgebraicExpressionNode rightOperand;
 
-    public _AlgebraicExpressionBinaryOperatorNode(AlgebraicExpression parent, char op)
+    /// BORROW: `parentRef`: expression that owns the tree of this node, and outlives it.
+    public _AlgebraicExpressionBinaryOperatorNode(AlgebraicExpression parentRef, char op)
     {
-        this.parent = parent;
+        this.parentRef = parentRef;
         operator = op;
     }
 
+    /// OWN: `operand`: ownership passes to this node; released with it, or when it is replaced.
     public void setLeftOperand(_AlgebraicExpressionNode operand)
     {
         this.leftOperand = operand;
     }
 
+    /// OWN: `operand`: ownership passes to this node; released with it, or when it is replaced.
     public void setRightOperand(_AlgebraicExpressionNode operand)
     {
         this.rightOperand = operand;

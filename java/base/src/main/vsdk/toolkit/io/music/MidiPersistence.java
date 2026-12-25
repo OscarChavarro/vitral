@@ -99,17 +99,20 @@ public final class MidiPersistence
     The music of a file of length bytes. Throws IOException when it is not a Standard
     MIDI File, when a chunk goes past its end, or when it can not be read.
     */
+    /// OWN (return): new object; the caller holds it.
     public static MidiSequence importMidi(PersistenceElement in, int length) throws IOException
     {
-        PersistenceLabel label = in.startLabel(SEQUENCE_TYPE, "sequence");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(SEQUENCE_TYPE, "sequence");
         try {
             return importChunks(in, length);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static MidiSequence importChunks(PersistenceElement in, int length) throws IOException
     {
         if ( length < CHUNK_HEADER_SIZE + HEADER_SIZE ) {
@@ -157,20 +160,23 @@ public final class MidiPersistence
         final MidiTrack track = new MidiTrack();
         final PersistenceElement in = chunk.source;
         boolean ended = false;
-        PersistenceLabel trackLabel = in.startLabel(TRACK_TYPE, "track");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel trackLabelRef = in.startLabel(TRACK_TYPE, "track");
         try {
             while ( chunk.hasMore() && !ended ) {
-                PersistenceLabel label = in.startLabel(EVENT_TYPE, "event");
+                /// BORROW: label of the persistence element; valid until `endLabel`, which releases
+                /// it.
+                PersistenceLabel labelRef = in.startLabel(EVENT_TYPE, "event");
                 try {
                     final MidiEvent event = importEvent(chunk);
                     track.addEvent(event);
                     ended = event.getMetaType() == MidiEventMetaType.END_OF_TRACK;
-                    if ( label != PersistenceLabel.NONE ) {
-                        label.setText(event.describe());
+                    if ( labelRef != PersistenceLabel.NONE ) {
+                        labelRef.setText(event.describe());
                     }
                 }
                 finally {
-                    in.endLabel(label);
+                    in.endLabel(labelRef);
                 }
             }
             if ( chunk.remaining > 0 ) {
@@ -179,7 +185,7 @@ public final class MidiPersistence
             }
         }
         finally {
-            in.endLabel(trackLabel);
+            in.endLabel(trackLabelRef);
         }
         return track;
     }
@@ -241,6 +247,7 @@ public final class MidiPersistence
         if ( size < 0 || size > chunk.remaining + chunk.beyond ) {
             throw new IOException("MidiPersistence: an event goes past the end of its track");
         }
+        /// OWN: used only in this method; released at its end.
         final byte[] bytes = new byte[size];
         if ( size > 0 ) {
             chunk.source.readBytes(bytes, 0, size);
@@ -258,7 +265,8 @@ public final class MidiPersistence
     */
     public static void exportMidi(MidiSequence sequence, PersistenceElement out) throws IOException
     {
-        PersistenceLabel label = out.startLabel(SEQUENCE_TYPE, "sequence");
+        /// BORROW: label owned by the persistence element `out`; valid until its `endLabel`.
+        PersistenceLabel labelRef = out.startLabel(SEQUENCE_TYPE, "sequence");
         try {
             writeChunk(out, "MThd", headerOf(sequence));
             for ( int i = 0; i < sequence.getTrackCount(); i++ ) {
@@ -269,7 +277,7 @@ public final class MidiPersistence
             throw new IOException("MidiPersistence: can not write the MIDI file", e);
         }
         finally {
-            out.endLabel(label);
+            out.endLabel(labelRef);
         }
     }
 
@@ -290,6 +298,7 @@ public final class MidiPersistence
 
     private static void writeChunk(PersistenceElement out, String type, ArrayList<Integer> bytes) throws IOException
     {
+        /// OWN: used only in this method; released at its end.
         final byte[] chunk = new byte[CHUNK_TYPE_SIZE + bytes.size()];
         for ( int i = 0; i < CHUNK_TYPE_SIZE; i++ ) {
             chunk[i] = (byte)type.charAt(i);

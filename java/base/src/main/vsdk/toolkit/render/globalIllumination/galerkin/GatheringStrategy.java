@@ -15,34 +15,36 @@ Numerical integration for Jacobi or Gauss-Seidel Galerkin radiosity.
 See [COHE1993] section 5.3.2.
 */
 public abstract class GatheringStrategy {
-    protected static double pushPullPotential(GalerkinElement element, double down, GalerkinDirectPotentials directPotentials) {
-        down += element.getReceivedPotential() / element.getArea();
-        element.setReceivedPotential(0.0);
+    /// BORROW: `elementRef`, `directPotentialsRef`: valid during the call.
+    protected static double pushPullPotential(GalerkinElement elementRef, double down, GalerkinDirectPotentials directPotentialsRef) {
+        down += elementRef.getReceivedPotential() / elementRef.getArea();
+        elementRef.setReceivedPotential(0.0);
 
         double up = 0.0;
 
-        if ( element.getRegularSubElements() == null && element.getIrregularSubElements() == null ) {
-            up = down + directPotentials.get(element.getFaceIndex());
+        if ( elementRef.getRegularSubElements() == null && elementRef.getIrregularSubElements() == null ) {
+            up = down + directPotentialsRef.get(elementRef.getFaceIndex());
         }
 
-        if ( element.getRegularSubElements() != null ) {
+        if ( elementRef.getRegularSubElements() != null ) {
             for ( int i = 0; i < 4; i++ ) {
-                up += 0.25 * GatheringStrategy.pushPullPotential(element.getRegularSubElements()[i], down, directPotentials);
+                up += 0.25 * GatheringStrategy.pushPullPotential(elementRef.getRegularSubElements()[i], down, directPotentialsRef);
             }
         }
 
-        if ( element.getIrregularSubElements() != null ) {
-            for ( int i = 0; element.getIrregularSubElements() != null && i < element.getIrregularSubElements().size(); i++ ) {
-                GalerkinElement subElement = element.getIrregularSubElements().get(i);
-                if ( !element.isCluster() ) {
+        if ( elementRef.getIrregularSubElements() != null ) {
+            for ( int i = 0; elementRef.getIrregularSubElements() != null && i < elementRef.getIrregularSubElements().size(); i++ ) {
+                /// BORROW: element of a list; valid in this method.
+                GalerkinElement subElementRef = elementRef.getIrregularSubElements().get(i);
+                if ( !elementRef.isCluster() ) {
                     down = 0.0;
                 }
-                up += subElement.getArea() / element.getArea() * GatheringStrategy.pushPullPotential(subElement, down, directPotentials);
+                up += subElementRef.getArea() / elementRef.getArea() * GatheringStrategy.pushPullPotential(subElementRef, down, directPotentialsRef);
             }
         }
 
-        element.setPotential(up);
-        return element.getPotential();
+        elementRef.setPotential(up);
+        return elementRef.getPotential();
     }
 
     public GatheringStrategy() {
@@ -54,5 +56,6 @@ public abstract class GatheringStrategy {
     the previous iteration. Sets galerkinState.isRadianceChanged() when the
     radiance of the faces changed. Returns true when converged
     */
-    public abstract boolean doGatheringIteration(GalerkinState galerkinState, boolean directPotentialsUpdated, double epsilon);
+    /// BORROW: `galerkinStateRef`: valid during the call.
+    public abstract boolean doGatheringIteration(GalerkinState galerkinStateRef, boolean directPotentialsUpdated, double epsilon);
 }

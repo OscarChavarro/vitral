@@ -50,20 +50,23 @@ public final class DoomDemoPersistence
     demo before Doom 1.4). Throws IOException when the lump can not be read,
     nobody plays or it does not end with the END_MARKER.
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomDemo importDemo(PersistenceElement in, int length) throws IOException
     {
         if ( length < 1 ) {
             throw new IOException("DoomDemoPersistence: the lump is empty");
         }
-        PersistenceLabel label = in.startLabel(DEMO_TYPE, "demo");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = in.startLabel(DEMO_TYPE, "demo");
         try {
             return importFields(in, length);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static DoomDemo importFields(PersistenceElement in, int length) throws IOException
     {
         // Before Doom 1.4 the first byte is the skill, and the demo keeps neither its version nor the options
@@ -111,7 +114,8 @@ public final class DoomDemoPersistence
     private static boolean[] importPlayers(PersistenceElement in) throws IOException
     {
         boolean[] playing = new boolean[DoomDemo.MAXIMUM_PLAYERS];
-        PersistenceLabel label = in.startLabel(PLAYERS_TYPE, "playersInGame");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = in.startLabel(PLAYERS_TYPE, "playersInGame");
         try {
             for ( int i = 0; i < DoomDemo.MAXIMUM_PLAYERS; i++ ) {
                 final int inGame = in.readUInt8();
@@ -119,7 +123,7 @@ public final class DoomDemoPersistence
             }
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         if ( countOf(playing) == 0 ) {
             throw new IOException("DoomDemoPersistence: nobody plays");
@@ -127,11 +131,12 @@ public final class DoomDemoPersistence
         return playing;
     }
 
-    private static int countOf(boolean[] playing)
+    /// BORROW: `playingRef`: valid during the call.
+    private static int countOf(boolean[] playingRef)
     {
         int count = 0;
-        for ( int i = 0; i < playing.length; i++ ) {
-            count += playing[i] ? 1 : 0;
+        for ( int i = 0; i < playingRef.length; i++ ) {
+            count += playingRef[i] ? 1 : 0;
         }
         return count;
     }
@@ -198,10 +203,13 @@ public final class DoomDemoPersistence
         final int tics = ticsOf(remaining, players, longTics);
         ArrayList<DoomTicCommand> commands = new ArrayList<DoomTicCommand>();
         boolean ended = false;
-        PersistenceLabel label = in.startLabel(COMMANDS_TYPE, "commands");
+        /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+        PersistenceLabel labelRef = in.startLabel(COMMANDS_TYPE, "commands");
         try {
             for ( int i = 0; i < tics * players && !ended; i++ ) {
-                PersistenceLabel commandLabel = in.startLabel(COMMAND_TYPE, "command");
+                /// BORROW: label of the persistence element; valid until `endLabel`, which releases
+                /// it.
+                PersistenceLabel commandLabelRef = in.startLabel(COMMAND_TYPE, "command");
                 try {
                     final int forwardMove = in.readInt8();
                     ended = (forwardMove & 0xFF) == END_MARKER;
@@ -213,12 +221,12 @@ public final class DoomDemoPersistence
                     }
                 }
                 finally {
-                    in.endLabel(commandLabel);
+                    in.endLabel(commandLabelRef);
                 }
             }
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         if ( commands.size() % players != 0 ) {
             throw new IOException("DoomDemoPersistence: the last tic has not the commands of every player");

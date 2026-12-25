@@ -457,6 +457,7 @@ public class ExtrusionSurface extends PolygonalSurface {
         return creaseAngle;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry()
     {
@@ -469,6 +470,7 @@ public class ExtrusionSurface extends PolygonalSurface {
     (see the class), owned by the caller, or nullptr when the faces are
     degenerate or do not make an oriented 2-manifold
     */
+    /// OWN (return): new solid, null when it can not be built; the caller holds it.
     @Override
     public PolyhedralBoundedSolid exportToPolyhedralBoundedSolid()
     {

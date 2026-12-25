@@ -73,7 +73,11 @@ public class WeilerAthertonPolygonClipper {
     private double originY;
     // Nodes in square cells as large as the contact distance
     private final HashMap<Long, ArrayList<Integer>> nodeCells;
+    /// OWN: part of this object; released with it, or in
+    /// `WeilerAthertonPolygonClipper.buildPolygonsWA`.
     private _Polygon2DWA clipPolyWA;
+    /// OWN: part of this object; released with it, or in
+    /// `WeilerAthertonPolygonClipper.buildPolygonsWA`.
     private _Polygon2DWA subjectPolyWA;
     private boolean lastClipAbandoned;
 
@@ -148,39 +152,42 @@ public class WeilerAthertonPolygonClipper {
     }
 
     /**
-    @param polygonA first operand
-    @param polygonB second operand
-    @param unionPolyOut receives the points inside `polygonA` or `polygonB`;
+    @param polygonARef first operand
+    @param polygonBRef second operand
+    @param unionPolyOutRef receives the points inside `polygonARef` or `polygonBRef`;
     its contours have the vertices of the operands and the nodes where they
     go from an edge to another one
     */
-    public void unionPolygons(Polygon2D polygonA, Polygon2D polygonB,
-        Polygon2D unionPolyOut)
+    /// BORROW: `polygonARef`, `polygonBRef`, `unionPolyOutRef`: valid during the call.
+    public void unionPolygons(Polygon2D polygonARef, Polygon2D polygonBRef,
+        Polygon2D unionPolyOutRef)
     {
-        if ( polygonA == null || polygonB == null || unionPolyOut == null ) {
+        if ( polygonARef == null || polygonBRef == null || unionPolyOutRef == null ) {
             return;
         }
-        buildArrangement(polygonB, polygonA);
-        walkContours(UNION, unionPolyOut, true);
+        buildArrangement(polygonBRef, polygonARef);
+        walkContours(UNION, unionPolyOutRef, true);
     }
 
     /**
-    @param clipPoly clip operand
-    @param subjectPoly subject operand
-    @param innerPolyOut receives the points inside both polygons
-    @param outerPolyOut receives the points of `subjectPoly` outside
-    `clipPoly`
+    @param clipPolyRef clip operand
+    @param subjectPolyRef subject operand
+    @param innerPolyOutRef receives the points inside both polygons
+    @param outerPolyOutRef receives the points of `subjectPolyRef` outside
+    `clipPolyRef`
     */
-    public void clipPolygons(Polygon2D clipPoly, Polygon2D subjectPoly,
-        Polygon2D innerPolyOut, Polygon2D outerPolyOut)
+    /// BORROW: `clipPolyRef`, `subjectPolyRef`, `innerPolyOutRef`, `outerPolyOutRef`: valid during
+    /// the call.
+    public void clipPolygons(Polygon2D clipPolyRef, Polygon2D subjectPolyRef,
+        Polygon2D innerPolyOutRef, Polygon2D outerPolyOutRef)
     {
-        if ( innerPolyOut == null || outerPolyOut == null ||
-             clipPoly == null || subjectPoly == null ) {
+        if ( innerPolyOutRef == null || outerPolyOutRef == null ||
+             clipPolyRef == null || subjectPolyRef == null ) {
             return;
         }
-        buildArrangement(clipPoly, subjectPoly);
-        walkContours(INTERSECTION, innerPolyOut, false);
-        walkContours(DIFFERENCE, outerPolyOut, false);
+        buildArrangement(clipPolyRef, subjectPolyRef);
+        walkContours(INTERSECTION, innerPolyOutRef, false);
+        walkContours(DIFFERENCE, outerPolyOutRef, false);
     }
 
     /**
@@ -197,6 +204,7 @@ public class WeilerAthertonPolygonClipper {
     nodes of the arrangement: the ones shared with the other operand have
     their `pairNode`, and the inserted ones the flag 0x04
     */
+    /// BORROW (return): attribute `clipPolyWA`.
     public _Polygon2DWA getClipPolyWA()
     {
         return clipPolyWA;
@@ -206,6 +214,7 @@ public class WeilerAthertonPolygonClipper {
     @return the contours of the subject polygon of the last operation, as
     the ones of `getClipPolyWA`
     */
+    /// BORROW (return): attribute `subjectPolyWA`.
     public _Polygon2DWA getSubjectPolyWA()
     {
         return subjectPolyWA;
@@ -219,12 +228,14 @@ public class WeilerAthertonPolygonClipper {
     {
         boolean found = false;
         double minX = 0, minY = 0, maxX = 0, maxY = 0;
-        Polygon2D polygons[] = {a, b};
+        /// BORROW: the two polygons of the caller; valid during the call.
+        Polygon2D polygonsRef[] = {a, b};
         for ( int p = 0; p < 2; ++p ) {
-            for ( int i = 0; i < polygons[p].getLoops().size(); ++i ) {
-                _Polygon2DContour loop = polygons[p].getLoops().get(i);
-                for ( int j = 0; j < loop.getVertices().size(); ++j ) {
-                    Vertex2D v = loop.getVertices().get(j);
+            for ( int i = 0; i < polygonsRef[p].getLoops().size(); ++i ) {
+                /// BORROW: element of a list; valid in this method.
+                _Polygon2DContour loopRef = polygonsRef[p].getLoops().get(i);
+                for ( int j = 0; j < loopRef.getVertices().size(); ++j ) {
+                    Vertex2D v = loopRef.getVertices().get(j);
                     if ( !found ) {
                         minX = maxX = v.getX();
                         minY = maxY = v.getY();
@@ -264,15 +275,17 @@ public class WeilerAthertonPolygonClipper {
         }
     }
 
-    private static void resetOutputPolygon(Polygon2D polygon)
+    /// BORROW: `polygonRef`: valid during the call.
+    private static void resetOutputPolygon(Polygon2D polygonRef)
     {
-        polygon.getLoops().clear();
-        polygon.nextLoop();
+        polygonRef.getLoops().clear();
+        polygonRef.nextLoop();
     }
 
     //= Arrangement ===========================================================
 
-    private void buildArrangement(Polygon2D clipPoly, Polygon2D subjectPoly)
+    /// BORROW: `clipPolyRef`, `subjectPolyRef`: valid during the call.
+    private void buildArrangement(Polygon2D clipPolyRef, Polygon2D subjectPolyRef)
     {
         lastClipAbandoned = false;
         nodeX.clear();
@@ -290,10 +303,10 @@ public class WeilerAthertonPolygonClipper {
         crossedEdges.clear();
 
         nodeCells.clear();
-        computeBounds(clipPoly, subjectPoly);
+        computeBounds(clipPolyRef, subjectPolyRef);
         contactDistance = CONTACT_FRACTION * scale;
-        addOperand(subjectPoly, SUBJECT);
-        addOperand(clipPoly, CLIP);
+        addOperand(subjectPolyRef, SUBJECT);
+        addOperand(clipPolyRef, CLIP);
         while ( splitEdges() ) {
         }
         classifyGroups();
@@ -306,13 +319,15 @@ public class WeilerAthertonPolygonClipper {
     nodes is not added; any other one without area gives parts over the same
     nodes an even number of times, which are not in the result.
     */
-    private void addOperand(Polygon2D polygon, int operand)
+    /// BORROW: `polygonRef`: valid during the call.
+    private void addOperand(Polygon2D polygonRef, int operand)
     {
-        for ( int i = 0; i < polygon.getLoops().size(); i++ ) {
-            _Polygon2DContour contour = polygon.getLoops().get(i);
+        for ( int i = 0; i < polygonRef.getLoops().size(); i++ ) {
+            /// BORROW: element of a list; valid in this method.
+            _Polygon2DContour contourRef = polygonRef.getLoops().get(i);
             ArrayList<Integer> nodes = new ArrayList<Integer>();
-            for ( int j = 0; j < contour.getVertices().size(); j++ ) {
-                Vertex2D v = contour.getVertices().get(j);
+            for ( int j = 0; j < contourRef.getVertices().size(); j++ ) {
+                Vertex2D v = contourRef.getVertices().get(j);
                 int node = nodeAt(v.getX(), v.getY(), -1);
                 if ( node < 0 ) {
                     node = addNode(v.getX(), v.getY(), v.getColor().r(), v.getColor().g(), v.getColor().b(), 0);
@@ -357,10 +372,11 @@ public class WeilerAthertonPolygonClipper {
         int found = -1;
         for ( long i = column - 1; i <= column + 1; i++ ) {
             for ( long j = row - 1; j <= row + 1; j++ ) {
-                ArrayList<Integer> cell = nodeCells.get(i*PAIR_BASE + j);
-                if ( cell == null ) continue;
-                for ( int k = 0; k < cell.size(); k++ ) {
-                    int node = cell.get(k);
+                /// BORROW: element of `nodeCells`; valid in this method.
+                ArrayList<Integer> cellRef = nodeCells.get(i*PAIR_BASE + j);
+                if ( cellRef == null ) continue;
+                for ( int k = 0; k < cellRef.size(); k++ ) {
+                    int node = cellRef.get(k);
                     double dx = nodeX.get(node) - x;
                     double dy = nodeY.get(node) - y;
                     if ( node != excluded && dx*dx + dy*dy < limit && (found < 0 || node < found) ) {
@@ -389,9 +405,10 @@ public class WeilerAthertonPolygonClipper {
             return;
         }
         long key = cellKey(node);
-        ArrayList<Integer> cell = nodeCells.get(key);
-        if ( cell != null ) {
-            cell.add(node);
+        /// BORROW: element of `nodeCells`; valid in this method.
+        ArrayList<Integer> cellRef = nodeCells.get(key);
+        if ( cellRef != null ) {
+            cellRef.add(node);
         }
         else {
             ArrayList<Integer> nodes = new ArrayList<Integer>();
@@ -405,8 +422,9 @@ public class WeilerAthertonPolygonClipper {
         if ( contactDistance <= 0 ) {
             return;
         }
-        ArrayList<Integer> cell = nodeCells.get(cellKey(node));
-        cell.remove(cell.indexOf(node));
+        /// BORROW: element of `nodeCells`; valid in this method.
+        ArrayList<Integer> cellRef = nodeCells.get(cellKey(node));
+        cellRef.remove(cellRef.indexOf(node));
     }
 
     private int addNode(double x, double y, double r, double g, double b, int vertexOf)
@@ -1022,35 +1040,40 @@ public class WeilerAthertonPolygonClipper {
         }
     }
 
+    /// OWN (return): new object; the caller holds it.
     private _Polygon2DWA buildPolygonWA(int operand, ArrayList<Integer> usedBy,
         ArrayList<_DoubleLinkedListNode<_VertexNode2D>> firstNodes)
     {
+        /// OWN: returned to the caller.
         _Polygon2DWA polygon = new _Polygon2DWA();
         boolean first = true;
         for ( int i = 0; i < loopNodes.size(); i++ ) {
             if ( loopOperand.get(i) != operand ) continue;
             if ( !first ) polygon.nextLoop();
             first = false;
-            _Polygon2DContourWA contour = polygon.getLoops().get(polygon.getLoops().size() - 1);
+            /// BORROW: element of a list; valid in this method.
+            _Polygon2DContourWA contourRef = polygon.getLoops().get(polygon.getLoops().size() - 1);
             ArrayList<Integer> nodes = loopNodes.get(i);
             for ( int j = 0; j < nodes.size(); j++ ) {
                 int node = nodes.get(j);
-                contour.addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+                contourRef.addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
             }
-            contour.setHole(loopArea(nodes) < 0);
-            _DoubleLinkedListNode<_VertexNode2D> listNode = contour.getVertices().getHead();
+            contourRef.setHole(loopArea(nodes) < 0);
+            /// BORROW: result of `_CircularDoubleLinkedList.getHead`, result of
+            /// `_DoubleLinkedListNode.getNext`; valid in this method.
+            _DoubleLinkedListNode<_VertexNode2D> listNodeRef = contourRef.getVertices().getHead();
             for ( int j = 0; j < nodes.size(); j++ ) {
                 int node = nodes.get(j);
                 if ( (nodeVertexOf.get(node) & (1 << operand)) == 0 ) {
-                    listNode.getData().setFlags(INSERTED_CUT);
+                    listNodeRef.getData().setFlags(INSERTED_CUT);
                 }
                 if ( usedBy.get(node) == 3 ) {
-                    contour.setClipped(true);
+                    contourRef.setClipped(true);
                 }
                 if ( firstNodes.get(node) == null ) {
-                    firstNodes.set(node, listNode);
+                    firstNodes.set(node, listNodeRef);
                 }
-                listNode = listNode.getNext();
+                listNodeRef = listNodeRef.getNext();
             }
         }
         return polygon;
@@ -1059,10 +1082,11 @@ public class WeilerAthertonPolygonClipper {
     //= Walk ==================================================================
 
     /**
-    Walks the parts of the result of an operation into the contours of `output`.
+    Walks the parts of the result of an operation into the contours of `outputRef`.
     @param simplify true to remove the nodes between two collinear parts
     */
-    private void walkContours(int operation, Polygon2D output, boolean simplify)
+    /// BORROW: `outputRef`: valid during the call.
+    private void walkContours(int operation, Polygon2D outputRef, boolean simplify)
     {
         // The groups with the result at one side, with the result at their left
         ArrayList<Integer> from = new ArrayList<Integer>();
@@ -1082,7 +1106,7 @@ public class WeilerAthertonPolygonClipper {
                 inputEdge.add(groupInputEdge.get(g));
             }
         }
-        resetOutputPolygon(output);
+        resetOutputPolygon(outputRef);
 
         // Outgoing parts of each node, in their order
         ArrayList<Integer> firstOut = new ArrayList<Integer>();
@@ -1139,11 +1163,11 @@ public class WeilerAthertonPolygonClipper {
                 removeInsertedNodes(contour, contourEdges, outDegree);
             }
             if ( contour.size() < 3 ) continue;
-            if ( !emptyOutput ) output.nextLoop();
+            if ( !emptyOutput ) outputRef.nextLoop();
             emptyOutput = false;
             for ( int i = 0; i < contour.size(); i++ ) {
                 int node = contour.get(i);
-                output.addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
+                outputRef.addVertex(nodeX.get(node), nodeY.get(node), nodeR.get(node), nodeG.get(node), nodeB.get(node));
             }
         }
     }

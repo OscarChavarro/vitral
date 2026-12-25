@@ -6,12 +6,14 @@ import java.util.concurrent.atomic.AtomicLong;
 import vsdk.toolkit.gui.feedback.ProgressMonitor;
 
 public class ParallelProgressMonitorProducer extends ProgressMonitor {
-    private final ConcurrentLinkedQueue<ParallelProgressMonitorEvent> sharedEventQueue;
+    /// BORROW: event queue of the caller, shared with the consumer; must outlive this producer.
+    private final ConcurrentLinkedQueue<ParallelProgressMonitorEvent> sharedEventQueueRef;
     private final AtomicLong processedElements;
     private volatile long totalElements;
 
-    public ParallelProgressMonitorProducer(ConcurrentLinkedQueue<ParallelProgressMonitorEvent> sharedEventQueue) {
-        this.sharedEventQueue = sharedEventQueue;
+    /// BORROW: `sharedEventQueueRef`: kept in attribute `sharedEventQueueRef` (see its owner).
+    public ParallelProgressMonitorProducer(ConcurrentLinkedQueue<ParallelProgressMonitorEvent> sharedEventQueueRef) {
+        this.sharedEventQueueRef = sharedEventQueueRef;
         this.processedElements = new AtomicLong(0);
         this.totalElements = 0;
     }
@@ -19,14 +21,14 @@ public class ParallelProgressMonitorProducer extends ProgressMonitor {
     public void init(long totalElementsToProcess) {
         totalElements = totalElementsToProcess;
         processedElements.set(0);
-        sharedEventQueue.add(
+        sharedEventQueueRef.add(
             new ParallelProgressMonitorEvent(
                 ParallelProgressMonitorCommand.INIT,
                 totalElementsToProcess));
     }
 
     public void finish() {
-        sharedEventQueue.add(
+        sharedEventQueueRef.add(
             new ParallelProgressMonitorEvent(
                 ParallelProgressMonitorCommand.FINISH,
                 0));
@@ -44,7 +46,7 @@ public class ParallelProgressMonitorProducer extends ProgressMonitor {
     @Override
     public void update(double minimumValue, double maximumValue, double currentValue) {
         processedElements.incrementAndGet();
-        sharedEventQueue.add(
+        sharedEventQueueRef.add(
             new ParallelProgressMonitorEvent(
                 ParallelProgressMonitorCommand.PROCESS_NEXT_ELEMENT,
                 0));

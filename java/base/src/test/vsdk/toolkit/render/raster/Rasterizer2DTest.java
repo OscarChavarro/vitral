@@ -20,7 +20,7 @@ class Rasterizer2DTest
     private static RGBPixel red()
     {
         RGBPixel p = new RGBPixel();
-        p.r = (byte)255;
+        p.setR((byte)255);
         return p;
     }
 
@@ -33,7 +33,7 @@ class Rasterizer2DTest
 
     private static boolean isBlack(RGBPixel p)
     {
-        return p.r == 0 && p.g == 0 && p.b == 0;
+        return p.getR() == 0 && p.getG() == 0 && p.getB() == 0;
     }
 
     /** The image as text, a row after another: '#' for the drawn pixels. */
@@ -222,10 +222,10 @@ class Rasterizer2DTest
                     assertThat(isBlack(p)).as("%d, %d", x, y).isTrue();
                     continue;
                 }
-                int red = p.r & 0xFF;
-                int blue = p.b & 0xFF;
+                int red = p.getR() & 0xFF;
+                int blue = p.getB() & 0xFF;
                 assertThat(red).as("%d, %d", x, y).isLessThan(previousRed);
-                assertThat(p.g & 0xFF).isZero();
+                assertThat(p.getG() & 0xFF).isZero();
                 // The weights add one: truncation loses less than a level each
                 assertThat(red + blue).as("%d, %d", x, y).isBetween(254, 255);
                 previousRed = red;
@@ -233,8 +233,8 @@ class Rasterizer2DTest
         }
         // The center is at the same distance of the four vertices
         RGBPixel center = image.getPixelRgb(2, 2);
-        assertThat(center.r & 0xFF).isEqualTo(127);
-        assertThat(center.b & 0xFF).isEqualTo(127);
+        assertThat(center.getR() & 0xFF).isEqualTo(127);
+        assertThat(center.getB() & 0xFF).isEqualTo(127);
     }
 
     @Test
@@ -253,9 +253,9 @@ class Rasterizer2DTest
 
         // Assert
         RGBPixel p = image.getPixelRgb(1, 1);
-        assertThat(p.r & 0xFF).isEqualTo(255);
-        assertThat(p.g & 0xFF).isZero();
-        assertThat(p.b & 0xFF).isGreaterThanOrEqualTo(254);
+        assertThat(p.getR() & 0xFF).isEqualTo(255);
+        assertThat(p.getG() & 0xFF).isZero();
+        assertThat(p.getB() & 0xFF).isGreaterThanOrEqualTo(254);
     }
 
     @Test
@@ -273,8 +273,8 @@ class Rasterizer2DTest
         // Assert
         assertThat(textOf(image)).isEqualTo("###.#\n...#.\n..#..\n.#...\n#....\n");
         RGBPixel p = image.getPixelRgb(2, 2);
-        assertThat(p.r & 0xFF).isEqualTo(255);
-        assertThat(p.g & 0xFF).isEqualTo(255);
-        assertThat(p.b & 0xFF).isEqualTo(255);
+        assertThat(p.getR() & 0xFF).isEqualTo(255);
+        assertThat(p.getG() & 0xFF).isEqualTo(255);
+        assertThat(p.getB() & 0xFF).isEqualTo(255);
     }
 }

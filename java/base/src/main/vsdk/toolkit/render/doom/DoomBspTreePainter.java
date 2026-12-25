@@ -37,15 +37,16 @@ public final class DoomBspTreePainter
     }
 
     /**
-    @param out list that receives the drawing, in pixels of the view from its upper left corner
-    @param selections the color of the selection of each node (by its index among the nodes of the map), or null for a
+    @param outRef list that receives the drawing, in pixels of the view from its upper left corner
+    @param selectionsRef the color of the selection of each node (by its index among the nodes of the map), or null for a
     node that is not selected; the array may be shorter than the nodes
-    @param leafSelections the same for the leaves (by their index among the sub sectors of the map), or null for none
+    @param leafSelectionsRef the same for the leaves (by their index among the sub sectors of the map), or null for none
     @param centerX the point of the drawing at the center of the view
     @param scale pixels by unit of the drawing
     */
-    public static void paintTree(Gizmo2DDrawList out, DoomBspTreeLayout layout, ColorRgb[] selections,
-                                 ColorRgb[] leafSelections, double centerX, double centerY, double scale,
+    /// BORROW: `outRef`, `selectionsRef`, `leafSelectionsRef`: valid during the call.
+    public static void paintTree(Gizmo2DDrawList outRef, DoomBspTreeLayout layout, ColorRgb[] selectionsRef,
+                                 ColorRgb[] leafSelectionsRef, double centerX, double centerY, double scale,
                                  double viewWidth, double viewHeight)
     {
         final View view = new View(centerX, centerY, scale, viewWidth, viewHeight);
@@ -56,12 +57,12 @@ public final class DoomBspTreePainter
             final double x1 = view.x(layout.getX(box));
             final double y1 = view.y(layout.getY(box) - layout.getHeight(box) / 2.0);
             if ( view.sees(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)) ) {
-                out.addOverlayLine(x0, y0, x1, y1, ARC_COLOR, 1.0);
+                outRef.addOverlayLine(x0, y0, x1, y1, ARC_COLOR, 1.0);
             }
         }
         for ( int box = 0; box < layout.getNumberOfBoxes(); box++ ) {
-            paintBox(out, layout, box,
-                selectionOf(layout, box, layout.isLeaf(box) ? leafSelections : selections), view);
+            paintBox(outRef, layout, box,
+                selectionOf(layout, box, layout.isLeaf(box) ? leafSelectionsRef : selectionsRef), view);
         }
     }
 
@@ -75,34 +76,37 @@ public final class DoomBspTreePainter
             centerY + (pixelY - viewHeight / 2.0) / scale};
     }
 
-    private static ColorRgb selectionOf(DoomBspTreeLayout layout, int box, ColorRgb[] selections)
+    /// BORROW: `selectionsRef`: valid during the call.
+    /// BORROW (return): element of `selectionsRef`.
+    private static ColorRgb selectionOf(DoomBspTreeLayout layout, int box, ColorRgb[] selectionsRef)
     {
-        if ( selections == null || layout.getElement(box) >= selections.length ) {
+        if ( selectionsRef == null || layout.getElement(box) >= selectionsRef.length ) {
             return null;
         }
-        return selections[layout.getElement(box)];
+        return selectionsRef[layout.getElement(box)];
     }
 
-    private static void paintBox(Gizmo2DDrawList out, DoomBspTreeLayout layout, int box, ColorRgb selection,
+    /// BORROW: `outRef`, `selectionRef`: valid during the call.
+    private static void paintBox(Gizmo2DDrawList outRef, DoomBspTreeLayout layout, int box, ColorRgb selectionRef,
                                  View view)
     {
         final double width = layout.getWidth(box) * view.scale;
         final double height = layout.getHeight(box) * view.scale;
         final double left = view.x(layout.getX(box)) - width / 2.0;
         final double top = view.y(layout.getY(box)) - height / 2.0;
-        final double border = selection == null ? 1.0 : SELECTION_WIDTH;
+        final double border = selectionRef == null ? 1.0 : SELECTION_WIDTH;
         if ( !view.sees(left - border, top - border, left + width + border, top + height + border) ) {
             return;
         }
-        out.addOverlayRectangle(left - border, top - border, width + 2.0 * border, height + 2.0 * border,
-            selection == null ? FRAME_COLOR : selection);
-        out.addOverlayRectangle(left, top, width, height, layout.getColor(box));
+        outRef.addOverlayRectangle(left - border, top - border, width + 2.0 * border, height + 2.0 * border,
+            selectionRef == null ? FRAME_COLOR : selectionRef);
+        outRef.addOverlayRectangle(left, top, width, height, layout.getColor(box));
         final int fontSize = (int)Math.round(
             (layout.isLeaf(box) ? LEAF_FONT_SIZE : NODE_FONT_SIZE) * view.scale);
         if ( fontSize >= MINIMUM_FONT_SIZE ) {
             final String text = DoomBspNodePainter.getChildName(layout.isLeaf(box) ?
                 layout.getElement(box) | DoomBspNode.LEAF_FLAG : layout.getElement(box));
-            out.addOverlayLabel(left + width / 2.0, top + height / 2.0, text, TEXT_COLOR, fontSize,
+            outRef.addOverlayLabel(left + width / 2.0, top + height / 2.0, text, TEXT_COLOR, fontSize,
                 Gizmo2DDrawList.Alignment.CENTER);
         }
     }

@@ -11,49 +11,60 @@ import vsdk.toolkit.environment.geometry.surface.TriangleMeshGroup;
 import vsdk.toolkit.environment.geometry.volume.Box;
 
 public class SurfaceRayIntersection {
-    public static boolean doIntersectionFirstHit(Geometry geometry, Ray inRay, RayHit outHit)
+    /// BORROW: `geometryRef`, `outHitRef`: valid during the call.
+    public static boolean doIntersectionFirstHit(Geometry geometryRef, Ray inRay, RayHit outHitRef)
     {
-        return doIntersectionFirstHit(geometry, inRay, outHit, null);
+        return doIntersectionFirstHit(geometryRef, inRay, outHitRef, null);
     }
 
     /**
     The query with the scratch of the calling thread (see
     `Geometry.doIntersectionFirstHit(Ray, RayHit, RayQueryWorkspace)`).
-    @param workspace scratch of the calling thread, or null
+    @param workspaceRef scratch of the calling thread, or null
     */
-    public static boolean doIntersectionFirstHit(Geometry geometry, Ray inRay,
-        RayHit outHit, RayQueryWorkspace workspace)
+    /// BORROW: `geometryRef`, `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner).
+    public static boolean doIntersectionFirstHit(Geometry geometryRef, Ray inRay,
+        RayHit outHitRef, RayQueryWorkspace workspaceRef)
     {
-        return doIntersectionFirstHit(geometry, testsBounds(geometry), inRay, outHit, workspace);
+        return doIntersectionFirstHit(geometryRef, testsBounds(geometryRef), inRay, outHitRef, workspaceRef);
     }
 
     /** Whether the query of a geometry starts with a test of its box */
-    public static boolean testsBounds(Geometry geometry)
+    /// BORROW: `geometryRef`: valid during the call.
+    public static boolean testsBounds(Geometry geometryRef)
     {
-        return geometry instanceof TriangleMesh ||
-            geometry instanceof TriangleMeshGroup ||
-            geometry instanceof FunctionalExplicitSurface;
+        return geometryRef instanceof TriangleMesh ||
+            geometryRef instanceof TriangleMeshGroup ||
+            geometryRef instanceof FunctionalExplicitSurface;
     }
 
     /** The query with the answer of `testsBounds`, that the caller keeps */
-    public static boolean doIntersectionFirstHit(Geometry geometry, boolean withBoundsTest,
-        Ray inRay, RayHit outHit, RayQueryWorkspace workspace)
+    /// BORROW: `geometryRef`, `outHitRef`: valid during the call.
+    /// BORROW: `workspaceRef`: kept in attribute `workspaceRef` (see its owner).
+    public static boolean doIntersectionFirstHit(Geometry geometryRef, boolean withBoundsTest,
+        Ray inRay, RayHit outHitRef, RayQueryWorkspace workspaceRef)
     {
-        if ( geometry == null || (withBoundsTest && !rayIntersectsGeometryBounds(geometry, inRay)) ) {
+        if ( geometryRef == null || (withBoundsTest && !rayIntersectsGeometryBounds(geometryRef, inRay)) ) {
             return false;
         }
-        return geometry.doIntersectionFirstHit(inRay, outHit, workspace);
+        return geometryRef.doIntersectionFirstHit(inRay, outHitRef, workspaceRef);
     }
 
-    private static boolean rayIntersectsGeometryBounds(Geometry geometry, Ray inRay)
+    /// BORROW: `geometryRef`: valid during the call.
+    private static boolean rayIntersectsGeometryBounds(Geometry geometryRef, Ray inRay)
     {
         // Meshes with a prepared acceleration structure keep their bounds;
         // getMinMax() walks every vertex, on every ray.
         double[] prepared = new double[6];
         final boolean usePrepared =
-            (geometry instanceof TriangleMesh mesh && mesh.getPreparedMinMax(prepared)) ||
-            (geometry instanceof TriangleMeshGroup group && group.getPreparedMinMax(prepared));
-        double[] mm = usePrepared ? prepared : geometry.getMinMax();
+            /// BORROW: `meshRef`: parameter `geometryRef`; valid in this method.
+            (geometryRef instanceof TriangleMesh meshRef && meshRef.getPreparedMinMax(prepared)) ||
+            /// BORROW: `groupRef`: parameter `geometryRef`; valid in this method.
+            (geometryRef instanceof TriangleMeshGroup groupRef && groupRef.getPreparedMinMax(prepared));
+        /// OWN: released here only when `usePrepared` is false; otherwise it is the local array
+        /// `prepared`.
+        double[] mm = usePrepared ? prepared : geometryRef.getMinMax();
         Vector3Dd size = new Vector3Dd(mm[3]-mm[0], mm[4]-mm[1], mm[5]-mm[2]);
         Vector3Dd center = new Vector3Dd(
             (mm[3]+mm[0])/2,

@@ -142,11 +142,12 @@ public class AabbBinHierarchy {
         return binBounds.get((int)bin);
     }
 
-    /** Writes into `outIds` the ids of the members whose box passes the
+    /** Writes into `outIdsRef` the ids of the members whose box passes the
     forward slab test and returns their count, or -1 when more than
     `capacity` members pass. */
+    /// BORROW: `outIdsRef`: valid during the call.
     public int gatherCandidates(Ray ray, RaySlabReciprocals reciprocals,
-        int[] outIds, int capacity)
+        int[] outIdsRef, int capacity)
     {
         int count = 0;
         for (int b = 0; b < binBounds.size(); b++) {
@@ -162,7 +163,7 @@ public class AabbBinHierarchy {
                 if (count >= capacity) {
                     return -1;
                 }
-                outIds[count++] = memberIds.get(m);
+                outIdsRef[count++] = memberIds.get(m);
             }
         }
         return count;

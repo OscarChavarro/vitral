@@ -33,6 +33,7 @@ public class FmInstrumentView extends InstrumentView
     /// The pixels over the boxes of the diagram, for the feedback, and under them, for a modulator that is heard
     private static final double FEEDBACK_HEIGHT = 26.0;
     private static final double BELOW_BOXES = 18.0;
+    /// BORROW: constant.
     private static final String[] FIELD_TITLES = {
         "Flags", "Attack, decay", "Sustain, release", "Waveform", "Scaling", "Level"
     };

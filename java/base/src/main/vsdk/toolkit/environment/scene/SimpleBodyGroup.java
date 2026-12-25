@@ -15,6 +15,7 @@ public class SimpleBodyGroup extends Entity {
 
     //=======================================================================
     //- Model (1/6): set of bodies ------------------------------------
+    /// BORROW: bodies of whoever fills the list, who releases them; they must outlive this group.
     private ArrayList <SimpleBody> bodies;
 
     //- Model (2/6): body geometric transformations -------------------
@@ -121,6 +122,7 @@ public class SimpleBodyGroup extends Entity {
     nearest intersection, or null if it intersects no body or the scale of the
     group is not invertible
     */
+    /// OWN (return): new object; the caller holds it.
     public Ray doIntersectionFirstHit(Ray inOutRay)
     {
         int i;
@@ -144,6 +146,7 @@ public class SimpleBodyGroup extends Entity {
                 origin.z() / scale.z()),
             direction, inOutRay.getT());
 
+        /// OWN: used only in this method, returned to the caller.
         Ray nearestHit = null;
 
         for ( i = 0; i < bodies.size(); i++ ) {
@@ -165,30 +168,33 @@ public class SimpleBodyGroup extends Entity {
     Bodies without geometry are skipped. For a group without geometry the
     minimums are greater than the maximums
     */
+    /// OWN (return): new array of 6 values; the caller holds it.
     public double[] getMinMax()
     {
         //-----------------------------------------------------------------
         int i;
-        SimpleBody bi;
+        /// BORROW: element of `bodies`; valid in this method.
+        SimpleBody biRef;
         Matrix4x4d T = new Matrix4x4d(), R, S = new Matrix4x4d(), M;
         Vector3Dd p2;
         ArrayList<Vector3Dd> points = new ArrayList<Vector3Dd>();
+        /// OWN: used only in this method; released at its end.
         double[] minmaxSub;
 
         for ( i = 0; i < bodies.size(); i++ ) {
-            bi = bodies.get(i);
-            if ( bi.getGeometry() == null ) {
+            biRef = bodies.get(i);
+            if ( biRef.getGeometry() == null ) {
                 continue;
             }
-            minmaxSub = bi.getGeometry().getMinMax();
-            if ( bi.supportsDecomposedPlacement() ) {
-                R = bi.getRotation();
-                T = T.translation(bi.getPosition());
-                S = S.scale(bi.getScale());
+            minmaxSub = biRef.getGeometry().getMinMax();
+            if ( biRef.supportsDecomposedPlacement() ) {
+                R = biRef.getRotation();
+                T = T.translation(biRef.getPosition());
+                S = S.scale(biRef.getScale());
                 M = T.multiply(R).multiply(S);
             }
             else {
-                M = bi.getTransformationMatrix();
+                M = biRef.getTransformationMatrix();
             }
 
             p2 = M.multiply(new Vector3Dd(minmaxSub[0], minmaxSub[1], minmaxSub[2]));
@@ -217,6 +223,7 @@ public class SimpleBodyGroup extends Entity {
         }
 
         //-----------------------------------------------------------------
+        /// OWN: returned to the caller.
         double[] MinMax = new double[6];
         double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE,
             minZ = Double.MAX_VALUE;

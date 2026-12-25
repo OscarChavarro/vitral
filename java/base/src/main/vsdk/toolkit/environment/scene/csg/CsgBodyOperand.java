@@ -32,8 +32,9 @@ public class CsgBodyOperand implements CsgOperandView {
 
     @Override
     public boolean isSameSolid(CsgOperandView other) {
-    final CsgBodyOperand bodyOperand =(other instanceof CsgBodyOperand ? (CsgBodyOperand)(other) : null);
-    return bodyOperand != null && CsgSolidEquivalence.same(body,bodyOperand.body);
+    /// BORROW: `other`; valid in this method.
+    final CsgBodyOperand bodyOperandRef =(other instanceof CsgBodyOperand ? (CsgBodyOperand)(other) : null);
+    return bodyOperandRef != null && CsgSolidEquivalence.same(body,bodyOperandRef.body);
 }
 
     // A body whose geometry is a CSG expression is traversed structurally only
@@ -44,6 +45,8 @@ public class CsgBodyOperand implements CsgOperandView {
     @Override
     public boolean queryModificationVersion(long[] version) { version[0]=body.getModificationVersion(); return true; }
 
+    /// BORROW (return): geometry of the viewed body, or null for a nested expression; valid while
+    /// the operand lives.
     @Override
     public Geometry getGeometry() { return body.getGeometry(); }
 

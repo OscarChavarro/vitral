@@ -14,36 +14,39 @@ import vsdk.toolkit.environment.geometry.geometricProcessing.polygonTriangulatio
 /** Iterator over the edges. Each one of them is only visited from one of its two faces. */
 public class _TriangulationDsEdgeIterator2
     implements _SequenceIterator<_HandlePair<_DelaunayMeshFaceBase2, Integer>> {
-    private final _TriangulationDataStructure2 dataStructure;
+    /// BORROW: triangulation of the caller; must outlive this object.
+    private final _TriangulationDataStructure2 dataStructureRef;
     private final _CompactContainerIterator<_DelaunayMeshFaceBase2> pos;
     private int edgeIndex;
 
-    public _TriangulationDsEdgeIterator2(_TriangulationDataStructure2 tds) {
-        dataStructure = tds;
+    /// BORROW: `tdsRef`: kept in attribute `dataStructureRef` (see its owner).
+    public _TriangulationDsEdgeIterator2(_TriangulationDataStructure2 tdsRef) {
+        dataStructureRef = tdsRef;
         edgeIndex = 0;
-        if (dataStructure.dimension() <= 0) {
-            pos = dataStructure.faces().end(); // there is no edge
+        if (dataStructureRef.dimension() <= 0) {
+            pos = dataStructureRef.faces().end(); // there is no edge
             return;
         }
-        pos = dataStructure.faces().begin();
-        if (dataStructure.dimension() == 1)
+        pos = dataStructureRef.faces().begin();
+        if (dataStructureRef.dimension() == 1)
             edgeIndex = 2;
-        while (!pos.equals(dataStructure.faces().end()) && !associatedEdge())
+        while (!pos.equals(dataStructureRef.faces().end()) && !associatedEdge())
             advance();
     }
 
     /** Iterator at the end. The value of the second parameter is not used. */
-    public _TriangulationDsEdgeIterator2(_TriangulationDataStructure2 tds, int end) {
-        dataStructure = tds;
-        pos = tds.faces().end();
+    /// BORROW: `tdsRef`: kept in attribute `dataStructureRef` (see its owner).
+    public _TriangulationDsEdgeIterator2(_TriangulationDataStructure2 tdsRef, int end) {
+        dataStructureRef = tdsRef;
+        pos = tdsRef.faces().end();
         edgeIndex = 0;
-        if (dataStructure.dimension() == 1) {
+        if (dataStructureRef.dimension() == 1) {
             edgeIndex = 2;
         }
     }
 
     private _TriangulationDsEdgeIterator2(_TriangulationDsEdgeIterator2 other) {
-        dataStructure = other.dataStructure;
+        dataStructureRef = other.dataStructureRef;
         pos = other.pos.copy();
         edgeIndex = other.edgeIndex;
     }
@@ -56,11 +59,11 @@ public class _TriangulationDsEdgeIterator2
     @Override
     public boolean equals(_SequenceIterator<_HandlePair<_DelaunayMeshFaceBase2, Integer>> other) {
         _TriangulationDsEdgeIterator2 fi = (_TriangulationDsEdgeIterator2) other;
-        return dataStructure == fi.dataStructure && pos.equals(fi.pos) && edgeIndex == fi.edgeIndex;
+        return dataStructureRef == fi.dataStructureRef && pos.equals(fi.pos) && edgeIndex == fi.edgeIndex;
     }
 
     private void advance() {
-        if (dataStructure.dimension() == 1)
+        if (dataStructureRef.dimension() == 1)
             pos.increment();
         else if (edgeIndex == 2) {
             edgeIndex = 0;
@@ -70,7 +73,7 @@ public class _TriangulationDsEdgeIterator2
     }
 
     private boolean associatedEdge() {
-        if (dataStructure.dimension() == 1) {
+        if (dataStructureRef.dimension() == 1) {
             return true;
         }
         return _CompactContainerIterator.isBefore(pos.get(), pos.get().neighbor(edgeIndex));
@@ -80,7 +83,7 @@ public class _TriangulationDsEdgeIterator2
     public void increment() {
         do
             advance();
-        while (!pos.equals(dataStructure.faces().end()) && !associatedEdge());
+        while (!pos.equals(dataStructureRef.faces().end()) && !associatedEdge());
     }
 
     @Override

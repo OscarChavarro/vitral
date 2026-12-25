@@ -257,9 +257,9 @@ public class ImagePersistenceAwt extends ImagePersistenceHelper
             for ( x = 0; x < xSize; x++ ) {
                 p = img.getPixelRgb(x, y);
                 bimg.setRGB(x, y, 
-                  (VSDK.signedByte2unsignedInteger(p.r)) * 256 * 256 +
-                  (VSDK.signedByte2unsignedInteger(p.g)) * 256 +
-                  (VSDK.signedByte2unsignedInteger(p.b))
+                  (VSDK.signedByte2unsignedInteger(p.getR())) * 256 * 256 +
+                  (VSDK.signedByte2unsignedInteger(p.getG())) * 256 +
+                  (VSDK.signedByte2unsignedInteger(p.getB()))
                 );
             }
         }
@@ -313,9 +313,9 @@ public class ImagePersistenceAwt extends ImagePersistenceHelper
             for ( x = 0; x < xSize; x++ ) {
                 p = img.getPixelRgb(x, y);
                 bimg.setRGB(x, y, 
-                  (VSDK.signedByte2unsignedInteger(p.r)) * 256 * 256 +
-                  (VSDK.signedByte2unsignedInteger(p.g)) * 256 +
-                  (VSDK.signedByte2unsignedInteger(p.b))
+                  (VSDK.signedByte2unsignedInteger(p.getR())) * 256 * 256 +
+                  (VSDK.signedByte2unsignedInteger(p.getG())) * 256 +
+                  (VSDK.signedByte2unsignedInteger(p.getB()))
                 );
             }
         }
@@ -361,9 +361,9 @@ public class ImagePersistenceAwt extends ImagePersistenceHelper
                 for ( x = 0; x < xSize; x++ ) {
                     p = img.getPixelRgb(x, y);
                     bimg.setRGB(x, y, 
-                      (VSDK.signedByte2unsignedInteger(p.r)) * 256 * 256 +
-                      (VSDK.signedByte2unsignedInteger(p.g)) * 256 +
-                      (VSDK.signedByte2unsignedInteger(p.b))
+                      (VSDK.signedByte2unsignedInteger(p.getR())) * 256 * 256 +
+                      (VSDK.signedByte2unsignedInteger(p.getG())) * 256 +
+                      (VSDK.signedByte2unsignedInteger(p.getB()))
                     );
                 }
             }

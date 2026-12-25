@@ -42,12 +42,13 @@ public final class SceneRayQuery {
             anyHit = inAnyHit;
         }
 
+        /// BORROW: `hitTRef`: valid during the call.
         @Override
-        public boolean test(int primitive, double minimumT, double maximumT, double[] hitT)
+        public boolean test(int primitive, double minimumT, double maximumT, double[] hitTRef)
         {
             position[0] = 0;
-            hitT[0] = maximumT;
-            return rangeTest.testRange(primitive, 1, minimumT, hitT, anyHit, position);
+            hitTRef[0] = maximumT;
+            return rangeTest.testRange(primitive, 1, minimumT, hitTRef, anyHit, position);
         }
     }
 

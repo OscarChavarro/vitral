@@ -40,8 +40,9 @@ public class ShapeDescriptor3DGenerator extends Component
     computes a spherical harmonic (Fourier transform) and inserts the first
     coefficient in to the shape description.
     */
+    /// BORROW: `textureRef`: valid during the call.
     protected boolean
-    computeSphericalHarmonicsCoefficients(IndexedColorImageUncompressed texture,
+    computeSphericalHarmonicsCoefficients(IndexedColorImageUncompressed textureRef,
                            FourierShapeDescriptor fourierShapeDescriptor,
                            int groupIndex, double r)
     {
@@ -52,7 +53,7 @@ public class ShapeDescriptor3DGenerator extends Component
 
         sphericalHarmonicsR = new double[16];
         sphericalHarmonicsI = new double[16];
-        image = texture.getRawImage();
+        image = textureRef.getRawImage();
 
         double hr, hi;
         boolean status = 
@@ -80,7 +81,8 @@ public class ShapeDescriptor3DGenerator extends Component
     in to spheres with (texture) maps associated with it, as described in
     [FUNK2003].4.2.
     */
-    protected boolean processSphericalHarmonics(VoxelVolume vv,
+    /// BORROW: `vvRef`: valid during the call.
+    protected boolean processSphericalHarmonics(VoxelVolume vvRef,
         int groupIndex, FourierShapeDescriptor fourierShapeDescriptor,
         Vector3Dd cm, double averageDistance)
     {
@@ -88,7 +90,9 @@ public class ShapeDescriptor3DGenerator extends Component
         double r = (((double)groupIndex) / 31.0) * (2 * averageDistance);
         double tetha, phi;
 
+        /// OWN: used only in this method; released at its end.
         Sphere sphere;
+        /// OWN: used only in this method; released at its end.
         IndexedColorImageUncompressed texture;
         int s, t;
         int voxelValue;
@@ -108,7 +112,7 @@ public class ShapeDescriptor3DGenerator extends Component
              ((double)t) / ((double)texture.getYSize()) * Math.PI;
                 p = Vector3Dd.fromSpherical(r, tetha, phi);
                 p = cm.add(p);
-                voxelValue = vv.getVoxelAtPosition(p.x(), p.y(), p.z());
+                voxelValue = vvRef.getVoxelAtPosition(p.x(), p.y(), p.z());
                 if ( voxelValue < 128 ) {
                     texture.putPixel(s, t, (byte)255);
                 }
@@ -170,16 +174,18 @@ public class ShapeDescriptor3DGenerator extends Component
         bodySet.setScale(s);
 
         //-----------------------------------------------------------------
-        SimpleBody referenceBody;
+        /// BORROW: element of the list of `getBodies`; valid in this method.
+        SimpleBody referenceBodyRef;
+        /// OWN: handed to the list of `bodySet`.
         SimpleBody framedBody;
 
         for ( i = 0; i < referenceBodies.getBodies().size(); i++ ) {
-            referenceBody = referenceBodies.getBodies().get(i);
+            referenceBodyRef = referenceBodies.getBodies().get(i);
             framedBody = new SimpleBody();
-            framedBody.setGeometry(referenceBody.getGeometry());
-            framedBody.setPosition(referenceBody.getPosition());
-            framedBody.setRotation(referenceBody.getRotation());
-            framedBody.setRotationInverse(referenceBody.getRotationInverse());
+            framedBody.setGeometry(referenceBodyRef.getGeometry());
+            framedBody.setPosition(referenceBodyRef.getPosition());
+            framedBody.setRotation(referenceBodyRef.getRotation());
+            framedBody.setRotationInverse(referenceBodyRef.getRotationInverse());
             framedBody.setMaterial(new SimpleMaterial());
             bodySet.getBodies().add(framedBody);
         }
@@ -193,27 +199,31 @@ public class ShapeDescriptor3DGenerator extends Component
         PrimitiveCountShapeDescriptor primitiveCountShapeDescriptor;
         primitiveCountShapeDescriptor = new PrimitiveCountShapeDescriptor(label);
         int i, j;
-        Geometry referenceGeometry;
-        TriangleMesh mesh;
-        TriangleMeshGroup meshGroup;
-        SimpleBody referenceBody;
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+        Geometry referenceGeometryRef;
+        /// BORROW: `referenceGeometryRef`; valid in this method.
+        TriangleMesh meshRef;
+        /// BORROW: `referenceGeometryRef`; valid in this method.
+        TriangleMeshGroup meshGroupRef;
+        /// BORROW: element of the list of `getBodies`; valid in this method.
+        SimpleBody referenceBodyRef;
         long totalVertices = 0;
         long totalTriangles = 0;
 
         for ( i = 0; i < referenceBodies.getBodies().size(); i++ ) {
-            referenceBody = referenceBodies.getBodies().get(i);
-            referenceGeometry = referenceBody.getGeometry();
-            if ( referenceGeometry instanceof TriangleMesh ) {
-                mesh = (TriangleMesh)referenceGeometry;
-                totalVertices += mesh.getNumVertices();
-                totalTriangles += mesh.getNumTriangles();
+            referenceBodyRef = referenceBodies.getBodies().get(i);
+            referenceGeometryRef = referenceBodyRef.getGeometry();
+            if ( referenceGeometryRef instanceof TriangleMesh ) {
+                meshRef = (TriangleMesh)referenceGeometryRef;
+                totalVertices += meshRef.getNumVertices();
+                totalTriangles += meshRef.getNumTriangles();
             }
-            else if ( referenceGeometry instanceof TriangleMeshGroup ) {
-                meshGroup = (TriangleMeshGroup)referenceGeometry;
-                for ( j = 0; j < meshGroup.getMeshes().size(); j++ ) {
-                    mesh = meshGroup.getMeshes().get(j);
-                    totalVertices += mesh.getNumVertices();
-                    totalTriangles += mesh.getNumTriangles();
+            else if ( referenceGeometryRef instanceof TriangleMeshGroup ) {
+                meshGroupRef = (TriangleMeshGroup)referenceGeometryRef;
+                for ( j = 0; j < meshGroupRef.getMeshes().size(); j++ ) {
+                    meshRef = meshGroupRef.getMeshes().get(j);
+                    totalVertices += meshRef.getNumVertices();
+                    totalTriangles += meshRef.getNumTriangles();
                 }
             }
         }
@@ -223,8 +233,9 @@ public class ShapeDescriptor3DGenerator extends Component
         return primitiveCountShapeDescriptor;
     }
 
+    /// BORROW: `vvRef`: valid during the call.
     public FourierShapeDescriptor
-    calculateSphericalHarmonicsShapeDescriptor(VoxelVolume vv, String label)
+    calculateSphericalHarmonicsShapeDescriptor(VoxelVolume vvRef, String label)
         throws Exception
     {
         FourierShapeDescriptor fourierShapeDescriptor;
@@ -234,17 +245,17 @@ public class ShapeDescriptor3DGenerator extends Component
         Vector3Dd cm; // Center of mass for vv, in VoxelVolume coordinates
         int x, y, z;
 
-        cm = vv.doCenterOfMass();
+        cm = vvRef.doCenterOfMass();
         int numberOfNonZeroVoxels = 0;
         double d; // Distance between a given voxel and center of mass
         Vector3Dd p; // Position of voxel
         double averageDistance = 0;
 
-        for ( x = 0; x < vv.getXSize(); x++ ) {
-            for ( y = 0; y < vv.getYSize(); y++ ) {
-                for ( z = 0; z < vv.getZSize(); z++ ) {
-                    if ( vv.getVoxel(x, y, z) != 0 ) {
-                        p = vv.getVoxelPosition(x, y, z);
+        for ( x = 0; x < vvRef.getXSize(); x++ ) {
+            for ( y = 0; y < vvRef.getYSize(); y++ ) {
+                for ( z = 0; z < vvRef.getZSize(); z++ ) {
+                    if ( vvRef.getVoxel(x, y, z) != 0 ) {
+                        p = vvRef.getVoxelPosition(x, y, z);
                         averageDistance += Vector3Dd.distance(cm, p);
                         numberOfNonZeroVoxels++;
                     }
@@ -258,7 +269,7 @@ public class ShapeDescriptor3DGenerator extends Component
 
         fourierShapeDescriptor = new FourierShapeDescriptor(label);
         for ( i = 0; i < 32; i++ ) {
-            if ( !processSphericalHarmonics(vv, i, fourierShapeDescriptor, cm,
+            if ( !processSphericalHarmonics(vvRef, i, fourierShapeDescriptor, cm,
                       averageDistance) ) {
                 throw new Exception ("Error processing spherical harmonics.");
             }

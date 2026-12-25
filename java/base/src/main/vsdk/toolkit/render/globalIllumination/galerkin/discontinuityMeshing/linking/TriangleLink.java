@@ -15,24 +15,28 @@ guaranteed mathematical bound on the variation over the whole receiver
 factor was computed with shadow rays (PARTIAL) or without (VISIBLE). Stored with the receiver, which owns it. Immutable.
 */
 public final class TriangleLink {
-    private final TriangleElement receiver;
-    private final TriangleElement source;
+    /// ARENA: element that owns this link; released with its patch mesh.
+    private final TriangleElement receiverRef;
+    /// ARENA: element of the tree of its `PatchMesh`; released with the patch mesh.
+    private final TriangleElement sourceRef;
     private final double formFactor;
     private final double minimumPointFormFactor;
     private final double maximumPointFormFactor;
     private final double unoccludedFormFactor;
     private final ShadowRegions.Visibility visibility;
 
+    /// ARENA: `inReceiverRef`, `inSourceRef`: element of the tree of its `PatchMesh`; released with
+    /// the patch mesh.
     public TriangleLink(
-        TriangleElement inReceiver,
-        TriangleElement inSource,
+        TriangleElement inReceiverRef,
+        TriangleElement inSourceRef,
         double inFormFactor,
         double inMinimumPointFormFactor,
         double inMaximumPointFormFactor,
         double inUnoccludedFormFactor,
         ShadowRegions.Visibility inVisibility) {
-        receiver = inReceiver;
-        source = inSource;
+        receiverRef = inReceiverRef;
+        sourceRef = inSourceRef;
         formFactor = inFormFactor;
         minimumPointFormFactor = inMinimumPointFormFactor;
         maximumPointFormFactor = inMaximumPointFormFactor;
@@ -40,12 +44,14 @@ public final class TriangleLink {
         visibility = inVisibility;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement getReceiver() {
-        return receiver;
+        return receiverRef;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement getSource() {
-        return source;
+        return sourceRef;
     }
 
     public double getFormFactor() {

@@ -49,15 +49,16 @@ public final class Rand48
     }
 
     /** One step of the generator on xsubi; gives the new 48-bit value */
-    private static long iterate(short[] xsubi)
+    /// BORROW: `xsubiRef`: valid during the call.
+    private static long iterate(short[] xsubiRef)
     {
-        long x = (((long)xsubi[2] & 0xFFFFL) << 32)
-            | (((long)xsubi[1] & 0xFFFFL) << 16)
-            | ((long)xsubi[0] & 0xFFFFL);
+        long x = (((long)xsubiRef[2] & 0xFFFFL) << 32)
+            | (((long)xsubiRef[1] & 0xFFFFL) << 16)
+            | ((long)xsubiRef[0] & 0xFFFFL);
         x = (MULTIPLIER * x + ADDEND) & MASK_48;
-        xsubi[0] = (short)(x & 0xFFFFL);
-        xsubi[1] = (short)((x >>> 16) & 0xFFFFL);
-        xsubi[2] = (short)((x >>> 32) & 0xFFFFL);
+        xsubiRef[0] = (short)(x & 0xFFFFL);
+        xsubiRef[1] = (short)((x >>> 16) & 0xFFFFL);
+        xsubiRef[2] = (short)((x >>> 32) & 0xFFFFL);
         return x;
     }
 
@@ -73,9 +74,10 @@ public final class Rand48
     }
 
     /** Next value of the caller's state xsubi (advanced in place), in [0, 1) */
-    public static double erand48(short[] xsubi)
+    /// BORROW: `xsubiRef`: valid during the call.
+    public static double erand48(short[] xsubiRef)
     {
-        return (double)iterate(xsubi) / TWO_TO_48;
+        return (double)iterate(xsubiRef) / TWO_TO_48;
     }
 
     /** Next value of the shared state, as a long in [0, 2^31) */
@@ -96,11 +98,13 @@ public final class Rand48
     /**
     Sets the shared state to seed16v and gives back the previous state
     */
-    public static synchronized short[] seed48(short[] seed16v)
+    /// BORROW: `seed16vRef`: valid during the call.
+    /// BORROW (return): static array; valid until the next call, not protected between threads.
+    public static synchronized short[] seed48(short[] seed16vRef)
     {
         final short[] previousState = {state[0], state[1], state[2]};
         for ( int i = 0; i < 3; i++ ) {
-            state[i] = seed16v[i];
+            state[i] = seed16vRef[i];
         }
         return previousState;
     }

@@ -32,69 +32,72 @@ public final class LightGizmo3DPainter
     }
 
     /**
-    @param out sink receiving the segments
-    @param light the light
-    @param camera camera that views the light, or null
+    @param outRef sink receiving the segments
+    @param lightRef the light
+    @param cameraRef camera that views the light, or null
     @param style shape of the gizmo
     @param selected true if the light is selected
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param scale factor applied to the size of the gizmo
     */
-    public static void paint(GizmoPrimitiveSink out, Light light,
-                             Camera camera, LightGizmoStyle style,
+    /// BORROW: `outRef`, `lightRef`, `cameraRef`: valid during the call.
+    public static void paint(GizmoPrimitiveSink outRef, Light lightRef,
+                             Camera cameraRef, LightGizmoStyle style,
                              boolean selected, int viewportWidth,
                              int viewportHeight, double scale)
     {
-        if ( out == null || light == null ) {
+        if ( outRef == null || lightRef == null ) {
             return;
         }
-        Vector3Dd p = light.getPosition();
-        ColorRgb c = selected ? SELECTED_COLOR : light.getEmission();
+        Vector3Dd p = lightRef.getPosition();
+        ColorRgb c = selected ? SELECTED_COLOR : lightRef.getEmission();
         double w = selected ? SELECTED_LINE_WIDTH : LINE_WIDTH;
         double halfSize = LightGizmoOmniBillboard.calculateWorldHalfSize(
-            camera, p, viewportWidth, viewportHeight) * scale;
+            cameraRef, p, viewportWidth, viewportHeight) * scale;
 
-        if ( style == LightGizmoStyle.OMNI_BILLBOARD && camera != null ) {
-            paintBillboard(out, p, camera, 2.0 * halfSize, c, w);
+        if ( style == LightGizmoStyle.OMNI_BILLBOARD && cameraRef != null ) {
+            paintBillboard(outRef, p, cameraRef, 2.0 * halfSize, c, w);
             return;
         }
-        paintCross(out, p, halfSize, c, w);
+        paintCross(outRef, p, halfSize, c, w);
     }
 
     /**
     Adds the cross of a light: three segments along x, y and z (in this
     order), centered at p, of half size d.
-    @param out sink receiving the segments
+    @param outRef sink receiving the segments
     @param p center of the cross
     @param d half size of the cross
     @param c color of the segments
     @param w width of the segments
     */
-    public static void paintCross(GizmoPrimitiveSink out, Vector3Dd p,
+    /// BORROW: `outRef`: valid during the call.
+    public static void paintCross(GizmoPrimitiveSink outRef, Vector3Dd p,
                                   double d, ColorRgb c, double w)
     {
-        out.addSegment(new Vector3Dd(p.x() - d, p.y(), p.z()),
+        outRef.addSegment(new Vector3Dd(p.x() - d, p.y(), p.z()),
             new Vector3Dd(p.x() + d, p.y(), p.z()), c, w, 0.0);
-        out.addSegment(new Vector3Dd(p.x(), p.y() - d, p.z()),
+        outRef.addSegment(new Vector3Dd(p.x(), p.y() - d, p.z()),
             new Vector3Dd(p.x(), p.y() + d, p.z()), c, w, 0.0);
-        out.addSegment(new Vector3Dd(p.x(), p.y(), p.z() - d),
+        outRef.addSegment(new Vector3Dd(p.x(), p.y(), p.z() - d),
             new Vector3Dd(p.x(), p.y(), p.z() + d), c, w, 0.0);
     }
 
-    private static void paintBillboard(GizmoPrimitiveSink out,
-                                       Vector3Dd center, Camera camera,
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    private static void paintBillboard(GizmoPrimitiveSink outRef,
+                                       Vector3Dd center, Camera cameraRef,
                                        double worldSize, ColorRgb c,
                                        double w)
     {
-        Vector3Dd right = camera.getLeft().multiply(-1.0).normalized();
-        Vector3Dd up = camera.getUp().normalized();
+        Vector3Dd right = cameraRef.getLeft().multiply(-1.0).normalized();
+        Vector3Dd up = cameraRef.getUp().normalized();
         Calligraphic2DBuffer pattern = LightGizmoOmniBillboard.createLinePattern();
 
         for ( int i = 0; i < pattern.getNumLines(); i++ ) {
             Vector3Dd[] line = pattern.get2DLine(i);
 
-            out.addSegment(
+            outRef.addSegment(
                 mapPatternPointToWorld(line[0], center, right, up, worldSize),
                 mapPatternPointToWorld(line[1], center, right, up, worldSize),
                 c, w, 0.0);

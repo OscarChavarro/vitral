@@ -41,6 +41,7 @@ public final class DoomTextureCompositionPersistence
     @param lump the lump of the definition, "TEXTURE1" or "TEXTURE2"
     @param texture the place of the texture in that lump
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomTextureComposition importComposition(PersistenceElement wad, WadDirectory directory,
                                                            String lump, int texture) throws IOException
     {

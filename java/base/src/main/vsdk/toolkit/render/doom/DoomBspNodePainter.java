@@ -64,29 +64,31 @@ public final class DoomBspNodePainter
 
     /**
     Adds the frames, the partition line, the arrow and the square of a node, in that order.
-    @param out list that receives the triangles, in map units
-    @param partition the part of the partition line to draw, or null for none
+    @param outRef list that receives the triangles, in map units
+    @param partitionRef the part of the partition line to draw, or null for none
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
-    @param rightColor the color of the frame of the right child, or null for yellow
-    @param leftColor the color of the frame of the left child, or null for yellow
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param rightColorRef the color of the frame of the right child, or null for yellow
+    @param leftColorRef the color of the frame of the left child, or null for yellow
     */
-    public static void paintNode(Gizmo3DDrawList out, DoomBspNode node, DoomBspPartitionLine partition,
-                                 double height, Camera camera, ColorRgb rightColor, ColorRgb leftColor)
+    /// BORROW: `outRef`, `partitionRef`, `cameraRef`, `rightColorRef`, `leftColorRef`: valid during
+    /// the call.
+    public static void paintNode(Gizmo3DDrawList outRef, DoomBspNode node, DoomBspPartitionLine partitionRef,
+                                 double height, Camera cameraRef, ColorRgb rightColorRef, ColorRgb leftColorRef)
     {
-        final CameraRaySampler view = new CameraRaySampler(camera);
-        final double near = camera.getNearPlaneDistance();
+        final CameraRaySampler view = new CameraRaySampler(cameraRef);
+        final double near = cameraRef.getNearPlaneDistance();
         final ArrayList<Vector3Dd> triangles = new ArrayList<Vector3Dd>();
 
         addFrame(triangles, node.getRightBounds(), height, view, near);
-        addAll(out, triangles, orYellow(rightColor));
+        addAll(outRef, triangles, orYellow(rightColorRef));
         addFrame(triangles, node.getLeftBounds(), height, view, near);
-        addAll(out, triangles, orYellow(leftColor));
+        addAll(outRef, triangles, orYellow(leftColorRef));
 
-        if ( partition != null ) {
-            addBand(triangles, partition.getStart(), partition.getEnd(), height, PARTITION_WIDTH, false, view,
+        if ( partitionRef != null ) {
+            addBand(triangles, partitionRef.getStart(), partitionRef.getEnd(), height, PARTITION_WIDTH, false, view,
                 near);
-            addAll(out, triangles, CYAN);
+            addAll(outRef, triangles, CYAN);
         }
 
         addArrow(triangles, node, height, view, near);
@@ -95,32 +97,33 @@ public final class DoomBspNodePainter
         addQuadrilateral(triangles, height, new Vector2Dd(origin.x() - half, origin.y() - half),
             new Vector2Dd(origin.x() + half, origin.y() - half), new Vector2Dd(origin.x() + half, origin.y() + half),
             new Vector2Dd(origin.x() - half, origin.y() + half));
-        addAll(out, triangles, MAGENTA);
+        addAll(outRef, triangles, MAGENTA);
     }
 
     /**
     Adds the number of the node beside its square and the words of its frames, or nothing for what is out of the view.
-    @param out list that receives the labels, in pixels of the viewport from its upper left corner
+    @param outRef list that receives the labels, in pixels of the viewport from its upper left corner
     @param index the index of the node among the nodes of its map
     @param root whether the node is the root of the tree of its map (DoomBspTree)
     @param height the height of the plane of the figure, in map units
-    @param camera the camera that shows the map, with its vectors updated
-    @param rightColor the color of the word of the right child, or null for yellow
-    @param leftColor the color of the word of the left child, or null for yellow
+    @param cameraRef the camera that shows the map, with its vectors updated
+    @param rightColorRef the color of the word of the right child, or null for yellow
+    @param leftColorRef the color of the word of the left child, or null for yellow
     */
-    public static void paintLabels(Gizmo2DDrawList out, int index, boolean root, DoomBspNode node, double height,
-                                   Camera camera, ColorRgb rightColor, ColorRgb leftColor)
+    /// BORROW: `outRef`, `cameraRef`, `rightColorRef`, `leftColorRef`: valid during the call.
+    public static void paintLabels(Gizmo2DDrawList outRef, int index, boolean root, DoomBspNode node, double height,
+                                   Camera cameraRef, ColorRgb rightColorRef, ColorRgb leftColorRef)
     {
         final Vector2Di origin = node.getPartitionOrigin();
-        final Vector3Dd pixel = camera.projectPoint(new Vector3Dd(origin.x(), origin.y(), height));
+        final Vector3Dd pixel = cameraRef.projectPoint(new Vector3Dd(origin.x(), origin.y(), height));
         if ( pixel != null ) {
-            out.addOverlayLabel(pixel.x() + ORIGIN_SIZE / 2.0 + LABEL_GAP, pixel.y() + FONT_SIZE / 2.0,
+            outRef.addOverlayLabel(pixel.x() + ORIGIN_SIZE / 2.0 + LABEL_GAP, pixel.y() + FONT_SIZE / 2.0,
                 getName(index, root), WHITE, FONT_SIZE, Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }
-        addFrameLabel(out, node.getRightBounds(), "right: " + getChildName(node.getRightChild()),
-            orYellow(rightColor), height, camera);
-        addFrameLabel(out, node.getLeftBounds(), "left: " + getChildName(node.getLeftChild()),
-            orYellow(leftColor), height, camera);
+        addFrameLabel(outRef, node.getRightBounds(), "right: " + getChildName(node.getRightChild()),
+            orYellow(rightColorRef), height, cameraRef);
+        addFrameLabel(outRef, node.getLeftBounds(), "left: " + getChildName(node.getLeftChild()),
+            orYellow(leftColorRef), height, cameraRef);
     }
 
     /**
@@ -141,32 +144,36 @@ public final class DoomBspNodePainter
         return DoomBspNode.isLeaf(child) ? "s" + DoomBspNode.indexOf(child) : Integer.toString(child);
     }
 
-    private static ColorRgb orYellow(ColorRgb color)
+    /// BORROW: `colorRef`: valid during the call.
+    private static ColorRgb orYellow(ColorRgb colorRef)
     {
-        return color == null ? YELLOW : color;
+        return colorRef == null ? YELLOW : colorRef;
     }
 
-    private static void addFrameLabel(Gizmo2DDrawList out, Bounds2Di bounds, String text, ColorRgb color,
-                                      double height, Camera camera)
+    /// BORROW: `outRef`, `cameraRef`: valid during the call.
+    private static void addFrameLabel(Gizmo2DDrawList outRef, Bounds2Di bounds, String text, ColorRgb color,
+                                      double height, Camera cameraRef)
     {
         final Vector3Dd corner =
-            camera.projectPoint(new Vector3Dd(bounds.getMinimum().x(), bounds.getMaximum().y(), height));
+            cameraRef.projectPoint(new Vector3Dd(bounds.getMinimum().x(), bounds.getMaximum().y(), height));
         if ( corner != null ) {
-            out.addOverlayLabel(corner.x() + LABEL_GAP, corner.y() + LABEL_GAP + FONT_SIZE, text, color,
+            outRef.addOverlayLabel(corner.x() + LABEL_GAP, corner.y() + LABEL_GAP + FONT_SIZE, text, color,
                 FONT_SIZE, Gizmo2DDrawList.Alignment.LOWER_LEFT);
         }
     }
 
-    private static void addAll(Gizmo3DDrawList out, ArrayList<Vector3Dd> triangles, ColorRgb color)
+    /// BORROW: `outRef`, `trianglesRef`: valid during the call.
+    private static void addAll(Gizmo3DDrawList outRef, ArrayList<Vector3Dd> trianglesRef, ColorRgb color)
     {
-        out.addTriangles(triangles.toArray(new Vector3Dd[0]), color, 1.0);
-        triangles.clear();
+        outRef.addTriangles(trianglesRef.toArray(new Vector3Dd[0]), color, 1.0);
+        trianglesRef.clear();
     }
 
     /**
     The four sides of a box, each one longer by half its width at both ends, so that the corners are closed
     */
-    private static void addFrame(ArrayList<Vector3Dd> triangles, Bounds2Di bounds, double height,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addFrame(ArrayList<Vector3Dd> trianglesRef, Bounds2Di bounds, double height,
                                  CameraRaySampler view, double near)
     {
         final Vector2Dd[] corners = new Vector2Dd[] {
@@ -176,14 +183,15 @@ public final class DoomBspNodePainter
             new Vector2Dd(bounds.getMinimum().x(), bounds.getMaximum().y())
         };
         for ( int i = 0; i < 4; i++ ) {
-            addBand(triangles, corners[i], corners[(i + 1) % 4], height, FRAME_WIDTH, true, view, near);
+            addBand(trianglesRef, corners[i], corners[(i + 1) % 4], height, FRAME_WIDTH, true, view, near);
         }
     }
 
     /**
     The shaft and the flat head of the arrow, which ends at the end of the direction
     */
-    private static void addArrow(ArrayList<Vector3Dd> triangles, DoomBspNode node, double height,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addArrow(ArrayList<Vector3Dd> trianglesRef, DoomBspNode node, double height,
                                  CameraRaySampler view, double near)
     {
         final Vector2Dd origin = toPoint(node.getPartitionOrigin());
@@ -199,17 +207,18 @@ public final class DoomBspNodePainter
         final double headHalfWidth = headLength * HEAD_WIDTH / HEAD_LENGTH / 2.0;
         final Vector2Dd base = tip.subtract(along.multiply(headLength));
 
-        addBand(triangles, origin, base, height, ARROW_WIDTH, false, view, near);
-        triangles.add(at(tip, height));
-        triangles.add(at(base.add(across.multiply(headHalfWidth)), height));
-        triangles.add(at(base.subtract(across.multiply(headHalfWidth)), height));
+        addBand(trianglesRef, origin, base, height, ARROW_WIDTH, false, view, near);
+        trianglesRef.add(at(tip, height));
+        trianglesRef.add(at(base.add(across.multiply(headHalfWidth)), height));
+        trianglesRef.add(at(base.subtract(across.multiply(headHalfWidth)), height));
     }
 
     /**
     The two triangles of a band of the plane from one point to another, as wide in pixels at both ends as it is given
     @param capped whether the band goes beyond each point by half its width
     */
-    public static void addBand(ArrayList<Vector3Dd> triangles, Vector2Dd from, Vector2Dd to, double height,
+    /// BORROW: `trianglesRef`: valid during the call.
+    public static void addBand(ArrayList<Vector3Dd> trianglesRef, Vector2Dd from, Vector2Dd to, double height,
                                double width, boolean capped, CameraRaySampler view, double near)
     {
         final double length = to.subtract(from).length();
@@ -223,20 +232,21 @@ public final class DoomBspNodePainter
         final Vector2Dd start = capped ? from.subtract(along.multiply(fromHalf)) : from;
         final Vector2Dd end = capped ? to.add(along.multiply(toHalf)) : to;
 
-        addQuadrilateral(triangles, height, start.subtract(across.multiply(fromHalf)),
+        addQuadrilateral(trianglesRef, height, start.subtract(across.multiply(fromHalf)),
             end.subtract(across.multiply(toHalf)), end.add(across.multiply(toHalf)),
             start.add(across.multiply(fromHalf)));
     }
 
-    private static void addQuadrilateral(ArrayList<Vector3Dd> triangles, double height, Vector2Dd a, Vector2Dd b,
+    /// BORROW: `trianglesRef`: valid during the call.
+    private static void addQuadrilateral(ArrayList<Vector3Dd> trianglesRef, double height, Vector2Dd a, Vector2Dd b,
                                          Vector2Dd c, Vector2Dd d)
     {
-        triangles.add(at(a, height));
-        triangles.add(at(b, height));
-        triangles.add(at(c, height));
-        triangles.add(at(a, height));
-        triangles.add(at(c, height));
-        triangles.add(at(d, height));
+        trianglesRef.add(at(a, height));
+        trianglesRef.add(at(b, height));
+        trianglesRef.add(at(c, height));
+        trianglesRef.add(at(a, height));
+        trianglesRef.add(at(c, height));
+        trianglesRef.add(at(d, height));
     }
 
     /**

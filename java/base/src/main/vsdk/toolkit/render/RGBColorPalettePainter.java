@@ -42,9 +42,9 @@ public final class RGBColorPalettePainter
 
     /**
     Adds the bar of a palette to a list (nothing for an empty palette).
-    @param out list that receives the primitives, in pixels of the viewport
+    @param outRef list that receives the primitives, in pixels of the viewport
     from its upper left corner
-    @param palette the palette to present
+    @param paletteRef the palette to present
     @param name the name written over the bar, such as `"palette[0]"`
     @param selectedColor the index of the color the triangles point to, or
     -1 for none
@@ -53,12 +53,13 @@ public final class RGBColorPalettePainter
     @param measurer measures the code of the selected color as the backend
     draws it, to end it beside the left triangle
     */
-    public static void paint(Gizmo2DDrawList out, RGBColorPalette palette,
+    /// BORROW: `outRef`, `paletteRef`: valid during the call.
+    public static void paint(Gizmo2DDrawList outRef, RGBColorPalette paletteRef,
                              String name, int selectedColor,
                              int viewportWidth, int viewportHeight,
                              InputGizmo2DPainter.TextMeasurer measurer)
     {
-        final int count = palette.size();
+        final int count = paletteRef.size();
         if ( count <= 0 ) {
             return;
         }
@@ -68,19 +69,20 @@ public final class RGBColorPalettePainter
         final int left = viewportWidth - RIGHT_MARGIN - barWidth;
         final double band = barHeight / count;
 
-        paintBar(out, palette, left, top, barWidth, barHeight);
+        paintBar(outRef, paletteRef, left, top, barWidth, barHeight);
         final boolean selected = selectedColor >= 0 && selectedColor < count;
         final double y = top + (selectedColor + 0.5) * band;
         if ( selected ) {
-            addPointers(out, left, barWidth, y);
+            addPointers(outRef, left, barWidth, y);
         }
-        out.addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, WHITE,
+        outRef.addOverlayLabel(left + barWidth / 2.0, top / 2.0, name, WHITE,
             FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
         if ( selected ) {
-            ColorRgb color = palette.getColorAt(selectedColor);
+            /// OWN: used only in this method; released at its end.
+            ColorRgb color = paletteRef.getColorAt(selectedColor);
             String code = colorCode(color != null ? color : BLACK);
             double right = left - BORDER_GAP - TRIANGLE_GAP - TRIANGLE_SIZE - CODE_GAP;
-            out.addOverlayLabel(right - measurer.getTextWidth(code, FONT_SIZE) / 2.0,
+            outRef.addOverlayLabel(right - measurer.getTextWidth(code, FONT_SIZE) / 2.0,
                 y, code, WHITE, FONT_SIZE, Gizmo2DDrawList.Alignment.CENTER);
         }
     }
@@ -118,18 +120,19 @@ public final class RGBColorPalettePainter
     /**
     Adds the bands of the colors of a palette, from the first one at the top,
     and the white frame around them (nothing for an empty palette).
-    @param out list that receives the primitives
-    @param palette the palette
+    @param outRef list that receives the primitives
+    @param paletteRef the palette
     @param left left pixel of the bar
     @param top upper pixel of the bar
     @param barWidth width of the bar, in pixels
     @param barHeight height of the bar, in pixels
     */
-    public static void paintBar(Gizmo2DDrawList out, RGBColorPalette palette,
+    /// BORROW: `outRef`, `paletteRef`: valid during the call.
+    public static void paintBar(Gizmo2DDrawList outRef, RGBColorPalette paletteRef,
                                 int left, double top, int barWidth,
                                 double barHeight)
     {
-        final int count = palette.size();
+        final int count = paletteRef.size();
         if ( count <= 0 ) {
             return;
         }
@@ -137,36 +140,39 @@ public final class RGBColorPalettePainter
         for ( int i = 0; i < count; i++ ) {
             final long y0 = Math.round(top + i * band);
             final long y1 = Math.round(top + (i + 1) * band);
-            ColorRgb color = palette.getColorAt(i);
-            out.addOverlayRectangle(left, y0, barWidth, Math.max(1, y1 - y0),
+            /// OWN: used only in this method; released at its end.
+            ColorRgb color = paletteRef.getColorAt(i);
+            outRef.addOverlayRectangle(left, y0, barWidth, Math.max(1, y1 - y0),
                 color != null ? color : BLACK);
         }
-        addFrame(out, left - BORDER_GAP, top - BORDER_GAP,
+        addFrame(outRef, left - BORDER_GAP, top - BORDER_GAP,
             barWidth + 2 * BORDER_GAP, barHeight + 2 * BORDER_GAP);
     }
 
     /** The white rectangle around the bar. */
-    private static void addFrame(Gizmo2DDrawList out, double x, double y,
+    /// BORROW: `outRef`: valid during the call.
+    private static void addFrame(Gizmo2DDrawList outRef, double x, double y,
                                  double width, double height)
     {
         final double right = x + width;
         final double bottom = y + height;
-        out.addOverlayLine(x, y, right, y, WHITE, BORDER_WIDTH);
-        out.addOverlayLine(right, y, right, bottom, WHITE, BORDER_WIDTH);
-        out.addOverlayLine(right, bottom, x, bottom, WHITE, BORDER_WIDTH);
-        out.addOverlayLine(x, bottom, x, y, WHITE, BORDER_WIDTH);
+        outRef.addOverlayLine(x, y, right, y, WHITE, BORDER_WIDTH);
+        outRef.addOverlayLine(right, y, right, bottom, WHITE, BORDER_WIDTH);
+        outRef.addOverlayLine(right, bottom, x, bottom, WHITE, BORDER_WIDTH);
+        outRef.addOverlayLine(x, bottom, x, y, WHITE, BORDER_WIDTH);
     }
 
     /** The two triangles at the sides of the bar, pointing to the height y. */
-    private static void addPointers(Gizmo2DDrawList out, int left,
+    /// BORROW: `outRef`: valid during the call.
+    private static void addPointers(Gizmo2DDrawList outRef, int left,
                                     int barWidth, double y)
     {
         final double half = TRIANGLE_SIZE / 2.0;
         final double before = left - BORDER_GAP - TRIANGLE_GAP;
         final double after = left + barWidth + BORDER_GAP + TRIANGLE_GAP;
-        out.addPolygon(new double[] {before - TRIANGLE_SIZE, before, before - TRIANGLE_SIZE},
+        outRef.addPolygon(new double[] {before - TRIANGLE_SIZE, before, before - TRIANGLE_SIZE},
             new double[] {y - half, y, y + half}, 0.0, WHITE, 1.0);
-        out.addPolygon(new double[] {after + TRIANGLE_SIZE, after, after + TRIANGLE_SIZE},
+        outRef.addPolygon(new double[] {after + TRIANGLE_SIZE, after, after + TRIANGLE_SIZE},
             new double[] {y - half, y, y + half}, 0.0, WHITE, 1.0);
     }
 }

@@ -34,10 +34,13 @@ final class _ReaderObjMeshBuilder
     private String name;
     private final List<_ReaderObjVertex[]> triangles =
         new ArrayList<_ReaderObjVertex[]>();
+    /// BORROW: elements are materials of the library, null for a default, or the default made by
+    /// `build`; the mesh of `build` keeps them.
     private final List<SimpleMaterial> materials =
         new ArrayList<SimpleMaterial>();
     /** Pairs (first triangle, material) of each material selection. */
     private final List<int[]> materialSelections = new ArrayList<int[]>();
+    /// BORROW: elements are textures of the OBJ read; owned at its end by the mesh group.
     private final List<RGBAImageUncompressed> textures =
         new ArrayList<RGBAImageUncompressed>();
     /** The number of `usemap` of each texture, with 0 for no texture. */
@@ -69,9 +72,11 @@ final class _ReaderObjMeshBuilder
     }
 
     /** Selects a material from the next triangle on; null for a default. */
-    void useMaterial(SimpleMaterial material)
+    /// BORROW: `materialRef`: material of the library, or null; kept in `materials`, and then in
+    /// the mesh of `build`.
+    void useMaterial(SimpleMaterial materialRef)
     {
-        materials.add(material);
+        materials.add(materialRef);
         materialSelections.add(
             new int[] {triangles.size(), materials.size() - 1});
     }
@@ -89,13 +94,14 @@ final class _ReaderObjMeshBuilder
     }
 
     /** Maps a texture from the next triangle on; null for none. */
-    void useTexture(RGBAImageUncompressed texture)
+    /// BORROW: `textureRef`: texture of the OBJ read, or null; owned at its end by the mesh group.
+    void useTexture(RGBAImageUncompressed textureRef)
     {
         int index = 0;
-        if ( texture != null ) {
-            index = textures.indexOf(texture) + 1;
+        if ( textureRef != null ) {
+            index = textures.indexOf(textureRef) + 1;
             if ( index == 0 ) {
-                textures.add(texture);
+                textures.add(textureRef);
                 textureSelections.add(0);
                 index = textures.size();
             }

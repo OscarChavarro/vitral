@@ -44,10 +44,11 @@ public class RGBImageFloatUncompressed extends Image
     }
 
     /** Also moves the pixels the image holds to the new allocator */
+    /// BORROW: `inArrayAllocatorRef`: allocator of the caller; must outlive this image.
     @Override
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        super.setArrayAllocator(inArrayAllocator);
+        super.setArrayAllocator(inArrayAllocatorRef);
         if ( data != null ) {
             double[] moved = getArrayAllocator().allocateFloat64(data.length);
             System.arraycopy(data, 0, moved, 0, data.length);
@@ -129,32 +130,36 @@ public class RGBImageFloatUncompressed extends Image
         return new ColorRgb(data[index], data[index + 1], data[index + 2]);
     }
 
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void putPixelRgb(int x, int y, RGBPixel p)
+    public void putPixelRgb(int x, int y, RGBPixel pRef)
     {
         putPixel(
             x,
             y,
-            (double)(p.r & 0xFF) / 255.0,
-            (double)(p.g & 0xFF) / 255.0,
-            (double)(p.b & 0xFF) / 255.0);
+            (double)(pRef.getR() & 0xFF) / 255.0,
+            (double)(pRef.getG() & 0xFF) / 255.0,
+            (double)(pRef.getB() & 0xFF) / 255.0);
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public RGBPixel getPixelRgb(int x, int y)
     {
+        /// OWN: returned to the caller.
         RGBPixel p = new RGBPixel();
         getPixelRgb(x, y, p);
         return p;
     }
 
+    /// BORROW: `pRef`: valid during the call.
     @Override
-    public void getPixelRgb(int x, int y, RGBPixel p)
+    public void getPixelRgb(int x, int y, RGBPixel pRef)
     {
         int index = pixelBaseIndex(x, y);
-        p.r = componentToByte(data[index]);
-        p.g = componentToByte(data[index + 1]);
-        p.b = componentToByte(data[index + 2]);
+        pRef.setR(componentToByte(data[index]));
+        pRef.setG(componentToByte(data[index + 1]));
+        pRef.setB(componentToByte(data[index + 2]));
     }
 
     @Override

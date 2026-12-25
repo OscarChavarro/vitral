@@ -83,10 +83,12 @@ public final class Md2ViewerSelectionGeometry
 
         private Vector3Dd normal(int vertex)
         {
-            float[] a = Md2Mesh.anorms[fromNormals[vertex]];
-            float[] b = Md2Mesh.anorms[toNormals[vertex]];
-            return new Vector3Dd(lerp(a[0], b[0]), lerp(a[1], b[1]),
-                lerp(a[2], b[2]));
+            /// BORROW: element of `anorms`; valid in this method.
+            float[] aRef = Md2Mesh.anorms[fromNormals[vertex]];
+            /// BORROW: element of `anorms`; valid in this method.
+            float[] bRef = Md2Mesh.anorms[toNormals[vertex]];
+            return new Vector3Dd(lerp(aRef[0], bRef[0]), lerp(aRef[1], bRef[1]),
+                lerp(aRef[2], bRef[2]));
         }
     }
 
@@ -97,16 +99,17 @@ public final class Md2ViewerSelectionGeometry
     private final Vector3Dd center;
     private final Vector3Dd normal;
 
+    /// BORROW: `normalRef`: immutable value, or null; kept in attribute `normal`.
     private Md2ViewerSelectionGeometry(float[] triangles, float[] edges,
         List<Md2ViewerCornerLabel> corners, String description,
-        Vector3Dd center, Vector3Dd normal)
+        Vector3Dd center, Vector3Dd normalRef)
     {
         this.triangles = triangles;
         this.edges = edges;
         this.corners = corners;
         this.description = description;
         this.center = center;
-        this.normal = normal;
+        this.normal = normalRef;
     }
 
     /** x, y, z of the three vertices of each selected triangle. */
@@ -143,6 +146,7 @@ public final class Md2ViewerSelectionGeometry
     The unit vector the selection faces, from its center toward a viewer
     that sees its outer side; null when its triangles have no area.
     */
+    /// BORROW (return): attribute `normal`.
     public Vector3Dd getNormal()
     {
         return normal;
@@ -152,50 +156,57 @@ public final class Md2ViewerSelectionGeometry
     @return the geometry of the selection in the current pose, or null when
     the model has no frames
     */
-    public static Md2ViewerSelectionGeometry build(Md2Mesh mesh,
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    public static Md2ViewerSelectionGeometry build(Md2Mesh meshRef,
         Md2ViewerSelection selection)
     {
-        if ( mesh.getFrameVertices().isEmpty() ||
-             mesh.getFrameNormalIndices().isEmpty() ) {
+        if ( meshRef.getFrameVertices().isEmpty() ||
+             meshRef.getFrameNormalIndices().isEmpty() ) {
             return null;
         }
-        Pose pose = pose(mesh);
+        Pose pose = pose(meshRef);
         return selection.getKind() == Md2ViewerSelectionKind.TRIANGLE ?
-            triangle(mesh, selection, pose) : command(mesh, selection, pose);
+            triangle(meshRef, selection, pose) : command(meshRef, selection, pose);
     }
 
     /**
     Which strip or fan an OpenGL command is: its kind and its index in the
     list of that kind.
     */
-    public static CommandList commandList(Md2Mesh mesh, int command)
+    /// BORROW: `meshRef`: valid during the call.
+    public static CommandList commandList(Md2Mesh meshRef, int command)
     {
-        boolean strip = mesh.getGlCmdIsStrip().get(command);
+        boolean strip = meshRef.getGlCmdIsStrip().get(command);
         int index = 0;
         for ( int i = 0; i < command; i++ ) {
-            if ( mesh.getGlCmdIsStrip().get(i) == strip ) {
+            if ( meshRef.getGlCmdIsStrip().get(i) == strip ) {
                 index++;
             }
         }
         return new CommandList(strip, index);
     }
 
-    private static Pose pose(Md2Mesh mesh)
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    private static Pose pose(Md2Mesh meshRef)
     {
-        float[] frames = Md2FrameBuilder.selectFrames(mesh);
+        float[] frames = Md2FrameBuilder.selectFrames(meshRef);
         int frame = (int)frames[0];
         int nextFrame = (int)frames[1];
-        return new Pose(mesh.getFrameVertices().get(frame),
-            mesh.getFrameVertices().get(nextFrame),
-            mesh.getFrameNormalIndices().get(frame),
-            mesh.getFrameNormalIndices().get(nextFrame), frames[2]);
+        return new Pose(meshRef.getFrameVertices().get(frame),
+            meshRef.getFrameVertices().get(nextFrame),
+            meshRef.getFrameNormalIndices().get(frame),
+            meshRef.getFrameNormalIndices().get(nextFrame), frames[2]);
     }
 
-    private static Md2ViewerSelectionGeometry triangle(Md2Mesh mesh,
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    private static Md2ViewerSelectionGeometry triangle(Md2Mesh meshRef,
         Md2ViewerSelection selection, Pose pose)
     {
-        int[] vertices = mesh.getTriangles()[2 * selection.getIndex()];
-        int[] texCoords = mesh.getTriangles()[2 * selection.getIndex() + 1];
+        int[] vertices = meshRef.getTriangles()[2 * selection.getIndex()];
+        int[] texCoords = meshRef.getTriangles()[2 * selection.getIndex() + 1];
         List<Md2ViewerCornerLabel> corners = new ArrayList<>();
         for ( int j = 0; j < vertices.length; j++ ) {
             corners.add(new Md2ViewerCornerLabel(pose.position(vertices[j]),
@@ -210,12 +221,14 @@ public final class Md2ViewerSelectionGeometry
         return of(pose, triangles, vertices, corners, description);
     }
 
-    private static Md2ViewerSelectionGeometry command(Md2Mesh mesh,
+    /// BORROW: `meshRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    private static Md2ViewerSelectionGeometry command(Md2Mesh meshRef,
         Md2ViewerSelection selection, Pose pose)
     {
-        CommandList list = commandList(mesh, selection.getIndex());
-        int[] indices = (list.isStrip() ? mesh.getGlCmdVertIndexStrip() :
-            mesh.getGlCmdVertIndexFan()).get(list.getIndex());
+        CommandList list = commandList(meshRef, selection.getIndex());
+        int[] indices = (list.isStrip() ? meshRef.getGlCmdVertIndexStrip() :
+            meshRef.getGlCmdVertIndexFan()).get(list.getIndex());
         List<int[]> triangles = new ArrayList<>();
         for ( int j = 2; j < indices.length; j++ ) {
             if ( list.isStrip() ) {
@@ -246,6 +259,7 @@ public final class Md2ViewerSelectionGeometry
     @param triangles the vertex indices of each triangle
     @param vertices the vertex indices whose mean is the center
     */
+    /// OWN (return): new object; the caller holds it.
     private static Md2ViewerSelectionGeometry of(Pose pose,
         List<int[]> triangles, int[] vertices,
         List<Md2ViewerCornerLabel> corners, String description)
@@ -287,11 +301,12 @@ public final class Md2ViewerSelectionGeometry
     its vertex normals point to: the winding of the triangles of a model does
     not tell which of their sides is the outer one, its vertex normals do.
     */
+    /// BORROW: `pointsRef`: valid during the call.
     private static Vector3Dd outerNormal(Pose pose, int[] triangle,
-        Vector3Dd[] points)
+        Vector3Dd[] pointsRef)
     {
-        Vector3Dd normal = points[1].subtract(points[0])
-            .crossProduct(points[2].subtract(points[0]));
+        Vector3Dd normal = pointsRef[1].subtract(pointsRef[0])
+            .crossProduct(pointsRef[2].subtract(pointsRef[0]));
         Vector3Dd outward = new Vector3Dd();
         for ( int vertex : triangle ) {
             outward = outward.add(pose.normal(vertex));

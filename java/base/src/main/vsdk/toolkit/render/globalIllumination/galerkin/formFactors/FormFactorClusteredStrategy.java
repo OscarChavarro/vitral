@@ -19,27 +19,31 @@ public class FormFactorClusteredStrategy {
     // Start of the search of the minimum and maximum of the kernel over the cubature nodes
     private static final double KERNEL_BOUND_START = 1e30;
 
+    /// BORROW: `linkRef`, `cubatureRuleRcvRef`, `cubatureRuleSrcRef`, `GxyRef`: valid during the
+    /// call.
     public static void doConstantAreaToAreaFormFactor(
-        Interaction link,
-        CubatureRule cubatureRuleRcv,
-        CubatureRule cubatureRuleSrc,
-        double[][] Gxy)
+        Interaction linkRef,
+        CubatureRule cubatureRuleRcvRef,
+        CubatureRule cubatureRuleSrcRef,
+        double[][] GxyRef)
     {
-        GalerkinElement receiverElement = link.getReceiverElement();
-        GalerkinElement sourceElement = link.getSourceElement();
+        /// BORROW: result of `Interaction.getReceiverElement`; valid in this method.
+        GalerkinElement receiverElementRef = linkRef.getReceiverElement();
+        /// BORROW: result of `Interaction.getSourceElement`; valid in this method.
+        GalerkinElement sourceElementRef = linkRef.getSourceElement();
         double Gx;
         double G = 0.0;
         double gMin = KERNEL_BOUND_START;
         double gMax = -KERNEL_BOUND_START;
 
-        for ( int k = 0; k < cubatureRuleRcv.getNumberOfNodes(); k++ ) {
+        for ( int k = 0; k < cubatureRuleRcvRef.getNumberOfNodes(); k++ ) {
             Gx = 0.0;
-            for ( int l = 0; l < cubatureRuleSrc.getNumberOfNodes(); l++ ) {
-                Gx += cubatureRuleSrc.getWeight(l) * Gxy[k][l];
+            for ( int l = 0; l < cubatureRuleSrcRef.getNumberOfNodes(); l++ ) {
+                Gx += cubatureRuleSrcRef.getWeight(l) * GxyRef[k][l];
             }
-            Gx *= sourceElement.getArea();
+            Gx *= sourceElementRef.getArea();
 
-            G += cubatureRuleRcv.getWeight(k) * Gx;
+            G += cubatureRuleRcvRef.getWeight(k) * Gx;
 
             if ( Gx > gMax ) {
                 gMax = Gx;
@@ -59,31 +63,33 @@ public class FormFactorClusteredStrategy {
             G = 1.0;
         }
 
-        link.setK(0, (double)(receiverElement.getArea() * G));
+        linkRef.setK(0, (double)(receiverElementRef.getArea() * G));
 
-        link.setDeltaK((double)(G - gMin));
-        if ( gMax - G > link.getDeltaK() ) {
-            link.setDeltaK((double)(gMax - G));
+        linkRef.setDeltaK((double)(G - gMin));
+        if ( gMax - G > linkRef.getDeltaK() ) {
+            linkRef.setDeltaK((double)(gMax - G));
         }
-        link.setNumberOfReceiverCubaturePositions((byte)1);
+        linkRef.setNumberOfReceiverCubaturePositions((byte)1);
     }
 
+    /// BORROW: `geometryOccluderListRef`, `shadowCacheRef`, `rayRef`, `galerkinStateRef`: valid
+    /// during the call.
     public static double geomListMultiResolutionVisibility(
-        GalerkinCandidateList geometryOccluderList,
-        ShadowCache shadowCache,
-        Ray ray,
+        GalerkinCandidateList geometryOccluderListRef,
+        ShadowCache shadowCacheRef,
+        Ray rayRef,
         double rcvDist,
         double srcSize,
         double minimumFeatureSize,
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         GalerkinRayExclusions exclusions,
         double epsilon)
     {
         double vis = 1.0;
-        for ( int i = 0; geometryOccluderList != null && i < geometryOccluderList.size(); i++ ) {
+        for ( int i = 0; geometryOccluderListRef != null && i < geometryOccluderListRef.size(); i++ ) {
             double v = FormFactorClusteredStrategy.occluderMultiResolutionVisibility(
-                shadowCache, geometryOccluderList.getNode(i), geometryOccluderList, i,
-                ray, rcvDist, srcSize, minimumFeatureSize, galerkinState, exclusions, epsilon);
+                shadowCacheRef, geometryOccluderListRef.getNode(i), geometryOccluderListRef, i,
+                rayRef, rcvDist, srcSize, minimumFeatureSize, galerkinStateRef, exclusions, epsilon);
             if ( v < epsilon ) {
                 return 0.0;
             } else {
@@ -98,26 +104,29 @@ public class FormFactorClusteredStrategy {
     cluster element, if any) or, when node is -1, the face set of an entry of
     a candidate list (entry of candidates)
     */
+    /// BORROW: `shadowCacheRef`, `candidatesRef`, `rayRef`, `galerkinStateRef`: valid during the
+    /// call.
     private static double occluderMultiResolutionVisibility(
-        ShadowCache shadowCache,
+        ShadowCache shadowCacheRef,
         int node,
-        GalerkinCandidateList candidates,
+        GalerkinCandidateList candidatesRef,
         int entry,
-        Ray ray,
+        Ray rayRef,
         double rcvDist,
         double srcSize,
         double minimumFeatureSize,
-        GalerkinState galerkinState,
+        GalerkinState galerkinStateRef,
         GalerkinRayExclusions exclusions,
         double epsilon)
     {
-        final GalerkinGeometryTable geometries = galerkinState.getGeometries();
+        /// BORROW: result of `GalerkinState.getGeometries`; valid in this method.
+        final GalerkinGeometryTable geometriesRef = galerkinStateRef.getGeometries();
         if ( exclusions.excludesNode(node) ) {
             return 1.0;
         }
 
         // A face set made by shaft culling is bounded and has no cluster element
-        if ( node >= 0 && !geometries.isBounded(node) ) {
+        if ( node >= 0 && !geometriesRef.isBounded(node) ) {
             Logger.reportMessage(null, Logger.FATAL_ERROR, "geometryMultiResolutionVisibility", "Don't know what to do with unbounded geoms");
         }
 
@@ -125,38 +134,40 @@ public class FormFactorClusteredStrategy {
         // Java: one-cell arrays for the C++ in-out pointers of clipRaySegment
         double[] tMinimum = {rcvDist * epsilon};
         double[] tMaximum = {rcvDist};
-        final AxisAlignedBoundingBox boundingBox = node >= 0 ? geometries.getBounds(node) : candidates.getBounds(entry);
+        /// BORROW: `getBounds`; valid in this method.
+        final AxisAlignedBoundingBox boundingBoxRef = node >= 0 ? geometriesRef.getBounds(node) : candidatesRef.getBounds(entry);
         Vector3Dd vectorTmp;
-        final GalerkinElement cluster = galerkinState.clusterElement(node);
+        /// BORROW: result of `GalerkinState.clusterElement`; valid in this method.
+        final GalerkinElement clusterRef = galerkinStateRef.clusterElement(node);
 
-        vectorTmp = ray.getOrigin().add(ray.getDirection().multiply((double)tMinimum[0]));
-        if ( !boundingBox.containsPointWithTolerance(vectorTmp, 0.0) ) {
-            if ( !boundingBox.clipRaySegment(ray, tMinimum, tMaximum, epsilon) ) {
+        vectorTmp = rayRef.getOrigin().add(rayRef.getDirection().multiply((double)tMinimum[0]));
+        if ( !boundingBoxRef.containsPointWithTolerance(vectorTmp, 0.0) ) {
+            if ( !boundingBoxRef.clipRaySegment(rayRef, tMinimum, tMaximum, epsilon) ) {
                 return 1.0;
             }
-            if ( cluster != null ) {
+            if ( clusterRef != null ) {
                 double t = (tMinimum[0] + tMaximum[0]) / 2.0; // Put the centre of the equivalent blocker halfway tMinimum and tMaximum
-                fSize = srcSize + rcvDist / t * (cluster.getBlockerSize() - srcSize);
+                fSize = srcSize + rcvDist / t * (clusterRef.getBlockerSize() - srcSize);
             }
         }
 
         if ( fSize < minimumFeatureSize ) {
             double kappa = 0.0;
             double vol =
-                    (boundingBox.extent(0) + epsilon) *
-                    (boundingBox.extent(1) + epsilon) *
-                    (boundingBox.extent(2) + epsilon);
-            if ( cluster != null ) {
-                kappa = cluster.getArea() / (4.0 * vol);
+                    (boundingBoxRef.extent(0) + epsilon) *
+                    (boundingBoxRef.extent(1) + epsilon) *
+                    (boundingBoxRef.extent(2) + epsilon);
+            if ( clusterRef != null ) {
+                kappa = clusterRef.getArea() / (4.0 * vol);
             }
             return Math.exp(-kappa * (tMaximum[0] - tMinimum[0]));
         } else {
-            if ( node >= 0 && geometries.isAggregate(node) ) {
+            if ( node >= 0 && geometriesRef.isAggregate(node) ) {
                 double vis = 1.0;
-                for ( int i = 0; i < geometries.getNumberOfItems(node); i++ ) {
+                for ( int i = 0; i < geometriesRef.getNumberOfItems(node); i++ ) {
                     double v = FormFactorClusteredStrategy.occluderMultiResolutionVisibility(
-                        shadowCache, geometries.getItem(node, i), null, -1,
-                        ray, rcvDist, srcSize, minimumFeatureSize, galerkinState, exclusions, epsilon);
+                        shadowCacheRef, geometriesRef.getItem(node, i), null, -1,
+                        rayRef, rcvDist, srcSize, minimumFeatureSize, galerkinStateRef, exclusions, epsilon);
                     if ( v < epsilon ) {
                         return 0.0;
                     } else {
@@ -165,13 +176,13 @@ public class FormFactorClusteredStrategy {
                 }
                 return vis;
             } else {
-                final GalerkinFaceTable faces = galerkinState.getFaces();
+                final GalerkinFaceTable faces = galerkinStateRef.getFaces();
                 double[] maximumDistance = {rcvDist};
                 final int hit = node >= 0
-                    ? GalerkinOccluderTest.nodeFacesFirstHit(faces, geometries, node, ray, rcvDist * epsilon, maximumDistance, exclusions)
-                    : GalerkinOccluderTest.faceSetFirstHit(faces, candidates, entry, ray, rcvDist * epsilon, maximumDistance, exclusions);
+                    ? GalerkinOccluderTest.nodeFacesFirstHit(faces, geometriesRef, node, rayRef, rcvDist * epsilon, maximumDistance, exclusions)
+                    : GalerkinOccluderTest.faceSetFirstHit(faces, candidatesRef, entry, rayRef, rcvDist * epsilon, maximumDistance, exclusions);
                 if ( hit >= 0 ) {
-                    shadowCache.addToShadowCache(hit);
+                    shadowCacheRef.addToShadowCache(hit);
                     return 0.0;
                 } else {
                     return 1.0;

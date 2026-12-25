@@ -58,12 +58,13 @@ public final class WindowGeometry
     }
 
     /**
-    Reads the decimal digits at `position[0]` (at least one), as
+    Reads the decimal digits at `positionRef[0]` (at least one), as
     XParseGeometry's ReadInteger without the sign, which the caller has read
     */
-    private static boolean readNumber(String text, int[] position, int[] value)
+    /// BORROW: `positionRef`, `valueRef`: valid during the call.
+    private static boolean readNumber(String text, int[] positionRef, int[] valueRef)
     {
-        int i = position[0];
+        int i = positionRef[0];
         int result = 0;
         if ( charAt(text, i) < '0' || charAt(text, i) > '9' ) {
             return false;
@@ -75,15 +76,16 @@ public final class WindowGeometry
             result = result * 10 + (charAt(text, i) - '0');
             i++;
         }
-        position[0] = i;
-        value[0] = result;
+        positionRef[0] = i;
+        valueRef[0] = result;
         return true;
     }
 
     /**
-    @return true when `text` is a geometry; then `geometry[0]` gets it
+    @return true when `text` is a geometry; then `geometryRef[0]` gets it
     */
-    public static boolean parse(String text, WindowGeometry[] geometry)
+    /// BORROW: `geometryRef`: valid during the call.
+    public static boolean parse(String text, WindowGeometry[] geometryRef)
     {
         // A NUL ends the text, as in C
         final int nul = text.indexOf('\0');
@@ -143,7 +145,7 @@ public final class WindowGeometry
         if ( charAt(s, i[0]) != '\0' || i[0] == 0 || (charAt(s, 0) == '=' && i[0] == 1) ) {
             return false;
         }
-        geometry[0] = new WindowGeometry(width, height, x, y, widthGiven, heightGiven, xGiven, yGiven,
+        geometryRef[0] = new WindowGeometry(width, height, x, y, widthGiven, heightGiven, xGiven, yGiven,
             xNegative, yNegative);
         return true;
     }

@@ -22,6 +22,8 @@ public final class DiscontinuityTable {
     public static final int NUMBER_OF_UNCLASSIFIED_CAUSES = 3;
 
     private final ArrayList<DiscontinuitySegment> segments;
+    /// OWN: the elements belong to this object; released with it, or in
+    /// `DiscontinuityTable.setRegions`.
     private final ArrayList<ShadowRegions> regions;
     private int unclassifiedPairs;
     private final int[] unclassifiedByCause;
@@ -47,11 +49,14 @@ public final class DiscontinuityTable {
     }
 
     /** The regions of a source polygon, null when none */
+    /// BORROW (return): element of `regions`.
     public ShadowRegions getRegions(int source) {
         return source >= 0 && source < regions.size() ? regions.get(source) : null;
     }
 
     /** Takes the regions of a source polygon, given in ascending source order */
+    /// OWN: `newRegions`: ownership passes to `regions`; released when it is replaced, or with this
+    /// object.
     public void setRegions(int source, ShadowRegions newRegions) {
         while ( regions.size() <= source ) {
             regions.add(null);

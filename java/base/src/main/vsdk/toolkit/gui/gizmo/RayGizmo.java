@@ -75,6 +75,7 @@ public class RayGizmo extends Gizmo {
         new ColorRgb(0, 1, 1)
     };
 
+    /// OWN: `intersections`: the elements belong to this snapshot; released with it.
     public record RaySnapshot(double rotationAngleInRadians, List<Ray> rays, List<Intersection> intersections) {
         public RaySnapshot(double rotationAngleInRadians, List<Ray> rays, List<Intersection> intersections) {
             if ( rays.size() != intersections.size() ) {
@@ -88,17 +89,23 @@ public class RayGizmo extends Gizmo {
         }
     }
 
+    /// OWN: part of this object; released with it.
     private final Arrow arrow;
+    /// OWN: part of this object; released with it.
     private final Sphere dotSphere;
+    /// OWN: part of this object; released with it.
     private final SimpleBody body;
+    /// OWN: each call gives a new intersection or null; `RayGizmo.setRay` releases it.
     private final Function<Ray, Intersection> intersectionCallback;
     private final InputGizmo inputGizmo;
     private int maxNumOfReflections;
+    /// OWN: part of this object; released with it, or in `RayGizmo.setRay`.
     private final AtomicReference<RaySnapshot> pendingSnapshot = new AtomicReference<>(null);
 
     private Vector3Dd currentPosition;
     private Vector3Dd currentDirection;
     private double currentRotationAngleInRadians;
+    /// OWN: part of this object; released with it, or in `RayGizmo.acquireSnapshot`.
     private RaySnapshot currentSnapshot;
 
     private Date lastDataTime;
@@ -124,6 +131,7 @@ public class RayGizmo extends Gizmo {
         body = new SimpleBody();
         body.setGeometry(arrow);
 
+        /// OWN: handed to `setMaterial`.
         SimpleMaterial mat = new SimpleMaterial();
         mat = mat.withAmbient(new ColorRgb(0.1, 0.0, 0.0));
         mat = mat.withDiffuse(new ColorRgb(0.9, 0.2, 0.1));
@@ -172,6 +180,7 @@ public class RayGizmo extends Gizmo {
         List<Ray> rays = new ArrayList<>();
         List<Intersection> intersections = new ArrayList<>();
 
+        /// OWN: result of the callback, or null; handed to the new snapshot.
         Intersection primaryIntersection = (intersectionCallback != null) ?
             intersectionCallback.apply(ray) : null;
         rays.add(ray);
@@ -179,12 +188,14 @@ public class RayGizmo extends Gizmo {
 
         if ( intersectionCallback != null && primaryIntersection != null ) {
             Ray currentRay = ray;
-            Intersection currentIntersection = primaryIntersection;
+            /// BORROW: last element of `intersections`; valid in this method.
+            Intersection currentIntersectionRef = primaryIntersection;
             for ( int i = 0; i < maxNumOfReflections; i++ ) {
-                Ray reflectedRay = computeReflectedRay(currentRay, currentIntersection);
+                Ray reflectedRay = computeReflectedRay(currentRay, currentIntersectionRef);
                 if ( reflectedRay == null ) {
                     break;
                 }
+                /// OWN: result of the callback, or null; handed to the new snapshot.
                 Intersection reflectedIntersection = intersectionCallback.apply(reflectedRay);
                 rays.add(reflectedRay);
                 intersections.add(reflectedIntersection);
@@ -192,7 +203,7 @@ public class RayGizmo extends Gizmo {
                     break;
                 }
                 currentRay = reflectedRay;
-                currentIntersection = reflectedIntersection;
+                currentIntersectionRef = reflectedIntersection;
             }
         }
 
@@ -210,6 +221,7 @@ public class RayGizmo extends Gizmo {
         this.maxNumOfReflections = Math.max(0, maxNumOfReflections);
     }
 
+    /// BORROW (return): attribute `inputGizmo`.
     public InputGizmo getInputGizmo() {
         return inputGizmo;
     }
@@ -258,7 +270,10 @@ public class RayGizmo extends Gizmo {
         return previousDataTime;
     }
 
+    /// BORROW (return): new current snapshot, or null; owned by this gizmo; valid until the next
+    /// `acquireSnapshot`.
     public RaySnapshot acquireSnapshot() {
+        /// OWN: taken from `pendingSnapshot`; kept in `currentSnapshot`; may be null.
         RaySnapshot snap = pendingSnapshot.getAndSet(null);
         if ( snap == null ) {
             return null;
@@ -273,6 +288,7 @@ public class RayGizmo extends Gizmo {
         return snap;
     }
 
+    /// BORROW (return): attribute `currentSnapshot`.
     public RaySnapshot getCurrentSnapshot() {
         return currentSnapshot;
     }
@@ -281,10 +297,12 @@ public class RayGizmo extends Gizmo {
         return currentRotationAngleInRadians;
     }
 
+    /// BORROW (return): attribute `body`.
     public SimpleBody getBody() {
         return body;
     }
 
+    /// BORROW (return): attribute `arrow`.
     public Arrow getArrow() {
         return arrow;
     }
@@ -303,6 +321,7 @@ public class RayGizmo extends Gizmo {
      *
      * @return a new scene; empty only if the gizmo has no snapshot yet
      */
+    /// OWN (return): new scene; the caller holds it, with its bodies and their arrows.
     public SimpleScene buildScene() {
         return buildScene(null);
     }
@@ -317,16 +336,19 @@ public class RayGizmo extends Gizmo {
      * narrow (zoomed-in) view produces thinner rays and a wide (zoomed-out)
      * view produces thicker ones, preserving their apparent thickness.
      *
-     * @param camera active camera, or {@code null} to retain legacy size
+     * @param cameraRef active camera, or {@code null} to retain legacy size
      * @return a renderer-independent scene describing the ray visualization
      */
-    public SimpleScene buildScene(Camera camera) {
+    /// BORROW: `cameraRef`: valid during the call.
+    /// OWN (return): new scene; the caller holds it, with its bodies and their arrows.
+    public SimpleScene buildScene(Camera cameraRef) {
+        /// OWN: returned to the caller.
         SimpleScene scene = new SimpleScene();
         double arrowTotalLength = ARROW_BASE_LENGTH + ARROW_HEAD_LENGTH;
-        double thicknessScale = calculateViewThicknessScale(camera);
+        double thicknessScale = calculateViewThicknessScale(cameraRef);
 
         if ( currentSnapshot == null || currentSnapshot.rays().isEmpty() ) {
-            double missingRayLength = calculateMissingRayLength(camera, currentPosition);
+            double missingRayLength = calculateMissingRayLength(cameraRef, currentPosition);
             scene.addBody(buildRayBody(
                 new Ray(currentPosition, currentDirection), null,
                 sourceRayColor, arrowTotalLength, missingRayLength, thicknessScale));
@@ -337,53 +359,58 @@ public class RayGizmo extends Gizmo {
 
         // Source ray (index 0)
         Ray sourceRay = currentSnapshot.rays().get(0);
-        Intersection sourceIntersection = currentSnapshot.intersections().get(0);
-        double sourceRayLength = sourceIntersection == null ?
-            calculateMissingRayLength(camera, sourceRay.getOrigin()) : arrowTotalLength;
-        scene.addBody(buildRayBody(sourceRay, sourceIntersection, sourceRayColor,
+        /// BORROW: element of the list of `intersections`; valid in this method.
+        Intersection sourceIntersectionRef = currentSnapshot.intersections().get(0);
+        double sourceRayLength = sourceIntersectionRef == null ?
+            calculateMissingRayLength(cameraRef, sourceRay.getOrigin()) : arrowTotalLength;
+        scene.addBody(buildRayBody(sourceRay, sourceIntersectionRef, sourceRayColor,
             arrowTotalLength, sourceRayLength, thicknessScale));
 
-        if ( sourceIntersection == null ) {
-            addDotBodies(scene, sourceRay, camera, sourceRayLength,
-                calculateVisibleNormalLength(camera, sourceRay.getOrigin()), sourceRayColor);
+        if ( sourceIntersectionRef == null ) {
+            addDotBodies(scene, sourceRay, cameraRef, sourceRayLength,
+                calculateVisibleNormalLength(cameraRef, sourceRay.getOrigin()), sourceRayColor);
         } else {
-            addNormalBody(scene, sourceIntersection, normalColors.get(0 % normalColors.size()),
-                camera, thicknessScale);
+            addNormalBody(scene, sourceIntersectionRef, normalColors.get(0 % normalColors.size()),
+                cameraRef, thicknessScale);
         }
 
         // Reflection bounces (index 1+)
         for ( int i = 1; i < currentSnapshot.rays().size(); i++ ) {
             Ray reflRay = currentSnapshot.rays().get(i);
-            Intersection reflIntersection = currentSnapshot.intersections().get(i);
+            /// BORROW: element of the list of `intersections`; valid in this method.
+            Intersection reflIntersectionRef = currentSnapshot.intersections().get(i);
             ColorRgb reflColor = reflectedRayColors.get((i - 1) % reflectedRayColors.size());
-            double reflectedRayLength = reflIntersection == null ?
-                calculateMissingRayLength(camera, reflRay.getOrigin()) : arrowTotalLength;
-            scene.addBody(buildRayBody(reflRay, reflIntersection, reflColor,
+            double reflectedRayLength = reflIntersectionRef == null ?
+                calculateMissingRayLength(cameraRef, reflRay.getOrigin()) : arrowTotalLength;
+            scene.addBody(buildRayBody(reflRay, reflIntersectionRef, reflColor,
                 arrowTotalLength, reflectedRayLength, thicknessScale));
 
-            if ( reflIntersection == null ) {
-                addDotBodies(scene, reflRay, camera, reflectedRayLength,
-                    calculateVisibleNormalLength(camera, reflRay.getOrigin()), reflColor);
+            if ( reflIntersectionRef == null ) {
+                addDotBodies(scene, reflRay, cameraRef, reflectedRayLength,
+                    calculateVisibleNormalLength(cameraRef, reflRay.getOrigin()), reflColor);
             } else {
-                addNormalBody(scene, reflIntersection, normalColors.get(i % normalColors.size()),
-                    camera, thicknessScale);
+                addNormalBody(scene, reflIntersectionRef, normalColors.get(i % normalColors.size()),
+                    cameraRef, thicknessScale);
             }
         }
 
         return scene;
     }
 
+    /// BORROW: `intersectionRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
     private SimpleBody buildRayBody(
-        Ray ray, Intersection intersection, ColorRgb color, double arrowTotalLength,
+        Ray ray, Intersection intersectionRef, ColorRgb color, double arrowTotalLength,
         double displayedLength, double thicknessScale)
     {
         double rayLength = displayedLength;
-        if ( intersection != null ) {
-            double hitT = intersection.getT();
+        if ( intersectionRef != null ) {
+            double hitT = intersectionRef.getT();
             if ( hitT > 1e-6 && arrowTotalLength > 1e-6 ) {
                 rayLength = hitT;
             }
         }
+        /// OWN: returned to the caller.
         SimpleBody b = new SimpleBody();
         b.setGeometry(buildRayArrow(rayLength));
         b.setPosition(ray.getOrigin());
@@ -398,6 +425,7 @@ public class RayGizmo extends Gizmo {
      * reach the requested length, so all non-normal ray tips retain both the
      * same length and the same shaft/head radius ratio.
      */
+    /// OWN (return): new object; the caller holds it.
     private static Arrow buildRayArrow(double requestedLength) {
         double totalLength = Math.max(requestedLength, ARROW_HEAD_LENGTH);
         double shaftLength = Math.max(0.0, totalLength - ARROW_HEAD_LENGTH);
@@ -405,26 +433,29 @@ public class RayGizmo extends Gizmo {
             ARROW_BASE_RADIUS, ARROW_HEAD_RADIUS);
     }
 
-    private void addNormalBody(SimpleScene scene, Intersection intersection, ColorRgb color,
-        Camera camera, double thicknessScale) {
-        Vector3Dd hitPoint = intersection.getPoint();
-        Vector3Dd normal = intersection.getNormal();
+    /// BORROW: `sceneRef`, `intersectionRef`, `cameraRef`: valid during the call.
+    private void addNormalBody(SimpleScene sceneRef, Intersection intersectionRef, ColorRgb color,
+        Camera cameraRef, double thicknessScale) {
+        Vector3Dd hitPoint = intersectionRef.getPoint();
+        Vector3Dd normal = intersectionRef.getNormal();
         if ( hitPoint == null || normal == null ) {
             return;
         }
+        /// OWN: handed to `addBody`.
         SimpleBody b = new SimpleBody();
         b.setGeometry(arrow);
         b.setPosition(hitPoint);
         b.setRotation(rotationFromZToDirection(normal));
-        double normalLength = calculateVisibleNormalLength(camera, hitPoint);
+        double normalLength = calculateVisibleNormalLength(cameraRef, hitPoint);
         double arrowTotalLength = ARROW_BASE_LENGTH + ARROW_HEAD_LENGTH;
         b.setScale(new Vector3Dd(0.5 * thicknessScale, 0.5 * thicknessScale,
             normalLength / arrowTotalLength));
         b.setMaterial(materialFromColor(color));
-        scene.addBody(b);
+        sceneRef.addBody(b);
     }
 
-    private void addDotBodies(SimpleScene scene, Ray ray, Camera camera,
+    /// BORROW: `sceneRef`, `cameraRef`: valid during the call.
+    private void addDotBodies(SimpleScene sceneRef, Ray ray, Camera cameraRef,
         double rayLength, double normalLength, ColorRgb rayColor) {
         double len = ray.getDirection().length();
         if ( len < VSDK.EPSILON ) {
@@ -432,20 +463,22 @@ public class RayGizmo extends Gizmo {
         }
         Vector3Dd dir = ray.getDirection().multiply(1.0 / len);
         Vector3Dd origin = ray.getOrigin();
+        /// OWN: handed to `setMaterial`.
         SimpleMaterial dotMat = materialFromColor(rayColor);
-        double sphereRadius = (camera == null ? ARROW_BASE_RADIUS : normalLength * 0.05) / 3.0;
+        double sphereRadius = (cameraRef == null ? ARROW_BASE_RADIUS : normalLength * 0.05) / 3.0;
         double sphereScale = sphereRadius / ARROW_BASE_RADIUS;
-        double firstDotOffset = camera == null ? rayLength * 0.25 : 2.5 * sphereRadius;
-        double dotSpacing = camera == null ? rayLength * 0.25 : 3.0 * sphereRadius;
+        double firstDotOffset = cameraRef == null ? rayLength * 0.25 : 2.5 * sphereRadius;
+        double dotSpacing = cameraRef == null ? rayLength * 0.25 : 3.0 * sphereRadius;
         for ( int i = 0; i < 3; i++ ) {
             double dotDistance = rayLength + firstDotOffset + i * dotSpacing;
             Vector3Dd dotPos = origin.add(dir.multiply(dotDistance));
+            /// OWN: handed to `addBody`.
             SimpleBody b = new SimpleBody();
             b.setGeometry(dotSphere);
             b.setPosition(dotPos);
             b.setScale(new Vector3Dd(sphereScale, sphereScale, sphereScale));
             b.setMaterial(dotMat);
-            scene.addBody(b);
+            sceneRef.addBody(b);
         }
     }
 
@@ -454,15 +487,16 @@ public class RayGizmo extends Gizmo {
      * The reference perspective FOV is 60 degrees, so existing callers that
      * use the default camera retain their former world-space thickness.
      */
-    public static double calculateViewThicknessScale(Camera camera) {
-        if ( camera == null ) {
+    /// BORROW: `cameraRef`: valid during the call.
+    public static double calculateViewThicknessScale(Camera cameraRef) {
+        if ( cameraRef == null ) {
             return 1.0;
         }
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            return 1.0 / Math.max(camera.getOrthogonalZoom(), VSDK.EPSILON);
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
+            return 1.0 / Math.max(cameraRef.getOrthogonalZoom(), VSDK.EPSILON);
         }
 
-        double halfFovRadians = Math.toRadians(camera.getFov()) / 2.0;
+        double halfFovRadians = Math.toRadians(cameraRef.getFov()) / 2.0;
         double referenceHalfFovRadians = Math.toRadians(REFERENCE_VERTICAL_FOV_DEGREES) / 2.0;
         return Math.max(Math.tan(halfFovRadians), VSDK.EPSILON)
             / Math.tan(referenceHalfFovRadians);
@@ -474,29 +508,30 @@ public class RayGizmo extends Gizmo {
      * without allowing the former fixed world-space length to overwhelm a
      * zoomed-in view.
      *
-     * @param camera active camera, or {@code null} to retain the legacy length
-     * @param position surface point where the normal starts
+     * @param cameraRef active camera, or {@code null} to retain the legacy length
+     * @param positionRef surface point where the normal starts
      * @return normal-arrow length in world units
      */
-    public static double calculateVisibleNormalLength(Camera camera, Vector3Dd position) {
+    /// BORROW: `cameraRef`, `positionRef`: valid during the call.
+    public static double calculateVisibleNormalLength(Camera cameraRef, Vector3Dd positionRef) {
         double legacyLength = ARROW_BASE_LENGTH + ARROW_HEAD_LENGTH;
-        if ( camera == null || position == null ) {
+        if ( cameraRef == null || positionRef == null ) {
             return legacyLength;
         }
 
-        double viewportHeight = Math.max(camera.getViewportYSize(), 1.0);
+        double viewportHeight = Math.max(cameraRef.getViewportYSize(), 1.0);
         double targetPixels = NORMAL_VIEWPORT_HEIGHT_FRACTION * viewportHeight;
         double worldPerPixel;
 
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
             double worldViewHeight = 2.0 / Math.max(
-                Math.abs(camera.getOrthogonalZoom()), VSDK.EPSILON);
+                Math.abs(cameraRef.getOrthogonalZoom()), VSDK.EPSILON);
             worldPerPixel = worldViewHeight / viewportHeight;
         } else {
-            Vector3Dd toPoint = position.subtract(camera.getPosition());
-            double depth = Math.max(Math.abs(toPoint.dotProduct(camera.getFront())),
-                camera.getNearPlaneDistance());
-            double halfFovRadians = Math.toRadians(camera.getFov()) / 2.0;
+            Vector3Dd toPoint = positionRef.subtract(cameraRef.getPosition());
+            double depth = Math.max(Math.abs(toPoint.dotProduct(cameraRef.getFront())),
+                cameraRef.getNearPlaneDistance());
+            double halfFovRadians = Math.toRadians(cameraRef.getFov()) / 2.0;
             double worldViewHeight = 2.0 * depth * Math.max(
                 Math.tan(halfFovRadians), VSDK.EPSILON);
             worldPerPixel = worldViewHeight / viewportHeight;
@@ -509,16 +544,18 @@ public class RayGizmo extends Gizmo {
      * deliberately tied to the visible normal at the ray origin so an open
      * ray remains readable at every zoom level.
      */
-    public static double calculateMissingRayLength(Camera camera, Vector3Dd origin) {
-        return 2.0 * calculateVisibleNormalLength(camera, origin);
+    /// BORROW: `cameraRef`: valid during the call.
+    public static double calculateMissingRayLength(Camera cameraRef, Vector3Dd origin) {
+        return 2.0 * calculateVisibleNormalLength(cameraRef, origin);
     }
 
     /**
      * Model matrix for the roll indicator, with the same view-normalized
      * radial scale used by {@link #buildScene(Camera)}.
      */
-    public Matrix4x4d getRollIndicatorModelMatrix(Camera camera) {
-        double thicknessScale = calculateViewThicknessScale(camera);
+    /// BORROW: `cameraRef`: valid during the call.
+    public Matrix4x4d getRollIndicatorModelMatrix(Camera cameraRef) {
+        double thicknessScale = calculateViewThicknessScale(cameraRef);
         Matrix4x4d thickness = new Matrix4x4d().scale(
             thicknessScale, thicknessScale, 1.0);
         return body.getTransformationMatrix().multiply(thickness);
@@ -530,8 +567,9 @@ public class RayGizmo extends Gizmo {
      * {@link #getRollIndicatorModelMatrix(Camera)}), turned by the roll
      * angle of the gizmo around the ray direction.
      */
-    public Matrix4x4d getRollIndicatorTransformation(Camera camera) {
-        return getRollIndicatorModelMatrix(camera).multiply(
+    /// BORROW: `cameraRef`: valid during the call.
+    public Matrix4x4d getRollIndicatorTransformation(Camera cameraRef) {
+        return getRollIndicatorModelMatrix(cameraRef).multiply(
             new Matrix4x4d().axisRotation(getRotationAngleInRadians(), 0, 0, 1));
     }
 
@@ -539,6 +577,7 @@ public class RayGizmo extends Gizmo {
      * @return the material of the roll indicator fin: a bright yellow
      */
     public static SimpleMaterial createRollIndicatorMaterial() {
+        /// OWN: returned to the caller.
         SimpleMaterial m = new SimpleMaterial();
         m = m.withAmbient(new ColorRgb(0.3, 0.3, 0.0));
         m = m.withDiffuse(new ColorRgb(1.0, 0.9, 0.0));
@@ -552,6 +591,7 @@ public class RayGizmo extends Gizmo {
      * lit surfaces, without wires, points nor textures
      */
     public static RendererConfiguration createSurfaceQuality() {
+        /// OWN: returned to the caller.
         RendererConfiguration quality = new RendererConfiguration();
         quality.setSurfaces(true);
         quality.setWires(false);
@@ -563,20 +603,23 @@ public class RayGizmo extends Gizmo {
 
     /**
      * @param lights lights of the scene, or null
-     * @param camera camera that views the gizmo
+     * @param cameraRef camera that views the gizmo
      * @return the lights the gizmo is lit with: the ones of the scene, or a
      * white light at the camera if there are none
      */
-    public static List<Light> selectLights(List<Light> lights, Camera camera) {
+    /// BORROW: `cameraRef`: valid during the call.
+    public static List<Light> selectLights(List<Light> lights, Camera cameraRef) {
         if ( lights == null || lights.isEmpty() ) {
             List<Light> headLight = new ArrayList<Light>();
-            headLight.add(new PointLight(camera.getPosition(), new ColorRgb(1, 1, 1)));
+            headLight.add(new PointLight(cameraRef.getPosition(), new ColorRgb(1, 1, 1)));
             return headLight;
         }
         return lights;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static SimpleMaterial materialFromColor(ColorRgb color) {
+        /// OWN: returned to the caller.
         SimpleMaterial m = new SimpleMaterial();
         m = m.withAmbient(new ColorRgb(color.r() * 0.1, color.g() * 0.1, color.b() * 0.1));
         m = m.withDiffuse(color);
@@ -708,12 +751,14 @@ public class RayGizmo extends Gizmo {
         inputGizmo.setValue(4, Math.toDegrees(pitch));
     }
 
-    private static Ray computeReflectedRay(Ray incomingRay, Intersection intersection) {
-        if ( intersection == null ) {
+    /// BORROW: `intersectionRef`: valid during the call.
+    /// OWN (return): new object; the caller holds it.
+    private static Ray computeReflectedRay(Ray incomingRay, Intersection intersectionRef) {
+        if ( intersectionRef == null ) {
             return null;
         }
-        Vector3Dd hitPoint = intersection.getPoint();
-        Vector3Dd normal = intersection.getNormal();
+        Vector3Dd hitPoint = intersectionRef.getPoint();
+        Vector3Dd normal = intersectionRef.getNormal();
         if ( hitPoint == null || normal == null ) {
             return null;
         }

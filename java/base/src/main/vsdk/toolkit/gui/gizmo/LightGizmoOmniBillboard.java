@@ -23,13 +23,14 @@ public final class LightGizmoOmniBillboard {
     world radius of its outermost rays. The gizmo keeps a constant apparent
     size in the viewport, so this depends on the distance to the camera.
     This value is shared by the gizmo drawing and by the picking of lights.
-    @param camera camera that views the gizmo, or null
+    @param cameraRef camera that views the gizmo, or null
     @param position position of the light, in world coordinates
     @param viewportWidth width of the viewport in pixels
     @param viewportHeight height of the viewport in pixels
     @return half the size of the gizmo, in world units
     */
-    public static double calculateWorldHalfSize(Camera camera,
+    /// BORROW: `cameraRef`: valid during the call.
+    public static double calculateWorldHalfSize(Camera cameraRef,
                                                 Vector3Dd position,
                                                 int viewportWidth,
                                                 int viewportHeight)
@@ -37,21 +38,21 @@ public final class LightGizmoOmniBillboard {
         double targetPixels = VIEWPORT_FRACTION
             * Math.min(viewportWidth, viewportHeight);
 
-        if ( camera == null ) {
+        if ( cameraRef == null ) {
             return Math.max(0.05, targetPixels / Math.max(viewportHeight, 1));
         }
 
-        if ( camera.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
-            double worldViewHeight = 2.0 / camera.getOrthogonalZoom();
+        if ( cameraRef.getProjectionMode() == Camera.PROJECTION_MODE_ORTHOGONAL ) {
+            double worldViewHeight = 2.0 / cameraRef.getOrthogonalZoom();
             double worldPerPixel = worldViewHeight / Math.max(viewportHeight, 1);
             return Math.max(1e-5, 0.5 * targetPixels * worldPerPixel);
         }
 
-        Vector3Dd toLight = position.subtract(camera.getPosition());
-        double depth = Math.abs(toLight.dotProduct(camera.getFront()));
-        depth = Math.max(depth, camera.getNearPlaneDistance());
+        Vector3Dd toLight = position.subtract(cameraRef.getPosition());
+        double depth = Math.abs(toLight.dotProduct(cameraRef.getFront()));
+        depth = Math.max(depth, cameraRef.getNearPlaneDistance());
 
-        double fovRadians = Math.toRadians(camera.getFov());
+        double fovRadians = Math.toRadians(cameraRef.getFov());
         double worldViewHeightAtDepth = 2.0 * depth * Math.tan(fovRadians / 2.0);
         double worldPerPixel = worldViewHeightAtDepth / Math.max(viewportHeight, 1);
         return Math.max(1e-5, 0.5 * targetPixels * worldPerPixel);

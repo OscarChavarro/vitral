@@ -40,6 +40,7 @@ which the tie rule does not take twice).
 public class GridTriangleHierarchy extends TriangleAccelerationStructure {
     /** Padded triangle boxes, six values per triangle, kept for `copy` */
     private final ArrayList<Double> triangleBoxes;
+    /// OWN: part of this object; released with it, or in `GridTriangleHierarchy.buildIndex`.
     private GridSpatialIndex index;
 
     public GridTriangleHierarchy()
@@ -107,16 +108,17 @@ public class GridTriangleHierarchy extends TriangleAccelerationStructure {
         buildIndex();
     }
 
+    /// BORROW: `queryWorkspaceRef`: valid during the call.
     @Override
     public boolean firstHit(Ray ray, double[] positions, int[] indexes,
         double[] outT, double[] outU, double[] outV, int[] outTriangle,
-        RayQueryWorkspace queryWorkspace)
+        RayQueryWorkspace queryWorkspaceRef)
     {
         if ( builtTriangleCount <= 0 || index == null ) {
             return false;
         }
-        final GridTraversalWorkspace scratch = queryWorkspace != null ?
-            queryWorkspace.getGrid() : new GridTraversalWorkspace();
+        final GridTraversalWorkspace scratch = queryWorkspaceRef != null ?
+            queryWorkspaceRef.getGrid() : new GridTraversalWorkspace();
         _GridTriangleRayTest test = scratch.getTriangleTest();
         test.reset(ray, positions, indexes);
         // No mailbox: nothing grows with the mesh (see the class comment).
@@ -128,7 +130,7 @@ public class GridTriangleHierarchy extends TriangleAccelerationStructure {
         final SpatialQueryResult result = index.queryWith(ray, 0.0, 1e308,
             SpatialQueryMode.CLOSEST_HIT, test, workspace);
         RaytraceStatistics.recordPrimitiveLevelTraversal(
-            queryWorkspace != null ? queryWorkspace.getStatistics() : null,
+            queryWorkspaceRef != null ? queryWorkspaceRef.getStatistics() : null,
             workspace.getNodeVisits(), workspace.getPrimitiveTests());
         if ( !result.hasHit() ) {
             return false;
@@ -140,6 +142,7 @@ public class GridTriangleHierarchy extends TriangleAccelerationStructure {
         return true;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public TriangleAccelerationStructure copy()
     {

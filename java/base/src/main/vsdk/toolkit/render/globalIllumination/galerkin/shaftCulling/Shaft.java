@@ -42,11 +42,17 @@ public class Shaft {
     private static final int MIN_MAX_DIMENSIONS = 2 * NUMBER_OF_AXES; // Bounds of a box: minimum then maximum corner
     private static final int NONE = -1;
 
-    private final GalerkinFaceTable faces; // Not owned; geometry and bounds of the culled faces
-    private final GalerkinGeometryTable geometries; // Not owned; the nodes culled
+    /// BORROW: table of the state; must outlive this shaft.
+    private final GalerkinFaceTable facesRef; // Not owned; geometry and bounds of the culled faces
+    /// BORROW: table of the state; must outlive this shaft.
+    private final GalerkinGeometryTable geometriesRef; // Not owned; the nodes culled
 
-    private AxisAlignedBoundingBox referenceItem1; // Bounding boxes of the reference items
-    private AxisAlignedBoundingBox referenceItem2;
+    /// BORROW: box of the caller of `constructFromBoundingBoxes`; must live during the culling;
+    /// null for polygons.
+    private AxisAlignedBoundingBox referenceItem1Ref; // Bounding boxes of the reference items
+    /// BORROW: box of the caller of `constructFromBoundingBoxes`; must live during the culling;
+    /// null for polygons.
+    private AxisAlignedBoundingBox referenceItem2Ref;
     private AxisAlignedBoundingBox extentBoundingBox;
     private final ShaftPlane[] planeSet;
     private long numberOfPlanesInSet; // Number of planes in plane-set
@@ -123,11 +129,12 @@ public class Shaft {
     extends further by more than epsilon. These flags mark the culled edges of the
     extent box [HAIN1991]
     */
+    /// BORROW: `hasMinMax1Ref`, `hasMinMax2Ref`: valid during the call.
     private static void computeContributionFlags(
         AxisAlignedBoundingBox box1,
         AxisAlignedBoundingBox box2,
-        boolean[] hasMinMax1,
-        boolean[] hasMinMax2,
+        boolean[] hasMinMax1Ref,
+        boolean[] hasMinMax2Ref,
         double epsilon) {
         final Vector3Dd min1 = box1.getMin();
         final Vector3Dd min2 = box2.getMin();
@@ -135,16 +142,18 @@ public class Shaft {
         final Vector3Dd max2 = box2.getMax();
         for ( int axis = 0; axis < NUMBER_OF_AXES; axis++ ) {
             final int upper = axis + NUMBER_OF_AXES;
-            lowerBoundContribution(min1.component(axis), min2.component(axis), epsilon, hasMinMax1, hasMinMax2, axis);
-            upperBoundContribution(max1.component(axis), max2.component(axis), epsilon, hasMinMax1, hasMinMax2, upper);
+            lowerBoundContribution(min1.component(axis), min2.component(axis), epsilon, hasMinMax1Ref, hasMinMax2Ref, axis);
+            upperBoundContribution(max1.component(axis), max2.component(axis), epsilon, hasMinMax1Ref, hasMinMax2Ref, upper);
         }
     }
 
-    public Shaft(GalerkinFaceTable inFaces, GalerkinGeometryTable inGeometries) {
-        faces = inFaces;
-        geometries = inGeometries;
-        referenceItem1 = null;
-        referenceItem2 = null;
+    /// BORROW: `inFacesRef`: kept in attribute `facesRef` (see its owner).
+    /// BORROW: `inGeometriesRef`: kept in attribute `geometriesRef` (see its owner).
+    public Shaft(GalerkinFaceTable inFacesRef, GalerkinGeometryTable inGeometriesRef) {
+        facesRef = inFacesRef;
+        geometriesRef = inGeometriesRef;
+        referenceItem1Ref = null;
+        referenceItem2Ref = null;
         extentBoundingBox = AxisAlignedBoundingBox.empty();
         planeSet = new ShaftPlane[SHAFT_MAX_PLANES];
         for (int i = 0; i < planeSet.length; i++) {
@@ -184,17 +193,19 @@ public class Shaft {
     /**
     Constructs a shaft for two given bounding boxes.
     */
-    public void constructFromBoundingBoxes(AxisAlignedBoundingBox boundingBox1, AxisAlignedBoundingBox boundingBox2, double epsilon) {
+    /// BORROW: `boundingBox1Ref`: kept in attribute `referenceItem1Ref` (see its owner).
+    /// BORROW: `boundingBox2Ref`: kept in attribute `referenceItem2Ref` (see its owner).
+    public void constructFromBoundingBoxes(AxisAlignedBoundingBox boundingBox1Ref, AxisAlignedBoundingBox boundingBox2Ref, double epsilon) {
         numberOfFacesToOmit = 0;
         numberOfNodesToAvoidOpen = 0;
         cut = false;
 
         // 1. Obtain the bounding boxes for the reference items [HAIN1991]
-        referenceItem1 = boundingBox1;
-        referenceItem2 = boundingBox2;
+        referenceItem1Ref = boundingBox1Ref;
+        referenceItem2Ref = boundingBox2Ref;
         // Midpoints of the reference boxes define a line that is guaranteed to lay within the shaft
-        center1 = boundingBox1.centroid();
-        center2 = boundingBox2.centroid();
+        center1 = boundingBox1Ref.centroid();
+        center2 = boundingBox2Ref.centroid();
 
         // 2. Compute the extent bounding box containing both reference items [HAIN1991]
         boolean[] hasMinMax1 = new boolean[MIN_MAX_DIMENSIONS]; // Representation of culled edges for extent box
@@ -204,8 +215,8 @@ public class Shaft {
             hasMinMax2[i] = false;
         }
 
-        extentBoundingBox = referenceItem1.enclosing(referenceItem2);
-        computeContributionFlags(referenceItem1, referenceItem2, hasMinMax1, hasMinMax2, epsilon);
+        extentBoundingBox = referenceItem1Ref.enclosing(referenceItem2Ref);
+        computeContributionFlags(referenceItem1Ref, referenceItem2Ref, hasMinMax1, hasMinMax2, epsilon);
 
         // 3. Create the plane set between the two reference items' boxes [HAIN1991]
         int localPlaneIndex = 0;
@@ -224,10 +235,10 @@ public class Shaft {
                     continue;
                 }
 
-                double u1 = boundValue(referenceItem1, i);
-                double v1 = boundValue(referenceItem1, j);
-                double u2 = boundValue(referenceItem2, i);
-                double v2 = boundValue(referenceItem2, j);
+                double u1 = boundValue(referenceItem1Ref, i);
+                double v1 = boundValue(referenceItem1Ref, j);
+                double u2 = boundValue(referenceItem2Ref, i);
+                double v2 = boundValue(referenceItem2Ref, j);
 
                 double du;
                 double dv;
@@ -263,13 +274,14 @@ public class Shaft {
     if the polygon is cut by the plane and COPLANAR if the polygon lies on the
     plane within tolerance distance d*epsilon.
     */
-    private static ShaftPlanePosition testPolygonWithRespectToPlane(ShaftPolygon polygon, Vector3Dd normal, double d, double epsilon) {
+    /// BORROW: `polygonRef`, `normalRef`: valid during the call.
+    private static ShaftPlanePosition testPolygonWithRespectToPlane(ShaftPolygon polygonRef, Vector3Dd normalRef, double d, double epsilon) {
         boolean out = false; // out = there are positions on the positive side of the plane
         boolean in = false; // in  = there are positions on the negative side of the plane
 
-        for (int i = 0; i < polygon.getNumberOfVertices(); i++) {
-            double e = normal.dotProduct(polygon.getVertex(i)) + d;
-            double tolerance = Math.abs(d) * epsilon + (epsilon) * polygon.getVertex(i).manhattanLength();
+        for (int i = 0; i < polygonRef.getNumberOfVertices(); i++) {
+            double e = normalRef.dotProduct(polygonRef.getVertex(i)) + d;
+            double tolerance = Math.abs(d) * epsilon + (epsilon) * polygonRef.getVertex(i).manhattanLength();
             out |= (e > tolerance);
             in |= (e < -tolerance);
             if (out && in) {
@@ -287,9 +299,10 @@ public class Shaft {
     Verifies whether the polygon is on the given side of the plane. Returns true if
     so, and false if not.
     */
+    /// BORROW: `polygonRef`, `normalRef`: valid during the call.
     private static boolean verifyPolygonWithRespectToPlane(
-        ShaftPolygon polygon,
-        Vector3Dd normal,
+        ShaftPolygon polygonRef,
+        Vector3Dd normalRef,
         double d,
         ShaftPlanePosition side,
         double epsilon)
@@ -297,9 +310,9 @@ public class Shaft {
         boolean out = false;
         boolean in = false;
 
-        for (int i = 0; i < polygon.getNumberOfVertices(); i++) {
-            double e = normal.dotProduct(polygon.getVertex(i)) + d;
-            double tolerance = Math.abs(d) * epsilon + (epsilon) * polygon.getVertex(i).manhattanLength();
+        for (int i = 0; i < polygonRef.getNumberOfVertices(); i++) {
+            double e = normalRef.dotProduct(polygonRef.getVertex(i)) + d;
+            double tolerance = Math.abs(d) * epsilon + (epsilon) * polygonRef.getVertex(i).manhattanLength();
             out |= e > tolerance;
             if (out && side == ShaftPlanePosition.INSIDE) {
                 return false;
@@ -328,9 +341,10 @@ public class Shaft {
     on the positive side of the plane, INSIDE if on the negative side, and COPLANAR
     if the point is on the plane within tolerance distance d*epsilon.
     */
-    private static ShaftPlanePosition testPointWithRespectToPlane(Vector3Dd p, Vector3Dd normal, double d, double epsilon) {
-        double tolerance = Math.abs(d * epsilon) + (epsilon) * p.manhattanLength();
-        double e = normal.dotProduct(p) + d;
+    /// BORROW: `pRef`, `normalRef`: valid during the call.
+    private static ShaftPlanePosition testPointWithRespectToPlane(Vector3Dd pRef, Vector3Dd normalRef, double d, double epsilon) {
+        double tolerance = Math.abs(d * epsilon) + (epsilon) * pRef.manhattanLength();
+        double e = normalRef.dotProduct(pRef) + d;
         if (e < -tolerance) {
             return ShaftPlanePosition.INSIDE;
         }
@@ -344,36 +358,37 @@ public class Shaft {
     Compare two shaft planes. Returns 0 if they are the same and -1 or +1
     if not. It is assumed that plane normals are normalized.
     */
-    private static int compareShaftPlanes(ShaftPlane plane1, ShaftPlane plane2, double epsilon) {
+    /// BORROW: `plane1Ref`, `plane2Ref`: valid during the call.
+    private static int compareShaftPlanes(ShaftPlane plane1Ref, ShaftPlane plane2Ref, double epsilon) {
         // Compare components of plane normal (normalized vector, so components
         // are in the range [-1, 1]).
-        if (plane1.getNormal()[0] < plane2.getNormal()[0] - epsilon) {
+        if (plane1Ref.getNormal()[0] < plane2Ref.getNormal()[0] - epsilon) {
             return -1;
         }
-        else if (plane1.getNormal()[0] > plane2.getNormal()[0] + epsilon) {
+        else if (plane1Ref.getNormal()[0] > plane2Ref.getNormal()[0] + epsilon) {
             return +1;
         }
 
-        if (plane1.getNormal()[1] < plane2.getNormal()[1] - epsilon) {
+        if (plane1Ref.getNormal()[1] < plane2Ref.getNormal()[1] - epsilon) {
             return -1;
         }
-        else if (plane1.getNormal()[1] > plane2.getNormal()[1] + epsilon) {
+        else if (plane1Ref.getNormal()[1] > plane2Ref.getNormal()[1] + epsilon) {
             return +1;
         }
 
-        if (plane1.getNormal()[2] < plane2.getNormal()[2] - epsilon) {
+        if (plane1Ref.getNormal()[2] < plane2Ref.getNormal()[2] - epsilon) {
             return -1;
         }
-        else if (plane1.getNormal()[2] > plane2.getNormal()[2] + epsilon) {
+        else if (plane1Ref.getNormal()[2] > plane2Ref.getNormal()[2] + epsilon) {
             return +1;
         }
 
         // Compare plane constants
-        double tolerance = Math.abs(Math.max(plane1.getConstantCoefficient(), plane2.getConstantCoefficient()) * epsilon);
-        if (plane1.getConstantCoefficient() < plane2.getConstantCoefficient() - tolerance) {
+        double tolerance = Math.abs(Math.max(plane1Ref.getConstantCoefficient(), plane2Ref.getConstantCoefficient()) * epsilon);
+        if (plane1Ref.getConstantCoefficient() < plane2Ref.getConstantCoefficient() - tolerance) {
             return -1;
         }
-        else if (plane1.getConstantCoefficient() > plane2.getConstantCoefficient() + tolerance) {
+        else if (plane1Ref.getConstantCoefficient() > plane2Ref.getConstantCoefficient() + tolerance) {
             return +1;
         }
         return 0;
@@ -383,9 +398,10 @@ public class Shaft {
     Plane is a reference to one of the shaft planes. Returns true if the plane
     differs from all previous defined planes.
     */
-    private boolean uniqueShaftPlane(ShaftPlane parameterPlane, double epsilon) {
-        for (int i = 0; planeSet[i] != parameterPlane; i++) {
-            if (compareShaftPlanes(planeSet[i], parameterPlane, epsilon) == 0) {
+    /// BORROW: `parameterPlaneRef`: valid during the call.
+    private boolean uniqueShaftPlane(ShaftPlane parameterPlaneRef, double epsilon) {
+        for (int i = 0; planeSet[i] != parameterPlaneRef; i++) {
+            if (compareShaftPlanes(planeSet[i], parameterPlaneRef, epsilon) == 0) {
                 return false;
             }
         }
@@ -395,29 +411,31 @@ public class Shaft {
     /**
     Fills in normal and plane constant
     */
-    private static void fillInPlane(ShaftPlane plane, double nx, double ny, double nz, double d) {
-        plane.getNormal()[0] = nx;
-        plane.getNormal()[1] = ny;
-        plane.getNormal()[2] = nz;
-        plane.setConstantCoefficient(d);
+    /// BORROW: `planeRef`: valid during the call.
+    private static void fillInPlane(ShaftPlane planeRef, double nx, double ny, double nz, double d) {
+        planeRef.getNormal()[0] = nx;
+        planeRef.getNormal()[1] = ny;
+        planeRef.getNormal()[2] = nz;
+        planeRef.setConstantCoefficient(d);
     }
 
     /**
     Construct the planes determining the shaft that use edges of polygon1 and vertices of polygon2.
     */
-    private void constructPolygonToPolygonPlanes(ShaftPolygon polygon1, ShaftPolygon polygon2, double epsilon) {
+    /// BORROW: `polygon1Ref`, `polygon2Ref`: valid during the call.
+    private void constructPolygonToPolygonPlanes(ShaftPolygon polygon1Ref, ShaftPolygon polygon2Ref, double epsilon) {
         Vector3Dd normal = new Vector3Dd();
         int localPlaneIndex = (int)numberOfPlanesInSet;
         int maxPlanesPerEdge;
 
         // Test polygon2 wrt plane of polygon1
-        normal = polygon1.getNormal(); // Convert to double precision equivalent
-        switch (testPolygonWithRespectToPlane(polygon2, normal, polygon1.getPlaneConstant(), epsilon)) {
+        normal = polygon1Ref.getNormal(); // Convert to double precision equivalent
+        switch (testPolygonWithRespectToPlane(polygon2Ref, normal, polygon1Ref.getPlaneConstant(), epsilon)) {
             case INSIDE:
                 // polygon2 is on negative side of plane of polygon1.
                 fillInPlane(
                     planeSet[localPlaneIndex],
-                    polygon1.getNormal().x(), polygon1.getNormal().y(), polygon1.getNormal().z(), polygon1.getPlaneConstant());
+                    polygon1Ref.getNormal().x(), polygon1Ref.getNormal().y(), polygon1Ref.getNormal().z(), polygon1Ref.getPlaneConstant());
                 if (uniqueShaftPlane(planeSet[localPlaneIndex], epsilon)) {
                     localPlaneIndex++;
                 }
@@ -427,7 +445,7 @@ public class Shaft {
                 // polygon2 is on positive side of plane of polygon1; invert normal and constant.
                 fillInPlane(
                     planeSet[localPlaneIndex],
-                    -polygon1.getNormal().x(), -polygon1.getNormal().y(), -polygon1.getNormal().z(), -polygon1.getPlaneConstant());
+                    -polygon1Ref.getNormal().x(), -polygon1Ref.getNormal().y(), -polygon1Ref.getNormal().z(), -polygon1Ref.getPlaneConstant());
                 if (uniqueShaftPlane(planeSet[localPlaneIndex], epsilon)) {
                     localPlaneIndex++;
                 }
@@ -442,31 +460,34 @@ public class Shaft {
                 return;
         }
 
-        for (int i = 0; i < polygon1.getNumberOfVertices(); i++) {
+        for (int i = 0; i < polygon1Ref.getNumberOfVertices(); i++) {
             // For each edge of polygon1
-            Vector3Dd current = polygon1.getVertex(i);
-            Vector3Dd next = polygon1.getVertex((i + 1) % polygon1.getNumberOfVertices());
+            /// BORROW: result of `ShaftPolygon.getVertex`; valid in this method.
+            Vector3Dd currentRef = polygon1Ref.getVertex(i);
+            /// BORROW: result of `ShaftPolygon.getVertex`; valid in this method.
+            Vector3Dd nextRef = polygon1Ref.getVertex((i + 1) % polygon1Ref.getNumberOfVertices());
             int planesFoundForEdge = 0;
 
-            for (int j = 0; j < polygon2.getNumberOfVertices() && planesFoundForEdge < maxPlanesPerEdge; j++) {
+            for (int j = 0; j < polygon2Ref.getNumberOfVertices() && planesFoundForEdge < maxPlanesPerEdge; j++) {
                 // For each vertex of polygon2
-                Vector3Dd other = polygon2.getVertex(j);
+                /// BORROW: result of `ShaftPolygon.getVertex`; valid in this method.
+                Vector3Dd otherRef = polygon2Ref.getVertex(j);
 
                 // Compute normal and plane constant of plane formed by current, next and other
-                normal = other.subtract(next).crossProduct(current.subtract(next));
+                normal = otherRef.subtract(nextRef).crossProduct(currentRef.subtract(nextRef));
                 double localNorm = normal.length();
                 if (localNorm < epsilon) {
                     continue;
                 }
                 // Co-linear vertices, try next vertex on polygon2
                 normal = normal.multiplyByInverse(localNorm, epsilon);
-                double d = -normal.dotProduct(current);
+                double d = -normal.dotProduct(currentRef);
 
                 // Test position of polygon1 with respect to constructed plane.
                 ShaftPlanePosition side =
-                    testPointWithRespectToPlane(polygon1.getVertex((i + 2) % polygon1.getNumberOfVertices()), normal, d, epsilon);
-                for (int k = (i + 3) % polygon1.getNumberOfVertices(); k != i; k = (k + 1) % polygon1.getNumberOfVertices()) {
-                    ShaftPlanePosition nSide = testPointWithRespectToPlane(polygon1.getVertex(k), normal, d, epsilon);
+                    testPointWithRespectToPlane(polygon1Ref.getVertex((i + 2) % polygon1Ref.getNumberOfVertices()), normal, d, epsilon);
+                for (int k = (i + 3) % polygon1Ref.getNumberOfVertices(); k != i; k = (k + 1) % polygon1Ref.getNumberOfVertices()) {
+                    ShaftPlanePosition nSide = testPointWithRespectToPlane(polygon1Ref.getVertex(k), normal, d, epsilon);
                     if (side == ShaftPlanePosition.COPLANAR) {
                         side = nSide;
                     }
@@ -480,7 +501,7 @@ public class Shaft {
                 }
 
                 // Verify whether polygon2 is on the same side of constructed plane.
-                if (verifyPolygonWithRespectToPlane(polygon2, normal, d, side, epsilon)) {
+                if (verifyPolygonWithRespectToPlane(polygon2Ref, normal, d, side, epsilon)) {
                     if (side == ShaftPlanePosition.INSIDE) {
                         // polygon1 and polygon2 are on negative side as it should be
                         fillInPlane(planeSet[localPlaneIndex], normal.x(), normal.y(), normal.z(), d);
@@ -502,14 +523,15 @@ public class Shaft {
     /**
     Constructs a shaft enclosing the two given polygons.
     */
-    public void constructFromPolygonToPolygon(ShaftPolygon polygon1, ShaftPolygon polygon2, double epsilon) {
+    /// BORROW: `polygon1Ref`, `polygon2Ref`: valid during the call.
+    public void constructFromPolygonToPolygon(ShaftPolygon polygon1Ref, ShaftPolygon polygon2Ref, double epsilon) {
         // No reference bounding boxes to test with
-        referenceItem1 = null;
-        referenceItem2 = null;
+        referenceItem1Ref = null;
+        referenceItem2Ref = null;
 
         // Shaft extent: bounding box containing the bounding boxes of the polygons
-        extentBoundingBox = polygon1.getBounds();
-        extentBoundingBox = extentBoundingBox.enclosing(polygon2.getBounds());
+        extentBoundingBox = polygon1Ref.getBounds();
+        extentBoundingBox = extentBoundingBox.enclosing(polygon2Ref.getBounds());
 
         // Nothing (yet) to omit
         facesToOmit[0] = NONE;
@@ -521,52 +543,55 @@ public class Shaft {
         cut = false;
 
         // Center positions of polygons define a line guaranteed to lie inside shaft
-        center1 = polygon1.getVertex(0);
-        for (int i = 1; i < polygon1.getNumberOfVertices(); i++) {
-            center1 = center1.add(polygon1.getVertex(i));
+        center1 = polygon1Ref.getVertex(0);
+        for (int i = 1; i < polygon1Ref.getNumberOfVertices(); i++) {
+            center1 = center1.add(polygon1Ref.getVertex(i));
         }
-        center1 = center1.multiplyByInverse((double)polygon1.getNumberOfVertices(), epsilon);
+        center1 = center1.multiplyByInverse((double)polygon1Ref.getNumberOfVertices(), epsilon);
 
-        center2 = polygon2.getVertex(0);
-        for (int i = 1; i < polygon2.getNumberOfVertices(); i++) {
-            center2 = center2.add(polygon2.getVertex(i));
+        center2 = polygon2Ref.getVertex(0);
+        for (int i = 1; i < polygon2Ref.getNumberOfVertices(); i++) {
+            center2 = center2.add(polygon2Ref.getVertex(i));
         }
-        center2 = center2.multiplyByInverse((double)polygon2.getNumberOfVertices(), epsilon);
+        center2 = center2.multiplyByInverse((double)polygon2Ref.getNumberOfVertices(), epsilon);
 
         // Determine shaft planes
         numberOfPlanesInSet = 0;
-        constructPolygonToPolygonPlanes(polygon1, polygon2, epsilon);
-        constructPolygonToPolygonPlanes(polygon2, polygon1, epsilon);
+        constructPolygonToPolygonPlanes(polygon1Ref, polygon2Ref, epsilon);
+        constructPolygonToPolygonPlanes(polygon2Ref, polygon1Ref, epsilon);
     }
 
     /**
     Tests a bounding volume against the shaft: returns INSIDE if inside shaft,
     OVERLAP if it overlaps, OUTSIDE if it is outside shaft.
     */
-    private ShaftPlanePosition boundingBoxTest(AxisAlignedBoundingBox parameterBoundingBox, double epsilon) {
+    /// BORROW: `parameterBoundingBoxRef`: valid during the call.
+    private ShaftPlanePosition boundingBoxTest(AxisAlignedBoundingBox parameterBoundingBoxRef, double epsilon) {
         // Test against extent box
-        if (parameterBoundingBox.isDisjointFrom(extentBoundingBox)) {
+        if (parameterBoundingBoxRef.isDisjointFrom(extentBoundingBox)) {
             return ShaftPlanePosition.OUTSIDE;
         }
 
         // Test against plane set: if nearest corner is on/outside any shaft plane, object is outside
         for (int i = 0; i < numberOfPlanesInSet; i++) {
-            ShaftPlane localPlane = planeSet[i];
-            if (nearestCornerValue(localPlane, parameterBoundingBox) > -Math.abs(localPlane.getConstantCoefficient() * epsilon)) {
+            /// BORROW: a member; valid in this method.
+            ShaftPlane localPlaneRef = planeSet[i];
+            if (nearestCornerValue(localPlaneRef, parameterBoundingBoxRef) > -Math.abs(localPlaneRef.getConstantCoefficient() * epsilon)) {
                 return ShaftPlanePosition.OUTSIDE;
             }
         }
 
         // Test against reference bounding boxes
-        if ((referenceItem1 != null && !parameterBoundingBox.isDisjointFrom(referenceItem1))
-            || (referenceItem2 != null && !parameterBoundingBox.isDisjointFrom(referenceItem2))) {
+        if ((referenceItem1Ref != null && !parameterBoundingBoxRef.isDisjointFrom(referenceItem1Ref))
+            || (referenceItem2Ref != null && !parameterBoundingBoxRef.isDisjointFrom(referenceItem2Ref))) {
             return ShaftPlanePosition.OVERLAP;
         }
 
         // If farthest corner is outside any shaft plane, it overlaps; otherwise inside
         for (int i = 0; i < numberOfPlanesInSet; i++) {
-            ShaftPlane localPlane = planeSet[i];
-            if (farthestCornerValue(localPlane, parameterBoundingBox) > Math.abs(localPlane.getConstantCoefficient() * epsilon)) {
+            /// BORROW: a member; valid in this method.
+            ShaftPlane localPlaneRef = planeSet[i];
+            if (farthestCornerValue(localPlaneRef, parameterBoundingBoxRef) > Math.abs(localPlaneRef.getConstantCoefficient() * epsilon)) {
                 return ShaftPlanePosition.OVERLAP;
             }
         }
@@ -595,7 +620,7 @@ public class Shaft {
         double[] tMax = shaftFaceTestScratchTMax;
         double[] pTol = shaftFaceTestScratchPTol;
 
-        final PlanarFace face = faces.getFace(faceIndex);
+        final PlanarFace face = facesRef.getFace(faceIndex);
 
         // Start by assuming all vertices are inside all shaft planes
         boolean someOut = false;
@@ -687,7 +712,7 @@ public class Shaft {
         }
 
         // Remaining tests only work if shaft planes alone determine shaft
-        if (referenceItem1 != null || referenceItem2 != null) {
+        if (referenceItem1Ref != null || referenceItem2Ref != null) {
             return ShaftPlanePosition.OVERLAP;
         }
 
@@ -715,7 +740,7 @@ public class Shaft {
         final Ray ray = Ray.fromAffine(center1, center2.subtract(center1));
         double[] dist = shaftFaceTestScratchDistance;
         dist[0] = 1.0 - epsilon;
-        if (GalerkinOccluderTest.faceHit(faces, faceIndex, ray, true, true, epsilon, dist, NO_EXCLUSIONS)) {
+        if (GalerkinOccluderTest.faceHit(facesRef, faceIndex, ray, true, true, epsilon, dist, NO_EXCLUSIONS)) {
             cut = true;
             return ShaftPlanePosition.OVERLAP;
         }
@@ -751,28 +776,30 @@ public class Shaft {
     Checks whether the face is inside, outside or overlapping the shaft. An inside
     or overlapping face is appended to culledFaces
     */
-    private void cullFace(int face, ArrayList<Integer> culledFaces, double epsilon) {
+    /// BORROW: `culledFacesRef`: valid during the call.
+    private void cullFace(int face, ArrayList<Integer> culledFacesRef, double epsilon) {
         if (faceIsOnOmitSet(face)) {
             return;
         }
 
-        ShaftPlanePosition boundingBoxSide = boundingBoxTest(faces.getBounds(face), epsilon);
+        ShaftPlanePosition boundingBoxSide = boundingBoxTest(facesRef.getBounds(face), epsilon);
         // Face bounding box is inside the shaft, or overlaps with it. If it
         // overlaps, do a more expensive, but definitive, test to see whether
         // the face itself is inside, outside or overlapping the shaft
         if (boundingBoxSide != ShaftPlanePosition.OUTSIDE &&
             (boundingBoxSide == ShaftPlanePosition.INSIDE
             || shaftFaceTest(face, epsilon) != ShaftPlanePosition.OUTSIDE)) {
-            culledFaces.add(face);
+            culledFacesRef.add(face);
         }
     }
 
     /**
     Appends the culled faces, when there are some, as a face set
     */
-    private void addFaceSet(ArrayList<Integer> culledFaces, GalerkinCandidateList candidateList, double epsilon) {
+    /// BORROW: `candidateListRef`: valid during the call.
+    private void addFaceSet(ArrayList<Integer> culledFaces, GalerkinCandidateList candidateListRef, double epsilon) {
         if (culledFaces.size() > 0) {
-            candidateList.addFaceSet(culledFaces, GalerkinOccluderTest.faceSetBounds(faces, culledFaces, epsilon));
+            candidateListRef.addFaceSet(culledFaces, GalerkinOccluderTest.faceSetBounds(facesRef, culledFaces, epsilon));
         }
     }
 
@@ -780,18 +807,19 @@ public class Shaft {
     Breaks the node into its components and does shaft culling on the components:
     the children of an aggregate, the faces of a primitive
     */
-    private void shaftCullOpenNode(int node, GalerkinCandidateList candidateList, ShaftCullStrategy strategy, double epsilon) {
-        if (geometries.isAggregate(node)) {
-            for (int i = 0; i < geometries.getNumberOfItems(node) && !cut; i++) {
-                cullNode(geometries.getItem(node, i), candidateList, strategy, epsilon);
+    /// BORROW: `candidateListRef`: valid during the call.
+    private void shaftCullOpenNode(int node, GalerkinCandidateList candidateListRef, ShaftCullStrategy strategy, double epsilon) {
+        if (geometriesRef.isAggregate(node)) {
+            for (int i = 0; i < geometriesRef.getNumberOfItems(node) && !cut; i++) {
+                cullNode(geometriesRef.getItem(node, i), candidateListRef, strategy, epsilon);
             }
         }
         else {
             ArrayList<Integer> culledFaces = new ArrayList<>();
-            for (int i = 0; i < geometries.getNumberOfItems(node) && !cut; i++) {
-                cullFace(geometries.getItem(node, i), culledFaces, epsilon);
+            for (int i = 0; i < geometriesRef.getNumberOfItems(node) && !cut; i++) {
+                cullFace(geometriesRef.getItem(node, i), culledFaces, epsilon);
             }
-            addFaceSet(culledFaces, candidateList, epsilon);
+            addFaceSet(culledFaces, candidateListRef, epsilon);
         }
     }
 
@@ -800,24 +828,25 @@ public class Shaft {
     the shaft, it is kept or broken open depending on the current shaft culling
     strategy. Appends to candidateList the node, or its parts.
     */
-    public void cullNode(int node, GalerkinCandidateList candidateList, ShaftCullStrategy strategy, double epsilon) {
+    /// BORROW: `candidateListRef`: valid during the call.
+    public void cullNode(int node, GalerkinCandidateList candidateListRef, ShaftCullStrategy strategy, double epsilon) {
         // Unbounded nodes always overlap the shaft
-        ShaftPlanePosition side = geometries.isBounded(node) ? boundingBoxTest(geometries.getBounds(node), epsilon) : ShaftPlanePosition.OVERLAP;
+        ShaftPlanePosition side = geometriesRef.isBounded(node) ? boundingBoxTest(geometriesRef.getBounds(node), epsilon) : ShaftPlanePosition.OVERLAP;
         switch (side) {
             case INSIDE:
                 if (strategy == ShaftCullStrategy.ALWAYS_OPEN && !closedNode(node)) {
-                    shaftCullOpenNode(node, candidateList, strategy, epsilon);
+                    shaftCullOpenNode(node, candidateListRef, strategy, epsilon);
                 }
                 else {
-                    candidateList.addNode(node);
+                    candidateListRef.addNode(node);
                 }
                 break;
             case OVERLAP:
                 if (closedNode(node)) {
-                    candidateList.addNode(node);
+                    candidateListRef.addNode(node);
                 }
                 else {
-                    shaftCullOpenNode(node, candidateList, strategy, epsilon);
+                    shaftCullOpenNode(node, candidateListRef, strategy, epsilon);
                 }
                 break;
             default:
@@ -830,23 +859,24 @@ public class Shaft {
     a primitive node that is never closed: kept whole, or broken open into the
     faces inside or overlapping the shaft
     */
+    /// BORROW: `candidateListRef`: valid during the call.
     private void cullFaceSet(
         GalerkinCandidateList world,
         int entry,
-        GalerkinCandidateList candidateList,
+        GalerkinCandidateList candidateListRef,
         ShaftCullStrategy strategy,
         double epsilon)
     {
         final ShaftPlanePosition side = boundingBoxTest(world.getBounds(entry), epsilon);
         if (side == ShaftPlanePosition.INSIDE && strategy != ShaftCullStrategy.ALWAYS_OPEN) {
-            candidateList.addEntryOf(world, entry);
+            candidateListRef.addEntryOf(world, entry);
         }
         else if (side == ShaftPlanePosition.INSIDE || side == ShaftPlanePosition.OVERLAP) {
             ArrayList<Integer> culledFaces = new ArrayList<>();
             for (int i = 0; i < world.getNumberOfFaces(entry) && !cut; i++) {
                 cullFace(world.getFace(entry, i), culledFaces, epsilon);
             }
-            addFaceSet(culledFaces, candidateList, epsilon);
+            addFaceSet(culledFaces, candidateListRef, epsilon);
         }
     }
 
@@ -854,13 +884,14 @@ public class Shaft {
     Appends to candidateList the entries of world that overlap or lie inside the
     shaft
     */
-    public void doCulling(GalerkinCandidateList world, GalerkinCandidateList candidateList, ShaftCullStrategy strategy, double epsilon) {
-        for (int i = 0; world != null && i < world.size() && !cut; i++) {
-            if (world.isFaceSet(i)) {
-                cullFaceSet(world, i, candidateList, strategy, epsilon);
+    /// BORROW: `worldRef`, `candidateListRef`: valid during the call.
+    public void doCulling(GalerkinCandidateList worldRef, GalerkinCandidateList candidateListRef, ShaftCullStrategy strategy, double epsilon) {
+        for (int i = 0; worldRef != null && i < worldRef.size() && !cut; i++) {
+            if (worldRef.isFaceSet(i)) {
+                cullFaceSet(worldRef, i, candidateListRef, strategy, epsilon);
             }
             else {
-                cullNode(world.getNode(i), candidateList, strategy, epsilon);
+                cullNode(worldRef.getNode(i), candidateListRef, strategy, epsilon);
             }
         }
     }

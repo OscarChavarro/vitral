@@ -18,5 +18,6 @@ public interface AudioDecoder
     The whole sound, with its samples in memory. Throws IOException when the
     bytes are wrong.
     */
+    /// OWN (return): new object; the caller holds it.
     PcmSound decode(AudioCompressed audio) throws IOException;
 }

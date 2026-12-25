@@ -164,12 +164,13 @@ public final class RaytraceStatistics {
     /**
     `recordInstanceLevelTraversal` into the counters of a workspace, or into
     the totals when there are none (a temporary workspace).
-    @param counters counters of the calling thread, or null
+    @param countersRef counters of the calling thread, or null
     */
-    public static void recordInstanceLevelTraversal(RaytraceCounters counters,
+    /// BORROW: `countersRef`: valid during the call.
+    public static void recordInstanceLevelTraversal(RaytraceCounters countersRef,
         long nodeVisits, long entryTests) {
-        if (counters != null) {
-            counters.recordInstanceLevelTraversal(nodeVisits, entryTests);
+        if (countersRef != null) {
+            countersRef.recordInstanceLevelTraversal(nodeVisits, entryTests);
         } else {
             recordInstanceLevelTraversal(nodeVisits, entryTests);
         }
@@ -178,12 +179,13 @@ public final class RaytraceStatistics {
     /**
     `recordPrimitiveLevelTraversal` into the counters of a workspace, or into
     the totals when there are none (a temporary workspace).
-    @param counters counters of the calling thread, or null
+    @param countersRef counters of the calling thread, or null
     */
-    public static void recordPrimitiveLevelTraversal(RaytraceCounters counters,
+    /// BORROW: `countersRef`: valid during the call.
+    public static void recordPrimitiveLevelTraversal(RaytraceCounters countersRef,
         long nodeVisits, long primitiveTests) {
-        if (counters != null) {
-            counters.recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
+        if (countersRef != null) {
+            countersRef.recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
         } else {
             recordPrimitiveLevelTraversal(nodeVisits, primitiveTests);
         }

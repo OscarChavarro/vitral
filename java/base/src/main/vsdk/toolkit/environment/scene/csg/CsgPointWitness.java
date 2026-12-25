@@ -7,6 +7,7 @@ Borrowed root-to-leaf path for a single operand proving a point result.
 Reversal records difference orientation, not a certified boundary hit.
 */
 public class CsgPointWitness {
+    /// BORROW: operands of the classified CSG expression, which must outlive this witness.
     private final ArrayList<CsgOperandView> path;
     private boolean reversed;
 
@@ -28,11 +29,13 @@ public class CsgPointWitness {
 
     public void clear() { path.clear(); reversed=false; }
 
-    public boolean prepend(CsgOperandView operand)
+    /// BORROW: `operandRef`: operand of the classified CSG expression, kept in `path`; the
+    /// expression must outlive this witness.
+    public boolean prepend(CsgOperandView operandRef)
     {
-        if (operand == null || !path.add(operand)) return false;
+        if (operandRef == null || !path.add(operandRef)) return false;
         for (int i=path.size()-1;i>0;--i) path.set(i,path.get(i-1));
-        path.set(0,operand);
+        path.set(0,operandRef);
         return true;
     }
 
@@ -41,6 +44,7 @@ public class CsgPointWitness {
     public boolean isReversed() { return reversed; }
     public long getLength() { return path.size(); }
 
+    /// BORROW (return): element of `path`.
     public CsgOperandView getOperand(long index)
     { return index>=0 && index<path.size() ? path.get((int)index) : null; }
 }

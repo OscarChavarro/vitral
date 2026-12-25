@@ -120,6 +120,7 @@ public class AudioCompressed extends Audio
     The sound with its samples in memory. Throws IOException when the decoder
     does not take this format or the bytes are wrong.
     */
+    /// OWN (return): new sound of the decoder; the caller holds it.
     public PcmSound decompress(AudioDecoder decoder) throws IOException
     {
         if ( !decoder.accepts(compressionFormat) ) {

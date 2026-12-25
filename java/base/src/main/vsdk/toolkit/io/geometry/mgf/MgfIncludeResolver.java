@@ -14,6 +14,7 @@ public abstract class MgfIncludeResolver {
     @return the data, to be closed by the caller, or null when it can not
     be had
     */
+    /// OWN (return): new element, or null when it can not be had; the caller holds it.
     public abstract PersistenceElement open(String name);
 
     /**

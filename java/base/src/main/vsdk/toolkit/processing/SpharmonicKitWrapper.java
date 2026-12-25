@@ -9,8 +9,8 @@ public class SpharmonicKitWrapper extends ProcessingElement {
     public static final String LIBRARY_NAME = "spharmonickit";
     public static final String PACKAGE_NAME = "SpharmonicKit27";
 
-    static boolean loaded = false;
-    static boolean loadAttempted = false;
+    private static boolean loaded = false;
+    private static boolean loadAttempted = false;
 
     private static native boolean
     executeSphericalHarmonics(

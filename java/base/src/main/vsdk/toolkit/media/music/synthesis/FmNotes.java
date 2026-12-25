@@ -11,22 +11,25 @@ How a voice sounds is of each synthesizer.
 final class FmNotes extends MidiNotes
 {
     private final FmInstrumentBank bank;
-    private final FmPlayedVoice[] voices;
+    /// BORROW: table of voices of the synthesizer that holds this object, and lives as long as it.
+    private final FmPlayedVoice[] voicesRef;
 
     /**
-    @param inVoices the ones of the synthesizer, which keeps them too
+    @param inVoicesRef the ones of the synthesizer, which keeps them too
     */
-    FmNotes(FmInstrumentBank inBank, FmPlayedVoice[] inVoices)
+    /// BORROW: `inVoicesRef`: table of voices of the synthesizer that holds this object; must
+    /// outlive it.
+    FmNotes(FmInstrumentBank inBank, FmPlayedVoice[] inVoicesRef)
     {
-        super(inVoices.length);
+        super(inVoicesRef.length);
         bank = inBank;
-        voices = inVoices;
+        voicesRef = inVoicesRef;
     }
 
     @Override
     protected PlayedVoice getPlayedVoice(int index)
     {
-        return voices[index];
+        return voicesRef[index];
     }
 
     @Override
@@ -49,7 +52,7 @@ final class FmNotes extends MidiNotes
         if ( place == NO_VOICE ) {
             return;
         }
-        voices[place].start(instrument.getVoice(index), FmSynthesizer.pitchOf(instrument, index, key),
+        voicesRef[place].start(instrument.getVoice(index), FmSynthesizer.pitchOf(instrument, index, key),
             getBend(channel));
         settleVoice(place);
     }

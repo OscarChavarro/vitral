@@ -35,11 +35,14 @@ public class DoomColorMap
     @param palette a palette of DoomColorMaps.COLORS colors (one of PLAYPAL)
     @return a new palette, of the same size
     */
+    /// OWN (return): new object; the caller holds it.
     public RGBColorPalette remap(RGBColorPalette palette)
     {
+        /// OWN: returned to the caller.
         RGBColorPalette remapped = new RGBColorPalette();
         remapped.init(indexes.length);
         for ( int i = 0; i < indexes.length; i++ ) {
+            /// OWN: used only in this method; released at its end.
             ColorRgb color = palette.getColorAt(getIndex(i));
             remapped.setColorAt(i, color.getR(), color.getG(), color.getB());
         }

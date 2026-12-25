@@ -32,8 +32,9 @@ public final class SourcePolygonBuilder {
     private SourcePolygonBuilder() {
     }
 
-    private static double toleranceOf(PatchMesh a, PatchMesh b) {
-        final double size = Math.sqrt(a.getFace().getArea() + b.getFace().getArea());
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    private static double toleranceOf(PatchMesh aRef, PatchMesh bRef) {
+        final double size = Math.sqrt(aRef.getFace().getArea() + bRef.getFace().getArea());
         return RELATIVE_TOLERANCE * size;
     }
 
@@ -41,27 +42,30 @@ public final class SourcePolygonBuilder {
         return a.distance(b) <= tolerance;
     }
 
-    private static boolean mergeable(PatchMesh a, PatchMesh b) {
-        final PlanarFace p = a.getFace();
-        final PlanarFace q = b.getFace();
-        if ( a.getMaterialId() != b.getMaterialId() ) {
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    private static boolean mergeable(PatchMesh aRef, PatchMesh bRef) {
+        /// BORROW: result of `PatchMesh.getFace`; valid in this method.
+        final PlanarFace pRef = aRef.getFace();
+        /// BORROW: result of `PatchMesh.getFace`; valid in this method.
+        final PlanarFace qRef = bRef.getFace();
+        if ( aRef.getMaterialId() != bRef.getMaterialId() ) {
             return false;
         }
-        final double tolerance = toleranceOf(a, b);
-        if ( p.getNormal().dotProduct(q.getNormal()) < 1.0 - COLLINEAR_SINE ) {
+        final double tolerance = toleranceOf(aRef, bRef);
+        if ( pRef.getNormal().dotProduct(qRef.getNormal()) < 1.0 - COLLINEAR_SINE ) {
             return false;
         }
-        for ( int i = 0; i < q.getNumberOfVertices(); i++ ) {
-            final double distance = p.getNormal().dotProduct(q.getPosition(i)) + p.getPlaneConstant();
+        for ( int i = 0; i < qRef.getNumberOfVertices(); i++ ) {
+            final double distance = pRef.getNormal().dotProduct(qRef.getPosition(i)) + pRef.getPlaneConstant();
             if ( Math.abs(distance) > tolerance ) {
                 return false;
             }
         }
         // A shared edge: two consecutive vertices of p on two vertices of q
         int shared = 0;
-        for ( int i = 0; i < p.getNumberOfVertices(); i++ ) {
-            for ( int j = 0; j < q.getNumberOfVertices(); j++ ) {
-                if ( samePoint(p.getPosition(i), q.getPosition(j), tolerance) ) {
+        for ( int i = 0; i < pRef.getNumberOfVertices(); i++ ) {
+            for ( int j = 0; j < qRef.getNumberOfVertices(); j++ ) {
+                if ( samePoint(pRef.getPosition(i), qRef.getPosition(j), tolerance) ) {
                     shared++;
                 }
             }
@@ -72,16 +76,19 @@ public final class SourcePolygonBuilder {
     /**
     Same material and a shared vertex
     */
-    private static boolean touching(PatchMesh a, PatchMesh b) {
-        final PlanarFace p = a.getFace();
-        final PlanarFace q = b.getFace();
-        if ( a.getMaterialId() != b.getMaterialId() ) {
+    /// BORROW: `aRef`, `bRef`: valid during the call.
+    private static boolean touching(PatchMesh aRef, PatchMesh bRef) {
+        /// BORROW: result of `PatchMesh.getFace`; valid in this method.
+        final PlanarFace pRef = aRef.getFace();
+        /// BORROW: result of `PatchMesh.getFace`; valid in this method.
+        final PlanarFace qRef = bRef.getFace();
+        if ( aRef.getMaterialId() != bRef.getMaterialId() ) {
             return false;
         }
-        final double tolerance = toleranceOf(a, b);
-        for ( int i = 0; i < p.getNumberOfVertices(); i++ ) {
-            for ( int j = 0; j < q.getNumberOfVertices(); j++ ) {
-                if ( samePoint(p.getPosition(i), q.getPosition(j), tolerance) ) {
+        final double tolerance = toleranceOf(aRef, bRef);
+        for ( int i = 0; i < pRef.getNumberOfVertices(); i++ ) {
+            for ( int j = 0; j < qRef.getNumberOfVertices(); j++ ) {
+                if ( samePoint(pRef.getPosition(i), qRef.getPosition(j), tolerance) ) {
                     return true;
                 }
             }
@@ -89,27 +96,30 @@ public final class SourcePolygonBuilder {
         return false;
     }
 
-    private static int findRoot(int[] parent, int i) {
-        while ( parent[i] != i ) {
-            parent[i] = parent[parent[i]];
-            i = parent[i];
+    /// BORROW: `parentRef`: valid during the call.
+    private static int findRoot(int[] parentRef, int i) {
+        while ( parentRef[i] != i ) {
+            parentRef[i] = parentRef[parentRef[i]];
+            i = parentRef[i];
         }
         return i;
     }
 
+    /// BORROW: `verticesRef`, `loopStartsRef`: valid during the call.
     private static boolean buildBoundary(
         ArrayList<PatchMesh> members,
-        ArrayList<Vector3Dd> vertices,
-        ArrayList<Integer> loopStarts) {
+        ArrayList<Vector3Dd> verticesRef,
+        ArrayList<Integer> loopStartsRef) {
         final double tolerance = toleranceOf(members.get(0), members.get(0));
         final ArrayList<Vector3Dd> edgeStart = new ArrayList<>();
         final ArrayList<Vector3Dd> edgeEnd = new ArrayList<>();
         for ( int m = 0; m < members.size(); m++ ) {
-            final PlanarFace patch = members.get(m).getFace();
-            final int n = patch.getNumberOfVertices();
+            /// BORROW: element of `members`; valid in this method.
+            final PlanarFace patchRef = members.get(m).getFace();
+            final int n = patchRef.getNumberOfVertices();
             for ( int i = 0; i < n; i++ ) {
-                edgeStart.add(patch.getPosition(i));
-                edgeEnd.add(patch.getPosition((i + 1) % n));
+                edgeStart.add(patchRef.getPosition(i));
+                edgeEnd.add(patchRef.getPosition((i + 1) % n));
             }
         }
         final int numberOfEdges = edgeStart.size();
@@ -152,7 +162,7 @@ public final class SourcePolygonBuilder {
             }
             // Without the collinear vertices
             final int n = loop.size();
-            final int start = vertices.size();
+            final int start = verticesRef.size();
             for ( int i = 0; i < n; i++ ) {
                 final Vector3Dd previous = loop.get((i + n - 1) % n);
                 final Vector3Dd vertex = loop.get(i);
@@ -160,34 +170,36 @@ public final class SourcePolygonBuilder {
                 final Vector3Dd in = vertex.subtract(previous);
                 final Vector3Dd out = next.subtract(vertex);
                 if ( in.crossProduct(out).length() > COLLINEAR_SINE * in.length() * out.length() ) {
-                    vertices.add(vertex);
+                    verticesRef.add(vertex);
                 }
             }
-            if ( vertices.size() - start < 3 ) {
+            if ( verticesRef.size() - start < 3 ) {
                 return false;
             }
-            loopStarts.add(start);
+            loopStartsRef.add(start);
         }
-        return loopStarts.size() > 0;
+        return loopStartsRef.size() > 0;
     }
 
+    /// BORROW: `sourcesRef`: valid during the call.
     private static void addPolygon(
         ArrayList<PatchMesh> members,
         int level,
-        ArrayList<SourcePolygon> sources) {
+        ArrayList<SourcePolygon> sourcesRef) {
         final ArrayList<Vector3Dd> vertices = new ArrayList<>();
         final ArrayList<Integer> loopStarts = new ArrayList<>();
         final ArrayList<Integer> memberIndices = new ArrayList<>();
         for ( int m = 0; m < members.size(); m++ ) {
             memberIndices.add(members.get(m).getIndex());
         }
-        final PlanarFace first = members.get(0).getFace();
+        /// BORROW: element of `members`; valid in this method.
+        final PlanarFace firstRef = members.get(0).getFace();
         if ( !buildBoundary(members, vertices, loopStarts) ) {
             if ( members.size() > 1 ) {
                 for ( int m = 0; m < members.size(); m++ ) {
                     final ArrayList<PatchMesh> single = new ArrayList<>();
                     single.add(members.get(m));
-                    addPolygon(single, level, sources);
+                    addPolygon(single, level, sourcesRef);
                 }
                 return;
             }
@@ -195,13 +207,13 @@ public final class SourcePolygonBuilder {
             vertices.clear();
             loopStarts.clear();
             loopStarts.add(0);
-            for ( int i = 0; i < first.getNumberOfVertices(); i++ ) {
-                vertices.add(first.getPosition(i));
+            for ( int i = 0; i < firstRef.getNumberOfVertices(); i++ ) {
+                vertices.add(firstRef.getPosition(i));
             }
         }
-        final int index = sources.size();
-        sources.add(new SourcePolygon(
-            index, level, first.getNormal(), first.getPlaneConstant(), vertices, loopStarts, memberIndices));
+        final int index = sourcesRef.size();
+        sourcesRef.add(new SourcePolygon(
+            index, level, firstRef.getNormal(), firstRef.getPlaneConstant(), vertices, loopStarts, memberIndices));
         for ( int m = 0; m < members.size(); m++ ) {
             members.get(m).setSourcePolygonIndex(index);
         }
@@ -211,15 +223,16 @@ public final class SourcePolygonBuilder {
     Builds the source polygons of levels 1 to maximumLevel from the source
     level of every mesh, and gives every member mesh the index of its polygon
     */
+    /// BORROW: `meshesRef`, `sourcesRef`: valid during the call.
     public static void build(
-        ArrayList<PatchMesh> meshes,
+        ArrayList<PatchMesh> meshesRef,
         int maximumLevel,
-        ArrayList<SourcePolygon> sources) {
+        ArrayList<SourcePolygon> sourcesRef) {
         for ( int level = 1; level <= maximumLevel; level++ ) {
             final ArrayList<PatchMesh> candidates = new ArrayList<>();
-            for ( int i = 0; i < meshes.size(); i++ ) {
-                if ( meshes.get(i).getSourceLevel() == level ) {
-                    candidates.add(meshes.get(i));
+            for ( int i = 0; i < meshesRef.size(); i++ ) {
+                if ( meshesRef.get(i).getSourceLevel() == level ) {
+                    candidates.add(meshesRef.get(i));
                 }
             }
             final int n = candidates.size();
@@ -274,7 +287,7 @@ public final class SourcePolygonBuilder {
                         members.add(candidates.get(j));
                     }
                 }
-                addPolygon(members, level, sources);
+                addPolygon(members, level, sourcesRef);
             }
         }
     }

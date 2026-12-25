@@ -126,6 +126,7 @@ public final class MicroFacetedMaterial extends SimpleMaterial
         geometryModel = config.geometryModel;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Material copy()
     {

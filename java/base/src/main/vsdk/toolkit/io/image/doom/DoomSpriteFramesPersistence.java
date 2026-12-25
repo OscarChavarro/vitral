@@ -24,6 +24,7 @@ public final class DoomSpriteFramesPersistence
     /**
     The frames of the sprites of the names (4 letters each: PISG)
     */
+    /// OWN (return): new object; the caller holds it.
     public static DoomSpriteFrames importSpriteFrames(PersistenceElement wad, WadDirectory directory,
                                                       ArrayList<String> sprites) throws IOException
     {

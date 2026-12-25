@@ -55,17 +55,23 @@ public class CameraControlGizmo2DPainter
     private static final int BASE_LABEL_FONT_SIZE = 9;
     private static final double MIN_LABEL_VISIBILITY = 0.3;
 
-    private CameraControlGizmo cachedGizmo;
+    /// BORROW: gizmo of the last `paint`, kept only to compare the reference.
+    private CameraControlGizmo cachedGizmoRef;
     /// Bodies with the boundary representations of the parts of the gizmo
+    /// OWN: the elements belong to this object; released with it.
     private final List<SimpleBody> brepParts;
     private Matrix4x4d cachedRotation;
     private int cachedSize;
+    /// OWN: part of this object; released with it, or in
+    /// `CameraControlGizmo2DPainter.updateHiddenLines`.
     private Calligraphic2DBuffer contourLines;
+    /// OWN: part of this object; released with it, or in
+    /// `CameraControlGizmo2DPainter.updateHiddenLines`.
     private Calligraphic2DBuffer visibleLines;
 
     public CameraControlGizmo2DPainter()
     {
-        cachedGizmo = null;
+        cachedGizmoRef = null;
         brepParts = new ArrayList<SimpleBody>();
         cachedRotation = null;
         cachedSize = -1;
@@ -75,96 +81,104 @@ public class CameraControlGizmo2DPainter
 
     /**
     Adds the primitives that present the gizmo, in pixels of its viewport.
-    @param list list receiving the primitives
-    @param gizmo gizmo to present, already placed (see
+    @param listRef list receiving the primitives
+    @param gizmoRef gizmo to present, already placed (see
     `CameraControlGizmo.placeInViewport`) and with its HUD camera updated
-    @param scaler scaler of the viewport set (sizes of lines and labels), or
+    @param scalerRef scaler of the viewport set (sizes of lines and labels), or
     null for base sizes
     */
-    public void paint(Gizmo2DDrawList list, CameraControlGizmo gizmo,
-                      ViewportElementScaler scaler)
+    /// BORROW: `listRef`, `scalerRef`: valid during the call.
+    /// BORROW: `gizmoRef`: kept in attribute `cachedGizmoRef` (see its owner).
+    public void paint(Gizmo2DDrawList listRef, CameraControlGizmo gizmoRef,
+                      ViewportElementScaler scalerRef)
     {
-        if ( !gizmo.isVisible() ) {
+        if ( !gizmoRef.isVisible() ) {
             return;
         }
-        prepareBreps(gizmo);
-        updateHiddenLines(gizmo);
+        prepareBreps(gizmoRef);
+        updateHiddenLines(gizmoRef);
 
-        Camera hud = gizmo.getHudCamera();
-        Matrix4x4d projection = hud.calculateProjectionMatrix();
-        Vector3Dd viewDirection = hud.getFront();
-        double opacity = gizmo.getOpacity();
+        /// BORROW: result of `CameraControlGizmo.getHudCamera`; valid in this method.
+        Camera hudRef = gizmoRef.getHudCamera();
+        Matrix4x4d projection = hudRef.calculateProjectionMatrix();
+        Vector3Dd viewDirection = hudRef.getFront();
+        double opacity = gizmoRef.getOpacity();
 
         //- Faces, depth sorted ------------------------------------------
         for ( int r = 0; r < CameraControlGizmo.NUMBER_OF_PARTS; r++ ) {
-            ColorRgb color = gizmo.getPartColor(r);
+            ColorRgb color = gizmoRef.getPartColor(r);
             if ( r == CameraControlGizmo.COMPASS_REGION ) {
-                addCompassFaces(list, gizmo, projection, viewDirection, color,
+                addCompassFaces(listRef, gizmoRef, projection, viewDirection, color,
                     opacity);
             }
             else {
-                addBrepFaces(list, gizmo, brepParts.get(r), projection,
+                addBrepFaces(listRef, gizmoRef, brepParts.get(r), projection,
                     viewDirection, color, opacity);
             }
         }
 
         //- Visible lines from the hidden line removal --------------------
-        double lineWidth = scaler != null ? scaler.scaleLength(1.0) : 1.0;
-        ColorRgb lineColor = gizmo.getLineColor();
-        addLines(list, gizmo, visibleLines, lineColor, lineWidth);
-        addLines(list, gizmo, contourLines, lineColor, 1.5 * lineWidth);
+        double lineWidth = scalerRef != null ? scalerRef.scaleLength(1.0) : 1.0;
+        ColorRgb lineColor = gizmoRef.getLineColor();
+        addLines(listRef, gizmoRef, visibleLines, lineColor, lineWidth);
+        addLines(listRef, gizmoRef, contourLines, lineColor, 1.5 * lineWidth);
 
-        paintLabels(list, gizmo, scaler);
+        paintLabels(listRef, gizmoRef, scalerRef);
     }
 
     /**
     Adds only the labels of the faces that are seen enough (see
     `CameraControlGizmo.faceVisibility`), centered at their faces, for the
     presentations that draw the gizmo in 3D.
-    @param list list receiving the labels
-    @param gizmo gizmo to present, already placed (see
+    @param listRef list receiving the labels
+    @param gizmoRef gizmo to present, already placed (see
     `CameraControlGizmo.placeInViewport`) and with its HUD camera updated
-    @param scaler scaler of the viewport set (size of the labels), or null
+    @param scalerRef scaler of the viewport set (size of the labels), or null
     for the base size
     */
-    public static void paintLabels(Gizmo2DDrawList list, CameraControlGizmo gizmo,
-                                   ViewportElementScaler scaler)
+    /// BORROW: `listRef`, `gizmoRef`, `scalerRef`: valid during the call.
+    public static void paintLabels(Gizmo2DDrawList listRef, CameraControlGizmo gizmoRef,
+                                   ViewportElementScaler scalerRef)
     {
-        if ( list == null || gizmo == null || !gizmo.isVisible() ) {
+        if ( listRef == null || gizmoRef == null || !gizmoRef.isVisible() ) {
             return;
         }
-        int fontSize = scaler != null ? scaler.scaleSize(BASE_LABEL_FONT_SIZE) :
+        int fontSize = scalerRef != null ? scalerRef.scaleSize(BASE_LABEL_FONT_SIZE) :
             BASE_LABEL_FONT_SIZE;
-        for ( int face : gizmo.getFaceRegions() ) {
-            if ( gizmo.faceVisibility(face) < MIN_LABEL_VISIBILITY ) {
+        for ( int face : gizmoRef.getFaceRegions() ) {
+            if ( gizmoRef.faceVisibility(face) < MIN_LABEL_VISIBILITY ) {
                 continue;
             }
-            double[] p = gizmo.projectToViewport(gizmo.getFaceLabelPosition(face));
-            list.addOverlayLabel(p[0], p[1], gizmo.getFaceLabel(face),
-                gizmo.getLabelColor(), fontSize, Gizmo2DDrawList.Alignment.CENTER);
+            double[] p = gizmoRef.projectToViewport(gizmoRef.getFaceLabelPosition(face));
+            listRef.addOverlayLabel(p[0], p[1], gizmoRef.getFaceLabel(face),
+                gizmoRef.getLabelColor(), fontSize, Gizmo2DDrawList.Alignment.CENTER);
         }
     }
 
     //= Caches ============================================================
 
-    private void prepareBreps(CameraControlGizmo gizmo)
+    /// BORROW: `gizmoRef`: kept in attribute `cachedGizmoRef` (see its owner).
+    private void prepareBreps(CameraControlGizmo gizmoRef)
     {
-        if ( cachedGizmo == gizmo ) {
+        if ( cachedGizmoRef == gizmoRef ) {
             return;
         }
-        cachedGizmo = gizmo;
+        cachedGizmoRef = gizmoRef;
         cachedRotation = null;
         brepParts.clear();
         for ( int p = 0; p < CameraControlGizmo.NUMBER_OF_PARTS; p++ ) {
-            SimpleBody part = gizmo.getParts().get(p);
-            PolyhedralBoundedSolid brep = gizmo.exportPartToPolyhedralBoundedSolid(p);
+            /// BORROW: element of a list; valid in this method.
+            SimpleBody partRef = gizmoRef.getParts().get(p);
+            /// OWN: new solid; ownership passes to the new body, which holds it.
+            PolyhedralBoundedSolid brep = gizmoRef.exportPartToPolyhedralBoundedSolid(p);
+            /// OWN: handed to list `brepParts`.
             SimpleBody body = new SimpleBody();
             body.setGeometry(brep);
-            body.setPosition(part.getPosition());
+            body.setPosition(partRef.getPosition());
             body.setRotation(new Matrix4x4d());
             body.setRotationInverse(new Matrix4x4d());
             body.setScale(new Vector3Dd(1, 1, 1));
-            body.setMaterial(part.getMaterial());
+            body.setMaterial(partRef.getMaterial());
             brepParts.add(body);
         }
     }
@@ -172,39 +186,42 @@ public class CameraControlGizmo2DPainter
     /**
     [APPE1967] over the parts, only when the orientation or size changed.
     */
-    private void updateHiddenLines(CameraControlGizmo gizmo)
+    /// BORROW: `gizmoRef`: valid during the call.
+    private void updateHiddenLines(CameraControlGizmo gizmoRef)
     {
-        Camera hud = gizmo.getHudCamera();
-        Matrix4x4d rotation = hud.getRotation();
+        /// BORROW: result of `CameraControlGizmo.getHudCamera`; valid in this method.
+        Camera hudRef = gizmoRef.getHudCamera();
+        Matrix4x4d rotation = hudRef.getRotation();
 
-        if ( cachedRotation != null && cachedSize == gizmo.getSizeInPixels() &&
+        if ( cachedRotation != null && cachedSize == gizmoRef.getSizeInPixels() &&
              cachedRotation.epsilonEquals(rotation, 1e-9) ) {
             return;
         }
         cachedRotation = rotation;
-        cachedSize = gizmo.getSizeInPixels();
+        cachedSize = gizmoRef.getSizeInPixels();
         contourLines = new Calligraphic2DBuffer();
         visibleLines = new Calligraphic2DBuffer();
         Calligraphic2DBuffer hiddenLines = new Calligraphic2DBuffer();
 
-        HiddenLineRenderer.executeAppelAlgorithm(brepParts, hud, contourLines,
+        HiddenLineRenderer.executeAppelAlgorithm(brepParts, hudRef, contourLines,
             visibleLines, hiddenLines);
     }
 
     //= Primitives ========================================================
 
-    private static void addLines(Gizmo2DDrawList list, CameraControlGizmo gizmo,
-        Calligraphic2DBuffer lines, ColorRgb color, double width)
+    /// BORROW: `listRef`, `gizmoRef`, `linesRef`: valid during the call.
+    private static void addLines(Gizmo2DDrawList listRef, CameraControlGizmo gizmoRef,
+        Calligraphic2DBuffer linesRef, ColorRgb color, double width)
     {
-        double size = gizmo.getSizeInPixels();
+        double size = gizmoRef.getSizeInPixels();
 
-        for ( int i = 0; i < lines.getNumLines(); i++ ) {
-            Vector3Dd[] line = lines.get2DLine(i);
-            list.addOverlayLine(
-                gizmo.getHudX() + (line[0].x() + 1.0) / 2.0 * size,
-                gizmo.getHudY() + (1.0 - line[0].y()) / 2.0 * size,
-                gizmo.getHudX() + (line[1].x() + 1.0) / 2.0 * size,
-                gizmo.getHudY() + (1.0 - line[1].y()) / 2.0 * size,
+        for ( int i = 0; i < linesRef.getNumLines(); i++ ) {
+            Vector3Dd[] line = linesRef.get2DLine(i);
+            listRef.addOverlayLine(
+                gizmoRef.getHudX() + (line[0].x() + 1.0) / 2.0 * size,
+                gizmoRef.getHudY() + (1.0 - line[0].y()) / 2.0 * size,
+                gizmoRef.getHudX() + (line[1].x() + 1.0) / 2.0 * size,
+                gizmoRef.getHudY() + (1.0 - line[1].y()) / 2.0 * size,
                 color, width);
         }
     }
@@ -222,7 +239,8 @@ public class CameraControlGizmo2DPainter
     /**
     Adds the polygon of a face if it faces the viewer.
     */
-    private static void addPolygon(Gizmo2DDrawList list, CameraControlGizmo gizmo,
+    /// BORROW: `listRef`, `gizmoRef`: valid during the call.
+    private static void addPolygon(Gizmo2DDrawList listRef, CameraControlGizmo gizmoRef,
         Matrix4x4d projection, Vector3Dd viewDirection, Vector3Dd[] vertices,
         Vector3Dd normal, ColorRgb color, double opacity)
     {
@@ -233,41 +251,48 @@ public class CameraControlGizmo2DPainter
         double[] x = new double[n];
         double[] y = new double[n];
         double depth = 0;
-        double size = gizmo.getSizeInPixels();
+        double size = gizmoRef.getSizeInPixels();
 
         for ( int i = 0; i < n; i++ ) {
             Vector4Dd ndc = projection.multiply(new Vector4Dd(vertices[i])).dividedByW();
-            x[i] = gizmo.getHudX() + (ndc.x() + 1.0) / 2.0 * size;
-            y[i] = gizmo.getHudY() + (1.0 - ndc.y()) / 2.0 * size;
+            x[i] = gizmoRef.getHudX() + (ndc.x() + 1.0) / 2.0 * size;
+            y[i] = gizmoRef.getHudY() + (1.0 - ndc.y()) / 2.0 * size;
             depth += ndc.z();
         }
-        list.addPolygon(x, y, depth / n, color.multiply(lambert(normal, viewDirection)),
+        listRef.addPolygon(x, y, depth / n, color.multiply(lambert(normal, viewDirection)),
             opacity);
     }
 
-    private static void addBrepFaces(Gizmo2DDrawList list, CameraControlGizmo gizmo,
-        SimpleBody body, Matrix4x4d projection, Vector3Dd viewDirection,
+    /// BORROW: `listRef`, `gizmoRef`, `bodyRef`: valid during the call.
+    private static void addBrepFaces(Gizmo2DDrawList listRef, CameraControlGizmo gizmoRef,
+        SimpleBody bodyRef, Matrix4x4d projection, Vector3Dd viewDirection,
         ColorRgb color, double opacity)
     {
-        PolyhedralBoundedSolid solid = (PolyhedralBoundedSolid)body.getGeometry();
-        Vector3Dd offset = body.getPosition();
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+        PolyhedralBoundedSolid solidRef = (PolyhedralBoundedSolid)bodyRef.getGeometry();
+        Vector3Dd offset = bodyRef.getPosition();
 
-        for ( int i = 0; i < solid.getPolygonsList().size(); i++ ) {
-            _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(i);
-            if ( face.getBoundariesList().size() != 1 ) {
+        for ( int i = 0; i < solidRef.getPolygonsList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(i);
+            if ( faceRef.getBoundariesList().size() != 1 ) {
                 continue;
             }
             ArrayList<Vector3Dd> points = new ArrayList<Vector3Dd>();
-            _PolyhedralBoundedSolidHalfEdge start =
-                face.getBoundariesList().get(0).getBoundaryStartHalfEdge();
-            _PolyhedralBoundedSolidHalfEdge he = start;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in
+            /// this method.
+            _PolyhedralBoundedSolidHalfEdge startRef =
+                faceRef.getBoundariesList().get(0).getBoundaryStartHalfEdge();
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+            /// method.
+            _PolyhedralBoundedSolidHalfEdge heRef = startRef;
             do {
-                points.add(he.getStartingVertex().getPosition().add(offset));
-                he = he.next();
-            } while ( he != start );
-            addPolygon(list, gizmo, projection, viewDirection,
+                points.add(heRef.getStartingVertex().getPosition().add(offset));
+                heRef = heRef.next();
+            } while ( heRef != startRef );
+            addPolygon(listRef, gizmoRef, projection, viewDirection,
                 points.toArray(new Vector3Dd[0]),
-                face.getContainingPlane().getNormal(), color, opacity);
+                faceRef.getContainingPlane().getNormal(), color, opacity);
         }
     }
 
@@ -275,16 +300,19 @@ public class CameraControlGizmo2DPainter
     The compass is filled with quads computed from its parameters, as its
     caps (annuli) are not simple polygons.
     */
-    private static void addCompassFaces(Gizmo2DDrawList list,
-        CameraControlGizmo gizmo, Matrix4x4d projection, Vector3Dd viewDirection,
+    /// BORROW: `listRef`, `gizmoRef`: valid during the call.
+    private static void addCompassFaces(Gizmo2DDrawList listRef,
+        CameraControlGizmo gizmoRef, Matrix4x4d projection, Vector3Dd viewDirection,
         ColorRgb color, double opacity)
     {
-        SimpleBody part = gizmo.getParts().get(CameraControlGizmo.COMPASS_REGION);
-        Tube tube = (Tube)part.getGeometry();
-        double ri = tube.getInternalRadius();
-        double re = tube.getExternalRadius();
-        double z0 = part.getPosition().z();
-        double z1 = z0 + tube.getHeight();
+        /// BORROW: element of a list; valid in this method.
+        SimpleBody partRef = gizmoRef.getParts().get(CameraControlGizmo.COMPASS_REGION);
+        /// BORROW: result of `SceneSolid.getGeometry`; valid in this method.
+        Tube tubeRef = (Tube)partRef.getGeometry();
+        double ri = tubeRef.getInternalRadius();
+        double re = tubeRef.getExternalRadius();
+        double z0 = partRef.getPosition().z();
+        double z1 = z0 + tubeRef.getHeight();
 
         for ( int i = 0; i < COMPASS_SLICES; i++ ) {
             double a0 = 2 * Math.PI * i / COMPASS_SLICES;
@@ -294,20 +322,20 @@ public class CameraControlGizmo2DPainter
             double cm = Math.cos((a0 + a1) / 2), sm = Math.sin((a0 + a1) / 2);
 
             // Caps
-            addPolygon(list, gizmo, projection, viewDirection, new Vector3Dd[] {
+            addPolygon(listRef, gizmoRef, projection, viewDirection, new Vector3Dd[] {
                 new Vector3Dd(ri * c0, ri * s0, z1), new Vector3Dd(re * c0, re * s0, z1),
                 new Vector3Dd(re * c1, re * s1, z1), new Vector3Dd(ri * c1, ri * s1, z1)},
                 new Vector3Dd(0, 0, 1), color, opacity);
-            addPolygon(list, gizmo, projection, viewDirection, new Vector3Dd[] {
+            addPolygon(listRef, gizmoRef, projection, viewDirection, new Vector3Dd[] {
                 new Vector3Dd(ri * c0, ri * s0, z0), new Vector3Dd(ri * c1, ri * s1, z0),
                 new Vector3Dd(re * c1, re * s1, z0), new Vector3Dd(re * c0, re * s0, z0)},
                 new Vector3Dd(0, 0, -1), color, opacity);
             // Walls
-            addPolygon(list, gizmo, projection, viewDirection, new Vector3Dd[] {
+            addPolygon(listRef, gizmoRef, projection, viewDirection, new Vector3Dd[] {
                 new Vector3Dd(re * c0, re * s0, z0), new Vector3Dd(re * c1, re * s1, z0),
                 new Vector3Dd(re * c1, re * s1, z1), new Vector3Dd(re * c0, re * s0, z1)},
                 new Vector3Dd(cm, sm, 0), color, opacity);
-            addPolygon(list, gizmo, projection, viewDirection, new Vector3Dd[] {
+            addPolygon(listRef, gizmoRef, projection, viewDirection, new Vector3Dd[] {
                 new Vector3Dd(ri * c1, ri * s1, z0), new Vector3Dd(ri * c0, ri * s0, z0),
                 new Vector3Dd(ri * c0, ri * s0, z1), new Vector3Dd(ri * c1, ri * s1, z1)},
                 new Vector3Dd(-cm, -sm, 0), color, opacity);

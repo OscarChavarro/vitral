@@ -138,19 +138,19 @@ public class AndroidGLES20TriangleMeshRenderer extends AndroidGLES20Renderer {
             mesh.getVertexAt(trianglesArray[(3*triangle_index)+i], v);
             
             // glVertex3d(x, y, z)
-            floatBufferedArray.put((float)v.position.x);
-            floatBufferedArray.put((float)v.position.y);
-            floatBufferedArray.put((float)v.position.z);
+            floatBufferedArray.put((float)v.getPosition().x());
+            floatBufferedArray.put((float)v.getPosition().y());
+            floatBufferedArray.put((float)v.getPosition().z());
 
             // glNormal3d(nx, ny, nz)
-            floatBufferedArray.put((float)v.normal.x);
-            floatBufferedArray.put((float)v.normal.y);
-            floatBufferedArray.put((float)v.normal.z);
+            floatBufferedArray.put((float)v.getNormal().x());
+            floatBufferedArray.put((float)v.getNormal().y());
+            floatBufferedArray.put((float)v.getNormal().z());
 
             // glColor3d(r, g, b)
-            floatBufferedArray.put((float)v.normal.x);
-            floatBufferedArray.put((float)v.normal.y);
-            floatBufferedArray.put((float)v.normal.z);
+            floatBufferedArray.put((float)v.getNormal().x());
+            floatBufferedArray.put((float)v.getNormal().y());
+            floatBufferedArray.put((float)v.getNormal().z());
 
             // glTexCoord2d(u, v)
             floatBufferedArray.put((float)v.u);

@@ -72,11 +72,11 @@ public class ParametricCurve extends Curve {
 
     // Model's "basis matrices" for evaluating curve parametric equations like
     // described in [FOLE1992].11.2.
-    public static Matrix4x4d LINEAR_MATRIX = null;
-    public static Matrix4x4d HERMITE_MATRIX = null;
-    public static Matrix4x4d BEZIER_MATRIX = null;
-    public static Matrix4x4d UNRBSPLINE_MATRIX = null;
-    public static Matrix4x4d CATMULL_ROM_MATRIX = null;
+    public static final Matrix4x4d LINEAR_MATRIX;
+    public static final Matrix4x4d HERMITE_MATRIX;
+    public static final Matrix4x4d BEZIER_MATRIX;
+    public static final Matrix4x4d UNRBSPLINE_MATRIX;
+    public static final Matrix4x4d CATMULL_ROM_MATRIX;
 
     static {
         //- Base matrices initialization ----------------------------------
@@ -267,6 +267,7 @@ public class ParametricCurve extends Curve {
         return true;
     }
 
+    /// BORROW (return): element of `points`.
     public Vector3Dd[] getPoint(int pos) {
         return points.get(pos);
     }
@@ -594,9 +595,11 @@ public class ParametricCurve extends Curve {
     @return a new 6 valued double array containing the coordinates of a min-max
     bounding box for current geometry.
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax()
     {
+        /// OWN: returned to the caller.
         double minmax[] = new double[6];
         int i, j;
 
@@ -681,9 +684,11 @@ public class ParametricCurve extends Curve {
     piece of the curve.
     @return a new buffer with the segments approximating the curve
     */
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Calligraphic3DBuffer exportToCalligraphic3DBuffer()
     {
+        /// OWN: returned to the caller.
         Calligraphic3DBuffer lines = new Calligraphic3DBuffer();
         int i, j;
 

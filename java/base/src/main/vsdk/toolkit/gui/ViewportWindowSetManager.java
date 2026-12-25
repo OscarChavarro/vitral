@@ -64,6 +64,7 @@ public class ViewportWindowSetManager extends PresentationElement
     private int globalViewportYSize;
     private int viewOrderStyle;
     private boolean fullViewport;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<ViewportWindow> views;
 
     public ViewportWindowSetManager()
@@ -144,42 +145,47 @@ public class ViewportWindowSetManager extends PresentationElement
     several overlap) becomes the selected one and the others are deselected
     @return the view under the position, or null if no active view is there
     */
+    /// BORROW (return): view of `views` under the pointer, or null; owned by this manager.
     public ViewportWindow getSelectedViewFromPointerPosition(int x, int y, boolean changeSelection)
     {
-        ViewportWindow theView = null;
+        /// BORROW: `viewRef`; valid in this method.
+        ViewportWindow theViewRef = null;
         double xpercent = ((double)x) / ((double)getGlobalViewportXSize());
         double ypercent = 1 - ((double)y) / ((double)getGlobalViewportYSize());
         int i;
 
         for ( i = 0; i < views.size(); i++ ) {
-            ViewportWindow view = views.get(i);
-            boolean under = view.isActive() && view.inside(xpercent, ypercent);
+            /// BORROW: element of `views`; valid in this method.
+            ViewportWindow viewRef = views.get(i);
+            boolean under = viewRef.isActive() && viewRef.inside(xpercent, ypercent);
             if ( under ) {
-                theView = view;
+                theViewRef = viewRef;
             }
             if ( changeSelection ) {
-                view.setSelected(under);
+                viewRef.setSelected(under);
                 if ( under ) {
                     setSelectedViewIndex(i);
                 }
             }
         }
-        return theView;
+        return theViewRef;
     }
 
-    private static void place(ViewportWindow view, double[] rectangle)
+    /// BORROW: `viewRef`, `rectangleRef`: valid during the call.
+    private static void place(ViewportWindow viewRef, double[] rectangleRef)
     {
-        view.setActive(true);
-        view.setViewportStartXPercent(rectangle[0]);
-        view.setViewportStartYPercent(rectangle[1]);
-        view.setViewportSizeXPercent(rectangle[2]);
-        view.setViewportSizeYPercent(rectangle[3]);
+        viewRef.setActive(true);
+        viewRef.setViewportStartXPercent(rectangleRef[0]);
+        viewRef.setViewportStartYPercent(rectangleRef[1]);
+        viewRef.setViewportSizeXPercent(rectangleRef[2]);
+        viewRef.setViewportSizeYPercent(rectangleRef[3]);
     }
 
+    /// BORROW: `layoutsRef`: valid during the call.
     private static void placeAll(ArrayList<ViewportWindow> views,
-        double[][][] layouts, int style)
+        double[][][] layoutsRef, int style)
     {
-        double[][] layout = layouts[Math.floorMod(style, layouts.length)];
+        double[][] layout = layoutsRef[Math.floorMod(style, layoutsRef.length)];
         int i;
         for ( i = 0; i < layout.length; i++ ) {
             place(views.get(i), layout[i]);
@@ -196,12 +202,13 @@ public class ViewportWindowSetManager extends PresentationElement
         int selected = -1;
         int i;
         for ( i = 0; i < views.size(); i++ ) {
-            ViewportWindow view = views.get(i);
-            if ( selected < 0 && view.getSelected() ) {
+            /// BORROW: element of `views`; valid in this method.
+            ViewportWindow viewRef = views.get(i);
+            if ( selected < 0 && viewRef.getSelected() ) {
                 selected = i;
             }
             else {
-                view.setSelected(false);
+                viewRef.setSelected(false);
             }
         }
         if ( selected < 0 && !views.isEmpty() ) {
@@ -219,12 +226,13 @@ public class ViewportWindowSetManager extends PresentationElement
         if ( selectedForFullScreen >= 0 &&
              selectedForFullScreen < views.size() ) {
             for ( i = 0; i < views.size(); i++ ) {
-                ViewportWindow view = views.get(i);
+                /// BORROW: element of `views`; valid in this method.
+                ViewportWindow viewRef = views.get(i);
                 boolean full = i == selectedForFullScreen;
-                view.setActive(full);
-                view.setSelected(full);
+                viewRef.setActive(full);
+                viewRef.setSelected(full);
                 if ( full ) {
-                    place(view, new double[] {0, 0, 1, 1});
+                    place(viewRef, new double[] {0, 0, 1, 1});
                 }
             }
             return selectedForFullScreen;
@@ -276,8 +284,9 @@ public class ViewportWindowSetManager extends PresentationElement
     public int countActiveViews()
     {
         int n = 0;
-        for ( ViewportWindow view : views ) {
-            if ( view.isActive() ) {
+        /// BORROW: element of `views`; valid in this loop.
+        for ( ViewportWindow viewRef : views ) {
+            if ( viewRef.isActive() ) {
                 n++;
             }
         }

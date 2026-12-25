@@ -14,6 +14,7 @@ record is a run of scalars of the types of the header.
 */
 abstract class _ReaderPlyRecords
 {
+    /// OWN (return): new object; the caller holds it.
     static _ReaderPlyRecords of(_ReaderPlyHeader header, InputStream in)
     {
         if ( header.getFormat() == _ReaderPlyHeader.ASCII ) {

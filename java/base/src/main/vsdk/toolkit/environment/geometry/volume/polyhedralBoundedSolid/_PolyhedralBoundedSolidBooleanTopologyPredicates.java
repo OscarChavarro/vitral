@@ -20,9 +20,10 @@ public final class _PolyhedralBoundedSolidBooleanTopologyPredicates
     {
     }
 
+    /// BORROW: `aRef`, `bRef`: valid during the call.
     public static boolean planesCoincidentIgnoringOrientation(
-        InfinitePlane a,
-        InfinitePlane b,
+        InfinitePlane aRef,
+        InfinitePlane bRef,
         double tolerance)
     {
         double a1;
@@ -36,18 +37,18 @@ public final class _PolyhedralBoundedSolidBooleanTopologyPredicates
         double l1;
         double l2;
 
-        if ( a == null || b == null ) {
+        if ( aRef == null || bRef == null ) {
             return false;
         }
 
-        a1 = a.getA();
-        b1 = a.getB();
-        c1 = a.getC();
-        d1 = a.getD();
-        a2 = b.getA();
-        b2 = b.getB();
-        c2 = b.getC();
-        d2 = b.getD();
+        a1 = aRef.getA();
+        b1 = aRef.getB();
+        c1 = aRef.getC();
+        d1 = aRef.getD();
+        a2 = bRef.getA();
+        b2 = bRef.getB();
+        c2 = bRef.getC();
+        d2 = bRef.getD();
 
         l1 = Math.sqrt(a1*a1 + b1*b1 + c1*c1);
         l2 = Math.sqrt(a2*a2 + b2*b2 + c2*c2);
@@ -79,59 +80,69 @@ public final class _PolyhedralBoundedSolidBooleanTopologyPredicates
         return sameOrientation || oppositeOrientation;
     }
 
+    /// BORROW: `startARef`, `startBRef`: valid during the call.
     public static boolean loopsCoincidentFrom(
-        _PolyhedralBoundedSolidHalfEdge startA,
-        _PolyhedralBoundedSolidHalfEdge startB,
+        _PolyhedralBoundedSolidHalfEdge startARef,
+        _PolyhedralBoundedSolidHalfEdge startBRef,
         boolean reverse,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext)
     {
-        _PolyhedralBoundedSolidHalfEdge heA;
-        _PolyhedralBoundedSolidHalfEdge heB;
+        /// BORROW: parameter `startARef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid
+        /// in this method.
+        _PolyhedralBoundedSolidHalfEdge heARef;
+        /// BORROW: parameter `startBRef`, result of `_PolyhedralBoundedSolidHalfEdge.previous`,
+        /// result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge heBRef;
 
-        heA = startA;
-        heB = startB;
+        heARef = startARef;
+        heBRef = startBRef;
         do {
             if ( !PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                heA.getStartingVertex().getPosition(), heB.getStartingVertex().getPosition(),
+                heARef.getStartingVertex().getPosition(), heBRef.getStartingVertex().getPosition(),
                 numericContext) ) {
                 return false;
             }
-            heA = heA.next();
-            heB = reverse ? heB.previous() : heB.next();
-        } while ( heA != startA );
+            heARef = heARef.next();
+            heBRef = reverse ? heBRef.previous() : heBRef.next();
+        } while ( heARef != startARef );
 
         return true;
     }
 
+    /// BORROW: `aRef`, `bRef`: valid during the call.
     public static boolean loopsCoincident(
-        _PolyhedralBoundedSolidLoop a,
-        _PolyhedralBoundedSolidLoop b,
+        _PolyhedralBoundedSolidLoop aRef,
+        _PolyhedralBoundedSolidLoop bRef,
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext)
     {
         int i;
-        _PolyhedralBoundedSolidHalfEdge startA;
-        _PolyhedralBoundedSolidHalfEdge scanB;
+        /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this
+        /// method.
+        _PolyhedralBoundedSolidHalfEdge startARef;
+        /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.next`, result of
+        /// `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in this method.
+        _PolyhedralBoundedSolidHalfEdge scanBRef;
 
-        if ( a == null || b == null ||
-             a.getBoundaryStartHalfEdge() == null || b.getBoundaryStartHalfEdge() == null ) {
+        if ( aRef == null || bRef == null ||
+             aRef.getBoundaryStartHalfEdge() == null || bRef.getBoundaryStartHalfEdge() == null ) {
             return false;
         }
-        if ( a.getHalfEdgesList().size() != b.getHalfEdgesList().size() ) {
+        if ( aRef.getHalfEdgesList().size() != bRef.getHalfEdgesList().size() ) {
             return false;
         }
 
-        startA = a.getBoundaryStartHalfEdge();
-        scanB = b.getBoundaryStartHalfEdge();
-        for ( i = 0; i < b.getHalfEdgesList().size(); i++ ) {
+        startARef = aRef.getBoundaryStartHalfEdge();
+        scanBRef = bRef.getBoundaryStartHalfEdge();
+        for ( i = 0; i < bRef.getHalfEdgesList().size(); i++ ) {
             if ( PolyhedralBoundedSolidNumericPolicy.pointsCoincident(
-                startA.getStartingVertex().getPosition(), scanB.getStartingVertex().getPosition(),
+                startARef.getStartingVertex().getPosition(), scanBRef.getStartingVertex().getPosition(),
                 numericContext) ) {
-                if ( loopsCoincidentFrom(startA, scanB, false, numericContext) ||
-                     loopsCoincidentFrom(startA, scanB, true, numericContext) ) {
+                if ( loopsCoincidentFrom(startARef, scanBRef, false, numericContext) ||
+                     loopsCoincidentFrom(startARef, scanBRef, true, numericContext) ) {
                     return true;
                 }
             }
-            scanB = scanB.next();
+            scanBRef = scanBRef.next();
         }
 
         return false;

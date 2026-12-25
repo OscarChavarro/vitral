@@ -39,17 +39,19 @@ public class SoundMixer implements SoundSource
     private static final class Channel
     {
         /// The sound, or null when the channel is free
-        private PcmSound sound;
+        /// BORROW: sound of the caller, or null when free; must live until the channel stops.
+        private PcmSound soundRef;
         private int nextFrame;
         private int left = FULL_PANNING;
         private int right = FULL_PANNING;
 
-        private void play(PcmSound inSound)
+        /// BORROW: `inSoundRef`: sound of the caller; must live until the channel stops.
+        private void play(PcmSound inSoundRef)
         {
             if ( isPlaying() ) {
                 halt();
             }
-            sound = inSound.getFrameCount() > 0 ? inSound : null;
+            soundRef = inSoundRef.getFrameCount() > 0 ? inSoundRef : null;
             nextFrame = 0;
         }
 
@@ -58,13 +60,13 @@ public class SoundMixer implements SoundSource
         */
         private void halt()
         {
-            sound = null;
+            soundRef = null;
             setPanning(FULL_PANNING, FULL_PANNING);
         }
 
         private boolean isPlaying()
         {
-            return sound != null;
+            return soundRef != null;
         }
 
         private void setPanning(int inLeft, int inRight)
@@ -77,11 +79,13 @@ public class SoundMixer implements SoundSource
         Adds the next frames of the sound to stereo samples, and halts after
         the last one
         */
-        private void addTo(short[] samples, int frames)
+        /// BORROW: `samplesRef`: valid during the call.
+        private void addTo(short[] samplesRef, int frames)
         {
-            final int frameSize = sound.getFrameSize();
-            final int count = Math.min(sound.getFrameCount() - nextFrame, frames);
-            final byte[] data = sound.getData();
+            final int frameSize = soundRef.getFrameSize();
+            final int count = Math.min(soundRef.getFrameCount() - nextFrame, frames);
+            /// BORROW: result of `PcmSound.getData`; valid in this method.
+            final byte[] dataRef = soundRef.getData();
             // The bytes from a side to the other one: 0 for a mono sound
             final int otherSide = frameSize - 2;
             final boolean panned = left != FULL_PANNING || right != FULL_PANNING;
@@ -89,18 +93,18 @@ public class SoundMixer implements SoundSource
             final float rightFactor = right / 255.0F;
             int from = nextFrame * frameSize;
             for ( int i = 0; i < count; i++ ) {
-                short atLeft = sampleOf(data, from);
-                short atRight = sampleOf(data, from + otherSide);
+                short atLeft = sampleOf(dataRef, from);
+                short atRight = sampleOf(dataRef, from + otherSide);
                 if ( panned ) {
                     atLeft = (short)(atLeft * leftFactor);
                     atRight = (short)(atRight * rightFactor);
                 }
-                samples[2 * i] = saturate(samples[2 * i] + atLeft);
-                samples[2 * i + 1] = saturate(samples[2 * i + 1] + atRight);
+                samplesRef[2 * i] = saturate(samplesRef[2 * i] + atLeft);
+                samplesRef[2 * i + 1] = saturate(samplesRef[2 * i + 1] + atRight);
                 from += frameSize;
             }
             nextFrame += count;
-            if ( nextFrame >= sound.getFrameCount() ) {
+            if ( nextFrame >= soundRef.getFrameCount() ) {
                 halt();
             }
         }
@@ -111,12 +115,16 @@ public class SoundMixer implements SoundSource
         }
     }
 
+    /// OWN: part of this object; released with it.
     private final SoundDevice device;
     private final ReentrantLock mutex;
     /// The calls to open that were not closed
     private int openCount;
     private final Channel[] channels;
-    private SoundSource music;
+    /// BORROW: source of the caller, or null; must live until it is replaced or the mixer closes.
+    private SoundSource musicRef;
+    /// BORROW: elements owned by the caller; each must live until `removeEffect` or the mixer
+    /// closes.
     private final ArrayList<SoundSource> effects;
     /// The stereo samples of an effect, and the ones of a device that is not stereo
     private short[] effectSamples;
@@ -125,6 +133,7 @@ public class SoundMixer implements SoundSource
     /**
     The mixer of a device, closed, which nothing else uses
     */
+    /// OWN: `inDevice`: ownership passes to this mixer; released with it.
     public SoundMixer(SoundDevice inDevice)
     {
         device = inDevice;
@@ -184,7 +193,7 @@ public class SoundMixer implements SoundSource
             for ( Channel channel : channels ) {
                 channel.halt();
             }
-            music = null;
+            musicRef = null;
             effects.clear();
         }
         finally {
@@ -280,11 +289,13 @@ public class SoundMixer implements SoundSource
     /**
     The music, or null
     */
-    public void setMusic(SoundSource inMusic)
+    /// BORROW: `inMusicRef`: source of the caller, or null; must live until it is replaced or the
+    /// mixer closes.
+    public void setMusic(SoundSource inMusicRef)
     {
         mutex.lock();
         try {
-            music = inMusic;
+            musicRef = inMusicRef;
         }
         finally {
             mutex.unlock();
@@ -294,22 +305,25 @@ public class SoundMixer implements SoundSource
     /**
     A source heard over the channels
     */
-    public void addEffect(SoundSource effect)
+    /// BORROW: `effectRef`: source of the caller; must live until `removeEffect` or the mixer
+    /// closes.
+    public void addEffect(SoundSource effectRef)
     {
         mutex.lock();
         try {
-            effects.add(effect);
+            effects.add(effectRef);
         }
         finally {
             mutex.unlock();
         }
     }
 
-    public void removeEffect(SoundSource effect)
+    /// BORROW: `effectRef`: valid during the call.
+    public void removeEffect(SoundSource effectRef)
     {
         mutex.lock();
         try {
-            effects.remove(effect);
+            effects.remove(effectRef);
         }
         finally {
             mutex.unlock();
@@ -330,19 +344,20 @@ public class SoundMixer implements SoundSource
         mutex.unlock();
     }
 
+    /// BORROW: `samplesRef`: valid during the call.
     @Override
-    public void fill(short[] samples, int frames)
+    public void fill(short[] samplesRef, int frames)
     {
         mutex.lock();
         try {
             final int deviceChannels = device.getChannels();
             if ( deviceChannels == STEREO ) {
-                mixStereo(samples, frames);
+                mixStereo(samplesRef, frames);
                 return;
             }
             mixedSamples = roomFor(mixedSamples, frames);
             mixStereo(mixedSamples, frames);
-            spread(mixedSamples, samples, frames, deviceChannels);
+            spread(mixedSamples, samplesRef, frames, deviceChannels);
         }
         finally {
             mutex.unlock();
@@ -358,33 +373,36 @@ public class SoundMixer implements SoundSource
         return true;
     }
 
-    private void mixStereo(short[] samples, int frames)
+    /// BORROW: `samplesRef`: valid during the call.
+    private void mixStereo(short[] samplesRef, int frames)
     {
-        if ( music != null ) {
-            music.fill(samples, frames);
+        if ( musicRef != null ) {
+            musicRef.fill(samplesRef, frames);
         }
         else {
-            silence(samples, frames * STEREO);
+            silence(samplesRef, frames * STEREO);
         }
         for ( Channel channel : channels ) {
             if ( channel.isPlaying() ) {
-                channel.addTo(samples, frames);
+                channel.addTo(samplesRef, frames);
             }
         }
-        for ( SoundSource effect : effects ) {
+        /// BORROW: result of `SoundMixer.roomFor`; valid in this method.
+        for ( SoundSource effectRef : effects ) {
             effectSamples = roomFor(effectSamples, frames);
-            effect.fill(effectSamples, frames);
+            effectRef.fill(effectSamples, frames);
             for ( int i = 0; i < frames * STEREO; i++ ) {
-                samples[i] = saturate(samples[i] + effectSamples[i]);
+                samplesRef[i] = saturate(samplesRef[i] + effectSamples[i]);
             }
         }
     }
 
-    private static void spread(short[] stereo, short[] samples, int frames, int deviceChannels)
+    /// BORROW: `stereoRef`, `samplesRef`: valid during the call.
+    private static void spread(short[] stereoRef, short[] samplesRef, int frames, int deviceChannels)
     {
         for ( int i = 0; i < frames; i++ ) {
-            final short left = stereo[2 * i];
-            final short right = stereo[2 * i + 1];
+            final short left = stereoRef[2 * i];
+            final short right = stereoRef[2 * i + 1];
             for ( int channel = 0; channel < deviceChannels; channel++ ) {
                 short value = 0;
                 if ( deviceChannels == 1 ) {
@@ -393,7 +411,7 @@ public class SoundMixer implements SoundSource
                 else if ( channel < STEREO ) {
                     value = channel == 0 ? left : right;
                 }
-                samples[i * deviceChannels + channel] = value;
+                samplesRef[i * deviceChannels + channel] = value;
             }
         }
     }
@@ -403,6 +421,8 @@ public class SoundMixer implements SoundSource
         return (short)Math.max(-32768, Math.min(32767, value));
     }
 
+    /// BORROW (return): storage of the given buffer, or null; valid until the buffer changes its
+    /// size.
     private static short[] roomFor(short[] buffer, int frames)
     {
         return buffer.length < frames * STEREO ? new short[frames * STEREO] : buffer;
@@ -425,23 +445,25 @@ public class SoundMixer implements SoundSource
     /**
     Multiplies samples by volume / MAX_VOLUME
     */
-    public static void scale(short[] samples, int count, int volume)
+    /// BORROW: `samplesRef`: valid during the call.
+    public static void scale(short[] samplesRef, int count, int volume)
     {
         if ( volume == MAX_VOLUME ) {
             return;
         }
         for ( int i = 0; i < count; i++ ) {
-            samples[i] = (short)(samples[i] * volume / MAX_VOLUME);
+            samplesRef[i] = (short)(samplesRef[i] * volume / MAX_VOLUME);
         }
     }
 
     /**
     Writes the silence
     */
-    public static void silence(short[] samples, int count)
+    /// BORROW: `samplesRef`: valid during the call.
+    public static void silence(short[] samplesRef, int count)
     {
         for ( int i = 0; i < count; i++ ) {
-            samples[i] = 0;
+            samplesRef[i] = 0;
         }
     }
 }

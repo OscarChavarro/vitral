@@ -14,6 +14,7 @@ public interface CsgExpression {
 
     long getOperandCount();
 
+    /// BORROW (return): element of `operands`.
     CsgOperandView getOperand(long index);
 
     // Counter that changes whenever operation or operand list changes; false

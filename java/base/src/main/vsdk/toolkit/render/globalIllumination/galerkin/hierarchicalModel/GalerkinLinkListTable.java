@@ -49,15 +49,19 @@ public final class GalerkinLinkListTable {
         private final int[] segment;
         private final int[] size;
 
-        private Chunk(ArrayAllocator allocator) {
-            segmentClass = allocator.allocateUint8(CHUNK_SIZE);
-            segment = allocator.allocateInt32(CHUNK_SIZE);
-            size = allocator.allocateInt32(CHUNK_SIZE);
+        /// BORROW: `allocatorRef`: valid during the call.
+        private Chunk(ArrayAllocator allocatorRef) {
+            segmentClass = allocatorRef.allocateUint8(CHUNK_SIZE);
+            segment = allocatorRef.allocateInt32(CHUNK_SIZE);
+            size = allocatorRef.allocateInt32(CHUNK_SIZE);
         }
     }
 
-    private final ArrayAllocator allocator;
+    /// BORROW: shared allocator (`HeapArrayAllocator.getInstance`); outlives this table.
+    private final ArrayAllocator allocatorRef;
+    /// OWN: part of this object; released with it.
     private final Chunk[] chunks;
+    /// OWN: directories and their chunks; released with this object.
     private final int[][][] segmentChunks; // Directories, MAXIMUM_SEGMENT_CHUNKS entries per class
     private final int[] segmentCount; // Segments given per class
     // Free segments per class, a stack. Java: a growable int[] and its size
@@ -66,8 +70,9 @@ public final class GalerkinLinkListTable {
     private final int[] numberOfFreeSegments;
     private final ReentrantLock lock;
 
-    public GalerkinLinkListTable(ArrayAllocator inAllocator) {
-        allocator = inAllocator;
+    /// BORROW: `inAllocatorRef`: kept in attribute `allocatorRef` (see its owner).
+    public GalerkinLinkListTable(ArrayAllocator inAllocatorRef) {
+        allocatorRef = inAllocatorRef;
         chunks = new Chunk[MAXIMUM_CHUNKS];
         segmentChunks = new int[NUMBER_OF_CLASSES][][];
         segmentCount = new int[NUMBER_OF_CLASSES];
@@ -91,13 +96,14 @@ public final class GalerkinLinkListTable {
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "prepare", "Too many Galerkin elements");
             }
             if ( chunks[chunkIndex] == null ) {
-                chunks[chunkIndex] = new Chunk(allocator);
+                chunks[chunkIndex] = new Chunk(allocatorRef);
             }
-            final Chunk elementChunk = chunks[chunkIndex];
+            /// BORROW: element of `chunks`; valid in this method.
+            final Chunk elementChunkRef = chunks[chunkIndex];
             final int index = element & CHUNK_MASK;
-            elementChunk.segmentClass[index] = (byte)NO_SEGMENT;
-            elementChunk.segment[index] = -1;
-            elementChunk.size[index] = 0;
+            elementChunkRef.segmentClass[index] = (byte)NO_SEGMENT;
+            elementChunkRef.segment[index] = -1;
+            elementChunkRef.size[index] = 0;
         } finally {
             lock.unlock();
         }
@@ -110,78 +116,86 @@ public final class GalerkinLinkListTable {
 
     /** @return the link row at the index of the list of the element */
     public int get(int element, int index) {
-        final Chunk elementChunk = chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this method.
+        final Chunk elementChunkRef = chunk(element);
         final int i = element & CHUNK_MASK;
-        final int segmentClass = elementChunk.segmentClass[i] & 0xFF;
-        final int segment = elementChunk.segment[i];
+        final int segmentClass = elementChunkRef.segmentClass[i] & 0xFF;
+        final int segment = elementChunkRef.segment[i];
         return cellsOf(segmentClass, segment)[cellOffset(segmentClass, segment) + index];
     }
 
     /** Replaces the link row at the index of the list of the element */
     public void set(int element, int index, int linkRow) {
-        final Chunk elementChunk = chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this method.
+        final Chunk elementChunkRef = chunk(element);
         final int i = element & CHUNK_MASK;
-        final int segmentClass = elementChunk.segmentClass[i] & 0xFF;
-        final int segment = elementChunk.segment[i];
+        final int segmentClass = elementChunkRef.segmentClass[i] & 0xFF;
+        final int segment = elementChunkRef.segment[i];
         cellsOf(segmentClass, segment)[cellOffset(segmentClass, segment) + index] = linkRow;
     }
 
     /** Appends the link row to the list of the element */
     public void add(int element, int linkRow) {
-        final Chunk elementChunk = chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this method.
+        final Chunk elementChunkRef = chunk(element);
         final int index = element & CHUNK_MASK;
-        final int size = elementChunk.size[index];
-        int segmentClass = elementChunk.segmentClass[index] & 0xFF;
+        final int size = elementChunkRef.size[index];
+        int segmentClass = elementChunkRef.segmentClass[index] & 0xFF;
         if ( segmentClass == NO_SEGMENT ) {
             segmentClass = MINIMUM_CLASS;
-            elementChunk.segment[index] = allocateSegment(segmentClass);
-            elementChunk.segmentClass[index] = (byte)segmentClass;
+            elementChunkRef.segment[index] = allocateSegment(segmentClass);
+            elementChunkRef.segmentClass[index] = (byte)segmentClass;
         }
         else if ( size == (1 << segmentClass) ) {
             if ( segmentClass == MAXIMUM_CLASS ) {
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "add", "Too many links in the list of an element");
             }
-            final int oldSegment = elementChunk.segment[index];
-            final int[] oldCells = cellsOf(segmentClass, oldSegment);
+            final int oldSegment = elementChunkRef.segment[index];
+            /// BORROW: result of `GalerkinLinkListTable.cellsOf`; valid in this method.
+            final int[] oldCellsRef = cellsOf(segmentClass, oldSegment);
             final int oldOffset = cellOffset(segmentClass, oldSegment);
             final int newSegment = allocateSegment(segmentClass + 1);
-            final int[] newCells = cellsOf(segmentClass + 1, newSegment);
+            /// BORROW: result of `GalerkinLinkListTable.cellsOf`; valid in this method.
+            final int[] newCellsRef = cellsOf(segmentClass + 1, newSegment);
             final int newOffset = cellOffset(segmentClass + 1, newSegment);
             for ( int i = 0; i < size; i++ ) {
-                newCells[newOffset + i] = oldCells[oldOffset + i];
+                newCellsRef[newOffset + i] = oldCellsRef[oldOffset + i];
             }
             freeSegment(segmentClass, oldSegment);
             segmentClass++;
-            elementChunk.segment[index] = newSegment;
-            elementChunk.segmentClass[index] = (byte)segmentClass;
+            elementChunkRef.segment[index] = newSegment;
+            elementChunkRef.segmentClass[index] = (byte)segmentClass;
         }
-        final int segment = elementChunk.segment[index];
+        final int segment = elementChunkRef.segment[index];
         cellsOf(segmentClass, segment)[cellOffset(segmentClass, segment) + size] = linkRow;
-        elementChunk.size[index] = size + 1;
+        elementChunkRef.size[index] = size + 1;
     }
 
     /** Removes the links from the index size on, keeping the segment */
     public void truncate(int element, int size) {
-        final Chunk elementChunk = chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this method.
+        final Chunk elementChunkRef = chunk(element);
         final int index = element & CHUNK_MASK;
-        if ( size < elementChunk.size[index] ) {
-            elementChunk.size[index] = size < 0 ? 0 : size;
+        if ( size < elementChunkRef.size[index] ) {
+            elementChunkRef.size[index] = size < 0 ? 0 : size;
         }
     }
 
     /** Empties the list of the element and frees its segment */
     public void release(int element) {
-        final Chunk elementChunk = chunk(element);
+        /// BORROW: result of `GalerkinLinkListTable.chunk`; valid in this method.
+        final Chunk elementChunkRef = chunk(element);
         final int index = element & CHUNK_MASK;
-        final int segmentClass = elementChunk.segmentClass[index] & 0xFF;
+        final int segmentClass = elementChunkRef.segmentClass[index] & 0xFF;
         if ( segmentClass != NO_SEGMENT ) {
-            freeSegment(segmentClass, elementChunk.segment[index]);
+            freeSegment(segmentClass, elementChunkRef.segment[index]);
         }
-        elementChunk.segmentClass[index] = (byte)NO_SEGMENT;
-        elementChunk.segment[index] = -1;
-        elementChunk.size[index] = 0;
+        elementChunkRef.segmentClass[index] = (byte)NO_SEGMENT;
+        elementChunkRef.segment[index] = -1;
+        elementChunkRef.size[index] = 0;
     }
 
+    /// BORROW (return): element of `chunks`.
     private Chunk chunk(int element) {
         return chunks[element >> CHUNK_BITS];
     }
@@ -195,6 +209,8 @@ public final class GalerkinLinkListTable {
     The cells of the segment chunk holding the segment. Java: the C++ pointer
     to the first row of the segment is this array and cellOffset
     */
+    /// BORROW (return): a chunk of coefficients of this table; valid until the table grows or is
+    /// released.
     private int[] cellsOf(int segmentClass, int segment) {
         return segmentChunks[segmentClass][segment / segmentsPerChunk(segmentClass)];
     }
@@ -218,7 +234,7 @@ public final class GalerkinLinkListTable {
                 Logger.reportMessage(null, Logger.FATAL_ERROR, "allocateSegment", "Too many Galerkin link list segments");
             }
             if ( segmentChunks[segmentClass][chunkIndex] == null ) {
-                segmentChunks[segmentClass][chunkIndex] = allocator.allocateInt32(perChunk << segmentClass);
+                segmentChunks[segmentClass][chunkIndex] = allocatorRef.allocateInt32(perChunk << segmentClass);
             }
             segmentCount[segmentClass]++;
             return segment;

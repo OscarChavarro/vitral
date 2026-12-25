@@ -12,8 +12,10 @@ public class CommandLineOptionGroup
 {
     private final String name;
     private final String title;
+    /// BORROW: elements are members of the subclass of this group; they live as long as it.
     private final ArrayList<CommandLineOption> options;
-    private ChoiceOption requirementSelector;
+    /// BORROW: option of a group of the caller, or null; must outlive this group.
+    private ChoiceOption requirementSelectorRef;
     private int requirementValue;
 
     /**
@@ -26,7 +28,7 @@ public class CommandLineOptionGroup
         this.name = name;
         this.title = title;
         this.options = new ArrayList<CommandLineOption>();
-        this.requirementSelector = null;
+        this.requirementSelectorRef = null;
         this.requirementValue = 0;
     }
 
@@ -40,7 +42,7 @@ public class CommandLineOptionGroup
     */
     protected void setRequirement(ChoiceOption selector, int value)
     {
-        requirementSelector = selector;
+        requirementSelectorRef = selector;
         requirementValue = value;
     }
 
@@ -66,12 +68,13 @@ public class CommandLineOptionGroup
 
     public boolean hasRequirement()
     {
-        return requirementSelector != null;
+        return requirementSelectorRef != null;
     }
 
+    /// BORROW (return): attribute `requirementSelectorRef`.
     public ChoiceOption getRequirementSelector()
     {
-        return requirementSelector;
+        return requirementSelectorRef;
     }
 
     public int getRequirementValue()
@@ -85,6 +88,6 @@ public class CommandLineOptionGroup
     */
     public boolean isApplicable()
     {
-        return requirementSelector == null || requirementSelector.getValue() == requirementValue;
+        return requirementSelectorRef == null || requirementSelectorRef.getValue() == requirementValue;
     }
 }

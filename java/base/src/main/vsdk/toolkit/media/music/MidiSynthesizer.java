@@ -31,5 +31,6 @@ public interface MidiSynthesizer
     right
     @param firstFrame the first frame of samples to write
     */
-    void render(short[] samples, int firstFrame, int frames);
+    /// BORROW: `samplesRef`: valid during the call.
+    void render(short[] samplesRef, int firstFrame, int frames);
 }

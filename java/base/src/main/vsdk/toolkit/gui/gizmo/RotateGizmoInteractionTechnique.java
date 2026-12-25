@@ -47,12 +47,14 @@ public class RotateGizmoInteractionTechnique {
     /// ring (that is, sine of the angle with its plane) to measure angles
     private static final double MIN_RAY_TO_AXIS_COSINE = 0.05;
 
-    private final RotateGizmo gizmo;
+    /// BORROW: gizmo of the caller; must outlive this technique.
+    private final RotateGizmo gizmoRef;
     private boolean active;
 
     // State of the gesture in course (drag of a ring)
     private int dragRing;
-    private Viewport dragViewport;
+    /// BORROW: viewport of the current drag, of the caller; null without a drag.
+    private Viewport dragViewportRef;
     private Matrix4x4d dragStartTransformation;
     private Vector3Dd dragU;
     private Vector3Dd dragV;
@@ -62,11 +64,12 @@ public class RotateGizmoInteractionTechnique {
     private double dragSweep;
 
     /**
-    @param gizmo gizmo manipulated by this technique
+    @param gizmoRef gizmo manipulated by this technique
     */
-    public RotateGizmoInteractionTechnique(RotateGizmo gizmo)
+    /// BORROW: `gizmoRef`: kept in attribute `gizmoRef` (see its owner).
+    public RotateGizmoInteractionTechnique(RotateGizmo gizmoRef)
     {
-        this.gizmo = gizmo;
+        this.gizmoRef = gizmoRef;
         active = false;
         endGesture();
     }
@@ -74,9 +77,10 @@ public class RotateGizmoInteractionTechnique {
     /**
     @return the gizmo manipulated by this technique
     */
+    /// BORROW (return): attribute `gizmoRef`.
     public RotateGizmo getGizmo()
     {
-        return gizmo;
+        return gizmoRef;
     }
 
     /**
@@ -91,9 +95,10 @@ public class RotateGizmoInteractionTechnique {
     @return the viewport where the gesture in course started, or null if there
     is no gesture in course, or it was started without a viewport
     */
+    /// BORROW (return): attribute `dragViewportRef`.
     public Viewport getDragViewport()
     {
-        return dragViewport;
+        return dragViewportRef;
     }
 
     /**
@@ -112,7 +117,7 @@ public class RotateGizmoInteractionTechnique {
     */
     public boolean isInputGizmoKey(KeyEvent keyEvent)
     {
-        return gizmo.getInputGizmo().consumesKey(keyEvent);
+        return gizmoRef.getInputGizmo().consumesKey(keyEvent);
     }
 
     /**
@@ -122,13 +127,14 @@ public class RotateGizmoInteractionTechnique {
     */
     public boolean processKeyPressedEvent(KeyEvent keyEvent)
     {
-        InputGizmo inputGizmo = gizmo.getInputGizmo();
+        /// BORROW: result of `RotateGizmo.getInputGizmo`; valid in this method.
+        InputGizmo inputGizmoRef = gizmoRef.getInputGizmo();
 
-        if ( inputGizmo.processKeyPressedEvent(keyEvent) ) {
-            if ( inputGizmo.consumeCommit() ) {
-                double[] values = inputGizmo.getValuesWithEdits();
+        if ( inputGizmoRef.processKeyPressedEvent(keyEvent) ) {
+            if ( inputGizmoRef.consumeCommit() ) {
+                double[] values = inputGizmoRef.getValuesWithEdits();
 
-                inputGizmo.cancelEditing();
+                inputGizmoRef.cancelEditing();
 
                 Matrix4x4d rotation = RotateGizmo.createRotationFromAnglesInDegrees(
                     values[0], values[1], values[2]).withoutTranslation();
@@ -139,11 +145,11 @@ public class RotateGizmoInteractionTechnique {
                     // orientation given by the other three, around the
                     // current camera axis, and goes back to 0
                     Matrix4x4d cameraDelta = new Matrix4x4d().axisRotation(
-                        Math.toRadians(cameraDeltaDegrees), gizmo.getCameraAxisDirection());
+                        Math.toRadians(cameraDeltaDegrees), gizmoRef.getCameraAxisDirection());
 
                     rotation = cameraDelta.multiply(rotation);
                 }
-                gizmo.setTransformationMatrix(rotation.withTranslation(gizmo.getPosition()));
+                gizmoRef.setTransformationMatrix(rotation.withTranslation(gizmoRef.getPosition()));
                 return true;
             }
             return false;
@@ -164,8 +170,8 @@ public class RotateGizmoInteractionTechnique {
             KEY_ROTATION_STEP : -KEY_ROTATION_STEP;
         Matrix4x4d delta = new Matrix4x4d().axisRotation(angle, axis);
 
-        inputGizmo.cancelEditing();
-        gizmo.setTransformationMatrix(gizmo.getTransformationMatrix().multiply(delta));
+        inputGizmoRef.cancelEditing();
+        gizmoRef.setTransformationMatrix(gizmoRef.getTransformationMatrix().multiply(delta));
         return true;
     }
 
@@ -179,14 +185,15 @@ public class RotateGizmoInteractionTechnique {
     seen. If the cursor is over a ring, the ring becomes the chosen one and a
     gesture to rotate around it starts, confined to the given viewport.
     @param e event with coordinates relative to the viewport
-    @param viewport viewport where the button was pressed
+    @param viewportRef viewport where the button was pressed
     @return false (a press never changes the gizmo)
     */
-    public boolean processMousePressedEvent(MouseEvent e, Viewport viewport)
+    /// BORROW: `viewportRef`: kept in attribute `dragViewportRef` (see its owner).
+    public boolean processMousePressedEvent(MouseEvent e, Viewport viewportRef)
     {
         boolean changed = processMousePressedEvent(e);
 
-        dragViewport = isDragging() ? viewport : null;
+        dragViewportRef = isDragging() ? viewportRef : null;
         return changed;
     }
 
@@ -232,13 +239,13 @@ public class RotateGizmoInteractionTechnique {
     */
     public boolean processMouseClickedEvent(MouseEvent e)
     {
-        int previousSelection = gizmo.getCurrentSelection();
+        int previousSelection = gizmoRef.getCurrentSelection();
         int selection = calculateSelection(e.getX(), e.getY());
 
         if ( selection == RotateGizmo.NULL_GROUP ) {
             selection = previousSelection;
         }
-        gizmo.setPersistentSelection(selection);
+        gizmoRef.setPersistentSelection(selection);
         return selection != previousSelection;
     }
 
@@ -254,11 +261,11 @@ public class RotateGizmoInteractionTechnique {
             // The ring is fixed while dragging
             return false;
         }
-        int previousSelection = gizmo.getCurrentSelection();
+        int previousSelection = gizmoRef.getCurrentSelection();
         int selection = calculateSelection(e.getX(), e.getY());
 
-        gizmo.setVolatileSelection(selection);
-        return gizmo.getCurrentSelection() != previousSelection;
+        gizmoRef.setVolatileSelection(selection);
+        return gizmoRef.getCurrentSelection() != previousSelection;
     }
 
     /**
@@ -302,10 +309,10 @@ public class RotateGizmoInteractionTechnique {
         Matrix4x4d rotationOnly = new Matrix4x4d().axisRotation(dragSweep, dragAxis)
             .multiply(new Matrix4x4d(dragStartTransformation).withoutTranslation());
 
-        gizmo.getInputGizmo().cancelEditing();
-        gizmo.setTransformationMatrix(
+        gizmoRef.getInputGizmo().cancelEditing();
+        gizmoRef.setTransformationMatrix(
             rotationOnly.withTranslation(dragStartTransformation.extractTranslation()));
-        gizmo.setArc(dragRing, dragU, dragV, dragStartAngle, dragSweep);
+        gizmoRef.setArc(dragRing, dragU, dragV, dragStartAngle, dragSweep);
         return true;
     }
 
@@ -323,23 +330,23 @@ public class RotateGizmoInteractionTechnique {
     private void beginGesture(int ring, int x, int y)
     {
         dragRing = ring;
-        dragStartTransformation = new Matrix4x4d(gizmo.getTransformationMatrix());
+        dragStartTransformation = new Matrix4x4d(gizmoRef.getTransformationMatrix());
         if ( ring == RotateGizmo.CAMERA_RING_INDEX ) {
-            dragAxis = gizmo.getCameraAxisDirection();
-            dragU = gizmo.getCameraPlaneRightDirection();
-            dragV = gizmo.getCameraPlaneUpDirection();
-            gizmo.setPersistentSelection(RotateGizmo.CAMERA_RING_GROUP);
+            dragAxis = gizmoRef.getCameraAxisDirection();
+            dragU = gizmoRef.getCameraPlaneRightDirection();
+            dragV = gizmoRef.getCameraPlaneUpDirection();
+            gizmoRef.setPersistentSelection(RotateGizmo.CAMERA_RING_GROUP);
         }
         else {
-            dragAxis = gizmo.getAxisDirection(ring);
-            dragU = gizmo.getAxisDirection((ring + 1) % RotateGizmo.RING_COUNT);
-            dragV = gizmo.getAxisDirection((ring + 2) % RotateGizmo.RING_COUNT);
-            gizmo.setPersistentSelection(RotateGizmo.groupOfRing(ring));
+            dragAxis = gizmoRef.getAxisDirection(ring);
+            dragU = gizmoRef.getAxisDirection((ring + 1) % RotateGizmo.RING_COUNT);
+            dragV = gizmoRef.getAxisDirection((ring + 2) % RotateGizmo.RING_COUNT);
+            gizmoRef.setPersistentSelection(RotateGizmo.groupOfRing(ring));
         }
         dragStartAngle = 0;
         dragLastAngle = Double.NaN;
         dragSweep = 0;
-        gizmo.clearArc();
+        gizmoRef.clearArc();
 
         // NaN if the ring is seen edge on: the first angle is taken when dragging
         double angle = calculateAngle(x, y);
@@ -353,7 +360,7 @@ public class RotateGizmoInteractionTechnique {
     private void endGesture()
     {
         dragRing = -1;
-        dragViewport = null;
+        dragViewportRef = null;
         dragStartTransformation = null;
         dragU = null;
         dragV = null;
@@ -361,7 +368,7 @@ public class RotateGizmoInteractionTechnique {
         dragStartAngle = 0;
         dragLastAngle = Double.NaN;
         dragSweep = 0;
-        gizmo.clearArc();
+        gizmoRef.clearArc();
     }
 
     /**
@@ -373,10 +380,11 @@ public class RotateGizmoInteractionTechnique {
     */
     private double calculateAngle(int x, int y)
     {
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `RotateGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
 
-        camera.updateVectors();
-        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
+        cameraRef.updateVectors();
+        Ray ray = new CameraRaySampler(cameraRef).generateRay(x, y);
         Vector3Dd direction = ray.getDirection().normalized();
         double cosine = direction.dotProduct(dragAxis);
 
@@ -389,7 +397,7 @@ public class RotateGizmoInteractionTechnique {
 
         // The rays of an orthogonal camera start at a plane, and the gizmo can
         // be behind it
-        if ( distance <= 0 && camera.getProjectionMode() != Camera.PROJECTION_MODE_ORTHOGONAL ) {
+        if ( distance <= 0 && cameraRef.getProjectionMode() != Camera.PROJECTION_MODE_ORTHOGONAL ) {
             return Double.NaN;
         }
 
@@ -406,12 +414,13 @@ public class RotateGizmoInteractionTechnique {
     */
     private int calculateSelection(int x, int y)
     {
-        Camera camera = gizmo.getCamera();
+        /// BORROW: result of `RotateGizmo.getCamera`; valid in this method.
+        Camera cameraRef = gizmoRef.getCamera();
 
-        gizmo.updateGeometryState();
-        camera.updateVectors();
-        Ray ray = new CameraRaySampler(camera).generateRay(x, y);
-        int selection = gizmo.pickRing(ray);
+        gizmoRef.updateGeometryState();
+        cameraRef.updateVectors();
+        Ray ray = new CameraRaySampler(cameraRef).generateRay(x, y);
+        int selection = gizmoRef.pickRing(ray);
 
         active = selection != RotateGizmo.NULL_GROUP;
         return selection;

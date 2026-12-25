@@ -16,6 +16,8 @@ The composition owns its providers (a copy copies them), and reading it
 does not change it, so one composition can be read from many threads.
 */
 public class IndirectIlluminationComposition {
+    /// OWN: the elements belong to this object; released with it, or in
+    /// `IndirectIlluminationComposition.deleteProviders`.
     private final ArrayList<IndirectIlluminationProvider> providers;
 
     public IndirectIlluminationComposition()
@@ -58,6 +60,7 @@ public class IndirectIlluminationComposition {
     Adds `provider` at the end, and takes its ownership.
     @param provider the scheme to add (null is ignored)
     */
+    /// OWN: `provider`: ownership passes to this composition; released with it.
     public void add(IndirectIlluminationProvider provider)
     {
         if ( provider != null ) {
@@ -70,6 +73,7 @@ public class IndirectIlluminationComposition {
         return providers.size();
     }
 
+    /// BORROW (return): element of `providers`.
     public IndirectIlluminationProvider get(int index)
     {
         return providers.get(index);
@@ -99,9 +103,10 @@ public class IndirectIlluminationComposition {
         double g = 0.0;
         double b = 0.0;
         for ( int i = 0; i < providers.size(); i++ ) {
-            IndirectIlluminationProvider provider = providers.get(i);
-            ColorRgb irradiance = provider.evaluateIrradiance(query);
-            ColorRgb reflectance = reflectanceOf(provider.getReflectance(), query);
+            /// BORROW: element of `providers`; valid in this method.
+            IndirectIlluminationProvider providerRef = providers.get(i);
+            ColorRgb irradiance = providerRef.evaluateIrradiance(query);
+            ColorRgb reflectance = reflectanceOf(providerRef.getReflectance(), query);
             r += reflectance.r() * irradiance.r();
             g += reflectance.g() * irradiance.g();
             b += reflectance.b() * irradiance.b();
@@ -116,18 +121,20 @@ public class IndirectIlluminationComposition {
         IndirectIlluminationReflectance reflectance,
         IndirectIlluminationQuery query)
     {
-        SimpleMaterial material = query.getMaterial();
-        if ( material == null ) {
+        /// BORROW: result of `IndirectIlluminationQuery.getMaterial`; valid in this method.
+        SimpleMaterial materialRef = query.getMaterial();
+        if ( materialRef == null ) {
             return new ColorRgb(0.0, 0.0, 0.0);
         }
         if ( reflectance == IndirectIlluminationReflectance.AMBIENT_COEFFICIENT ) {
-            return material.getAmbientReference();
+            return materialRef.getAmbientReference();
         }
-        ColorRgb diffuse = material.getDiffuseReference();
-        RayHit hit = query.getHit();
-        if ( hit != null && query.getTexture() != null ) {
+        ColorRgb diffuse = materialRef.getDiffuseReference();
+        /// BORROW: result of `IndirectIlluminationQuery.getHit`; valid in this method.
+        RayHit hitRef = query.getHit();
+        if ( hitRef != null && query.getTexture() != null ) {
             // The same texel the direct diffuse term of the shaders reads
-            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(query.getTexture(), hit.getU(), 1 - hit.getV()));
+            diffuse = diffuse.multiply(CpuTextureSamplingConfig.sample(query.getTexture(), hitRef.getU(), 1 - hitRef.getV()));
         }
         return diffuse;
     }

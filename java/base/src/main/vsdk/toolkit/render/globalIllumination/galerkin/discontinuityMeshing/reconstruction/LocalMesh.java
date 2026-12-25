@@ -34,7 +34,9 @@ public final class LocalMesh {
     // A node off a D0 edge is looked up this fraction of the way to the centroid of its triangle
     private static final double SIDE_OFFSET = 1.0e-3;
 
-    private final PatchMesh mesh;
+    /// BORROW: patch mesh that owns this local mesh; outlives it.
+    private final PatchMesh meshRef;
+    /// OWN: the elements belong to this object; released with it.
     private final ArrayList<QuadraticTriangle> triangles;
     private double minimumX;
     private double minimumY;
@@ -47,6 +49,7 @@ public final class LocalMesh {
 
     // Between the constructor and finish
     private ArrayList<Vector2Dd> nodePoint;
+    /// ARENA: leaves of the element trees of the patch mesh; released with it.
     private ArrayList<TriangleElement> nodeLeaf;
     private ArrayList<Boolean> nodeShared;
     private ColorRgb[] nodeValue;
@@ -54,21 +57,23 @@ public final class LocalMesh {
     private ArrayList<Vector2Dd> triangleCorners; // 3 per triangle
 
     /** The corners of the leaves of an element tree, in tree order */
-    private static void collectCorners(TriangleElement element, ArrayList<Vector2Dd> corners) {
-        if ( element.isLeaf() ) {
+    /// BORROW: `elementRef`, `cornersRef`: valid during the call.
+    private static void collectCorners(TriangleElement elementRef, ArrayList<Vector2Dd> cornersRef) {
+        if ( elementRef.isLeaf() ) {
             for ( int k = 0; k < 3; k++ ) {
-                corners.add(element.getPlaneVertex(k));
+                cornersRef.add(elementRef.getPlaneVertex(k));
             }
             return;
         }
-        for ( int i = 0; i < element.getNumberOfChildren(); i++ ) {
-            collectCorners(element.getChild(i), corners);
+        for ( int i = 0; i < elementRef.getNumberOfChildren(); i++ ) {
+            collectCorners(elementRef.getChild(i), cornersRef);
         }
     }
 
     /** Triangulates the patch and places the nodes, without values yet */
-    public LocalMesh(PatchMesh inMesh, PolygonTriangulator triangulator) {
-        mesh = inMesh;
+    /// BORROW: `inMeshRef`: kept in attribute `meshRef` (see its owner).
+    public LocalMesh(PatchMesh inMeshRef, PolygonTriangulator triangulator) {
+        meshRef = inMeshRef;
         triangles = new ArrayList<>();
         minimumX = 0.0;
         minimumY = 0.0;
@@ -85,16 +90,16 @@ public final class LocalMesh {
         triangleCorners = new ArrayList<>();
 
         final Polygon2D polygon = new Polygon2D();
-        PlanarClipping.setPolygon(mesh.getOutline(), polygon);
+        PlanarClipping.setPolygon(meshRef.getOutline(), polygon);
         final TriangulationConstraints constraints = new TriangulationConstraints();
-        final DiscontinuityTable table = mesh.getDiscontinuities();
+        final DiscontinuityTable table = meshRef.getDiscontinuities();
         for ( int i = 0; i < table.getNumberOfSegments(); i++ ) {
             final DiscontinuitySegment segment = table.getSegment(i);
             constraints.addSegment(segment.getStart().x(), segment.getStart().y(), segment.getEnd().x(), segment.getEnd().y());
         }
         final ArrayList<Vector2Dd> corners = new ArrayList<>();
-        for ( int i = 0; i < mesh.getNumberOfRoots(); i++ ) {
-            collectCorners(mesh.getRoot(i), corners);
+        for ( int i = 0; i < meshRef.getNumberOfRoots(); i++ ) {
+            collectCorners(meshRef.getRoot(i), corners);
         }
         for ( int i = 0; i < corners.size(); i++ ) {
             constraints.addPoint(corners.get(i).x(), corners.get(i).y());
@@ -124,7 +129,7 @@ public final class LocalMesh {
                 }
             }
         }
-        final double tolerance = mesh.getLengthTolerance();
+        final double tolerance = meshRef.getLengthTolerance();
         for ( int t = 0; t < numberOfTriangles; t++ ) {
             Vector2Dd centroid = new Vector2Dd(0.0, 0.0);
             for ( int k = 0; k < 3; k++ ) {
@@ -164,14 +169,16 @@ public final class LocalMesh {
                     nodePoint.add(point);
                     nodeShared.add(shared);
                     final Vector2Dd lookup = shared ? point : point.add(centroid.subtract(point).multiply(SIDE_OFFSET));
-                    TriangleElement leaf = null;
-                    for ( int r = 0; r < mesh.getNumberOfRoots() && leaf == null; r++ ) {
-                        leaf = mesh.getRoot(r).leafAt(lookup, tolerance);
+                    /// BORROW: result of `PatchMesh.leafAt`, result of `TriangleElement.leafAt`;
+                    /// valid in this method.
+                    TriangleElement leafRef = null;
+                    for ( int r = 0; r < meshRef.getNumberOfRoots() && leafRef == null; r++ ) {
+                        leafRef = meshRef.getRoot(r).leafAt(lookup, tolerance);
                     }
-                    if ( leaf == null ) {
-                        leaf = mesh.leafAt(lookup);
+                    if ( leafRef == null ) {
+                        leafRef = meshRef.leafAt(lookup);
                     }
-                    nodeLeaf.add(leaf);
+                    nodeLeaf.add(leafRef);
                     if ( shared ) {
                         if ( k < 3 ) {
                             vertexNode[a] = found;
@@ -201,13 +208,14 @@ public final class LocalMesh {
     Computes the values of the nodes first to last - 1
     @param recomputeVisibility for shading method D, see LinkShader
     */
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call.
     public void shadeNodes(
         int first,
         int last,
         LinkShader.Method method,
         boolean recomputeVisibility,
-        GalerkinVisibilityQuery visibilityQuery,
-        WorkerScratch scratch,
+        GalerkinVisibilityQuery visibilityQueryRef,
+        WorkerScratch scratchRef,
         double epsilon) {
         for ( int n = first; n < last; n++ ) {
             if ( method == LinkShader.Method.METHOD_A && !nodeShared.get(n) ) {
@@ -215,7 +223,7 @@ public final class LocalMesh {
             }
             else {
                 nodeValue[n] = LinkShader.radianceAt(
-                    method, mesh, nodeLeaf.get(n), nodePoint.get(n), recomputeVisibility, visibilityQuery, scratch, epsilon);
+                    method, meshRef, nodeLeaf.get(n), nodePoint.get(n), recomputeVisibility, visibilityQueryRef, scratchRef, epsilon);
             }
         }
     }
@@ -294,13 +302,14 @@ public final class LocalMesh {
         // Two passes: count, then fill
         for ( int pass = 0; pass < 2; pass++ ) {
             for ( int t = 0; t < triangles.size(); t++ ) {
-                final QuadraticTriangle triangle = triangles.get(t);
-                double x0 = triangle.getVertex(0).x();
+                /// BORROW: element of `triangles`; valid in this method.
+                final QuadraticTriangle triangleRef = triangles.get(t);
+                double x0 = triangleRef.getVertex(0).x();
                 double x1 = x0;
-                double y0 = triangle.getVertex(0).y();
+                double y0 = triangleRef.getVertex(0).y();
                 double y1 = y0;
                 for ( int k = 1; k < 3; k++ ) {
-                    final Vector2Dd p = triangle.getVertex(k);
+                    final Vector2Dd p = triangleRef.getVertex(k);
                     x0 = p.x() < x0 ? p.x() : x0;
                     x1 = p.x() > x1 ? p.x() : x1;
                     y0 = p.y() < y0 ? p.y() : y0;
@@ -336,7 +345,7 @@ public final class LocalMesh {
     /** The interpolated radiance at a point of the patch, in its frame */
     public ColorRgb radianceAt(Vector2Dd point) {
         if ( triangles.size() == 0 ) {
-            return mesh.leafAt(point).getRadiance();
+            return meshRef.leafAt(point).getRadiance();
         }
         final int[] range = new int[4];
         cellRange(point.x(), point.x(), point.y(), point.y(), range);
@@ -355,7 +364,7 @@ public final class LocalMesh {
             }
         }
         if ( best < 0 ) {
-            return mesh.leafAt(point).getRadiance();
+            return meshRef.leafAt(point).getRadiance();
         }
         triangles.get(best).barycentric(point, lambda);
         // A point just outside, by round off: the nearest point of the triangle

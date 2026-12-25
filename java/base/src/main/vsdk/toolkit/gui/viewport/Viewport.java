@@ -38,12 +38,19 @@ public class Viewport
 
     private int requestedSizeXInPixels;
     private int requestedSizeYInPixels;
-    private Camera activeCamera;
+    /// BORROW: one of the cameras of this viewport, or one of the caller of `setActiveCamera`.
+    private Camera activeCameraRef;
+    /// OWN: part of this object; released with it.
     private final Camera perspectiveCamera;
+    /// OWN: part of this object; released with it.
     private final Camera topCamera;
+    /// OWN: part of this object; released with it.
     private final Camera bottomCamera;
+    /// OWN: part of this object; released with it.
     private final Camera leftCamera;
+    /// OWN: part of this object; released with it.
     private final Camera frontCamera;
+    /// OWN: part of this object; released with it.
     private final RendererConfiguration rendererConfiguration;
     private String title;
     private int renderMode;
@@ -111,12 +118,12 @@ public class Viewport
         frontCamera.setOrthogonalZoom(0.25);
         frontCamera.setName("Front");
 
-        activeCamera = perspectiveCamera;
+        activeCameraRef = perspectiveCamera;
         rendererConfiguration = new RendererConfiguration();
         // A new viewport starts with the perspective camera, whose surfaces
         // are shaded with Phong instead of the Gouraud default
         rendererConfiguration.setShadingType(RendererConfiguration.SHADING_TYPE_PHONG);
-        title = activeCamera.getName();
+        title = activeCameraRef.getName();
         renderMode = RENDER_MODE_Z_BUFFER;
         showGrid = true;
 
@@ -158,42 +165,50 @@ public class Viewport
         this.requestedSizeYInPixels = requestedSizeYInPixels;
     }
 
+    /// BORROW (return): attribute `activeCameraRef`.
     public Camera getActiveCamera()
     {
-        return activeCamera;
+        return activeCameraRef;
     }
 
-    public void setActiveCamera(Camera activeCamera)
+    /// BORROW: `activeCameraRef`: kept in attribute `activeCameraRef` (see its owner).
+    public void setActiveCamera(Camera activeCameraRef)
     {
-        this.activeCamera = activeCamera;
-        title = activeCamera.getName();
+        this.activeCameraRef = activeCameraRef;
+        title = activeCameraRef.getName();
     }
 
+    /// BORROW (return): attribute `perspectiveCamera`.
     public Camera getPerspectiveCamera()
     {
         return perspectiveCamera;
     }
 
+    /// BORROW (return): attribute `topCamera`.
     public Camera getTopCamera()
     {
         return topCamera;
     }
 
+    /// BORROW (return): attribute `bottomCamera`.
     public Camera getBottomCamera()
     {
         return bottomCamera;
     }
 
+    /// BORROW (return): attribute `leftCamera`.
     public Camera getLeftCamera()
     {
         return leftCamera;
     }
 
+    /// BORROW (return): attribute `frontCamera`.
     public Camera getFrontCamera()
     {
         return frontCamera;
     }
 
+    /// BORROW (return): attribute `rendererConfiguration`.
     public RendererConfiguration getRendererConfiguration()
     {
         return rendererConfiguration;
@@ -499,16 +514,16 @@ public class Viewport
     */
     public String getProjectionLocationCommand()
     {
-        if ( activeCamera == topCamera ) {
+        if ( activeCameraRef == topCamera ) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_TOP;
         }
-        else if ( activeCamera == bottomCamera ) {
+        else if ( activeCameraRef == bottomCamera ) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_BOTTOM;
         }
-        else if ( activeCamera == leftCamera ) {
+        else if ( activeCameraRef == leftCamera ) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_LEFT;
         }
-        else if ( activeCamera == frontCamera ) {
+        else if ( activeCameraRef == frontCamera ) {
             return ViewportSetCommands.IDV_PROJECTION_LOCATION_FRONT;
         }
         return ViewportSetCommands.IDV_PROJECTION_LOCATION_PERSPECTIVE;

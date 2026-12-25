@@ -27,8 +27,10 @@ public final class GusPatchElementPath
     public static final String INSTRUMENT = "gusPatch.patch";
 
     private static final String REGIONS = INSTRUMENT + ".layers.layer[0].regions.";
+    /// BORROW: constant.
     private static final Pattern REGION = Pattern.compile("^region\\[(\\d+)\\](?:\\.(\\w+))?.*$");
     /// The fields of a region and their sections; the first field of a section is the one of its path
+    /// BORROW: constant.
     private static final String[] FIELDS = {
         "rootFrequency", "samples", "sampleRate", "loopStart", "loopEnd", "loopFractions", "envelope", "tremolo",
         "vibrato", "lowFrequency", "highFrequency", "scale", "scaleKey", "balance"

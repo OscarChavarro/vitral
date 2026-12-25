@@ -13,7 +13,8 @@ axis-aligned child box, which is tighter under anisotropic placement.
 */
 public class AffineToleranceMap {
     // Output arguments are one-element holders; the optional ones may be null.
-    public static AffinePlacementStatus map(Matrix4x4d forward, Vector3Dd point, double tolerance, Vector3Dd[] childPoint, double[] childTolerance, double[] childInnerTolerance, Vector3Dd[] childHalfWidths) {
+    /// BORROW: `childInnerToleranceRef`, `childHalfWidthsRef`: valid during the call.
+    public static AffinePlacementStatus map(Matrix4x4d forward, Vector3Dd point, double tolerance, Vector3Dd[] childPoint, double[] childTolerance, double[] childInnerToleranceRef, Vector3Dd[] childHalfWidthsRef) {
     if (!Double.isFinite(point.x()) || !Double.isFinite(point.y()) ||
         !Double.isFinite(point.z()) || !Double.isFinite(tolerance) || tolerance < 0)
         return AffinePlacementStatus.Invalid;
@@ -78,7 +79,7 @@ public class AffineToleranceMap {
     final FloatingInterval bound=total.squareRoot();
     if (!bound.isValid()) return AffinePlacementStatus.Indeterminate;
     double inner=-1;
-    if (childInnerTolerance != null && tolerance>0) {
+    if (childInnerToleranceRef != null && tolerance>0) {
         // A child ball of radius r maps inside the world ball when
         // ||A center + translation - point|| + ||A||_2 r <= tolerance.
         FloatingInterval errorSquared=FloatingInterval.exact(0);
@@ -120,12 +121,13 @@ public class AffineToleranceMap {
     }
     childPoint[0]=new Vector3Dd(center[0],center[1],center[2]);
     childTolerance[0]=bound.getUpper();
-    if (childInnerTolerance != null) childInnerTolerance[0] = inner;
-    if (childHalfWidths != null) childHalfWidths[0] = new Vector3Dd(halfWidth[0],halfWidth[1],halfWidth[2]);
+    if (childInnerToleranceRef != null) childInnerToleranceRef[0] = inner;
+    if (childHalfWidthsRef != null) childHalfWidthsRef[0] = new Vector3Dd(halfWidth[0],halfWidth[1],halfWidth[2]);
     return AffinePlacementStatus.Valid;
 }
 
-    public static AffinePlacementStatus map(Matrix4x4d forward, Vector3Dd point, double tolerance, Vector3Dd[] childPoint, double[] childTolerance, double[] childInnerTolerance) { return map(forward, point, tolerance, childPoint, childTolerance, childInnerTolerance, null); }
+    /// BORROW: `childInnerToleranceRef`: valid during the call.
+    public static AffinePlacementStatus map(Matrix4x4d forward, Vector3Dd point, double tolerance, Vector3Dd[] childPoint, double[] childTolerance, double[] childInnerToleranceRef) { return map(forward, point, tolerance, childPoint, childTolerance, childInnerToleranceRef, null); }
 
     public static AffinePlacementStatus map(Matrix4x4d forward, Vector3Dd point, double tolerance, Vector3Dd[] childPoint, double[] childTolerance) { return map(forward, point, tolerance, childPoint, childTolerance, null, null); }
 }

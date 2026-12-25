@@ -54,22 +54,24 @@ Delaunay subclasses share, `sideOfOrientedCircle`, is in this one.
 public class _Triangulation2 extends _TriangulationCwCcw2 {
     /** This class is used to generate the Finite_*_iterators. */
     public static class InfiniteTester {
-        private final _Triangulation2 triangulation;
+        /// BORROW: triangulation of the caller; must outlive this object.
+        private final _Triangulation2 triangulationRef;
 
-        public InfiniteTester(_Triangulation2 tr) {
-            triangulation = tr;
+        /// BORROW: `trRef`: kept in attribute `triangulationRef` (see its owner).
+        public InfiniteTester(_Triangulation2 trRef) {
+            triangulationRef = trRef;
         }
 
         public boolean testVertex(_DelaunayMeshVertexBase2 vit) {
-            return triangulation.isInfinite(vit);
+            return triangulationRef.isInfinite(vit);
         }
 
         public boolean testFace(_DelaunayMeshFaceBase2 fit) {
-            return triangulation.isInfinite(fit);
+            return triangulationRef.isInfinite(fit);
         }
 
         public boolean testEdge(_HandlePair<_DelaunayMeshFaceBase2, Integer> eit) {
-            return triangulation.isInfinite(eit);
+            return triangulationRef.isInfinite(eit);
         }
     }
 
@@ -511,12 +513,14 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
         // We are now in a degenerate case => we do a symbolic perturbation.
 
         // We sort the points lexicographically.
-        Vector2Dd[] points = {p0, p1, p2, p};
+        /// BORROW: the four points of the parameters; valid during the call.
+        Vector2Dd[] pointsRef = {p0, p1, p2, p};
         for (int i = 1; i < 4; ++i) {
-            for (int j = i; j > 0 && compareXy(points[j], points[j - 1]) == _Sign.SMALLER; --j) {
-                Vector2Dd previous = points[j - 1];
-                points[j - 1] = points[j];
-                points[j] = previous;
+            for (int j = i; j > 0 && compareXy(pointsRef[j], pointsRef[j - 1]) == _Sign.SMALLER; --j) {
+                /// BORROW: element of `pointsRef`; valid in this method.
+                Vector2Dd previousRef = pointsRef[j - 1];
+                pointsRef[j - 1] = pointsRef[j];
+                pointsRef[j] = previousRef;
             }
         }
 
@@ -525,15 +529,15 @@ public class _Triangulation2 extends _TriangulationCwCcw2 {
         // 2 iterations are enough if p0p1p2 is positive: at most one of the
         // coefficients is null (section [DEVI2011].3.2)
         for (int i = 3; i > 0; --i) {
-            if (points[i] == p)
+            if (pointsRef[i] == p)
                 return _Sign.ON_NEGATIVE_SIDE; // since p0 p1 p2 are non collinear
             // and "conceptually" positively oriented
             int o;
-            if (points[i] == p2 && (o = orientation(p0, p1, p)) != _Sign.COLLINEAR)
+            if (pointsRef[i] == p2 && (o = orientation(p0, p1, p)) != _Sign.COLLINEAR)
                 return (o);
-            if (points[i] == p1 && (o = orientation(p0, p, p2)) != _Sign.COLLINEAR)
+            if (pointsRef[i] == p1 && (o = orientation(p0, p, p2)) != _Sign.COLLINEAR)
                 return (o);
-            if (points[i] == p0 && (o = orientation(p, p1, p2)) != _Sign.COLLINEAR)
+            if (pointsRef[i] == p0 && (o = orientation(p, p1, p2)) != _Sign.COLLINEAR)
                 return (o);
         }
         // no reason for such precondition and it invalidates fast removal in Delaunay

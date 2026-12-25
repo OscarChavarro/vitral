@@ -102,24 +102,26 @@ public final class DoomTextureDefinitionPersistence
         }
         DoomPatchNames patchNames = new DoomPatchNames();
         boolean valid = false;
-        PersistenceLabel label = in.startLabel(PATCH_NAMES_TYPE, "patchNames");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(PATCH_NAMES_TYPE, "patchNames");
         try {
             final long patchCount = in.readUInt32LE();
             valid = patchCount <= (length - COUNT_SIZE) / DoomPatchNames.NAME_SIZE;
             if ( valid ) {
-                PersistenceLabel namesLabel = in.startLabel(NAMES_TYPE, "names");
+                /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+                PersistenceLabel namesLabelRef = in.startLabel(NAMES_TYPE, "names");
                 for ( long i = 0; i < patchCount; i++ ) {
                     final String patchName = in.readFixedSizeAsciiString(DoomPatchNames.NAME_SIZE);
                     patchNames.add(patchName);
                 }
-                in.endLabel(namesLabel);
+                in.endLabel(namesLabelRef);
             }
         }
         catch ( IOException e ) {
             throw new IOException("DoomTextureDefinitionPersistence: can not read the lump", e);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
         if ( !valid ) {
             throw new IOException("DoomTextureDefinitionPersistence: the count of patch names is not valid");
@@ -139,14 +141,16 @@ public final class DoomTextureDefinitionPersistence
             fail("the lump has no count of textures");
         }
         final long start = in.position();
-        PersistenceLabel label = in.startLabel(TEXTURES_TYPE, "textureDefinitions");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(TEXTURES_TYPE, "textureDefinitions");
         try {
             final int textureCount = in.readInt32LE();
             if ( textureCount < 0 || textureCount > (length - COUNT_SIZE) / OFFSET_SIZE ) {
                 fail("the count of textures is not valid");
             }
             ArrayList<Integer> offsets = new ArrayList<Integer>();
-            PersistenceLabel offsetsLabel = in.startLabel(OFFSETS_TYPE, "offsets");
+            /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+            PersistenceLabel offsetsLabelRef = in.startLabel(OFFSETS_TYPE, "offsets");
             try {
                 for ( int i = 0; i < textureCount; i++ ) {
                     final int offset = in.readInt32LE();
@@ -154,12 +158,12 @@ public final class DoomTextureDefinitionPersistence
                 }
             }
             finally {
-                in.endLabel(offsetsLabel);
+                in.endLabel(offsetsLabelRef);
             }
             return importTextures(in, start, length, offsets, patchNames);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
     }
 
@@ -174,7 +178,8 @@ public final class DoomTextureDefinitionPersistence
         final boolean strife = isStrife(offsets, length);
         final int textureSize = strife ? STRIFE_TEXTURE_SIZE : DOOM_TEXTURE_SIZE;
         ArrayList<DoomTextureDefinition> textures = new ArrayList<DoomTextureDefinition>();
-        PersistenceLabel texturesLabel = in.startLabel(TEXTURES_TYPE, "textures");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel texturesLabelRef = in.startLabel(TEXTURES_TYPE, "textures");
         try {
             for ( int i = 0; i < offsets.size(); i++ ) {
                 final int offset = offsets.get(i);
@@ -184,17 +189,18 @@ public final class DoomTextureDefinitionPersistence
                 if ( in.position() != start + offset ) {
                     in.seek(start + offset);
                 }
-                PersistenceLabel textureLabel = in.startLabel(TEXTURE_TYPE, "texture");
+                /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+                PersistenceLabel textureLabelRef = in.startLabel(TEXTURE_TYPE, "texture");
                 try {
                     textures.add(importTexture(in, length - offset - textureSize, strife, patchNames));
                 }
                 finally {
-                    in.endLabel(textureLabel);
+                    in.endLabel(textureLabelRef);
                 }
             }
         }
         finally {
-            in.endLabel(texturesLabel);
+            in.endLabel(texturesLabelRef);
         }
         return textures;
     }
@@ -227,35 +233,39 @@ public final class DoomTextureDefinitionPersistence
         throws IOException
     {
         ArrayList<DoomPatchPlacement> patches = new ArrayList<DoomPatchPlacement>();
-        PersistenceLabel patchesLabel = in.startLabel(PLACEMENTS_TYPE, "patches");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel patchesLabelRef = in.startLabel(PLACEMENTS_TYPE, "patches");
         try {
             for ( int i = 0; i < patchCount; i++ ) {
-                PersistenceLabel patchLabel = in.startLabel(PLACEMENT_TYPE, "patch");
+                /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+                PersistenceLabel patchLabelRef = in.startLabel(PLACEMENT_TYPE, "patch");
                 try {
                     final int originX = in.readInt16LE();
                     final int originY = in.readInt16LE();
-                    PersistenceLabel indexLabel = in.startLabel(PATCH_INDEX_TYPE, "patchIndex");
+                    /// BORROW: label owned by the persistence element `in`; valid until its
+                    /// `endLabel`.
+                    PersistenceLabel indexLabelRef = in.startLabel(PATCH_INDEX_TYPE, "patchIndex");
                     final int patchIndex = in.readInt16LE();
                     if ( patchIndex < 0 || patchIndex >= patchNames.getCount() ) {
                         fail("a texture refers to a patch that PNAMES has not");
                     }
                     final String name = patchNames.getName(patchIndex);
-                    indexLabel.setText(patchIndex + ": " + name);
-                    in.endLabel(indexLabel);
+                    indexLabelRef.setText(patchIndex + ": " + name);
+                    in.endLabel(indexLabelRef);
                     if ( !strife ) {
                         final int stepDirection = in.readInt16LE();
                         final int colorMap = in.readInt16LE();
                     }
-                    patchLabel.setText(name + " at (" + originX + ", " + originY + ")");
+                    patchLabelRef.setText(name + " at (" + originX + ", " + originY + ")");
                     patches.add(new DoomPatchPlacement(name, originX, originY, patchIndex));
                 }
                 finally {
-                    in.endLabel(patchLabel);
+                    in.endLabel(patchLabelRef);
                 }
             }
         }
         finally {
-            in.endLabel(patchesLabel);
+            in.endLabel(patchesLabelRef);
         }
         return patches;
     }

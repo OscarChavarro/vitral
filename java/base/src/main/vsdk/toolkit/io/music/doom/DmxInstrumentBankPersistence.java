@@ -66,13 +66,15 @@ public final class DmxInstrumentBankPersistence
     The instruments of a lump, or null when the lump does not start with the header. Throws
     IOException when the lump can not be read or is shorter than the instruments and their names.
     */
+    /// OWN (return): new object; the caller holds it.
     public static FmInstrumentBank importInstrumentBank(PersistenceElement in, int length) throws IOException
     {
         if ( length < HEADER_SIZE ) {
             return null;
         }
         final long start = in.position();
-        PersistenceLabel label = in.startLabel(BANK_TYPE, "instrumentBank");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel labelRef = in.startLabel(BANK_TYPE, "instrumentBank");
         try {
             final String header = in.readFixedSizeAsciiString(HEADER_SIZE);
             if ( !header.equals(HEADER) ) {
@@ -89,14 +91,15 @@ public final class DmxInstrumentBankPersistence
             return importInstruments(in, names);
         }
         finally {
-            in.endLabel(label);
+            in.endLabel(labelRef);
         }
     }
 
     private static ArrayList<String> importNames(PersistenceElement in) throws IOException
     {
         ArrayList<String> names = new ArrayList<String>();
-        PersistenceLabel namesLabel = in.startLabel(NAMES_TYPE, "names");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel namesLabelRef = in.startLabel(NAMES_TYPE, "names");
         try {
             for ( int i = 0; i < INSTRUMENTS; i++ ) {
                 final String instrumentName = in.readFixedSizeAsciiString(NAME_SIZE);
@@ -104,17 +107,19 @@ public final class DmxInstrumentBankPersistence
             }
         }
         finally {
-            in.endLabel(namesLabel);
+            in.endLabel(namesLabelRef);
         }
         return names;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static FmInstrumentBank importInstruments(PersistenceElement in, ArrayList<String> names)
         throws IOException
     {
         ArrayList<FmInstrument> programs = new ArrayList<FmInstrument>();
         ArrayList<FmInstrument> percussions = new ArrayList<FmInstrument>();
-        PersistenceLabel instrumentsLabel = in.startLabel(INSTRUMENTS_TYPE, "instruments");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel instrumentsLabelRef = in.startLabel(INSTRUMENTS_TYPE, "instruments");
         try {
             for ( int i = 0; i < INSTRUMENTS; i++ ) {
                 final boolean percussion = i >= GeneralMidi.PROGRAMS;
@@ -124,7 +129,7 @@ public final class DmxInstrumentBankPersistence
             }
         }
         finally {
-            in.endLabel(instrumentsLabel);
+            in.endLabel(instrumentsLabelRef);
         }
         return new FmInstrumentBank(programs, percussions, GeneralMidi.FIRST_PERCUSSION_KEY);
     }
@@ -136,29 +141,34 @@ public final class DmxInstrumentBankPersistence
     private static FmInstrument importInstrument(PersistenceElement in, String name, int percussionKey)
         throws IOException
     {
-        PersistenceLabel instrumentLabel = in.startLabel(INSTRUMENT_TYPE, "instrument");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel instrumentLabelRef = in.startLabel(INSTRUMENT_TYPE, "instrument");
         try {
-            instrumentLabel.setText(name + (percussionKey >= 0 ? ", percussion key " + percussionKey : ""));
-            PersistenceLabel flagsLabel = in.startLabel(FIELD_TYPE, "flags");
+            instrumentLabelRef.setText(name + (percussionKey >= 0 ? ", percussion key " + percussionKey : ""));
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel flagsLabelRef = in.startLabel(FIELD_TYPE, "flags");
             final int flags = in.readUInt16LE();
-            flagsLabel.setText(describeFlags(flags));
-            in.endLabel(flagsLabel);
+            flagsLabelRef.setText(describeFlags(flags));
+            in.endLabel(flagsLabelRef);
             final boolean noteFixed = (flags & FIXED_NOTE) != 0;
             final boolean doubleVoice = (flags & DOUBLE_VOICE) != 0;
 
-            PersistenceLabel fineTuningLabel = in.startLabel(FIELD_TYPE, "fineTuning");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel fineTuningLabelRef = in.startLabel(FIELD_TYPE, "fineTuning");
             final int fineTuning = in.readUInt8();
             final double detune = (fineTuning - CENTERED_TUNING) / TUNING_STEPS;
-            fineTuningLabel.setText(fineTuning + ": " + Math.round(100.0 * detune) + " cents in the second voice");
-            in.endLabel(fineTuningLabel);
+            fineTuningLabelRef.setText(fineTuning + ": " + Math.round(100.0 * detune) + " cents in the second voice");
+            in.endLabel(fineTuningLabelRef);
 
-            PersistenceLabel fixedNoteLabel = in.startLabel(FIELD_TYPE, "fixedNote");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel fixedNoteLabelRef = in.startLabel(FIELD_TYPE, "fixedNote");
             final int fixedNote = in.readUInt8();
-            fixedNoteLabel.setText(fixedNote + (noteFixed ? ": " + GeneralMidi.getNoteName(fixedNote) : ": not used"));
-            in.endLabel(fixedNoteLabel);
+            fixedNoteLabelRef.setText(fixedNote + (noteFixed ? ": " + GeneralMidi.getNoteName(fixedNote) : ": not used"));
+            in.endLabel(fixedNoteLabelRef);
 
             ArrayList<FmVoice> voices = new ArrayList<FmVoice>();
-            PersistenceLabel voicesLabel = in.startLabel(VOICES_TYPE, "voices");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel voicesLabelRef = in.startLabel(VOICES_TYPE, "voices");
             try {
                 for ( int i = 0; i < VOICES; i++ ) {
                     final FmVoice voice = importVoice(in, noteFixed, i == 0 || doubleVoice);
@@ -166,14 +176,14 @@ public final class DmxInstrumentBankPersistence
                 }
             }
             finally {
-                in.endLabel(voicesLabel);
+                in.endLabel(voicesLabelRef);
             }
             return new FmInstrument(name,
                 noteFixed ? fixedNote : percussionKey >= 0 ? PERCUSSION_NOTE : FmInstrument.NO_FIXED_KEY,
                 voices.get(0), voices.get(1), doubleVoice, detune);
         }
         finally {
-            in.endLabel(instrumentLabel);
+            in.endLabel(instrumentLabelRef);
         }
     }
 
@@ -188,27 +198,30 @@ public final class DmxInstrumentBankPersistence
     */
     private static FmVoice importVoice(PersistenceElement in, boolean fixedNote, boolean played) throws IOException
     {
-        PersistenceLabel voiceLabel = in.startLabel(VOICE_TYPE, "voice");
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel voiceLabelRef = in.startLabel(VOICE_TYPE, "voice");
         try {
-            voiceLabel.setText(played ? "played" : "not played");
+            voiceLabelRef.setText(played ? "played" : "not played");
             final FmOperator modulator = importOperator(in, "modulator", true);
 
-            PersistenceLabel feedbackLabel = in.startLabel(REGISTER_TYPE, "feedback");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel feedbackLabelRef = in.startLabel(REGISTER_TYPE, "feedback");
             final int feedback = in.readUInt8();
-            feedbackLabel.setText(OplRegisterText.withByte(feedback, OplRegisterText.describeConnection(feedback)));
-            in.endLabel(feedbackLabel);
+            feedbackLabelRef.setText(OplRegisterText.withByte(feedback, OplRegisterText.describeConnection(feedback)));
+            in.endLabel(feedbackLabelRef);
 
             final FmOperator carrier = importOperator(in, "carrier", false);
             final int unused = in.readUInt8();
 
-            PersistenceLabel noteOffsetLabel = in.startLabel(FIELD_TYPE, "noteOffset");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel noteOffsetLabelRef = in.startLabel(FIELD_TYPE, "noteOffset");
             final int noteOffset = in.readInt16LE();
-            noteOffsetLabel.setText(noteOffset + (fixedNote ? ": not used, the note is fixed" : " semitones"));
-            in.endLabel(noteOffsetLabel);
+            noteOffsetLabelRef.setText(noteOffset + (fixedNote ? ": not used, the note is fixed" : " semitones"));
+            in.endLabel(noteOffsetLabelRef);
             return OplRegisters.voiceOf(modulator, carrier, feedback, (fixedNote ? 0 : noteOffset) + OCTAVE_OF_DMX);
         }
         finally {
-            in.endLabel(voiceLabel);
+            in.endLabel(voiceLabelRef);
         }
     }
 
@@ -219,47 +232,54 @@ public final class DmxInstrumentBankPersistence
     */
     private static FmOperator importOperator(PersistenceElement in, String name, boolean hasLevel) throws IOException
     {
-        PersistenceLabel operatorLabel = in.startLabel(OPERATOR_TYPE, name);
+        /// BORROW: label owned by the persistence element `in`; valid until its `endLabel`.
+        PersistenceLabel operatorLabelRef = in.startLabel(OPERATOR_TYPE, name);
         try {
-            PersistenceLabel flagsLabel = in.startLabel(REGISTER_TYPE, "tremoloVibrato");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel flagsLabelRef = in.startLabel(REGISTER_TYPE, "tremoloVibrato");
             final int tremoloVibrato = in.readUInt8();
-            flagsLabel.setText(
+            flagsLabelRef.setText(
                 OplRegisterText.withByte(tremoloVibrato, OplRegisterText.describeFlags(tremoloVibrato)));
-            in.endLabel(flagsLabel);
+            in.endLabel(flagsLabelRef);
 
-            PersistenceLabel attackLabel = in.startLabel(REGISTER_TYPE, "attackDecay");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel attackLabelRef = in.startLabel(REGISTER_TYPE, "attackDecay");
             final int attackDecay = in.readUInt8();
-            attackLabel.setText(
+            attackLabelRef.setText(
                 OplRegisterText.withByte(attackDecay, OplRegisterText.describeAttackAndDecay(attackDecay)));
-            in.endLabel(attackLabel);
+            in.endLabel(attackLabelRef);
 
-            PersistenceLabel sustainLabel = in.startLabel(REGISTER_TYPE, "sustainRelease");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel sustainLabelRef = in.startLabel(REGISTER_TYPE, "sustainRelease");
             final int sustainRelease = in.readUInt8();
-            sustainLabel.setText(
+            sustainLabelRef.setText(
                 OplRegisterText.withByte(sustainRelease, OplRegisterText.describeSustainAndRelease(sustainRelease)));
-            in.endLabel(sustainLabel);
+            in.endLabel(sustainLabelRef);
 
-            PersistenceLabel waveformLabel = in.startLabel(REGISTER_TYPE, "waveform");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel waveformLabelRef = in.startLabel(REGISTER_TYPE, "waveform");
             final int waveform = in.readUInt8();
-            waveformLabel.setText(OplRegisterText.withByte(waveform, OplRegisterText.describeWaveform(waveform)));
-            in.endLabel(waveformLabel);
+            waveformLabelRef.setText(OplRegisterText.withByte(waveform, OplRegisterText.describeWaveform(waveform)));
+            in.endLabel(waveformLabelRef);
 
-            PersistenceLabel scaleLabel = in.startLabel(REGISTER_TYPE, "scale");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel scaleLabelRef = in.startLabel(REGISTER_TYPE, "scale");
             final int scale = in.readUInt8();
-            scaleLabel.setText(OplRegisterText.withByte(scale, OplRegisterText.describeScaling(scale)));
-            in.endLabel(scaleLabel);
+            scaleLabelRef.setText(OplRegisterText.withByte(scale, OplRegisterText.describeScaling(scale)));
+            in.endLabel(scaleLabelRef);
 
-            PersistenceLabel levelLabel = in.startLabel(REGISTER_TYPE, "level");
+            /// BORROW: label of the persistence element; valid until `endLabel`, which releases it.
+            PersistenceLabel levelLabelRef = in.startLabel(REGISTER_TYPE, "level");
             final int level = in.readUInt8();
-            levelLabel.setText(OplRegisterText.withByte(level, OplRegisterText.describeLevel(level) +
+            levelLabelRef.setText(OplRegisterText.withByte(level, OplRegisterText.describeLevel(level) +
                 (hasLevel ? "" : ", not used")));
-            in.endLabel(levelLabel);
+            in.endLabel(levelLabelRef);
             return OplRegisters.operatorOf(tremoloVibrato,
                 (scale & SCALING_BITS) | (hasLevel ? level & ~SCALING_BITS : 0), attackDecay, sustainRelease,
                 waveform);
         }
         finally {
-            in.endLabel(operatorLabel);
+            in.endLabel(operatorLabelRef);
         }
     }
 }

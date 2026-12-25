@@ -204,29 +204,31 @@ public final class Cie
                 redX * greenY - greenX * redY);
     }
 
+    /// BORROW: `matRef`: valid during the call.
     private static void setColorTransform(
-        double[][] mat,
+        double[][] matRef,
         double a, double b, double c,
         double d, double e, double f,
         double g, double h, double i)
     {
-        mat[0][0] = a;
-        mat[0][1] = b;
-        mat[0][2] = c;
-        mat[1][0] = d;
-        mat[1][1] = e;
-        mat[1][2] = f;
-        mat[2][0] = g;
-        mat[2][1] = h;
-        mat[2][2] = i;
+        matRef[0][0] = a;
+        matRef[0][1] = b;
+        matRef[0][2] = c;
+        matRef[1][0] = d;
+        matRef[1][1] = e;
+        matRef[1][2] = f;
+        matRef[2][0] = g;
+        matRef[2][1] = h;
+        matRef[2][2] = i;
     }
 
-    private static void colorTransform(double[] col, double[][] mat,
-        double[] res)
+    /// BORROW: `colRef`, `matRef`, `resRef`: valid during the call.
+    private static void colorTransform(double[] colRef, double[][] matRef,
+        double[] resRef)
     {
-        res[0] = mat[0][0] * col[0] + mat[0][1] * col[1] + mat[0][2] * col[2];
-        res[1] = mat[1][0] * col[0] + mat[1][1] * col[1] + mat[1][2] * col[2];
-        res[2] = mat[2][0] * col[0] + mat[2][1] * col[1] + mat[2][2] * col[2];
+        resRef[0] = matRef[0][0] * colRef[0] + matRef[0][1] * colRef[1] + matRef[0][2] * colRef[2];
+        resRef[1] = matRef[1][0] * colRef[0] + matRef[1][1] * colRef[1] + matRef[1][2] * colRef[2];
+        resRef[2] = matRef[2][0] * colRef[0] + matRef[2][1] * colRef[1] + matRef[2][2] * colRef[2];
     }
 
     /**
@@ -290,22 +292,24 @@ public final class Cie
     negative components of a color outside the gamut of the primaries (outside
     their triangle in the chromaticity diagram, [COHE1993] Fig. 9.28) are not
     clamped to zero: clamping is left to the caller.
-    @param xyz input CIE XYZ triple (three elements)
-    @param rgb output RGB triple (three elements)
+    @param xyzRef input CIE XYZ triple (three elements)
+    @param rgbRef output RGB triple (three elements)
     */
-    public void transformColorFromXYZ2RGB(double[] xyz, double[] rgb)
+    /// BORROW: `xyzRef`, `rgbRef`: valid during the call.
+    public void transformColorFromXYZ2RGB(double[] xyzRef, double[] rgbRef)
     {
-        colorTransform(xyz, xyz2RgbMat, rgb);
+        colorTransform(xyzRef, xyz2RgbMat, rgbRef);
     }
 
     /**
     RGB -> CIE XYZ, `rgb_cie` of [WARD1996] Sec. 6.1.2.
-    @param rgb input RGB triple (three elements)
-    @param xyz output CIE XYZ triple (three elements)
+    @param rgbRef input RGB triple (three elements)
+    @param xyzRef output CIE XYZ triple (three elements)
     */
-    public void transformColorFromRGB2XYZ(double[] rgb, double[] xyz)
+    /// BORROW: `rgbRef`, `xyzRef`: valid during the call.
+    public void transformColorFromRGB2XYZ(double[] rgbRef, double[] xyzRef)
     {
-        colorTransform(rgb, rgb2XyzMat, xyz);
+        colorTransform(rgbRef, rgb2XyzMat, xyzRef);
     }
 
     /**

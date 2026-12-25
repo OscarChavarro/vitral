@@ -239,9 +239,10 @@ public class PlanarFace extends FundamentalEntity {
     invalid (see getStatus) for any other vertex count or when the polygon is
     degenerate (its normal cannot be computed)
     @param inNumberOfVertices number of vertices (3 or 4)
-    @param inPositions vertex positions, copied
+    @param inPositionsRef vertex positions, copied
     */
-    public PlanarFace(int inNumberOfVertices, Vector3Dd[] inPositions) {
+    /// BORROW: `inPositionsRef`: valid during the call.
+    public PlanarFace(int inNumberOfVertices, Vector3Dd[] inPositionsRef) {
         this();
         if ( inNumberOfVertices != 3 && inNumberOfVertices != 4 ) {
             status = BuildStatus.UNSUPPORTED_VERTEX_COUNT;
@@ -249,9 +250,9 @@ public class PlanarFace extends FundamentalEntity {
         }
         numberOfVertices = inNumberOfVertices;
         for ( int i = 0; i < numberOfVertices; i++ ) {
-            positionX[i] = inPositions[i].x();
-            positionY[i] = inPositions[i].y();
-            positionZ[i] = inPositions[i].z();
+            positionX[i] = inPositionsRef[i].x();
+            positionY[i] = inPositionsRef[i].y();
+            positionZ[i] = inPositionsRef[i].z();
         }
 
         if ( !computeNormal() ) {
@@ -458,9 +459,10 @@ public class PlanarFace extends FundamentalEntity {
     Looks for the solution of A.u^2 + B.u + C = 0 in [0, 1]; there must be
     exactly one. Returns false when there is no real solution, or both or none
     are in the interval (numerical inaccuracy); a best guess is returned then
-    @param x x[0] receives the solution
+    @param xRef x[0] receives the solution
     */
-    private static boolean solveQuadraticUnitInterval(double A, double B, double C, double[] x) {
+    /// BORROW: `xRef`: valid during the call.
+    private static boolean solveQuadraticUnitInterval(double A, double B, double C, double[] xRef) {
         double D = B * B - 4.0 * A * C;
         double x1;
         double x2;
@@ -471,8 +473,8 @@ public class PlanarFace extends FundamentalEntity {
             x2 = -C / B;
         } else {
             if ( D < -TOLERANCE * TOLERANCE ) {
-                x[0] = -B / (2. * A);
-                Logger.reportMessage("Patch", Logger.ERROR, "", String.format("Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.", D, x[0]));
+                xRef[0] = -B / (2. * A);
+                Logger.reportMessage("Patch", Logger.ERROR, "", String.format("Bi-linear->Uniform mapping has negative discriminant D = %g.\nTaking 0 as discriminant and %g as solution.", D, xRef[0]));
                 return false;
             }
 
@@ -482,14 +484,14 @@ public class PlanarFace extends FundamentalEntity {
             x2 = (-B - D) * A;
 
             if ( x1 > -TOLERANCE && x1 < 1.0 + TOLERANCE ) {
-                x[0] = x1;
+                xRef[0] = x1;
                 // Both in the interval: ambiguous, x1 taken
                 return !(x2 > -TOLERANCE && x2 < 1.0 + TOLERANCE);
             }
         }
 
         if ( x2 > -TOLERANCE && x2 < 1.0 + TOLERANCE ) {
-            x[0] = x2;
+            xRef[0] = x2;
             return true;
         }
 
@@ -500,22 +502,22 @@ public class PlanarFace extends FundamentalEntity {
         } else {
             d = -x1;
         }
-        x[0] = x1;
+        xRef[0] = x1;
         if ( x2 > 1.0 ) {
             if ( x2 - 1.0 < d ) {
-                x[0] = x2;
+                xRef[0] = x2;
             }
         } else {
             if ( 0.0 - x2 < d ) {
-                x[0] = x2;
+                xRef[0] = x2;
             }
         }
 
-        if ( x[0] < 0.0 ) {
-            x[0] = 0.0;
+        if ( xRef[0] < 0.0 ) {
+            xRef[0] = 0.0;
         }
-        if ( x[0] > 1.0 ) {
-            x[0] = 1.0;
+        if ( xRef[0] > 1.0 ) {
+            xRef[0] = 1.0;
         }
         return false;
     }
@@ -533,19 +535,20 @@ public class PlanarFace extends FundamentalEntity {
     Same as the method above, but the coordinates are received in ab[offset]
     and ab[offset + 1]
     */
-    private void projectedPosition(int i, double[] ab, int offset) {
+    /// BORROW: `abRef`: valid during the call.
+    private void projectedPosition(int i, double[] abRef, int offset) {
         switch ( dominantAxis ) {
             case 0:
-                ab[offset] = positionY[i];
-                ab[offset + 1] = positionZ[i];
+                abRef[offset] = positionY[i];
+                abRef[offset + 1] = positionZ[i];
                 break;
             case 1:
-                ab[offset] = positionX[i];
-                ab[offset + 1] = positionZ[i];
+                abRef[offset] = positionX[i];
+                abRef[offset + 1] = positionZ[i];
                 break;
             default:
-                ab[offset] = positionX[i];
-                ab[offset + 1] = positionY[i];
+                abRef[offset] = positionX[i];
+                abRef[offset + 1] = positionY[i];
                 break;
         }
     }
@@ -570,24 +573,26 @@ public class PlanarFace extends FundamentalEntity {
         }
     }
 
-    private boolean triangleParameters(Vector3Dd point, Vector2Dd uv) {
+    /// BORROW: `uvRef`: valid during the call.
+    private boolean triangleParameters(Vector3Dd point, Vector2Dd uvRef) {
         final double[] vertices = new double[6];
         for ( int i = 0; i < 3; i++ ) {
             projectedPosition(i, vertices, 2 * i);
         }
         final double[] ab = new double[2];
         projectedPoint(point, ab);
-        return PlanarFaceParametrization.triangle(ab[0], ab[1], vertices, 0, uv);
+        return PlanarFaceParametrization.triangle(ab[0], ab[1], vertices, 0, uvRef);
     }
 
-    private boolean quadrilateralParameters(Vector3Dd point, Vector2Dd uv) {
+    /// BORROW: `uvRef`: valid during the call.
+    private boolean quadrilateralParameters(Vector3Dd point, Vector2Dd uvRef) {
         final double[] vertices = new double[8];
         for ( int i = 0; i < 4; i++ ) {
             projectedPosition(i, vertices, 2 * i);
         }
         final double[] ab = new double[2];
         projectedPoint(point, ab);
-        return PlanarFaceParametrization.quadrilateral(ab[0], ab[1], vertices, 0, uv);
+        return PlanarFaceParametrization.quadrilateral(ab[0], ab[1], vertices, 0, uvRef);
     }
 
     /**
@@ -717,12 +722,13 @@ public class PlanarFace extends FundamentalEntity {
     Side of the face a ray with the given direction arrives at: FRONT when it
     travels against the normal, PARALLEL within EPSILON
     @param direction ray direction
-    @param normalDotDirection normalDotDirection[0] receives the dot product
+    @param normalDotDirectionRef normalDotDirection[0] receives the dot product
     of the normal with the direction
     */
-    public Side sideFacing(Vector3Dd direction, double[] normalDotDirection) {
+    /// BORROW: `normalDotDirectionRef`: valid during the call.
+    public Side sideFacing(Vector3Dd direction, double[] normalDotDirectionRef) {
         final double d = normalX * direction.x() + normalY * direction.y() + normalZ * direction.z();
-        normalDotDirection[0] = d;
+        normalDotDirectionRef[0] = d;
         if ( d > EPSILON ) {
             return Side.BACK;
         }
@@ -747,6 +753,7 @@ public class PlanarFace extends FundamentalEntity {
     lies in [minimumDistance, maximumDistance] and the point is inside the
     face; returns false otherwise (the hit is then unspecified)
     */
+    /// BORROW: `hitRef`: valid during the call.
     public boolean rayHit(
         Vector3Dd origin,
         Vector3Dd direction,
@@ -754,7 +761,7 @@ public class PlanarFace extends FundamentalEntity {
         boolean acceptBack,
         double minimumDistance,
         double maximumDistance,
-        RayHit hit)
+        RayHit hitRef)
     {
         final double[] normalDotDirection = new double[1];
         final Side side = sideFacing(direction, normalDotDirection);
@@ -767,15 +774,15 @@ public class PlanarFace extends FundamentalEntity {
         if ( distance > maximumDistance || distance < minimumDistance ) {
             return false;
         }
-        hit.setSide(side);
-        hit.setDistance(distance);
-        hit.setPointX(origin.x() + distance * direction.x());
-        hit.setPointY(origin.y() + distance * direction.y());
-        hit.setPointZ(origin.z() + distance * direction.z());
+        hitRef.setSide(side);
+        hitRef.setDistance(distance);
+        hitRef.setPointX(origin.x() + distance * direction.x());
+        hitRef.setPointY(origin.y() + distance * direction.y());
+        hitRef.setPointZ(origin.z() + distance * direction.z());
         final Vector2Dd uv = new Vector2Dd();
-        final boolean inside = parameters(new Vector3Dd(hit.getPointX(), hit.getPointY(), hit.getPointZ()), uv);
-        hit.setU(uv.x());
-        hit.setV(uv.y());
+        final boolean inside = parameters(new Vector3Dd(hitRef.getPointX(), hitRef.getPointY(), hitRef.getPointZ()), uv);
+        hitRef.setU(uv.x());
+        hitRef.setV(uv.y());
         return inside;
     }
 }

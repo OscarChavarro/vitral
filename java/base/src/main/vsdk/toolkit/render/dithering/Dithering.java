@@ -20,14 +20,16 @@ public final class Dithering {
             count = value;
         }
 
+        /// BORROW (return): attribute `rgb`.
         public int[] getRgb() {
             return rgb;
         }
     }
     private static final class Finder {
-        final int count;
-        final int[] pal;
-        final int[] cache = new int[32768];
+        private final int count;
+        private final int[] pal;
+        /// OWN: part of this object; released with it.
+        private final int[] cache = new int[32768];
         Finder(Palette palette) {
             count = palette.getCount();
             pal = new int[count * 3];
@@ -48,12 +50,99 @@ public final class Dithering {
             }
             return cache[key] = best;
         }
+
+        int[] getPal()
+        {
+            return pal;
+        }
     }
-    private static final class Entry { int key, count; }
+    private static final class Entry {
+        private int key, count;
+
+        int getKey()
+        {
+            return key;
+        }
+
+        void setKey(int key)
+        {
+            this.key = key;
+        }
+
+        int getCount()
+        {
+            return count;
+        }
+
+        void setCount(int count)
+        {
+            this.count = count;
+        }
+    }
     private static final class Box {
-        int first, end, longest;
-        long pixels, score;
-        final int[] low = new int[3], high = new int[3];
+        private int first, end, longest;
+        private long pixels, score;
+        private final int[] low = new int[3], high = new int[3];
+
+        int getFirst()
+        {
+            return first;
+        }
+
+        void setFirst(int first)
+        {
+            this.first = first;
+        }
+
+        int getEnd()
+        {
+            return end;
+        }
+
+        void setEnd(int end)
+        {
+            this.end = end;
+        }
+
+        int getLongest()
+        {
+            return longest;
+        }
+
+        void setLongest(int longest)
+        {
+            this.longest = longest;
+        }
+
+        long getPixels()
+        {
+            return pixels;
+        }
+
+        void setPixels(long pixels)
+        {
+            this.pixels = pixels;
+        }
+
+        long getScore()
+        {
+            return score;
+        }
+
+        void setScore(long score)
+        {
+            this.score = score;
+        }
+
+        int[] getLow()
+        {
+            return low;
+        }
+
+        int[] getHigh()
+        {
+            return high;
+        }
     }
     private Dithering() {}
     private static int bayer(int x, int y) {
@@ -62,14 +151,15 @@ public final class Dithering {
         return v;
     }
     private static int clamp(int v) { return Math.max(0, Math.min(255, v)); }
-    public static void orderedRgb565(byte[] rgb, int width, int height) {
-        if (rgb == null) return;
+    /// BORROW: `rgbRef`: valid during the call.
+    public static void orderedRgb565(byte[] rgbRef, int width, int height) {
+        if (rgbRef == null) return;
         for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
             int p = (y * width + x) * 3, threshold = bayer(x % 8, y % 8);
             for (int c = 0; c < 3; c++) {
-                int levels = c == 1 ? 63 : 31, scaled = (rgb[p + c] & 255) * levels, value = scaled / 255;
+                int levels = c == 1 ? 63 : 31, scaled = (rgbRef[p + c] & 255) * levels, value = scaled / 255;
                 if ((scaled % 255) * 64 > threshold * 255 && value < levels) value++;
-                rgb[p + c] = (byte)((value * 255 + levels - 1) / levels);
+                rgbRef[p + c] = (byte)((value * 255 + levels - 1) / levels);
             }
         }
     }
@@ -77,8 +167,9 @@ public final class Dithering {
         return rgb != null && width >= 0 && height >= 0 &&
                (width == 0 || height <= rgb.length / 3 / width);
     }
-    public static boolean convert(Method method, byte[] rgb, int width, int height, Palette palette, byte[] indices) {
-        if (!valid(rgb, width, height) || indices == null || (long)width * height > indices.length ||
+    /// BORROW: `rgbRef`, `indicesRef`: valid during the call.
+    public static boolean convert(Method method, byte[] rgbRef, int width, int height, Palette palette, byte[] indicesRef) {
+        if (!valid(rgbRef, width, height) || indicesRef == null || (long)width * height > indicesRef.length ||
             palette == null || palette.getCount() <= 0 || palette.getCount() > MAX_COLORS || method == null) return false;
         Finder finder = new Finder(palette);
         int levels = 2;
@@ -88,8 +179,8 @@ public final class Dithering {
             for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
                 int i = y * width + x, p = i * 3;
                 int offset = method == Method.Ordered ? (bayer(x % 8, y % 8) * 2 + 1 - 64) * spread / 128 : 0;
-                indices[i] = (byte)finder.nearest(clamp((rgb[p] & 255) + offset), clamp((rgb[p + 1] & 255) + offset),
-                                                   clamp((rgb[p + 2] & 255) + offset));
+                indicesRef[i] = (byte)finder.nearest(clamp((rgbRef[p] & 255) + offset), clamp((rgbRef[p + 1] & 255) + offset),
+                                                   clamp((rgbRef[p + 2] & 255) + offset));
             }
             return true;
         }
@@ -100,11 +191,11 @@ public final class Dithering {
             Arrays.fill(next, 0);
             for (int i = 0; i < width; i++) {
                 int x = step == 1 ? i : width - 1 - i, p = (y * width + x) * 3, here = (x + 1) * 3;
-                for (int c = 0; c < 3; c++) wanted[c] = clamp((rgb[p + c] & 255) + current[here + c] / 16);
+                for (int c = 0; c < 3; c++) wanted[c] = clamp((rgbRef[p + c] & 255) + current[here + c] / 16);
                 int index = finder.nearest(wanted[0], wanted[1], wanted[2]);
-                indices[y * width + x] = (byte)index;
+                indicesRef[y * width + x] = (byte)index;
                 for (int c = 0; c < 3; c++) {
-                    int error = wanted[c] - finder.pal[index * 3 + c];
+                    int error = wanted[c] - finder.getPal()[index * 3 + c];
                     current[here + step * 3 + c] += error * 7;
                     next[here - step * 3 + c] += error * 3;
                     next[here + c] += error * 5;
@@ -115,52 +206,64 @@ public final class Dithering {
         }
         return true;
     }
-    private static int channel(Entry e, int c) { return (e.key >> (10 - c * 5)) & 31; }
-    private static void measure(Entry[] entries, Box box) {
-        box.pixels = 0;
-        Arrays.fill(box.low, 31); Arrays.fill(box.high, 0);
-        for (int i = box.first; i < box.end; i++) {
-            Entry e = entries[i]; box.pixels += e.count;
-            for (int c = 0; c < 3; c++) { int v = channel(e, c); box.low[c] = Math.min(box.low[c], v); box.high[c] = Math.max(box.high[c], v); }
+    /// BORROW: `eRef`: valid during the call.
+    private static int channel(Entry eRef, int c) { return (eRef.getKey() >> (10 - c * 5)) & 31; }
+    /// BORROW: `boxRef`: valid during the call.
+    private static void measure(Entry[] entries, Box boxRef) {
+        boxRef.setPixels(0);
+        Arrays.fill(boxRef.getLow(), 31); Arrays.fill(boxRef.getHigh(), 0);
+        for (int i = boxRef.getFirst(); i < boxRef.getEnd(); i++) {
+            /// BORROW: element of `entries`; valid in this method.
+            Entry eRef = entries[i]; boxRef.setPixels(boxRef.getPixels() + eRef.getCount());
+            for (int c = 0; c < 3; c++) { int v = channel(eRef, c); boxRef.getLow()[c] = Math.min(boxRef.getLow()[c], v); boxRef.getHigh()[c] = Math.max(boxRef.getHigh()[c], v); }
         }
-        box.longest = 0;
-        for (int c = 1; c < 3; c++) if (box.high[c] - box.low[c] > box.high[box.longest] - box.low[box.longest]) box.longest = c;
-        box.score = Math.min(0xffffffffL, box.pixels * (box.high[box.longest] - box.low[box.longest]));
+        boxRef.setLongest(0);
+        for (int c = 1; c < 3; c++) if (boxRef.getHigh()[c] - boxRef.getLow()[c] > boxRef.getHigh()[boxRef.getLongest()] - boxRef.getLow()[boxRef.getLongest()]) boxRef.setLongest(c);
+        boxRef.setScore(Math.min(0xffffffffL, boxRef.getPixels() * (boxRef.getHigh()[boxRef.getLongest()] - boxRef.getLow()[boxRef.getLongest()])));
     }
-    public static boolean optimizePalette(byte[] rgb, int width, int height, int colors, Palette out) {
-        if (!valid(rgb, width, height) || colors <= 0 || colors > MAX_COLORS || out == null) return false;
+    /// BORROW: `rgbRef`, `outRef`: valid during the call.
+    public static boolean optimizePalette(byte[] rgbRef, int width, int height, int colors, Palette outRef) {
+        if (!valid(rgbRef, width, height) || colors <= 0 || colors > MAX_COLORS || outRef == null) return false;
+        /// OWN: used only in this method; released at its end.
         int[] histogram = new int[32768];
-        for (int i = 0; i < width * height; i++) histogram[((rgb[i * 3] & 255) >> 3 << 10) |
-            ((rgb[i * 3 + 1] & 255) >> 3 << 5) | ((rgb[i * 3 + 2] & 255) >> 3)]++;
+        for (int i = 0; i < width * height; i++) histogram[((rgbRef[i * 3] & 255) >> 3 << 10) |
+            ((rgbRef[i * 3 + 1] & 255) >> 3 << 5) | ((rgbRef[i * 3 + 2] & 255) >> 3)]++;
+        /// OWN: used only in this method; released at its end.
         Entry[] entries = new Entry[32768]; int distinct = 0;
         for (int key = 0; key < histogram.length; key++) if (histogram[key] != 0) {
-            Entry e = new Entry(); e.key = key; e.count = histogram[key]; entries[distinct++] = e;
+            /// OWN: handed to `entries`.
+            Entry e = new Entry(); e.setKey(key); e.setCount(histogram[key]); entries[distinct++] = e;
         }
         Box[] boxes = new Box[MAX_COLORS]; int boxCount = 0;
-        if (distinct > 0) { Box box = new Box(); box.end = distinct; measure(entries, box); boxes[boxCount++] = box; }
+        /// OWN: `box`: handed to `boxes`.
+        if (distinct > 0) { Box box = new Box(); box.setEnd(distinct); measure(entries, box); boxes[boxCount++] = box; }
         while (boxCount > 0 && boxCount < colors) {
             int best = 0;
-            for (int b = 1; b < boxCount; b++) if (boxes[b].score > boxes[best].score) best = b;
-            Box box = boxes[best]; if (box.score == 0) break;
-            int c = box.longest; long[] perValue = new long[32];
-            for (int i = box.first; i < box.end; i++) perValue[channel(entries[i], c)] += entries[i].count;
-            int split = box.low[c]; long seen = 0;
-            while (split < box.high[c] - 1 && (seen += perValue[split]) * 2 < box.pixels) split++;
-            int i = box.first, j = box.end;
-            while (i < j) { if (channel(entries[i], c) <= split) i++; else { j--; Entry e = entries[i]; entries[i] = entries[j]; entries[j] = e; } }
-            Box upper = new Box(); upper.first = i; upper.end = box.end; box.end = i;
-            measure(entries, box); measure(entries, upper); boxes[boxCount++] = upper;
+            for (int b = 1; b < boxCount; b++) if (boxes[b].getScore() > boxes[best].getScore()) best = b;
+            /// BORROW: element of `boxes`; valid in this method.
+            Box boxRef = boxes[best]; if (boxRef.getScore() == 0) break;
+            int c = boxRef.getLongest(); long[] perValue = new long[32];
+            for (int i = boxRef.getFirst(); i < boxRef.getEnd(); i++) perValue[channel(entries[i], c)] += entries[i].getCount();
+            int split = boxRef.getLow()[c]; long seen = 0;
+            while (split < boxRef.getHigh()[c] - 1 && (seen += perValue[split]) * 2 < boxRef.getPixels()) split++;
+            int i = boxRef.getFirst(), j = boxRef.getEnd();
+            /// BORROW: `eRef`: element of `entries`; valid in this method.
+            while (i < j) { if (channel(entries[i], c) <= split) i++; else { j--; Entry eRef = entries[i]; entries[i] = entries[j]; entries[j] = eRef; } }
+            /// OWN: handed to `boxes`.
+            Box upper = new Box(); upper.setFirst(i); upper.setEnd(boxRef.getEnd()); boxRef.setEnd(i);
+            measure(entries, boxRef); measure(entries, upper); boxes[boxCount++] = upper;
         }
-        out.setCount(colors);
+        outRef.setCount(colors);
         for (int b = 0; b < colors; b++) {
             long[] sum = new long[3];
             if (b < boxCount) {
-                Box box = boxes[b];
-                for (int i = box.first; i < box.end; i++) for (int c = 0; c < 3; c++) {
-                    int v = channel(entries[i], c); sum[c] += (long)((v << 3) | (v >> 2)) * entries[i].count;
+                /// BORROW: element of `boxes`; valid in this method.
+                Box boxRef = boxes[b];
+                for (int i = boxRef.getFirst(); i < boxRef.getEnd(); i++) for (int c = 0; c < 3; c++) {
+                    int v = channel(entries[i], c); sum[c] += (long)((v << 3) | (v >> 2)) * entries[i].getCount();
                 }
-                for (int c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = (int)((sum[c] / box.pixels) >> 2);
-            } else for (int c = 0; c < 3; c++) out.getRgb()[b * 3 + c] = boxCount > 0 ? out.getRgb()[c] : 0;
+                for (int c = 0; c < 3; c++) outRef.getRgb()[b * 3 + c] = (int)((sum[c] / boxRef.getPixels()) >> 2);
+            } else for (int c = 0; c < 3; c++) outRef.getRgb()[b * 3 + c] = boxCount > 0 ? outRef.getRgb()[c] : 0;
         }
         return true;
     }

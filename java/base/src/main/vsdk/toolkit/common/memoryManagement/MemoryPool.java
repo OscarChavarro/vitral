@@ -27,6 +27,8 @@ public final class MemoryPool<T> {
         initialized = true;
     }
 
+    /// ARENA (return): memory of a block of this pool, or null; valid until `free`, `clear` or the
+    /// end of the pool.
     public T allocate(int numberOfElements) {
         if (!initialized || numberOfElements <= 0) {
             return null;
@@ -34,9 +36,10 @@ public final class MemoryPool<T> {
         if (available.isEmpty()) {
             return null;
         }
-        T out = available.remove(available.size() - 1);
-        borrowedStack.add(out);
-        return out;
+        /// ARENA: memory of a block of this pool; released with the pool.
+        T outRef = available.remove(available.size() - 1);
+        borrowedStack.add(outRef);
+        return outRef;
     }
 
     public void free(int numberOfElements) {

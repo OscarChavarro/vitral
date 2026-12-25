@@ -38,11 +38,12 @@ public abstract class RGBProceduralColorPalette extends RGBColorPalette {
         return super.selectNearestIndexToRgb(c);
     }
 
+    /// BORROW: `cRef`: valid during the call.
     @Override
-    public void setColorAt(int i, ColorRgb c)
+    public void setColorAt(int i, ColorRgb cRef)
     {
         pure = false;
-        super.setColorAt(i, c);
+        super.setColorAt(i, cRef);
     }
 
     @Override
@@ -52,11 +53,12 @@ public abstract class RGBProceduralColorPalette extends RGBColorPalette {
         super.setColorAt(i, r, g, b);
     }
 
+    /// BORROW: `cRef`: valid during the call.
     @Override
-    public void addColor(ColorRgb c)
+    public void addColor(ColorRgb cRef)
     {
         pure = false;
-        super.addColor(c);
+        super.addColor(cRef);
     }
 
     @Override

@@ -55,21 +55,24 @@ public final class CookTorranceShader extends Shader {
         this.directDiffuseEnabled = !indirectIllumination.includesDirectDiffuse();
     }
 
+    /// BORROW: `infoRef`: kept in attribute `hitRef` (see its owner).
+    /// BORROW: `workspaceRef`: valid during the call.
     @Override
     public LocalShadingResult shadeLocal(
-        RayHit info,
+        RayHit infoRef,
         double viewX,
         double viewY,
         double viewZ,
         List<Light> lights,
         PreparedSimpleScene scene,
         SurfaceAppearance surface,
-        TraceWorkspace workspace)
+        TraceWorkspace workspaceRef)
     {
-        SimpleMaterial material = surface.getMaterial();
-        Vector3Dd surfaceNormal = info.getNormal();
+        /// BORROW: result of `SurfaceAppearance.getMaterial`; valid in this method.
+        SimpleMaterial materialRef = surface.getMaterial();
+        Vector3Dd surfaceNormal = infoRef.getNormal();
         if ( bumpMapEnabled ) {
-            surfaceNormal = computeBlinnPerturbedNormal(info, surface.getNormalMap(), surfaceNormal);
+            surfaceNormal = computeBlinnPerturbedNormal(infoRef, surface.getNormalMap(), surfaceNormal);
         }
 
         Vector3Dd normal = surfaceNormal.normalized();
@@ -87,18 +90,19 @@ public final class CookTorranceShader extends Shader {
 
         // The ambient lights are the data of the indirect illumination schemes
         ColorRgb indirect = indirectIllumination.evaluateContribution(
-            new IndirectIlluminationQuery(lights, info, surfaceNormal, material, surface.getTexture()));
+            new IndirectIlluminationQuery(lights, infoRef, surfaceNormal, materialRef, surface.getTexture()));
         double outR = indirect.r();
         double outG = indirect.g();
         double outB = indirect.b();
         for ( int i = 0; i < lights.size(); i++ ) {
-            Light light = lights.get(i);
-            if ( light.isAmbient() ) {
+            /// BORROW: element of `lights`; valid in this method.
+            Light lightRef = lights.get(i);
+            if ( lightRef.isAmbient() ) {
                 continue;
             }
-            ColorRgb lightEmission = light.getEmission();
+            ColorRgb lightEmission = lightRef.getEmission();
 
-            LightDirection lightDirection = light.getDirectionAndDistance(info.getPoint());
+            LightDirection lightDirection = lightRef.getDirectionAndDistance(infoRef.getPoint());
             if ( lightDirection.maxShadowDistance() <= VSDK.EPSILON ) {
                 continue;
             }
@@ -106,20 +110,20 @@ public final class CookTorranceShader extends Shader {
             double lightDirY = lightDirection.direction().y();
             double lightDirZ = lightDirection.direction().z();
 
-            Ray lightSourceRay = new Ray(info.getPoint(), lightDirection.direction());
-            double attenuation = light.evaluateLightResponseFactor(lightSourceRay);
+            Ray lightSourceRay = new Ray(infoRef.getPoint(), lightDirection.direction());
+            double attenuation = lightRef.evaluateLightResponseFactor(lightSourceRay);
             if ( attenuation <= 0.0 ) {
                 continue;
             }
 
             double shadowFactor = shadowTransmittance(
-                info,
+                infoRef,
                 lightDirX,
                 lightDirY,
                 lightDirZ,
                 lightDirection.maxShadowDistance(),
                 scene,
-                workspace);
+                workspaceRef);
             if ( shadowFactor <= 0.0 ) {
                 continue;
             }
@@ -149,17 +153,17 @@ public final class CookTorranceShader extends Shader {
             double ndotH = Math.max(0.0, normalX * halfX + normalY * halfY + normalZ * halfZ);
             double vdotH = Math.max(0.0, viewDirX * halfX + viewDirY * halfY + viewDirZ * halfZ);
 
-            MicrofacetParams params = resolveMicrofacetParams(material);
+            MicrofacetParams params = resolveMicrofacetParams(materialRef);
             double roughness = Math.max(MIN_ROUGHNESS, params.roughness);
             double alpha = Math.max(MIN_ROUGHNESS * MIN_ROUGHNESS, params.alpha);
 
-            ColorRgb baseDiffuse = material.getDiffuseReference();
+            ColorRgb baseDiffuse = materialRef.getDiffuseReference();
             double diffuseR = baseDiffuse.r();
             double diffuseG = baseDiffuse.g();
             double diffuseB = baseDiffuse.b();
             if ( textureEnabled && surface.getTexture() != null ) {
                 ColorRgb textureColor =
-                    CpuTextureSamplingConfig.sample(surface.getTexture(), info.getU(), 1.0 - info.getV());
+                    CpuTextureSamplingConfig.sample(surface.getTexture(), infoRef.getU(), 1.0 - infoRef.getV());
                 diffuseR *= textureColor.r();
                 diffuseG *= textureColor.g();
                 diffuseB *= textureColor.b();
@@ -191,15 +195,16 @@ public final class CookTorranceShader extends Shader {
         return new LocalShadingResult(surfaceNormal, new ColorRgb(outR, outG, outB));
     }
 
-    private static MicrofacetParams resolveMicrofacetParams(SimpleMaterial material)
+    /// BORROW: `materialRef`: valid during the call.
+    private static MicrofacetParams resolveMicrofacetParams(SimpleMaterial materialRef)
     {
         double roughness = DEFAULT_ROUGHNESS;
         double alpha = roughness * roughness;
-        ColorRgb f0 = material.getSpecularReference();
+        ColorRgb f0 = materialRef.getSpecularReference();
         double kd = 1.0;
         double ks = 1.0;
 
-        if ( material instanceof MicroFacetedMaterial microFacetedMaterial ) {
+        if ( materialRef instanceof MicroFacetedMaterial microFacetedMaterial ) {
             roughness = microFacetedMaterial.getRoughness();
             alpha = microFacetedMaterial.getAlpha();
             f0 = microFacetedMaterial.getFresnelF0();
@@ -230,28 +235,29 @@ public final class CookTorranceShader extends Shader {
         return gV * gL;
     }
 
+    /// BORROW: `infoRef`, `normalMapRef`: valid during the call.
     private static Vector3Dd computeBlinnPerturbedNormal(
-        RayHit info,
-        NormalMap normalMap,
+        RayHit infoRef,
+        NormalMap normalMapRef,
         Vector3Dd surfaceNormal)
     {
-        if ( normalMap == null || info.getTangent() == null ) {
+        if ( normalMapRef == null || infoRef.getTangent() == null ) {
             return surfaceNormal;
         }
         Vector3Dd normalVariation =
-            CpuTextureSamplingConfig.sampleNormal(normalMap, info.getU(), 1.0 - info.getV());
+            CpuTextureSamplingConfig.sampleNormal(normalMapRef, infoRef.getU(), 1.0 - infoRef.getV());
         if ( normalVariation == null ) {
             return surfaceNormal;
         }
 
         Vector3Dd baseNormal = surfaceNormal.normalized();
-        Vector3Dd surfaceTangentU = info.getTangent().subtract(
-            baseNormal.multiply(baseNormal.dotProduct(info.getTangent()))).normalized();
+        Vector3Dd surfaceTangentU = infoRef.getTangent().subtract(
+            baseNormal.multiply(baseNormal.dotProduct(infoRef.getTangent()))).normalized();
         Vector3Dd surfaceTangentV = baseNormal.crossProduct(surfaceTangentU).normalized();
         Vector3Dd nCrossPv = baseNormal.crossProduct(surfaceTangentV);
         Vector3Dd nCrossPu = baseNormal.crossProduct(surfaceTangentU);
 
-        Vector3Dd bumpScale = normalMap.getBumpMapScale();
+        Vector3Dd bumpScale = normalMapRef.getBumpMapScale();
         double nz = normalVariation.z();
         if ( Math.abs(nz) <= VSDK.EPSILON ) {
             nz = (nz < 0) ? -VSDK.EPSILON : VSDK.EPSILON;
@@ -275,25 +281,26 @@ public final class CookTorranceShader extends Shader {
     {
     }
 
+    /// BORROW: `infoRef`, `workspaceRef`: valid during the call.
     private static double shadowTransmittance(
-        RayHit info,
+        RayHit infoRef,
         double lightDirX,
         double lightDirY,
         double lightDirZ,
         double maxShadowDistance,
         PreparedSimpleScene scene,
-        TraceWorkspace workspace)
+        TraceWorkspace workspaceRef)
     {
         if ( maxShadowDistance <= VSDK.EPSILON ) {
             return 0.0;
         }
         Vector3Dd shadowOrigin = new Vector3Dd(
-            info.getPoint().x() + VSDK.EPSILON * lightDirX,
-            info.getPoint().y() + VSDK.EPSILON * lightDirY,
-            info.getPoint().z() + VSDK.EPSILON * lightDirZ);
+            infoRef.getPoint().x() + VSDK.EPSILON * lightDirX,
+            infoRef.getPoint().y() + VSDK.EPSILON * lightDirY,
+            infoRef.getPoint().z() + VSDK.EPSILON * lightDirZ);
         Vector3Dd shadowDirection = new Vector3Dd(lightDirX, lightDirY, lightDirZ);
         Ray shadowRay = new Ray(shadowOrigin, shadowDirection);
         return ShadowTransmittance.evaluate(
-            shadowRay, maxShadowDistance, scene, workspace, false);
+            shadowRay, maxShadowDistance, scene, workspaceRef, false);
     }
 }

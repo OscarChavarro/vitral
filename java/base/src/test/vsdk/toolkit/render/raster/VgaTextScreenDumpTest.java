@@ -40,7 +40,7 @@ class VgaTextScreenDumpTest
     private static int rgbAt(RGBImageUncompressed image, int x, int y)
     {
         RGBPixel p = image.getPixel(x, y);
-        return ((p.r & 0xFF) << 16) | ((p.g & 0xFF) << 8) | (p.b & 0xFF);
+        return ((p.getR() & 0xFF) << 16) | ((p.getG() & 0xFF) << 8) | (p.getB() & 0xFF);
     }
 
     @Test

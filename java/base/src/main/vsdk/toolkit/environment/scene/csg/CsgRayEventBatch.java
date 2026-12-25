@@ -17,6 +17,7 @@ public class CsgRayEventBatch {
     public void clear() { groups.clear(); }
     public boolean add(CsgRayEventGroup group) { return groups.add(new CsgRayEventGroup(group)); }
     public long size() { return groups.size(); }
+    /// BORROW (return): element of a list of this object.
     public CsgRayEventGroup get(long index)
     { return index>=0 && index<groups.size() ? groups.get((int)index) : null; }
 }

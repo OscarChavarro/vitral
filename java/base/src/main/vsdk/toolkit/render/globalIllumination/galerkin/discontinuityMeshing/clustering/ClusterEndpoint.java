@@ -4,57 +4,64 @@ import vsdk.toolkit.render.globalIllumination.galerkin.discontinuityMeshing.hier
 
 /** A borrowed cluster or triangle endpoint in a directed transport pair. Immutable. */
 public final class ClusterEndpoint {
-    private final ClusterNode cluster;
-    private final TriangleElement triangle;
+    /// ARENA: node of the `ClusterHierarchy` of the solver; released with the hierarchy.
+    private final ClusterNode clusterRef;
+    /// ARENA: element of the tree of its `PatchMesh`; released with the patch mesh.
+    private final TriangleElement triangleRef;
 
     public ClusterEndpoint() {
-        cluster = null;
-        triangle = null;
+        clusterRef = null;
+        triangleRef = null;
     }
 
-    public ClusterEndpoint(ClusterNode value) {
-        cluster = value;
-        triangle = null;
+    /// ARENA: `valueRef`: node of the `ClusterHierarchy` of the solver; released with the
+    /// hierarchy.
+    public ClusterEndpoint(ClusterNode valueRef) {
+        clusterRef = valueRef;
+        triangleRef = null;
     }
 
-    public ClusterEndpoint(TriangleElement value) {
-        cluster = null;
-        triangle = value;
+    /// ARENA: `valueRef`: element of the tree of its `PatchMesh`; released with the patch mesh.
+    public ClusterEndpoint(TriangleElement valueRef) {
+        clusterRef = null;
+        triangleRef = valueRef;
     }
 
+    /// ARENA (return): node of the `ClusterHierarchy` of the solver; released with the hierarchy.
     public ClusterNode getCluster() {
-        return cluster;
+        return clusterRef;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     public TriangleElement getTriangle() {
-        return triangle;
+        return triangleRef;
     }
 
     public int getFirstFace() {
-        return cluster != null ? cluster.getFirstFace() : triangle.getMesh().getFaceIndex();
+        return clusterRef != null ? clusterRef.getFirstFace() : triangleRef.getMesh().getFaceIndex();
     }
 
     public int getLastFace() {
-        return cluster != null ? cluster.getLastFace() : triangle.getMesh().getFaceIndex();
+        return clusterRef != null ? clusterRef.getLastFace() : triangleRef.getMesh().getFaceIndex();
     }
 
     public int getNumberOfChildren() {
-        if ( triangle != null ) {
-            return triangle.getNumberOfChildren();
+        if ( triangleRef != null ) {
+            return triangleRef.getNumberOfChildren();
         }
-        if ( cluster.getMesh() != null ) {
-            return cluster.getMesh().getNumberOfRoots();
+        if ( clusterRef.getMesh() != null ) {
+            return clusterRef.getMesh().getNumberOfRoots();
         }
-        return cluster.getNumberOfChildren();
+        return clusterRef.getNumberOfChildren();
     }
 
     public ClusterEndpoint getChild(int index) {
-        if ( triangle != null ) {
-            return new ClusterEndpoint(triangle.getChild(index));
+        if ( triangleRef != null ) {
+            return new ClusterEndpoint(triangleRef.getChild(index));
         }
-        if ( cluster.getMesh() != null ) {
-            return new ClusterEndpoint(cluster.getMesh().getRoot(index));
+        if ( clusterRef.getMesh() != null ) {
+            return new ClusterEndpoint(clusterRef.getMesh().getRoot(index));
         }
-        return new ClusterEndpoint(cluster.getChild(index));
+        return new ClusterEndpoint(clusterRef.getChild(index));
     }
 }

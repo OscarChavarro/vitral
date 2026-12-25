@@ -33,6 +33,7 @@ public class GuiViewerRequestFileWriter implements GuiViewerListener
     {
         byte[] line = (request.toJson() + "\n")
             .getBytes(StandardCharsets.UTF_8);
+        /// OWN: `out`: used only in this method; released at its end.
         try ( FileOutputStream out = new FileOutputStream(file, true) ) {
             out.write(line);
         }

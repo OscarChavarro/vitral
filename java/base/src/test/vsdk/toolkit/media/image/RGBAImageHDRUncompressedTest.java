@@ -8,11 +8,7 @@ class RGBAImageHDRUncompressedTest
 {
     private static RGBAPixelHDR pixel(int r, int g, int b, int a)
     {
-        final RGBAPixelHDR pixel = new RGBAPixelHDR();
-        pixel.r = (char)r;
-        pixel.g = (char)g;
-        pixel.b = (char)b;
-        pixel.a = (char)a;
+        final RGBAPixelHDR pixel = new RGBAPixelHDR((char)r, (char)g, (char)b, (char)a);
         return pixel;
     }
 
@@ -26,7 +22,7 @@ class RGBAImageHDRUncompressedTest
 
         // Action
         image.setPixel(2, 1, written);
-        written.r = 0;
+        written.setR((char)0);
 
         // Assert
         assertThat(image.getXSize()).isEqualTo(3);

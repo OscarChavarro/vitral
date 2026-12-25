@@ -194,7 +194,8 @@ public class DoomPlayerMotion
     /**
     P_XYMovement
     */
-    private void moveOnThePlane(WalkCommand command, DoomWallCrossings crossings)
+    /// BORROW: `crossingsRef`: valid during the call.
+    private void moveOnThePlane(WalkCommand command, DoomWallCrossings crossingsRef)
     {
         int momentumX = body.getMomentumX();
         int momentumY = body.getMomentumY();
@@ -220,8 +221,8 @@ public class DoomPlayerMotion
                 moveX = 0;
                 moveY = 0;
             }
-            if ( !collision.tryMove(body, tryX, tryY, crossings) ) {
-                collision.slideMove(body, crossings);
+            if ( !collision.tryMove(body, tryX, tryY, crossingsRef) ) {
+                collision.slideMove(body, crossingsRef);
             }
         } while ( moveX != 0 || moveY != 0 );
 
@@ -295,10 +296,11 @@ public class DoomPlayerMotion
     the tic.  The crossings, when they are not null, hear of the walls
     crossed
     */
-    public void move(WalkCommand command, DoomWallCrossings crossings)
+    /// BORROW: `crossingsRef`: valid during the call.
+    public void move(WalkCommand command, DoomWallCrossings crossingsRef)
     {
         if ( body.getMomentumX() != 0 || body.getMomentumY() != 0 ) {
-            moveOnThePlane(command, crossings);
+            moveOnThePlane(command, crossingsRef);
         }
         if ( body.getZ() != body.getFloorZ() || body.getMomentumZ() != 0 ) {
             moveUpAndDown();

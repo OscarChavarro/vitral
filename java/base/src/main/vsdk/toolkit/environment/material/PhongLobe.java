@@ -175,6 +175,7 @@ public final class PhongLobe {
     }
 
     /** Samples a reflected direction; its density goes to density[0] */
+    /// BORROW: `densityRef`: valid during the call.
     public Vector3Dd reflectionSample(
         Vector3Dd in,
         Vector3Dd normal,
@@ -182,10 +183,10 @@ public final class PhongLobe {
         int components,
         double x1,
         double x2,
-        double[] density)
+        double[] densityRef)
     {
         final Vector3Dd inReversed = scale(-1.0, in);
-        density[0] = 0;
+        densityRef[0] = 0;
 
         final double localDiffuse = sampledDiffuse(components);
         final double localNonDiffuse = sampledNonDiffuse(components);
@@ -230,9 +231,9 @@ public final class PhongLobe {
             diffuseDensity[0] = cosTheta / Math.PI;
         }
 
-        density[0] = localDiffuse * diffuseDensity[0] + localNonDiffuse * nonDiffuseDensity[0];
+        densityRef[0] = localDiffuse * diffuseDensity[0] + localNonDiffuse * nonDiffuseDensity[0];
         if ( !russianRoulette ) {
-            density[0] /= scatteredPower;
+            densityRef[0] /= scatteredPower;
         }
         return newDirection;
     }
@@ -242,17 +243,18 @@ public final class PhongLobe {
     `out`, and the survival probability of the roulette; the normal is first
     turned to the side of `in`
     */
+    /// BORROW: `densityRef`, `survivalRef`: valid during the call.
     public void reflectionDensity(
         Vector3Dd in,
         Vector3Dd out,
         Vector3Dd normal,
         int components,
-        double[] density,
-        double[] survival)
+        double[] densityRef,
+        double[] survivalRef)
     {
         final Vector3Dd inReversed = scale(-1.0, in);
-        density[0] = 0;
-        survival[0] = 0;
+        densityRef[0] = 0;
+        survivalRef[0] = 0;
 
         // The normal on the side of 'in'
         final double cosIn = dot(in, normal);
@@ -284,8 +286,8 @@ public final class PhongLobe {
         }
 
         // RenderPark weighs both parts by their averages here, requested or not
-        density[0] = (averageDiffuse * diffuseDensity + averageNonDiffuse * nonDiffuseDensity) / scatteredPower;
-        survival[0] = scatteredPower;
+        densityRef[0] = (averageDiffuse * diffuseDensity + averageNonDiffuse * nonDiffuseDensity) / scatteredPower;
+        survivalRef[0] = scatteredPower;
     }
 
     /**
@@ -333,6 +335,7 @@ public final class PhongLobe {
     }
 
     /** Samples a transmitted direction; its density goes to density[0] */
+    /// BORROW: `densityRef`: valid during the call.
     public Vector3Dd transmissionSample(
         double inIndex,
         double outIndex,
@@ -342,10 +345,10 @@ public final class PhongLobe {
         int components,
         double x1,
         double x2,
-        double[] density)
+        double[] densityRef)
     {
         final Vector3Dd inReversed = scale(-1.0, in);
-        density[0] = 0;
+        densityRef[0] = 0;
 
         final double localDiffuse = sampledDiffuse(components);
         final double localNonDiffuse = sampledNonDiffuse(components);
@@ -393,14 +396,15 @@ public final class PhongLobe {
             }
         }
 
-        density[0] = localDiffuse * diffuseDensity[0] + localNonDiffuse * nonDiffuseDensity[0];
+        densityRef[0] = localDiffuse * diffuseDensity[0] + localNonDiffuse * nonDiffuseDensity[0];
         if ( !russianRoulette ) {
-            density[0] /= scatteredPower;
+            densityRef[0] /= scatteredPower;
         }
         return newDirection;
     }
 
     /** Density with which transmissionSample produces `out`, and the roulette survival */
+    /// BORROW: `densityRef`, `survivalRef`: valid during the call.
     public void transmissionDensity(
         double inIndex,
         double outIndex,
@@ -408,12 +412,12 @@ public final class PhongLobe {
         Vector3Dd out,
         Vector3Dd normal,
         int components,
-        double[] density,
-        double[] survival)
+        double[] densityRef,
+        double[] survivalRef)
     {
         final Vector3Dd inReversed = scale(-1.0, in);
-        density[0] = 0;
-        survival[0] = 0;
+        densityRef[0] = 0;
+        survivalRef[0] = 0;
 
         // The normal on the side of 'in'
         final double cosIn = dot(in, normal);
@@ -449,7 +453,7 @@ public final class PhongLobe {
             }
         }
 
-        density[0] = (localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity) / scatteredPower;
-        survival[0] = scatteredPower;
+        densityRef[0] = (localDiffuse * diffuseDensity + localNonDiffuse * nonDiffuseDensity) / scatteredPower;
+        survivalRef[0] = scatteredPower;
     }
 }

@@ -61,23 +61,24 @@ public class SubdividedBezierPatch extends Surface {
 
     private final ArrayList<SubdividedBezierPatchNode> nodes = new ArrayList<SubdividedBezierPatchNode>();
 
-    private static void sphereAround(int count, Vector3Dd[] points, Vector3Dd[] center, double[] radiusSquared) {
+    /// BORROW: `pointsRef`: valid during the call.
+    private static void sphereAround(int count, Vector3Dd[] pointsRef, Vector3Dd[] center, double[] radiusSquared) {
     double xc = 0;
     double yc = 0;
     double zc = 0;
     for (int i = 0; i < count; i++) {
-        xc += points[i].x();
-        yc += points[i].y();
-        zc += points[i].z();
+        xc += pointsRef[i].x();
+        yc += pointsRef[i].y();
+        zc += pointsRef[i].z();
     }
     xc /= (double)count;
     yc /= (double)count;
     zc /= (double)count;
     double r0 = 0.0;
     for (int i = 0; i < count; i++) {
-        final double x0 = points[i].x() - xc;
-        final double y0 = points[i].y() - yc;
-        final double z0 = points[i].z() - zc;
+        final double x0 = pointsRef[i].x() - xc;
+        final double y0 = pointsRef[i].y() - yc;
+        final double z0 = pointsRef[i].z() - zc;
         final double r1 = x0 * x0 + y0 * y0 + z0 * z0;
         if (r1 > r0) {
             r0 = r1;
@@ -267,7 +268,8 @@ public class SubdividedBezierPatch extends Surface {
     return dist < flatness;
 }
 
-    private boolean intersectTriangle(Vector3Dd origin, Vector3Dd direction, double minimumDepth, boolean orientNormal, Vector3Dd v1, Vector3Dd v2, Vector3Dd v3, Vector3Dd n, double d, Vector3Dd n1, Vector3Dd n2, Vector3Dd n3, double[] depth, Vector3Dd[] point, Vector3Dd[] normal) {
+    /// BORROW: `n1Ref`, `n2Ref`, `n3Ref`: valid during the call.
+    private boolean intersectTriangle(Vector3Dd origin, Vector3Dd direction, double minimumDepth, boolean orientNormal, Vector3Dd v1, Vector3Dd v2, Vector3Dd v3, Vector3Dd n, double d, Vector3Dd n1Ref, Vector3Dd n2Ref, Vector3Dd n3Ref, double[] depth, Vector3Dd[] point, Vector3Dd[] normal) {
     double s = direction.dotProduct(n);
     if (s == 0.0) {
         return false;
@@ -367,7 +369,7 @@ public class SubdividedBezierPatch extends Surface {
     tempV1 = ip.subtract(v1);
     s = tempV1.dotProduct(perp);
     if (s < DEGENERACY_EPSILON) {
-        normal[0] = n1;
+        normal[0] = n1Ref;
         if (orientNormal && normal[0].dotProduct(n) < 0) normal[0] = normal[0].multiply(-1.0);
         return true;
     }
@@ -386,8 +388,8 @@ public class SubdividedBezierPatch extends Surface {
     } else {
         t = (tempV1.z() / s + v1.z() - v2.z()) / tempV1.z();
     }
-    tempV1 = n2.subtract(n1).multiply(s).add(n1);
-    tempV2 = n3.subtract(n1).multiply(s).add(n1);
+    tempV1 = n2Ref.subtract(n1Ref).multiply(s).add(n1Ref);
+    tempV2 = n3Ref.subtract(n1Ref).multiply(s).add(n1Ref);
     normal[0] = tempV2.subtract(tempV1).multiply(t).add(tempV1).normalizedFast();
     if (orientNormal) {
         // The interpolation can divide by zero; then use the triangle normal[0].
@@ -527,34 +529,95 @@ public class SubdividedBezierPatch extends Surface {
 
     // The hit sink of every strategy; returns false once the hit budget is spent.
     private static final class HitList {
-        public int used;
-        public int maximum;
-        public int count;
-        public double[] depths;
-        public Vector3Dd[] points;
-        public Vector3Dd[] normals;
-        public boolean orientNormals;
+        private int used;
+        private int maximum;
+        private int count;
+        /// BORROW: output array of the caller; valid during the query.
+        private double[] depthsRef;
+        /// BORROW: output array of the caller; valid during the query.
+        private Vector3Dd[] pointsRef;
+        /// BORROW: output array of the caller; valid during the query.
+        private Vector3Dd[] normalsRef;
+        private boolean orientNormals;
         public boolean add(double depth, Vector3Dd point, Vector3Dd normal)
         {
             if (used + count >= maximum) return false;
-            depths[count] = depth;
-            points[count] = point;
-            normals[count] = normal;
+            depthsRef[count] = depth;
+            pointsRef[count] = point;
+            normalsRef[count] = normal;
             count++;
             return true;
         }
         public boolean isFull() { return used + count >= maximum; }
+
+        public int getUsed()
+        {
+            return used;
+        }
+
+        public void setUsed(int used)
+        {
+            this.used = used;
+        }
+
+        public int getMaximum()
+        {
+            return maximum;
+        }
+
+        public void setMaximum(int maximum)
+        {
+            this.maximum = maximum;
+        }
+
+        public int getCount()
+        {
+            return count;
+        }
+
+        public void setCount(int count)
+        {
+            this.count = count;
+        }
+
+        public void setDepths(double[] depths)
+        {
+            this.depthsRef = depths;
+        }
+
+        public void setPoints(Vector3Dd[] points)
+        {
+            this.pointsRef = points;
+        }
+
+        public void setNormals(Vector3Dd[] normals)
+        {
+            this.normalsRef = normals;
+        }
+
+        public boolean isOrientNormals()
+        {
+            return orientNormals;
+        }
+
+        public void setOrientNormals(boolean orientNormals)
+        {
+            this.orientNormals = orientNormals;
+        }
     }
 
-    private int intersectWith(Vector3Dd origin, Vector3Dd direction, double minimumDepth, boolean orient, int alreadyUsed, int maximumHits, double[] depths, Vector3Dd[] points, Vector3Dd[] normals) {
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner).
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner).
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner).
+    private int intersectWith(Vector3Dd origin, Vector3Dd direction, double minimumDepth, boolean orient, int alreadyUsed, int maximumHits, double[] depthsRef, Vector3Dd[] pointsRef, Vector3Dd[] normalsRef) {
     HitList hits = new HitList();
-    hits.used = alreadyUsed;
-    hits.maximum = maximumHits;
-    hits.count = 0;
-    hits.depths = depths;
-    hits.points = points;
-    hits.normals = normals;
-    hits.orientNormals = orient;
+    hits.setUsed(alreadyUsed);
+    hits.setMaximum(maximumHits);
+    hits.setCount(0);
+    hits.setDepths(depthsRef);
+    hits.setPoints(pointsRef);
+    hits.setNormals(normalsRef);
+    hits.setOrientNormals(orient);
     switch (subdivision) {
     case UniformGrid:
         return intersectUniform(origin, direction, minimumDepth, hits);
@@ -562,10 +625,10 @@ public class SubdividedBezierPatch extends Surface {
         return intersectGrid(origin, direction, minimumDepth, hits);
     case Adaptive:
         subdivide(origin, direction, minimumDepth, controlPoints, 0, hits);
-        return hits.count;
+        return hits.getCount();
     case AdaptiveTree:
         if (!nodes.isEmpty()) walkTree(origin, direction, minimumDepth, 0, hits);
-        return hits.count;
+        return hits.getCount();
     case SmoothGrid:
         return intersectSmooth(origin, direction, minimumDepth, hits);
     }
@@ -588,19 +651,19 @@ public class SubdividedBezierPatch extends Surface {
             final Vector3Dd v3 = evaluate(u + deltaU, v + deltaV);
             Vector3Dd[] n = {new Vector3Dd()}, ip = {new Vector3Dd()}, normal = {new Vector3Dd()};
             double[] d = {0}, depth = {0};
-            if (trianglePlane(v0, v2, v1, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.orientNormals,
+            if (trianglePlane(v0, v2, v1, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(),
                     v0, v2, v1, n[0], d[0], null, null, null, depth, ip, normal)) {
                 hits.add(depth[0], ip[0], normal[0]);
-                if (hits.isFull()) return hits.count;
+                if (hits.isFull()) return hits.getCount();
             }
-            if (trianglePlane(v1, v2, v3, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.orientNormals,
+            if (trianglePlane(v1, v2, v3, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(),
                     v1, v2, v3, n[0], d[0], null, null, null, depth, ip, normal)) {
                 hits.add(depth[0], ip[0], normal[0]);
-                if (hits.isFull()) return hits.count;
+                if (hits.isFull()) return hits.getCount();
             }
         }
     }
-    return hits.count;
+    return hits.getCount();
 }
 
     private int intersectGrid(Vector3Dd origin, Vector3Dd direction, double minimumDepth, HitList hits) {
@@ -624,23 +687,23 @@ public class SubdividedBezierPatch extends Surface {
             double[] depth = {0};
             Vector3Dd n = gridPlaneNormals.get((int)(planeIndex(i, 2 * j)));
             if (!(n.x() == 0.0 && n.y() == 0.0 && n.z() == 0.0) &&
-                intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v[0], v[2], v[1], n,
+                intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(), v[0], v[2], v[1], n,
                     gridPlaneOffsets.get((int)(planeIndex(i, 2 * j))), null, null, null, depth, ip, normal)) {
                 hits.add(depth[0], ip[0], normal[0]);
-                if (hits.isFull()) return hits.count;
+                if (hits.isFull()) return hits.getCount();
             }
             n = gridPlaneNormals.get((int)(planeIndex(i, 2 * j + 1)));
             if (n.x() == 0.0 && n.y() == 0.0 && n.z() == 0.0) {
                 continue;
             }
-            if (intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v[1], v[2], v[3], n,
+            if (intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(), v[1], v[2], v[3], n,
                     gridPlaneOffsets.get((int)(planeIndex(i, 2 * j + 1))), null, null, null, depth, ip, normal)) {
                 hits.add(depth[0], ip[0], normal[0]);
-                if (hits.isFull()) return hits.count;
+                if (hits.isFull()) return hits.getCount();
             }
         }
     }
-    return hits.count;
+    return hits.getCount();
 }
 
     private int intersectSmooth(Vector3Dd origin, Vector3Dd direction, double minimumDepth, HitList hits) {
@@ -665,10 +728,10 @@ public class SubdividedBezierPatch extends Surface {
                 if (n0.dotProduct(n) < 0) n0 = n0.multiply(-1.0);
                 if (n1.dotProduct(n) < 0) n1 = n1.multiply(-1.0);
                 if (n2.dotProduct(n) < 0) n2 = n2.multiply(-1.0);
-                if (intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v0, v2, v1, n,
+                if (intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(), v0, v2, v1, n,
                         gridPlaneOffsets.get((int)(planeIndex(i, 2 * j))), n0, n2, n1, depth, ip, normal)) {
                     hits.add(depth[0], ip[0], normal[0]);
-                    if (hits.isFull()) return hits.count;
+                    if (hits.isFull()) return hits.getCount();
                 }
             }
             n = gridPlaneNormals.get((int)(planeIndex(i, 2 * j + 1)));
@@ -679,18 +742,18 @@ public class SubdividedBezierPatch extends Surface {
             if (n1.dotProduct(n) > 0) n1 = n0.multiply(-1.0);
             if (n2.dotProduct(n) > 0) n2 = n1.multiply(-1.0);
             if (n3.dotProduct(n) > 0) n3 = n2.multiply(-1.0);
-            if (intersectTriangle(origin, direction, minimumDepth, hits.orientNormals, v1, v2, v3, n,
+            if (intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(), v1, v2, v3, n,
                     gridPlaneOffsets.get((int)(planeIndex(i, 2 * j + 1))), n1, n2, n3, depth, ip, normal)) {
                 hits.add(depth[0], ip[0], normal[0]);
-                if (hits.isFull()) return hits.count;
+                if (hits.isFull()) return hits.getCount();
             }
         }
     }
-    return hits.count;
+    return hits.getCount();
 }
 
     private void subdivide(Vector3Dd origin, Vector3Dd direction, double minimumDepth, Vector3Dd[][] net, int depth, HitList hits) {
-    if (hits.used >= hits.maximum) {
+    if (hits.getUsed() >= hits.getMaximum()) {
         return;
     }
     Vector3Dd[] center = {new Vector3Dd()};
@@ -735,21 +798,21 @@ public class SubdividedBezierPatch extends Surface {
     private void intersectPiece(Vector3Dd origin, Vector3Dd direction, double minimumDepth, Vector3Dd c0, Vector3Dd c1, Vector3Dd c2, Vector3Dd c3, HitList hits) {
     Vector3Dd[] n = {new Vector3Dd()}, ip = {new Vector3Dd()}, normal = {new Vector3Dd()};
     double[] d = {0}, depth = {0};
-    if (trianglePlane(c0, c1, c2, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.orientNormals,
+    if (trianglePlane(c0, c1, c2, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(),
             c0, c1, c2, n[0], d[0], null, null, null, depth, ip, normal)) {
         hits.add(depth[0], ip[0], normal[0]);
     }
     if (hits.isFull()) {
         return;
     }
-    if (trianglePlane(c0, c2, c3, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.orientNormals,
+    if (trianglePlane(c0, c2, c3, n, d) && intersectTriangle(origin, direction, minimumDepth, hits.isOrientNormals(),
             c0, c2, c3, n[0], d[0], null, null, null, depth, ip, normal)) {
         hits.add(depth[0], ip[0], normal[0]);
     }
 }
 
     private void walkTree(Vector3Dd origin, Vector3Dd direction, double minimumDepth, long index, HitList hits) {
-    if (hits.used >= hits.maximum) {
+    if (hits.getUsed() >= hits.getMaximum()) {
         return;
     }
     final SubdividedBezierPatchNode node = nodes.get((int)(index));
@@ -766,7 +829,9 @@ public class SubdividedBezierPatch extends Surface {
         node.getCorners()[2], node.getCorners()[3], hits);
 }
 
-    private RayFirstHitStatus collectHits(Ray ray, RayCrossingQuery query, int[] count, double[] depths, Vector3Dd[] normals) {
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner).
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner).
+    private RayFirstHitStatus collectHits(Ray ray, RayCrossingQuery query, int[] count, double[] depthsRef, Vector3Dd[] normalsRef) {
     count[0] = 0;
     final Vector3Dd o = ray.getOrigin();
     final Vector3Dd d = ray.getDirection();
@@ -780,11 +845,11 @@ public class SubdividedBezierPatch extends Surface {
         query.getMinimumExteriorApproach() != Double.NEGATIVE_INFINITY) return RayFirstHitStatus.Unsupported;
     Vector3Dd[] points = new Vector3Dd[MAXIMUM_HITS];
     for (int i = 0; i < MAXIMUM_HITS; i++) points[i] = new Vector3Dd();
-    final int found = intersectOriented(o, d, query.getMinT(), 0, MAXIMUM_HITS, depths, points, normals);
+    final int found = intersectOriented(o, d, query.getMinT(), 0, MAXIMUM_HITS, depthsRef, points, normalsRef);
     // A full budget may have hidden further hits.
     if (found >= MAXIMUM_HITS) return RayFirstHitStatus.Indeterminate;
     for (int i = 0; i < found; i++) {
-        if (!Double.isFinite(depths[i])) return RayFirstHitStatus.Indeterminate;
+        if (!Double.isFinite(depthsRef[i])) return RayFirstHitStatus.Indeterminate;
     }
     count[0] = found;
     return RayFirstHitStatus.Hit;
@@ -977,19 +1042,26 @@ public class SubdividedBezierPatch extends Surface {
     // SmoothGrid, interpolated) normal. alreadyUsed hits of a shared budget of
     // maximumHits are already spent; returns how many were added, at most
     // maximumHits - alreadyUsed, written from index 0 of the arrays.
-    public int intersect(Vector3Dd origin, Vector3Dd direction, double minimumDepth, int alreadyUsed, int maximumHits, double[] depths, Vector3Dd[] points, Vector3Dd[] normals) {
-    return intersectWith(origin, direction, minimumDepth, false, alreadyUsed, maximumHits, depths,
-        points, normals);
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner).
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner).
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner).
+    public int intersect(Vector3Dd origin, Vector3Dd direction, double minimumDepth, int alreadyUsed, int maximumHits, double[] depthsRef, Vector3Dd[] pointsRef, Vector3Dd[] normalsRef) {
+    return intersectWith(origin, direction, minimumDepth, false, alreadyUsed, maximumHits, depthsRef,
+        pointsRef, normalsRef);
 }
 
     // As intersect, with every normal turned to the u x v side of its
     // triangle; the PovRay SmoothGrid interpolation can leave it reversed or,
     // dividing by zero, not finite, and then the triangle normal is used.
-    public int intersectOriented(Vector3Dd origin, Vector3Dd direction, double minimumDepth, int alreadyUsed, int maximumHits, double[] depths, Vector3Dd[] points, Vector3Dd[] normals) {
-    return intersectWith(origin, direction, minimumDepth, true, alreadyUsed, maximumHits, depths,
-        points, normals);
+    /// BORROW: `depthsRef`: kept in attribute `depthsRef` (see its owner).
+    /// BORROW: `pointsRef`: kept in attribute `pointsRef` (see its owner).
+    /// BORROW: `normalsRef`: kept in attribute `normalsRef` (see its owner).
+    public int intersectOriented(Vector3Dd origin, Vector3Dd direction, double minimumDepth, int alreadyUsed, int maximumHits, double[] depthsRef, Vector3Dd[] pointsRef, Vector3Dd[] normalsRef) {
+    return intersectWith(origin, direction, minimumDepth, true, alreadyUsed, maximumHits, depthsRef,
+        pointsRef, normalsRef);
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry() { return new SubdividedBezierPatch(this); }
 
@@ -1009,10 +1081,11 @@ public class SubdividedBezierPatch extends Surface {
     if (!result.setFinite(low, high)) result.setIndeterminate();
 }
 
+    /// BORROW: `hitRef`, `boundaryRef`: valid during the call.
     @Override
-    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hit, RayBoundary boundary) {
-    if (hit != null) hit.clear();
-    if (boundary != null) boundary.assign(new RayBoundary());
+    public RayFirstHitStatus queryFirstHit(Ray ray, RayCrossingQuery query, RayHit hitRef, RayBoundary boundaryRef) {
+    if (hitRef != null) hitRef.clear();
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary());
     double[] depths = new double[MAXIMUM_HITS];
     Vector3Dd[] normals = new Vector3Dd[MAXIMUM_HITS];
     for (int i = 0; i < MAXIMUM_HITS; i++) normals[i] = new Vector3Dd();
@@ -1025,29 +1098,30 @@ public class SubdividedBezierPatch extends Surface {
         if (depths[i] <= query.getMaxT() && (best < 0 || depths[i] < depths[best])) best = i;
     }
     if (best < 0) return RayFirstHitStatus.Miss;
-    if (boundary != null) boundary.assign(new RayBoundary(depths[best], this, false, best));
-    if (hit != null) {
-        hit.setHitDistance(depths[best]);
-        if (hit.shouldStoreRay()) hit.setRay(ray.withT(depths[best]));
-        if (hit.needsAnySurfaceData()) {
-            hit.beginDetailEvaluation();
-            if (hit.needsPoint()) {
-                hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best])));
-                hit.markDetailAvailable(RayHit.DETAIL_POINT);
+    if (boundaryRef != null) boundaryRef.assign(new RayBoundary(depths[best], this, false, best));
+    if (hitRef != null) {
+        hitRef.setHitDistance(depths[best]);
+        if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(depths[best]));
+        if (hitRef.needsAnySurfaceData()) {
+            hitRef.beginDetailEvaluation();
+            if (hitRef.needsPoint()) {
+                hitRef.setPoint(ray.getOrigin().add(ray.getDirection().multiply(depths[best])));
+                hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
             }
-            if (hit.needsNormal()) {
-                hit.setNormal(normals[best]);
-                hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            if (hitRef.needsNormal()) {
+                hitRef.setNormal(normals[best]);
+                hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
             }
         }
     }
     return RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hit) {
-    if (hit != null) hit.clear();
-    if (hit == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()) ||
+    public RayFirstHitStatus querySurfaceDetail(Ray ray, RayBoundary boundary, RayHit hitRef) {
+    if (hitRef != null) hitRef.clear();
+    if (hitRef == null || boundary.getGeometry() != this || !Double.isFinite(boundary.getT()) ||
         boundary.getSurfaceIndex() < 0 || boundary.getSurfaceIndex() >= MAXIMUM_HITS)
         return RayFirstHitStatus.InvalidInput;
     if (boundary.getInstanceCount() != 0) return RayFirstHitStatus.Unsupported;
@@ -1061,16 +1135,16 @@ public class SubdividedBezierPatch extends Surface {
     if (status != RayFirstHitStatus.Hit) return status;
     final int index = (int)boundary.getSurfaceIndex();
     if (index >= count || depths[index] != boundary.getT()) return RayFirstHitStatus.Indeterminate;
-    hit.setHitDistance(boundary.getT());
-    if (hit.shouldStoreRay()) hit.setRay(ray.withT(boundary.getT()));
-    hit.beginDetailEvaluation();
-    if (hit.needsPoint()) {
-        hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
-        hit.markDetailAvailable(RayHit.DETAIL_POINT);
+    hitRef.setHitDistance(boundary.getT());
+    if (hitRef.shouldStoreRay()) hitRef.setRay(ray.withT(boundary.getT()));
+    hitRef.beginDetailEvaluation();
+    if (hitRef.needsPoint()) {
+        hitRef.setPoint(ray.getOrigin().add(ray.getDirection().multiply(boundary.getT())));
+        hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
     }
-    if (hit.needsNormal()) {
-        hit.setNormal(boundary.isNormalReversed() ? normals[index].multiply(-1.0) : normals[index]);
-        hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+    if (hitRef.needsNormal()) {
+        hitRef.setNormal(boundary.isNormalReversed() ? normals[index].multiply(-1.0) : normals[index]);
+        hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
     }
     return RayFirstHitStatus.Hit;
 }
@@ -1108,21 +1182,23 @@ public class SubdividedBezierPatch extends Surface {
 
     // Like PovRay, ignores hits nearer than POVRAY_MINIMUM_DEPTH: the
     // overlapping pieces of an adaptive subdivision would shadow themselves.
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public boolean doIntersectionFirstHit(Ray ray, RayHit hit) {
-    return queryFirstHit(ray, new RayCrossingQuery(POVRAY_MINIMUM_DEPTH, Double.POSITIVE_INFINITY), hit) ==
+    public boolean doIntersectionFirstHit(Ray ray, RayHit hitRef) {
+    return queryFirstHit(ray, new RayCrossingQuery(POVRAY_MINIMUM_DEPTH, Double.POSITIVE_INFINITY), hitRef) ==
         RayFirstHitStatus.Hit;
 }
 
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    public void doExtraInformation(Ray ray, double t, RayHit hit) {
-    if (hit == null) return;
-    hit.beginDetailEvaluation();
-    if (hit.needsPoint()) {
-        hit.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
-        hit.markDetailAvailable(RayHit.DETAIL_POINT);
+    public void doExtraInformation(Ray ray, double t, RayHit hitRef) {
+    if (hitRef == null) return;
+    hitRef.beginDetailEvaluation();
+    if (hitRef.needsPoint()) {
+        hitRef.setPoint(ray.getOrigin().add(ray.getDirection().multiply(t)));
+        hitRef.markDetailAvailable(RayHit.DETAIL_POINT);
     }
-    if (!hit.needsNormal()) return;
+    if (!hitRef.needsNormal()) return;
     double[] depths = new double[MAXIMUM_HITS];
     Vector3Dd[] normals = new Vector3Dd[MAXIMUM_HITS];
     for (int i = 0; i < MAXIMUM_HITS; i++) normals[i] = new Vector3Dd();
@@ -1136,11 +1212,12 @@ public class SubdividedBezierPatch extends Surface {
         if (best < 0 || Math.abs(depths[i] - t) < Math.abs(depths[best] - t)) best = i;
     }
     if (best >= 0 && Math.abs(depths[best] - t) <= 1.0e-6*(1.0 + Math.abs(t))) {
-        hit.setNormal(normals[best]);
-        hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+        hitRef.setNormal(normals[best]);
+        hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
     }
 }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public double[] getMinMax() {
     GeometryBounds bounds = new GeometryBounds();

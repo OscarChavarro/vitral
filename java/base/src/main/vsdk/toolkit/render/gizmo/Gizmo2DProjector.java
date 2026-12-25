@@ -28,38 +28,43 @@ public class Gizmo2DProjector implements GizmoPrimitiveSink
     private final Matrix4x4d projection;
     private final double width;
     private final double height;
-    private final Gizmo2DDrawList gizmo2DDrawList;
+    /// BORROW: draw list of the caller; must outlive this projector.
+    private final Gizmo2DDrawList gizmo2DDrawListRef;
 
     /**
-    @param camera camera viewing the gizmo, with its viewport size updated
-    @param gizmo2DDrawList list receiving the projected primitives
+    @param cameraRef camera viewing the gizmo, with its viewport size updated
+    @param gizmo2DDrawListRef list receiving the projected primitives
     */
-    public Gizmo2DProjector(Camera camera, Gizmo2DDrawList gizmo2DDrawList)
+    /// BORROW: `cameraRef`: valid during the call.
+    /// BORROW: `gizmo2DDrawListRef`: kept in attribute `gizmo2DDrawListRef` (see its owner).
+    public Gizmo2DProjector(Camera cameraRef, Gizmo2DDrawList gizmo2DDrawListRef)
     {
-        this.projection = camera.calculateProjectionMatrix();
-        this.width = camera.getViewportXSize();
-        this.height = camera.getViewportYSize();
-        this.gizmo2DDrawList = gizmo2DDrawList;
+        this.projection = cameraRef.calculateProjectionMatrix();
+        this.width = cameraRef.getViewportXSize();
+        this.height = cameraRef.getViewportYSize();
+        this.gizmo2DDrawListRef = gizmo2DDrawListRef;
     }
 
     /**
     @param projection matrix that takes the primitives to clip space
     @param width width of the viewport, in pixels
     @param height height of the viewport, in pixels
-    @param gizmo2DDrawList list receiving the projected primitives
+    @param gizmo2DDrawListRef list receiving the projected primitives
     */
+    /// BORROW: `gizmo2DDrawListRef`: kept in attribute `gizmo2DDrawListRef` (see its owner).
     public Gizmo2DProjector(Matrix4x4d projection, double width, double height,
-                            Gizmo2DDrawList gizmo2DDrawList)
+                            Gizmo2DDrawList gizmo2DDrawListRef)
     {
         this.projection = projection;
         this.width = width;
         this.height = height;
-        this.gizmo2DDrawList = gizmo2DDrawList;
+        this.gizmo2DDrawListRef = gizmo2DDrawListRef;
     }
 
+    /// BORROW (return): attribute `gizmo2DDrawListRef`.
     public Gizmo2DDrawList getGizmo2DDrawList()
     {
-        return gizmo2DDrawList;
+        return gizmo2DDrawListRef;
     }
 
     //= Polygons ==========================================================
@@ -90,7 +95,7 @@ public class Gizmo2DProjector implements GizmoPrimitiveSink
             y[i] = toPixelY(ndc.y());
             depth += ndc.z();
         }
-        gizmo2DDrawList.addPolygon(x, y, depth / n, color, opacity);
+        gizmo2DDrawListRef.addPolygon(x, y, depth / n, color, opacity);
     }
 
     /**
@@ -166,7 +171,7 @@ public class Gizmo2DProjector implements GizmoPrimitiveSink
         }
         Vector4Dd a = clipped[0].dividedByW();
         Vector4Dd b = clipped[1].dividedByW();
-        gizmo2DDrawList.addLine(toPixelX(a.x()), toPixelY(a.y()), toPixelX(b.x()),
+        gizmo2DDrawListRef.addLine(toPixelX(a.x()), toPixelY(a.y()), toPixelX(b.x()),
             toPixelY(b.y()), (a.z() + b.z()) / 2 + depthBias, color, lineWidth);
     }
 

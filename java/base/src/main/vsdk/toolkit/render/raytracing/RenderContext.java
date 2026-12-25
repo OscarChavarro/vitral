@@ -5,18 +5,20 @@ final class RenderContext {
     private final boolean localLightingEnabled;
     private final boolean textureEnabled;
     private final boolean bumpMappingEnabled;
-    private final Shader localShader;
+    /// BORROW: shader of the render pass; released at the end of `SimpleRaytracer.execute`.
+    private final Shader localShaderRef;
 
+    /// BORROW: `localShaderRef`: kept in attribute `localShaderRef` (see its owner).
     RenderContext(
         boolean localLightingEnabled,
         boolean textureEnabled,
         boolean bumpMappingEnabled,
-        Shader localShader)
+        Shader localShaderRef)
     {
         this.localLightingEnabled = localLightingEnabled;
         this.textureEnabled = textureEnabled;
         this.bumpMappingEnabled = bumpMappingEnabled;
-        this.localShader = localShader;
+        this.localShaderRef = localShaderRef;
     }
 
     public boolean isLocalLightingEnabled() {
@@ -31,7 +33,9 @@ final class RenderContext {
         return bumpMappingEnabled;
     }
 
+    /// BORROW (return): shader of the render pass; only `SimpleRaytracer.execute` releases it, at
+    /// the end of the pass.
     public Shader getLocalShader() {
-        return localShader;
+        return localShaderRef;
     }
 }

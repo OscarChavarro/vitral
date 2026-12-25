@@ -23,7 +23,8 @@ public class CameraControlGizmoAnimation
 {
     public static final double DEFAULT_DURATION_IN_SECONDS = 0.45;
 
-    private final Camera camera;
+    /// BORROW: camera to turn, of the caller; must outlive this animation.
+    private final Camera cameraRef;
     private final Vector3Dd pivot;
     private final double distance;
     private final Matrix4x4d startRotation;
@@ -36,19 +37,20 @@ public class CameraControlGizmoAnimation
     private boolean running;
 
     /**
-    @param camera camera to turn
+    @param cameraRef camera to turn
     @param targetRotation orientation to reach (columns front, left, up, as
     `Camera.getRotation()`)
     @param durationInSeconds duration of the turn (0 to jump at once in the
     first `advance`)
     */
-    public CameraControlGizmoAnimation(Camera camera, Matrix4x4d targetRotation,
+    /// BORROW: `cameraRef`: kept in attribute `cameraRef` (see its owner).
+    public CameraControlGizmoAnimation(Camera cameraRef, Matrix4x4d targetRotation,
         double durationInSeconds)
     {
-        this.camera = camera;
-        this.pivot = camera.getFocusedPosition();
-        this.distance = camera.getFocusedPosition().subtract(camera.getPosition()).length();
-        this.startRotation = camera.getRotation().withoutTranslation();
+        this.cameraRef = cameraRef;
+        this.pivot = cameraRef.getFocusedPosition();
+        this.distance = cameraRef.getFocusedPosition().subtract(cameraRef.getPosition()).length();
+        this.startRotation = cameraRef.getRotation().withoutTranslation();
         this.targetRotation = new Matrix4x4d(targetRotation).withoutTranslation();
         this.durationInNanoseconds = Math.max(0, (long)(durationInSeconds * 1.0e9));
 
@@ -68,9 +70,10 @@ public class CameraControlGizmoAnimation
         return running;
     }
 
+    /// BORROW (return): attribute `cameraRef`.
     public Camera getCamera()
     {
-        return camera;
+        return cameraRef;
     }
 
     /**
@@ -150,9 +153,9 @@ public class CameraControlGizmoAnimation
         Vector3Dd front = new Vector3Dd(rotation.get(0, 0), rotation.get(1, 0),
             rotation.get(2, 0)).normalized();
 
-        camera.setRotation(rotation);
-        camera.setPosition(pivot.subtract(front.multiply(distance)));
-        camera.updateVectors();
+        cameraRef.setRotation(rotation);
+        cameraRef.setPosition(pivot.subtract(front.multiply(distance)));
+        cameraRef.updateVectors();
     }
 
     /**

@@ -20,10 +20,12 @@ public class CurveModeler extends ProcessingElement
     /**
     Creates a 3D line from point (x1, y1, z1) to point (x2, y2, z2).
     */
+    /// OWN (return): new object; the caller holds it.
     public static ParametricCurve
     createLine(double x1, double y1, double z1,
                double x2, double y2, double z2)
     {
+        /// OWN: returned to the caller.
         ParametricCurve lineModel;
         Vector3Dd[] pointParameters;
 

@@ -195,26 +195,33 @@ public class SimpleMaterial extends Entity implements Material
         return doubleSided;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Material copy()
     {
         return new SimpleMaterial(this);
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
+    /// BORROW (return): this object.
     @Override
-    public Material translate(Vector3Dd vector)
+    public Material translate(Vector3Dd vectorRef)
     {
         return this;
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
+    /// BORROW (return): this object.
     @Override
-    public Material rotate(Vector3Dd vector)
+    public Material rotate(Vector3Dd vectorRef)
     {
         return this;
     }
 
+    /// BORROW: `vectorRef`: valid during the call.
+    /// BORROW (return): this object.
     @Override
-    public Material scale(Vector3Dd vector)
+    public Material scale(Vector3Dd vectorRef)
     {
         return this;
     }

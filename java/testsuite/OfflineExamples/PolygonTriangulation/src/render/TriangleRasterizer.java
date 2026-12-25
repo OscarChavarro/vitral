@@ -25,10 +25,7 @@ public class TriangleRasterizer
     private static RGBPixel fillColorOf(int triangleIndex)
     {
         byte[] entry = TRIANGLE_FILL_PALETTE[triangleIndex % PALETTE_SIZE];
-        RGBPixel color = new RGBPixel();
-        color.r = entry[0];
-        color.g = entry[1];
-        color.b = entry[2];
+        RGBPixel color = new RGBPixel(entry[0], entry[1], entry[2]);
         return color;
     }
 
@@ -79,10 +76,7 @@ public class TriangleRasterizer
     public static void renderTriangulatedPolygon(RGBImageUncompressed image, Polygon2D polygon,
             PolygonTriangulation triangulation, RenderTransform transform, RGBPixel borderColor)
     {
-        RGBPixel edgeColor = new RGBPixel();
-        edgeColor.r = (byte)255;
-        edgeColor.g = (byte)255;
-        edgeColor.b = (byte)255;
+        RGBPixel edgeColor = new RGBPixel((byte)255, (byte)255, (byte)255);
 
         for ( int i = 0; i < triangulation.getTriangleCount(); ++i ) {
             Vector2Dd vertexA = triangulation.getTriangleVertex(i, 0);

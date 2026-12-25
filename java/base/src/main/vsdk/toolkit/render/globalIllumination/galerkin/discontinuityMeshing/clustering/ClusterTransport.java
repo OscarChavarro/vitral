@@ -33,6 +33,7 @@ public final class ClusterTransport {
         return endpoint.getCluster() != null ? endpoint.getCluster().getNumberOfSamples() : 4;
     }
 
+    /// ARENA (return): element of the tree of its `PatchMesh`; released with the patch mesh.
     private static TriangleElement sampleTriangle(ClusterEndpoint endpoint, int index) {
         return endpoint.getCluster() != null ? endpoint.getCluster().getSample(index) : endpoint.getTriangle();
     }
@@ -41,11 +42,13 @@ public final class ClusterTransport {
         return endpoint.getCluster() != null ? endpoint.getCluster().getArea() : endpoint.getTriangle().getArea();
     }
 
-    private static Vector3Dd samplePoint(TriangleElement triangle, int index) {
-        return triangle.spacePointAt(SAMPLE_U[index % 4], SAMPLE_V[index % 4]);
+    /// BORROW: `triangleRef`: valid during the call.
+    private static Vector3Dd samplePoint(TriangleElement triangleRef, int index) {
+        return triangleRef.spacePointAt(SAMPLE_U[index % 4], SAMPLE_V[index % 4]);
     }
 
-    public void evaluate(ClusterPair pair, GalerkinVisibilityQuery visibilityQuery, WorkerScratch scratch,
+    /// BORROW: `visibilityQueryRef`, `scratchRef`: valid during the call.
+    public void evaluate(ClusterPair pair, GalerkinVisibilityQuery visibilityQueryRef, WorkerScratch scratchRef,
         double epsilon) {
         final ClusterEndpoint receiver = pair.getReceiver();
         final ClusterEndpoint source = pair.getSource();
@@ -59,12 +62,14 @@ public final class ClusterTransport {
             return;
         }
         for ( int i = 0; i < nr; i++ ) {
-            final TriangleElement r = sampleTriangle(receiver, i);
-            final Vector3Dd x = samplePoint(r, i);
+            /// BORROW: result of `sampleTriangle`; valid in this method.
+            final TriangleElement rRef = sampleTriangle(receiver, i);
+            final Vector3Dd x = samplePoint(rRef, i);
             double point = 0.0;
             for ( int j = 0; j < ns; j++ ) {
-                final TriangleElement s = sampleTriangle(source, j);
-                final Vector3Dd y = samplePoint(s, j);
+                /// BORROW: result of `sampleTriangle`; valid in this method.
+                final TriangleElement sRef = sampleTriangle(source, j);
+                final Vector3Dd y = samplePoint(sRef, j);
                 Vector3Dd direction = x.subtract(y);
                 final double distance = direction.length();
                 if ( distance < epsilon || distance == 0.0 ) {
@@ -76,12 +81,12 @@ public final class ClusterTransport {
                 // [SILL1995a]: tried on the cube (decision 15), the isotropic term
                 // underestimates the error of the cluster links of flat clusters
                 // facing each other and stops their refinement early
-                final double cs = direction.dotProduct(s.getMesh().getFrame().getNormal());
-                final double cr = -direction.dotProduct(r.getMesh().getFrame().getNormal());
+                final double cs = direction.dotProduct(sRef.getMesh().getFrame().getNormal());
+                final double cr = -direction.dotProduct(rRef.getMesh().getFrame().getNormal());
                 if ( cs <= 0.0 || cr <= 0.0 ) {
                     continue;
                 }
-                if ( TriangleFormFactor.unoccluded(x, y, r, s, visibilityQuery, scratch, epsilon) ) {
+                if ( TriangleFormFactor.unoccluded(x, y, rRef, sRef, visibilityQueryRef, scratchRef, epsilon) ) {
                     point += cr * cs / (Math.PI * distance * distance);
                 }
             }

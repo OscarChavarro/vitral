@@ -52,21 +52,27 @@ public class CsgKurlanderBowlFixture
         return value * OBJECT_SCALE;
     }
 
+    /// OWN: `a`, `b`: released by the callee.
+    /// OWN (return): new solid; the caller holds it.
     private static PolyhedralBoundedSolid booleanOp(
         PolyhedralBoundedSolid a, PolyhedralBoundedSolid b, int op)
     {
         return PolyhedralBoundedSolidModeler.setOp(a, b, op, false);
     }
 
+    /// OWN: `a`, `b`: released by the callee.
+    /// OWN (return): new solid; the caller holds it.
     private static PolyhedralBoundedSolid booleanOpWithoutFaceMaximization(
         PolyhedralBoundedSolid a, PolyhedralBoundedSolid b, int op)
     {
         return PolyhedralBoundedSolidModeler.setOp(a, b, op, false, false);
     }
 
+    /// OWN (return): new solid; the caller holds it.
     private static PolyhedralBoundedSolid createSphere(double radius,
                                                        Vector3Dd center)
     {
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid solid = new Sphere(radius)
             .exportToPolyhedralBoundedSolid();
         Matrix4x4d t = new Matrix4x4d();
@@ -75,11 +81,13 @@ public class CsgKurlanderBowlFixture
         return solid;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static PolyhedralBoundedSolid createCylinder(double radius,
                                                          double height,
                                                          Vector3Dd translation)
     {
         Cone cylinder = new Cone(radius, radius, height);
+        /// OWN: returned to the caller.
         PolyhedralBoundedSolid solid =
             cylinder.exportToPolyhedralBoundedSolid(CYLINDER_SIDES, 1);
 
@@ -90,10 +98,12 @@ public class CsgKurlanderBowlFixture
         return solid;
     }
 
+    /// OWN (return): new solid; the caller holds it.
     private static PolyhedralBoundedSolid createExtrudedPolygon(
         Vector3Dd[] points, double thickness)
     {
         int i;
+        /// OWN: handed to `parentSolidRef`, returned to the caller.
         PolyhedralBoundedSolid solid = new PolyhedralBoundedSolid();
         PolyhedralBoundedSolidEulerOperators.mvfs(solid, points[0], 1, 1);
 
@@ -109,6 +119,7 @@ public class CsgKurlanderBowlFixture
         return solid;
     }
 
+    /// OWN (return): new object; the caller holds it.
     private static PolyhedralBoundedSolid createStar()
     {
         int i;
@@ -127,16 +138,21 @@ public class CsgKurlanderBowlFixture
         return createExtrudedPolygon(points, scale(5.5));
     }
 
+    /// OWN (return): new solid; the caller holds it.
     private static PolyhedralBoundedSolid createMoon()
     {
+        /// OWN: used only in this method; released at its end.
         PolyhedralBoundedSolid a = createCylinder(
             scale(1.5), scale(MOON_CYLINDER_HEIGHT), new Vector3Dd(0, 0, 0));
+        /// OWN: used only in this method; released at its end.
         PolyhedralBoundedSolid b = createCylinder(
             scale(1.5), scale(MOON_CYLINDER_HEIGHT),
             new Vector3Dd(scale(1.1), 0, scale(0.6)));
         return booleanOp(a, b, PolyhedralBoundedSolidModeler.SUBTRACT);
     }
 
+    /// OWN: `star`: moved in place and returned; the caller of this method holds it.
+    /// OWN (return): the solid received, now placed; the caller holds it.
     private static PolyhedralBoundedSolid placeStar(
         PolyhedralBoundedSolid star, double z, double azimuthDeg)
     {
@@ -151,6 +167,8 @@ public class CsgKurlanderBowlFixture
             STAR_AXIS_ROLL_DEGREES);
     }
 
+    /// OWN: `moon`: moved in place and returned; the caller of this method holds it.
+    /// OWN (return): the solid received, now placed; the caller holds it.
     private static PolyhedralBoundedSolid placeMoon(
         PolyhedralBoundedSolid moon, double z, double azimuthDeg)
     {
@@ -167,6 +185,8 @@ public class CsgKurlanderBowlFixture
             MOON_AXIS_ROLL_DEGREES);
     }
 
+    /// OWN: `motif`: moved in place and returned; the caller of this method holds it.
+    /// OWN (return): the solid received, now placed; the caller holds it.
     private static PolyhedralBoundedSolid placeMotif(
         PolyhedralBoundedSolid motif, double z, double azimuthDeg,
         double radialDistanceFactor, double radialOffset, double axisRollDeg)
@@ -259,12 +279,16 @@ public class CsgKurlanderBowlFixture
     Returns the bowl base: outer sphere minus inner sphere, clipped by the
     guide cylinder.  This is operand A for all boolean subtraction tests.
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createBowl()
     {
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid outer = createSphere(
             scale(10.0), new Vector3Dd(0, 0, scale(10.0)));
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid inner = createSphere(
             scale(9.5), new Vector3Dd(0, 0, scale(10.0)));
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid shell = booleanOp(
             outer, inner, PolyhedralBoundedSolidModeler.SUBTRACT);
         return booleanOp(
@@ -278,6 +302,7 @@ public class CsgKurlanderBowlFixture
     multi-shell solid.  The motifs are spatially disjoint so the union
     produces one shell per motif.
     */
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createAllMotifsUnion()
     {
         int i;
@@ -288,6 +313,7 @@ public class CsgKurlanderBowlFixture
         printProgressMessage(
             "createAllMotifsUnion: building " + motifCount + " motifs");
 
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid result =
             placeMoon(createMoon(), getMoonZ(0), getMoonAzimuthDeg(0));
         printMotifProgress("moon", 1, moonCount, 1, motifCount);
@@ -322,12 +348,16 @@ public class CsgKurlanderBowlFixture
     {
         PolyhedralBoundedSolid[] operands =
             new PolyhedralBoundedSolid[2];
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid outer = createSphere(
             scale(10.0), new Vector3Dd(0, 0, scale(10.0)));
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid inner = createSphere(
             scale(9.5), new Vector3Dd(0, 0, scale(10.0)));
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid shell = booleanOp(
             outer, inner, PolyhedralBoundedSolidModeler.SUBTRACT);
+        /// OWN: new solid; passes to the list of operands, whose caller releases it.
         PolyhedralBoundedSolid bowl = booleanOp(
             shell,
             createCylinder(scale(10.5), scale(16.5), new Vector3Dd(0, 0, 0)),
@@ -338,6 +368,7 @@ public class CsgKurlanderBowlFixture
         return operands;
     }
 
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid createSingleMotif(int motifIndex)
     {
         int normalizedIndex = normalizeSingleMotifIndex(motifIndex);
@@ -376,28 +407,32 @@ public class CsgKurlanderBowlFixture
         return getMotifAzimuthDeg(motifTypeIndex, MOON_AZIMUTH_OFFSETS);
     }
 
-    private static double getMotifValue(int motifTypeIndex, double[] values)
+    /// BORROW: `valuesRef`: valid during the call.
+    private static double getMotifValue(int motifTypeIndex, double[] valuesRef)
     {
         int positionIndex = motifTypeIndex % MOTIFS_PER_TYPE_RING;
-        return values[positionIndex];
+        return valuesRef[positionIndex];
     }
 
+    /// BORROW: `offsetsRef`: valid during the call.
     private static double getMotifAzimuthDeg(
-        int motifTypeIndex, double[] offsets)
+        int motifTypeIndex, double[] offsetsRef)
     {
         int positionIndex = motifTypeIndex % MOTIFS_PER_TYPE_RING;
         int ringIndex = motifTypeIndex / MOTIFS_PER_TYPE_RING + 1;
         double base = -90.0 * ringIndex;
 
-        return base + offsets[positionIndex];
+        return base + offsetsRef[positionIndex];
     }
 
     public static PolyhedralBoundedSolid[] createShellAndFirstMoonOperands()
     {
         PolyhedralBoundedSolid[] operands =
             new PolyhedralBoundedSolid[2];
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid outer = createSphere(
             scale(10.0), new Vector3Dd(0, 0, scale(10.0)));
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid inner = createSphere(
             scale(9.5), new Vector3Dd(0, 0, scale(10.0)));
 
@@ -407,6 +442,7 @@ public class CsgKurlanderBowlFixture
         return operands;
     }
 
+    /// OWN (return): new solid; the caller holds it.
     public static PolyhedralBoundedSolid create()
     {
         int i;
@@ -418,10 +454,14 @@ public class CsgKurlanderBowlFixture
         int motifCount = moonCount + starCount;
         printProgressMessage(
             "Processing Kurlander bowl all motifs: starting base shell");
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid outer = createSphere(
             scale(10.0), new Vector3Dd(0, 0, scale(10.0)));
+        /// OWN: new solid; passes to `booleanOp`, which holds it.
         PolyhedralBoundedSolid inner = createSphere(
             scale(9.5), new Vector3Dd(0, 0, scale(10.0)));
+        /// OWN: new solid; passes to `booleanOpWithoutFaceMaximization` or `booleanOp`, which holds
+        /// it.
         PolyhedralBoundedSolid shell = booleanOp(
             outer, inner, PolyhedralBoundedSolidModeler.SUBTRACT);
         printProgressMessage(
@@ -447,10 +487,12 @@ public class CsgKurlanderBowlFixture
                 PolyhedralBoundedSolidModeler.SUBTRACT);
         }
 
+        /// OWN: used only in this method; released at its end.
         PolyhedralBoundedSolid guide = createCylinder(
             scale(10.5), scale(16.5), new Vector3Dd(0, 0, 0));
         printProgressMessage(
             "Processing Kurlander bowl all motifs: clipping final bowl");
+        /// OWN: new solid; returned to the caller.
         PolyhedralBoundedSolid result = booleanOpWithoutFaceMaximization(
             shell, guide, PolyhedralBoundedSolidModeler.INTERSECTION);
 

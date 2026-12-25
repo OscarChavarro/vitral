@@ -67,6 +67,7 @@ public class ViewportSet
     };
 
     private String name;
+    /// OWN: the elements belong to this object; released with it.
     private final List<Viewport> viewports;
     private int selectedViewportIndex;
     private int layoutStyle;
@@ -75,8 +76,11 @@ public class ViewportSet
     private int sizeYInPixels;
     private ColorRgb titleColor;
     private ColorRgb selectedTitleColor;
-    private ViewportElementScaler elementScaler;
-    private Widget i18nContext;
+    /// BORROW: the scaler made by this set, or one of the caller that must outlive this set.
+    private ViewportElementScaler elementScalerRef;
+    /// BORROW: widget context of the application, may be null; must outlive this set or be replaced
+    /// before.
+    private Widget i18nContextRef;
     private int[] availableRenderModes;
 
     public ViewportSet()
@@ -90,8 +94,8 @@ public class ViewportSet
         sizeYInPixels = 0;
         titleColor = new ColorRgb(1, 1, 1);
         selectedTitleColor = new ColorRgb(1, 1, 0);
-        elementScaler = new ViewportElementScaler();
-        i18nContext = null;
+        elementScalerRef = new ViewportElementScaler();
+        i18nContextRef = null;
         availableRenderModes = new int[] {
             Viewport.RENDER_MODE_Z_BUFFER, Viewport.RENDER_MODE_RAYTRACING
         };
@@ -103,14 +107,17 @@ public class ViewportSet
     @param name
     @return a new set, with its layout already updated
     */
+    /// OWN (return): new object; the caller holds it.
     public static ViewportSet createStandardSet(String name)
     {
+        /// OWN: returned to the caller.
         ViewportSet set = new ViewportSet();
         int numViews = 4;
         int i;
 
         set.setName(name);
         for ( i = 0; i < numViews; i++ ) {
+            /// OWN: handed to list `viewports`.
             Viewport viewport = new Viewport();
             viewport.applyDefaultConfiguration(numViews, i);
             set.addViewport(viewport);
@@ -144,6 +151,7 @@ public class ViewportSet
         return viewports.size();
     }
 
+    /// BORROW (return): element of `viewports`.
     public Viewport getViewport(int index)
     {
         return viewports.get(index);
@@ -153,6 +161,7 @@ public class ViewportSet
     Adds a viewport at the end of the set and updates the layout.
     @param viewport
     */
+    /// OWN: `viewport`: ownership passes to `viewports`; released with this set.
     public void addViewport(Viewport viewport)
     {
         if ( viewport == null ) {
@@ -195,8 +204,9 @@ public class ViewportSet
     */
     public void enforceAvailableRenderModes()
     {
-        for ( Viewport viewport : viewports ) {
-            coerceRenderMode(viewport);
+        /// BORROW: element of `viewports`; valid in this loop.
+        for ( Viewport viewportRef : viewports ) {
+            coerceRenderMode(viewportRef);
         }
     }
 
@@ -216,27 +226,29 @@ public class ViewportSet
 
     /**
     Changes the render mode of a viewport to the next available one.
-    @param viewport
+    @param viewportRef
     */
-    public void cycleRenderMode(Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    public void cycleRenderMode(Viewport viewportRef)
     {
-        if ( viewport == null ) {
+        if ( viewportRef == null ) {
             return;
         }
         int next = availableRenderModes[0];
         for ( int i = 0; i < availableRenderModes.length; i++ ) {
-            if ( availableRenderModes[i] == viewport.getRenderMode() ) {
+            if ( availableRenderModes[i] == viewportRef.getRenderMode() ) {
                 next = availableRenderModes[(i + 1) % availableRenderModes.length];
                 break;
             }
         }
-        viewport.setRenderMode(next);
+        viewportRef.setRenderMode(next);
     }
 
-    private void coerceRenderMode(Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    private void coerceRenderMode(Viewport viewportRef)
     {
-        if ( !isRenderModeAvailable(viewport.getRenderMode()) ) {
-            viewport.setRenderMode(availableRenderModes[0]);
+        if ( !isRenderModeAvailable(viewportRef.getRenderMode()) ) {
+            viewportRef.setRenderMode(availableRenderModes[0]);
         }
     }
 
@@ -245,14 +257,16 @@ public class ViewportSet
     @param index
     @return the removed viewport, or null if the index is not valid
     */
+    /// OWN (return): viewport taken out of `viewports`, or null; the caller holds it.
     public Viewport removeViewport(int index)
     {
         if ( index < 0 || index >= viewports.size() ) {
             return null;
         }
-        Viewport removed = viewports.remove(index);
+        /// BORROW: element of `viewports`; valid in this method.
+        Viewport removedRef = viewports.remove(index);
         updateLayout();
-        return removed;
+        return removedRef;
     }
 
     public int getSelectedViewportIndex()
@@ -268,6 +282,7 @@ public class ViewportSet
     /**
     @return the selected viewport, or null if the set is empty
     */
+    /// BORROW (return): element of `viewports`.
     public Viewport getSelectedViewport()
     {
         if ( viewports.isEmpty() ) {
@@ -277,19 +292,21 @@ public class ViewportSet
         return viewports.get(selectedViewportIndex);
     }
 
-    public boolean isSelected(Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    public boolean isSelected(Viewport viewportRef)
     {
-        return viewport != null && viewport == getSelectedViewport();
+        return viewportRef != null && viewportRef == getSelectedViewport();
     }
 
     /**
     Makes the given viewport the selected one, if it belongs to this set.
-    @param viewport
+    @param viewportRef
     @return true if the selection was applied
     */
-    public boolean selectViewport(Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    public boolean selectViewport(Viewport viewportRef)
     {
-        int index = viewports.indexOf(viewport);
+        int index = viewports.indexOf(viewportRef);
         if ( index < 0 ) {
             return false;
         }
@@ -417,9 +434,10 @@ public class ViewportSet
     selected by the user) used to present the texts of this set, or null if
     there is none
     */
+    /// BORROW (return): attribute `i18nContextRef`.
     public Widget getI18nContext()
     {
-        return i18nContext;
+        return i18nContextRef;
     }
 
     /**
@@ -427,53 +445,59 @@ public class ViewportSet
     updated whenever the user changes the language, so the set is presented
     with the messages of the new one. With a null context the default texts
     are used.
-    @param i18nContext
+    @param i18nContextRef
     */
-    public void setI18nContext(Widget i18nContext)
+    /// BORROW: `i18nContextRef`: kept in attribute `i18nContextRef` (see its owner).
+    public void setI18nContext(Widget i18nContextRef)
     {
-        this.i18nContext = i18nContext;
+        this.i18nContextRef = i18nContextRef;
     }
 
     /**
-    @param viewport a viewport of this set
+    @param viewportRef a viewport of this set
     @return the name to present for the viewport: the text of its projection
     location in the `VIEWPORT_SET_PROJECTION_LOCATION` popup of the I18N
     context (falling back to the text of the command, and to the default name
     of the camera if the context does not define them)
     */
-    public String getTitleFor(Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    public String getTitleFor(Viewport viewportRef)
     {
-        String command = viewport.getProjectionLocationCommand();
+        String command = viewportRef.getProjectionLocationCommand();
         String name = findMenuItemName(ViewportSetCommands.POPUP_PROJECTION_LOCATION, command);
 
-        if ( name == null && i18nContext != null ) {
-            WidgetCommand widgetCommand = i18nContext.getCommandByName(command);
-            if ( widgetCommand != null ) {
-                name = widgetCommand.getName();
+        if ( name == null && i18nContextRef != null ) {
+            /// BORROW: result of `Widget.getCommandByName`; valid in this method.
+            WidgetCommand widgetCommandRef = i18nContextRef.getCommandByName(command);
+            if ( widgetCommandRef != null ) {
+                name = widgetCommandRef.getName();
             }
         }
         if ( name == null || name.length() == 0 ) {
-            return viewport.getTitle();
+            return viewportRef.getTitle();
         }
         return name;
     }
 
     private String findMenuItemName(String popupName, String command)
     {
-        if ( i18nContext == null ) {
+        if ( i18nContextRef == null ) {
             return null;
         }
 
-        WidgetMenu popup = i18nContext.getPopup(popupName);
-        if ( popup == null ) {
+        /// BORROW: result of `Widget.getPopup`; valid in this method.
+        WidgetMenu popupRef = i18nContextRef.getPopup(popupName);
+        if ( popupRef == null ) {
             return null;
         }
 
-        for ( WidgetMenuElement element : popup.getChildren() ) {
-            if ( element instanceof WidgetMenuItem ) {
-                WidgetMenuItem item = (WidgetMenuItem)element;
-                if ( !item.isSeparator() && command.equals(item.getCommandName()) ) {
-                    return item.getName();
+        /// ARENA: added to `children`; released with the widget that holds this menu.
+        for ( WidgetMenuElement elementRef : popupRef.getChildren() ) {
+            if ( elementRef instanceof WidgetMenuItem ) {
+                /// BORROW: element of a list; valid in this method.
+                WidgetMenuItem itemRef = (WidgetMenuItem)elementRef;
+                if ( !itemRef.isSeparator() && command.equals(itemRef.getCommandName()) ) {
+                    return itemRef.getName();
                 }
             }
         }
@@ -484,30 +508,33 @@ public class ViewportSet
     @return the scaler that gives the size of the texts of this set for the
     resolution of the screen where the set is presented
     */
+    /// BORROW (return): attribute `elementScalerRef`.
     public ViewportElementScaler getElementScaler()
     {
-        return elementScaler;
+        return elementScalerRef;
     }
 
     /**
-    @param elementScaler the scaler for the elements of this set; a null value is
+    @param elementScalerRef the scaler for the elements of this set; a null value is
     ignored
     */
-    public void setElementScaler(ViewportElementScaler elementScaler)
+    /// BORROW: `elementScalerRef`: kept in attribute `elementScalerRef` (see its owner).
+    public void setElementScaler(ViewportElementScaler elementScalerRef)
     {
-        if ( elementScaler != null ) {
-            this.elementScaler = elementScaler;
+        if ( elementScalerRef != null ) {
+            this.elementScalerRef = elementScalerRef;
         }
     }
 
     /**
-    @param viewport a viewport of this set
+    @param viewportRef a viewport of this set
     @return the color to draw the name of the given viewport, depending on
     whether it is the selected one
     */
-    public ColorRgb getTitleColorFor(Viewport viewport)
+    /// BORROW: `viewportRef`: valid during the call.
+    public ColorRgb getTitleColorFor(Viewport viewportRef)
     {
-        if ( isSelected(viewport) ) {
+        if ( isSelected(viewportRef) ) {
             return selectedTitleColor;
         }
         return titleColor;
@@ -552,8 +579,9 @@ public class ViewportSet
     */
     public void updatePixelAreas()
     {
-        for ( Viewport viewport : viewports ) {
-            viewport.updatePixelArea(sizeXInPixels, sizeYInPixels);
+        /// BORROW: element of `viewports`; valid in this loop.
+        for ( Viewport viewportRef : viewports ) {
+            viewportRef.updatePixelArea(sizeXInPixels, sizeYInPixels);
         }
     }
 
@@ -561,8 +589,9 @@ public class ViewportSet
     {
         int n = 0;
 
-        for ( Viewport viewport : viewports ) {
-            if ( viewport.isActive() ) {
+        /// BORROW: element of `viewports`; valid in this loop.
+        for ( Viewport viewportRef : viewports ) {
+            if ( viewportRef.isActive() ) {
                 n++;
             }
         }
@@ -577,6 +606,7 @@ public class ViewportSet
     @param y
     @return the viewport under the point, or null if none
     */
+    /// BORROW (return): viewport of `viewports` under the point, or null.
     public Viewport findViewportAt(int x, int y)
     {
         if ( sizeXInPixels <= 0 || sizeYInPixels <= 0 ) {
@@ -585,65 +615,71 @@ public class ViewportSet
 
         double xPercent = ((double)x) / ((double)sizeXInPixels);
         double yPercent = 1 - ((double)y) / ((double)sizeYInPixels);
-        Viewport found = null;
+        /// BORROW: `viewportRef`; valid in this method.
+        Viewport foundRef = null;
 
-        for ( Viewport viewport : viewports ) {
-            if ( viewport.isActive() && viewport.contains(xPercent, yPercent) ) {
-                found = viewport;
+        /// BORROW: element of `viewports`; valid in this method.
+        for ( Viewport viewportRef : viewports ) {
+            if ( viewportRef.isActive() && viewportRef.contains(xPercent, yPercent) ) {
+                foundRef = viewportRef;
             }
         }
-        return found;
+        return foundRef;
     }
 
     /**
     Translates a x coordinate given in pixels of the set area to pixels of the
     given viewport.
-    @param viewport
+    @param viewportRef
     @param x
     @return x relative to the left of the viewport
     */
-    public int toViewportX(Viewport viewport, int x)
+    /// BORROW: `viewportRef`: valid during the call.
+    public int toViewportX(Viewport viewportRef, int x)
     {
-        return x - viewport.getPixelStartX();
+        return x - viewportRef.getPixelStartX();
     }
 
     /**
     Translates a y coordinate given in pixels of the set area (origin at the
     upper left corner) to pixels of the given viewport (same convention).
-    @param viewport
+    @param viewportRef
     @param y
     @return y relative to the top of the viewport
     */
-    public int toViewportY(Viewport viewport, int y)
+    /// BORROW: `viewportRef`: valid during the call.
+    public int toViewportY(Viewport viewportRef, int y)
     {
-        return y + viewport.getPixelSizeY() -
-            (sizeYInPixels - viewport.getPixelStartY());
+        return y + viewportRef.getPixelSizeY() -
+            (sizeYInPixels - viewportRef.getPixelStartY());
     }
 
     /**
     Translates a x coordinate given in pixels of the given viewport to pixels
     of the set area. It is the inverse of `toViewportX`.
-    @param viewport
+    @param viewportRef
     @param x x relative to the left of the viewport
     @return x in the set area
     */
-    public int toSetX(Viewport viewport, int x)
+    /// BORROW: `viewportRef`: valid during the call.
+    public int toSetX(Viewport viewportRef, int x)
     {
-        return x + viewport.getPixelStartX();
+        return x + viewportRef.getPixelStartX();
     }
 
     /**
     Translates a y coordinate given in pixels of the given viewport (origin
     at its upper left corner) to pixels of the set area (same convention). It
     is the inverse of `toViewportY`.
-    @param viewport
+    @param viewportRef
     @param y y relative to the top of the viewport
     @return y in the set area
     */
-    public int toSetY(Viewport viewport, int y)
+    /// BORROW: `viewportRef`: valid during the call.
+    public int toSetY(Viewport viewportRef, int y)
     {
-        return y - viewport.getPixelSizeY() +
-            (sizeYInPixels - viewport.getPixelStartY());
+        return y - viewportRef.getPixelSizeY() +
+            (sizeYInPixels - viewportRef.getPixelStartY());
     }
 
     /**
@@ -695,15 +731,16 @@ public class ViewportSet
     the last defined layout there is one more style, where only the selected
     viewport is visible.
     */
-    private void applyLayout(double[][][] layouts)
+    /// BORROW: `layoutsRef`: valid during the call.
+    private void applyLayout(double[][][] layoutsRef)
     {
-        int style = layoutStyle % (layouts.length + 1);
+        int style = layoutStyle % (layoutsRef.length + 1);
 
-        if ( style == layouts.length ) {
+        if ( style == layoutsRef.length ) {
             showOnlySelectedViewport();
         }
         else {
-            applyLayout(layouts[style]);
+            applyLayout(layoutsRef[style]);
         }
     }
 
@@ -715,10 +752,11 @@ public class ViewportSet
         int i;
 
         for ( i = 0; i < viewports.size(); i++ ) {
-            Viewport viewport = viewports.get(i);
-            viewport.setActive(i == selectedViewportIndex);
+            /// BORROW: element of `viewports`; valid in this method.
+            Viewport viewportRef = viewports.get(i);
+            viewportRef.setActive(i == selectedViewportIndex);
             if ( i == selectedViewportIndex ) {
-                viewport.setPercentArea(0, 0, 1, 1);
+                viewportRef.setPercentArea(0, 0, 1, 1);
             }
         }
     }
@@ -728,9 +766,10 @@ public class ViewportSet
         int i;
 
         for ( i = 0; i < areas.length; i++ ) {
-            Viewport viewport = viewports.get(i);
-            viewport.setActive(true);
-            viewport.setPercentArea(areas[i][0], areas[i][1], areas[i][2], areas[i][3]);
+            /// BORROW: element of `viewports`; valid in this method.
+            Viewport viewportRef = viewports.get(i);
+            viewportRef.setActive(true);
+            viewportRef.setPercentArea(areas[i][0], areas[i][1], areas[i][2], areas[i][3]);
         }
     }
 

@@ -20,12 +20,14 @@ public final class DirectionalLight extends Light
             1e308);
     }
 
+    /// BORROW: `lightSourceRayRef`: valid during the call.
     @Override
-    public double evaluateLightResponseFactor(Ray lightSourceRay)
+    public double evaluateLightResponseFactor(Ray lightSourceRayRef)
     {
         return 1.0;
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Light copy()
     {

@@ -48,6 +48,7 @@ public final class PlanarFaceTable {
     the stack (Java only)
     */
     public static final class Scratch {
+        /// OWN: part of this object; released with it.
         private final PlanarFace.RayHit candidate = new PlanarFace.RayHit();
         private final Vector2Dd candidateUv = new Vector2Dd();
 
@@ -120,13 +121,14 @@ public final class PlanarFaceTable {
     @param inOutBestDistance one-element input/output holder
     @param anyHit ends at the first hit
     @param filter whether a face that is hit counts
-    @param hit only written with an accepted hit
+    @param hitRef only written with an accepted hit
     @param scratch scratch of the calling thread
     @return the face of the accepted hit, or -1
     */
+    /// BORROW: `hitRef`: output record of the caller, may be null; only written during the call.
     public int rangeHit(int first, int count, Vector3Dd origin, Vector3Dd direction, boolean acceptFront,
         boolean acceptBack, double minimumDistance, double[] inOutBestDistance, boolean anyHit, Filter filter,
-        PlanarFace.RayHit hit, Scratch scratch)
+        PlanarFace.RayHit hitRef, Scratch scratch)
     {
         int found = -1;
         final int end = first + count;
@@ -134,17 +136,17 @@ public final class PlanarFaceTable {
             final int runEnd = runEnds[i] < end ? runEnds[i] : end;
             final int face = switch ( kinds[i] ) {
                 case TRIANGLE_YZ -> runHit(TRIANGLE_YZ, i, runEnd, origin, direction, acceptFront, acceptBack,
-                    minimumDistance, inOutBestDistance, anyHit, filter, hit, scratch);
+                    minimumDistance, inOutBestDistance, anyHit, filter, hitRef, scratch);
                 case TRIANGLE_XZ -> runHit(TRIANGLE_XZ, i, runEnd, origin, direction, acceptFront, acceptBack,
-                    minimumDistance, inOutBestDistance, anyHit, filter, hit, scratch);
+                    minimumDistance, inOutBestDistance, anyHit, filter, hitRef, scratch);
                 case TRIANGLE_XY -> runHit(TRIANGLE_XY, i, runEnd, origin, direction, acceptFront, acceptBack,
-                    minimumDistance, inOutBestDistance, anyHit, filter, hit, scratch);
+                    minimumDistance, inOutBestDistance, anyHit, filter, hitRef, scratch);
                 case QUADRILATERAL_YZ -> runHit(QUADRILATERAL_YZ, i, runEnd, origin, direction, acceptFront,
-                    acceptBack, minimumDistance, inOutBestDistance, anyHit, filter, hit, scratch);
+                    acceptBack, minimumDistance, inOutBestDistance, anyHit, filter, hitRef, scratch);
                 case QUADRILATERAL_XZ -> runHit(QUADRILATERAL_XZ, i, runEnd, origin, direction, acceptFront,
-                    acceptBack, minimumDistance, inOutBestDistance, anyHit, filter, hit, scratch);
+                    acceptBack, minimumDistance, inOutBestDistance, anyHit, filter, hitRef, scratch);
                 case QUADRILATERAL_XY -> runHit(QUADRILATERAL_XY, i, runEnd, origin, direction, acceptFront,
-                    acceptBack, minimumDistance, inOutBestDistance, anyHit, filter, hit, scratch);
+                    acceptBack, minimumDistance, inOutBestDistance, anyHit, filter, hitRef, scratch);
                 default -> -1;
             };
             found = face >= 0 ? face : found;
@@ -153,9 +155,10 @@ public final class PlanarFaceTable {
         return found;
     }
 
+    /// BORROW: `hitRef`: valid during the call.
     private int runHit(int kind, int first, int end, Vector3Dd origin, Vector3Dd direction, boolean acceptFront,
         boolean acceptBack, double minimumDistance, double[] inOutBestDistance, boolean anyHit, Filter filter,
-        PlanarFace.RayHit hit, Scratch scratch)
+        PlanarFace.RayHit hitRef, Scratch scratch)
     {
         int found = -1;
         final PlanarFace.RayHit candidate = scratch.candidate;
@@ -164,7 +167,7 @@ public final class PlanarFaceTable {
             if ( faceHit(kind, values, value, origin, direction, acceptFront, acceptBack, minimumDistance,
                      inOutBestDistance[0], candidate, scratch.candidateUv) && filter.accepts(i) ) {
                 found = i;
-                hit.assign(candidate);
+                hitRef.assign(candidate);
                 inOutBestDistance[0] = candidate.getDistance();
                 if ( anyHit ) {
                     break;
@@ -178,9 +181,10 @@ public final class PlanarFaceTable {
     @param value index in `table` of the first value of the face
     @param uv scratch
     */
+    /// BORROW: `hitRef`: valid during the call.
     private static boolean faceHit(int kind, double[] table, int value, Vector3Dd origin, Vector3Dd direction,
         boolean acceptFront, boolean acceptBack, double minimumDistance, double maximumDistance,
-        PlanarFace.RayHit hit, Vector2Dd uv)
+        PlanarFace.RayHit hitRef, Vector2Dd uv)
     {
         final double normalDotDirection =
             table[value] * direction.x() + table[value + 1] * direction.y() + table[value + 2] * direction.z();
@@ -206,13 +210,13 @@ public final class PlanarFaceTable {
                           : PlanarFaceParametrization.quadrilateral(a, b, table, value + PLANE_VALUES, uv)) ) {
             return false;
         }
-        hit.setSide(back ? PlanarFace.Side.BACK : PlanarFace.Side.FRONT);
-        hit.setDistance(distance);
-        hit.setPointX(x);
-        hit.setPointY(y);
-        hit.setPointZ(z);
-        hit.setU(uv.x());
-        hit.setV(uv.y());
+        hitRef.setSide(back ? PlanarFace.Side.BACK : PlanarFace.Side.FRONT);
+        hitRef.setDistance(distance);
+        hitRef.setPointX(x);
+        hitRef.setPointY(y);
+        hitRef.setPointZ(z);
+        hitRef.setU(uv.x());
+        hitRef.setV(uv.y());
         return true;
     }
 }

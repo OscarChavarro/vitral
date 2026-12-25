@@ -31,11 +31,7 @@ public class Rasterizer2DExample
     private static void runLineTest(String outputFileName, int outputWidth, int outputHeight)
     {
         RGBImageUncompressed img = new RGBImageUncompressed();
-        RGBPixel color = new RGBPixel();
-
-        color.r = -1;
-        color.g = 0;
-        color.b = 0;
+        RGBPixel color = new RGBPixel((byte)(-1), (byte)0, (byte)0);
         img.init(outputWidth, outputHeight);
 
         int x;
@@ -56,13 +52,13 @@ public class Rasterizer2DExample
         RGBPixel fillcolor = new RGBPixel();
         RGBPixel bordercolor = new RGBPixel();
 
-        fillcolor.r = -1;
-        fillcolor.g = 0;
-        fillcolor.b = 0;
+        fillcolor.setR((byte)(-1));
+        fillcolor.setG((byte)0);
+        fillcolor.setB((byte)0);
 
-        bordercolor.r = -1;
-        bordercolor.g = -1;
-        bordercolor.b = 0;
+        bordercolor.setR((byte)(-1));
+        bordercolor.setG((byte)(-1));
+        bordercolor.setB((byte)0);
 
         img.init(outputWidth, outputHeight);
 
@@ -84,11 +80,7 @@ public class Rasterizer2DExample
     private static void runSmoothPolygonTest(String outputFileName, int outputWidth, int outputHeight)
     {
         RGBImageUncompressed img = new RGBImageUncompressed();
-        RGBPixel bordercolor = new RGBPixel();
-
-        bordercolor.r = -1;
-        bordercolor.g = -1;
-        bordercolor.b = 0;
+        RGBPixel bordercolor = new RGBPixel((byte)(-1), (byte)(-1), (byte)0);
 
         img.init(outputWidth, outputHeight);
         img.createTestPattern();

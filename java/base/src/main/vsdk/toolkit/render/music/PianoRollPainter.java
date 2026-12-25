@@ -627,12 +627,13 @@ public final class PianoRollPainter
         fillArea(out, strip.getRight() - 1.0, strip.getY() + 4.0, 1.0, strip.getHeight() - 8.0, PANEL_LINE);
     }
 
+    /// BORROW: `activeRef`: valid during the call.
     private static void paintSwitch(Gizmo2DDrawList out, PianoRoll roll, PianoRollPartKind kind, int track, String text,
-                                    ColorRgb active)
+                                    ColorRgb activeRef)
     {
         final PianoRollBox box = roll.getBox(kind, track);
-        fill(out, box, active != null ? active : isHovered(roll, kind, track) ? HOVERED_BUTTON : BUTTON);
-        addCenteredText(out, text, box, active != null ? DARK_TEXT : TEXT, FONT_SIZE);
+        fill(out, box, activeRef != null ? activeRef : isHovered(roll, kind, track) ? HOVERED_BUTTON : BUTTON);
+        addCenteredText(out, text, box, activeRef != null ? DARK_TEXT : TEXT, FONT_SIZE);
     }
 
     /**

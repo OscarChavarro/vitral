@@ -126,17 +126,18 @@ public class ElevationGridSurface extends PolygonalSurface {
     }
 
     /** The normal of the cell, when the normals are given per cell. */
+    /// BORROW: `hitRef`: valid during the call.
     @Override
-    protected void refineDetail(int face, boolean normalReversed, RayHit hit)
+    protected void refineDetail(int face, boolean normalReversed, RayHit hitRef)
     {
-        if ( normals.size() == 0 || normalPerVertex || !hit.needsNormal() ) {
+        if ( normals.size() == 0 || normalPerVertex || !hitRef.needsNormal() ) {
             return;
         }
         Vector3Dd normal = normals.get(face / 2);
         if ( normal.length() > 0 ) {
             normal = normal.normalized();
-            hit.setNormal(normalReversed ? normal.multiply(-1) : normal);
-            hit.markDetailAvailable(RayHit.DETAIL_NORMAL);
+            hitRef.setNormal(normalReversed ? normal.multiply(-1) : normal);
+            hitRef.markDetailAvailable(RayHit.DETAIL_NORMAL);
         }
     }
 
@@ -250,6 +251,7 @@ public class ElevationGridSurface extends PolygonalSurface {
             colors, colorPerVertex, textureCoordinates);
     }
 
+    /// OWN (return): new object; the caller holds it.
     @Override
     public Geometry copyGeometry()
     {

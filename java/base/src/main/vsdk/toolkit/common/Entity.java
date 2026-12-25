@@ -35,6 +35,7 @@ public class Entity implements ModelElement, Serializable
     GUI dialogs for this entity. Kept null until first used, so fine-grained
     entities (vertices, half-edges, ...) do not pay for an empty list.
     */
+    /// OWN: part of this object; released with it and in the assignment; null until its first use.
     private List<String> controlSpecifications = null;
 
     /**
@@ -42,6 +43,7 @@ public class Entity implements ModelElement, Serializable
     subscribers are runtime objects (editors, views) that are not part of the
     model; kept null until the first subscription.
     */
+    /// OWN: the list released in `dispose`; its elements belong to their callers.
     private transient List<EntityListener> entityListeners = null;
 
     /**
@@ -96,29 +98,32 @@ public class Entity implements ModelElement, Serializable
     /**
     Subscribes a listener to the events of this entity. Adding the same
     listener twice has no effect.
-    @param listener object to notify; null is ignored
+    @param listenerRef object to notify; null is ignored
     */
-    public void addEntityListener(EntityListener listener)
+    /// BORROW: `listenerRef`: listener of the caller; must live until `removeEntityListener` or the
+    /// end of this entity.
+    public void addEntityListener(EntityListener listenerRef)
     {
-        if ( listener == null ) {
+        if ( listenerRef == null ) {
             return;
         }
         if ( entityListeners == null ) {
             entityListeners = new ArrayList<EntityListener>();
         }
-        if ( !entityListeners.contains(listener) ) {
-            entityListeners.add(listener);
+        if ( !entityListeners.contains(listenerRef) ) {
+            entityListeners.add(listenerRef);
         }
     }
 
     /**
     Unsubscribes a listener from the events of this entity.
-    @param listener object to stop notifying
+    @param listenerRef object to stop notifying
     */
-    public void removeEntityListener(EntityListener listener)
+    /// BORROW: `listenerRef`: valid during the call.
+    public void removeEntityListener(EntityListener listenerRef)
     {
         if ( entityListeners != null ) {
-            entityListeners.remove(listener);
+            entityListeners.remove(listenerRef);
         }
     }
 
@@ -153,8 +158,9 @@ public class Entity implements ModelElement, Serializable
         // Copy: listeners may unsubscribe while being notified
         List<EntityListener> listeners;
         listeners = new ArrayList<EntityListener>(entityListeners);
-        for ( EntityListener listener : listeners ) {
-            listener.notifyEntityEvent(event);
+        /// BORROW: element of `listeners`; valid in this loop.
+        for ( EntityListener listenerRef : listeners ) {
+            listenerRef.notifyEntityEvent(event);
         }
     }
 

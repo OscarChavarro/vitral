@@ -36,7 +36,9 @@ public abstract class TriangleAccelerationStructure {
     protected int builtTriangleCount;
     protected final double[] vertexBounds = new double[6];
     // Allocates the arrays of `build` (those of the mesh, given by it)
-    private ArrayAllocator arrayAllocator = HeapArrayAllocator.getInstance();
+    /// BORROW: allocator of the caller or the shared `HeapArrayAllocator`; must outlive this
+    /// object.
+    private ArrayAllocator arrayAllocatorRef = HeapArrayAllocator.getInstance();
 
     protected TriangleAccelerationStructure()
     {
@@ -52,7 +54,7 @@ public abstract class TriangleAccelerationStructure {
     constructor) */
     protected TriangleAccelerationStructure(TriangleAccelerationStructure other)
     {
-        arrayAllocator = other.arrayAllocator;
+        arrayAllocatorRef = other.arrayAllocatorRef;
         builtVertexCount = other.builtVertexCount;
         builtTriangleCount = other.builtTriangleCount;
         for ( int i = 0; i < 6; i++ ) {
@@ -61,14 +63,16 @@ public abstract class TriangleAccelerationStructure {
     }
 
     /** The allocator of the arrays of the next `build` */
-    public void setArrayAllocator(ArrayAllocator inArrayAllocator)
+    /// BORROW: `inArrayAllocatorRef`: kept in attribute `arrayAllocatorRef` (see its owner).
+    public void setArrayAllocator(ArrayAllocator inArrayAllocatorRef)
     {
-        arrayAllocator = inArrayAllocator;
+        arrayAllocatorRef = inArrayAllocatorRef;
     }
 
+    /// BORROW (return): attribute `arrayAllocatorRef`.
     public ArrayAllocator getArrayAllocator()
     {
-        return arrayAllocator;
+        return arrayAllocatorRef;
     }
 
     /**
@@ -130,14 +134,16 @@ public abstract class TriangleAccelerationStructure {
     /**
     `firstHit` with the scratch of the calling thread; the structure is only
     read, so threads with their own workspaces query it concurrently.
-    @param workspace scratch of the calling thread, or null for a temporary
+    @param workspaceRef scratch of the calling thread, or null for a temporary
     one
     */
+    /// BORROW: `workspaceRef`: valid during the call.
     public abstract boolean firstHit(Ray ray, double[] positions, int[] indexes,
         double[] outT, double[] outU, double[] outV, int[] outTriangle,
-        RayQueryWorkspace workspace);
+        RayQueryWorkspace workspaceRef);
 
     /** New copy */
+    /// OWN (return): new object; the caller holds it.
     public abstract TriangleAccelerationStructure copy();
 
     /** Number of nodes, for reports */
@@ -158,10 +164,11 @@ public abstract class TriangleAccelerationStructure {
     on each call: callers testing a ray against the mesh bounds use this
     copy instead.
     */
-    public void getVertexBounds(double[] outMinMax)
+    /// BORROW: `outMinMaxRef`: valid during the call.
+    public void getVertexBounds(double[] outMinMaxRef)
     {
         for ( int i = 0; i < 6; i++ ) {
-            outMinMax[i] = vertexBounds[i];
+            outMinMaxRef[i] = vertexBounds[i];
         }
     }
 
@@ -172,34 +179,36 @@ public abstract class TriangleAccelerationStructure {
 
     /** Enlarges `[lo, hi]` a little, so that rounding never hides a hit of
     `Triangle.intersectRay` inside it */
-    public static void padBox(double[] lo, double[] hi)
+    /// BORROW: `loRef`, `hiRef`: valid during the call.
+    public static void padBox(double[] loRef, double[] hiRef)
     {
         for ( int a = 0; a < 3; a++ ) {
-            final double magnitude = absoluteValue(lo[a]) > absoluteValue(hi[a]) ?
-                absoluteValue(lo[a]) : absoluteValue(hi[a]);
+            final double magnitude = absoluteValue(loRef[a]) > absoluteValue(hiRef[a]) ?
+                absoluteValue(loRef[a]) : absoluteValue(hiRef[a]);
             final double pad = magnitude * RELATIVE_BOX_PADDING + ABSOLUTE_BOX_PADDING;
-            lo[a] -= pad;
-            hi[a] += pad;
+            loRef[a] -= pad;
+            hiRef[a] += pad;
         }
     }
 
     /** Box of one triangle, padded with `padBox` */
+    /// BORROW: `loRef`, `hiRef`: valid during the call.
     public static void triangleBox(double[] positions, int[] indexes,
-        int triangle, double[] lo, double[] hi)
+        int triangle, double[] loRef, double[] hiRef)
     {
         for ( int a = 0; a < 3; a++ ) {
-            lo[a] = 1e30;
-            hi[a] = -1e30;
+            loRef[a] = 1e30;
+            hiRef[a] = -1e30;
         }
         for ( int k = 0; k < 3; k++ ) {
             final int vertex = indexes[triangle * 3 + k];
             for ( int a = 0; a < 3; a++ ) {
                 final double c = positions[vertex * 3 + a];
-                lo[a] = c < lo[a] ? c : lo[a];
-                hi[a] = c > hi[a] ? c : hi[a];
+                loRef[a] = c < loRef[a] ? c : loRef[a];
+                hiRef[a] = c > hiRef[a] ? c : hiRef[a];
             }
         }
-        padBox(lo, hi);
+        padBox(loRef, hiRef);
     }
 
     /** `Triangle.intersectRay` over one triangle of the arrays */
@@ -226,17 +235,18 @@ public abstract class TriangleAccelerationStructure {
 
     /**
     `firstHitBruteForce` counting into the statistics of the calling thread.
-    @param workspace scratch of the calling thread, or null (the count then
+    @param workspaceRef scratch of the calling thread, or null (the count then
     goes to `RaytraceStatistics`)
     */
+    /// BORROW: `workspaceRef`: valid during the call.
     public static boolean firstHitBruteForce(Ray ray, double[] positions,
         int[] indexes, double[] outT, double[] outU, double[] outV,
-        int[] outTriangle, RayQueryWorkspace workspace)
+        int[] outTriangle, RayQueryWorkspace workspaceRef)
     {
         final int triangleCount = indexes != null ? indexes.length / 3 : 0;
         // No nodes: every triangle is a primitive test.
         RaytraceStatistics.recordPrimitiveLevelTraversal(
-            workspace != null ? workspace.getStatistics() : null, 0, triangleCount);
+            workspaceRef != null ? workspaceRef.getStatistics() : null, 0, triangleCount);
         double bestT = 1e308;
         double bestU = 0;
         double bestV = 0;
@@ -263,6 +273,7 @@ public abstract class TriangleAccelerationStructure {
     }
 
     /** New, unbuilt structure for the method; null for `BRUTE_FORCE` */
+    /// OWN (return): new object; the caller holds it.
     public static TriangleAccelerationStructure create(TriangleMeshAccelerationMethod method)
     {
         switch ( method ) {

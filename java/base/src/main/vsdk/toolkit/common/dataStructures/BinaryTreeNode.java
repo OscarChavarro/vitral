@@ -12,8 +12,12 @@ public class BinaryTreeNode<T> extends FundamentalEntity
     @Serial private static final long serialVersionUID = 20150601L;
 
     private T data;
-    private BinaryTreeNode<T> sibling = null;
-    private BinaryTreeNode<T> child = null;
+    /// ARENA: node of the same tree; the tree has no owner class: whoever creates the nodes
+    /// releases them.
+    private BinaryTreeNode<T> siblingRef = null;
+    /// ARENA: node of the same tree; the tree has no owner class: whoever creates the nodes
+    /// releases them.
+    private BinaryTreeNode<T> childRef = null;
 
     /**
     @param data 
@@ -26,33 +30,37 @@ public class BinaryTreeNode<T> extends FundamentalEntity
     /**
     @return the sibling
     */
+    /// ARENA (return): node of the same tree; whoever creates the nodes releases them.
     public BinaryTreeNode<T> getSibling() 
     {
-        return sibling;
+        return siblingRef;
     }
 
     /**
-    @param sibling the sibling to set
+    @param siblingRef the sibling to set
     */
-    public void setSibling(BinaryTreeNode<T> sibling) 
+    /// ARENA: `siblingRef`: node of the same tree; whoever creates the nodes releases them.
+    public void setSibling(BinaryTreeNode<T> siblingRef) 
     {
-        this.sibling = sibling;
+        this.siblingRef = siblingRef;
     }
 
     /**
     @return the child
     */
+    /// ARENA (return): node of the same tree; whoever creates the nodes releases them.
     public BinaryTreeNode<T> getChild() 
     {
-        return child;
+        return childRef;
     }
 
     /**
-    @param child the child to set
+    @param childRef the child to set
     */
-    public void setChild(BinaryTreeNode<T> child) 
+    /// ARENA: `childRef`: node of the same tree; whoever creates the nodes releases them.
+    public void setChild(BinaryTreeNode<T> childRef) 
     {
-        this.child = child;
+        this.childRef = childRef;
     }
 
     /**

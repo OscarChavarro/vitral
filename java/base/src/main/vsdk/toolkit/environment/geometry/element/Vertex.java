@@ -15,8 +15,8 @@ This class is meant as a modeling facility for polygon meshes, and a common
 structure for operation signatures.
 
 Note that this is merely a data structure: its attributes are reached with
-their get and set methods, except `normal`, which is public because
-`setNormal` normalizes its argument.  This structure is not supposed to
+their get and set methods. `setNormal` normalizes its argument, and
+`setUnnormalizedNormal` does not.  This structure is not supposed to
 evolve or change in time radically.
 
 This class is supposed to be used as basic element for building polygons in
@@ -32,7 +32,7 @@ public class Vertex extends FundamentalEntity
     private Vector3Dd position;
 
     ///
-    public Vector3Dd normal;
+    private Vector3Dd normal;
 
     ///
     private Vector3Dd binormal;
@@ -45,14 +45,15 @@ public class Vertex extends FundamentalEntity
     private double v;
 
     ///
-    private ArrayList<Triangle> incidentTriangles;
+    /// BORROW: list of the caller, may be null; copies of the vertex share it.
+    private ArrayList<Triangle> incidentTrianglesRef;
 
     public Vertex(double x, double y, double z) {
         position = new Vector3Dd(x, y, z);
         normal = new Vector3Dd(1, 0, 0);
         binormal = new Vector3Dd(0, 1, 0);
         tangent = new Vector3Dd(0, 0, 1);
-        incidentTriangles = null;
+        incidentTrianglesRef = null;
         u = 0.0;
         v = 0.0;
     }
@@ -62,7 +63,7 @@ public class Vertex extends FundamentalEntity
         normal = new Vector3Dd(1, 0, 0);
         binormal = new Vector3Dd(0, 1, 0);
         tangent = new Vector3Dd(0, 0, 1);
-        incidentTriangles = null;
+        incidentTrianglesRef = null;
         u = 0.0;
         v = 0.0;
     }
@@ -73,7 +74,7 @@ public class Vertex extends FundamentalEntity
 
         binormal = new Vector3Dd(0, 1, 0);
         tangent = new Vector3Dd(0, 0, 1);
-        incidentTriangles = null;
+        incidentTrianglesRef = null;
         u = 0.0;
         v = 0.0;
     }
@@ -84,7 +85,7 @@ public class Vertex extends FundamentalEntity
 
         binormal = new Vector3Dd(0, 1, 0);
         tangent = new Vector3Dd(0, 0, 1);
-        incidentTriangles = null;
+        incidentTrianglesRef = null;
         this.u = u;
         this.v = v;
     }
@@ -95,7 +96,7 @@ public class Vertex extends FundamentalEntity
         this.normal = normal;
         this.binormal = binormal;
         this.tangent = tangent;
-        incidentTriangles = null;
+        incidentTrianglesRef = null;
         u = 0.0;
         v = 0.0;
     }
@@ -105,7 +106,7 @@ public class Vertex extends FundamentalEntity
         normal = vertex.normal;
         binormal = vertex.binormal;
         tangent = vertex.tangent;
-        incidentTriangles=vertex.getIncidentTriangles();
+        incidentTrianglesRef=vertex.getIncidentTriangles();
         u = vertex.u;
         v = vertex.v;
     }
@@ -134,8 +135,9 @@ public class Vertex extends FundamentalEntity
         return this.v;
     }
 
+    /// BORROW (return): attribute `incidentTrianglesRef`.
     public ArrayList<Triangle> getIncidentTriangles() {
-        return this.incidentTriangles;
+        return this.incidentTrianglesRef;
     }
 
     public void setPosition(Vector3Dd position) {
@@ -144,6 +146,15 @@ public class Vertex extends FundamentalEntity
 
     public void setNormal(Vector3Dd normal) {
         this.normal = new Vector3Dd(normal).normalized();
+    }
+
+    /**
+    Keeps `normal` as it is, without normalizing it: the meshes store their
+    normals unchanged.
+    @param normal
+    */
+    public void setUnnormalizedNormal(Vector3Dd normal) {
+        this.normal = normal;
     }
 
     public void setBinormal(Vector3Dd binormal) {
@@ -162,12 +173,13 @@ public class Vertex extends FundamentalEntity
         this.v = v;
     }
 
-    public void setIncidentTriangles(ArrayList<Triangle> incidentTriangles) {
-        this.incidentTriangles = incidentTriangles;
+    /// BORROW: `incidentTrianglesRef`: kept in attribute `incidentTrianglesRef` (see its owner).
+    public void setIncidentTriangles(ArrayList<Triangle> incidentTrianglesRef) {
+        this.incidentTrianglesRef = incidentTrianglesRef;
     }
 
     public Triangle getIncidentTriangleAt(int index) {
-        return incidentTriangles.get(index);
+        return incidentTrianglesRef.get(index);
     }
 
     /**

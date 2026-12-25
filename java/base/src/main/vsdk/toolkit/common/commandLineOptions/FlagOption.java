@@ -18,8 +18,9 @@ public class FlagOption extends CommandLineOption
         this.negatable = negatable;
     }
 
+    /// BORROW: `valuesRef`: valid during the call.
     @Override
-    protected boolean parseValues(String[] values, CommandLineDiagnostics diagnostics)
+    protected boolean parseValues(String[] valuesRef, CommandLineDiagnostics diagnostics)
     {
         value = true;
         return true;

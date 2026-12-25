@@ -49,39 +49,41 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
     of the projections of its vertices inside the view volume. Nothing is
     added for an index out of the faces of the solid, or a face with no
     vertex inside the view volume.
-    @param out list receiving the label, in pixels of the viewport from its
+    @param outRef list receiving the label, in pixels of the viewport from its
     upper left corner
-    @param solid solid the face belongs to
+    @param solidRef solid the face belongs to
     @param faceIndex index of the face in the list of faces of the solid
-    @param camera camera that views the solid
+    @param cameraRef camera that views the solid
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param fontSize size of the font of the label, in pixels
     */
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call.
     public static void paintSelectedFaceLabel(
-        Gizmo2DDrawList out,
-        PolyhedralBoundedSolid solid,
+        Gizmo2DDrawList outRef,
+        PolyhedralBoundedSolid solidRef,
         int faceIndex,
-        Camera camera,
+        Camera cameraRef,
         int viewportWidth,
         int viewportHeight,
         int fontSize)
     {
-        if ( out == null || solid == null || solid.getPolygonsList() == null ||
-             faceIndex < 0 || faceIndex >= solid.getPolygonsList().size() ) {
+        if ( outRef == null || solidRef == null || solidRef.getPolygonsList() == null ||
+             faceIndex < 0 || faceIndex >= solidRef.getPolygonsList().size() ) {
             return;
         }
 
-        _PolyhedralBoundedSolidFace face = solid.getPolygonsList().get(faceIndex);
+        /// BORROW: result of `CircularArrayList.get`; valid in this method.
+        _PolyhedralBoundedSolidFace faceRef = solidRef.getPolygonsList().get(faceIndex);
         ArrayList<Vector3Dd> projectedVertices = collectProjectedFaceVertices(
-            face, camera, viewportWidth, viewportHeight);
+            faceRef, cameraRef, viewportWidth, viewportHeight);
         if ( projectedVertices.isEmpty() ) {
             return;
         }
 
         Vector3Dd projectedMidpoint = averageProjectedPosition(projectedVertices);
-        out.addOverlayLabel(Math.round(projectedMidpoint.x()),
-            Math.round(projectedMidpoint.y()), Integer.toString(face.getId()),
+        outRef.addOverlayLabel(Math.round(projectedMidpoint.x()),
+            Math.round(projectedMidpoint.y()), Integer.toString(faceRef.getId()),
             FACE_LABEL_COLOR, fontSize, Gizmo2DDrawList.Alignment.LOWER_LEFT);
     }
 
@@ -91,36 +93,37 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
     share one label with their ids, `VERTEX_LABEL_OFFSET` pixels to the right
     and below the projection of the first one of them, and only the vertices
     not hidden by the solid are listed.
-    @param out list receiving the labels, in pixels of the viewport from its
+    @param outRef list receiving the labels, in pixels of the viewport from its
     upper left corner
-    @param solid the solid
-    @param camera camera that views the solid
+    @param solidRef the solid
+    @param cameraRef camera that views the solid
     @param viewportWidth width of the viewport, in pixels
     @param viewportHeight height of the viewport, in pixels
     @param fontSize size of the font of the labels, in pixels
     */
+    /// BORROW: `outRef`, `solidRef`, `cameraRef`: valid during the call.
     public static void paintDebugVertexLabels(
-        Gizmo2DDrawList out,
-        PolyhedralBoundedSolid solid,
-        Camera camera,
+        Gizmo2DDrawList outRef,
+        PolyhedralBoundedSolid solidRef,
+        Camera cameraRef,
         int viewportWidth,
         int viewportHeight,
         int fontSize)
     {
-        if ( out == null || solid == null || solid.getVerticesList() == null ) {
+        if ( outRef == null || solidRef == null || solidRef.getVerticesList() == null ) {
             return;
         }
 
-        ArrayList<VertexLabelGroup> vertexGroups = buildVertexGroups(solid,
-            camera, viewportWidth, viewportHeight);
+        ArrayList<VertexLabelGroup> vertexGroups = buildVertexGroups(solidRef,
+            cameraRef, viewportWidth, viewportHeight);
 
         for ( int i = 0; i < vertexGroups.size(); i++ ) {
             VertexLabelGroup group = vertexGroups.get(i);
             ArrayList<_PolyhedralBoundedSolidVertex> visibleVertices =
-                filterVisibleVertices(group.vertices, solid, camera);
+                filterVisibleVertices(group.vertices, solidRef, cameraRef);
 
             if ( !visibleVertices.isEmpty() ) {
-                out.addOverlayLabel(
+                outRef.addOverlayLabel(
                     Math.round(group.projectedPosition.x()) + VERTEX_LABEL_OFFSET,
                     Math.round(group.projectedPosition.y()) + VERTEX_LABEL_OFFSET,
                     buildVertexIdsLabel(visibleVertices), VERTEX_LABEL_COLOR,
@@ -129,48 +132,52 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
         }
     }
 
+    /// BORROW: `solidRef`, `cameraRef`: valid during the call.
     private static ArrayList<VertexLabelGroup> buildVertexGroups(
-        PolyhedralBoundedSolid solid,
-        Camera camera,
+        PolyhedralBoundedSolid solidRef,
+        Camera cameraRef,
         int viewportWidth,
         int viewportHeight)
     {
         ArrayList<VertexLabelGroup> vertexGroups =
             new ArrayList<VertexLabelGroup>();
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
-            PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+            PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         double spatialTolerance = numericContext.bigEpsilon() * SCREEN_DISTANCE_DELTA;
 
-        for ( int i = 0; i < solid.getVerticesList().size(); i++ ) {
-            _PolyhedralBoundedSolidVertex vertex = solid.getVerticesList().get(i);
-            Vector3Dd projectedPosition = projectVertexToViewport(vertex.getPosition(),
-                camera, viewportWidth, viewportHeight);
-            VertexLabelGroup group;
+        for ( int i = 0; i < solidRef.getVerticesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidVertex vertexRef = solidRef.getVerticesList().get(i);
+            Vector3Dd projectedPosition = projectVertexToViewport(vertexRef.getPosition(),
+                cameraRef, viewportWidth, viewportHeight);
+            /// BORROW: `get`; valid in this method.
+            VertexLabelGroup groupRef;
 
             if ( projectedPosition == null ) {
                 continue;
             }
-            group = findVertexGroup(vertexGroups, vertex, projectedPosition,
+            groupRef = findVertexGroup(vertexGroups, vertexRef, projectedPosition,
                 spatialTolerance);
-            if ( group == null ) {
-                vertexGroups.add(new VertexLabelGroup(vertex, projectedPosition));
+            if ( groupRef == null ) {
+                vertexGroups.add(new VertexLabelGroup(vertexRef, projectedPosition));
             }
             else {
-                group.add(vertex, projectedPosition);
+                groupRef.add(vertexRef, projectedPosition);
             }
         }
         return vertexGroups;
     }
 
+    /// ARENA: `vertexRef`: vertex of the solid's `verticesList`; released with the solid.
     private static VertexLabelGroup findVertexGroup(
         ArrayList<VertexLabelGroup> vertexGroups,
-        _PolyhedralBoundedSolidVertex vertex,
+        _PolyhedralBoundedSolidVertex vertexRef,
         Vector3Dd projectedPosition,
         double spatialTolerance)
     {
         for ( int i = 0; i < vertexGroups.size(); i++ ) {
             VertexLabelGroup group = vertexGroups.get(i);
-            if ( group.containsCloseVertex(vertex, projectedPosition,
+            if ( group.containsCloseVertex(vertexRef, projectedPosition,
                  spatialTolerance) ) {
                 return group;
             }
@@ -178,51 +185,60 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
         return null;
     }
 
+    /// BORROW: `faceRef`, `cameraRef`: valid during the call.
     private static ArrayList<Vector3Dd> collectProjectedFaceVertices(
-        _PolyhedralBoundedSolidFace face,
-        Camera camera,
+        _PolyhedralBoundedSolidFace faceRef,
+        Camera cameraRef,
         int viewportWidth,
         int viewportHeight)
     {
         ArrayList<Vector3Dd> projected = new ArrayList<Vector3Dd>();
         Set<Integer> visitedVertexIds = new LinkedHashSet<Integer>();
 
-        for ( int i = 0; i < face.getBoundariesList().size(); i++ ) {
-            _PolyhedralBoundedSolidLoop loop = face.getBoundariesList().get(i);
-            if ( loop == null || loop.getBoundaryStartHalfEdge() == null ) {
+        for ( int i = 0; i < faceRef.getBoundariesList().size(); i++ ) {
+            /// BORROW: result of `CircularArrayList.get`; valid in this method.
+            _PolyhedralBoundedSolidLoop loopRef = faceRef.getBoundariesList().get(i);
+            if ( loopRef == null || loopRef.getBoundaryStartHalfEdge() == null ) {
                 continue;
             }
 
-            _PolyhedralBoundedSolidHalfEdge start = loop.getBoundaryStartHalfEdge();
-            _PolyhedralBoundedSolidHalfEdge he = start;
+            /// BORROW: result of `_PolyhedralBoundedSolidLoop.getBoundaryStartHalfEdge`; valid in
+            /// this method.
+            _PolyhedralBoundedSolidHalfEdge startRef = loopRef.getBoundaryStartHalfEdge();
+            /// BORROW: `startRef`, result of `_PolyhedralBoundedSolidHalfEdge.next`; valid in this
+            /// method.
+            _PolyhedralBoundedSolidHalfEdge heRef = startRef;
             do {
-                _PolyhedralBoundedSolidVertex vertex = he.getStartingVertex();
-                if ( vertex != null &&
-                     visitedVertexIds.add(vertex.getId()) &&
-                     vertex.getPosition() != null ) {
+                /// BORROW: result of `_PolyhedralBoundedSolidHalfEdge.getStartingVertex`; valid in
+                /// this method.
+                _PolyhedralBoundedSolidVertex vertexRef = heRef.getStartingVertex();
+                if ( vertexRef != null &&
+                     visitedVertexIds.add(vertexRef.getId()) &&
+                     vertexRef.getPosition() != null ) {
                     Vector3Dd projectedVertex = projectVertexToViewport(
-                        vertex.getPosition(), camera, viewportWidth, viewportHeight);
+                        vertexRef.getPosition(), cameraRef, viewportWidth, viewportHeight);
                     if ( projectedVertex != null ) {
                         projected.add(projectedVertex);
                     }
                 }
-                he = he.next();
-            } while ( he != start );
+                heRef = heRef.next();
+            } while ( heRef != startRef );
         }
         return projected;
     }
 
+    /// BORROW: `cameraRef`: valid during the call.
     private static Vector3Dd projectVertexToViewport(
         Vector3Dd worldPosition,
-        Camera camera,
+        Camera cameraRef,
         int viewportWidth,
         int viewportHeight)
     {
-        if ( worldPosition == null || camera == null ) {
+        if ( worldPosition == null || cameraRef == null ) {
             return null;
         }
 
-        Matrix4x4d projection = camera.calculateProjectionMatrix();
+        Matrix4x4d projection = cameraRef.calculateProjectionMatrix();
         Vector4Dd clip = projection.multiply(new Vector4Dd(worldPosition.x(),
             worldPosition.y(), worldPosition.z(), 1.0));
         if ( Math.abs(clip.w()) <= VSDK.EPSILON ) {
@@ -245,51 +261,55 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
         return new Vector3Dd(x, y, z);
     }
 
+    /// BORROW: `solidRef`, `cameraRef`: valid during the call.
     private static ArrayList<_PolyhedralBoundedSolidVertex> filterVisibleVertices(
         ArrayList<_PolyhedralBoundedSolidVertex> vertices,
-        PolyhedralBoundedSolid solid,
-        Camera camera)
+        PolyhedralBoundedSolid solidRef,
+        Camera cameraRef)
     {
         ArrayList<_PolyhedralBoundedSolidVertex> visibleVertices =
             new ArrayList<_PolyhedralBoundedSolidVertex>();
 
         for ( int i = 0; i < vertices.size(); i++ ) {
-            _PolyhedralBoundedSolidVertex vertex = vertices.get(i);
-            boolean isVisible = isVertexLabelVisible(vertex, solid, camera);
+            /// ARENA: vertex of the solid's `verticesList`; released with the solid.
+            _PolyhedralBoundedSolidVertex vertexRef = vertices.get(i);
+            boolean isVisible = isVertexLabelVisible(vertexRef, solidRef, cameraRef);
             if ( isVisible ) {
-                visibleVertices.add(vertex);
+                visibleVertices.add(vertexRef);
             }
         }
         return visibleVertices;
     }
 
+    /// BORROW: `vertexRef`, `solidRef`, `cameraRef`: valid during the call.
     private static boolean isVertexLabelVisible(
-        _PolyhedralBoundedSolidVertex vertex,
-        PolyhedralBoundedSolid solid,
-        Camera camera)
+        _PolyhedralBoundedSolidVertex vertexRef,
+        PolyhedralBoundedSolid solidRef,
+        Camera cameraRef)
     {
-        if ( vertex == null || vertex.getPosition() == null || camera == null ) {
+        if ( vertexRef == null || vertexRef.getPosition() == null || cameraRef == null ) {
             return true;
         }
 
-        Ray visibilityRay = new Ray(camera.getPosition(),
-            vertex.getPosition().subtract(camera.getPosition()));
-        double vertexRayT = vertex.getPosition().subtract(visibilityRay.getOrigin())
+        Ray visibilityRay = new Ray(cameraRef.getPosition(),
+            vertexRef.getPosition().subtract(cameraRef.getPosition()));
+        double vertexRayT = vertexRef.getPosition().subtract(visibilityRay.getOrigin())
             .dotProduct(visibilityRay.getDirection());
         if ( vertexRayT <= VSDK.EPSILON ) {
             return true;
         }
 
         PolyhedralBoundedSolidNumericPolicy.ToleranceContext numericContext =
-            PolyhedralBoundedSolidNumericPolicy.forSolid(solid);
+            PolyhedralBoundedSolidNumericPolicy.forSolid(solidRef);
         Vector3Dd closestPointOnRay = visibilityRay.getOrigin().add(
             visibilityRay.getDirection().multiply(vertexRayT));
-        if ( closestPointOnRay.subtract(vertex.getPosition()).length() >=
+        if ( closestPointOnRay.subtract(vertexRef.getPosition()).length() >=
              numericContext.bigEpsilon() ) {
             return true;
         }
 
-        Ray hit = solid.doIntersectionFirstHit(visibilityRay);
+        /// OWN: used only in this method; released at its end.
+        Ray hit = solidRef.doIntersectionFirstHit(visibilityRay);
         if ( hit == null ) {
             return true;
         }
@@ -348,28 +368,32 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
 
     private static final class VertexLabelGroup
     {
+        /// ARENA: vertex of the solid's `verticesList`; released with the solid.
         private final ArrayList<_PolyhedralBoundedSolidVertex> vertices;
         private final ArrayList<Vector3Dd> projectedPositions;
         private final Vector3Dd projectedPosition;
 
-        private VertexLabelGroup(_PolyhedralBoundedSolidVertex vertex,
+        /// ARENA: `vertexRef`: vertex of the solid's `verticesList`; released with the solid.
+        private VertexLabelGroup(_PolyhedralBoundedSolidVertex vertexRef,
                                  Vector3Dd projectedPosition)
         {
             this.vertices = new ArrayList<_PolyhedralBoundedSolidVertex>();
             this.projectedPositions = new ArrayList<Vector3Dd>();
             this.projectedPosition = projectedPosition;
-            add(vertex, projectedPosition);
+            add(vertexRef, projectedPosition);
         }
 
-        private void add(_PolyhedralBoundedSolidVertex vertex,
+        /// ARENA: `vertexRef`: vertex of the solid's `verticesList`; released with the solid.
+        private void add(_PolyhedralBoundedSolidVertex vertexRef,
                          Vector3Dd projectedPosition)
         {
-            vertices.add(vertex);
+            vertices.add(vertexRef);
             projectedPositions.add(projectedPosition);
         }
 
+        /// BORROW: `vertexRef`: valid during the call.
         private boolean containsCloseVertex(
-            _PolyhedralBoundedSolidVertex vertex,
+            _PolyhedralBoundedSolidVertex vertexRef,
             Vector3Dd projectedPosition,
             double spatialTolerance)
         {
@@ -379,7 +403,7 @@ public final class PolyhedralBoundedSolidDebugHUDPainter
 
             for ( int i = 0; i < vertices.size(); i++ ) {
                 if ( distanceSquared3D(vertices.get(i).getPosition(),
-                     vertex.getPosition()) <= spatialToleranceSquared ) {
+                     vertexRef.getPosition()) <= spatialToleranceSquared ) {
                     return true;
                 }
                 if ( distanceSquared2D(projectedPositions.get(i),

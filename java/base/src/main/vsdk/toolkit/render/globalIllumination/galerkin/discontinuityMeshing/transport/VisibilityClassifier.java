@@ -30,23 +30,25 @@ public final class VisibilityClassifier {
         withRegions = inWithRegions;
     }
 
-    public ShadowRegions.Visibility classify(TriangleElement receiver, TriangleElement source) {
+    /// BORROW: `receiverRef`, `sourceRef`: valid during the call.
+    public ShadowRegions.Visibility classify(TriangleElement receiverRef, TriangleElement sourceRef) {
         if ( !withRegions ) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        final int sourcePolygon = source.getMesh().getSourcePolygonIndex();
-        if ( sourcePolygon < 0 || source.getMesh().getSourceLevel() != TRUSTED_LEVEL ) {
+        final int sourcePolygon = sourceRef.getMesh().getSourcePolygonIndex();
+        if ( sourcePolygon < 0 || sourceRef.getMesh().getSourceLevel() != TRUSTED_LEVEL ) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        final ShadowRegions regions = receiver.getMesh().getDiscontinuities().getRegions(sourcePolygon);
-        if ( regions == null ) {
+        /// BORROW: result of `DiscontinuityTable.getRegions`; valid in this method.
+        final ShadowRegions regionsRef = receiverRef.getMesh().getDiscontinuities().getRegions(sourcePolygon);
+        if ( regionsRef == null ) {
             // No occluder casts a shadow of the source on the patch
             return ShadowRegions.Visibility.VISIBLE;
         }
-        if ( receiver.hasSegmentsOf(sourcePolygon) ) {
+        if ( receiverRef.hasSegmentsOf(sourcePolygon) ) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        return regions.classify(receiver.getPlaneCentroid(), RELATIVE_TOLERANCE * receiver.getMesh().getSize());
+        return regionsRef.classify(receiverRef.getPlaneCentroid(), RELATIVE_TOLERANCE * receiverRef.getMesh().getSize());
     }
 
     /**
@@ -56,15 +58,17 @@ public final class VisibilityClassifier {
     patch, PARTIAL on a region boundary, for an unclassified pair and for a
     source that is not a trusted primary source
     */
-    public static ShadowRegions.Visibility classifyPoint(PatchMesh receiver, PatchMesh source, Vector2Dd point) {
-        final int sourcePolygon = source.getSourcePolygonIndex();
-        if ( sourcePolygon < 0 || source.getSourceLevel() != TRUSTED_LEVEL ) {
+    /// BORROW: `receiverRef`, `sourceRef`: valid during the call.
+    public static ShadowRegions.Visibility classifyPoint(PatchMesh receiverRef, PatchMesh sourceRef, Vector2Dd point) {
+        final int sourcePolygon = sourceRef.getSourcePolygonIndex();
+        if ( sourcePolygon < 0 || sourceRef.getSourceLevel() != TRUSTED_LEVEL ) {
             return ShadowRegions.Visibility.PARTIAL;
         }
-        final ShadowRegions regions = receiver.getDiscontinuities().getRegions(sourcePolygon);
-        if ( regions == null ) {
+        /// BORROW: result of `DiscontinuityTable.getRegions`; valid in this method.
+        final ShadowRegions regionsRef = receiverRef.getDiscontinuities().getRegions(sourcePolygon);
+        if ( regionsRef == null ) {
             return ShadowRegions.Visibility.VISIBLE;
         }
-        return regions.classify(point, RELATIVE_TOLERANCE * receiver.getSize());
+        return regionsRef.classify(point, RELATIVE_TOLERANCE * receiverRef.getSize());
     }
 }
