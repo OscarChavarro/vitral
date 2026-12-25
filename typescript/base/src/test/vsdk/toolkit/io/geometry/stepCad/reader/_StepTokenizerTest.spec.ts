@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ByteArrayInputStream } from "java/io/ByteArrayInputStream.js";
 import { IllegalArgumentException } from "java/lang/IllegalArgumentException.js";
-import type { IntegerKeyHashMap } from "java/util/IntegerKeyHashMap.js";
+import type { HashMap } from "java/util/HashMap.js";
 import { _StepEntity } from "vsdk/toolkit/io/geometry/stepCad/reader/_StepEntity.js";
 import { _StepTokenizer } from "vsdk/toolkit/io/geometry/stepCad/reader/_StepTokenizer.js";
 
@@ -16,7 +16,7 @@ function thrown(action: () => unknown): Error {
     throw new Error("No exception was thrown");
 }
 
-function parse(text: string): IntegerKeyHashMap<_StepEntity> {
+function parse(text: string): HashMap<number, _StepEntity> {
     return _StepTokenizer.parse(new ByteArrayInputStream(new TextEncoder().encode(text)));
 }
 

@@ -13,11 +13,14 @@ compositions, and the periodic shaping functions (cycloidal, triangleWave) used 
 build patterns such as wood, marble, and agate on top of them.
 */
 class ProceduralNoise {
+  public:
+    static constexpr int HASH_TABLE_SIZE = 4096;
+    static constexpr int GRADIENT_TABLE_SIZE = 267;
+
   private:
     static constexpr int MIN_X = -10000; // Ridiculously large scaling offset to ensure positive lattice coords
     static constexpr int MIN_Y = MIN_X;
     static constexpr int MIN_Z = MIN_X;
-    static constexpr int MAXSIZE = 267;
     static constexpr double REAL_SCALE = (2.0 / 65535.0);
 
     /// OWN: deleted in `reset`, in the destructor and when `initialize` makes it again.
@@ -71,6 +74,10 @@ class ProceduralNoise {
     /// BORROW (return): table of this object; valid while it lives; never deleted by the caller.
     const short *hashTable() const;
     const LookUpTableChecksum16 &checksumTable() const;
+    /// BORROW (return): `GRADIENT_TABLE_SIZE` values of this object, or null before `initialize`;
+    /// valid until the next one; never deleted by the caller.
+    const double *gradientTable() const;
+    const LookUpTableSine &sineTable() const;
 };
 
 #endif

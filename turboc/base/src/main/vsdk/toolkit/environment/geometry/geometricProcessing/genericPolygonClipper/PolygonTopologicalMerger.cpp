@@ -4,6 +4,7 @@
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/util/ArrayList.txx"
 #include "java/util/HashMap.h"
+#include "java/util/Objects.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/_Polygon2DContour.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/PolygonTopologicalMerger.h"
 #include "vsdk/toolkit/common/Cpp98Support.h"
@@ -82,14 +83,38 @@ private:
     long long quantizedY;
 
 public:
+    // Only used by ArrayList
+    PointKey() : quantizedX(0), quantizedY(0) {}
     explicit PointKey(const Vertex2D& p, double epsilon)
         : quantizedX(((long long)(Cpp98Support::llround(p.getX() / epsilon)))),
           quantizedY(((long long)(Cpp98Support::llround(p.getY() / epsilon)))) {}
-    BOOLEAN operator==(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
+    BOOLEAN equals(const PointKey& o) const { return quantizedX == o.quantizedX && quantizedY == o.quantizedY; }
+
+    long hashCode() const
+    {
+        unsigned long h = 17UL;
+        h = 31UL * h + (unsigned long)vsdkHashCode(quantizedX);
+        h = 31UL * h + (unsigned long)vsdkHashCode(quantizedY);
+        return vsdkJavaInt(h);
+    }
 
     long long getQuantizedX() const { return quantizedX; }
     long long getQuantizedY() const { return quantizedY; }
 };
+
+/** Equality of two keys (see vsdkEquals in Objects.h) */
+inline BOOLEAN
+vsdkEquals(const PointKey& a, const PointKey& b)
+{
+    return a.equals(b);
+}
+
+/** Hash of a key (see vsdkHashCode in Objects.h) */
+inline long
+vsdkHashCode(const PointKey& value)
+{
+    return value.hashCode();
+}
 
 static int compareKeys(const PointKey& a, const PointKey& b)
 {
@@ -126,9 +151,7 @@ static void addOutgoingIndex(
 }
 
 /**
-Cells of the ends of an edge, the same for both directions. It only has the
-cells and not the points: a hash map uses all the bytes of its keys, and the
-same point can come with different rounding errors.
+Cells of the ends of an edge, the same for both directions.
 */
 class EdgeKey {
 private:
@@ -136,10 +159,34 @@ private:
     PointKey endKey;
 
 public:
+    // Only used by ArrayList
+    EdgeKey() : startKey(), endKey() {}
     EdgeKey(const PointKey& a, const PointKey& b)
         : startKey(compareKeys(a, b) <= 0 ? a : b), endKey(compareKeys(a, b) <= 0 ? b : a) {}
-    BOOLEAN operator==(const EdgeKey& o) const { return startKey == o.startKey && endKey == o.endKey; }
+    BOOLEAN equals(const EdgeKey& o) const { return startKey.equals(o.startKey) && endKey.equals(o.endKey); }
+
+    long hashCode() const
+    {
+        unsigned long h = 17UL;
+        h = 31UL * h + (unsigned long)startKey.hashCode();
+        h = 31UL * h + (unsigned long)endKey.hashCode();
+        return vsdkJavaInt(h);
+    }
 };
+
+/** Equality of two keys (see vsdkEquals in Objects.h) */
+inline BOOLEAN
+vsdkEquals(const EdgeKey& a, const EdgeKey& b)
+{
+    return a.equals(b);
+}
+
+/** Hash of a key (see vsdkHashCode in Objects.h) */
+inline long
+vsdkHashCode(const EdgeKey& value)
+{
+    return value.hashCode();
+}
 
 class Segment2D {
 private:
@@ -277,6 +324,14 @@ static void splitAndAccumulateSegments(
                 balances.get(*positionRef) -= 1;
             }
         }
+    }
+    // In the order of Java, which goes through the entries of the map
+    const ArrayList<int> order = positions.values();
+    const ArrayList<DirectedEdge> foundEdges = edges;
+    const ArrayList<int> foundBalances = balances;
+    for (long k = 0; k < order.size(); ++k) {
+        edges.set(k, foundEdges.get(order.get(k)));
+        balances.set(k, foundBalances.get(order.get(k)));
     }
 }
 

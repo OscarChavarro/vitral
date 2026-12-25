@@ -47,7 +47,7 @@ export { Date as JavaDate } from "./java/util/Date.js";
 export { HashSet } from "./java/util/HashSet.js";
 export { LinkedHashSet } from "./java/util/LinkedHashSet.js";
 export { LinkedHashMap } from "./java/util/LinkedHashMap.js";
-export { IntegerKeyHashMap } from "./java/util/IntegerKeyHashMap.js";
+export { EmptyStackException } from "./java/util/EmptyStackException.js";
 export { Stack } from "./java/util/Stack.js";
 export { ArrayDeque } from "./java/util/ArrayDeque.js";
 export { PriorityQueue } from "./java/util/PriorityQueue.js";

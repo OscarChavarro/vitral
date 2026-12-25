@@ -1,3 +1,5 @@
+import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
+
 export class Random {
     private static readonly MULTIPLIER = 0x5deece66dn;
     private static readonly ADDEND = 0xbn;
@@ -28,6 +30,7 @@ export class Random {
     32-bit wrapping arithmetic.
     @param bound upper bound (exclusive), positive
     @return a value in [0, bound)
+    @throws IllegalArgumentException when the bound is not positive
     */
     public nextInt(bound: number): number;
     /** `Random.nextInt()`: any `int`, negative ones included. */
@@ -37,7 +40,7 @@ export class Random {
             return this.next(32) | 0;
         }
         if (bound <= 0) {
-            throw new RangeError("bound must be positive");
+            throw new IllegalArgumentException("bound must be positive");
         }
         if ((bound & -bound) === bound) {
             return Number((BigInt(bound) * BigInt(this.next(31))) >> 31n);

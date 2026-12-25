@@ -191,6 +191,8 @@ set(VITRAL_BASE_SOURCES
     src/main/java/net/Socket.cpp
     src/main/java/util/Formatter.cpp
     src/main/java/util/_CFormatter.cpp
+    src/main/java/util/Objects.cpp
+    src/main/java/util/_HashMapTable.cpp
     src/main/java/util/StringTokenizer.cpp
     src/main/java/util/regex/Pattern.cpp
     src/main/java/util/concurrent/Executors.cpp

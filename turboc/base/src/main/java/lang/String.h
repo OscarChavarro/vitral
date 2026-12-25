@@ -104,6 +104,14 @@ goes before, is equal to or goes after `other`
 int
 compareTo(const String &other) const;
 
+/**
+As Java `String.hashCode`, over the UTF-16 units of the text (here in
+UTF-8; a byte that is not UTF-8 counts as one unit).
+@return a number of 32 bits (`long`, as `int` has 16 bits in Turbo C++)
+*/
+long
+hashCode() const;
+
 BOOLEAN
 contains(const String &text) const;
 
@@ -188,6 +196,20 @@ inline BOOLEAN
 vsdkEquals(const String &a, const String &b)
 {
     return a.equals(b);
+}
+
+/** Hash of a key (see vsdkHashCode in Objects.h) */
+inline long
+vsdkHashCode(const String &value)
+{
+    return value.hashCode();
+}
+
+/** Order of two keys (see vsdkCompareKeys in Objects.h) */
+inline int
+vsdkCompareKeys(const String &a, const String &b)
+{
+    return a.compareTo(b);
 }
 
 /** Natural order of two values (see _naturalOrderValueLess in Comparator.h) */

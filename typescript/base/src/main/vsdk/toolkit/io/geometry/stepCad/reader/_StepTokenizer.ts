@@ -2,7 +2,7 @@ import type { InputStream } from "../../../../../../java/io/InputStream.js";
 import { Double } from "../../../../../../java/lang/Double.js";
 import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
 import { Integer } from "../../../../../../java/lang/Integer.js";
-import { IntegerKeyHashMap } from "../../../../../../java/util/IntegerKeyHashMap.js";
+import { HashMap } from "../../../../../../java/util/HashMap.js";
 import { _StepEntity } from "./_StepEntity.js";
 
 /**
@@ -28,10 +28,10 @@ This is an internal collaborator of `StepReader`.
 
 Port of `vsdk.toolkit.io.geometry.stepCad.reader._StepTokenizer`. The entity
 map is a `java.util.HashMap<Integer, _StepEntity>` in Java, and the builder
-iterates it, so it is an `IntegerKeyHashMap`, which iterates in the order a
-JVM does. Java's `NumberFormatException` is an `IllegalArgumentException`,
-which is what the ported `Integer.parseInt` throws, so the one `catch` that
-names it catches that. `String.strip()` is `trim()`.
+iterates it: `HashMap` gives the order of a JVM. Java's
+`NumberFormatException` is an `IllegalArgumentException`, which is what the
+ported `Integer.parseInt` throws, so the one `catch` that names it catches
+that. `String.strip()` is `trim()`.
 */
 export class _StepTokenizer {
     private constructor() {}
@@ -43,7 +43,7 @@ export class _StepTokenizer {
     @return map from entity id to parsed entity.
     @throws Exception on I/O errors or malformed DATA section.
     */
-    public static parse(inStream: InputStream): IntegerKeyHashMap<_StepEntity> {
+    public static parse(inStream: InputStream): HashMap<number, _StepEntity> {
         const bytes: Uint8Array = inStream.readAllBytes();
         const text: string = new TextDecoder("utf-8").decode(bytes);
 
@@ -72,9 +72,9 @@ export class _StepTokenizer {
         return idx;
     }
 
-    private static parseDataSection(section: string): IntegerKeyHashMap<_StepEntity> {
+    private static parseDataSection(section: string): HashMap<number, _StepEntity> {
         /// OWN: returned to the caller
-        const entities = new IntegerKeyHashMap<_StepEntity>();
+        const entities = new HashMap<number, _StepEntity>();
         const rawEntities: string[] = _StepTokenizer.splitEntities(section);
         for (const raw of rawEntities) {
             const trimmed: string = raw.trim();

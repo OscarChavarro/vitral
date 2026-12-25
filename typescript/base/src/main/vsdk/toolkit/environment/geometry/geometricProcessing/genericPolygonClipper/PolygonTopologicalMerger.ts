@@ -4,7 +4,6 @@ import type { _Polygon2DContour } from "../../surface/polygon/_Polygon2DContour.
 import { Double } from "../../../../../../java/lang/Double.js";
 import { Math as JavaMath } from "../../../../../../java/lang/Math.js";
 import { HashMap } from "../../../../../../java/util/HashMap.js";
-import { HashMapIterationOrder } from "../../../../common/dataStructures/HashMapIterationOrder.js";
 
 /**
  * Post-processes polygon boolean outputs to reduce topological redundancy.
@@ -241,7 +240,7 @@ export class PolygonTopologicalMerger {
         }
 
         /// OWN: released at the end of this function
-        const signedUsage = new _SignedUsageMap();
+        const signedUsage = new HashMap<_EdgeKey, number>();
         PolygonTopologicalMerger.splitAndAccumulateSegments(segments, epsilon, signedUsage);
 
         const boundaryEdges: _DirectedEdge[] = [];
@@ -267,7 +266,7 @@ export class PolygonTopologicalMerger {
     private static splitAndAccumulateSegments(
         segments: _Segment2D[],
         epsilon: number,
-        signedUsageRef: _SignedUsageMap,
+        signedUsageRef: HashMap<_EdgeKey, number>,
     ): void {
         let i: number;
         let j: number;
@@ -743,42 +742,5 @@ class _EdgeKey {
             return 1;
         }
         return 0;
-    }
-}
-
-/**
-Java's `HashMap<EdgeKey, Integer> signedUsage`: lookups through the package
-`HashMap` (`hashCode`/`equals` of `_EdgeKey`), and `entrySet` in the order a
-JVM iterates the table, which decides the order of the boundary edges and so
-the first vertex and the order of the merged contours.
-*/
-class _SignedUsageMap {
-    /// OWN: part of this object; released with it
-    private readonly map = new HashMap<_EdgeKey, number>();
-    /// ARENA: keys of `map`, in insertion order; released with this map
-    private readonly keys: _EdgeKey[] = [];
-    /// OWN: part of this object; released with it
-    private readonly order = new HashMapIterationOrder();
-
-    /// BORROW: `keyRef`: valid during the call
-    public get(keyRef: _EdgeKey): number | undefined {
-        return this.map.get(keyRef);
-    }
-
-    /// ARENA: `keyRef`: kept in attribute `keys`
-    public put(keyRef: _EdgeKey, value: number): void {
-        if (!this.map.containsKey(keyRef)) {
-            this.keys.push(keyRef);
-            this.order.add(keyRef.hashCode());
-        }
-        this.map.put(keyRef, value);
-    }
-
-    public entrySet(): { key: _EdgeKey; value: number }[] {
-        return this.order.order().map((index) => {
-            /// ARENA: element of `keys`; valid in this function
-            const keyRef = this.keys[index]!;
-            return { key: keyRef, value: this.map.get(keyRef)! };
-        });
     }
 }

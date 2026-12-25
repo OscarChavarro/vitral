@@ -1,5 +1,5 @@
 import { IllegalStateException } from "../../../../../../java/lang/IllegalStateException.js";
-import type { IntegerKeyHashMap } from "../../../../../../java/util/IntegerKeyHashMap.js";
+import type { HashMap } from "../../../../../../java/util/HashMap.js";
 import { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
 import { _PolyhedralBoundedSolidEdge } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/nodes/_PolyhedralBoundedSolidEdge.js";
@@ -73,7 +73,7 @@ This is an internal collaborator of `StepReader`.
 Port of `vsdk.toolkit.io.geometry.stepCad.reader._StepSolidBuilder`.
 */
 export class _StepSolidBuilder {
-    private readonly entities: IntegerKeyHashMap<_StepEntity>;
+    private readonly entities: HashMap<number, _StepEntity>;
 
     /**
     Scale factor applied to every vertex coordinate to convert the file's
@@ -99,13 +99,13 @@ export class _StepSolidBuilder {
     /// ARENA: half-edge of the `halfEdgesList` of a loop of the solid being built; released with the solid
     private readonly halfEdges: _PolyhedralBoundedSolidHalfEdge[] = [];
 
-    private constructor(entities: IntegerKeyHashMap<_StepEntity>) {
+    private constructor(entities: HashMap<number, _StepEntity>) {
         this.entities = entities;
         this.unitToMetre = this.detectLengthUnitScale();
     }
 
     /// OWN (return): new object; the caller owns it
-    public static build(entities: IntegerKeyHashMap<_StepEntity>): PolyhedralBoundedSolid {
+    public static build(entities: HashMap<number, _StepEntity>): PolyhedralBoundedSolid {
         return new _StepSolidBuilder(entities).buildInternal();
     }
 

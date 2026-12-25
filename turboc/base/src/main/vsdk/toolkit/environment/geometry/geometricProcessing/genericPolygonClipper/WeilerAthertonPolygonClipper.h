@@ -6,6 +6,7 @@
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_VertexNode2D.h"
 #include "java/util/ArrayList.h"
 #include "java/util/HashMap.h"
+#include "java/util/Objects.h"
 #include "vsdk/toolkit/environment/geometry/surface/polygon/Polygon2D.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_CircularDoubleLinkedList.h"
 #include "vsdk/toolkit/environment/geometry/geometricProcessing/genericPolygonClipper/_DoubleLinkedListNode.h"
@@ -58,6 +59,41 @@ C++ port note: the keys of two indices of the maps are `PairKey`s, two
 has 32 bits on Turbo C++; the counts are `long`, as `int` has 16 bits there.
 */
 class WeilerAthertonPolygonClipper {
+public:
+    /**
+    Key of the maps: two indices, or the column and the row of a cell. Public
+    only for the functions of the keys of `HashMap` below.
+    */
+    class PairKey {
+    public:
+        long first;
+        long second;
+        PairKey() : first(0), second(0) {}
+        PairKey(long a, long b) : first(a), second(b) {}
+        BOOLEAN equals(const PairKey& other) const
+        {
+            return first == other.first && second == other.second;
+        }
+
+        /**
+        The one of the Java `Long` with `first * 2^32 + second`: its two
+        halves, xored. A negative second index takes one from the high half.
+        */
+        long hashCode() const
+        {
+            const unsigned long high = (unsigned long)first - (second < 0 ? 1UL : 0UL);
+            return vsdkJavaInt(high ^ (unsigned long)second);
+        }
+
+        int compareTo(const PairKey& other) const
+        {
+            if ( first != other.first ) {
+                return first < other.first ? -1 : 1;
+            }
+            return second < other.second ? -1 : (second > other.second ? 1 : 0);
+        }
+    };
+
 private:
     // Flag of the nodes of `getClipPolyWA` and `getSubjectPolyWA` that are
     // not vertices of their operand (the flags 0x01 and 0x02 are free)
@@ -67,19 +103,6 @@ private:
     // Operations
     enum { INTERSECTION = 0, DIFFERENCE = 1, UNION = 2 };
     static const double CONTACT_FRACTION;
-
-    // Key of the maps: two indices, or the column and the row of a cell
-    class PairKey {
-    public:
-        long first;
-        long second;
-        PairKey() : first(0), second(0) {}
-        PairKey(long a, long b) : first(a), second(b) {}
-        BOOLEAN operator==(const PairKey& other) const
-        {
-            return first == other.first && second == other.second;
-        }
-    };
 
     double scale;
     double contactDistance;
@@ -216,5 +239,26 @@ private:
     WeilerAthertonPolygonClipper(const WeilerAthertonPolygonClipper&);
     WeilerAthertonPolygonClipper& operator=(const WeilerAthertonPolygonClipper&);
 };
+
+/** Equality of two keys (see vsdkEquals in Objects.h) */
+inline BOOLEAN
+vsdkEquals(const WeilerAthertonPolygonClipper::PairKey& a, const WeilerAthertonPolygonClipper::PairKey& b)
+{
+    return a.equals(b);
+}
+
+/** Hash of a key (see vsdkHashCode in Objects.h) */
+inline long
+vsdkHashCode(const WeilerAthertonPolygonClipper::PairKey& value)
+{
+    return value.hashCode();
+}
+
+/** Order of two keys (see vsdkCompareKeys in Objects.h) */
+inline int
+vsdkCompareKeys(const WeilerAthertonPolygonClipper::PairKey& a, const WeilerAthertonPolygonClipper::PairKey& b)
+{
+    return a.compareTo(b);
+}
 
 #endif

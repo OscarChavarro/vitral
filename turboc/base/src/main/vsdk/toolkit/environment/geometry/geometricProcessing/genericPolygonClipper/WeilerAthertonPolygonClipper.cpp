@@ -111,7 +111,7 @@ for the lists of `long` (see ArrayList.h): the pointer to the member chooses
 */
 void WeilerAthertonPolygonClipper::removeAt(ArrayList<long>& list, long position)
 {
-    void (ArrayList<long>::*removePosition)(long int) = &ArrayList<long>::remove;
+    long (ArrayList<long>::*removePosition)(long int) = &ArrayList<long>::remove;
     (list.*removePosition)(position);
 }
 

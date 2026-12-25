@@ -4,6 +4,8 @@ import { String as JavaString } from "java/lang/String.js";
 import { UnsupportedOperationException } from "java/lang/UnsupportedOperationException.js";
 import { ArrayList } from "java/util/ArrayList.js";
 import { Collections } from "java/util/Collections.js";
+import { EmptyStackException } from "java/util/EmptyStackException.js";
+import { Stack } from "java/util/Stack.js";
 
 describe("JdkCollectionsApiTest", () => {
     it("NCopiesGivesNEqualElements", () => {
@@ -65,5 +67,19 @@ describe("JdkCollectionsApiTest", () => {
         // Assert
         expect(list.get(0)).toBe(3);
         expect(list.get(2)).toBe(1);
+    });
+
+    it("PopAndPeekOfAnEmptyStackThrow", () => {
+        // 1. Arrange
+        const stack = new Stack<number>();
+        stack.push(1);
+
+        // Action
+        const popped = stack.pop();
+
+        // Assert
+        expect(popped).toBe(1);
+        expect(() => stack.pop()).toThrow(EmptyStackException);
+        expect(() => stack.peek()).toThrow(EmptyStackException);
     });
 });

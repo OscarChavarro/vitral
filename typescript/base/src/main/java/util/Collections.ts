@@ -22,18 +22,13 @@ export class Collections {
     */
     /// BORROW: `cRef`: valid during the call
     public static sort<T>(list: T[] | ArrayList<T>, cRef?: Comparator<T> | null): void {
-        /// BORROW: parameter `cRef`; valid in this function
-        const comparatorRef = cRef ?? new _NaturalOrderComparator<T>();
-        const compare = (left: T, right: T): number => comparatorRef.compare(left, right);
         if (list instanceof ArrayList) {
-            const elements = list.toArray();
-            TimSort.sort(elements, 0, elements.length, compare);
-            for (let i = 0; i < elements.length; i++) {
-                list.set(i, elements[i]!);
-            }
+            list.sort(cRef ?? null);
             return;
         }
-        TimSort.sort(list, 0, list.length, compare);
+        /// BORROW: parameter `cRef`; valid in this function
+        const comparatorRef = cRef ?? new _NaturalOrderComparator<T>();
+        TimSort.sort(list, 0, list.length, (left: T, right: T) => comparatorRef.compare(left, right));
     }
 
     /**

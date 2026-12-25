@@ -10,7 +10,7 @@
 
 import type { InputStream } from "../../../../../../java/io/InputStream.js";
 import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
-import type { IntegerKeyHashMap } from "../../../../../../java/util/IntegerKeyHashMap.js";
+import type { HashMap } from "../../../../../../java/util/HashMap.js";
 import { VSDK } from "../../../../common/VSDK.js";
 import { Logger } from "../../../../common/logging/Logger.js";
 import type { PolyhedralBoundedSolid } from "../../../../environment/geometry/volume/polyhedralBoundedSolid/PolyhedralBoundedSolid.js";
@@ -80,7 +80,7 @@ export class StepReader extends FilePersistenceElement {
             throw new IllegalArgumentException("input stream is null");
         }
 
-        const entities: IntegerKeyHashMap<_StepEntity> = _StepTokenizer.parse(inStream);
+        const entities: HashMap<number, _StepEntity> = _StepTokenizer.parse(inStream);
 
         /// OWN: returned to the caller
         const solid: PolyhedralBoundedSolid = _StepSolidBuilder.build(entities);

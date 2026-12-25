@@ -1,35 +1,72 @@
-import { Objects } from "./Objects.js";
+import { HashMap } from "./HashMap.js";
 
-/** Insertion-preserving set with Java equality dispatch for common primitive values. */
+/**
+Emulation of `java.util.HashSet`: the keys of a `HashMap`, with its equality
+and its iteration order.
+*/
 export class HashSet<T> implements Iterable<T> {
-    private readonly values: T[] = [];
-    public constructor(source?: Iterable<T>) {
-        if (source !== undefined) for (const value of source) this.add(value);
+    /// OWN: part of this object; released with it
+    private readonly map: HashMap<T, boolean>;
+
+    /**
+    @param source initial capacity, or the elements to copy
+    @throws IllegalArgumentException when the initial capacity is negative
+    */
+    /// BORROW: `source`: valid during the call
+    public constructor(source?: number | Iterable<T>) {
+        if (source === undefined || typeof source === "number") {
+            this.map = this.createMap(source);
+            return;
+        }
+        const values = Array.from(source);
+        this.map = this.createMap(Math.max(Math.trunc(Math.fround(values.length / 0.75)) + 1, 16));
+        for (const value of values) {
+            this.add(value);
+        }
     }
+
+    /** The map of the elements. It is called by the constructor, so it can not use attributes. */
+    /// OWN (return): new object; the caller owns it
+    protected createMap(initialCapacity?: number): HashMap<T, boolean> {
+        return new HashMap<T, boolean>(initialCapacity);
+    }
+
+    /** @return true if the element was not present before */
     public add(value: T): boolean {
-        if (this.contains(value)) return false;
-        this.values.push(value);
-        return true;
+        return this.map.put(value, true) === undefined;
     }
+
+    /** @return true if the element was present */
     public remove(value: T): boolean {
-        const index = this.values.findIndex((current) => Objects.equals(current, value));
-        if (index < 0) return false;
-        this.values.splice(index, 1);
-        return true;
+        return this.map.remove(value) !== undefined;
     }
+
     public contains(value: T): boolean {
-        return this.values.some((current) => Objects.equals(current, value));
+        return this.map.containsKey(value);
     }
+
     public clear(): void {
-        this.values.length = 0;
+        this.map.clear();
     }
+
     public size(): number {
-        return this.values.length;
+        return this.map.size();
     }
+
     public isEmpty(): boolean {
-        return this.values.length === 0;
+        return this.map.isEmpty();
     }
-    public *[Symbol.iterator](): IterableIterator<T> {
-        yield* this.values.slice();
+
+    /** @throws ConcurrentModificationException (its `next`) when elements were added or removed after its creation */
+    public [Symbol.iterator](): IterableIterator<T> {
+        const entries = this.map[Symbol.iterator]();
+        const iterator: IterableIterator<T> = {
+            next: (): IteratorResult<T> => {
+                const result = entries.next();
+                return result.done ? result : { done: false, value: result.value.key };
+            },
+            [Symbol.iterator]: () => iterator,
+        };
+        return iterator;
     }
 }

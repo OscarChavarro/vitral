@@ -1,3 +1,4 @@
+import { Objects } from "./Objects.js";
 import { TreeSet } from "./TreeSet.js";
 import { _NaturalOrderComparator } from "./_NaturalOrderComparator.js";
 import { _TreeMapEntry } from "./_TreeMapEntry.js";
@@ -27,8 +28,12 @@ export class TreeMap<K, V> {
         }
     }
 
-    /** @return the index of the first entry whose key is not less than `key` */
+    /**
+    @return the index of the first entry whose key is not less than `key`
+    @throws NullPointerException when the key is null
+    */
     private lowerBound(key: K): number {
+        Objects.requireNonNull(key);
         let low = 0;
         let high = this.entries.length;
         while (low < high) {
@@ -98,7 +103,12 @@ export class TreeMap<K, V> {
     public putIfAbsent(key: K, value: V): V | undefined {
         const index = this.lowerBound(key);
         if (index < this.entries.length && this.comparator.compare(key, this.entries[index]!.getKey()) >= 0) {
-            return this.entries[index]!.getValue();
+            const previous = this.entries[index]!.getValue();
+            // As Java, a key with a null value takes the new one
+            if (previous === null || previous === undefined) {
+                this.entries[index]!.setValue(value);
+            }
+            return previous;
         }
         this.entries.splice(index, 0, new _TreeMapEntry<K, V>(key, value));
         return undefined;

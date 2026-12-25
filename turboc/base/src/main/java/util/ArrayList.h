@@ -11,21 +11,24 @@
 template<class T>
 class ArrayList : public Object {
 private:
-    long int increaseChunk;
     long int currentSize;
     long int maxSize;
-    /// OWN: deleted in `ArrayList::add`, `ArrayList::assignFrom`, `ArrayList::dispose`.
+    /// OWN: deleted in `ArrayList::grow`, `ArrayList::assignFrom`, `ArrayList::dispose`.
     T *Data;
+    // Made by the default constructor: the first storage has 10 elements
+    BOOLEAN defaultCapacity;
 
     /// BORROW: `bufferRef`: workspace made and deleted by `sort`; valid during the call; never
     /// deleted here.
     void mergeSort(T *bufferRef, long int from, long int to,
                    const Comparator<T> &comparator);
 
-    void init();
+    void init(long int initialCapacity);
+    long int newCapacity(long int minCapacity) const;
+    BOOLEAN grow(long int minCapacity);
     void copyFrom(const ArrayList& other);
     void addRemaining(Iterator<T> elements);
-    void removeAt(long int pos);
+    T removeAt(long int pos);
 
     // The functions of `iterator()`
     /// BORROW: `listRef`: valid during the call; never deleted here.
@@ -41,19 +44,18 @@ public:
     // used by the copy constructors and assignments it synthesizes
     ArrayList()
     {
-        // Storage is allocated on the first insertion, as many lists of the
-        // port stay empty (saves memory on 16 bit targets)
-        currentSize = 0;
-        increaseChunk = 100;
-        maxSize = 0;
-        init();
+        // As Java's ArrayList: no storage until the first add, then
+        // capacity 10
+        init(0);
+        defaultCapacity = TRUE;
     }
-    explicit ArrayList(long i)
+
+    /**
+    @throws IllegalArgumentException when `initialCapacity` is negative
+    */
+    explicit ArrayList(long initialCapacity)
     {
-        currentSize = 0;
-        increaseChunk = i;
-        maxSize = increaseChunk;
-        init();
+        init(initialCapacity);
     }
 
     /**
@@ -65,10 +67,8 @@ public:
     */
     explicit ArrayList(const Iterator<T>& elements)
     {
-        currentSize = 0;
-        increaseChunk = 100;
-        maxSize = 0;
-        init();
+        init(0);
+        defaultCapacity = TRUE;
         addRemaining(elements);
     }
     ArrayList(const ArrayList& other) : Data(NULL)
@@ -95,6 +95,7 @@ public:
     /**
     As Java `List.get`: the element itself (a reference), so that it can be
     changed in place, as an object of a Java list.
+    @throws IndexOutOfBoundsException when `i < 0` or `i >= size()`
     */
     T &get(long int i);
     const T &get(long int i) const;
@@ -107,7 +108,10 @@ public:
     */
     void ensureCapacity(long int minCapacity);
     void add(long int pos, T elem);
-    void remove(long int pos);
+    /**
+    @return the removed element
+    */
+    T remove(long int pos);
 
     /**
     As Java `List.remove(Object)`: removes the first element equal
@@ -118,7 +122,11 @@ public:
     `remove(long)` (Java tells them apart by boxing).
     */
     BOOLEAN remove(const T &data);
-    void set(long int pos, T elem);
+    /**
+    @return the element that was at `pos`
+    @throws IndexOutOfBoundsException when `pos < 0` or `pos >= size()`
+    */
+    T set(long int pos, T elem);
     void clear();
 
     /**

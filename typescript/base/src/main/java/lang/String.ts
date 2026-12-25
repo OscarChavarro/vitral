@@ -1,4 +1,5 @@
 import { _CFormatter } from "../util/_CFormatter.js";
+import { stringHashCode } from "./_StringHashCode.js";
 
 export class String {
     private value: string;
@@ -49,6 +50,11 @@ export class String {
             return this.value === otherRef.toString();
         }
         return this.value === otherRef;
+    }
+
+    /** `String.hashCode()`, over the UTF-16 units. */
+    public hashCode(): number {
+        return stringHashCode(this.value);
     }
 
     public substring(beginIndex: number): String;

@@ -3,9 +3,11 @@
 
 #include <stddef.h>
 #include "vsdk/toolkit/common/VSDK.h"
+#include "java/lang/IllegalArgumentException.h"
 #include "java/lang/IndexOutOfBoundsException.h"
 #include "java/lang/String.h"
 #include "java/util/ArrayList.h"
+#include "java/util/Objects.h"
 
 /**
 @return a new array of `n` elements, or NULL when `n` is not positive. The
@@ -14,7 +16,7 @@ arguments for functions).
 
 C++ port note: gcc 2.7.2 with -fhandle-exceptions crashes when a member
 function of a class template stores the result of `new T[]` and then
-tests it, so `ArrayList::init` allocates through this function.
+tests it, so the lists allocate through this function.
 */
 /// OWN (return): new object; the caller deletes it.
 template <class T>
@@ -29,13 +31,35 @@ newArrayListStorage(T *, long int n)
 
 template <class T>
 void
-ArrayList<T>::init()
+ArrayList<T>::init(long int initialCapacity)
 {
+    if ( initialCapacity < 0 ) {
+        String msg("Illegal Capacity: ");
+        msg += String::valueOf(initialCapacity);
+        throw IllegalArgumentException(msg);
+    }
+    maxSize = initialCapacity;
     Data = newArrayListStorage((T *)NULL, maxSize);
     if (maxSize > 0 && !Data) {
         maxSize = 0;
     }
     currentSize = 0;
+    defaultCapacity = FALSE;
+}
+
+/**
+As `java.util.ArrayList`: grows by half of the capacity, so that adding n
+elements takes O(n) time, and at least to `minCapacity`.
+*/
+template <class T>
+long int
+ArrayList<T>::newCapacity(long int minCapacity) const
+{
+    if ( maxSize == 0 && defaultCapacity ) {
+        return minCapacity > 10 ? minCapacity : 10;
+    }
+    const long int grown = maxSize + maxSize / 2;
+    return minCapacity > grown ? minCapacity : grown;
 }
 
 template <class T>
@@ -53,9 +77,9 @@ template <class T>
 void
 ArrayList<T>::copyFrom(const ArrayList<T>& other)
 {
-    increaseChunk = other.increaseChunk;
     currentSize = other.currentSize;
-    maxSize = other.maxSize;
+    maxSize = other.currentSize;
+    defaultCapacity = FALSE;
     Data = newArrayListStorage((T *)NULL, maxSize);
     // new without exceptions (Turbo C++): without storage, an empty list
     if (maxSize > 0 && !Data) {
@@ -80,31 +104,8 @@ ArrayList<T>::assignFrom(const ArrayList<T>& other)
 template <class T> BOOLEAN
 ArrayList<T>::add(T voxelData)
 {
-    if ( currentSize >= maxSize ) {
-        // Grows by half of the capacity, as java.util.ArrayList, and at
-        // least by the increase chunk: appending is amortized constant time
-        long int growth = maxSize / 2;
-        if ( growth < increaseChunk ) {
-            growth = increaseChunk;
-        }
-        long int newMaxSize = maxSize + growth;
-        if ( newMaxSize <= maxSize ) {
-            newMaxSize = maxSize + 1;
-        }
-
-        /// OWN: handed to `Data`.
-        T *newData = new T[newMaxSize];
-        if ( !newData ) {
-            return FALSE;
-        }
-
-        for ( long int i = 0; i < currentSize; i++ ) {
-            newData[i] = Data[i];
-        }
-
-        delete[] Data;
-        Data = newData;
-        maxSize = newMaxSize;
+    if ( currentSize >= maxSize && !grow(currentSize + 1) ) {
+        return FALSE;
     }
     Data[currentSize] = voxelData;
     currentSize++;
@@ -123,32 +124,51 @@ ArrayList<T>::isEmpty() const {
 
 template <class T> T &
 ArrayList<T>::get(long int i) {
-    return Data[i];
+    return Data[Objects<T>::checkIndex(i, currentSize)];
 }
 
 template <class T> const T &
 ArrayList<T>::get(long int i) const {
-    return Data[i];
+    return Data[Objects<T>::checkIndex(i, currentSize)];
 }
 
 template <class T> void
-ArrayList<T>::ensureCapacity(long int n) {
-    if (n <= maxSize) return;
+ArrayList<T>::ensureCapacity(long int minCapacity) {
+    if ( minCapacity > maxSize ) {
+        grow(minCapacity);
+    }
+}
+
+/**
+C++ port note: new gives NULL, without exceptions (Turbo C++ 3.0), when there
+is no memory: without room for half of the capacity more, the list grows to
+the size needed only, and without that either it is left unchanged.
+@return false when the list could not grow
+*/
+template <class T> BOOLEAN
+ArrayList<T>::grow(long int minCapacity) {
+    long int capacity = newCapacity(minCapacity);
     /// OWN: handed to `Data`.
-    T* newData = new T[n];
-    // new without exceptions (Turbo C++): the list is left unchanged
-    if (newData == NULL) return;
+    T *newData = newArrayListStorage((T *)NULL, capacity);
+    if ( newData == NULL && capacity > minCapacity ) {
+        capacity = minCapacity;
+        newData = newArrayListStorage((T *)NULL, capacity);
+    }
+    if ( newData == NULL ) {
+        return FALSE;
+    }
     // The array and the size in local variables: a store of a char may
     // change any memory, so the fields would be read again for each element
     /// BORROW: `Data`; valid in this function; never deleted here.
     const T *oldDataRef = Data;
     const long int count = currentSize;
-    for (long int i = 0; i < count; i++) {
+    for ( long int i = 0; i < count; i++ ) {
         newData[i] = oldDataRef[i];
     }
     delete[] Data;
     Data = newData;
-    maxSize = n;
+    maxSize = capacity;
+    return TRUE;
 }
 
 /**
@@ -161,13 +181,17 @@ template <class T> void
 ArrayList<T>::add(long int pos, T elem)
 {
     if ( pos < 0 || pos > currentSize ) {
-        String msg = String("ArrayList.add: index ") + String::valueOf(pos) +
-            " in a list with " + String::valueOf(currentSize) + " elements";
+        String msg("Index: ");
+        msg += String::valueOf(pos);
+        msg += ", Size: ";
+        msg += String::valueOf(currentSize);
         throw IndexOutOfBoundsException(msg);
     }
     // Grows (when full) with the same policy as add(T), which copies `elem`
     // before any storage is released
-    add(elem);
+    if ( !add(elem) ) {
+        return;
+    }
     for ( long int i = currentSize - 1; i > pos; i-- ) {
         Data[i] = Data[i - 1];
     }
@@ -180,25 +204,22 @@ following ones one place to the left.
 @throws IndexOutOfBoundsException when `pos < 0` or `pos >= size()`; the
 list is left unchanged
 */
-template <class T> void
+template <class T> T
 ArrayList<T>::remove(long int pos)
 {
-    removeAt(pos);
+    return removeAt(pos);
 }
 
 // Not ambiguous with remove(const T &) when T is long
-template <class T> void
+template <class T> T
 ArrayList<T>::removeAt(long int pos)
 {
-    if ( pos < 0 || pos >= currentSize ) {
-        String msg = String("ArrayList.remove: index ") + String::valueOf(pos) +
-            " in a list with " + String::valueOf(currentSize) + " elements";
-        throw IndexOutOfBoundsException(msg);
-    }
+    T removed = Data[Objects<T>::checkIndex(pos, currentSize)];
     for ( long i = pos; i < size()-1; i++ ) {
         Data[i] = Data[i+1];
     }
     currentSize--;
+    return removed;
 }
 
 template <class T> BOOLEAN
@@ -213,9 +234,11 @@ ArrayList<T>::remove(const T &data)
     return FALSE;
 }
 
-template <class T> void
+template <class T> T
 ArrayList<T>::set(long int pos, T elem) {
+    T previous = Data[Objects<T>::checkIndex(pos, currentSize)];
     Data[pos] = elem;
+    return previous;
 }
 
 template <class T> void
@@ -308,12 +331,6 @@ ArrayList<T>::equals(const ArrayList<T> &other) const {
     return TRUE;
 }
 
-/**
-C++ port note: new gives NULL, without exceptions (Turbo C++ 3.0), when
-there is no memory: without room for half of the capacity more, the list
-grows to the size needed only, and without that either it is left
-unchanged (false).
-*/
 template <class T> BOOLEAN
 ArrayList<T>::addAll(const ArrayList<T> &other) {
     const long int count = other.currentSize;
@@ -321,21 +338,12 @@ ArrayList<T>::addAll(const ArrayList<T> &other) {
         return FALSE;
     }
     const long int needed = currentSize + count;
-    if ( needed > maxSize ) {
-        // As java.util.ArrayList: to the size needed, and at least by half
-        // of the capacity, so that a series of addAll takes O(n) time
-        const long int grown = maxSize + maxSize / 2;
-        ensureCapacity(needed > grown ? needed : grown);
-        if ( needed > maxSize ) {
-            ensureCapacity(needed);
-        }
-        if ( needed > maxSize ) {
-            return FALSE;
-        }
+    if ( needed > maxSize && !grow(needed) ) {
+        return FALSE;
     }
-    // Read after ensureCapacity: when other is this list, its elements are
+    // Read after grow: when other is this list, its elements are
     // copied after themselves, into the free part of the same array. The
-    // arrays in local variables, as in ensureCapacity
+    // arrays in local variables, as in grow
     /// BORROW: storage of the other list; valid in this function; never deleted here.
     const T *sourceRef = other.Data;
     /// BORROW: free part of the storage of this list; valid in this function; never deleted here.

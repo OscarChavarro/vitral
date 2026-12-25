@@ -96,6 +96,44 @@ String::equals(const char *otherRef) const {
     return strcmp(c_str(), otherRef == NULL ? "" : otherRef) == 0;
 }
 
+long
+String::hashCode() const {
+    /// BORROW: characters of this text; valid in this function; never deleted here.
+    const unsigned char *bytesRef = (const unsigned char *)c_str();
+    unsigned long hash = 0;
+    while ( *bytesRef != 0 ) {
+        unsigned long code = *bytesRef++;
+        int extra = 0;
+        if ( code >= 0xF0 && code < 0xF8 ) {
+            extra = 3;
+        }
+        else if ( code >= 0xE0 && code < 0xF0 ) {
+            extra = 2;
+        }
+        else if ( code >= 0xC0 && code < 0xE0 ) {
+            extra = 1;
+        }
+        int count = 0;
+        // Stops at the end of the text, whose byte 0 is not a continuation
+        while ( count < extra && (bytesRef[count] & 0xC0) == 0x80 ) {
+            count++;
+        }
+        if ( extra > 0 && count == extra ) {
+            code &= 0x3F >> extra;
+            for ( int i = 0; i < extra; i++ ) {
+                code = (code << 6) | (*bytesRef++ & 0x3F);
+            }
+        }
+        if ( code >= 0x10000UL ) {
+            hash = 31UL * hash + (0xD800UL + ((code - 0x10000UL) >> 10));
+            code = 0xDC00UL + ((code - 0x10000UL) & 0x3FF);
+        }
+        hash = (31UL * hash + code) & 0xFFFFFFFFUL;
+    }
+    // With the sign of the Java int
+    return hash >= 0x80000000UL ? -((long)(0xFFFFFFFFUL - hash)) - 1L : (long)hash;
+}
+
 String
 String::substring(int beginIndex) const {
     if ( beginIndex <= 0 ) {

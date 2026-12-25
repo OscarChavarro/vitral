@@ -2,90 +2,48 @@
 #define __HASH_MAP__
 
 #include <stddef.h>
-#include <string.h>
 
 #include "vsdk/toolkit/common/VSDK.h"
 #include "java/lang/Object.h"
 #include "java/lang/String.h"
+#include "java/util/ArrayList.h"
 #include "java/util/Objects.h"
 #include "java/util/_HashMapEntry.h"
+#include "java/util/_HashMapTable.h"
 
 /**
-FNV-1a hash of a sequence of bytes, used by `HashMap` to place its keys.
+Emulation of `java.util.HashMap` that follows the table of JDK 17 (see
+`_HashMapTable`): buckets chosen by `Objects::hashCode` of the key (the class
+of a key must declare `vsdkEquals` and `vsdkHashCode`, see `Objects.h`). So
+`keySet` and `values` give the order of a Java program when the hash of the
+keys does not come from their address.
+
+C++ port notes: `get` gives a pointer to the value, null when the key is
+absent. An entry does not move while its key is in the map. `put` and
+`remove` do not give the previous value, which would be a copy. The keys and
+the values have a default constructor, as the elements of any `ArrayList`:
+the legacy compilers instantiate `keySet` and `values` for every map.
 */
-/// BORROW: `bytesRef`: valid during the call; never deleted here.
-inline size_t
-hashMapFnv1a(const unsigned char *bytesRef, size_t length) {
-    const size_t offset = ((size_t)(VSDK_ULL(1469598103934665603)));
-    const size_t prime = ((size_t)(VSDK_ULL(1099511628211)));
-    size_t hash = offset;
-    for ( size_t i = 0; i < length; i++ ) {
-        hash ^= ((size_t)(bytesRef[i]));
-        hash *= prime;
-    }
-    return hash;
-}
-
-/**
-Hash of a `HashMap` key from its bytes: numbers, pointers and plain
-structures (whose equal values have equal bytes).
-
-C++ port note: these hash functions are not members of `HashMap`, as
-legacy compilers (gcc 2.7, Turbo C++ 3.0) have no member templates.
-*/
-template <class T>
-inline size_t
-hashMapKey(const T &value) {
-    return hashMapFnv1a(((const unsigned char *)(&value)), sizeof(T));
-}
-
-/**
-Hash of a pointer `HashMap` key, from the bytes of the pointer (as the
-template above does).
-
-C++ port note: Turbo C++ 3.0 does not deduce `T` of `const T &` from a
-pointer argument ("Could not find a match for hashMapKey(X *)"); modern
-compilers keep choosing the template, an exact match, with the same hash.
-*/
-/// BORROW: `valueRef`: valid during the call; never deleted here.
-inline size_t
-hashMapKey(const void *valueRef) {
-    return hashMapFnv1a(((const unsigned char *)(&valueRef)), sizeof(valueRef));
-}
-
-/**
-Hash of a text `HashMap` key, from its characters.
-*/
-inline size_t
-hashMapKey(const String &value) {
-    /// BORROW: result of `String::c_str`; valid in this function; never deleted here.
-    const char *textRef = value.c_str();
-    return hashMapFnv1a(((const unsigned char *)(textRef)), strlen(textRef));
-}
-
 template <class K, class V>
 class HashMap: public Object {
   private:
     typedef _HashMapEntry<K, V> Entry;
 
-    /// OWN: array of buckets deleted in `clear` and `rehash`; its entries deleted in `clear` and
-    /// `remove`.
-    Entry **buckets;
-    long bucketCount;
-    long elementCount;
-    float maxLoadFactor;
+    /// OWN: its entries are deleted in `clear` and `remove`.
+    _HashMapTable table;
 
-    void initialize(long initialBucketCount);
-    void rehash(long newBucketCount);
-    long bucketIndexFor(const K &key) const;
-    void copyFrom(const HashMap &other);
+    static long spreadHash(const K &key);
+    /// ARENA: `rootRef`: entry of a tree of this map, or null. Return: as it.
+    static _HashMapNode *findInTree(_HashMapNode *rootRef, long hash, const K &key);
+    /// ARENA (return): entry of this map with the key, or null; valid until its key is removed.
+    _HashMapNode *findEntry(long hash, const K &key) const;
+    void putAll(const HashMap &other);
 
-    /**
-    @return true if the key is present, giving its value through `valueOutRef`
-    when it is not NULL
-    */
-    /// BORROW: `valueOutRef`: valid during the call; never deleted here.
-    BOOLEAN tryGet(const K &key, V *valueOutRef) const;
+    /// ARENA: `aRef`, `bRef`: entries of this map.
+    static int compareEntries(const _HashMapNode *aRef, const _HashMapNode *bRef)
+    {
+        return vsdkCompareKeys(((const Entry *)aRef)->getKey(), ((const Entry *)bRef)->getKey());
+    }
 
   public:
     // C++ port note: the constructors, the assignment and the destructor
@@ -93,30 +51,24 @@ class HashMap: public Object {
     // 2.7.2 does not instantiate the out of class ones when they are only
     // used by the members it synthesizes (as ArrayList)
     HashMap():
-        buckets(NULL),
-        bucketCount(0),
-        elementCount(0),
-        maxLoadFactor(0.75F)
+        table(compareEntries)
     {
-        initialize(16);
     }
 
+    /**
+    @throws IllegalArgumentException when `initialCapacity` is negative
+    */
     explicit HashMap(long initialCapacity):
-        buckets(NULL),
-        bucketCount(0),
-        elementCount(0),
-        maxLoadFactor(0.75F)
+        table(compareEntries)
     {
-        initialize(initialCapacity <= 0 ? 16 : initialCapacity);
+        table.setInitialCapacity(initialCapacity);
     }
 
     HashMap(const HashMap &other):
-        buckets(NULL),
-        bucketCount(0),
-        elementCount(0),
-        maxLoadFactor(other.maxLoadFactor)
+        Object(),
+        table(compareEntries)
     {
-        copyFrom(other);
+        putAll(other);
     }
 
     ~HashMap()
@@ -124,16 +76,22 @@ class HashMap: public Object {
         clear();
     }
 
+    /**
+    The same map as `new HashMap(other)` in Java.
+    */
     HashMap &operator=(const HashMap &other)
     {
         if ( this != &other ) {
             clear();
-            maxLoadFactor = other.maxLoadFactor;
-            copyFrom(other);
+            table.discard();
+            putAll(other);
         }
         return *this;
     }
 
+    /**
+    As Java, the table keeps its capacity.
+    */
     void clear();
     long size() const;
     BOOLEAN isEmpty() const;
@@ -146,8 +104,23 @@ class HashMap: public Object {
     /// or the map is cleared or assigned.
     const V *get(const K &key) const;
     V getOrDefault(const K &key, const V &defaultValue) const;
+    /**
+    @return true (false only without memory, in Turbo C++ 3.0)
+    */
     BOOLEAN put(const K &key, const V &value);
+    /**
+    @return true if the key was present
+    */
     BOOLEAN remove(const K &key);
+
+    /**
+    @return copy of the keys, in the iteration order of Java's `keySet`
+    */
+    ArrayList<K> keySet() const;
+    /**
+    @return copy of the values, in the iteration order of Java's `values`
+    */
+    ArrayList<V> values() const;
 };
 
 #include "java/util/HashMap.txx"

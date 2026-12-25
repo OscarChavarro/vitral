@@ -63,6 +63,24 @@ ProceduralNoise::checksumTable() const
 }
 
 /**
+Pseudorandom gradients of the lattice, for other implementations of the noise.
+*/
+const double *
+ProceduralNoise::gradientTable() const
+{
+    return rTable;
+}
+
+/**
+Table used by cycloidal(), for other implementations of the noise.
+*/
+const LookUpTableSine &
+ProceduralNoise::sineTable() const
+{
+    return sineLookUpTable;
+}
+
+/**
 [PERL1985].289 - S-curve interpolation function for smooth lattice transitions.
 */
 double
@@ -103,7 +121,7 @@ ProceduralNoise::initTextureTable()
 
     delete[] permutationTable;
     permutationTable = nullptr;
-    permutationTable = new short int[4096];
+    permutationTable = new short int[HASH_TABLE_SIZE];
     if (permutationTable == nullptr) {
         Logger::reportMessage("ProceduralNoise", Logger::FATAL_ERROR, "", "Cannot allocate memory for hash table\n");
     }
@@ -140,12 +158,12 @@ ProceduralNoise::initRTable()
 
     delete[] rTable;
     rTable = nullptr;
-    rTable = new double[MAXSIZE];
+    rTable = new double[GRADIENT_TABLE_SIZE];
     if (rTable == nullptr) {
         Logger::reportMessage("ProceduralNoise", Logger::FATAL_ERROR, "", "Cannot allocate memory for rTable\n");
     }
 
-    for (i = 0; i < MAXSIZE; i++) {
+    for (i = 0; i < GRADIENT_TABLE_SIZE; i++) {
         rp = Vector3Dd((double)i, (double)i, (double)i);
         rTable[i] = (unsigned int)r(&rp) * REAL_SCALE - 1.0;
     }

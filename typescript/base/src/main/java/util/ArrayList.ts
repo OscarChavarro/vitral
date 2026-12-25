@@ -69,13 +69,13 @@ export class ArrayList<T> implements Iterable<T> {
         if (sourceRef === undefined || sourceRef === null) throw new NullPointerException();
         // A copy first, so that list.addAll(list) appends a copy of the list
         const additions = Array.from(sourceRef);
+        this.modificationCount++;
         if (additions.length === 0) return false;
         // Element by element, not as arguments of splice, whose count the
         // engine limits (about 10^5)
         const tail = index === this.elements.length ? [] : this.elements.splice(index);
         for (let i = 0; i < additions.length; i++) this.elements.push(additions[i] as T);
         for (let i = 0; i < tail.length; i++) this.elements.push(tail[i] as T);
-        this.modificationCount++;
         return true;
     }
 
@@ -96,10 +96,8 @@ export class ArrayList<T> implements Iterable<T> {
         return true;
     }
     public clear(): void {
-        if (this.elements.length > 0) {
-            this.elements.length = 0;
-            this.modificationCount++;
-        }
+        this.elements.length = 0;
+        this.modificationCount++;
     }
     public indexOf(value: T): number {
         for (let i = 0; i < this.elements.length; i++) if (Objects.equals(this.elements[i] as T, value)) return i;

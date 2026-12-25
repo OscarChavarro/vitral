@@ -1,6 +1,7 @@
 import { IllegalArgumentException } from "../lang/IllegalArgumentException.js";
 import { NullPointerException } from "../lang/NullPointerException.js";
 import { UnsupportedOperationException } from "../lang/UnsupportedOperationException.js";
+import { ConcurrentModificationException } from "./ConcurrentModificationException.js";
 import { type Iterator } from "./Iterator.js";
 import { NoSuchElementException } from "./NoSuchElementException.js";
 import { Objects } from "./Objects.js";
@@ -17,6 +18,7 @@ export class PriorityQueue<T> implements Iterable<T> {
     /// OWN: part of this object; released with it
     private readonly comparator: _NaturalOrderComparator<T> = new _NaturalOrderComparator<T>();
     private currentSize = 0;
+    private modificationCount = 0;
     /** The heap is from data[1] to data[currentSize]. */
     /// OWN: part of this queue; released with it.
     private data: (T | undefined)[] = [undefined];
@@ -72,6 +74,7 @@ export class PriorityQueue<T> implements Iterable<T> {
         if (elem === null || elem === undefined) {
             throw new NullPointerException();
         }
+        this.modificationCount++;
         this.currentSize++;
         this.data[this.currentSize] = elem;
         this.siftUp(this.currentSize);
@@ -92,6 +95,7 @@ export class PriorityQueue<T> implements Iterable<T> {
     }
 
     private removeAt(index: number): void {
+        this.modificationCount++;
         const last = this.data.pop() as T;
         this.currentSize--;
         if (index > this.currentSize) {
@@ -113,18 +117,27 @@ export class PriorityQueue<T> implements Iterable<T> {
     }
 
     public clear(): void {
+        this.modificationCount++;
         this.currentSize = 0;
         this.data.length = 1;
     }
 
-    /** As Java `PriorityQueue.iterator`: the elements in no particular order (the order of the heap). */
+    /**
+    As Java `PriorityQueue.iterator`: the elements in no particular order (the
+    order of the heap). `next` throws `ConcurrentModificationException` when
+    the queue was modified after the creation of the iterator.
+    */
     public iterator(): Iterator<T> {
+        const expectedModificationCount = this.modificationCount;
         let cursor = 0;
         return {
             hasNext: (): boolean => {
                 return cursor < this.currentSize;
             },
             next: (): T => {
+                if (this.modificationCount !== expectedModificationCount) {
+                    throw new ConcurrentModificationException();
+                }
                 if (cursor >= this.currentSize) {
                     throw new NoSuchElementException();
                 }
@@ -154,6 +167,7 @@ export class PriorityQueue<T> implements Iterable<T> {
             }
         }
         if (removed) {
+            this.modificationCount++;
             this.currentSize = w - 1;
             this.data.length = w;
             for (let i = globalThis.Math.trunc(this.currentSize / 2); i >= 1; i--) {
@@ -164,8 +178,13 @@ export class PriorityQueue<T> implements Iterable<T> {
     }
 
     public forEach(action: (elem: T) => void): void {
-        for (let i = 1; i <= this.currentSize; i++) {
+        const expectedModificationCount = this.modificationCount;
+        const size = this.currentSize;
+        for (let i = 1; i <= size; i++) {
             action(this.data[i] as T);
+        }
+        if (this.modificationCount !== expectedModificationCount) {
+            throw new ConcurrentModificationException();
         }
     }
 

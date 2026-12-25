@@ -7,8 +7,10 @@ equally spaced points. Lets callers replace a sin(2*pi*fraction) evaluation
 with a single array lookup.
 */
 class LookUpTableSine {
-  private:
+  public:
     static constexpr int SIZE = 1000;
+
+  private:
     double table[SIZE];
 
   public:

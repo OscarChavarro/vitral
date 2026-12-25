@@ -5,6 +5,7 @@
 import { IllegalArgumentException } from "../../../../../../java/lang/IllegalArgumentException.js";
 import { IllegalStateException } from "../../../../../../java/lang/IllegalStateException.js";
 import { ArrayList } from "../../../../../../java/util/ArrayList.js";
+import { HashMap } from "../../../../../../java/util/HashMap.js";
 import type { List } from "../../../../../../java/util/List.js";
 import type { Vector3Dd } from "../../../../common/linealAlgebra/Vector3Dd.js";
 import { PolyhedralBoundedSolid } from "./PolyhedralBoundedSolid.js";
@@ -78,10 +79,10 @@ Java private static nested class
 `PolyhedralBoundedSolidMeshConstructions._MeshBuilder`.
 
 Java keys its `HashMap<Long, ...>` maps by the numeric value of the directed
-edge and its `Set` of faces by identity: native `Map` and `Set` give the same
-lookups. The only iteration over one of them (the border check of
-`indexMesh`) follows insertion order instead of the `java.util.HashMap`
-order, which can only change which border edge an exception message names.
+edge and its `Set` of faces by identity. `faceOfDirectedEdge` is a `HashMap`
+because `indexMesh` iterates it, and the order decides which border edge an
+exception message names; the other ones are only looked up, and native `Map`
+and `Set` give the same.
 */
 class _MeshBuilder {
     private readonly positions: List<Vector3Dd>;
@@ -91,7 +92,7 @@ class _MeshBuilder {
     private readonly solid: PolyhedralBoundedSolid;
 
     /// Mesh face of each directed edge
-    private readonly faceOfDirectedEdge: Map<number, number>;
+    private readonly faceOfDirectedEdge: HashMap<number, number>;
     /// Half-edge of the solid along each directed edge already created
     /// ARENA: half-edge of `solid`; released with the solid
     private readonly halfEdges: Map<number, _PolyhedralBoundedSolidHalfEdge>;
@@ -107,7 +108,7 @@ class _MeshBuilder {
         this.faces = faces;
         this.numberOfVertices = positions.size();
         this.solid = new PolyhedralBoundedSolid();
-        this.faceOfDirectedEdge = new Map<number, number>();
+        this.faceOfDirectedEdge = new HashMap<number, number>();
         this.halfEdges = new Map<number, _PolyhedralBoundedSolidHalfEdge>();
         this.outgoing = new ArrayList<ArrayList<_PolyhedralBoundedSolidHalfEdge>>();
         this.vertexCreated = new Array<boolean>(this.numberOfVertices).fill(false);
@@ -141,8 +142,7 @@ class _MeshBuilder {
                 if (from < 0 || from >= this.numberOfVertices || from === to) {
                     throw new IllegalArgumentException("Face " + f + " has an invalid edge");
                 }
-                const previous = this.faceOfDirectedEdge.get(this.key(from, to));
-                this.faceOfDirectedEdge.set(this.key(from, to), f);
+                const previous = this.faceOfDirectedEdge.put(this.key(from, to), f);
                 if (previous !== undefined) {
                     throw new IllegalArgumentException(
                         "Edge " + from + "-" + to + " is used twice in the same direction",
@@ -150,10 +150,10 @@ class _MeshBuilder {
                 }
             }
         }
-        for (const directed of this.faceOfDirectedEdge.keys()) {
+        for (const directed of this.faceOfDirectedEdge.keySet()) {
             const from = Math.trunc(directed / this.numberOfVertices);
             const to = directed % this.numberOfVertices;
-            if (!this.faceOfDirectedEdge.has(this.key(to, from))) {
+            if (!this.faceOfDirectedEdge.containsKey(this.key(to, from))) {
                 throw new IllegalArgumentException("Edge " + from + "-" + to + " is on the border of the mesh");
             }
         }

@@ -146,11 +146,6 @@ int _PBSMeshBuilder::meshIndex(
 
 //= Mesh checks =============================================================
 
-/**
-C++ port note: the check of the reverse of each directed edge goes over the
-faces again, as the `HashMap` of the port has no key set; only the edge that
-is reported when there are several on the border may change.
-*/
 void _PBSMeshBuilder::indexMesh()
 {
     long f;
@@ -180,16 +175,14 @@ void _PBSMeshBuilder::indexMesh()
             faceOfDirectedEdge.put(key(from, to), (int)f);
         }
     }
-    for ( f = 0; f < faces.size(); f++ ) {
-        const ArrayList<int>& polygon = faces.get(f);
-        for ( i = 0; i < polygon.size(); i++ ) {
-            int from = polygon.get(i);
-            int to = polygon.get((i + 1) % polygon.size());
-            if ( !faceOfDirectedEdge.containsKey(key(to, from)) ) {
-                throw IllegalArgumentException(
-                    String("Edge ") + String::valueOf(from) + "-" +
-                    String::valueOf(to) + " is on the border of the mesh");
-            }
+    const ArrayList<long> directedEdges = faceOfDirectedEdge.keySet();
+    for ( i = 0; i < directedEdges.size(); i++ ) {
+        int from = (int)(directedEdges.get(i) / numberOfVertices);
+        int to = (int)(directedEdges.get(i) % numberOfVertices);
+        if ( !faceOfDirectedEdge.containsKey(key(to, from)) ) {
+            throw IllegalArgumentException(
+                String("Edge ") + String::valueOf(from) + "-" +
+                String::valueOf(to) + " is on the border of the mesh");
         }
     }
 }
